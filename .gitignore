@@ -1,12 +1,30 @@
-# Build output
+# Build output (cargo, ./x and the tools all write under target/)
 /target
+
+# Your own games: `./x new <name>` creates them in games/. Keep them in a repository of
+# their own, or remove these two lines in your fork to commit them here.
+/games/*
+!/games/README.md
+
 # Console test logs written next to the .elf
 *.elf.log
-# Editor and OS files
+
+# What a PC run leaves where it was started: saves, pictures and sound it was asked to dump
+/saves/
+*.ppm
+
+# Blender's backup copies
+*.blend1
+*.blend2
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors and operating systems
 .DS_Store
+Thumbs.db
 *.swp
+*~
 .idea/
 .vscode/
-games/demo/
-__pycache__/
-*.blend1

@@ -1,0 +1,37 @@
+name: Feature request
+description: Something the engine or its tools should be able to do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look at the roadmap first; it may be planned already:
+        https://github.com/ekinbasarkomur/bevy-ps2/blob/main/docs/ROADMAP.md
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to make?
+      description: The game or tool this is for. A concrete goal is easier to help with than an abstract feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: cost
+    attributes:
+      label: What it might cost on a PS2
+      description: >-
+        The console has a 294 MHz CPU, 32 MB of RAM and 4 MB of video memory, and every
+        feature must also work in the PC and web builds. If you know what the feature
+        costs in time or memory, or how shipped PS2 games did it, say so.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Taking part
+      options:
+        - label: I could work on this myself.
+        - label: I have a PlayStation 2 and could test it.

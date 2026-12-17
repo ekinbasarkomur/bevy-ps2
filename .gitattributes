@@ -1,0 +1,28 @@
+# Text: stored with LF line endings whatever the machine. The scripts are run by bash and
+# python on Linux (and inside the toolchain's container), where CRLF breaks them.
+* text=auto eol=lf
+x text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.mk text eol=lf
+tools/pc-test text eol=lf
+tools/ps2-test text eol=lf
+tools/matrix text eol=lf
+
+# Binary: never converted, never merged line by line, no textual diff.
+*.blend binary
+*.glb binary
+*.qoi binary
+*.wav binary
+*.jpg binary
+*.png binary
+*.bin binary
+*.irx binary
+*.elf binary
+*.iso binary
+
+# What GitHub counts as this project's code: the Blender exports and generated
+# pictures are data, the lock file is generated.
+*.glb linguist-generated
+Cargo.lock linguist-generated
+crates/ps2-gs/vu/*.bin linguist-generated

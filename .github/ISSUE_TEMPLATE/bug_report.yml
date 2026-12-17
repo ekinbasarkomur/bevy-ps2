@@ -1,0 +1,62 @@
+name: Bug report
+description: Something builds, runs or draws wrongly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. The troubleshooting page may already have the answer:
+        https://github.com/ekinbasarkomur/bevy-ps2/blob/main/docs/troubleshooting.md
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - PlayStation 2 (real console)
+        - PC build
+        - Web build
+        - Building (cargo, ./x, Docker, the asset tools)
+        - PlayStation 2 emulator (not a supported target; reports are still welcome)
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: The exact commands, and the smallest game or example that shows it.
+      placeholder: |
+        ./x pc quads --test
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: >-
+        The program's output, including any "PANIC" or "FAULT" lines and the
+        "PS2TEST status=N" line; for console runs the log file next to the .elf.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: bevy-ps2 version or commit
+      placeholder: 0.9.0, or the output of `git rev-parse --short HEAD`
+    validations:
+      required: true
+  - type: input
+    id: console
+    attributes:
+      label: Console and how the program was started (for console problems)
+      placeholder: SCPH-70004 (PAL), ps2link 1.x over the network / OPL from USB / ...
+  - type: input
+    id: host
+    attributes:
+      label: Development machine
+      placeholder: Ubuntu 24.04 x86-64, Docker 27, Node 20, Blender 4.3
