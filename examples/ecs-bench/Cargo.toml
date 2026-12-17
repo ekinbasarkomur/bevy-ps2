@@ -1,0 +1,14 @@
+[package]
+name = "ecs-bench"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_app = { version = "0.20", default-features = false, features = ["critical-section"] }
+bevy_ecs = { version = "0.20", default-features = false, features = ["critical-section"] }
