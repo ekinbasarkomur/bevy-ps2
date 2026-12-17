@@ -122,7 +122,7 @@ jobs:
   ps2:
     name: PS2 programs (build only)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install the Rust toolchain

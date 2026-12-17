@@ -21,7 +21,10 @@
 //! checks compare the screens it passed through with the ones it should have.
 //!
 //! `bevy_state` is the one dependency this example adds to the engine's list. It builds
-//! for the console without `std` and without reflection (see `Cargo.toml`).
+//! for the console without `std` and without reflection (see `Cargo.toml`). It is not
+//! free: built for the console (release), this program takes 2490 KiB of the 4096 KiB a
+//! program may have, where `examples/bricks`, a 2D game of similar size without states,
+//! takes 2228 KiB.
 #![no_std]
 extern crate alloc;
 use alloc::{format, string::String, vec::Vec};
