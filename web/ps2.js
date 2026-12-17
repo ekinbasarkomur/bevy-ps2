@@ -1,15 +1,17 @@
 // Loads a game built for the web and gives it what the PS2 runtime expects.
 // Used by the page (index.html) and by the Node test runner (tools/web-test.mjs).
 //
-// The game is a WebAssembly module. It imports three functions (module "ps2"):
+// The game is a WebAssembly module. It imports these functions (module "ps2"):
 //   ps2_print(ptr, len)   text output
 //   ps2_exit(status)      the program is done (test result)
 //   ps2_now_ms()          a clock
+//   ps2_audio(ptr, n, hz) one frame of sound
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input.
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
-export async function load(bytes, { print = console.log, now = () => performance.now(), files = {} } = {}) {
+// `audio(samples, rate)` receives each frame's sound; leave it out for silence.
+export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null } = {}) {
     const game = { exited: null, exports: null };
     let line = "";
     const imports = {
@@ -24,6 +26,10 @@ export async function load(bytes, { print = console.log, now = () => performance
                 }
             },
             ps2_exit(status) { game.exited = status; },
+            // One frame of sound: `count` 16-bit samples at `rate` samples a second.
+            ps2_audio(ptr, count, rate) {
+                if (audio) audio(new Int16Array(game.exports.memory.buffer, ptr, count), rate);
+            },
             ps2_now_ms: now,
         },
     };
@@ -60,4 +66,27 @@ export async function load(bytes, { print = console.log, now = () => performance
         return { width: w, height: h, rgba };
     };
     return game;
+}
+
+// Plays the game's sound through Web Audio: each frame's samples are scheduled right after
+// the previous frame's. Browsers only allow sound after a key press or click, so nothing is
+// heard until then.
+export function webAudio() {
+    let context = null, next = 0;
+    const start = () => { context ??= new AudioContext(); context.resume(); };
+    addEventListener("keydown", start);
+    addEventListener("pointerdown", start);
+    return (samples, rate) => {
+        if (!context || context.state !== "running") return;
+        const buffer = context.createBuffer(1, samples.length, rate);
+        const channel = buffer.getChannelData(0);
+        for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 32768;
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.connect(context.destination);
+        // Keep a small lead over the clock; if we fell behind (tab in the background), restart it.
+        next = Math.max(next, context.currentTime + 0.05);
+        source.start(next);
+        next += samples.length / rate;
+    };
 }

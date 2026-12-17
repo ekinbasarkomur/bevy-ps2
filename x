@@ -56,6 +56,8 @@ ps2)
     python3 -I tools/r5900-fixup.py "$ELF"
     python3 -I tools/elf-size.py "$ELF"
     assets_to "$OUT"                    # ps2client serves host: from the ELF's folder
+    # The console's sound driver, loaded by games that use sound (part of PS2SDK, LGPL).
+    [ -f "$OUT/audsrv.irx" ] || docker run --rm "${PS2DEV_IMAGE:-ps2dev-local}" cat /usr/local/ps2dev/ps2sdk/iop/irx/audsrv.irx > "$OUT/audsrv.irx"
     case $ACTION in
         build) echo "built $ELF" ;;
         test)  tools/ps2-test "$ELF" ;;

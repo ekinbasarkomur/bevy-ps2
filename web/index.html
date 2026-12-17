@@ -10,20 +10,20 @@
 <canvas id="screen"></canvas>
 <pre id="log">loading…</pre>
 <script type="module">
-import { load } from "./ps2.js";
+import { load, webAudio } from "./ps2.js";
 
 const name = new URLSearchParams(location.search).get("game") || "quads";
 const log = document.getElementById("log");
 const canvas = document.getElementById("screen");
 const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
-log.textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad\n`;
+log.textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad · sound starts after the first key press\n`;
 
 // Asset files: ./x writes their names to <game>.files.json next to the game.
 const files = {};
 const list = await fetch(`${name}.files.json`).then((r) => (r.ok ? r.json() : []), () => []);
 for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).arrayBuffer());
 
-const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files });
+const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio() });
 game.start();
 
 // Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).

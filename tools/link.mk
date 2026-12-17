@@ -2,7 +2,7 @@
 # Takes the Rust static library and links it with PS2SDK's startup code and C libraries.
 EE_BIN = target/ps2/$(PROFILE)/$(NAME).elf
 EE_OBJS =
-EE_LIBS = -Ltarget/ps2-ee/$(PROFILE) -l$(LIB) -ldebug -lpad
+EE_LIBS = -Ltarget/ps2-ee/$(PROFILE) -l$(LIB) -ldebug -lpad -laudsrv
 # Drop functions and data nothing refers to. Debug builds have no link-time optimisation,
 # so without this all of Bevy's unused code would be loaded into the PS2's RAM.
 EE_LDFLAGS += -Wl,--gc-sections
