@@ -1,60 +1,117 @@
-//! Packets: lists of GS register writes, sent by DMA.
+//! Packets: lists of GS register writes and image data, sent by DMA.
 //!
-//! Memory layout is a sequence of *quadwords* (16 bytes). The first is a "GIF tag" that
-//! says how many register writes follow and in what format. We use the simplest format,
-//! "address + data": each following quadword is `data` (low 8 bytes) and the register
-//! number (high 8 bytes).
+//! Memory layout is a sequence of *quadwords* (16 bytes). A packet is one or more blocks,
+//! each starting with a "GIF tag" that says what follows:
+//! - **register writes** ("address + data" format): each quadword is `data` (low 8 bytes) and
+//!   the register number (high 8 bytes);
+//! - **image data**: raw pixels for a texture upload.
 use crate::regs::{self, gp};
 use alloc::vec::Vec;
 #[cfg(target_arch = "mips64")]
 use core::ffi::c_void;
 
-/// A growable list of GS register writes.
+/// Most quadwords one GIF tag can announce.
+const TAG_LIMIT: usize = 0x7FFF;
+
+/// A growable list of GS commands.
 pub struct Packet {
     /// `u128` is one quadword and is 16-byte aligned, which DMA requires.
     q: Vec<u128>,
+    /// Position of the register-write tag still being filled, if any.
+    open: Option<usize>,
+    /// Register writes since the last send.
+    writes: usize,
+    /// Position of the most recent tag of any kind.
+    last_tag: usize,
+}
+
+impl Default for Packet {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Packet {
     pub fn new() -> Self {
-        // Slot 0 is reserved for the GIF tag, filled in by `send`.
-        Self { q: alloc::vec![0] }
+        Self {
+            q: Vec::new(),
+            open: None,
+            writes: 0,
+            last_tag: 0,
+        }
     }
 
     /// Adds "write `value` to general register `reg`".
     pub fn reg(&mut self, reg: u8, value: u64) -> &mut Self {
+        let tag = match self.open {
+            Some(tag) if self.q.len() - tag - 1 < TAG_LIMIT => tag,
+            _ => {
+                // A register-write tag: FLG (bits 58-59) = 0 "packed", NREG (bits 60-63) = 1
+                // register per loop, REGS (bits 64-67) = 0xE "address + data". NLOOP (bits
+                // 0-14), the number of writes, is filled in as they are added.
+                self.q.push(1 << 60 | 0xE << 64);
+                self.last_tag = self.q.len() - 1;
+                self.open = Some(self.q.len() - 1);
+                self.q.len() - 1
+            }
+        };
         self.q.push(value as u128 | (reg as u128) << 64);
+        self.q[tag] += 1;
+        self.writes += 1;
         self
     }
 
-    /// Number of register writes so far.
+    /// Adds raw 32-bit pixels for an upload that the preceding register writes have set up.
+    /// The pixel count must be a multiple of 4 (one quadword holds four).
+    pub fn image(&mut self, pixels: &[u32]) -> &mut Self {
+        assert!(
+            pixels.len() % 4 == 0,
+            "image data must be a whole number of quadwords"
+        );
+        self.open = None;
+        for chunk in pixels.chunks(TAG_LIMIT * 4) {
+            // An image tag: FLG = 2, NLOOP = quadwords of data.
+            self.q.push((chunk.len() / 4) as u128 | 2 << 58);
+            self.last_tag = self.q.len() - 1;
+            for px in chunk.chunks_exact(4) {
+                self.q.push(
+                    px[0] as u128
+                        | (px[1] as u128) << 32
+                        | (px[2] as u128) << 64
+                        | (px[3] as u128) << 96,
+                );
+            }
+        }
+        self
+    }
+
+    /// Number of register writes since the last send.
     pub fn len(&self) -> usize {
-        self.q.len() - 1
+        self.writes
     }
 
-    /// The raw quadwords (tag + writes), e.g. for comparing packets in tests.
-    pub fn quadwords(&mut self) -> &[u128] {
-        self.write_tag();
-        &self.q
+    pub fn is_empty(&self) -> bool {
+        self.q.is_empty()
     }
 
-    fn write_tag(&mut self) {
-        // GIF tag: NLOOP (bits 0-14) = number of writes, EOP (bit 15) = last tag in the packet,
-        // FLG (bits 58-59) = 0 "packed", NREG (bits 60-63) = 1 register per loop,
-        // REGS (bits 64-67) = 0xE "address + data".
-        let nloop = self.len() as u128;
-        assert!(nloop < 0x8000, "packet too long for one GIF tag");
-        self.q[0] = nloop | 1 << 15 | 1 << 60 | 0xE << 64;
+    /// Size in quadwords (tags, writes and image data).
+    pub fn quadwords(&self) -> usize {
+        self.q.len()
     }
 
     /// Sends the packet to the GS and waits until the transfer has finished.
     pub fn send(&mut self) {
-        if self.len() == 0 {
+        if self.q.is_empty() {
             return;
         }
-        self.write_tag();
+        // Mark the last tag "end of packet" (EOP, bit 15). Without it the GS's input port
+        // stays mid-packet after the transfer, which blocks everything else that talks to the
+        // GS (framebuffer readback hangs, for one).
+        self.q[self.last_tag] |= 1 << 15;
         self.transfer();
-        self.q.truncate(1);
+        self.q.clear();
+        self.open = None;
+        self.writes = 0;
     }
 
     /// PS2: hand the packet to the GS by DMA and wait until the transfer has finished.
