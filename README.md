@@ -27,10 +27,11 @@ Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | Music streaming from disc |
 | Sound: mixer with 8 voices, generated tones and WAV files | |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Model files |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | 16-bit and palette textures |
 | Textures with transparency, a built-in font | |
 | Images loaded from QOI files (`host:`, USB, disc, or built in) | |
-| `no_std` Rust with `alloc`, linked against PS2SDK | 16-bit and palette textures |
+| `no_std` Rust with `alloc`, linked against PS2SDK | |
+| Models (OBJ), pictures (QOI) and sounds (WAV) loaded by name; bootable disc images | |
 | `println!`, panics, heap, hardware `f32`, atomics | Audio |
 | 2D drawing with double buffering | Asset loading |
 | Controllers: buttons and analog sticks | |
@@ -126,6 +127,24 @@ Up to 8 sounds play at once. On the console the sound goes through PS2SDK's `aud
 driver, in a browser through Web Audio (after the first key press), and on a PC into a WAV
 file if `PS2_AUDIO_DUMP=file.wav` is set.
 
+### A game's files, and a disc image
+
+```rust
+let tree = meshes.load_obj("tree.obj")?;          // a model exported from any 3D program
+let bark = display.load_image_asset("tree.qoi")?;  // a picture
+let chime = audio.load_wav("chime.wav");           // a sound
+```
+
+Files in `examples/<name>/assets/` are found by name wherever the game runs: over the
+network during development, on the disc, or on a USB stick. To build a disc image that
+loaders such as OPL start like any game:
+
+```sh
+./x ps2 assets --release --iso      # → target/ps2/release/assets.iso
+```
+
+File names must fit a disc's 8.3 format (`tree.obj`, not `my-big-tree.obj`).
+
 ### Images from files
 
 ```rust
@@ -180,6 +199,7 @@ launcher (wLaunchELF, OPL's app list).
 | `vu1test` | The vector unit step by step, its output compared with the reference | 8 |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
+| `assets` | A model, a picture and a sound loaded from files by name | 8 |
 
 ## How it works
 
@@ -233,7 +253,7 @@ crates/ps2-audio   sound: mixer, generated and WAV sounds, output per platform
 crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
 examples/          one folder per example program
 x                  ./x <ps2|pc|web> <example> [--release] [--test|--run]
-tools/             link step, instruction fixer, size check, test runners
+tools/             link step, instruction fixer, size check, test runners, disc-image builder, converters
 web/               the page and JavaScript glue for the web build
 docker/            the PS2 toolchain image
 ps2-ee.json        description of the PS2's CPU for the Rust compiler

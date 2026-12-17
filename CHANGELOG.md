@@ -20,6 +20,11 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   On the console the `cubes` frame went from 2.9 ms to 1.7 ms of work with the identical
   picture. On PC and web a Rust reference of the same steps runs; on the console the
   program's output was compared with that reference bit for bit (`examples/vu1test`).
+- **Assets and disc images.** `ps2_rt::fs::asset(name)` finds a game's file wherever the
+  game runs (`host:`, the disc, USB). `Meshes::load_obj` / `Mesh::from_obj` read Wavefront
+  OBJ models; `Display::load_image_asset` and `Audio::load_wav` load pictures and sounds by
+  name. `./x ps2 <example> --release --iso` (`tools/make-iso.sh`) builds a bootable disc
+  image with the program, the sound driver and the asset files. Example `assets` (8 checks).
 - **Sound.** New crate `ps2-audio`: `Sound` (tones and noise made in code, or 8/16-bit WAV
   files of any rate), a `Mixer` with 8 voices, volume, pitch and looping, and an `Output` for
   each platform: the console's sound chip through PS2SDK's `audsrv` driver, Web Audio in the

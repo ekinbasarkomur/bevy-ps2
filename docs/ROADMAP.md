@@ -19,6 +19,7 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| next | **M17 Assets** | Models (OBJ), pictures (QOI) and sounds (WAV) load by name from the network, a disc or USB; a bootable disc image is built with one command. |
 | next | **M16 Audio** | An 8-voice mixer with generated and WAV sounds on all platforms; the console's test tone was recorded and measured. Music streamed from disc is not done. |
 | next | **M15 Textured and smooth 3D** | Smooth shading and perspective-correct textures on meshes; console and software GS agree to within 2 per colour channel (not bit for bit). |
 | next | **M14 VU1** | Vertex work on the vector unit: `cubes` draws the identical picture with 1.7 ms of work per frame instead of 2.9 ms. |
@@ -28,17 +29,6 @@ its milestones are done.
 | 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
 ## Next
-
-### 0.8.0 — Faster and richer 3D
-Every feature lands on all three platforms at once: console, software GS, tests.
-
-| Milestone | Goal | Done when |
-|---|---|---|
-
-### 0.9.0 — Audio and assets
-| Milestone | Goal | Done when |
-|---|---|---|
-| **M17 Assets** | Loading models and sounds from disc, USB or the network. | A scene loads from files on each device. |
 
 ### 1.0.0 — A real game
 A small complete game built only with this project, running from a disc image at full frame
