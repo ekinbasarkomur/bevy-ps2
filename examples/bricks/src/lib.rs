@@ -260,7 +260,7 @@ fn control(
 }
 
 /// Moves the bat and the ball, and settles what the ball hits.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::type_complexity, clippy::too_many_arguments)]
 fn play(
     mut commands: Commands,
     time: Res<Time>,

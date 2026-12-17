@@ -1,6 +1,9 @@
 //! Checks that the basics behave on the real console: integers, hardware floats,
 //! the heap, formatting and atomics. Run with `./x ps2 selftest --test` (or `pc`, or `web`).
 #![no_std]
+// The checks compare a value with itself and spell out a number close to pi on purpose:
+// they test the CPU's arithmetic and the formatter, not the code's style.
+#![allow(clippy::eq_op, clippy::approx_constant)]
 extern crate alloc;
 
 use alloc::{boxed::Box, format, string::String, vec::Vec};

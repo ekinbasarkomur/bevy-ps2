@@ -7,7 +7,7 @@
 //! - a panic handler — prints the message, then reports a failed test
 //! - [`fs`]        — read and write whole files
 //! - [`time`]      — a cycle counter for measuring
-//! - [`test`]      — the pass/fail protocol read by the test runners
+//! - [`mod@test`]  — the pass/fail protocol read by the test runners
 //!
 //! and on the PS2 only: hardware `f32` ([`float`]) and atomics (`atomics`).
 //!

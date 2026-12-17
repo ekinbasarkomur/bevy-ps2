@@ -143,6 +143,7 @@ fn reached(player: Vec3, thing: Vec3) -> bool {
 
 /// Finds the things the player has walked up to: each gets the `Found` mark and starts
 /// to turn, and a note plays.
+#[allow(clippy::too_many_arguments)]
 fn hunt(
     mut commands: Commands,
     time: Res<Time>,

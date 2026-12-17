@@ -297,12 +297,12 @@ fn hop(
     if hopper.rising <= 0.0 {
         // The floor counts if the feet have come down to it; one that is a small step
         // above them counts too, so that the rim of a stone is climbed, not bumped.
-        if let Some(floor) = collision.ground(feet, STEP) {
-            if feet.y <= floor {
-                feet.y = floor;
-                hopper.rising = 0.0;
-                hopper.grounded = true;
-            }
+        if let Some(floor) = collision.ground(feet, STEP)
+            && feet.y <= floor
+        {
+            feet.y = floor;
+            hopper.rising = 0.0;
+            hopper.grounded = true;
         }
     }
     if feet.y < DROWNED {

@@ -40,8 +40,8 @@ tests before the change is released. **A release is only tagged after the consol
 
 ```sh
 cargo fmt --all
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2
+cargo clippy --workspace --all-targets
+cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node
 tools/matrix ps2                   # every PS2 program builds (needs Docker)

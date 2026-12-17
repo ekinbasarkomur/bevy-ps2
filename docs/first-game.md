@@ -157,6 +157,7 @@ fn reached(player: Vec3, thing: Vec3) -> bool {
 
 /// Finds the things the player has walked up to: each gets the `Found` mark and starts
 /// to turn, and a note plays.
+#[allow(clippy::too_many_arguments)]
 fn hunt(
     mut commands: Commands,
     time: Res<Time>,
@@ -227,7 +228,8 @@ Add both systems to the chain in `main`, after the ones that move the player:
 ```
 
 Run it (`./x web lanterns --run`) and walk to the lantern by the pond: a note, the
-lantern spins, the text says `FOUND 1 OF 3`. The flag is behind the hut.
+lantern spins, the text says `FOUND 1 OF 3`. The second lantern hangs on the hut, and
+the flag stands to the left of it.
 
 ## 6. Checks: the game tests itself
 

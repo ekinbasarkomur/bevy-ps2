@@ -16,8 +16,8 @@
 //! let file = picture.to_qoi();
 //! let back = Image::from_qoi(&file).unwrap();
 //! assert_eq!(back.pixels, picture.pixels);
-//! // Textures have power-of-two sides: this one is already 2x1.
-//! assert_eq!(back.padded_to_power_of_two().width, 2);
+//! // Textures have power-of-two sides, and are at least 4 wide: the picture is padded.
+//! assert_eq!(back.padded_to_power_of_two().width, 4);
 //! ```
 #![no_std]
 extern crate alloc;

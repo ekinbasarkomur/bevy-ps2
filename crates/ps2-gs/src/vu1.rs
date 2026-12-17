@@ -11,7 +11,7 @@
 //! Only triangles that are completely inside the view go this way: cutting triangles at
 //! the screen's edge is still done on the CPU.
 //!
-//! On PC and web, [`reference`] performs the same steps in the same order and the software
+//! On PC and web, [`reference()`] performs the same steps in the same order and the software
 //! GS draws the result. The numbers can differ from the console's in the last bit, as with
 //! all float maths (see docs/PLATFORMS.md).
 //!

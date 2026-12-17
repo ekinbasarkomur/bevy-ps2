@@ -173,7 +173,7 @@ fn browse(
     let mut step = 0;
     if stats.frame <= CHECK_FRAME {
         // The script: the next prop every `SHOW_FRAMES` frames.
-        if stats.frame > 0 && stats.frame % SHOW_FRAMES == 0 {
+        if stats.frame > 0 && stats.frame.is_multiple_of(SHOW_FRAMES) {
             step = 1;
         }
     } else if let Some(gamepad) = gamepads.iter().next() {

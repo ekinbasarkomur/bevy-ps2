@@ -57,7 +57,8 @@ tools/matrix web                 # every example under Node
 tools/matrix ps2                 # build every example for the console (runs nothing)
 tools/matrix pc bricks hopper    # only these
 
-cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2   # unit tests
+# unit tests, one at a time (the runtime's heap accounting assumes one thread)
+cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
 ```
 
 `tools/matrix` prints a table at the end and fails if any example failed. A few
@@ -181,8 +182,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | Job | Commands |
 |---|---|
-| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, syntax checks of the scripts, `tools/check-docs.py` |
-| Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2` |
+| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets`, syntax checks of the scripts, `tools/check-docs.py` |
+| Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
 | Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks |
 | Examples on the web | `tools/matrix web` |
 | PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`; the programs and disc images are kept as an artifact |

@@ -230,12 +230,13 @@ fn checks(
     let (Ok(player), Some(skin)) = (puppets.single(), skins.iter().next()) else {
         return;
     };
-    if let (Some(number), Some((low, high))) = (player.playing(), skin.bounds()) {
-        if number < 3 && player.time > 0.2 {
-            seen.played[number] = true;
-            seen.width[number] = seen.width[number].max(high.x - low.x);
-            seen.height[number] = seen.height[number].max(high.y - low.y);
-        }
+    if let (Some(number), Some((low, high))) = (player.playing(), skin.bounds())
+        && number < 3
+        && player.time > 0.2
+    {
+        seen.played[number] = true;
+        seen.width[number] = seen.width[number].max(high.x - low.x);
+        seen.height[number] = seen.height[number].max(high.y - low.y);
     }
     match stats.frame {
         132 => seen.paused_at.0 = player.time,

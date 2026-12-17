@@ -302,7 +302,7 @@ fn checks(
     mut stages: Local<[Stage; 4]>,
 ) {
     let Some(shapes) = shapes else { return };
-    if stats.frame > 0 && stats.frame % STAGE_FRAMES == 0 && stats.frame <= CHECK_FRAME {
+    if stats.frame > 0 && stats.frame.is_multiple_of(STAGE_FRAMES) && stats.frame <= CHECK_FRAME {
         // `stats` describes the frame just shown: the last one of the set-up before.
         stages[(stats.frame / STAGE_FRAMES - 1) as usize] = Stage {
             spawned: turning.iter().count() as u32,
