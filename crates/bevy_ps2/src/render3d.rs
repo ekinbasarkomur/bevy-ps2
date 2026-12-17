@@ -620,6 +620,10 @@ pub(crate) fn draw_meshes<'a>(
     let view = eye.to_matrix().inverse();
     let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
     let view_projection = projection * view;
+    // For the vector unit: the same, squeezed and stretched so that one instruction can
+    // test a corner against everything the graphics chip cannot draw (see `vu1::guard`).
+    let guard_view_projection =
+        Mat4::from_cols_array_2d(&ps2_gs::vu1::guard(screen)) * view_projection;
     let to_light = -light.direction.normalize_or_zero();
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // How much a distance at depth 1 grows on screen, horizontally and vertically.
@@ -685,14 +689,24 @@ pub(crate) fn draw_meshes<'a>(
             -centre.y + side_y >= GUARD * centre.w,
             centre.y + side_y >= GUARD * centre.w,
         ];
-        let inside = !reach.contains(&true);
+        // The vector unit copes with the far distance itself (it skips what is wholly
+        // beyond it and holds the depth of what crosses it); what it cannot do is cut a
+        // triangle at the near distance or at the sides.
+        let inside = !(reach[0] || reach[2] || reach[3] || reach[4] || reach[5]);
         // Completely in view: the vector unit does everything, from data prepared once.
+        // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        let on_vu1 = inside && vu1.is_some();
+        let on_vu1 = inside && !mirrored && vu1.is_some();
         if !on_vu1 {
             // Why this mesh is cut on the CPU: the first plane its ball reaches.
-            let why = reach.iter().position(|&reached| reached).unwrap_or(0);
-            profile.cpu_reasons[why.min(2)] += 1;
+            let why = if reach[0] {
+                0
+            } else if inside {
+                1 // in view, but mirrored (or no vector unit): counted with "far"
+            } else {
+                2
+            };
+            profile.cpu_reasons[why] += 1;
         }
         if on_vu1 && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
@@ -765,7 +779,7 @@ pub(crate) fn draw_meshes<'a>(
             // With a texture, 128 means "unchanged" to the graphics chip: halve the colour.
             let scale = if texture.is_some() { 0.5 } else { 1.0 };
             let setup = Setup {
-                matrix: model_view_projection.to_cols_array_2d(),
+                matrix: (guard_view_projection * model).to_cols_array_2d(),
                 to_light: light_in_model.to_array(),
                 ambient: if object.unlit { 1.0 } else { light.ambient },
                 double_sided: object.double_sided,
@@ -783,7 +797,7 @@ pub(crate) fn draw_meshes<'a>(
                     AlphaMode::Opaque => None,
                 },
                 see_through: blended,
-                mirrored,
+                skip_outside: true,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);

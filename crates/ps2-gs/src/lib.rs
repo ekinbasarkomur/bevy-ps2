@@ -50,6 +50,17 @@ impl Rgb {
     }
 }
 
+/// A 2D point in sixteenths of a pixel (the graphics chip's own unit), with a colour and
+/// an alpha (0x80 = solid). For measuring and for drawing that needs positions between
+/// pixels; see [`Screen::triangle_fine`].
+#[derive(Clone, Copy)]
+pub struct FineVertex {
+    pub x: i32,
+    pub y: i32,
+    pub color: Rgb,
+    pub alpha: u8,
+}
+
 /// A 2D point in pixels, with a colour.
 #[derive(Clone, Copy)]
 pub struct Vertex {

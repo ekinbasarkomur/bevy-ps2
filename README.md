@@ -25,7 +25,7 @@ Version 0.9.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
 | **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | Starting without a loader (ps2link or OPL) |
-| 3D: camera, lit meshes (flat, smooth, textured, see-through), depth buffer, clipping; vertex work on VU1 | Bit-exact shaded triangles off-console |
+| 3D: camera, lit meshes (flat, smooth, textured, see-through), depth buffer, clipping; vertex work on VU1 | Bit-exact *textured* triangles off-console (shaded ones are exact) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | |
 | Sound: mixer with 8 voices, generated tones and WAV files; music played from a file | |
 | Saves: memory card on the console (own folder and icon), browser storage on the web | |

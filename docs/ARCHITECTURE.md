@@ -62,19 +62,28 @@ compares pixels and a CRC-32. The real console is the reference; emulators are o
 
 ## The vector unit (VU1)
 
-`crates/ps2-gs/vu/mesh.vsm` is a 128-instruction VU1 program. For every corner of every
-triangle it takes a position, a normal, a texture point and a colour; it multiplies by the
-matrix, divides by w, lights the corner, and converts everything to the graphics chip's
-formats. A triangle that faces away (the sign of its area on screen) gets the chip's "do
-not draw" flag. The result is written over the input and sent to the chip by the program
-itself (`XGKICK`), together with the batch's texture, wrap and test settings.
+`crates/ps2-gs/vu/mesh.vsm` is the VU1 program: 34 instructions of set-up and a loop of
+70 per triangle. For every corner it takes a position, a normal, a texture point and a
+colour; it multiplies by the matrix, divides by w, lights the corner, and converts
+everything to the graphics chip's formats. A float result on the vector unit can be read
+four instructions after it is computed, so the loop works on the three corners and on the
+start of the next triangle in turns and never waits: 70 cycles a triangle.
+
+A triangle gets the chip's "do not draw" flag if it faces away (the sign of its area on
+screen), lies wholly beyond the far distance, or has a corner in front of the near
+distance or more than 1023 pixels from the screen's centre, which is all the chip can
+address. One instruction, `clipw`, makes all those tests, given a matrix
+(`ps2_gs::vu1::guard`) in front of the projection that squeezes and stretches clip space
+to match. A triangle that crosses the far distance is drawn with its depth held there.
+The result is written over the input and sent to the chip by the program itself
+(`XGKICK`), together with the batch's texture, wrap, test and depth-write settings.
 
 A mesh is laid out for the program once (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
 Each frame the CPU writes only 16 quadwords of settings per batch of up to 110 triangles;
 the triangles are named by reference in a DMA chain and read by the hardware from where
-they lie. Meshes completely in view go this way. A mesh at the edge of the view is
-transformed on the CPU, where each triangle is first sorted into "all in", "all out" or
-"crosses an edge", and only the last kind is cut.
+they lie. Every mesh that does not reach the near distance or the sides goes this way.
+One that does is transformed on the CPU, where each triangle is first sorted into "all
+in", "all out" or "crosses an edge", and only the last kind is cut.
 
 `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
 `examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time

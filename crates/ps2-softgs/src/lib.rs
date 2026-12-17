@@ -14,10 +14,11 @@
 //! Not yet: other blend modes, texture filtering, other pixel formats.
 //!
 //! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
-//! including textured, enlarged and blended ones.
-//! Triangle coverage is exact; Gouraud colours are within 1 per channel and a textured
-//! triangle can pick the neighbouring texel at a texel's edge (the console's interpolation
-//! is not reproduced bit for bit yet).
+//! including textured, enlarged and blended ones. Triangle coverage is exact. Colours
+//! shaded across a triangle (Gouraud) are exact: the console's own way of stepping
+//! colours was worked out from 52 dumps and is reproduced bit for bit (see `Shading`).
+//! Not exact yet: a textured triangle can pick the neighbouring texel at a texel's edge,
+//! and depth across a triangle has not been measured.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -79,6 +80,124 @@ struct Vertex {
     v: i32,
     /// Texture coordinate for 3D, divided by depth: s/w, t/w and 1/w.
     stq: [f32; 3],
+}
+
+/// How a real GS blends the corner values across a triangle, measured on a console: 52
+/// framebuffer dumps of triangles of different shapes, sizes, positions (including
+/// between pixels) and colours, written by `examples/shades`, are reproduced exactly. The GS does not weigh the three corners at each
+/// pixel. It starts from one corner (the anchor), steps with one gradient per channel
+/// that is made from a reciprocal of the area cut to 8 significant bits, and works in
+/// blocks of 8 x 2 pixels: the full gradients (10 fraction bits) reach one reference
+/// pixel per block, and the rest of the block is stepped from there with gradients cut
+/// to 4 fraction bits.
+struct Shading {
+    /// The triangle is scanned to the right of the anchor (else to the left) ...
+    right: bool,
+    /// ... and lies below it (else above).
+    down: bool,
+    /// The whole pixel beside the anchor, on the side away from the triangle.
+    bx: i64,
+    by: i64,
+    /// First column of the first block.
+    start: i64,
+    /// Per channel (R, G, B, A): value at (bx, by), gradient per pixel across and down,
+    /// and the same two gradients cut to 4 fraction bits. All with 10 fraction bits.
+    channel: [[i64; 5]; 4],
+}
+
+impl Shading {
+    /// `corners` in any order; the triangle must have an area.
+    fn new(corners: [Vertex; 3]) -> Shading {
+        // Top to bottom. A corner strictly between the other two in height and to the
+        // left of the edge joining them makes the GS scan leftward.
+        let mut sorted = corners;
+        sorted.sort_unstable_by_key(|v| (v.y, v.x));
+        let [top, mid, bottom] = sorted;
+        let left = top.y < mid.y
+            && mid.y < bottom.y
+            && (bottom.x - top.x) as i64 * (mid.y - top.y) as i64
+                - (bottom.y - top.y) as i64 * (mid.x - top.x) as i64
+                > 0;
+        let right = !left;
+        // The anchor: the leftmost corner when scanning right, the rightmost when scanning
+        // left; of two, the upper one.
+        let at = (0..3)
+            .min_by_key(|&i| {
+                let v = corners[i];
+                (if right { v.x } else { -v.x }, v.y)
+            })
+            .unwrap();
+        let anchor = corners[at];
+        let (p1, p2) = (corners[(at + 1) % 3], corners[(at + 2) % 3]);
+        let (ax, ay) = (anchor.x as i64, anchor.y as i64);
+        let (e1x, e1y) = (p1.x as i64 - ax, p1.y as i64 - ay);
+        let (e2x, e2y) = (p2.x as i64 - ax, p2.y as i64 - ay);
+        // 1 / area, cut to 8 significant bits: m / 2^s.
+        let signed = e1x * e2y - e1y * e2x;
+        let area = signed.abs();
+        let s = (64 - area.leading_zeros()) as i64 + 7;
+        let m = (1i64 << s) / area;
+        let flip = signed.signum();
+        // Rounding of magnitudes: toward zero, and away from zero.
+        let toward_zero = |v: i64, bits: u32| v.signum() * (v.abs() >> bits);
+        let from_zero = |v: i64, bits: u32| v.signum() * ((v.abs() + (1 << bits) - 1) >> bits);
+        let down = p1.y > anchor.y || p2.y > anchor.y;
+        let bx = if right { ax >> 4 } else { (ax + 15) >> 4 };
+        let by = if down { ay >> 4 } else { (ay + 15) >> 4 };
+        // Blocks begin at the first whole pair of columns (even, odd) from there on.
+        let start = if right {
+            bx + (bx & 1)
+        } else {
+            bx - (1 - (bx & 1))
+        };
+        let mut channel = [[0i64; 5]; 4];
+        for (i, slot) in channel.iter_mut().enumerate() {
+            let value = |v: Vertex| (v.rgba >> (8 * i) & 0xFF) as i64;
+            let (d1, d2) = (value(p1) - value(anchor), value(p2) - value(anchor));
+            let gradient = |n: i64| n.signum() * ((n.abs() * m << 14) >> s);
+            let gx = gradient((d1 * e2y - d2 * e1y) * flip);
+            let gy = gradient((d2 * e1x - d1 * e2x) * flip);
+            // From the anchor's exact position to pixel (bx, by).
+            let base = (value(anchor) << 10)
+                + from_zero(gx * (bx * 16 - ax), 4)
+                + toward_zero(gy * (by * 16 - ay), 4);
+            *slot = [
+                base,
+                gx,
+                gy,
+                toward_zero(gx, 6) << 6,
+                toward_zero(gy, 6) << 6,
+            ];
+        }
+        Shading {
+            right,
+            down,
+            bx,
+            by,
+            start,
+            channel,
+        }
+    }
+
+    /// The colour (R, G, B, A from the low byte) of pixel (x, y).
+    fn at(&self, x: i32, y: i32) -> u32 {
+        let (x, y) = (x as i64, y as i64);
+        // The block's reference pixel: third column of the block in the scan direction,
+        // and the row of the pair (even, odd) that comes first going away from the anchor.
+        let xr = if self.right {
+            self.start + (x - self.start).div_euclid(8) * 8 + 2
+        } else {
+            self.start - (self.start - x).div_euclid(8) * 8 - 2
+        };
+        let yr = if self.down { y & !1 } else { y | 1 };
+        let mut rgba = 0;
+        for (i, &[base, gx, gy, lx, ly]) in self.channel.iter().enumerate() {
+            let v =
+                base + gx * (xr - self.bx) + gy * (yr - self.by) + lx * (x - xr) + ly * (y - yr);
+            rgba |= ((v >> 10).clamp(0, 255) as u32) << (8 * i);
+        }
+        rgba
+    }
 }
 
 /// Pixel formats of textures and image uploads (the GS's PSM numbers).
@@ -753,6 +872,8 @@ impl SoftGs {
         );
         // Without Gouraud shading the whole triangle takes its last corner's colour.
         let flat = c.rgba;
+        // With it, colours follow the console's own interpolation.
+        let shading = gouraud.then(|| Shading::new([a, b, c]));
         // Make the winding consistent so "inside" is always the positive side.
         let (b, c) = if area < 0 { (c, b) } else { (b, c) };
         area = area.abs();
@@ -777,7 +898,6 @@ impl SoftGs {
         let x1 = (a.x.max(b.x).max(c.x) >> 4).min(sx1);
         let y0 = Self::first_pixel(a.y.min(b.y).min(c.y)).max(sy0);
         let y1 = (a.y.max(b.y).max(c.y) >> 4).min(sy1);
-        let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i64;
 
         for y in y0..=y1 {
             for x in x0..=x1 {
@@ -788,16 +908,9 @@ impl SoftGs {
                 if wc + bias_ab < 0 || wa + bias_bc < 0 || wb + bias_ca < 0 {
                     continue;
                 }
-                let rgba = if gouraud {
-                    let mix = |shift: u32| {
-                        ((wa * channel(a.rgba, shift)
-                            + wb * channel(b.rgba, shift)
-                            + wc * channel(c.rgba, shift))
-                            / area) as u32
-                    };
-                    mix(0) | mix(8) << 8 | mix(16) << 16 | mix(24) << 24
-                } else {
-                    flat
+                let rgba = match &shading {
+                    Some(shading) => shading.at(x, y),
+                    None => flat,
                 };
                 let rgba = if textured {
                     // s/w, t/w and 1/w are blended across the triangle; dividing the first

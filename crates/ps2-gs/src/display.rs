@@ -348,6 +348,21 @@ impl Screen {
         }
     }
 
+    /// A shaded triangle with corners in sixteenths of a pixel from the top-left of the
+    /// screen, each with its own colour and alpha. Not blended: the alpha is written to
+    /// the framebuffer as it is.
+    pub fn triangle_fine(&self, p: &mut Packet, v: [crate::FineVertex; 3]) {
+        p.reg(gp::PRIM, regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD);
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        for v in v {
+            let color = v.color.pixel() as u64 & 0xFF_FFFF | (v.alpha as u64) << 24;
+            let (fx, fy) = ((v.x + ox) as u64 & 0xFFFF, (v.y + oy) as u64 & 0xFFFF);
+            p.reg(gp::RGBAQ, color | (1.0f32.to_bits() as u64) << 32)
+                .reg(gp::XYZ2, fx | fy << 16);
+        }
+    }
+
     /// Waits for the start of the next vertical blank (once per TV field).
     ///
     /// The thread sleeps until the vertical-blank interrupt wakes it, so other threads get to

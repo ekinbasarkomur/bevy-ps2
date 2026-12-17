@@ -1,6 +1,7 @@
-//! The vector unit, step by step: loads the VU1 program, runs it on four triangles (two
-//! plain ones, one lit at an angle, one facing away), compares what it wrote into its
-//! memory with the Rust reference, and checks the picture.
+//! The vector unit, step by step: loads the VU1 program, runs it on eight triangles (two
+//! plain ones, one lit at an angle, one facing away, three that reach outside what can be
+//! drawn, one that crosses the far distance), compares what it wrote into its memory with
+//! the Rust reference, and checks the picture.
 //!
 //! Each step prints before it starts, so a problem shows where it happened.
 #![no_std]
@@ -29,14 +30,11 @@ fn main() {
     let Some(mut vu1) = vu1 else { t.finish() };
     println!("program loaded, status {:x?}", vu1.status());
 
-    // A matrix that leaves x and y alone and sets w = 1, so clip space is the "−1..1" screen:
-    // (−1, −1) is the bottom-left corner. Depth z = 0.5 is the middle of the range.
-    let identity = [
-        [1.0, 0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0, 0.0],
-        [0.0, 0.0, 1.0, 0.0],
-        [0.0, 0.0, 0.0, 1.0],
-    ];
+    // The program wants positions in "guard" clip space (see `ps2_gs::vu1::guard`). Used
+    // on its own as the matrix, the guard maps plain coordinates so that x and y from −1
+    // to 1 span the screen ((−1, −1) is the bottom-left corner) and z from 0 (near) to 1
+    // (far) spans the depth range: z = 0.5 is the middle.
+    let identity = ps2_gs::vu1::guard(&screen);
     // Light straight at the viewer's side of things (+z), no ambient light, colours on
     // the full 0..255 scale, single-sided.
     let setup = Setup {
@@ -48,7 +46,7 @@ fn main() {
         texture: None,
         cutout: None,
         see_through: false,
-        mirrored: false,
+        skip_outside: true,
     };
     let mut batch = Batch::new(&screen, &setup);
     // A triangle from three positions, one normal and one colour (0..1 per channel).
@@ -89,8 +87,35 @@ fn main() {
         [0.0, 0.0, 1.0],
         [1.0, 1.0, 1.0],
     ));
+    // Yellow, top left, with one corner in front of the near distance (z below 0): the
+    // program cannot cut triangles, so it must skip this one whole.
+    batch.triangles(&triangle(
+        [[-0.9, 0.6, 0.5], [-0.6, 0.6, -0.2], [-0.75, 0.9, 0.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 0.0],
+    ));
+    // Magenta, top left as well, wholly beyond the far distance (z above 1): skipped.
+    batch.triangles(&triangle(
+        [[-0.9, 0.6, 1.5], [-0.6, 0.6, 1.5], [-0.75, 0.9, 1.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 0.0, 1.0],
+    ));
+    // Cyan, top right, with one corner far off to the side (more than 1023 pixels from
+    // the centre, where the graphics chip's coordinates end): skipped.
+    batch.triangles(&triangle(
+        [[0.6, 0.6, 0.5], [9.0, 0.6, 0.5], [0.75, 0.9, 0.5]],
+        [0.0, 0.0, 1.0],
+        [0.0, 1.0, 1.0],
+    ));
+    // Orange, top middle, crossing the far distance (one corner beyond it): drawn, with
+    // that corner's depth held at the far end.
+    batch.triangles(&triangle(
+        [[-0.15, 0.6, 0.9], [0.15, 0.6, 0.9], [0.0, 0.9, 1.3]],
+        [0.0, 0.0, 1.0],
+        [1.0, 0.5, 0.0],
+    ));
     batch.finish();
-    let expected = reference(batch.memory());
+    let expected = reference(batch.memory(), batch.len());
     println!("running the program on {} triangles", batch.len());
     let ran = vu1.draw(&mut batch) && vu1.flush();
     t.check("VU1 ran the batch", ran);
@@ -144,6 +169,17 @@ fn main() {
     t.check(
         "a triangle facing away is not drawn",
         snap.pixel(cx + 240, cy + cy * 8 / 10) & 0xFF_FFFF == BACKGROUND.pixel() & 0xFF_FFFF,
+    );
+    let background = BACKGROUND.pixel() & 0xFF_FFFF;
+    let up = cy * 7 / 10;
+    t.check(
+        "triangles reaching in front of near, beyond far, or off to the side are skipped",
+        snap.pixel(cx - 240, cy - up) & 0xFF_FFFF == background
+            && snap.pixel(cx + 220, cy - up) & 0xFF_FFFF == background,
+    );
+    t.check(
+        "a triangle crossing the far distance is still drawn",
+        snap.pixel(cx, cy - up) & 0xFF_FFFF == 0x0080FF,
     );
     t.check(
         "background elsewhere",
