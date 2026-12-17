@@ -115,8 +115,18 @@ impl Screen {
     ) {
         let color =
             tint.0 as u64 | (tint.1 as u64) << 8 | (tint.2 as u64) << 16 | (alpha as u64) << 24;
-        // Texture coordinates are in 1/16 texel.
-        let uv = |u: u32, v: u32| (u * 16) as u64 | ((v * 16) as u64) << 16;
+        // Texture coordinates are in 1/16 texel. The GS reads the texture at each pixel's
+        // top-left corner, with coordinates that come out a hair too small (see `ps2-softgs`),
+        // so a pixel that should start a new texel would still show the previous one. Moving
+        // the coordinates by half a pixel's worth of texels makes every pixel read the texel
+        // under its centre instead, which is exact at any size.
+        let centre = |texels: u32, pixels: i32| (texels * 8) as i32 / pixels.abs().max(1);
+        let (cu, cv) = (
+            centre(src.2 - src.0, dst.2 - dst.0),
+            centre(src.3 - src.1, dst.3 - dst.1),
+        );
+        let uv =
+            |u: u32, v: u32| ((u * 16) as i32 + cu) as u64 | (((v * 16) as i32 + cv) as u64) << 16;
         p.reg(gp::TEX0_1, texture.tex0())
             .reg(
                 gp::PRIM,
