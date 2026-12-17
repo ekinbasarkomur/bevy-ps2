@@ -43,16 +43,24 @@ should see the example's checks and a verdict:
 
 ```text
 quads
-frame 150: 502 quads, work ... us, period 20000 us (50 Hz), Time 3.000 s, gamepads 0
+frame 150: 502 quads, work 5345 us, period 20000 us (50 Hz), Time 3.009 s, gamepads 0
   ok    all quads are drawn
-  ...
+  ok    one frame per vertical blank
+  ok    Time matches the frame count
+  ok    Time delta is one frame
+  ok    marker is on top at the top-left corner
+  ok    player square is at the centre
+framebuffer crc32 = 0x3d83e41d
+  ok    picture is identical to the reference
+7 passed, 0 failed
 PS2TEST status=0
 pc-test: PASS quads
 ```
 
 What just ran is the game itself, built for your machine. It drew every frame through a
 software model of the PS2's graphics chip, inside a PS2's memory limits, and then
-compared the picture with the one a real console produces. There is no window on the PC
+compared the picture's checksum with the one a real console produces. (The work time
+is this machine's, not a console's.) There is no window on the PC
 build yet: it exists for tests and for debugging with ordinary tools. To look at the
 picture, write it to a file:
 

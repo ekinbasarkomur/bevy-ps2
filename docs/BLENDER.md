@@ -247,7 +247,7 @@ can ([Performance](performance.md)).
 
 | What | Budget | Why |
 |---|---|---|
-| Triangles on screen | Measured so far: Pebble Rally, about 1,060 triangles in 105 meshes, takes about 8 ms of a 20 ms frame with everything included. Start from there | the frame budget |
+| Triangles on screen | Measured so far: Pebble Rally, about 1,060 triangles in 105 meshes, takes 7.1 ms of a 20 ms frame with everything included. Start from there | the frame budget |
 | Meshes | Fewer, larger ones are cheaper than many small ones: each mesh has a fixed cost | per-mesh set-up on the main CPU |
 | Corners per mesh | 65,535 | 16-bit indices |
 | Texture size | 256x256 at most by default | video memory |

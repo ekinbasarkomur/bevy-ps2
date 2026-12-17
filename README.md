@@ -200,11 +200,11 @@ console, but nobody has run them on one.
 
 | Example | What it is | Checks | Console |
 |---|---|:-:|:-:|
-| `rally` | **Pebble Rally**: three laps of a circuit against three computer drivers. Level, collision, props and cars from Blender | @rally@ | ✅ |
-| `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | @scene@ | ✅ |
-| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | @bricks@ | not yet |
-| `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | @forage@ | not yet |
-| `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | @hopper@ | not yet |
+| `rally` | **Pebble Rally**: three laps of a circuit against three computer drivers. Level, collision, props and cars from Blender | 7 | ✅ |
+| `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | 18 | ✅ |
+| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | 7 | not yet |
+| `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | 10 | not yet |
+| `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | 12 | not yet |
 
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
 
@@ -216,34 +216,34 @@ yet.*
 
 | Example | What it shows | Checks | Console |
 |---|---|:-:|:-:|
-| `hello` | The smallest program | @hello@ | ✅ |
-| `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | @quads@ | ✅ |
-| `sprites` | Textures, tints, transparency and text; art generated in code | @sprites@ | ✅ |
-| `pictures` | Pictures loaded from QOI files at run time, and one built into the program | @pictures@ | ✅ |
-| `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | @menu@ | not yet |
-| `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | @sparks@ | not yet |
-| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | @cubes@ | ✅ |
-| `models` | Smooth shading, a textured ball, a mesh of coloured parts | @models@ | ✅ |
-| `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | @gallery@ | not yet |
-| `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | @puppet@ | not yet |
-| `assets` | A model, a picture and a sound loaded from files by name | @assets@ | ✅ |
-| `beep` | Sound: a test tone, then notes and noises on the controller | @beep@ | ✅ |
-| `music` | Music played from a file as it goes, with a sound effect over it | @music@ | ✅ |
-| `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | @jukebox@ | not yet |
-| `saves` | A save written to the memory card and read back | @saves@ | ✅ |
-| `launches` | A save that counts how often the program was started; how to lay a save out by hand | @launches@ | not yet |
-| `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | @gamepad@ | ✅ |
-| `files` | Writes a file on the development machine and reads it back | @files@ | ✅ |
+| `hello` | The smallest program | 1 | ✅ |
+| `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
+| `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
+| `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
+| `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | 6 | not yet |
+| `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | not yet |
+| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
+| `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
+| `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | not yet |
+| `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | not yet |
+| `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
+| `beep` | Sound: a test tone, then notes and noises on the controller | 2 | ✅ |
+| `music` | Music played from a file as it goes, with a sound effect over it | 6 | ✅ |
+| `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | 11 | not yet |
+| `saves` | A save written to the memory card and read back | 7 | ✅ |
+| `launches` | A save that counts how often the program was started; how to lay a save out by hand | 6 | not yet |
+| `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
+| `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 
 ### Measuring and diagnosing
 
 | Example | What it shows | Checks | Console |
 |---|---|:-:|:-:|
-| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | @selftest@ | ✅ |
-| `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | @triangle@ | ✅ |
-| `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | @ecs-bench@ | ✅ |
-| `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | @stress@ | not yet |
-| `vu1test` | The vector unit step by step, its output compared with the Rust reference | @vu1test@ | ✅ |
+| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 25 | ✅ |
+| `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
+| `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
+| `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | not yet |
+| `vu1test` | The vector unit step by step, its output compared with the Rust reference | 10 | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
 
