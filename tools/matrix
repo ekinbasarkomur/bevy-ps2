@@ -1,0 +1,72 @@
+#!/bin/bash
+# One platform's whole column of the test matrix: every example, one after another.
+#
+#   tools/matrix pc  [--release] [example...]   run the examples' checks on this machine
+#   tools/matrix web [--release] [example...]   the same in WebAssembly, under Node
+#   tools/matrix ps2 [--debug]   [example...]   build the examples for the console, with
+#                                               the size and instruction checks, and a
+#                                               disc image of each (release by default)
+#   tools/matrix <platform> --list              only print the examples it would take
+#
+# Without names it takes every folder in examples/, minus the ones listed below with the
+# reason. It is what CI runs (.github/workflows/ci.yml) and what to run before a pull
+# request. `pc` and `web` are `./x <platform> <example> --test`; `ps2` is
+# `./x ps2 <example> --release --iso` and runs nothing: tests on a PlayStation 2 are run
+# by hand, `./x ps2 <example> --release --test`, with the console on the network.
+#
+# Exit status: 0 if every example passed, 1 otherwise. A table of results is printed last.
+cd "$(dirname "$0")/.."
+
+# Examples that are not run as a test off the console, and why.
+declare -A SKIP_PC=(
+    [oops]="fails on purpose (it shows the panic and fault screens)"
+    [shades]="a measuring program for a console: it writes pictures, it has no checks"
+)
+# The web cannot block: programs with a frame loop of their own (not Ps2Plugin's) cannot
+# run there. See docs/PLATFORMS.md.
+declare -A SKIP_WEB=(
+    [oops]="fails on purpose (it shows the panic and fault screens)"
+    [shades]="a measuring program for a console: it writes pictures, it has no checks"
+    [gamepad]="has a frame loop of its own, which a web page cannot run"
+    [files]="writes a file on the development machine, which a web page cannot do"
+)
+declare -A SKIP_PS2=()
+
+PLATFORM=${1:-}; shift || true
+case $PLATFORM in pc|web|ps2) ;; *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;; esac
+PROFILE=(); [ "$PLATFORM" = ps2 ] && PROFILE=(--release)
+LIST=0; NAMES=()
+for arg in "$@"; do
+    case $arg in
+        --release) PROFILE=(--release) ;;
+        --debug) PROFILE=() ;;
+        --list) LIST=1 ;;
+        -*) echo "unknown option $arg"; exit 64 ;;
+        *) NAMES+=("$arg") ;;
+    esac
+done
+[ ${#NAMES[@]} -gt 0 ] || for folder in examples/*/; do NAMES+=("$(basename "$folder")"); done
+declare -n SKIP=SKIP_${PLATFORM^^}
+
+RESULTS=(); FAILED=0
+for name in "${NAMES[@]}"; do
+    if [ -n "${SKIP[$name]:-}" ]; then
+        [ $LIST = 1 ] || RESULTS+=("skip  $name: ${SKIP[$name]}")
+        continue
+    fi
+    if [ $LIST = 1 ]; then echo "$name"; continue; fi
+    echo "::group::$PLATFORM $name"
+    if [ "$PLATFORM" = ps2 ]; then
+        ./x ps2 "$name" "${PROFILE[@]}" --iso
+    else
+        ./x "$PLATFORM" "$name" "${PROFILE[@]}" --test
+    fi
+    status=$?
+    echo "::endgroup::"
+    if [ $status = 0 ]; then RESULTS+=("ok    $name"); else RESULTS+=("FAIL  $name (status $status)"); FAILED=1; fi
+done
+[ $LIST = 1 ] && exit 0
+echo
+echo "tools/matrix $PLATFORM ${PROFILE[*]}"
+printf '  %s\n' "${RESULTS[@]}"
+exit $FAILED
