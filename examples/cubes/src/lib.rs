@@ -57,25 +57,10 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
     ));
 
     // The red cube in front, spawned (and so drawn) before the blue one behind it.
+    commands.spawn((Mesh3d::new(cube, RED), Transform::from_xyz(0.0, 0.0, 0.0)));
+    commands.spawn((Mesh3d::new(big, BLUE), Transform::from_xyz(0.0, 0.0, -4.0)));
     commands.spawn((
-        Mesh3d {
-            mesh: cube,
-            color: RED,
-        },
-        Transform::from_xyz(0.0, 0.0, 0.0),
-    ));
-    commands.spawn((
-        Mesh3d {
-            mesh: big,
-            color: BLUE,
-        },
-        Transform::from_xyz(0.0, 0.0, -4.0),
-    ));
-    commands.spawn((
-        Mesh3d {
-            mesh: floor,
-            color: Color(70, 110, 80),
-        },
+        Mesh3d::new(floor, Color(70, 110, 80)),
         Transform::from_xyz(0.0, -3.2, -2.0),
     ));
 
@@ -91,10 +76,7 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
     {
         let axis = Vec3::new(1.0, 1.0 + i as f32, 0.5);
         commands.spawn((
-            Mesh3d {
-                mesh: cube,
-                color: Color(240, 200, 60),
-            },
+            Mesh3d::new(cube, Color(240, 200, 60)),
             turned(x, y, 0.6 + 0.4 * i as f32, axis),
             Spin(axis.normalize(), 0.02 + 0.01 * i as f32),
         ));
