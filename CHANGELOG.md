@@ -6,6 +6,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- `ps2-pad`: controller support (buttons, analog sticks) through the console's pad drivers.
+- `ps2_rt::fs`: read and write whole files on `host:`, `mc0:`, `mass:`, `rom0:` and other devices.
+- `ps2_rt::test::Checks::report`: report a test result and keep the program running.
+- `ps2-sys`: declarations for file access, IOP module loading and libpad.
+- Examples: `files` (6 checks) and `gamepad` (4 checks, then an interactive demo).
+
+### Changed
+- `Screen::wait_vsync` sleeps on a semaphore signalled by the vertical-blank interrupt instead of
+  polling a register.
+- Licence is now MIT only (was MIT OR Apache-2.0).
+
+### Fixed
+- A program that drew every frame without sleeping starved ps2link, so the console could no
+  longer be reset over the network.
+
 ## [0.1.0] - 2026-12-17
 
 First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
@@ -22,5 +40,6 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ekinbasarkomur/bevy-ps2/releases/tag/v0.1.0

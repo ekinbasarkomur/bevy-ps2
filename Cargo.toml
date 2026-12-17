@@ -4,14 +4,14 @@ members = ["crates/*", "examples/*"]
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
-license = "MIT OR Apache-2.0"
-repository = "https://github.com/ekinbasarkomur/bevy-ps2"
+version = "0.2.0"
+license = "MIT"
 
 [workspace.dependencies]
 ps2-sys = { path = "crates/ps2-sys" }
 ps2-rt = { path = "crates/ps2-rt" }
 ps2-gs = { path = "crates/ps2-gs" }
+ps2-pad = { path = "crates/ps2-pad" }
 
 [profile.release]
 opt-level = 2

@@ -9,9 +9,10 @@ Bevy itself is not integrated yet. See [docs/ROADMAP.md](docs/ROADMAP.md) and [C
 | Works today (verified on an SCPH-70004) | Not yet |
 |---|---|
 | `no_std` Rust + `alloc`, linked against PS2SDK | Bevy ECS on the console |
-| `println!`, panics, heap, hardware `f32`, atomics | Pad input, file access from Rust |
+| `println!`, panics, heap, hardware `f32`, atomics | Desktop debug backend |
 | 2D drawing: rectangles, shaded triangles | Textures, 3D, VU1, audio |
-| Automated tests on the console, exact pixel checks | Desktop debug backend |
+| Controllers; file access (`host:`, memory card, USB) | |
+| Automated tests on the console, exact pixel checks | |
 
 ## Quick start
 
@@ -34,11 +35,14 @@ The `.elf` also runs from a USB stick with any PS2 launcher (wLaunchELF, OPL's a
 
 ```
 crates/ps2-sys     raw declarations of the PS2SDK C functions still in use
-crates/ps2-rt      runtime: entry!, println!, heap, panic handler, hardware f32, atomics, test protocol
+crates/ps2-rt      runtime: entry!, println!, heap, panic handler, hardware f32, atomics, files, test protocol
 crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, framebuffer readback
+crates/ps2-pad     controllers: buttons and analog sticks
 examples/hello     smallest program
 examples/selftest  25 checks of integers, floats, heap, formatting, atomics
 examples/triangle  first picture, with exact pixel checks and a framebuffer checksum
+examples/files     write a file over ps2link, read it back
+examples/gamepad   move a square with the controller
 build              ./build <example>: compile → link → fix up
 tools/             link step, instruction fixer, console test runner
 docker/            the PS2 toolchain image
@@ -87,7 +91,7 @@ fn main() {
 ## Contributing, versions, licence
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): commit style, testing rules, versioning.
-- Licensed under either of [Apache-2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.
+- Licensed under the [MIT licence](LICENSE).
 - Third-party credits and the licences of linked PS2SDK code: [NOTICE.md](NOTICE.md).
 
 This project is not affiliated with Sony or the Bevy Foundation. It uses only open-source

@@ -5,7 +5,7 @@
 ```
 game                 your code: no_std, no platform-specific code            (planned)
 bevy_ps2_* plugins   render, input, audio, assets, time for Bevy             (planned)
-ps2-gs               graphics chip: packets, primitives, readback            (crates/ps2-gs)
+ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
 ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)
 PS2SDK (C)           startup code, libc, kernel call stubs                   (linked, not ours)
@@ -36,7 +36,7 @@ A crate may only depend on crates below it.
 
 ## What is still C
 
-Startup (`crt0`), `printf` and file access over ps2link, the heap (`memalign`/`free`), kernel
+Startup (`crt0`), `printf` and file access (libc `open`/`read`/`write`), the pad client library (libpad), the heap (`memalign`/`free`), kernel
 calls (`SetGsCrt`, `GsPutIMR`, `SyncDCache`, `DIntr`/`EIntr`, `GetRomName`, `SleepThread`) and
 framebuffer readback (`ps2_screenshot`). Drawing is Rust writing hardware registers.
 

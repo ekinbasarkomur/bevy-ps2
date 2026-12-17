@@ -1,6 +1,6 @@
 # Notices
 
-bevy-ps2 itself is licensed under MIT OR Apache-2.0. Programs built with it also contain the
+bevy-ps2 itself is licensed under the MIT licence. Programs built with it also contain the
 third-party code below.
 
 - **PS2SDK** (https://github.com/ps2dev/ps2sdk), Academic Free License 2.0. Programs built here link

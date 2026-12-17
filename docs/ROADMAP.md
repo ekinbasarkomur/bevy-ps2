@@ -8,8 +8,8 @@ Each milestone ends with a test that passes on a real PS2.
 | M1 | Rust `no_std` hello over ps2link | Done (0.1.0) |
 | M2 | Heap, atomics, integer and float correctness | Done (0.1.0) |
 | M3 | 2D drawing from Rust with exact pixel checks | Done (0.1.0) |
-| M4 | Pad input; file access | Next |
-| M5 | Empty Bevy `App` on the console; measure frame cost and memory | |
+| M4 | Pad input; file access | Done (0.2.0) |
+| M5 | Empty Bevy `App` on the console; measure frame cost and memory | Next |
 | M6 | Desktop debug backend: the same packets drawn by a software GS on a PC | |
 | M7 | Textures, depth buffer, double buffering | |
 | M8 | 3D with VU1 | |
