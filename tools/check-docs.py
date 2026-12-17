@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Checks the links between this repository's Markdown files. Usage: tools/check-links.py
+"""Checks this repository's Markdown documentation. Usage: tools/check-docs.py [--web]
 
-For every `[text](target)` and `![alt](target)` in every tracked `.md` file: a relative
+Links: for every `[text](target)` and `![alt](target)` in every `.md` file, a relative
 target must be a file or folder that exists, and a `#heading` part must be a heading of
 the file it points into (as GitHub names headings). Links to the web are not fetched,
-only listed with `--web`. Exit status 1 if any link is dead.
+only listed with `--web`.
+
+Reference: every type the `bevy_ps2` crate exports (the `pub use` lines and `pub struct`
+in its lib.rs) must have a heading of its own in docs/reference.md.
+
+Exit status 1 if a link is dead or a type is missing.
 """
 import os, re, subprocess, sys
 
@@ -68,9 +73,29 @@ for name in sorted(tracked_markdown()):
                 dead.append(f"{name}: {target}: no such file")
             elif anchor and other.endswith(".md") and anchor.lower() not in anchors(other):
                 dead.append(f"{name}: {target}: no heading '{anchor}' in {os.path.relpath(other, ROOT)}")
+# The reference must cover every public type of the plugin.
+missing = []
+library = open(os.path.join(ROOT, "crates/bevy_ps2/src/lib.rs"), encoding="utf-8").read()
+exported = set()
+for names in re.findall(r"^pub use [\w:]+::(?:\{([^}]*)\}|(\w+(?: as \w+)?));", library, re.M):
+    for name in (names[0] or names[1]).split(","):
+        name = name.strip().split(" as ")[-1]
+        if name:
+            exported.add(name)
+exported.update(re.findall(r"^pub struct (\w+)", library, re.M))
+reference = open(os.path.join(ROOT, "docs/reference.md"), encoding="utf-8").read()
+described = set(re.findall(r"^###+ `(\w+)`", reference, re.M))
+for name in sorted(exported - described):
+    missing.append(name)
+    print(f"docs/reference.md has no heading for `{name}`")
+for name in sorted(described - exported):
+    missing.append(name)
+    print(f"docs/reference.md describes `{name}`, which bevy_ps2 does not export")
+
 if "--web" in sys.argv:
     print("\n".join(sorted(web)))
 for line in dead:
     print("dead link:", line)
-print(f"check-links: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead")
-sys.exit(1 if dead else 0)
+print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
+      f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference")
+sys.exit(1 if dead or missing else 0)

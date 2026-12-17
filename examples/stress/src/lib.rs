@@ -2,13 +2,14 @@
 //!
 //! This is the program to run on a console when you want to know what a scene of a
 //! certain size costs. It draws a square grid of cubes or balls, each turning, and reads
-//! [`FrameStats::profile`]: the time for the game's systems, for listing what to draw,
-//! for the meshes cut on the main CPU at the edge of the view, for handing the rest to
-//! the vector unit (VU1), and for waiting until the hardware has drawn them. The numbers
+//! [`FrameStats::profile`]: the time before drawing (in three parts: Bevy's bookkeeping,
+//! the game's systems, then animation and transforms), for listing what to draw, for the
+//! meshes cut on the main CPU, for handing the rest to the vector unit (VU1), and for
+//! waiting until the hardware has drawn them. The numbers
 //! are on screen and, once a second, on the console's output as one line:
 //!
 //! ```text
-//! stress: meshes=64 triangles=768 work_us=.. systems_us=.. collect_us=.. cpu_us=.. ...
+//! stress: meshes=64 triangles=768 work_us=.. systems_us=.. early_us=.. update_us=.. ...
 //! ```
 //!
 //! **The times only mean something on a PS2.** On a PC or in a browser the same counts
@@ -238,12 +239,16 @@ fn report(
     let p = stats.profile;
     let meshes = turning.iter().count();
     println!(
-        "stress: meshes={meshes} triangles={} work_us={} systems_us={} collect_us={} cpu_us={} \
-         cpu_meshes={} cpu_near_far_side={:?} vu1_queue_us={} vu1_meshes={} vu1_wait_us={} \
+        "stress: meshes={meshes} triangles={} work_us={} systems_us={} early_us={} update_us={} \
+         late_us={} collect_us={} cpu_us={} \
+         cpu_meshes={} cpu_near_mirrored_side={:?} vu1_queue_us={} vu1_meshes={} vu1_wait_us={} \
          culled={} draw_3d_us={} draw_2d_us={}",
         stats.triangles,
         stats.work_micros,
         p.systems_micros,
+        p.early_micros,
+        p.update_micros,
+        p.late_micros,
         p.collect_micros,
         p.cpu_micros,
         p.cpu_meshes,
@@ -267,9 +272,10 @@ fn report(
                 p.culled_meshes
             ),
             Label::Times => format!(
-                "MS: WORK {}   SYSTEMS {}   CPU CUT {}   VU1 QUEUE {}   VU1 WAIT {}",
+                "MS: WORK {}   GAME {}   TRANSFORMS {}   CPU CUT {}   VU1 QUEUE {}   VU1 WAIT {}",
                 ms(stats.work_micros),
-                ms(p.systems_micros),
+                ms(p.update_micros),
+                ms(p.late_micros),
                 ms(p.cpu_micros),
                 ms(p.vu1_queue_micros),
                 ms(p.vu1_wait_micros)
