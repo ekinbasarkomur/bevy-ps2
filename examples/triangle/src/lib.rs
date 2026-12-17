@@ -1,8 +1,9 @@
 //! First picture: a colour-blended triangle and a flat rectangle on a dark blue background.
 //! Then reads the framebuffer back and checks pixels exactly.
 #![no_std]
+extern crate alloc;
 use ps2_gs::{Packet, Rgb, Screen, Vertex, readback::Snapshot};
-use ps2_rt::{println, test::Checks};
+use ps2_rt::{fs, println, test::Checks};
 
 ps2_rt::entry!(main);
 
@@ -45,6 +46,9 @@ fn main() {
     screen.wait_vsync();
 
     let snap = Snapshot::take(&screen);
+    // Keep the raw picture (RGBA, row by row) so pictures from different platforms can be compared.
+    let bytes: alloc::vec::Vec<u8> = snap.pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
+    let _ = fs::write("host:triangle.raw", &bytes);
     let mut t = Checks::new();
     t.check(
         "corner is background",

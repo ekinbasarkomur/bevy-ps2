@@ -25,11 +25,15 @@ fn main() {
         "missing file is an error",
         fs::read("host:no-such-file.tmp").is_err(),
     );
-    t.check(
-        "console ROM is readable",
-        fs::read("rom0:ROMVER")
-            .map(|v| v.len() >= 14)
-            .unwrap_or(false),
-    );
+    // The console's ROM only exists on a console; elsewhere the device must report an error.
+    let rom = fs::read("rom0:ROMVER");
+    if cfg!(target_arch = "mips64") {
+        t.check(
+            "console ROM is readable",
+            rom.map(|v| v.len() >= 14).unwrap_or(false),
+        );
+    } else {
+        t.check("a device this machine lacks is an error", rom.is_err());
+    }
     t.finish();
 }
