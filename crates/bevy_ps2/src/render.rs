@@ -206,9 +206,9 @@ pub struct FrameStats {
     pub sprites: u32,
     /// Text entities drawn in the last frame.
     pub texts: u32,
-    /// 3D triangles handed to the graphics hardware in the last frame. For meshes cut at
-    /// the edge of the view this is after hiding back faces and clipping; for meshes
-    /// completely in view it is all their triangles (the vector unit hides back faces).
+    /// 3D triangles handed to the graphics hardware in the last frame: every triangle
+    /// of each mesh in view (the vector unit drops the ones facing away or outside), plus
+    /// the pieces the CPU cut from triangles that cross the edge of the view.
     pub triangles: u32,
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
