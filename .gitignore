@@ -1,0 +1,9 @@
+# Build output
+/target
+# Console test logs written next to the .elf
+*.elf.log
+# Editor and OS files
+.DS_Store
+*.swp
+.idea/
+.vscode/

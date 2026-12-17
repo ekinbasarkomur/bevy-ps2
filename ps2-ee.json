@@ -1,0 +1,16 @@
+{
+  "arch": "mips64",
+  "cpu": "r5900",
+  "data-layout": "e-m:e-p:32:32-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128",
+  "features": "+noabicalls,+fix-r5900",
+  "llvm-abiname": "n32",
+  "llvm-target": "mips64el-unknown-none",
+  "llvm-args": ["-mno-check-zero-division"],
+  "max-atomic-width": 0,
+  "panic-strategy": "abort",
+  "relocation-model": "static",
+  "target-pointer-width": 32,
+  "emit-debug-gdb-scripts": false,
+  "linker-flavor": "gnu-lld",
+  "linker": "rust-lld"
+}

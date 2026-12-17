@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "examples/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/ekinbasarkomur/bevy-ps2"
+
+[workspace.dependencies]
+ps2-sys = { path = "crates/ps2-sys" }
+ps2-rt = { path = "crates/ps2-rt" }
+ps2-gs = { path = "crates/ps2-gs" }
+
+[profile.release]
+opt-level = 2
+lto = true
+panic = "abort"

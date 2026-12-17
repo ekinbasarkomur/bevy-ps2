@@ -1,0 +1,5 @@
+# The PS2 target needs nightly (custom target JSON, build-std). Pinned so builds are reproducible.
+[toolchain]
+channel = "nightly-2026-12-16"
+components = ["rust-src", "rustfmt"]
+profile = "minimal"

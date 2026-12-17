@@ -1,0 +1,8 @@
+# Everything in this workspace is built for the PS2 (see ./build).
+[build]
+target = "ps2-ee.json"
+
+[unstable]
+build-std = ["core", "alloc", "compiler_builtins"]
+build-std-features = ["compiler-builtins-mem"]
+json-target-spec = true
