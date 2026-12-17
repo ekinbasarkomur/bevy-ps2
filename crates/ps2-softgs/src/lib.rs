@@ -593,6 +593,16 @@ impl SoftGs {
         if area == 0 {
             return;
         }
+        // The real GS cannot draw a primitive wider or taller than 2047 pixels: its edge
+        // arithmetic wraps and the primitive goes missing (seen on a console: a ground
+        // triangle under the camera left a hole). Refuse it here, so it is noticed off-console.
+        let extent = |f: fn(&Vertex) -> i32| {
+            [a, b, c].iter().map(f).max().unwrap() - [a, b, c].iter().map(f).min().unwrap()
+        };
+        assert!(
+            extent(|v| v.x) <= 2047 * 16 && extent(|v| v.y) <= 2047 * 16,
+            "softgs: a triangle spans more than 2047 pixels, which the GS cannot draw; cut it smaller"
+        );
         // Without Gouraud shading the whole triangle takes its last corner's colour.
         let flat = c.rgba;
         // Make the winding consistent so "inside" is always the positive side.
