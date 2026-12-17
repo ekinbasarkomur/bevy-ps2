@@ -1,0 +1,6 @@
+[package]
+name = "ps2-sys"
+description = "Raw declarations of the PS2SDK C functions we call. Grows as pieces are needed; shrinks as they are rewritten in Rust."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
