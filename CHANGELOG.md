@@ -20,6 +20,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   On the console the `cubes` frame went from 2.9 ms to 1.7 ms of work with the identical
   picture. On PC and web a Rust reference of the same steps runs; on the console the
   program's output was compared with that reference bit for bit (`examples/vu1test`).
+- **Sound.** New crate `ps2-audio`: `Sound` (tones and noise made in code, or 8/16-bit WAV
+  files of any rate), a `Mixer` with 8 voices, volume, pitch and looping, and an `Output` for
+  each platform: the console's sound chip through PS2SDK's `audsrv` driver, Web Audio in the
+  browser, a WAV file on a PC (`PS2_AUDIO_DUMP`). In Bevy: the `Audio` resource. Example
+  `beep`; on the console its 1000 Hz test tone was recorded from the audio output and
+  measured at 999 Hz. `./x` puts `audsrv.irx` next to PS2 programs.
 - **Smooth and textured 3D.** `Mesh3d::new(mesh, color).smooth().textured(texture)`:
   per-corner lighting blended across faces, and textures wrapped over meshes with
   perspective correction. `Mesh::sphere`, `Mesh::with_uvs`, `Mesh::with_face_colors`,

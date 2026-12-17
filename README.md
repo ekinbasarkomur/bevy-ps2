@@ -24,7 +24,8 @@ Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | Audio |
+| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | Music streaming from disc |
+| Sound: mixer with 8 voices, generated tones and WAV files | |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
 | Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Model files |
 | Textures with transparency, a built-in font | |
@@ -109,6 +110,22 @@ transformed by the PS2's vector unit (VU1); the rest are handled on the main CPU
 ![Flat, smooth and textured balls and a signpost on a PS2](docs/images/models.jpg)
 The `cubes` picture is identical, pixel for pixel, on the console, the PC and the web.
 
+### Sound
+
+```rust
+fn setup(mut audio: ResMut<Audio>) {
+    let ping = audio.add(Sound::tone(880, 120, 200));      // made in code
+    let hit = audio.add(Sound::from_wav(include_bytes!("../assets/hit.wav")).unwrap());
+    audio.play(ping, 255);
+    let engine = audio.play_looped(hit, 120);               // returns a handle
+    audio.set_pitch(engine.unwrap(), 1500);                 // 1.5x speed and pitch
+}
+```
+
+Up to 8 sounds play at once. On the console the sound goes through PS2SDK's `audsrv`
+driver, in a browser through Web Audio (after the first key press), and on a PC into a WAV
+file if `PS2_AUDIO_DUMP=file.wav` is set.
+
 ### Images from files
 
 ```rust
@@ -162,6 +179,7 @@ launcher (wLaunchELF, OPL's app list).
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 |
 | `vu1test` | The vector unit step by step, its output compared with the reference | 8 |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 |
+| `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
 
 ## How it works
 
@@ -211,6 +229,7 @@ crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, re
 crates/ps2-softgs  software model of the graphics chip, for PC and web
 crates/ps2-pad     controllers
 crates/ps2-image   images: QOI decoder producing the graphics chip's pixel format
+crates/ps2-audio   sound: mixer, generated and WAV sounds, output per platform
 crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
 examples/          one folder per example program
 x                  ./x <ps2|pc|web> <example> [--release] [--test|--run]
