@@ -1,0 +1,31 @@
+#!/bin/bash
+# Runs an .elf on the real PS2 as a test and returns its result.
+# Needs ps2client (https://github.com/ps2dev/ps2client) on PATH and ps2link running on the console.
+# The program prints "PS2TEST ... status=N" on its last line (0 = pass); a panic prints status=101.
+# Usage: ps2-test [-t idle-seconds] <file.elf> [args...]   (log: <elf>.log next to the elf)
+# Exit: the status from the marker line; 124 timeout (hang/crash), 69 PS2 not answering, 75 another ps2client running.
+set -u
+T=20
+[ "${1:-}" = "-t" ] && { T=$2; shift 2; }
+[ -f "${1:-}" ] || { echo "usage: ps2-test [-t idle-seconds] <file.elf> [args...]"; exit 64; }
+PS2=${PS2HOSTNAME:?set PS2HOSTNAME to the IP address of the console}
+ELF=$(realpath "$1"); shift
+LOG=$ELF.log
+exec 9>/tmp/ps2-test.lock; flock -w 120 9 || { echo "ps2-test: another test holds the PS2"; exit 75; }
+cd "$(dirname "$ELF")"
+ps2client -h "$PS2" reset >/dev/null 2>&1 || true
+up=0
+for _ in $(seq 1 30); do
+    sleep 0.5
+    ps2client -h "$PS2" -t 1 ping >/dev/null 2>&1 && { up=1; break; }
+done
+[ $up = 1 ] || { echo "ps2-test: PS2 not answering (is ps2link running?)"; exit 69; }
+ps2client -h "$PS2" netdump >/dev/null 2>&1 || true      # exception dumps go to the console log, not the TV
+ps2client -h "$PS2" -t "$T" -e "PS2TEST" execee "host:$(basename "$ELF")" "$@" 2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
+case $rc in
+    0)   echo "ps2-test: PASS $(basename "$ELF")" ;;
+    124) echo "ps2-test: TIMEOUT after ${T}s without output (hang or crash) — log $LOG" ;;
+    *)   echo "ps2-test: FAIL status=$rc — log $LOG" ;;
+esac
+exit $rc
