@@ -24,12 +24,12 @@ Version 0.9.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | A screen for hardware faults (panics have one) |
-| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; vertex work on VU1 | See-through meshes on VU1 |
-| Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | Starting without a loader (ps2link or OPL) |
-| Sound: mixer with 8 voices, generated tones and WAV files; music played from a file | Saves on the web build |
-| Saves on the memory card, in the game's own folder with an icon | |
-| The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
+| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | Starting without a loader (ps2link or OPL) |
+| 3D: camera, lit meshes (flat, smooth, textured, see-through), depth buffer, clipping; vertex work on VU1 | Bit-exact shaded triangles off-console |
+| Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | |
+| Sound: mixer with 8 voices, generated tones and WAV files; music played from a file | |
+| Saves: memory card on the console (own folder and icon), browser storage on the web | |
+| The same game on PS2, PC and web, debug and release, under the same limits | |
 | Bevy `App` + ECS: 5000 entities updated in 1.1 ms; parents and `GlobalTransform` | |
 | Textures with transparency, 32-bit or 8-bit palette (picked automatically), a built-in font | |
 | Images loaded from QOI files (`host:`, USB, disc, or built in) | |

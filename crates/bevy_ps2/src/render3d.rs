@@ -26,7 +26,10 @@ pub struct Mesh {
     triangles: Vec<[u16; 3]>,
     /// For each triangle, the direction it faces (length 1), worked out once.
     normals: Vec<Vec3>,
-    /// Distance from the origin to the farthest corner: everything is inside this sphere.
+    /// A ball that holds every corner: its centre (the middle of the mesh's box, in the
+    /// mesh's own space) and its radius. A level piece modelled far from its own origin
+    /// would otherwise get a ball reaching all the way back to that origin.
+    centre: Vec3,
     radius: f32,
     /// For each position, the average direction of the faces around it: used for smooth shading.
     corner_normals: Vec<Vec3>,
@@ -55,7 +58,20 @@ impl Mesh {
                 (b - a).cross(c - a).normalize_or_zero()
             })
             .collect();
-        let radius = positions.iter().map(|p| p.length()).fold(0.0, f32::max);
+        let (low, high) = positions.iter().fold(
+            (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)),
+            |(low, high), p| (low.min(*p), high.max(*p)),
+        );
+        let centre = if positions.is_empty() {
+            Vec3::ZERO
+        } else {
+            (low + high) * 0.5
+        };
+        let radius = positions
+            .iter()
+            .map(|p| (*p - centre).length_squared())
+            .fold(0.0, f32::max);
+        let radius = ps2_rt::float::sqrt(radius);
         let mut corner_normals = alloc::vec![Vec3::ZERO; positions.len()];
         for (triangle, normal) in triangles.iter().zip(&normals) {
             for &i in triangle {
@@ -69,6 +85,7 @@ impl Mesh {
             positions,
             triangles,
             normals,
+            centre,
             radius,
             corner_normals,
             uvs: Vec::new(),
@@ -134,6 +151,7 @@ impl Mesh {
                 .collect(),
             positions,
             triangles,
+            centre: Vec3::ZERO,
             radius: 0.0,
             corner_normals: directions,
             uvs,
@@ -587,8 +605,9 @@ pub(crate) fn draw_meshes<'a>(
         })
     });
     // The alpha test and depth writing currently set on the graphics chip.
-    let mut state = (None, true);
-    let mut vu1_flushed = false;
+    // `None`: not known (nothing set yet, or the vector unit's batches, which carry their
+    // own settings, have run since).
+    let mut state: Option<(Option<u8>, bool)> = None;
     let view = eye.to_matrix().inverse();
     let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
     let view_projection = projection * view;
@@ -609,17 +628,6 @@ pub(crate) fn draw_meshes<'a>(
             continue;
         };
         let blended = object.alpha_mode == AlphaMode::Blend;
-        if blended && !vu1_flushed {
-            // Everything solid must be drawn before the first see-through mesh, including
-            // what the vector unit still holds.
-            vu1_flushed = true;
-            packet.send();
-            if let Some(unit) = vu1 {
-                if !unit.flush() || !unit.wait() {
-                    give_up(vu1);
-                }
-            }
-        }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
         // (Everything here works from the entity's matrix as it is: taking it apart into
@@ -628,7 +636,9 @@ pub(crate) fn draw_meshes<'a>(
         let place = transform.affine();
         let position = Vec3::from(place.translation);
         let turn_and_scale = Mat3::from(place.matrix3);
-        let centre = view_projection * position.extend(1.0);
+        // The middle of the mesh's ball, in the world.
+        let middle = position + turn_and_scale * mesh.centre;
+        let centre = view_projection * middle.extend(1.0);
         // The largest of the three scales: the length of the longest column.
         let scale = ps2_rt::float::sqrt(
             turn_and_scale
@@ -664,10 +674,9 @@ pub(crate) fn draw_meshes<'a>(
         ];
         let inside = !reach.contains(&true);
         // Completely in view: the vector unit does everything, from data prepared once.
-        // (Not see-through meshes, which must be drawn in order after everything else, and
-        // not mirrored ones, whose triangles would all look like they face away.)
+        // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        let on_vu1 = inside && !blended && !mirrored && vu1.is_some();
+        let on_vu1 = inside && !mirrored && vu1.is_some();
         if on_vu1 && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
         }
@@ -747,13 +756,16 @@ pub(crate) fn draw_meshes<'a>(
                     object.color.0 as f32 * scale,
                     object.color.1 as f32 * scale,
                     object.color.2 as f32 * scale,
-                    128.0,
+                    alpha as f32,
                 ],
                 texture: texture.as_ref().map(|texture| (texture, object.repeat)),
                 cutout: match object.alpha_mode {
                     AlphaMode::Cutout(least) => Some(least / 2),
-                    _ => None,
+                    // Fully transparent pixels of a see-through mesh need not be drawn.
+                    AlphaMode::Blend => Some(1),
+                    AlphaMode::Opaque => None,
                 },
+                see_through: blended,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -775,6 +787,18 @@ pub(crate) fn draw_meshes<'a>(
         }
 
         // The CPU path: transform every corner, then cut each triangle to the view.
+        if blended {
+            // See-through meshes are drawn in order, far to near, whichever way each one
+            // goes: what was queued for the vector unit before this one must be on screen
+            // first (and so must what is still waiting in the packet before that).
+            packet.send();
+            if let Some(unit) = vu1 {
+                if !unit.flush() || !unit.wait() {
+                    give_up(vu1);
+                }
+            }
+            state = None;
+        }
         if let Some(texture) = &texture {
             screen.bind_texture(packet, texture, object.repeat);
         }
@@ -787,13 +811,13 @@ pub(crate) fn draw_meshes<'a>(
             },
             !blended,
         );
-        if wanted.0 != state.0 {
+        if state.map(|known| known.0) != Some(wanted.0) {
             screen.cutout(packet, wanted.0);
         }
-        if wanted.1 != state.1 {
+        if state.map(|known| known.1) != Some(wanted.1) {
             screen.depth_write(packet, wanted.1);
         }
-        state = wanted;
+        state = Some(wanted);
         clip_space.clear();
         clip_space.extend(
             mesh.positions
@@ -901,14 +925,8 @@ pub(crate) fn draw_meshes<'a>(
         profile.cpu_meshes += 1;
         profile.cpu_micros += micros(cycles().wrapping_sub(started));
     }
-    // Back to plain solid drawing, which is what the vector unit's triangles expect; then
-    // everything 3D must have reached the GS before 2D is drawn over it.
-    if state.0.is_some() {
-        screen.cutout(packet, None);
-    }
-    if !state.1 {
-        screen.depth_write(packet, true);
-    }
+    // Everything 3D must have reached the GS before 2D is drawn over it. (2D sets the
+    // tests and depth writing it needs itself: see `Screen::begin_2d`.)
     packet.send();
     let started = cycles();
     if let Some(unit) = vu1 {

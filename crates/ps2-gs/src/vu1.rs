@@ -52,6 +52,9 @@ pub struct Setup<'a> {
     pub texture: Option<(&'a Texture, bool)>,
     /// Leave out pixels whose alpha is below this.
     pub cutout: Option<u8>,
+    /// Mix the triangles over what is already drawn by their alpha, and leave the depth
+    /// buffer as it is, so that what is behind them can still be drawn afterwards.
+    pub see_through: bool,
 }
 
 /// One corner as VU1 wants it: three quadwords. `color` is 0..1 per channel and is
@@ -166,10 +169,18 @@ fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
                 gp::TEST_1,
                 regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
             ),
-            write(gp::TEX1_1, 0),
+            // Whether these triangles record their depth.
+            write(gp::ZBUF_1, screen.zbuf(!setup.see_through)),
             0, // the GIF tag for the triangles
         ],
-        regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | textured,
+        regs::PRIM_TRIANGLE
+            | regs::PRIM_GOURAUD
+            | textured
+            | if setup.see_through {
+                regs::PRIM_BLEND
+            } else {
+                0
+            },
     )
 }
 

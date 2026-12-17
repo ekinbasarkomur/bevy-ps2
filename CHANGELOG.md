@@ -35,6 +35,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   has "Idle" and "Walk" animations (18 checks on console, PC and web). Its source is
   `art/Hamlet.blend`, with a glTF exporter set up on every collection.
 
+### Performance
+- **Float arithmetic runs as FPU instructions, not calls.** The compiler turns every `f32`
+  add, subtract, multiply and divide into a call to a small routine (it does not trust
+  the PS2's FPU); the post-link step now replaces each call with the one instruction the
+  routine consists of: about 2,800 places in Pebble Rally. Pictures are bit for bit the
+  same (`quads`, `sprites`, `cubes` and `models` keep their checksums on a console).
+- **A mesh's bounding ball is centred on the mesh**, not on its origin. Level pieces
+  modelled away from their origin had balls up to eight times too large, were never
+  culled and were always cut on the CPU.
+- **See-through meshes go to the vector unit** like solid ones, in far-to-near order with
+  the ones cut on the CPU.
+- VU1 batches are queued without allocating, unchanging mesh data is flushed from the
+  cache once instead of every frame, meshes are set up from their matrices without taking
+  transforms apart, and bones bend each position once instead of each triangle corner.
+- `FrameStats::profile` says where a frame's time went.
+- On a console: Pebble Rally 8.2 ms of work a frame (was 13.6 ms), the walk-around 3.9 ms
+  (was 6.7 ms).
+
 ### Changed
 - **Pebble Rally** is built on the same layout from `art/Circuit.blend`: the road's centre
   line comes from `Waypoint` objects, posts and trees from `PropSpawn` objects, the cars

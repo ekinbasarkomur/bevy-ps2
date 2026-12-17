@@ -20,7 +20,8 @@
 ;          double-sided mesh: two = 1, one = 0 -> side is 1 seen from the front, -1 from behind
 ;   8      base colour (r, g, b, a) as floats on the GS's scale
 ;   9      (number of triangles as an integer, 0.5, -4096.0, 0)
-;   10     GIF tag for four register writes, 11..14 those writes (texture, wrap, tests)
+;   10     GIF tag for four register writes, 11..14 those writes (texture, wrap, tests,
+;          depth writing)
 ;   15     GIF tag for the triangles: texture point, colour, position per corner
 ;   16..   per corner, three quadwords:
 ;            (x, y, z, s)  (normal x, y, z, t)  (r, g, b, a: 0..1, multiplied with the base)

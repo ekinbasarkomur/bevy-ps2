@@ -199,7 +199,7 @@ impl Screen {
 
     /// The ZBUF register value: where the depth buffer is, its format, and whether drawing
     /// updates it.
-    fn zbuf(&self, write: bool) -> u64 {
+    pub(crate) fn zbuf(&self, write: bool) -> u64 {
         self.depth_page() as u64 | regs::ZBUF_16S | if write { 0 } else { regs::ZBUF_NO_WRITE }
     }
 
