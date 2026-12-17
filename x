@@ -1,7 +1,10 @@
 #!/bin/bash
 # One command for every platform and mode.
 #
-#   ./x <ps2|pc|web> <example> [--release] [--test | --run]
+#   ./x <ps2|pc|web> <game> [--release] [--test | --run]
+#   ./x new <name>               start your own game in games/<name>/ from a template
+#
+# <game> is a folder in games/ (your own) or examples/ (the engine's).
 #
 #   ./x pc quads                 debug build for this machine
 #   ./x pc quads --run           ... and run it (window-less; see PS2_DUMP in bevy_ps2::desktop)
@@ -26,6 +29,16 @@ PATH=$HOME/.cargo/bin:$PATH
 usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 
 PLATFORM=${1:-}; NAME=${2:-}; shift 2 2>/dev/null || usage
+if [ "$PLATFORM" = new ]; then
+    # A cargo package name: lower-case letters, digits, "-" and "_"; 8 at most, so the
+    # program and its files keep short names on a disc.
+    [[ $NAME =~ ^[a-z][a-z0-9_-]{0,7}$ ]] || { echo "name must be 1-8 of a-z, 0-9, - or _, starting with a letter"; exit 64; }
+    [ -e "games/$NAME" ] || [ -e "examples/$NAME" ] && { echo "$NAME already exists"; exit 64; }
+    mkdir -p games; cp -r tools/template "games/$NAME"
+    sed -i "s/GAME_NAME/$NAME/g; s/GAME_LIB/${NAME//-/_}/g" "games/$NAME/Cargo.toml" "games/$NAME/src/"*.rs
+    echo "created games/$NAME: put your Blender export at games/$NAME/assets/level.glb, then ./x web $NAME --run"
+    exit 0
+fi
 PROFILE=debug; ACTION=build
 for arg in "$@"; do
     case $arg in
@@ -36,11 +49,12 @@ for arg in "$@"; do
         *) usage ;;
     esac
 done
-[ -d "examples/$NAME" ] || { echo "no such example: $NAME (have: $(ls examples | tr '\n' ' '))"; exit 64; }
+if [ -d "games/$NAME" ]; then HOME_DIR=games/$NAME; else HOME_DIR=examples/$NAME; fi
+[ -d "$HOME_DIR" ] || { echo "no such game: $NAME (have: $(ls games examples | tr '\n' ' '))"; exit 64; }
 FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
 # The example's asset files, converted for the console, land in target/assets/<example>/.
 ASSETS=target/assets/$NAME
-python3 tools/assets.py "examples/$NAME/assets" "$ASSETS"
+python3 tools/assets.py "$HOME_DIR/assets" "$ASSETS"
 # Copies the prepared asset files into a folder, if there are any.
 assets_to() { [ -n "$(ls -A "$ASSETS")" ] && cp -r "$ASSETS"/. "$1"/ || true; }
 LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"

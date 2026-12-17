@@ -2,6 +2,10 @@
 """Writes assets/hamlet.glb: a small test scene in the same format Blender exports.
 
     python3 examples/scene/make-scene.py
+    python3 examples/scene/make-scene.py --player tools/template/assets/level.glb
+
+The second form adds an object named "Player" and leaves out the camera: it makes the
+level of the starter game that `./x new` creates.
 
 The example's scene is generated instead of drawn by hand so that every feature the
 converter and the engine support appears in it and can be checked: parents, textures that
@@ -11,10 +15,12 @@ path: export .glb into assets/ and ./x converts it.
 
 Needs Pillow for the two small textures.
 """
-import io, json, math, os, struct
+import io, json, math, os, struct, sys
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PLAYER = "--player" in sys.argv
+TARGETS = [a for a in sys.argv[1:] if not a.startswith("--")]
 doc = {
     "asset": {"version": "2.0", "generator": "bevy-ps2 make-scene.py"},
     "scene": 0,
@@ -215,8 +221,19 @@ lamp.c = [((1.0, 0.85, 0.3, 1) if p[1] > 0 else (0.9, 0.35, 0.1, 1)) for p in la
 lantern = node("Lantern", mesh=mesh("Lantern", lamp.primitive(painted, with_colors=True)), translation=[0.5, 1.2, 4])
 
 # --- Camera and sun. A glTF camera looks along its own −z, a sun shines along its −z.
-doc["cameras"].append({"type": "perspective", "perspective": {"yfov": math.radians(50), "znear": 0.5, "zfar": 60.0}})
-node("Camera", camera=0, translation=[0, 4.5, 13], rotation=turn((1, 0, 0), -16))
+if PLAYER:
+    # The starter game brings its own camera; it needs someone to follow: a little
+    # figure of two boxes, facing −z.
+    figure = Shape()
+    figure.box((-0.3, 0.0, -0.2), (0.3, 1.1, 0.2))
+    head = Shape()
+    head.box((-0.22, 1.15, -0.22), (0.22, 1.6, 0.22))
+    coat = material("Coat", (0.2, 0.35, 0.8, 1))
+    skin = material("Skin", (0.95, 0.75, 0.6, 1))
+    node("Player", mesh=mesh("Player", figure.primitive(coat), head.primitive(skin)), translation=[0, 0, 7])
+else:
+    doc["cameras"].append({"type": "perspective", "perspective": {"yfov": math.radians(50), "znear": 0.5, "zfar": 60.0}})
+    node("Camera", camera=0, translation=[0, 4.5, 13], rotation=turn((1, 0, 0), -16))
 doc["extensions"]["KHR_lights_punctual"]["lights"].append({"type": "directional", "color": [1, 1, 1], "intensity": 3.0})
 node("Sun", rotation=turn((1, 0.35, 0), -55), extensions={"KHR_lights_punctual": {"light": 0}})
 
@@ -239,7 +256,9 @@ doc["buffers"][0]["byteLength"] = len(blob)
 text = json.dumps(doc, separators=(",", ":")).encode()
 text += b" " * (-len(text) % 4)
 blob += b"\0" * (-len(blob) % 4)
-out = os.path.join(HERE, "assets", "hamlet.glb")
+out = TARGETS[0] if TARGETS else os.path.join(HERE, "assets", "hamlet.glb")
+if not doc["cameras"]:
+    del doc["cameras"]
 with open(out, "wb") as f:
     f.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(blob)))
     f.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
