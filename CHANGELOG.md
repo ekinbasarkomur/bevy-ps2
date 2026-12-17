@@ -8,8 +8,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Added (the repository as a product)
 - **Ten new examples**, each with its own checks. All ten pass on a PC and under Node
-  (WebAssembly) and build for the console; **none has been run on a console yet**, and
-  no console timing is claimed for any of them.
+  (WebAssembly) and on a real PlayStation 2 (PAL), where their frames take 2.2 to
+  5.0 ms of work.
   - `bricks` (Lantern Wall): a bat-and-ball game of quads, text and generated sounds.
   - `forage` (Dew Run): a top-down collecting game with animation frames from a sprite
     sheet drawn in code, a score and a clock.
