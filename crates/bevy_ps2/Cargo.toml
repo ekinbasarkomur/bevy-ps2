@@ -1,0 +1,19 @@
+[package]
+name = "bevy_ps2"
+description = "Bevy plugins for the PlayStation 2: frame-locked runner, time, controllers, 2D rendering."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+ps2-pad.workspace = true
+bevy_app = { version = "0.20", default-features = false, features = ["critical-section"] }
+bevy_ecs = { version = "0.20", default-features = false, features = ["critical-section"] }
+bevy_time = { version = "0.20", default-features = false, features = ["critical-section"] }
+# bevy_input 0.20 cannot build its gamepad module without reflection, so bevy_reflect is on.
+bevy_input = { version = "0.20", default-features = false, features = ["critical-section", "gamepad", "libm", "bevy_reflect"] }
+bevy_transform = { version = "0.20", default-features = false, features = ["critical-section", "libm", "bevy-support"] }
+bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
+bevy_platform = { version = "0.20", default-features = false, features = ["critical-section"] }

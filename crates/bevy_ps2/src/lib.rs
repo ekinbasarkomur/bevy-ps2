@@ -1,0 +1,44 @@
+//! Bevy on the PlayStation 2.
+//!
+//! Add [`Ps2Plugin`] to a Bevy `App` and you get:
+//! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
+//! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
+//! - **input**: the controller in port 1 as a Bevy `Gamepad`;
+//! - **2D rendering**: entities with a [`Quad`] and a `Transform` are drawn every frame.
+//!
+//! ```ignore
+//! App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+//! ```
+//!
+//! Coordinates follow Bevy's 2D convention: (0, 0) is the centre of the screen, +x is right,
+//! +y is up, one unit is one pixel. Higher `translation.z` is drawn on top.
+#![no_std]
+extern crate alloc;
+
+mod input;
+mod render;
+mod runner;
+mod time;
+
+pub use ps2_gs::Rgb as Color;
+pub use render::{ClearColor, Display, FrameStats, Quad};
+
+use bevy_app::{App, First, Last, Plugin};
+use bevy_ecs::schedule::IntoScheduleConfigs;
+
+/// Everything needed to run a Bevy app on the PS2. See the crate documentation.
+pub struct Ps2Plugin;
+
+impl Plugin for Ps2Plugin {
+    fn build(&self, app: &mut App) {
+        time::install();
+        app.add_plugins((bevy_time::TimePlugin, bevy_input::InputPlugin));
+        app.insert_resource(render::Display::new())
+            .init_resource::<ClearColor>()
+            .init_resource::<FrameStats>()
+            .insert_resource(input::Port::open())
+            .add_systems(First, input::read_controller)
+            .add_systems(Last, (render::draw, render::present).chain())
+            .set_runner(runner::run);
+    }
+}
