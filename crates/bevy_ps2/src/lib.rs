@@ -42,7 +42,9 @@ pub use audio::Audio;
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
-pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
+pub use render::{
+    ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
+};
 pub use render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
 pub use saves::{SaveError, Saves};
 pub use scene::{

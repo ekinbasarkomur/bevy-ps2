@@ -5,10 +5,11 @@
 //! any other objects), every corner is carried along: its place is worked out from where
 //! its bones are now compared with where they were when the mesh was made (its rest pose).
 //!
-//! That is done once per frame on the main CPU, into a copy of the mesh's triangles
-//! that belongs to the entity (two characters sharing a mesh bend separately). The copy
-//! is laid out for the vector unit, which then transforms, lights and draws it like any
-//! other mesh.
+//! That is done once per frame on the main CPU, for each position of the mesh (not for
+//! each triangle corner: a position is shared by the triangles around it), into a copy of
+//! the mesh's triangles that belongs to the entity (two characters sharing a mesh bend
+//! separately). The copy is laid out for the vector unit, which then transforms, lights
+//! and draws it like any other mesh. A bent mesh is always shaded smoothly.
 //!
 //! Nothing here is set up by hand: [`Scenes::spawn`](crate::Scenes::spawn) gives a
 //! [`Skin`] to every mesh that has an armature in Blender.
@@ -18,9 +19,9 @@ use bevy_ecs::prelude::*;
 use bevy_math::{Mat4, Vec3};
 use bevy_transform::components::GlobalTransform;
 
-/// A corner as the mesh was made: where it is, which way its surface faces, the two
+/// A position as the mesh was made: where it is, which way its surface faces, the two
 /// bones it hangs on and the first one's share of the pull (out of 255).
-pub(crate) type RestCorner = (Vec3, Vec3, [u8; 3]);
+pub(crate) type RestVertex = (Vec3, Vec3, [u8; 3]);
 
 /// Makes a mesh follow the bones of an armature.
 #[derive(Component)]
@@ -29,8 +30,12 @@ pub struct Skin {
     bones: Vec<Entity>,
     /// For each bone: from the mesh's rest pose into the bone's own space.
     from_rest: Vec<Mat4>,
-    /// The mesh's corners in rest pose, triangle by triangle; filled on first use.
-    rest: Vec<RestCorner>,
+    /// The mesh's positions in rest pose; filled on first use.
+    rest: Vec<RestVertex>,
+    /// Which position each triangle corner is.
+    corner_positions: Vec<u16>,
+    /// The positions and directions bent for this frame (kept to reuse its memory).
+    bent: Vec<(Vec3, Vec3)>,
     /// The bent triangles, laid out for the vector unit; rewritten every frame.
     corners: Vec<u128>,
     /// The mesh and shading the two lists above were made from.
@@ -45,6 +50,8 @@ impl Skin {
             bones,
             from_rest,
             rest: Vec::new(),
+            corner_positions: Vec::new(),
+            bent: Vec::new(),
             corners: Vec::new(),
             made_from: None,
             matrices: Vec::new(),
@@ -87,7 +94,8 @@ pub(crate) fn bend(
             let Some(mesh) = meshes.get(part.mesh) else {
                 continue;
             };
-            skin.rest = mesh.rest_corners(part.smooth);
+            skin.rest = mesh.rest_vertices();
+            skin.corner_positions = mesh.corner_positions();
             skin.corners = mesh.corners_for_vu1(part.smooth);
             skin.made_from = Some((part.mesh, part.smooth));
         }
@@ -105,18 +113,32 @@ pub(crate) fn bend(
             skin.matrices.push(into_mesh * now * *from_rest);
         }
         let matrices = &skin.matrices;
-        for (&(position, normal, [first, second, share]), corner) in
-            skin.rest.iter().zip(skin.corners.chunks_exact_mut(3))
+        // Every position once...
+        skin.bent.clear();
+        skin.bent.extend(
+            skin.rest
+                .iter()
+                .map(|&(position, normal, [first, second, share])| {
+                    let a = &matrices[first as usize];
+                    let (mut p, mut n) =
+                        (a.transform_point3(position), a.transform_vector3(normal));
+                    // Most positions hang on one bone only; the others are mixed from two.
+                    if share < 255 {
+                        let b = &matrices[second as usize];
+                        let mix = share as f32 / 255.0;
+                        p = p * mix + b.transform_point3(position) * (1.0 - mix);
+                        n = n * mix + b.transform_vector3(normal) * (1.0 - mix);
+                    }
+                    (p, n)
+                }),
+        );
+        // ... then into each triangle corner that uses it.
+        for (&index, corner) in skin
+            .corner_positions
+            .iter()
+            .zip(skin.corners.chunks_exact_mut(3))
         {
-            let a = &matrices[first as usize];
-            let (mut p, mut n) = (a.transform_point3(position), a.transform_vector3(normal));
-            // Most corners hang on one bone only; the others are mixed from two.
-            if share < 255 {
-                let b = &matrices[second as usize];
-                let mix = share as f32 / 255.0;
-                p = p * mix + b.transform_point3(position) * (1.0 - mix);
-                n = n * mix + b.transform_vector3(normal) * (1.0 - mix);
-            }
+            let (p, n) = skin.bent[index as usize];
             ps2_gs::vu1::set_corner(corner, p.to_array(), n.to_array());
         }
     }

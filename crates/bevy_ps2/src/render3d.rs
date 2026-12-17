@@ -14,8 +14,8 @@ use crate::Color;
 use crate::render::TextureId;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
-use bevy_math::{Mat4, Vec2, Vec3, Vec4};
-use bevy_transform::components::Transform;
+use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
+use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
@@ -90,55 +90,68 @@ impl Mesh {
         self
     }
 
-    /// The triangles' corners in rest pose with their bones, in the order
-    /// [`Mesh::corners_for_vu1`] lays them out; empty for a mesh without bones.
-    pub(crate) fn rest_corners(&self, smooth: bool) -> Vec<crate::skin::RestCorner> {
-        if self.bone_weights.is_empty() {
-            return Vec::new();
-        }
-        let mut corners = Vec::with_capacity(self.triangles.len() * 3);
-        for (i, triangle) in self.triangles.iter().enumerate() {
-            for &index in triangle {
-                let index = index as usize;
-                let normal = if smooth {
-                    self.corner_normals[index]
-                } else {
-                    self.normals[i]
-                };
-                corners.push((self.positions[index], normal, self.bone_weights[index]));
-            }
-        }
-        corners
+    /// The positions in rest pose with their smooth-shading directions and bones; empty
+    /// for a mesh without bones.
+    pub(crate) fn rest_vertices(&self) -> Vec<crate::skin::RestVertex> {
+        self.bone_weights
+            .iter()
+            .enumerate()
+            .map(|(i, bones)| (self.positions[i], self.corner_normals[i], *bones))
+            .collect()
+    }
+
+    /// Which position each corner of each triangle is, in the order
+    /// [`Mesh::corners_for_vu1`] lays the corners out.
+    pub(crate) fn corner_positions(&self) -> Vec<u16> {
+        self.triangles.iter().flatten().copied().collect()
     }
 
     /// A mesh from triangles in the vector unit's layout (see `ps2_gs::vu1::corner`):
     /// for drawing a bent mesh on the CPU when it reaches past the edge of the view.
+    /// Nothing is worked out again: every corner keeps the direction it came with.
     fn from_corners(corners: &[u128]) -> Mesh {
         let count = corners.len() / 3;
-        let (mut positions, mut normals) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        let (mut positions, mut directions) =
+            (Vec::with_capacity(count), Vec::with_capacity(count));
         let (mut uvs, mut colors) = (Vec::with_capacity(count), Vec::with_capacity(count));
         for corner in corners.chunks_exact(3) {
             let (position, normal, uv, color) = ps2_gs::vu1::read_corner(corner);
             positions.push(Vec3::from(position));
-            normals.push(Vec3::from(normal));
+            directions.push(Vec3::from(normal));
             uvs.push(Vec2::from(uv));
             let byte = |v: f32| (v * 255.0 + 0.5) as u8;
             colors.push(ps2_gs::Rgb(byte(color[0]), byte(color[1]), byte(color[2])));
         }
-        let triangles = (0..count as u16 / 3)
+        let triangles: Vec<[u16; 3]> = (0..count as u16 / 3)
             .map(|t| [t * 3, t * 3 + 1, t * 3 + 2])
             .collect();
-        Mesh::new(positions, triangles)
-            .with_normals(normals)
-            .with_uvs(uvs)
-            .with_corner_colors(colors)
+        Mesh {
+            // A triangle faces the way its first corner does (close enough for deciding
+            // which side is seen, and for flat shading of a mesh that bends).
+            normals: triangles
+                .iter()
+                .map(|t| directions[t[0] as usize])
+                .collect(),
+            positions,
+            triangles,
+            radius: 0.0,
+            corner_normals: directions,
+            uvs,
+            face_colors: Vec::new(),
+            corner_colors: colors,
+            bone_weights: Vec::new(),
+            for_vu1: [None, None],
+        }
     }
 
     /// Lays the triangles out for the vector unit (see `ps2_gs::vu1::corner`), once per
     /// shading style. Costs 144 bytes a triangle, and saves doing any of it again per frame.
     fn prepare_for_vu1(&mut self, smooth: bool) {
         if self.for_vu1[smooth as usize].is_none() {
-            self.for_vu1[smooth as usize] = Some(self.corners_for_vu1(smooth));
+            let corners = self.corners_for_vu1(smooth);
+            // Written once, read by the hardware every frame from here on.
+            ps2_gs::vu1::settle(&corners);
+            self.for_vu1[smooth as usize] = Some(corners);
         }
     }
 
@@ -551,18 +564,20 @@ pub(crate) fn draw_meshes<'a>(
     meshes: &mut Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
-    objects: &mut [(Mesh3d, Transform, Entity)],
+    objects: &mut [(Mesh3d, GlobalTransform, Entity)],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     bent: &dyn Fn(Entity) -> Option<&'a [u128]>,
     clip_space: &mut Vec<Vec4>,
     outside: &mut Vec<u8>,
+    profile: &mut crate::render::Profile,
 ) -> u32 {
+    use ps2_rt::time::{cycles, micros};
     let (lens, eye) = camera;
     // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
-    let distance = |t: &Transform| (t.translation - eye.translation).length_squared();
+    let distance = |t: &GlobalTransform| (t.translation() - eye.translation).length_squared();
     objects.sort_unstable_by(|a, b| {
-        let blended = |o: &(Mesh3d, Transform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
+        let blended = |o: &(Mesh3d, GlobalTransform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
         blended(a).cmp(&blended(b)).then_with(|| {
             if blended(a) {
                 distance(&b.1).total_cmp(&distance(&a.1))
@@ -607,8 +622,21 @@ pub(crate) fn draw_meshes<'a>(
         }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
-        let centre = view_projection * transform.translation.extend(1.0);
-        let scale = transform.scale.abs().max_element();
+        // (Everything here works from the entity's matrix as it is: taking it apart into
+        // position, turn and scale would cost three square roots a mesh, before knowing
+        // whether the mesh is even in view.)
+        let place = transform.affine();
+        let position = Vec3::from(place.translation);
+        let turn_and_scale = Mat3::from(place.matrix3);
+        let centre = view_projection * position.extend(1.0);
+        // The largest of the three scales: the length of the longest column.
+        let scale = ps2_rt::float::sqrt(
+            turn_and_scale
+                .x_axis
+                .length_squared()
+                .max(turn_and_scale.y_axis.length_squared())
+                .max(turn_and_scale.z_axis.length_squared()),
+        );
         // Bones can swing a mesh's corners well outside the ball around its rest pose.
         let reach_factor = if bent.is_some() { 2.5 } else { 1.0 };
         let radius = mesh.radius * scale * reach_factor;
@@ -617,8 +645,10 @@ pub(crate) fn draw_meshes<'a>(
             && centre.x.abs() - radius * zoom_x < centre.w + radius
             && centre.y.abs() - radius * zoom_y < centre.w + radius;
         if !visible {
+            profile.culled_meshes += 1;
             continue;
         }
+        let started = cycles();
         // Which of the six cutting planes can the sphere reach? (Same order as `PLANES`:
         // near, far, then the four sides of the guard band.) Usually none, or only "near".
         // (Moving a point by `radius` changes both its clip x and its w, so the sphere's
@@ -636,7 +666,7 @@ pub(crate) fn draw_meshes<'a>(
         // Completely in view: the vector unit does everything, from data prepared once.
         // (Not see-through meshes, which must be drawn in order after everything else, and
         // not mirrored ones, whose triangles would all look like they face away.)
-        let mirrored = transform.scale.x * transform.scale.y * transform.scale.z < 0.0;
+        let mirrored = turn_and_scale.determinant() < 0.0;
         let on_vu1 = inside && !blended && !mirrored && vu1.is_some();
         if on_vu1 && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
@@ -652,15 +682,16 @@ pub(crate) fn draw_meshes<'a>(
             _ => &*mesh,
         };
 
-        let model = transform.to_matrix();
+        let model = Mat4::from(place);
         let model_view_projection = view_projection * model;
         // Facing and lighting are worked out in the mesh's own space: bring the eye and the
-        // light there once, instead of moving every corner into the world. Undoing the
-        // transform by hand (turn back, then shrink back) is far cheaper than inverting its
-        // matrix. (Lighting assumes the mesh is scaled equally in all directions.)
-        let turn_back = transform.rotation.inverse();
-        let eye_in_model = turn_back * (eye.translation - transform.translation) / transform.scale;
-        let light_in_model = turn_back * to_light;
+        // light there once, instead of moving every corner into the world. (Lighting
+        // assumes the mesh is scaled equally in all directions.)
+        let back = turn_and_scale.inverse();
+        let eye_in_model = back * (eye.translation - position);
+        let light_there = back * to_light;
+        let light_in_model =
+            light_there / ps2_rt::float::sqrt(light_there.length_squared()).max(1e-12);
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {
@@ -731,12 +762,15 @@ pub(crate) fn draw_meshes<'a>(
                     // SAFETY: `part` belongs to a mesh in `meshes`, which is borrowed for
                     // this whole function and not changed again in it; the queue is
                     // flushed before the function returns (see below, twice).
-                    if !unsafe { unit.draw_shared(screen, &setup, part) } {
+                    // A bent mesh's triangles were rewritten this frame.
+                    if !unsafe { unit.draw_shared(screen, &setup, part, bent.is_some()) } {
                         give_up(vu1);
                     }
                 }
             }
             drawn += mesh.triangles.len() as u32;
+            profile.vu1_meshes += 1;
+            profile.vu1_queue_micros += micros(cycles().wrapping_sub(started));
             continue;
         }
 
@@ -864,6 +898,8 @@ pub(crate) fn draw_meshes<'a>(
                 packet.send();
             }
         }
+        profile.cpu_meshes += 1;
+        profile.cpu_micros += micros(cycles().wrapping_sub(started));
     }
     // Back to plain solid drawing, which is what the vector unit's triangles expect; then
     // everything 3D must have reached the GS before 2D is drawn over it.
@@ -874,12 +910,14 @@ pub(crate) fn draw_meshes<'a>(
         screen.depth_write(packet, true);
     }
     packet.send();
+    let started = cycles();
     if let Some(unit) = vu1 {
         // One transfer for all of this frame's batches, then wait for the last triangle.
         if !unit.flush() || !unit.wait() {
             give_up(vu1);
         }
     }
+    profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
     screen.begin_2d(packet);
     drawn
 }

@@ -115,59 +115,90 @@ fn write(register: u8, value: u64) -> u128 {
     value as u128 | (register as u128) << 64
 }
 
+/// The quadwords of settings in front of a batch's triangles (the count and the GIF tag
+/// for the triangles are filled in later: see [`finish`]), and the PRIM value for them.
+fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
+    let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y.
+    let depth = 65535.0 / 16.0;
+    // The GS's coordinate system puts the screen centre at 2048. The extra 1/32 rounds
+    // to the nearest 1/16 pixel when the program truncates.
+    let centre = 2048.0 + 1.0 / 32.0;
+    let [x, y, z] = setup.to_light;
+    // (ambient, the rest, "two", "one"): see the program for how sides are handled.
+    let (two, one) = if setup.double_sided {
+        (1.0, 0.0)
+    } else {
+        (0.0, 1.0)
+    };
+    let clamped = 1 | 1 << 2;
+    // Four register writes that travel with the triangles, so that the batch is drawn
+    // with its own texture and tests whatever was drawn before it.
+    let (first, wrap) = match setup.texture {
+        Some((texture, repeat)) => (
+            write(gp::TEX0_1, texture.tex0()),
+            write(gp::CLAMP_1, if repeat { 0 } else { clamped }),
+        ),
+        None => (write(gp::TEX1_1, 0), write(gp::CLAMP_1, clamped)),
+    };
+    let textured = if setup.texture.is_some() {
+        regs::PRIM_TEXTURED
+    } else {
+        0
+    };
+    let [c0, c1, c2, c3] = setup.matrix.map(floats);
+    (
+        [
+            c0,
+            c1,
+            c2,
+            c3,
+            floats([half_w, -half_h, -depth, 0.0]), // scale
+            floats([centre, centre, depth, 0.0]),   // offset
+            floats([x, y, z, 0.0]),
+            floats([setup.ambient, 1.0 - setup.ambient, two, one]),
+            floats(setup.base),
+            0, // triangle count and constants
+            4 | 1 << 60 | 0xE << 64,
+            first,
+            wrap,
+            write(
+                gp::TEST_1,
+                regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
+            ),
+            write(gp::TEX1_1, 0),
+            0, // the GIF tag for the triangles
+        ],
+        regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | textured,
+    )
+}
+
+/// Fills in the two entries of a batch's settings that depend on the triangle count: the
+/// count with two constants the program needs (0.5 for rounding, and the factor that turns
+/// a triangle's area on screen into "front" or "back"), and the GIF tag: one loop per
+/// corner, end of packet, set PRIM, packed format, three registers per loop: ST (2),
+/// RGBAQ (1), XYZ2 (5).
+fn finish(settings: &mut [u128], triangles: usize, prim: u64) {
+    settings[9] = ints([
+        triangles as u32,
+        0.5f32.to_bits(),
+        (-4096.0f32).to_bits(),
+        0,
+    ]);
+    settings[HEADER - 1] =
+        (triangles * 3) as u128 | 1 << 15 | 1 << 46 | (prim as u128) << 47 | 3 << 60 | 0x512 << 64;
+}
+
 impl Batch {
     /// Starts a batch.
     pub fn new(screen: &Screen, setup: &Setup) -> Batch {
-        let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
-        // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y.
-        let depth = 65535.0 / 16.0;
-        // The GS's coordinate system puts the screen centre at 2048. The extra 1/32 rounds
-        // to the nearest 1/16 pixel when the program truncates.
-        let centre = 2048.0 + 1.0 / 32.0;
+        let (settings, prim) = settings(screen, setup);
         let mut data = Vec::with_capacity(HEADER);
-        data.extend(setup.matrix.map(floats));
-        data.push(floats([half_w, -half_h, -depth, 0.0])); // scale
-        data.push(floats([centre, centre, depth, 0.0])); // offset
-        let [x, y, z] = setup.to_light;
-        data.push(floats([x, y, z, 0.0]));
-        // (ambient, the rest, "two", "one"): see the program for how sides are handled.
-        let (two, one) = if setup.double_sided {
-            (1.0, 0.0)
-        } else {
-            (0.0, 1.0)
-        };
-        data.push(floats([setup.ambient, 1.0 - setup.ambient, two, one]));
-        data.push(floats(setup.base));
-        data.push(0); // triangle count and constants, filled in by `finish`
-        // Four register writes that travel with the triangles, so that the batch is drawn
-        // with its own texture and tests whatever was drawn before it.
-        data.push(4 | 1 << 60 | 0xE << 64);
-        let clamped = 1 | 1 << 2;
-        match setup.texture {
-            Some((texture, repeat)) => {
-                data.push(write(gp::TEX0_1, texture.tex0()));
-                data.push(write(gp::CLAMP_1, if repeat { 0 } else { clamped }));
-            }
-            None => {
-                data.push(write(gp::TEX1_1, 0));
-                data.push(write(gp::CLAMP_1, clamped));
-            }
-        }
-        data.push(write(
-            gp::TEST_1,
-            regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
-        ));
-        data.push(write(gp::TEX1_1, 0));
-        data.push(0); // the GIF tag for the triangles, filled in by `finish`
-        let textured = if setup.texture.is_some() {
-            regs::PRIM_TEXTURED
-        } else {
-            0
-        };
+        data.extend_from_slice(&settings);
         Batch {
             data,
             triangles: 0,
-            prim: regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | textured,
+            prim,
         }
     }
 
@@ -201,32 +232,9 @@ impl Batch {
         &self.data
     }
 
-    /// Says how many triangles follow, for a batch whose triangles are not copied into it
-    /// (see [`Vu1::draw_shared`]).
-    #[cfg(target_arch = "mips64")]
-    fn expect(&mut self, triangles: usize) {
-        assert!(triangles <= MAX_TRIANGLES, "batch is full");
-        self.triangles = triangles;
-    }
-
     /// Fills in the two entries that depend on the triangle count. [`Vu1::draw`] calls it.
     pub fn finish(&mut self) {
-        // The count, and two constants the program needs: 0.5 for rounding, and the
-        // factor that turns a triangle's area on screen into "front" or "back".
-        self.data[9] = ints([
-            self.triangles as u32,
-            0.5f32.to_bits(),
-            (-4096.0f32).to_bits(),
-            0,
-        ]);
-        // GIF tag: one loop per corner, end of packet, set PRIM, packed format, three
-        // registers per loop: ST (2), RGBAQ (1), XYZ2 (5).
-        self.data[HEADER - 1] = (self.triangles * 3) as u128
-            | 1 << 15
-            | 1 << 46
-            | (self.prim as u128) << 47
-            | 3 << 60
-            | 0x512 << 64;
+        finish(&mut self.data, self.triangles, self.prim);
     }
 }
 
@@ -309,6 +317,20 @@ pub fn reference(memory: &[u128]) -> Vec<u128> {
     out
 }
 
+/// Makes sure the hardware sees triangle data just written (see `Vu1::draw_shared`): on a
+/// console, writes what the CPU's cache still holds out to memory. Nothing to do elsewhere.
+pub fn settle(corners: &[u128]) {
+    #[cfg(target_arch = "mips64")]
+    unsafe {
+        ps2_sys::kernel::SyncDCache(
+            corners.as_ptr() as *mut core::ffi::c_void,
+            corners.as_ptr().add(corners.len()) as *mut core::ffi::c_void,
+        );
+    }
+    #[cfg(not(target_arch = "mips64"))]
+    let _ = corners;
+}
+
 /// PC and web: "VU1" is the reference above, and its output goes to the software GS.
 #[cfg(not(target_arch = "mips64"))]
 mod imp {
@@ -351,6 +373,7 @@ mod imp {
             screen: &crate::Screen,
             setup: &super::Setup,
             corners: &[u128],
+            _changed: bool,
         ) -> bool {
             let mut batch = Batch::new(screen, setup);
             batch.triangles(corners);
@@ -525,6 +548,11 @@ mod imp {
         /// them from where they are. A mesh's triangles are laid out once and then cost
         /// the CPU nothing per frame.
         ///
+        /// The hardware reads memory itself, behind the CPU's cache: data the CPU has just
+        /// written may not be there yet. `changed` says the triangles were written since
+        /// they were last drawn (or since [`super::settle`] was called on them), so that
+        /// they are written out first. Unchanging meshes are settled once, when made.
+        ///
         /// # Safety
         /// `corners` must stay where it is, unchanged, until [`Vu1::flush`] has returned.
         pub unsafe fn draw_shared(
@@ -532,6 +560,7 @@ mod imp {
             screen: &crate::Screen,
             setup: &super::Setup,
             corners: &[u128],
+            changed: bool,
         ) -> bool {
             if corners.is_empty() {
                 return true;
@@ -542,10 +571,9 @@ mod imp {
                 batch.triangles(corners);
                 return self.draw(&mut batch);
             }
-            let mut batch = Batch::new(screen, setup);
-            batch.expect(corners.len() / (3 * super::CORNER));
-            batch.finish();
-            let settings = &batch.data;
+            // The settings go straight into the queue: nothing is allocated per batch.
+            let (mut settings, prim) = super::settings(screen, setup);
+            super::finish(&mut settings, corners.len() / (3 * super::CORNER), prim);
             let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
             self.queued.push(tag(
                 CNT,
@@ -553,15 +581,11 @@ mod imp {
                 0,
                 [FLUSH, unpack(settings.len(), 0)],
             ));
-            self.queued.extend_from_slice(settings);
+            self.queued.extend_from_slice(&settings);
+            if changed {
+                super::settle(corners);
+            }
             for (i, part) in corners.chunks(255).enumerate() {
-                unsafe {
-                    // DMA reads RAM directly: what the cache still holds must be written out.
-                    ps2_sys::kernel::SyncDCache(
-                        part.as_ptr() as *mut c_void,
-                        part.as_ptr().add(part.len()) as *mut c_void,
-                    );
-                }
                 self.queued.push(tag(
                     REF,
                     part.len(),

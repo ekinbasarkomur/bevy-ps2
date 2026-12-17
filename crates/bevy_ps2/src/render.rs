@@ -213,8 +213,31 @@ pub struct FrameStats {
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
     pub draw_2d_micros: u32,
+    /// Where the last frame's time went, in more detail: for finding what to speed up.
+    pub profile: Profile,
     /// Cycle counter when the last frame was presented.
     presented_at: u32,
+}
+
+/// Microseconds of the last frame by what was being done (console timings; a PC is far
+/// faster). The first is everything before drawing: the game's systems, animation, bones
+/// and passing transforms down to children. The rest add up to `draw_3d_micros`.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Profile {
+    /// Game systems, animation, bones, transform propagation: all of the frame before drawing.
+    pub systems_micros: u32,
+    /// Listing what there is to draw and where.
+    pub collect_micros: u32,
+    /// Meshes cut on the CPU at the edge of the view, and how many there were.
+    pub cpu_micros: u32,
+    pub cpu_meshes: u32,
+    /// Handing meshes to the vector unit, and how many there were.
+    pub vu1_queue_micros: u32,
+    pub vu1_meshes: u32,
+    /// Sending the queue and waiting for the vector unit and the graphics chip to finish.
+    pub vu1_wait_micros: u32,
+    /// Meshes skipped because they were out of view.
+    pub culled_meshes: u32,
 }
 
 /// One thing to draw, with everything needed to draw it.
@@ -244,7 +267,7 @@ pub(crate) fn draw(
     cameras: Query<(&Camera3d, &GlobalTransform)>,
     objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
     skins: Query<&crate::skin::Skin>,
-    mut objects_3d: Local<Vec<(Mesh3d, Transform, Entity)>>,
+    mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
     mut meshes: ResMut<Meshes>,
     light: Res<Light>,
     mut stats: ResMut<FrameStats>,
@@ -316,6 +339,10 @@ pub(crate) fn draw(
     }
     screen.clear(packet, clear.0);
     let started_3d = time::cycles();
+    let mut profile = Profile {
+        systems_micros: time::micros(started_3d.wrapping_sub(stats.presented_at)),
+        ..Profile::default()
+    };
     stats.triangles = match camera {
         Some(camera) => {
             let camera = &camera;
@@ -323,8 +350,9 @@ pub(crate) fn draw(
             objects_3d.extend(
                 objects
                     .iter()
-                    .map(|(entity, mesh, at)| (*mesh, at.compute_transform(), entity)),
+                    .map(|(entity, mesh, at)| (*mesh, *at, entity)),
             );
+            profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures[id.0].0;
             crate::render3d::draw_meshes(
                 screen,
@@ -338,12 +366,14 @@ pub(crate) fn draw(
                 &|entity| skins.get(entity).ok().map(|skin| skin.corners()),
                 &mut clip_space,
                 &mut outside,
+                &mut profile,
             )
         }
         None => 0,
     };
     let started_2d = time::cycles();
     stats.draw_3d_micros = time::micros(started_2d.wrapping_sub(started_3d));
+    stats.profile = profile;
     for (_, item) in order.iter() {
         match item {
             Item::Quad { rect, color } => {

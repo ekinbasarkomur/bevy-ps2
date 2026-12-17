@@ -541,6 +541,7 @@ fn checks(
         return;
     }
     let mut t = Checks::new();
+    println!("  {:?}", stats.profile);
     let hz = if display.screen.height == 512 { 50 } else { 60 };
     println!(
         "frame {}: race time {:.1} s, {} triangles, work {} us (3D {} us, 2D {} us; slowest {} us), vu1 {}",

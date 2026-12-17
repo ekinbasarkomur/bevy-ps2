@@ -264,6 +264,7 @@ fn checks(
         return;
     }
     let mut t = Checks::new();
+    println!("  {:?}", stats.profile);
     println!(
         "frame {}: {} triangles, 3D {} us, work {} us",
         stats.frame, stats.triangles, stats.draw_3d_micros, stats.work_micros
