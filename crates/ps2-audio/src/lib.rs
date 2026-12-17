@@ -7,6 +7,8 @@
 //! - [`Output`]: where the stream goes: the console's sound chip (through PS2SDK's `audsrv`
 //!   driver), the browser's audio, or a WAV file on a PC.
 //!
+//! - [`Music`]: a long recording played from its file a little at a time, added to the mix.
+//!
 //! A game mixes one TV frame's worth of samples per frame and hands it to the output.
 #![no_std]
 extern crate alloc;
@@ -14,10 +16,12 @@ extern crate alloc;
 extern crate std;
 
 mod mixer;
+mod music;
 mod output;
 mod sound;
 
 pub use mixer::{Mixer, SoundId, VOICES, Voice};
+pub use music::{Music, MusicError};
 pub use output::Output;
 pub use sound::{Sound, WavError};
 

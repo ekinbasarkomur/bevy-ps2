@@ -17,7 +17,24 @@ pub struct Error(pub i32);
 /// Longest path accepted, in bytes.
 pub const MAX_PATH: usize = 255;
 
-pub use imp::{make_dir, read, write};
+pub use imp::{File, make_dir, read, write};
+
+/// Opens one of the game's own files by name for reading piece by piece (music, mostly);
+/// see [`asset`] for where it is looked for.
+pub fn open_asset(name: &str) -> Result<File, Error> {
+    File::open(&asset_path(name))
+}
+
+/// The full path of one of the game's own files, on the device the game was started from.
+fn asset_path(name: &str) -> alloc::string::String {
+    use crate::platform::Home;
+    use alloc::format;
+    match crate::platform::home() {
+        Home::Host => format!("host:{name}"),
+        Home::Disc => format!("cdrom0:\\{};1", name.to_ascii_uppercase()),
+        Home::Usb => format!("mass:{name}"),
+    }
+}
 
 /// Reads one of the game's own files by name, from wherever the game was started:
 /// next to the program during development (`host:`), the disc, or a USB stick. Only that
@@ -26,13 +43,7 @@ pub use imp::{make_dir, read, write};
 /// Use short plain names (`car.obj`, `music.wav`): a disc stores them as upper-case
 /// 8.3 names, so at most 8 characters, a dot, and 3 more.
 pub fn asset(name: &str) -> Result<Vec<u8>, Error> {
-    use crate::platform::Home;
-    use alloc::format;
-    read(&match crate::platform::home() {
-        Home::Host => format!("host:{name}"),
-        Home::Disc => format!("cdrom0:\\{};1", name.to_ascii_uppercase()),
-        Home::Usb => format!("mass:{name}"),
-    })
+    read(&asset_path(name))
 }
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
@@ -61,6 +72,41 @@ mod imp {
     /// Creates a folder; one that already exists is not an error.
     pub fn make_dir(path: &str) -> Result<(), Error> {
         std::fs::create_dir_all(local(path)?).map_err(|_| Error(-1))
+    }
+
+    /// A file open for reading piece by piece.
+    pub struct File(std::fs::File);
+
+    impl File {
+        pub fn open(path: &str) -> Result<File, Error> {
+            std::fs::File::open(local(path)?)
+                .map(File)
+                .map_err(|_| Error(-1))
+        }
+
+        /// Reads up to `buffer.len()` bytes from where the last read ended; returns how
+        /// many arrived (fewer at the end of the file, 0 after it).
+        pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Error> {
+            use std::io::Read;
+            let mut done = 0;
+            while done < buffer.len() {
+                match self.0.read(&mut buffer[done..]) {
+                    Ok(0) => break,
+                    Ok(n) => done += n,
+                    Err(_) => return Err(Error(-1)),
+                }
+            }
+            Ok(done)
+        }
+
+        /// Continues reading at `position` bytes from the start of the file.
+        pub fn seek(&mut self, position: u32) -> Result<(), Error> {
+            use std::io::Seek;
+            self.0
+                .seek(std::io::SeekFrom::Start(position as u64))
+                .map(|_| ())
+                .map_err(|_| Error(-1))
+        }
     }
 }
 
@@ -121,6 +167,43 @@ mod imp {
     pub fn make_dir(_path: &str) -> Result<(), Error> {
         Err(Error(-1))
     }
+
+    /// A file open for reading piece by piece: here, a place in a preloaded file.
+    pub struct File {
+        data: &'static [u8],
+        at: usize,
+    }
+
+    impl File {
+        #[allow(static_mut_refs)]
+        pub fn open(path: &str) -> Result<File, Error> {
+            let name = path
+                .strip_prefix("host:")
+                .map(|p| p.trim_start_matches('/'))
+                .ok_or(Error(-1))?;
+            let files = unsafe { &FILES };
+            files
+                .iter()
+                .find(|(n, _)| n == name)
+                .map(|(_, data)| File { data, at: 0 })
+                .ok_or(Error(-1))
+        }
+
+        /// Reads up to `buffer.len()` bytes from where the last read ended; returns how
+        /// many arrived (fewer at the end of the file, 0 after it).
+        pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Error> {
+            let count = buffer.len().min(self.data.len() - self.at);
+            buffer[..count].copy_from_slice(&self.data[self.at..self.at + count]);
+            self.at += count;
+            Ok(count)
+        }
+
+        /// Continues reading at `position` bytes from the start of the file.
+        pub fn seek(&mut self, position: u32) -> Result<(), Error> {
+            self.at = (position as usize).min(self.data.len());
+            Ok(())
+        }
+    }
 }
 
 #[cfg(target_arch = "mips64")]
@@ -138,6 +221,49 @@ mod imp {
         buf[..path.len()].copy_from_slice(path.as_bytes());
         let fd = unsafe { libc::open(buf.as_ptr() as *const c_char, flags, 0o644) };
         if fd < 0 { Err(Error(fd)) } else { Ok(fd) }
+    }
+
+    /// A file open for reading piece by piece. Closed when dropped.
+    pub struct File(c_int);
+
+    impl File {
+        pub fn open(path: &str) -> Result<File, Error> {
+            open(path, libc::O_RDONLY).map(File)
+        }
+
+        /// Reads up to `buffer.len()` bytes from where the last read ended; returns how
+        /// many arrived (fewer at the end of the file, 0 after it). Each call is a round
+        /// trip to the device: ask for a good piece at a time.
+        pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Error> {
+            let mut done = 0;
+            while done < buffer.len() {
+                let n = unsafe {
+                    libc::read(
+                        self.0,
+                        buffer[done..].as_mut_ptr().cast(),
+                        (buffer.len() - done) as u32,
+                    )
+                };
+                match n {
+                    0 => break,
+                    n if n < 0 => return Err(Error(n)),
+                    n => done += n as usize,
+                }
+            }
+            Ok(done)
+        }
+
+        /// Continues reading at `position` bytes from the start of the file.
+        pub fn seek(&mut self, position: u32) -> Result<(), Error> {
+            let at = unsafe { libc::lseek(self.0, position as c_int, 0) };
+            if at < 0 { Err(Error(at)) } else { Ok(()) }
+        }
+    }
+
+    impl Drop for File {
+        fn drop(&mut self) {
+            unsafe { libc::close(self.0) };
+        }
     }
 
     /// Creates a folder; one that already exists is not an error.

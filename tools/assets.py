@@ -8,6 +8,8 @@ What it does with each file in the assets folder:
     one `.qoi` picture per texture (see tools/gltf2scene.py)
   - `.png`, `.jpg`, `.bmp` (pictures): converted to `.qoi`, reduced to 256 colours so they
     are stored as palette textures. A name ending in `.full.png` keeps all its colours.
+  - `.mp3`, `.ogg`, `.flac`, `.m4a` (music): converted with ffmpeg to a `.wav` with 16-bit
+    mono samples at 24,000 a second, the format `Audio::play_music` plays from a file
   - `.blend`, `.blend1`, `.bin` next to a .gltf, and files starting with "." are left out
   - everything else (`.qoi`, `.wav`, `.obj`, ...) is copied as it is
 
@@ -50,6 +52,17 @@ for name in sorted(os.listdir(source)):
         data = qoi.encode(picture.width, picture.height, list(picture.getdata()))
         open(os.path.join(out, stem + ".qoi"), "wb").write(data)
         print(f"assets: {name} -> {stem}.qoi ({picture.width}x{picture.height}, {'all colours' if keep_all else 'palette'})")
+    elif extension in (".mp3", ".ogg", ".flac", ".m4a"):
+        # Music: to the one format the engine plays from a file, with ffmpeg.
+        import subprocess
+
+        target = os.path.join(out, stem[:8] + ".wav")
+        done = subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-y", "-i", path, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", target]
+        )
+        if done.returncode != 0:
+            sys.exit(f"assets: could not convert {name} (is ffmpeg installed?)")
+        print(f"assets: {name} -> {os.path.basename(target)} ({os.path.getsize(target) // 1024} KB, 48 KB per second of music)")
     elif extension == ".bin" and any(n.lower().endswith(".gltf") for n in os.listdir(source)):
         continue
     else:

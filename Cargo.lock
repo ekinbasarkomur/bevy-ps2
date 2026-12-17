@@ -676,6 +676,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "music"
+version = "0.8.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "mutants"
 version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -737,6 +751,7 @@ dependencies = [
 name = "ps2-audio"
 version = "0.8.0"
 dependencies = [
+ "ps2-rt",
  "ps2-sys",
 ]
 

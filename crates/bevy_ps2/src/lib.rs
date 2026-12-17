@@ -38,7 +38,7 @@ mod scene;
 mod time;
 
 pub use audio::Audio;
-pub use ps2_audio::{Sound, SoundId, Voice};
+pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
