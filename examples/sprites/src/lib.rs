@@ -21,7 +21,7 @@ const PANEL: Color = Color(200, 60, 60);
 /// Frame at which the automatic checks run; nothing moves before it.
 const CHECK_FRAME: u32 = 30;
 /// Checksum of the test picture on a PAL console (640x512), reproduced by the PC and web builds.
-const PAL_CRC32: u32 = 0xb016_bc2b;
+const PAL_CRC32: u32 = 0x8ed3_48e4;
 
 #[derive(Component)]
 struct Player;

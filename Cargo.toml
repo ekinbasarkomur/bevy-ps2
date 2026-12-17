@@ -12,6 +12,7 @@ ps2-sys = { path = "crates/ps2-sys" }
 ps2-rt = { path = "crates/ps2-rt" }
 ps2-gs = { path = "crates/ps2-gs" }
 ps2-softgs = { path = "crates/ps2-softgs" }
+ps2-image = { path = "crates/ps2-image" }
 ps2-pad = { path = "crates/ps2-pad" }
 bevy_ps2 = { path = "crates/bevy_ps2" }
 

@@ -191,6 +191,7 @@ dependencies = [
  "bevy_time",
  "bevy_transform",
  "ps2-gs",
+ "ps2-image",
  "ps2-pad",
  "ps2-rt",
 ]
@@ -618,6 +619,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "610a5acd306ec67f907abe5567859a3c693fb9886eb1f012ab8f2a47bef3db51"
 
 [[package]]
+name = "pictures"
+version = "0.6.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -657,6 +671,10 @@ dependencies = [
  "ps2-softgs",
  "ps2-sys",
 ]
+
+[[package]]
+name = "ps2-image"
+version = "0.6.0"
 
 [[package]]
 name = "ps2-pad"
