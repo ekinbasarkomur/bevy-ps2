@@ -34,6 +34,8 @@ pub struct Mesh {
     uvs: Vec<Vec2>,
     /// A colour for each triangle, multiplied with the entity's colour; empty if none.
     face_colors: Vec<Color>,
+    /// A colour for each position (painted in a 3D program), multiplied in too; empty if none.
+    corner_colors: Vec<Color>,
 }
 
 impl Mesh {
@@ -65,7 +67,31 @@ impl Mesh {
             corner_normals,
             uvs: Vec::new(),
             face_colors: Vec::new(),
+            corner_colors: Vec::new(),
         }
+    }
+
+    /// Replaces the smooth-shading directions worked out from the triangles with the ones
+    /// a 3D program exported: one per position, each of length 1. Those keep hard edges hard
+    /// and round parts round, as the artist set them.
+    pub fn with_normals(mut self, normals: Vec<Vec3>) -> Mesh {
+        assert!(
+            normals.len() == self.positions.len(),
+            "one normal per position"
+        );
+        self.corner_normals = normals;
+        self
+    }
+
+    /// Gives each position its own colour (vertex painting), multiplied with the entity's
+    /// colour, where white leaves it unchanged.
+    pub fn with_corner_colors(mut self, colors: Vec<Color>) -> Mesh {
+        assert!(
+            colors.len() == self.positions.len(),
+            "one colour per position"
+        );
+        self.corner_colors = colors;
+        self
     }
 
     /// A box centred on the origin, `size` along x, y and z.
@@ -297,6 +323,31 @@ pub struct Mesh3d {
     pub texture: Option<TextureId>,
     /// Shade smoothly across faces (for round things) instead of each face flat.
     pub smooth: bool,
+    /// What the alpha of the texture and colour does; see [`AlphaMode`].
+    pub alpha_mode: AlphaMode,
+    /// How solid the mesh is, from 0 (invisible) to 255; only matters with [`AlphaMode::Blend`].
+    pub opacity: u8,
+    /// Texture coordinates outside 0..1 tile the texture (true, what 3D programs expect)
+    /// or stop at its edge.
+    pub repeat: bool,
+    /// Draw triangles seen from behind too (for leaves, cloth, anything without thickness).
+    pub double_sided: bool,
+    /// Ignore the light: show colours and texture exactly as they are.
+    pub unlit: bool,
+}
+
+/// What a mesh does with alpha (the texture's alpha times the mesh's opacity).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AlphaMode {
+    /// Alpha is ignored: every pixel is drawn solid. The fastest.
+    #[default]
+    Opaque,
+    /// Pixels with alpha below this (0..=255) are left out, the rest are solid. For shapes
+    /// cut out of a texture: leaves, fences, hair. Costs almost nothing.
+    Cutout(u8),
+    /// Pixels are mixed over what is behind them. For glass, water, smoke. Such meshes are
+    /// drawn last, farthest first.
+    Blend,
 }
 
 impl Mesh3d {
@@ -307,6 +358,11 @@ impl Mesh3d {
             color,
             texture: None,
             smooth: false,
+            alpha_mode: AlphaMode::Opaque,
+            opacity: 255,
+            repeat: true,
+            double_sided: false,
+            unlit: false,
         }
     }
 
@@ -382,10 +438,26 @@ pub(crate) fn draw_meshes(
     meshes: &Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
-    objects: impl Iterator<Item = (Mesh3d, Transform)>,
+    objects: &mut [(Mesh3d, Transform)],
     clip_space: &mut Vec<Vec4>,
 ) -> u32 {
     let (lens, eye) = camera;
+    // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
+    // ones from the farthest to the nearest, so each is mixed over what is behind it.
+    let distance = |t: &Transform| (t.translation - eye.translation).length_squared();
+    objects.sort_unstable_by(|a, b| {
+        let blended = |o: &(Mesh3d, Transform)| o.0.alpha_mode == AlphaMode::Blend;
+        blended(a).cmp(&blended(b)).then_with(|| {
+            if blended(a) {
+                distance(&b.1).total_cmp(&distance(&a.1))
+            } else {
+                core::cmp::Ordering::Equal
+            }
+        })
+    });
+    // The alpha test and depth writing currently set on the graphics chip.
+    let mut state = (None, true);
+    let mut vu1_flushed = false;
     let view = eye.to_matrix().inverse();
     let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
     let view_projection = projection * view;
@@ -399,10 +471,22 @@ pub(crate) fn draw_meshes(
     screen.begin_3d(packet);
     packet.send();
 
-    for (object, transform) in objects {
+    for (object, transform) in objects.iter() {
         let Some(mesh) = meshes.0.get(object.mesh.0) else {
             continue;
         };
+        let blended = object.alpha_mode == AlphaMode::Blend;
+        if blended && !vu1_flushed {
+            // Everything solid must be drawn before the first see-through mesh, including
+            // what the vector unit still holds.
+            vu1_flushed = true;
+            packet.send();
+            if let Some(unit) = vu1 {
+                if !unit.flush() || !unit.wait() {
+                    give_up(vu1);
+                }
+            }
+        }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
         let centre = view_projection * transform.translation.extend(1.0);
@@ -441,7 +525,11 @@ pub(crate) fn draw_meshes(
         let light_in_model = turn_back * to_light;
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
-            light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
+            if object.unlit {
+                1.0
+            } else {
+                light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
+            }
         };
         // The colour of triangle `i`: the entity's colour times the triangle's own, if it has one.
         let base = |i: usize| match mesh.face_colors.get(i) {
@@ -466,8 +554,18 @@ pub(crate) fn draw_meshes(
             .map(textures);
         // Smooth or textured meshes need a colour (and texture point) per corner: the CPU
         // path does those. Flat, untextured ones can go to the vector unit.
-        let plain = !object.smooth && texture.is_none();
+        let plain = !object.smooth
+            && texture.is_none()
+            && mesh.corner_colors.is_empty()
+            && object.alpha_mode == AlphaMode::Opaque
+            && !object.double_sided;
         let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
+        // The corner alpha the graphics chip gets: 128 is solid.
+        let alpha = if blended {
+            object.opacity / 2 + (object.opacity & 1)
+        } else {
+            128
+        };
 
         if plain && inside && vu1.is_some() {
             let mut batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
@@ -488,6 +586,25 @@ pub(crate) fn draw_meshes(
         }
 
         // The CPU path: transform every corner, then cut each triangle to the view.
+        if let Some(texture) = &texture {
+            screen.bind_texture(packet, texture, object.repeat);
+        }
+        let wanted = (
+            match object.alpha_mode {
+                AlphaMode::Cutout(least) => Some(least / 2),
+                // Fully transparent pixels of a see-through mesh need not be drawn at all.
+                AlphaMode::Blend => Some(1),
+                AlphaMode::Opaque => None,
+            },
+            !blended,
+        );
+        if wanted.0 != state.0 {
+            screen.cutout(packet, wanted.0);
+        }
+        if wanted.1 != state.1 {
+            screen.depth_write(packet, wanted.1);
+        }
+        state = wanted;
         clip_space.clear();
         clip_space.extend(
             mesh.positions
@@ -496,15 +613,29 @@ pub(crate) fn draw_meshes(
         );
         for (i, triangle) in mesh.triangles.iter().enumerate() {
             let [a, b, c] = triangle.map(|i| i as usize);
-            if !faces_eye(i, mesh.positions[a]) {
+            let front = faces_eye(i, mesh.positions[a]);
+            if !front && !object.double_sided {
                 continue;
             }
             // Each corner: where it is, its colour, and its point on the texture.
             let corner_of = |index: usize| {
+                // Seen from behind (double-sided meshes only), a face is lit from its other side.
+                let facing = |normal: Vec3| if front { normal } else { -normal };
                 let color = if object.smooth {
-                    lit(base(i), brightness(mesh.corner_normals[index]))
+                    lit(base(i), brightness(facing(mesh.corner_normals[index])))
                 } else {
-                    shade(i)
+                    lit(base(i), brightness(facing(mesh.normals[i])))
+                };
+                let color = match mesh.corner_colors.get(index) {
+                    Some(paint) => {
+                        let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
+                        ps2_gs::Rgb(
+                            mix(color.0, paint.0),
+                            mix(color.1, paint.1),
+                            mix(color.2, paint.2),
+                        )
+                    }
+                    None => color,
                 };
                 // A texture is multiplied by the colour with 128 meaning "unchanged".
                 let color = if texture.is_some() {
@@ -536,6 +667,7 @@ pub(crate) fn draw_meshes(
                     // Depth 0 is the far plane, 65535 the near plane.
                     depth: ((1.0 - ndc.z) * 65535.0).clamp(0.0, 65535.0) as u32,
                     color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
+                    alpha,
                     st: (e[3], e[4]),
                     w: v.w,
                 }
@@ -550,7 +682,7 @@ pub(crate) fn draw_meshes(
                     let c = corners.map(|c| (c.x, c.y, c.depth));
                     screen.triangle_3d(packet, c, corners[0].color);
                 } else {
-                    screen.triangle_3d_shaded(packet, corners, texture.as_ref());
+                    screen.triangle_3d_shaded(packet, corners, texture.is_some(), blended);
                 }
                 drawn += 1;
             }
@@ -559,7 +691,14 @@ pub(crate) fn draw_meshes(
             }
         }
     }
-    // Everything 3D must have reached the GS before 2D is drawn over it.
+    // Back to plain solid drawing, which is what the vector unit's triangles expect; then
+    // everything 3D must have reached the GS before 2D is drawn over it.
+    if state.0.is_some() {
+        screen.cutout(packet, None);
+    }
+    if !state.1 {
+        screen.depth_write(packet, true);
+    }
     packet.send();
     if let Some(unit) = vu1 {
         // One transfer for all of this frame's batches, then wait for the last triangle.

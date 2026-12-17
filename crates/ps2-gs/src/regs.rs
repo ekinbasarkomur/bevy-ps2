@@ -169,3 +169,8 @@ pub const ZBUF_16S: u64 = 0xA << 24;
 pub const ZBUF_NO_WRITE: u64 = 1 << 32;
 /// ALPHA_1 value for ordinary transparency: source over destination by source alpha.
 pub const ALPHA_SOURCE_OVER: u64 = 0x44;
+/// TEST_1 bits for a cut-out: also drop every pixel whose alpha is below `least`
+/// (alpha test on, "greater or equal", failing pixels change nothing).
+pub const fn test_alpha_at_least(least: u8) -> u64 {
+    1 | 5 << 1 | (least as u64) << 4
+}

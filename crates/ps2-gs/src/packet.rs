@@ -141,10 +141,19 @@ impl Packet {
                 start.add(self.q.len()) as *mut c_void,
             );
         }
-        wait_dma();
-        regs::D2_MADR.write(start as u32);
-        regs::D2_QWC.write(self.q.len() as u32);
-        regs::D2_CHCR.write(regs::CHCR_FROM_MEMORY | regs::CHCR_START);
+        // The DMA channel counts quadwords in 16 bits, so a large packet (a 512x512 32-bit
+        // image is 65536 quadwords of pixels alone) goes in several transfers. The GS does
+        // not mind where the cuts fall: it carries on mid-tag in the next transfer.
+        const MOST: usize = 0x8000;
+        let mut sent = 0;
+        while sent < self.q.len() {
+            let count = (self.q.len() - sent).min(MOST);
+            wait_dma();
+            regs::D2_MADR.write(unsafe { start.add(sent) } as u32);
+            regs::D2_QWC.write(count as u32);
+            regs::D2_CHCR.write(regs::CHCR_FROM_MEMORY | regs::CHCR_START);
+            sent += count;
+        }
         wait_dma();
     }
 

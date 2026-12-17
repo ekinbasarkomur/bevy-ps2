@@ -11,8 +11,9 @@
 #   ./x ps2 quads --test         build, run on the console, exit with the test's status
 #   ./x ps2 quads --release --iso  also build a bootable disc image → target/ps2/release/quads.iso
 #
-# Asset files: everything in examples/<example>/assets/ is what the game reads as host:<name>.
-# ./x puts those files where each platform looks for them.
+# Asset files: everything in examples/<example>/assets/ is what the game reads by name.
+# ./x prepares them (Blender scenes .glb become .scn, pictures become .qoi; see
+# tools/assets.py) and puts the results where each platform looks for them.
 #
 # --test works the same on all three: the program prints "PS2TEST status=N" and that N is
 # the exit code. Debug builds keep overflow checks and debug assertions; release builds do not.
@@ -37,9 +38,11 @@ for arg in "$@"; do
 done
 [ -d "examples/$NAME" ] || { echo "no such example: $NAME (have: $(ls examples | tr '\n' ' '))"; exit 64; }
 FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
-ASSETS=examples/$NAME/assets
-# Copies the example's asset files into a folder, if it has any.
-assets_to() { [ -d "$ASSETS" ] && cp -r "$ASSETS"/. "$1"/ || true; }
+# The example's asset files, converted for the console, land in target/assets/<example>/.
+ASSETS=target/assets/$NAME
+python3 tools/assets.py "examples/$NAME/assets" "$ASSETS"
+# Copies the prepared asset files into a folder, if there are any.
+assets_to() { [ -n "$(ls -A "$ASSETS")" ] && cp -r "$ASSETS"/. "$1"/ || true; }
 LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
 
 case $PLATFORM in

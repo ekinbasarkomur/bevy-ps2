@@ -33,6 +33,7 @@ mod input;
 mod render;
 mod render3d;
 mod runner;
+mod scene;
 mod time;
 
 pub use audio::Audio;
@@ -40,7 +41,8 @@ pub use ps2_audio::{Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
-pub use render3d::{Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
+pub use render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
+pub use scene::{AnimationPlayer, SceneError, SceneId, Scenes};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -53,15 +55,27 @@ impl Plugin for Ps2Plugin {
         time::install();
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         desktop::install();
-        app.add_plugins((bevy_time::TimePlugin, bevy_input::InputPlugin));
+        // TransformPlugin gives every entity a GlobalTransform: its place in the world after
+        // its parents' transforms, which is what the renderer draws from.
+        app.add_plugins((
+            bevy_time::TimePlugin,
+            bevy_input::InputPlugin,
+            bevy_transform::TransformPlugin,
+        ));
         app.insert_resource(render::Display::new())
             .init_resource::<ClearColor>()
             .init_resource::<FrameStats>()
             .init_resource::<Meshes>()
+            .init_resource::<Scenes>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
+            // After the game's own Update systems, before transforms are passed down to children.
+            .add_systems(
+                bevy_app::PostUpdate,
+                scene::animate.before(bevy_transform::TransformSystems::Propagate),
+            )
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
             .set_runner(runner::run);
     }

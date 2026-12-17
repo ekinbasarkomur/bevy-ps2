@@ -10,7 +10,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::Vec2;
-use bevy_transform::components::Transform;
+use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::{Font, Packet, Screen, Texture};
 use ps2_rt::time;
 
@@ -238,8 +238,9 @@ pub(crate) fn draw(
     quads: Query<(&Quad, &Transform)>,
     sprites: Query<(&Sprite, &Transform)>,
     texts: Query<(Entity, &Text, &Transform)>,
-    cameras: Query<(&Camera3d, &Transform)>,
-    objects: Query<(&Mesh3d, &Transform)>,
+    cameras: Query<(&Camera3d, &GlobalTransform)>,
+    objects: Query<(&Mesh3d, &GlobalTransform)>,
+    mut objects_3d: Local<Vec<(Mesh3d, Transform)>>,
     meshes: Res<Meshes>,
     light: Res<Light>,
     mut stats: ResMut<FrameStats>,
@@ -294,7 +295,10 @@ pub(crate) fn draw(
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
     // The first camera, if there is one, turns 3D on; that needs a depth buffer.
-    let camera = cameras.iter().next();
+    let camera = cameras
+        .iter()
+        .next()
+        .map(|(lens, at)| (*lens, at.compute_transform()));
     if camera.is_some() && !screen.has_depth() {
         screen.enable_depth();
     }
@@ -309,17 +313,23 @@ pub(crate) fn draw(
     let started_3d = time::cycles();
     stats.triangles = match camera {
         Some(camera) => {
-            let objects = objects.iter().map(|(mesh, transform)| (*mesh, *transform));
+            let camera = &camera;
+            objects_3d.clear();
+            objects_3d.extend(
+                objects
+                    .iter()
+                    .map(|(mesh, at)| (*mesh, at.compute_transform())),
+            );
             let texture_of = |id: TextureId| textures[id.0].0;
             crate::render3d::draw_meshes(
                 screen,
                 packet,
                 vu1,
-                camera,
+                (&camera.0, &camera.1),
                 &meshes,
                 &texture_of,
                 &light,
-                objects,
+                &mut objects_3d,
                 &mut clip_space,
             )
         }

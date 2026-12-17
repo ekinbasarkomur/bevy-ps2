@@ -13,6 +13,8 @@ pub struct Corner {
     /// 0 (farthest) to 65535 (nearest).
     pub depth: u32,
     pub color: Rgb,
+    /// 128 is solid, 0 invisible (matters to blended and cut-out triangles).
+    pub alpha: u8,
     /// Texture coordinate, 0..1 across and down the texture.
     pub st: (f32, f32),
     /// Clip-space w: the distance from the camera.
@@ -233,15 +235,42 @@ impl Screen {
             .reg(gp::TEST_1, regs::TEST_NEARER);
     }
 
-    /// Switches back to 2D drawing: everything drawn covers what is there.
+    /// Switches back to 2D drawing: everything drawn covers what is there, and textures
+    /// stop at their edges again.
     pub fn begin_2d(&self, p: &mut Packet) {
         if self.depth {
             p.reg(gp::ZBUF_1, self.zbuf(false));
         }
-        p.reg(gp::TEST_1, regs::TEST_ALWAYS);
+        p.reg(gp::TEST_1, regs::TEST_ALWAYS)
+            .reg(gp::CLAMP_1, 1 | 1 << 2);
     }
 
-    /// A triangle in 3D with a colour per corner and, optionally, a texture.
+    /// Selects the texture that the textured 3D triangles after this are drawn with.
+    /// `repeat`: coordinates outside 0..1 tile the texture (otherwise they stop at its edge).
+    pub fn bind_texture(&self, p: &mut Packet, texture: &crate::Texture, repeat: bool) {
+        p.reg(gp::TEX0_1, texture.tex0())
+            .reg(gp::CLAMP_1, if repeat { 0 } else { 1 | 1 << 2 });
+    }
+
+    /// For the 3D triangles after this: with `Some(least)`, pixels whose alpha (after the
+    /// texture is multiplied by the corner colour) is below `least` are left out entirely,
+    /// which cuts shapes such as leaves and fences out of a texture. `None` draws every pixel.
+    pub fn cutout(&self, p: &mut Packet, least: Option<u8>) {
+        p.reg(
+            gp::TEST_1,
+            regs::TEST_NEARER | least.map_or(0, regs::test_alpha_at_least),
+        );
+    }
+
+    /// For the 3D triangles after this: whether they write depth. See-through triangles
+    /// should not, so that what is behind them still gets drawn.
+    pub fn depth_write(&self, p: &mut Packet, on: bool) {
+        p.reg(gp::ZBUF_1, self.zbuf(on));
+    }
+
+    /// A triangle in 3D with a colour per corner and, optionally, the texture selected with
+    /// [`Screen::bind_texture`]. With `blended`, it is mixed over what is already drawn by
+    /// its alpha.
     ///
     /// Colours are blended across the triangle (the same colour three times gives a flat
     /// one). With a texture, each corner's `st` says which point of the texture it shows
@@ -253,12 +282,15 @@ impl Screen {
         &self,
         p: &mut Packet,
         corners: [Corner; 3],
-        texture: Option<&crate::Texture>,
+        textured: bool,
+        blended: bool,
     ) {
         let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD;
-        if let Some(texture) = texture {
-            p.reg(gp::TEX0_1, texture.tex0());
+        if textured {
             prim |= regs::PRIM_TEXTURED;
+        }
+        if blended {
+            prim |= regs::PRIM_BLEND;
         }
         p.reg(gp::PRIM, prim);
         let ox = (CENTER - self.width as i32 / 2) * 16;
@@ -266,7 +298,7 @@ impl Screen {
         for c in corners {
             // The chip wants s/w, t/w and 1/w; it divides the first two by the third per pixel.
             let q = 1.0 / c.w;
-            if texture.is_some() {
+            if textured {
                 p.reg(
                     gp::ST,
                     (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
@@ -274,7 +306,9 @@ impl Screen {
             }
             p.reg(
                 gp::RGBAQ,
-                c.color.pixel() as u64 | (q.to_bits() as u64) << 32,
+                c.color.pixel() as u64 & 0xFF_FFFF
+                    | (c.alpha as u64) << 24
+                    | (q.to_bits() as u64) << 32,
             );
             let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
             p.reg(gp::XYZ2, fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32);

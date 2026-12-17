@@ -173,6 +173,11 @@ pub struct SoftGs {
     depth_write: bool,
     /// True: a pixel must be at least as near as the stored one. False: every pixel passes.
     depth_test: bool,
+    /// Alpha test: pixels whose alpha is below this are not drawn at all (0 = test off).
+    alpha_least: u32,
+    /// Texture coordinates outside the texture wrap around (true) or stop at its edge,
+    /// across and down.
+    repeat: (bool, bool),
     texture: Texture,
     /// The palette of the selected texture, copied from video memory when TEX0 selects it
     /// (as the GS does: changing the palette in memory afterwards has no effect until then).
@@ -219,6 +224,8 @@ impl SoftGs {
             depth_start: None,
             depth_write: false,
             depth_test: false,
+            alpha_least: 0,
+            repeat: (false, false),
             texture: Texture::default(),
             palette: [0; 256],
             transfer: Transfer::default(),
@@ -387,10 +394,13 @@ impl SoftGs {
                 value >> 5 & 0xF == 0,
                 "softgs: only nearest-pixel texture sampling is modelled"
             ),
-            gp::CLAMP_1 => assert!(
-                value & 0xF == 0b0101,
-                "softgs: only clamped texture coordinates are modelled"
-            ),
+            gp::CLAMP_1 => {
+                assert!(
+                    value & 0b1010 == 0,
+                    "softgs: only repeating and clamped texture coordinates are modelled"
+                );
+                self.repeat = (value & 1 == 0, value >> 2 & 1 == 0);
+            }
             gp::ALPHA_1 => assert!(
                 value & 0xFF == 0x44,
                 "softgs: only source-over alpha blending is modelled"
@@ -460,9 +470,19 @@ impl SoftGs {
             }
             gp::TEST_1 => {
                 assert!(
-                    value & 1 == 0 && value >> 14 & 1 == 0,
-                    "softgs: alpha tests are not modelled"
+                    value >> 14 & 1 == 0,
+                    "softgs: destination alpha tests are not modelled"
                 );
+                // Alpha test: only "at least" with failing pixels dropped entirely.
+                self.alpha_least = if value & 1 == 1 {
+                    assert!(
+                        value >> 1 & 7 == 5 && value >> 12 & 3 == 0,
+                        "softgs: only the alpha test \"at least, else drop the pixel\" is modelled"
+                    );
+                    (value >> 4 & 0xFF) as u32
+                } else {
+                    0
+                };
                 assert!(
                     value >> 16 & 1 == 1,
                     "softgs: the depth test must be on (the GS requires it)"
@@ -537,10 +557,6 @@ impl SoftGs {
             self.prim & 7 != 3 || !textured || !uv_coordinates,
             "softgs: textured triangles need ST coordinates"
         );
-        assert!(
-            self.prim & 7 == 6 || !blended,
-            "softgs: blending is modelled for sprites only"
-        );
         match (self.prim & 7, self.queued) {
             (6, 2) => {
                 let [a, b, _] = self.queue;
@@ -549,7 +565,7 @@ impl SoftGs {
             }
             (3, 3) => {
                 let [a, b, c] = self.queue;
-                self.triangle(a, b, c, gouraud, textured);
+                self.triangle(a, b, c, gouraud, textured, blended);
                 self.queued = 0;
             }
             (6, _) | (3, _) => {}
@@ -562,8 +578,12 @@ impl SoftGs {
         (v + 15) >> 4
     }
 
-    /// Draws one pixel if it passes the depth test, and records its depth.
-    fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32) {
+    /// Draws one pixel if it passes the alpha and depth tests, and records its depth. With
+    /// `blended`, it is mixed over the pixel already there by its alpha (0x80 = opaque).
+    fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32, blended: bool) {
+        if rgba >> 24 < self.alpha_least {
+            return;
+        }
         let position = y as usize * self.frame_width + x as usize;
         if let Some(start) = self
             .depth_start
@@ -588,7 +608,19 @@ impl SoftGs {
             );
         }
         if let Some(pixel) = self.vram.get_mut(self.frame_page * 2048 + position) {
-            *pixel = rgba;
+            *pixel = if blended {
+                let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
+                let (under, alpha) = (*pixel, channel(rgba, 24));
+                // (source - destination) * alpha / 128 + destination, clamped.
+                let mix = |shift: u32| {
+                    ((((channel(rgba, shift) - channel(under, shift)) * alpha) >> 7)
+                        + channel(under, shift))
+                    .clamp(0, 255) as u32
+                };
+                mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000)
+            } else {
+                rgba
+            };
         }
     }
 
@@ -607,12 +639,19 @@ impl SoftGs {
         self.transfer.done += 1;
     }
 
-    /// A texel, with coordinates clamped to the texture.
+    /// A texel; coordinates outside the texture wrap around or stop at its edge (CLAMP).
     fn texel(&self, u: i32, v: i32) -> u32 {
         let t = self.texture;
+        let fit = |value: i32, size: i32, repeat: bool| {
+            if repeat {
+                (value & (size - 1)) as usize // sizes are powers of two
+            } else {
+                value.clamp(0, size - 1) as usize
+            }
+        };
         let (u, v) = (
-            u.clamp(0, t.width - 1) as usize,
-            v.clamp(0, t.height - 1) as usize,
+            fit(u, t.width, self.repeat.0),
+            fit(v, t.height, self.repeat.1),
         );
         let (word, shift) = t.buffer.locate(u, v);
         let stored = self.vram.get(word).copied().unwrap_or(0);
@@ -670,25 +709,21 @@ impl SoftGs {
                     };
                     rgba = modulate(0) | modulate(8) << 8 | modulate(16) << 16 | modulate(24) << 24;
                 }
-                if blended {
-                    let index = self.frame_page * 2048 + y as usize * self.frame_width + x as usize;
-                    let under = self.vram.get(index).copied().unwrap_or(0);
-                    let alpha = channel(rgba, 24);
-                    // (source - destination) * alpha / 128 + destination, clamped.
-                    let mix = |shift: u32| {
-                        ((((channel(rgba, shift) - channel(under, shift)) * alpha) >> 7)
-                            + channel(under, shift))
-                        .clamp(0, 255) as u32
-                    };
-                    rgba = mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000);
-                }
-                self.put(x, y, b.z, rgba);
+                self.put(x, y, b.z, rgba, blended);
             }
         }
     }
 
     /// A triangle, with colours blended between the corners when `gouraud` is set.
-    fn triangle(&mut self, a: Vertex, b: Vertex, c: Vertex, gouraud: bool, textured: bool) {
+    fn triangle(
+        &mut self,
+        a: Vertex,
+        b: Vertex,
+        c: Vertex,
+        gouraud: bool,
+        textured: bool,
+        blended: bool,
+    ) {
         // Twice the signed area, in 1/256 pixel². Zero means a degenerate triangle.
         let edge = |p: Vertex, q: Vertex, x: i64, y: i64| {
             (q.x - p.x) as i64 * (y - p.y as i64) - (q.y - p.y) as i64 * (x - p.x as i64)
@@ -766,9 +801,14 @@ impl SoftGs {
                     };
                     let (s, t, q) = (blend(0), blend(1), blend(2));
                     let texture = self.texture;
+                    // Round down, also below zero (a repeating texture continues there).
+                    let floor = |v: f32| {
+                        let whole = v as i32;
+                        if whole as f32 > v { whole - 1 } else { whole }
+                    };
                     let texel = self.texel(
-                        (s / q * texture.width as f32) as i32,
-                        (t / q * texture.height as f32) as i32,
+                        floor(s / q * texture.width as f32),
+                        floor(t / q * texture.height as f32),
                     );
                     let part = |shift: u32| {
                         (((texel >> shift & 0xFF) * (rgba >> shift & 0xFF)) >> 7).min(255)
@@ -779,7 +819,7 @@ impl SoftGs {
                 };
                 // Depth is blended between the corners like colour is.
                 let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
-                self.put(x, y, z, rgba);
+                self.put(x, y, z, rgba, blended);
             }
         }
     }

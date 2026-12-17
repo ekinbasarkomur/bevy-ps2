@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Converts a glTF scene (what Blender exports) into the compact scene file a PS2 game loads.
+
+    tools/gltf2scene.py level.glb [out-folder]
+
+In Blender: File > Export > glTF 2.0, format "glTF Binary (.glb)", with "+Y Up" left on.
+
+Writes `<name>.scn` and one `.qoi` picture per texture into the output folder (default: next
+to the input). File names are kept to 8.3 so they fit on a disc. A game loads the result with
+`bevy_ps2::Scene::load("level.scn")`.
+
+What is carried over:
+  - objects with their names, parents, positions, rotations and scales
+  - meshes: positions, normals, texture coordinates, vertex colours, triangles
+  - materials: base colour, base colour texture, unlit, double-sided, alpha mode
+  - textures: resized to powers of two (at most 256 pixels a side by default, see --max-size)
+    and reduced to 256 colours, which is what fits a PS2's video memory
+  - cameras (field of view, near, far) and lights (sun and point lights, colour)
+  - animations of objects moving, turning and scaling
+Not carried over: bones and skinning, shape keys, roughness/metal/normal maps, anything
+else a PS2 could not draw anyway. The tool says what it left out.
+
+The file format is described in crates/bevy_ps2/src/scene.rs, which reads it.
+"""
+import io, json, math, os, struct, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import qoi
+
+VERSION = 1
+COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
+WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+# Largest value of a normalised integer type, for turning it into 0..1.
+FULL = {"b": 127.0, "B": 255.0, "h": 32767.0, "H": 65535.0}
+
+
+def fail(message):
+    sys.exit(f"gltf2scene: {message}")
+
+
+class Gltf:
+    """A parsed .glb or .gltf file: the JSON document plus its binary buffers."""
+
+    def __init__(self, path):
+        data = open(path, "rb").read()
+        self.folder = os.path.dirname(os.path.abspath(path))
+        self.buffers = []
+        if data[:4] == b"glTF":
+            _, _, total = struct.unpack_from("<4sII", data)
+            offset, embedded = 12, None
+            while offset < total:
+                length, kind = struct.unpack_from("<II", data, offset)
+                chunk = data[offset + 8 : offset + 8 + length]
+                if kind == 0x4E4F534A:  # "JSON"
+                    self.doc = json.loads(chunk)
+                elif kind == 0x004E4942:  # "BIN"
+                    embedded = chunk
+                offset += 8 + length
+            for buffer in self.doc.get("buffers", []):
+                self.buffers.append(self.external(buffer["uri"]) if "uri" in buffer else embedded)
+        else:
+            self.doc = json.loads(data)
+            self.buffers = [self.external(b["uri"]) for b in self.doc.get("buffers", [])]
+
+    def external(self, uri):
+        if uri.startswith("data:"):
+            import base64
+
+            return base64.b64decode(uri.split(",", 1)[1])
+        return open(os.path.join(self.folder, uri), "rb").read()
+
+    def view(self, index):
+        view = self.doc["bufferViews"][index]
+        start = view.get("byteOffset", 0)
+        return self.buffers[view["buffer"]][start : start + view["byteLength"]], view.get("byteStride")
+
+    def accessor(self, index):
+        """The values of an accessor as a list of tuples of floats or ints."""
+        a = self.doc["accessors"][index]
+        if "sparse" in a:
+            fail("sparse accessors are not supported (in Blender, apply shape keys before exporting)")
+        code, width = COMPONENT[a["componentType"]], WIDTH[a["type"]]
+        data, stride = self.view(a["bufferView"])
+        size = struct.calcsize("<" + code * width)
+        stride = stride or size
+        start = a.get("byteOffset", 0)
+        rows = [struct.unpack_from("<" + code * width, data, start + i * stride) for i in range(a["count"])]
+        if a.get("normalized") and code in FULL:
+            rows = [tuple(max(v / FULL[code], -1.0) for v in row) for row in rows]
+        return rows
+
+
+def short_name(stem, suffix, taken):
+    """An 8.3 file name that is not in `taken` yet: letters, digits and "_" only."""
+    clean = "".join(c if c.isalnum() else "_" for c in stem).lower() or "scene"
+    for n in range(100):
+        name = f"{clean[:6]}{n:02d}.{suffix}"
+        if name not in taken:
+            taken.add(name)
+            return name
+    fail("too many textures in one scene (100 at most)")
+
+
+def convert_texture(gltf, image_index, max_size, out_folder, name):
+    """Writes one picture as QOI: sides rounded to powers of two, at most 256 colours."""
+    try:
+        from PIL import Image
+    except ImportError:
+        fail("Pillow is not installed (pip install pillow); it is needed to convert textures")
+    image = gltf.doc["images"][image_index]
+    if "bufferView" in image:
+        raw = gltf.view(image["bufferView"])[0]
+    else:
+        raw = gltf.external(image["uri"])
+    picture = Image.open(io.BytesIO(raw)).convert("RGBA")
+
+    def side(n):
+        power = 1 << max(2, round(math.log2(max(n, 1))))
+        return min(power, max_size)
+
+    size = (side(picture.width), side(picture.height))
+    if size != picture.size:
+        picture = picture.resize(size, Image.LANCZOS)
+    if len(set(picture.getdata())) > 256:
+        picture = picture.quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
+    data = qoi.encode(picture.width, picture.height, list(picture.getdata()))
+    open(os.path.join(out_folder, name), "wb").write(data)
+    return picture.size
+
+
+def text(s):
+    raw = s.encode("utf-8")[:255]
+    return struct.pack("<B", len(raw)) + raw
+
+
+def convert(path, out_folder, max_size=256):
+    gltf = Gltf(path)
+    doc = gltf.doc
+    stem = os.path.splitext(os.path.basename(path))[0]
+    notes = []
+    taken = set()
+
+    # Textures: only the ones a material uses as its base colour.
+    texture_files, texture_of_image, texture_wrap = [], {}, []
+    materials_out = []
+    for material in doc.get("materials", []):
+        pbr = material.get("pbrMetallicRoughness", {})
+        color = pbr.get("baseColorFactor", [1, 1, 1, 1])
+        texture = -1
+        if "baseColorTexture" in pbr:
+            entry = doc["textures"][pbr["baseColorTexture"]["index"]]
+            source = entry.get("source")
+            if source is None:
+                notes.append(f"material '{material.get('name')}': texture has no plain image, skipped")
+            else:
+                sampler = doc.get("samplers", [{}])[entry["sampler"]] if "sampler" in entry else {}
+                repeat = sampler.get("wrapS", 10497) != 33071 or sampler.get("wrapT", 10497) != 33071
+                key = (source, repeat)
+                if key not in texture_of_image:
+                    name = short_name(stem, "qoi", taken)
+                    size = convert_texture(gltf, source, max_size, out_folder, name)
+                    texture_of_image[key] = len(texture_files)
+                    texture_files.append((name, size))
+                    texture_wrap.append(repeat)
+                texture = texture_of_image[key]
+        for unused in ("normalTexture", "occlusionTexture", "emissiveTexture"):
+            if unused in material:
+                notes.append(f"material '{material.get('name')}': {unused} left out")
+        mode = {"OPAQUE": 0, "MASK": 1, "BLEND": 2}[material.get("alphaMode", "OPAQUE")]
+        flags = (
+            (1 if "KHR_materials_unlit" in material.get("extensions", {}) else 0)
+            | (2 if material.get("doubleSided") else 0)
+            | mode << 2
+        )
+        cutoff = int(material.get("alphaCutoff", 0.5) * 255 + 0.5)
+        rgba = [min(255, max(0, int(c * 255 + 0.5))) for c in color]
+        materials_out.append(struct.pack("<4BhBB", *rgba, texture, flags, cutoff))
+    # Primitives without a material get plain white.
+    default_material = None
+
+    # Meshes: each glTF primitive becomes one mesh; a glTF mesh is a run of them.
+    meshes_out, mesh_runs = [], []
+    triangles_total = 0
+    for mesh in doc.get("meshes", []):
+        first = len(meshes_out)
+        for primitive in mesh["primitives"]:
+            if primitive.get("mode", 4) != 4:
+                notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
+                continue
+            attributes = primitive["attributes"]
+            positions = gltf.accessor(attributes["POSITION"])
+            if len(positions) > 65535:
+                fail(f"mesh '{mesh.get('name')}' has {len(positions)} corners; 65535 at most. Split it in Blender.")
+            normals = gltf.accessor(attributes["NORMAL"]) if "NORMAL" in attributes else []
+            uvs = gltf.accessor(attributes["TEXCOORD_0"]) if "TEXCOORD_0" in attributes else []
+            colors = gltf.accessor(attributes["COLOR_0"]) if "COLOR_0" in attributes else []
+            if "JOINTS_0" in attributes:
+                notes.append(f"mesh '{mesh.get('name')}': bones left out (the mesh stays in its rest pose)")
+            if "indices" in primitive:
+                indices = [row[0] for row in gltf.accessor(primitive["indices"])]
+            else:
+                indices = list(range(len(positions)))
+            indices = indices[: len(indices) // 3 * 3]
+            if "material" in primitive:
+                material = primitive["material"]
+            else:
+                if default_material is None:
+                    default_material = len(materials_out)
+                    materials_out.append(struct.pack("<4BhBB", 255, 255, 255, 255, -1, 0, 128))
+                material = default_material
+            radius = max((math.sqrt(x * x + y * y + z * z) for x, y, z in positions), default=0.0)
+            has = (1 if normals else 0) | (2 if uvs else 0) | (4 if colors else 0)
+            out = struct.pack("<HHHBBf", material, len(positions), len(indices) // 3, has, 0, radius)
+            out += b"".join(struct.pack("<3f", *p) for p in positions)
+            out += b"".join(struct.pack("<3f", *n) for n in normals)
+            out += b"".join(struct.pack("<2f", *t) for t in uvs)
+            for c in colors:
+                rgba = list(c) + [1.0] * (4 - len(c))
+                out += struct.pack("<4B", *(min(255, max(0, int(v * 255 + 0.5))) for v in rgba))
+            out += struct.pack(f"<{len(indices)}H", *indices)
+            meshes_out.append(out)
+            triangles_total += len(indices) // 3
+        mesh_runs.append((first, len(meshes_out) - first))
+
+    # Nodes, in an order where every parent comes before its children.
+    nodes = doc.get("nodes", [])
+    parent_of = {}
+    for index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent_of[child] = index
+    scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+    order, new_index = [], {}
+
+    def visit(index):
+        new_index[index] = len(order)
+        order.append(index)
+        for child in nodes[index].get("children", []):
+            visit(child)
+
+    for root in scene.get("nodes", [i for i in range(len(nodes)) if i not in parent_of]):
+        visit(root)
+
+    lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights", [])
+    nodes_out = []
+    for index in order:
+        node = nodes[index]
+        if "matrix" in node:
+            fail(f"object '{node.get('name')}' uses a raw matrix; export from Blender with TRS transforms")
+        kind, extra, first, count = 0, (0.0, 0.0, 0.0, 0.0), 0, 0
+        if "mesh" in node:
+            kind = 1
+            first, count = mesh_runs[node["mesh"]]
+        if "camera" in node:
+            camera = doc["cameras"][node["camera"]]
+            if camera["type"] == "perspective":
+                lens = camera["perspective"]
+                kind = 2
+                extra = (lens["yfov"], lens.get("znear", 0.1), lens.get("zfar", 100.0), 0.0)
+            else:
+                notes.append(f"camera '{node.get('name')}': only perspective cameras are carried over")
+        light = node.get("extensions", {}).get("KHR_lights_punctual", {}).get("light")
+        if light is not None:
+            entry = lights[light]
+            kind = 3 if entry["type"] == "directional" else 4
+            extra = (*entry.get("color", [1, 1, 1]), entry.get("intensity", 1.0))
+        if "skin" in node:
+            notes.append(f"object '{node.get('name')}': skin left out")
+        out = text(node.get("name", ""))
+        out += struct.pack("<hHHBB", new_index.get(parent_of.get(index, -1), -1), first, count, kind, 0)
+        out += struct.pack(
+            "<3f4f3f4f",
+            *node.get("translation", [0, 0, 0]),
+            *node.get("rotation", [0, 0, 0, 1]),
+            *node.get("scale", [1, 1, 1]),
+            *extra,
+        )
+        nodes_out.append(out)
+
+    # Animations: for each animated object, its keyframes for position, rotation and scale.
+    animations_out = []
+    for animation in doc.get("animations", []):
+        channels, duration = [], 0.0
+        for channel in animation["channels"]:
+            target = channel["target"]
+            if target.get("node") not in new_index or target["path"] not in ("translation", "rotation", "scale"):
+                if target["path"] == "weights":
+                    notes.append(f"animation '{animation.get('name')}': shape keys left out")
+                continue
+            sampler = animation["samplers"][channel["sampler"]]
+            times = [row[0] for row in gltf.accessor(sampler["input"])]
+            values = gltf.accessor(sampler["output"])
+            mode = sampler.get("interpolation", "LINEAR")
+            if mode == "CUBICSPLINE":
+                values = values[1::3]  # keep the key values, drop the tangents
+                notes.append(f"animation '{animation.get('name')}': curves are played as straight lines")
+            if len(times) > 65535:
+                fail(f"animation '{animation.get('name')}' has more than 65535 keys on one object")
+            path = ("translation", "rotation", "scale").index(target["path"])
+            out = struct.pack("<HBBH", new_index[target["node"]], path, 1 if mode == "STEP" else 0, len(times))
+            out += struct.pack(f"<{len(times)}f", *times)
+            out += b"".join(struct.pack(f"<{len(v)}f", *v) for v in values)
+            channels.append(out)
+            duration = max(duration, times[-1] if times else 0.0)
+        if channels:
+            animations_out.append(
+                text(animation.get("name", "")) + struct.pack("<fH", duration, len(channels)) + b"".join(channels)
+            )
+
+    out = struct.pack(
+        "<4s6H",
+        b"P2SC",
+        VERSION,
+        len(texture_files),
+        len(materials_out),
+        len(meshes_out),
+        len(nodes_out),
+        len(animations_out),
+    )
+    for (name, _), repeat in zip(texture_files, texture_wrap):
+        out += text(name) + struct.pack("<B", 1 if repeat else 0)
+    out += b"".join(materials_out) + b"".join(meshes_out) + b"".join(nodes_out) + b"".join(animations_out)
+
+    target = os.path.join(out_folder, "".join(c if c.isalnum() else "_" for c in stem).lower()[:8] + ".scn")
+    open(target, "wb").write(out)
+    texture_bytes = sum(w * h + 1024 for _, (w, h) in texture_files)
+    print(
+        f"gltf2scene: {target}: {len(nodes_out)} objects, {len(meshes_out)} meshes, {triangles_total} triangles, "
+        f"{len(texture_files)} textures ({texture_bytes // 1024} KB of video memory), "
+        f"{len(animations_out)} animations, {len(out)} bytes"
+    )
+    for note in sorted(set(notes)):
+        print(f"gltf2scene:   note: {note}")
+    return target
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    options = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    if len(args) not in (1, 2):
+        sys.exit(__doc__)
+    folder = args[1] if len(args) == 2 else os.path.dirname(os.path.abspath(args[0]))
+    os.makedirs(folder, exist_ok=True)
+    convert(args[0], folder, int(options.get("max-size", 256)))
