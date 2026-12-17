@@ -32,6 +32,7 @@ mod packet;
 pub mod readback;
 pub mod regs;
 mod texture;
+pub mod vu1;
 
 pub use display::{Region, Screen};
 pub use font::Font;

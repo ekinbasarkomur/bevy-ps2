@@ -143,16 +143,24 @@ impl Packet {
         regs::CSR.write(regs::CSR_FINISH); // clear the flag
         self.reg(gp::FINISH, 0);
         self.send();
-        while regs::CSR.read() & regs::CSR_FINISH == 0 {
-            core::hint::spin_loop();
-        }
+        let finished = (0..PATIENCE).any(|_| regs::CSR.read() & regs::CSR_FINISH != 0);
+        assert!(
+            finished,
+            "the graphics chip did not finish drawing (it is waiting for data that never came)"
+        );
     }
 }
+
+/// Longest any wait for the graphics hardware lasts, in loop turns (seconds on a console).
+/// Hardware that has not answered by then never will; failing loudly beats hanging.
+const PATIENCE: u32 = 50_000_000;
 
 /// Waits until DMA channel 2 is idle.
 #[cfg(target_arch = "mips64")]
 fn wait_dma() {
-    while regs::D2_CHCR.read() & regs::CHCR_START != 0 {
-        core::hint::spin_loop();
-    }
+    let idle = (0..PATIENCE).any(|_| regs::D2_CHCR.read() & regs::CHCR_START == 0);
+    assert!(
+        idle,
+        "the graphics chip stopped accepting data (DMA channel 2 is stuck)"
+    );
 }

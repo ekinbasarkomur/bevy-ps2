@@ -64,6 +64,11 @@ pub mod kernel {
         pub option: c_uint,
     }
 
+    /// [`ResetEE`] bit: the second vector unit.
+    pub const INIT_VU1: c_uint = 2;
+    /// [`ResetEE`] bit: VIF1, the port that feeds VU1.
+    pub const INIT_VIF1: c_uint = 4;
+
     /// What [`ReferThreadStatus`] reports about a thread.
     #[repr(C)]
     pub struct ThreadStatus {
@@ -90,6 +95,8 @@ pub mod kernel {
         pub fn EIntr() -> c_int;
         /// Put the current thread to sleep forever (until WakeupThread).
         pub fn SleepThread() -> c_int;
+        /// Resets parts of the hardware (`INIT_*` bits) to their power-on state.
+        pub fn ResetEE(devices: c_uint);
         /// Id of the calling thread.
         pub fn GetThreadId() -> c_int;
         /// Fills in `status` for a thread; negative if there is no such thread.
