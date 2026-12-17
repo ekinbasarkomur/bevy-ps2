@@ -1,0 +1,17 @@
+[package]
+name = "stress"
+description = "A 3D load test: grids of turning meshes, with the time each part of a frame took."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
