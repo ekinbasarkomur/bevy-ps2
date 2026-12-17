@@ -13,14 +13,16 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    /// Reads the whole screen back from video memory.
+    /// Reads the picture currently on screen back from video memory.
     pub fn take(screen: &Screen) -> Self {
         let (w, h) = (screen.width, screen.height);
         let mut pixels: Vec<u32> = alloc::vec![0; (w * h) as usize];
-        // Row by row: the PS2SDK routine handles one transfer of limited size at a time.
+        // The PS2SDK routine wants the buffer address in units of 64 pixels (a page is 2048).
+        let address = screen.buffer_page(screen.shown()) * 32;
+        // Row by row: it handles one transfer of limited size at a time.
         for y in 0..h {
             let row = pixels[(y * w) as usize..].as_mut_ptr();
-            unsafe { ps2_sys::debug::ps2_screenshot(row.cast(), 0, 0, y, w, 1, 0) };
+            unsafe { ps2_sys::debug::ps2_screenshot(row.cast(), address, 0, y, w, 1, 0) };
         }
         Snapshot {
             width: w,

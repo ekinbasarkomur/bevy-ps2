@@ -29,11 +29,19 @@ impl Region {
 /// screen centre at (2048, 2048) so there is room to draw partly off-screen.
 const CENTER: i32 = 2048;
 
-/// The screen: a framebuffer at the start of video memory, interlaced, 32-bit colour.
+/// The screen: interlaced, 32-bit colour, with two framebuffers in video memory.
+///
+/// Until the first [`Screen::flip`] one buffer is both drawn into and shown. A game calls
+/// `flip` once per frame: the finished picture goes on screen and drawing moves to the other
+/// buffer, so a half-drawn frame is never visible.
 pub struct Screen {
     pub region: Region,
     pub width: u32,
     pub height: u32,
+    /// Buffer (0 or 1) the TV shows.
+    shown: u32,
+    /// Buffer (0 or 1) primitives are drawn into.
+    drawing: u32,
 }
 
 impl Screen {
@@ -50,6 +58,8 @@ impl Screen {
             region,
             width: 640,
             height,
+            shown: 0,
+            drawing: 0,
         };
 
         regs::CSR.write(regs::CSR_RESET);
@@ -85,6 +95,31 @@ impl Screen {
             .reg(gp::TEST_1, 1 << 16 | 1 << 17); // depth test on, "always pass" (the GS requires it on)
         p.send();
         screen
+    }
+
+    /// Where a buffer starts in video memory, in pages of 2048 pixels (the unit GS registers use).
+    pub fn buffer_page(&self, buffer: u32) -> u32 {
+        buffer * (self.width * self.height / 2048)
+    }
+
+    /// The buffer (0 or 1) currently on screen.
+    pub fn shown(&self) -> u32 {
+        self.shown
+    }
+
+    /// Shows the buffer that was just drawn and directs further drawing to the other one.
+    /// Call it right after [`Screen::wait_vsync`], so the switch happens between two pictures.
+    pub fn flip(&mut self) {
+        self.shown = self.drawing;
+        self.drawing = 1 - self.shown;
+        let fbw = (self.width / 64) as u64;
+        regs::DISPFB2.write(self.buffer_page(self.shown) as u64 | fbw << 9);
+        let mut p = Packet::new();
+        p.reg(
+            gp::FRAME_1,
+            self.buffer_page(self.drawing) as u64 | fbw << 16,
+        );
+        p.send();
     }
 
     /// Fills the whole screen with one colour.
