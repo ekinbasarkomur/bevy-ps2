@@ -55,6 +55,9 @@ pub struct Setup<'a> {
     /// Mix the triangles over what is already drawn by their alpha, and leave the depth
     /// buffer as it is, so that what is behind them can still be drawn afterwards.
     pub see_through: bool,
+    /// The matrix mirrors the mesh (a negative scale), which turns every triangle's
+    /// corners the other way round on screen: "front" and "back" swap.
+    pub mirrored: bool,
 }
 
 /// One corner as VU1 wants it: three quadwords. `color` is 0..1 per channel and is
@@ -103,6 +106,8 @@ pub struct Batch {
     triangles: usize,
     /// PRIM for the triangles: Gouraud-shaded, textured or not.
     prim: u64,
+    /// See `settings`: -4096, or 4096 for a mirrored mesh.
+    facing: f32,
 }
 
 fn floats(v: [f32; 4]) -> u128 {
@@ -120,7 +125,7 @@ fn write(register: u8, value: u64) -> u128 {
 
 /// The quadwords of settings in front of a batch's triangles (the count and the GIF tag
 /// for the triangles are filled in later: see [`finish`]), and the PRIM value for them.
-fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
+fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64, f32) {
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y.
     let depth = 65535.0 / 16.0;
@@ -181,6 +186,10 @@ fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
             } else {
                 0
             },
+        // The factor that turns a triangle's area on screen into "front" (1) or "back"
+        // (-1): a front face has a negative area (screen y points down), unless the
+        // mesh is mirrored.
+        if setup.mirrored { 4096.0 } else { -4096.0 },
     )
 }
 
@@ -189,13 +198,8 @@ fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
 /// a triangle's area on screen into "front" or "back"), and the GIF tag: one loop per
 /// corner, end of packet, set PRIM, packed format, three registers per loop: ST (2),
 /// RGBAQ (1), XYZ2 (5).
-fn finish(settings: &mut [u128], triangles: usize, prim: u64) {
-    settings[9] = ints([
-        triangles as u32,
-        0.5f32.to_bits(),
-        (-4096.0f32).to_bits(),
-        0,
-    ]);
+fn finish(settings: &mut [u128], triangles: usize, prim: u64, facing: f32) {
+    settings[9] = ints([triangles as u32, 0.5f32.to_bits(), facing.to_bits(), 0]);
     settings[HEADER - 1] =
         (triangles * 3) as u128 | 1 << 15 | 1 << 46 | (prim as u128) << 47 | 3 << 60 | 0x512 << 64;
 }
@@ -203,13 +207,14 @@ fn finish(settings: &mut [u128], triangles: usize, prim: u64) {
 impl Batch {
     /// Starts a batch.
     pub fn new(screen: &Screen, setup: &Setup) -> Batch {
-        let (settings, prim) = settings(screen, setup);
+        let (settings, prim, facing) = settings(screen, setup);
         let mut data = Vec::with_capacity(HEADER);
         data.extend_from_slice(&settings);
         Batch {
             data,
             triangles: 0,
             prim,
+            facing,
         }
     }
 
@@ -245,7 +250,7 @@ impl Batch {
 
     /// Fills in the two entries that depend on the triangle count. [`Vu1::draw`] calls it.
     pub fn finish(&mut self) {
-        finish(&mut self.data, self.triangles, self.prim);
+        finish(&mut self.data, self.triangles, self.prim, self.facing);
     }
 }
 
@@ -583,8 +588,13 @@ mod imp {
                 return self.draw(&mut batch);
             }
             // The settings go straight into the queue: nothing is allocated per batch.
-            let (mut settings, prim) = super::settings(screen, setup);
-            super::finish(&mut settings, corners.len() / (3 * super::CORNER), prim);
+            let (mut settings, prim, facing) = super::settings(screen, setup);
+            super::finish(
+                &mut settings,
+                corners.len() / (3 * super::CORNER),
+                prim,
+                facing,
+            );
             let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
             self.queued.push(tag(
                 CNT,

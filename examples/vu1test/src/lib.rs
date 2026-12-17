@@ -48,6 +48,7 @@ fn main() {
         texture: None,
         cutout: None,
         see_through: false,
+        mirrored: false,
     };
     let mut batch = Batch::new(&screen, &setup);
     // A triangle from three positions, one normal and one colour (0..1 per channel).

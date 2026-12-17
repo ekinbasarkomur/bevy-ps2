@@ -674,9 +674,13 @@ pub(crate) fn draw_meshes<'a>(
         ];
         let inside = !reach.contains(&true);
         // Completely in view: the vector unit does everything, from data prepared once.
-        // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        let on_vu1 = inside && !mirrored && vu1.is_some();
+        let on_vu1 = inside && vu1.is_some();
+        if !on_vu1 {
+            // Why this mesh is cut on the CPU: the first plane its ball reaches.
+            let why = reach.iter().position(|&reached| reached).unwrap_or(0);
+            profile.cpu_reasons[why.min(2)] += 1;
+        }
         if on_vu1 && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
         }
@@ -766,6 +770,7 @@ pub(crate) fn draw_meshes<'a>(
                     AlphaMode::Opaque => None,
                 },
                 see_through: blended,
+                mirrored,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -949,7 +954,9 @@ fn give_up(vu1: &mut Option<Vu1>) {
 /// The matrix that turns camera space into clip space: right-handed, looking along −z, with
 /// depth 0 at `near` and 1 at `far`.
 fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
-    let f = 1.0 / bevy_math::ops::tan(fov_y / 2.0);
+    // (The maths library's `tan` works in software double precision on a PS2.)
+    let half = fov_y / 2.0;
+    let f = ps2_rt::float::cos(half) / ps2_rt::float::sin(half);
     let range = far / (near - far);
     Mat4::from_cols(
         Vec4::new(f / aspect, 0.0, 0.0, 0.0),
