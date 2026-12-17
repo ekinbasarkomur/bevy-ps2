@@ -4,6 +4,7 @@
 //! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
+//! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer;
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities, lit by a [`Light`], with a
 //!   depth buffer;
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
@@ -21,6 +22,8 @@
 //! +y is up, one unit is one pixel. Higher `translation.z` is drawn on top.
 #![no_std]
 extern crate alloc;
+
+mod audio;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
@@ -32,6 +35,8 @@ mod render3d;
 mod runner;
 mod time;
 
+pub use audio::Audio;
+pub use ps2_audio::{Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
@@ -53,10 +58,11 @@ impl Plugin for Ps2Plugin {
             .init_resource::<ClearColor>()
             .init_resource::<FrameStats>()
             .init_resource::<Meshes>()
+            .init_resource::<Audio>()
             .init_resource::<Light>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
-            .add_systems(Last, (render::draw, render::present).chain())
+            .add_systems(Last, (render::draw, audio::play, render::present).chain())
             .set_runner(runner::run);
     }
 }
