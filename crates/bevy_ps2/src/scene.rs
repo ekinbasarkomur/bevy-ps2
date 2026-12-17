@@ -763,6 +763,7 @@ impl Scenes {
             time: 0.0,
             speed: 1.0,
             repeat: true,
+            fresh: false,
         });
     }
 }
@@ -955,13 +956,21 @@ pub struct AnimationPlayer {
     pub speed: f32,
     /// Start over at the end (true) or stop on the last pose.
     pub repeat: bool,
+    /// An animation has just been started: before its first pose, every object goes
+    /// back to how it stands in the file.
+    fresh: bool,
 }
 
 impl AnimationPlayer {
     /// Starts an animation from its beginning; its number comes from [`Scenes::animation`].
+    ///
+    /// Objects the new animation does not move return to how they stand in the file.
+    /// (Blender leaves out of an export whatever an animation holds still, so an "Idle"
+    /// need not say "arms down" for the arms to come down after a "Walk".)
     pub fn play(&mut self, animation: usize) -> &mut Self {
         self.animation = Some(animation);
         self.time = 0.0;
+        self.fresh = true;
         self
     }
 
@@ -991,6 +1000,7 @@ impl AnimationPlayer {
             time: 0.0,
             speed: 1.0,
             repeat: true,
+            fresh: false,
         }
     }
 
@@ -1031,6 +1041,15 @@ pub(crate) fn animate(
             };
         }
         player.time = at;
+        if player.fresh {
+            player.fresh = false;
+            let objects = &scenes.scenes[player.scene.0].objects;
+            for (object, &entity) in objects.iter().zip(&player.entities) {
+                if let Ok(mut transform) = transforms.get_mut(entity) {
+                    *transform = object.transform;
+                }
+            }
+        }
         for channel in &clip.channels {
             let Some(mut transform) = player
                 .entities

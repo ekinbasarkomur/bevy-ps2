@@ -6,6 +6,37 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- **The Blender game layout.** A game keeps its Blender files in `art/` and their exports
+  in `assets/`, one `.glb` per collection, sorted by the collection's prefix: `LVL_` into
+  `levels/`, `COL_` into `collision/`, `PROP_` into `props/`, `CH_` into `characters/`.
+  `Scenes::load_level("Island")` loads `LVL_Island` with `COL_Island`.
+- **Behaviour from custom properties.** Properties set on objects in Blender arrive with
+  them: `SpawnPoint`, `Rotate`, `ColliderMarker` and `PropSpawn` become components, and
+  every property is readable through `Properties` and `Scenes::objects`.
+- **Collision.** A level's `COL_` collection and its `ColliderMarker` objects are never
+  drawn; `Collision::ground` and `Collision::push_out` answer what walking needs.
+- `Scenes::spawn_under` puts a scene (a character, a prop) on an entity of the game's own.
+- **Saves on the web** are kept in the browser's storage and are there on the next visit.
+- `examples/scene` is now a small walk-around game on this layout, with a character that
+  has "Idle" and "Walk" animations (15 checks on console, PC and web). Its source is
+  `art/Hamlet.blend`, with a glTF exporter set up on every collection.
+
+### Changed
+- **Pebble Rally** is built on the same layout from `art/Circuit.blend`: the road's centre
+  line comes from `Waypoint` objects, posts and trees from `PropSpawn` objects, the cars
+  from `CH_Car`. 13.1 ms of work a frame on a console.
+- Pebble Rally: d-pad up and down accelerate and brake, so the arrows and W A S D drive in
+  a browser.
+- Assets may sit in folders and have long names. On a disc each file is stored under a
+  short name worked out from its path.
+- Starting an animation returns the objects it does not move to their rest pose (Blender
+  leaves unchanging channels out of an export).
+- `./x new` creates a game with `art/`, `assets/` and `src/`.
+
+### Fixed
+- `./x ps2`: when linking failed, the previous build's program could be run in its place.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

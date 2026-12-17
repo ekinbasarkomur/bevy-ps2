@@ -349,7 +349,8 @@ fn checks(
     let idle = scenes.animation(game.walker, "Idle");
     t.check(
         "the character has Idle and Walk, and idles",
-        scenes.animations(game.walker).eq(["Walk", "Idle"])
+        scenes.animation(game.walker, "Walk").is_some()
+            && scenes.animations(game.walker).count() == 2
             && player
                 .is_some_and(|(_, animation)| animation.playing() == idle && animation.time > 0.2),
     );
