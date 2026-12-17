@@ -43,23 +43,28 @@ toolchain and the emulators' sources. Numbers are measurements on a console unle
 as estimates. Where a frame stands today (Pebble Rally, about 1,060 triangles in 105
 meshes): 8.4 ms, of which 2.2 ms game systems, 1.8 ms for 20 meshes cut on the main CPU
 (11 of them only because they reach the far plane), 1.4 ms waiting for the vector unit
-and the graphics chip, 0.8 ms queueing.
+and the graphics chip, 0.8 ms queueing. (That was before the new vector-unit program and
+the cheaper transform pass listed in the changelog under Unreleased; with them the same
+frame takes 7.1 ms. The breakdown has not been taken again.)
 
 ### 0.10.0 — The vector unit does it all
-- **A program without waiting.** Today's VU1 program is 110 instructions but about 300
-  cycles a triangle, because nearly every instruction waits for the one before. Reordered
-  and paired, the same work takes 70 (checked in a model built from the emulators' rules;
-  to be proven on a console with `vu1test`).
+- **A program without waiting.** *Done (unreleased):* the VU1 program now takes 70
+  cycles a triangle instead of about 300, and its output matches the reference bit for
+  bit on a console (`vu1test`).
 - **No more cutting on the main CPU.** The new program tests every triangle against the
   view itself (the `clipw` instruction, with a matrix that makes its six bits mean near,
   far and the edges of what the graphics chip can draw) and skips the ones that cross.
   Every visible mesh goes to VU1; only the few crossing triangles are cut on the CPU, and
   the pieces go back through the same program. Depth is clamped at the far distance.
+  *Partly done (unreleased):* the program tests every triangle with `clipw`, and a mesh
+  that reaches the far distance stays on the vector unit. Meshes that reach the near
+  distance or the sides are still cut on the CPU.
 - **Bit-exact textured triangles off-console.** Shaded (Gouraud) triangles are done: the
   console's colour stepping was measured from 52 dumps and the software model reproduces
   them byte for byte. Texture coordinates, depth and fog across a triangle are next, by
   the same method.
-- **Cheaper game systems**: transform propagation that skips what did not move, a clock
+- **Cheaper game systems**: transform propagation that skips what did not move (done,
+  unreleased), a clock
   driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
   and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
@@ -84,29 +89,33 @@ and the graphics chip, 0.8 ms queueing.
 
 ### 0.11.0 — A complete game
 - **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at
-  the save in the console's browser, try it on OPL's virtual card, keep saves on the web
-  build, report free space, and write without stopping the game.
+  the save in the console's browser, try it on OPL's virtual card, report free space,
+  and write without stopping the game. (Saves on the web are kept in the browser's
+  storage since 0.9.0.)
 - **Music on its own thread.** Music plays from its file today (0.9.0), read a frame's
   worth per frame on the game's thread; a reader thread would keep a slow disc from
   costing frame time.
 - **M23 Standing alone.** Started from a memory-card launcher or a burned disc rather than
   ps2link or OPL: reset the I/O processor, carry the drivers inside the program, leave
   cleanly. Verify the disc image on a console.
-- **Faster bones.** Meshes with an armature work (after 0.9.0), bent on the main CPU per
-  triangle corner; bending per vertex, or on the vector unit, would allow larger characters.
-- `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list, with an example.
+- **Faster bones.** Meshes with an armature work (after 0.9.0), bent on the main CPU once
+  per position; bending on the vector unit would allow larger characters.
+- `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list. (`bevy_state` already
+  builds and runs off-console in `examples/menu`; it has not been on a console.)
 
 ### 1.0.0 — Finish
 - A window on the PC build; an NTSC run of every test; a ten-minute soak test.
-- A screen for hardware faults: registers on the TV when a program reads a bad address,
-  instead of a frozen picture. (A Rust panic already puts its message on the TV:
-  `examples/oops`.)
-- CI that builds every example on each push.
+- ~~A screen for hardware faults.~~ Done (unreleased): a CPU fault is caught and reported
+  on the TV like a panic, with the address and where in the program (`examples/oops`).
+- CI that builds every example on each push. The workflows are in the repository
+  (`.github/workflows/`): every example's checks on PC and web, and a build of every PS2
+  program. Tests on a console stay a manual step before each release.
 
 ## Ongoing
 
-- **Bit-exact shaded triangles.** Work out the console's colour interpolation from
-  framebuffer dumps until `examples/triangle` has the same checksum off-console.
+- **Bit-exact textured triangles.** Colour-shaded triangles are exact off-console now
+  (`examples/triangle` has the console's checksum everywhere); texture coordinates and
+  depth across a triangle are next.
 - **Smoother textures.** Bilinear filtering and mipmaps, modelled exactly off-console.
 - **4-bit and 16-bit textures**, and a frame mode with half-height buffers, which would
   free 1.25 MB of video memory.
@@ -131,7 +140,8 @@ and the graphics chip, 0.8 ms queueing.
   kernel itself still needs someone to press the button.
 - Booting from a disc image has not been verified on a console yet: the image builder exists
   and its file layout is the standard one, but starting it needs a person at the console.
-- A stack overflow on the console writes into the heap without warning; the PC build
-  catches it, the web build is more lenient than the console.
+- A stack overflow on the console is noticed at the next frame and reported as a panic
+  (a guard at the end of the stack), not at the moment it happens; the PC build catches
+  it at once, the web build is more lenient than the console.
 - With a 16-bit depth buffer, distant surfaces close together can flicker; keep the
   camera's far distance within about 200 times its near distance.

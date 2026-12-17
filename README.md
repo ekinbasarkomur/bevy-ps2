@@ -1,85 +1,129 @@
-# bevy-ps2
+<h1 align="center">bevy-ps2</h1>
 
-**Rust and [Bevy](https://bevyengine.org) on a real PlayStation 2.**
+<p align="center"><b>Rust and <a href="https://bevyengine.org">Bevy</a> on a real PlayStation 2.</b><br>
+Write a game once. Run it on the console, on a PC and in a browser, under the console's limits.</p>
 
-Write a game once in `no_std` Rust with Bevy and run it on the console, on a PC and in a
-browser, in debug or release. The PC and web builds enforce the PS2's limits (same heap,
-stack, video memory and frame rate), so what runs there runs on the console. Scenes built
-in Blender load with two calls: see [From Blender to the PS2](docs/BLENDER.md).
+<p align="center">
+<a href="https://github.com/ekinbasarkomur/bevy-ps2/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/ekinbasarkomur/bevy-ps2/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+<a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fekinbasarkomur%2Fbevy-ps2%2Fmain%2FCargo.toml&query=%24.workspace.package.version&label=version"></a>
+<img alt="Bevy 0.20" src="https://img.shields.io/badge/Bevy-0.20-232326">
+<img alt="Platforms: PS2, PC, web" src="https://img.shields.io/badge/platforms-PS2%20%7C%20PC%20%7C%20web-informational">
+</p>
 
 ![Pebble Rally, a 3D racing game, running on a PS2](docs/images/rally.jpg)
 
 *Pebble Rally (`examples/rally`), captured from a PS2's video output: a small racing game
 written with this project. The same code runs on a PC and in a browser.*
 
+bevy-ps2 is a game engine for the PlayStation 2 built on Bevy's `no_std` core: Bevy's
+`App`, ECS, `Time`, `Gamepad` and transforms, with this project's own renderer, scenes,
+sound and saves underneath. The PC and web builds draw through a software model of the
+console's graphics chip and keep its heap, stack, video memory and frame rate, so that
+**what runs there runs on the console**. Levels, props and characters come straight
+from Blender.
+
 > **This project is vibe coded.** It is written by an AI coding agent (Claude) working with a
 > human who sets the direction, reviews the results and owns the console. Nothing is taken on
 > trust: every feature has a test that runs on a real PS2, and rendering is checked pixel for
 > pixel. Read the code with that in mind, and expect rough edges.
 
-## Status
+**[Documentation](docs/README.md)** ·
+[Getting started](docs/getting-started.md) ·
+[Your first game](docs/first-game.md) ·
+[Blender workflow](docs/BLENDER.md) ·
+[Reference](docs/reference.md) ·
+[Examples](#examples) ·
+[Roadmap](docs/ROADMAP.md) ·
+[Changelog](CHANGELOG.md)
 
-Version 0.9.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+## Features
 
-| Works on the console | Not yet |
-|---|---|
-| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | Starting without a loader (ps2link or OPL) |
-| 3D: camera, lit meshes (flat, smooth, textured, see-through), depth buffer, clipping; vertex work on VU1 | Bit-exact *textured* triangles off-console (shaded ones are exact) |
-| Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | |
-| Sound: mixer with 8 voices, generated tones and WAV files; music played from a file | |
-| Saves: memory card on the console (own folder and icon), browser storage on the web | |
-| The same game on PS2, PC and web, debug and release, under the same limits | |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms; parents and `GlobalTransform` | |
-| Textures with transparency, 32-bit or 8-bit palette (picked automatically), a built-in font | |
-| Images loaded from QOI files (`host:`, USB, disc, or built in) | |
-| `no_std` Rust with `alloc`, linked against PS2SDK | |
-| Models (OBJ), pictures (QOI) and sounds (WAV) loaded by name; bootable disc images | |
-| `println!`, panics, heap, hardware `f32`, atomics | |
-| 2D drawing with double buffering | |
-| Controllers: buttons and analog sticks | |
-| Files: `host:`, memory card, USB, ROM | |
-| Automated console tests with exact pixel checks | |
+| | PS2 | PC | Web | |
+|---|:-:|:-:|:-:|---|
+| Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
+| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | ❌ | ✅ | keyboard or gamepad in a browser; the PC build has no window yet |
+| 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
+| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
+| Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
+| Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
+| Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
+| Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
+| Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, and your own |
+| Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | file | ✅ | on a PC the mix can be written to a WAV file |
+| Music played from a file as it goes | ✅ | file | ✅ | |
+| Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
+| Disc images for loaders such as OPL | 🔶 | | | built; starting one on a console is not verified yet |
+| Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
+| Checks that run the same on all platforms, with exact picture comparison | ✅ | ✅ | ✅ | `PS2TEST` protocol |
+| A window on the PC build | | ❌ | | planned; use the web build to watch and play |
 
-### Bevy on the PS2, measured
+✅ works and is tested there · 🔶 partly · ❌ not yet · "file": written to a file instead of played.
+"PS2" means verified on a real console (an SCPH-70004, a PAL slim model), not in an
+emulator. See [Status and limits](#status-and-limits) for what is not covered.
 
-`examples/ecs-bench` on the console (294 MHz CPU, 32 MB RAM):
+## Quick start
 
-| Measurement | Result |
-|---|---|
-| Empty `App::update()` | 297 µs per frame |
-| 1000 entities, one movement system | 504 µs per frame |
-| 5000 entities, one movement system | 1137 µs per frame (about 170 ns per entity) |
-| Spawning an entity with two components | 4 µs |
-| Heap: empty `App` / 5000 entities | 43 KB / 693 KB |
-| Program size (code + data) | about 1 MB |
-
-A frame is 16 667 µs at 60 Hz and 20 000 µs at 50 Hz, so the ECS itself leaves most of the
-frame for game logic and drawing. The full `quads` demo (502 entities, three game systems,
-input, drawing) uses 2.8 ms per frame.
-
-## Pebble Rally
-
-A complete small game made with bevy-ps2: three laps around a circuit against three computer
-drivers.
+You need [rustup](https://rustup.rs), Python 3 with [Pillow](https://pypi.org/project/pillow/),
+and a C linker; [Node.js](https://nodejs.org) for the web tests. Nothing else for a PC
+or a browser ([full requirements](#requirements)).
 
 ```sh
-./x web rally --release --run          # play in a browser: http://localhost:8000/?game=rally
-./x ps2 rally --release --run          # start it on the console over ps2link
-./x ps2 rally --release --iso          # or build a disc image for a loader such as OPL
+git clone https://github.com/ekinbasarkomur/bevy-ps2
+cd bevy-ps2
+./x pc quads --test          # build an example for this machine and run its checks
+./x web rally --run          # play Pebble Rally: http://localhost:8000/?game=rally
 ```
 
-| | Console | Browser |
-|---|---|---|
-| Accelerate | ✕ | Z |
-| Brake, reverse | □ or ○ | C or X |
-| Steer | left stick or d-pad | arrow keys |
-| Race again | START | Enter |
+The first build compiles Bevy and takes a few minutes. In the browser: arrow keys or
+W A S D steer and drive, Z accelerates, Enter restarts.
 
-It is about 600 lines in three files: `track.rs` (the circuit), `car.rs` (driving physics,
-bumping, the computer drivers) and `lib.rs` (the scene, race rules, camera, display, sound).
+On a console, with Docker and a PlayStation 2 running
+[ps2link](https://github.com/ps2dev/ps2link) on your network:
 
-## A Bevy app on the PS2
+```sh
+docker build -t ps2dev-local docker/        # the PS2 toolchain, once
+export PS2HOSTNAME=<console address>
+./x ps2 quads --release --test              # build, send, run, PASS or FAIL
+./x ps2 rally --release --run               # play it on the TV
+```
+
+`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso]` covers every mode.
+[Getting started](docs/getting-started.md) goes through each step.
+
+## Make your own game in five minutes
+
+```sh
+./x new mygame                     # creates games/mygame/ from a starter
+./x web mygame --run               # walk around in it: http://localhost:8000/?game=mygame
+```
+
+![The starter game on a PS2](docs/images/starter-ps2.jpg)
+
+The starter is a small place to walk around in, laid out the way a Blender game is:
+
+```text
+games/mygame/
+  art/       Blender files (the starter comes with Hamlet.blend)
+  assets/    what Blender exports, sorted by the prefix of each collection's name:
+             levels/  collision/  props/  characters/
+  src/       the game: one Rust file to begin with
+```
+
+Change `src/lib.rs` and run again; change the level in Blender, export, and run again.
+When it should go on the TV:
+
+```sh
+./x ps2 mygame --release --run     # over the network link
+./x ps2 mygame --release --iso     # or as a disc image
+```
+
+[Your first game](docs/first-game.md) builds a small game on the starter step by step:
+a score, a sound, a reward, the game's own automatic checks, and a change to the level
+in Blender.
+
+## What the code looks like
 
 ```rust
 #![no_std]
@@ -104,283 +148,250 @@ fn setup(mut commands: Commands) {
 }
 ```
 
-`Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the controller in
-port 1 as a Bevy `Gamepad`, and draws every entity that has a `Transform` and a `Quad`,
-`Sprite` or `Text`.
+`Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the
+controller in port 1 as a Bevy `Gamepad`, and draws.
 
-![Sprites, transparency and text on a PS2](docs/images/sprites.jpg)
-
-*`examples/sprites` on the console. Textures are loaded with `display.load_texture(width,
-height, &pixels)` and drawn with `Sprite::new(texture, size)`; `Text::new("SCORE 100", 2,
-color)` uses a built-in font. The PC and web builds produce the identical picture.*
-
-### 3D
-
-![Lit cubes with a depth buffer on a PS2](docs/images/cubes.jpg)
-
-```rust
-fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
-    let cube = meshes.add(Mesh::cube(2.0));
-    commands.spawn((Camera3d::default(), Transform::from_xyz(0.0, 3.0, 8.0).looking_at(Vec3::ZERO, Vec3::Y)));
-    commands.spawn((Mesh3d::new(cube, Color(220, 60, 60)), Transform::default()));
-}
-```
-
-A `Camera3d` turns 3D on: `Mesh3d` entities are lit by the `Light` resource, clipped, and
-hidden behind nearer ones by a 16-bit depth buffer; quads, sprites and text are drawn on
-top. A mesh can be flat-shaded, smooth (`.smooth()`), textured (`.textured(texture)`), or
-built from differently coloured parts (`Mesh::merged`). Meshes completely in view are
-transformed, lit and culled by the PS2's vector unit (VU1) from data laid out once; those at
-the edge of the view are cut on the main CPU.
-
-![Flat, smooth and textured balls and a signpost on a PS2](docs/images/models.jpg)
-
-### Scenes from Blender
-
-![A scene exported from a 3D program, on a PS2](docs/images/scene-ps2.jpg)
+<table>
+<tr>
+<td width="50%"><img alt="Sprites, transparency and text on a PS2" src="docs/images/sprites.jpg"></td>
+<td width="50%"><img alt="A scene exported from Blender, on a PS2" src="docs/images/scene-ps2.jpg"></td>
+</tr>
+<tr>
+<td><b>2D.</b> <code>Quad</code>, <code>Sprite</code> and <code>Text</code> components; textures with transparency, tints and regions. (<code>examples/sprites</code> on the console.)</td>
+<td><b>Scenes from Blender.</b> Two calls load and spawn a level with its materials, camera, sun, animations and collision. (<code>examples/scene</code> on the console.)</td>
+</tr>
+<tr>
+<td><img alt="Lit cubes with a depth buffer on a PS2" src="docs/images/cubes.jpg"></td>
+<td><img alt="Flat, smooth and textured balls and a signpost on a PS2" src="docs/images/models.jpg"></td>
+</tr>
+<tr>
+<td><b>3D.</b> A <code>Camera3d</code>, <code>Mesh3d</code> entities and a <code>Light</code>; a 16-bit depth buffer. (<code>examples/cubes</code>: the same picture, pixel for pixel, on console, PC and web.)</td>
+<td><b>Materials.</b> Flat, smooth and textured meshes, transformed and lit on the console's vector unit. (<code>examples/models</code> on the console.)</td>
+</tr>
+</table>
 
 ```rust
-fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
-         mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
-    let level = scenes.load("level.scn", &mut display, &mut meshes).unwrap();
-    scenes.spawn(level, &mut commands);
-}
+// A level from Blender, with its collision and props:
+let level = scenes.load_level("Island", &mut display, &mut meshes)?;
+scenes.spawn(level, &mut commands);
+
+// Sound made in code, and music from a file:
+let ping = audio.add(Sound::tone(880, 120, 200));
+audio.play(ping, 255);
+audio.play_music("theme.wav", true)?;
+
+// A save on the memory card:
+saves.store("progress", &bytes)?;
 ```
 
-Export from Blender as glTF (`.glb`) into the game's `assets/` folder; the build converts
-it to a compact scene file and palette textures. Spawning gives one entity per object, with
-Blender's names, parents and transforms, a `Mesh3d` per material, the scene's camera and
-sun, and an `AnimationPlayer` for its animations. Materials carry over as cut-out or
-see-through alpha, repeating textures, double-sided faces, unlit surfaces and vertex
-colours. The full guide, with budgets and tips, is [docs/BLENDER.md](docs/BLENDER.md).
-
-The `cubes` picture is identical, pixel for pixel, on the console, the PC and the web.
-
-### Sound
-
-```rust
-fn setup(mut audio: ResMut<Audio>) {
-    let ping = audio.add(Sound::tone(880, 120, 200));      // made in code
-    let hit = audio.add(Sound::from_wav(include_bytes!("../assets/hit.wav")).unwrap());
-    audio.play(ping, 255);
-    let engine = audio.play_looped(hit, 120);               // returns a handle
-    audio.set_pitch(engine.unwrap(), 1500);                 // 1.5x speed and pitch
-}
-```
-
-Up to 8 sounds play at once. On the console the sound goes through PS2SDK's `audsrv`
-driver, in a browser through Web Audio (after the first key press), and on a PC into a WAV
-file if `PS2_AUDIO_DUMP=file.wav` is set.
-
-### A game's files, and a disc image
-
-```rust
-let tree = meshes.load_obj("tree.obj")?;          // a model exported from any 3D program
-let bark = display.load_image_asset("tree.qoi")?;  // a picture
-let chime = audio.load_wav("chime.wav");           // a sound
-```
-
-Files in `examples/<name>/assets/` are found by name wherever the game runs: over the
-network during development, on the disc, or on a USB stick. To build a disc image that
-loaders such as OPL start like any game:
-
-```sh
-./x ps2 assets --release --iso      # → target/ps2/release/assets.iso
-```
-
-Files may sit in folders and have long names; on a disc each is stored under a short name
-worked out from its path, which the game works out the same way.
-
-### Images from files
-
-```rust
-let hero = display.load_image_file("host:hero.qoi")?;      // a file, read at run time
-let logo = display.load_image(&Image::from_qoi(include_bytes!("../assets/logo.qoi"))?);
-```
-
-Images are [QOI](https://qoiformat.org) files: lossless, small, and quick to decode on the
-console. Put a game's files in its `assets/` folder: `.png` and `.jpg` pictures are converted
-to QOI by the build (reduced to 256 colours, which makes them palette textures a quarter of
-the size; name a file `x.full.png` to keep every colour), and `./x` delivers everything on
-every platform (over the network to the console, into the run folder on a PC, preloaded by
-the page on the web). Images can be any size up to 512x512.
-
-## Start your own game
-
-```sh
-./x new mygame                     # creates games/mygame/ from a starter
-./x web mygame --run               # play it in a browser
-./x ps2 mygame --release --run     # play it on the console
-```
-
-![The starter game on a PS2](docs/images/starter-ps2.jpg)
-
-The starter is a small place to walk around in, laid out the way a Blender game is:
-`art/` for the Blender files, `assets/` for what they export (`levels/`, `collision/`,
-`props/`, `characters/`, by the prefix of each collection's name), `src/` for the code.
-Replace the exports with your own and change `src/lib.rs` into your game; see
-[docs/BLENDER.md](docs/BLENDER.md).
-
-## Quick start
-
-Requirements:
-
-- [rustup](https://rustup.rs). The pinned nightly and the web target install themselves from
-  `rust-toolchain.toml`.
-- For the PS2: Docker, with the toolchain image built once: `docker build -t ps2dev-local docker/`.
-  To run on a console: a PS2 running [ps2link](https://github.com/ps2dev/ps2link) on your
-  network, and [ps2client](https://github.com/ps2dev/ps2client) on your PATH.
-- For web tests: Node.js.
-
-```sh
-./x web quads --run                  # play it in a browser: http://localhost:8000/?game=quads
-./x pc  quads --test                 # run its checks on this machine
-export PS2HOSTNAME=<console IP>
-./x ps2 quads --release --test       # build for the console, run it there, PASS/FAIL
-```
-
-`./x <ps2|pc|web> <example> [--release] [--test|--run]` covers all six modes. What is
-guaranteed to be the same across them, and what is not: [docs/PLATFORMS.md](docs/PLATFORMS.md).
-
-The PS2 `.elf` (in `target/ps2/<debug|release>/`) also runs from a USB stick with any
-launcher (wLaunchELF, OPL's app list).
+Every type is described, with a snippet, in the [Reference](docs/reference.md).
 
 ## Examples
 
-| Example | What it shows | Checks |
-|---|---|---|
-| `hello` | The smallest program | 1 |
-| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 25 |
-| `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 |
-| `files` | Writes a file to the development machine and reads it back | 6 |
-| `gamepad` | Move a square with the d-pad or left stick | 4 |
-| `ecs-bench` | Bevy `App` and ECS cost in time and memory | 3 |
-| `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
-| `sprites` | Textures, tints, transparency and text; art generated in code | 12 |
-| `pictures` | Images loaded from QOI files at run time, and one built into the program | 11 |
-| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 |
-| `vu1test` | The vector unit step by step, its output compared with the reference | 8 |
-| `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 |
-| `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
-| `assets` | A model, a picture and a sound loaded from files by name | 8 |
-| `scene` | A whole scene in Blender's export format: parents, materials, animations | 14 |
-| `saves` | A saved game written to the memory card and read back | 7 |
-| `music` | Music played from a file as it goes, with a sound effect over it | 6 |
-| `rally` | **Pebble Rally**: a 3D racing game against three computer drivers | 8 |
-| `threads`, `spin`, `oops` | Diagnostics: the console's threads; a program that hangs on purpose; one that panics on purpose, to show the message on the TV | |
+Each example is one folder in `examples/`, shows one thing, and checks itself: run any
+of them with `./x pc <name> --test`, `./x web <name> --run` or
+`./x ps2 <name> --release --test`.
+
+"Console" says whether the example's checks have been run on a real PlayStation 2.
+The examples marked **not yet** are new: they pass on PC and web, and build for the
+console, but nobody has run them on one.
+
+### Small complete games
+
+| Example | What it is | Checks | Console |
+|---|---|:-:|:-:|
+| `rally` | **Pebble Rally**: three laps of a circuit against three computer drivers. Level, collision, props and cars from Blender | @rally@ | ✅ |
+| `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | @scene@ | ✅ |
+| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | @bricks@ | not yet |
+| `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | @forage@ | not yet |
+| `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | @hopper@ | not yet |
+
+![Six of the newer examples](docs/images/new-examples-pc.jpg)
+
+*`bricks`, `forage`, `sparks`, `hopper`, `gallery` and `puppet`, as drawn by the PC
+build's software model of the graphics chip. These six have not been run on a console
+yet.*
+
+### One feature each
+
+| Example | What it shows | Checks | Console |
+|---|---|:-:|:-:|
+| `hello` | The smallest program | @hello@ | ✅ |
+| `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | @quads@ | ✅ |
+| `sprites` | Textures, tints, transparency and text; art generated in code | @sprites@ | ✅ |
+| `pictures` | Pictures loaded from QOI files at run time, and one built into the program | @pictures@ | ✅ |
+| `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | @menu@ | not yet |
+| `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | @sparks@ | not yet |
+| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | @cubes@ | ✅ |
+| `models` | Smooth shading, a textured ball, a mesh of coloured parts | @models@ | ✅ |
+| `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | @gallery@ | not yet |
+| `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | @puppet@ | not yet |
+| `assets` | A model, a picture and a sound loaded from files by name | @assets@ | ✅ |
+| `beep` | Sound: a test tone, then notes and noises on the controller | @beep@ | ✅ |
+| `music` | Music played from a file as it goes, with a sound effect over it | @music@ | ✅ |
+| `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | @jukebox@ | not yet |
+| `saves` | A save written to the memory card and read back | @saves@ | ✅ |
+| `launches` | A save that counts how often the program was started; how to lay a save out by hand | @launches@ | not yet |
+| `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | @gamepad@ | ✅ |
+| `files` | Writes a file on the development machine and reads it back | @files@ | ✅ |
+
+### Measuring and diagnosing
+
+| Example | What it shows | Checks | Console |
+|---|---|:-:|:-:|
+| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | @selftest@ | ✅ |
+| `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | @triangle@ | ✅ |
+| `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | @ecs-bench@ | ✅ |
+| `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | @stress@ | not yet |
+| `vu1test` | The vector unit step by step, its output compared with the Rust reference | @vu1test@ | ✅ |
+| `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
+| `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
+
+"Checks" is the number of checks in the example's PC run (a console run can have one
+more, for timing).
+
+## Requirements
+
+| To | You need |
+|---|---|
+| Build and test on a **PC** | Linux or another Unix with bash (WSL on Windows), [rustup](https://rustup.rs), a C linker (`gcc` or `clang`), Python 3. [Pillow](https://pypi.org/project/pillow/) for games with `.png`/`.jpg` pictures or textured Blender scenes; `ffmpeg` for music given as `.mp3`, `.ogg` or `.flac` |
+| Play and test on the **web** | The above, a browser, and [Node.js](https://nodejs.org) 20 for `--test` |
+| Build **PS2 programs** | The above and Docker, with the toolchain image built once: `docker build -t ps2dev-local docker/` |
+| Run on a **real console** | A PlayStation 2 with a network adapter running [ps2link](https://github.com/ps2dev/ps2link), and [ps2client](https://github.com/ps2dev/ps2client) on your `PATH`. Or, without a network: a launcher such as wLaunchELF and a USB stick |
+| Make **disc images** for a loader such as OPL | Docker (the image has `xorriso`): `./x ps2 <game> --release --iso`. See [Disc images](docs/disc-images.md) |
+| Edit the **3D art** | [Blender](https://www.blender.org) 4.2 or newer. The exports are committed, so you only need it to change them |
+
+The Rust toolchain is a pinned nightly that rustup installs by itself from
+`rust-toolchain.toml`. No console development kit, BIOS file or emulator is needed.
+
+## Platforms
+
+| Platform | Target | How it is tested | Notes |
+|---|---|---|---|
+| **PlayStation 2** | `ps2-ee.json` (a custom target for the R5900 CPU), linked against PS2SDK | By hand on a real console over the network, `./x ps2 <example> --release --test` | Verified on an SCPH-70004 (PAL, slim). NTSC mode is supported; a run of every test in it is on the roadmap. Other models: untried |
+| **PC** | the host (developed on Linux; CI on x86-64 Linux) | `./x pc <example> --test`, in CI | No window yet: for tests and debugging. 64-bit pointers make it stricter than the console on memory |
+| **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
+
+What is promised to be the same on all three, and what cannot be:
+[docs/PLATFORMS.md](docs/PLATFORMS.md).
+
+## Status and limits
+
+Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
+
+- **Tests on the console are run by hand.** CI runs every example on PC and web, which
+  enforce the console's limits, and builds every PS2 program. Running on a PlayStation 2
+  needs a person with a console on the network; a release is only tagged after that
+  run. No emulator is used. The newer examples have not had their console run yet (the
+  tables above say which).
+- **One console.** Everything verified on hardware was verified on one PAL slim model.
+- **Speed can only be measured on the console.** The PC and web builds check
+  correctness and memory, not time.
+- **Textured triangles are not bit-exact off the console** yet: they cover the same
+  pixels but can pick a neighbouring texel at a texel's edge. Rectangles, sprites and
+  colour-shaded triangles are exact.
+- **Disc images** are built but starting one on a console has not been verified; so far
+  programs are started over ps2link.
+- **Not there:** a window on the PC build, a second controller and rumble, bilinear
+  filtering, fog, blend modes other than source-over, shape keys, point lights that
+  light anything, Bevy's own renderer, UI and reflection-based features.
+- **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory
+  (about 0.9 MB for textures in a 3D game). The PC and web builds enforce the same.
+- **APIs change.** Before 1.0, minor versions may break them. The crates are not on
+  crates.io.
+
+### Measured on the console
+
+| Measurement | Result |
+|---|---|
+| Empty `App::update()` | 297 µs per frame |
+| 1000 / 5000 entities, one movement system | 504 µs / 1137 µs per frame (about 170 ns per entity) |
+| Spawning an entity with two components | 4 µs |
+| Heap: empty `App` / 5000 entities | 43 KB / 693 KB |
+| `quads`: 502 entities, three systems, input, drawing | 2.8 ms per frame |
+| `models`: 900 lit triangles | 2.5 ms per frame |
+| `scene`: the walk-around from Blender | 4.0 ms per frame |
+| `rally`: Pebble Rally | 7.1 ms per frame |
+
+A frame is 20 ms at 50 Hz and 16.7 ms at 60 Hz. How to read and spend that budget:
+[docs/performance.md](docs/performance.md).
 
 ## How it works
 
-**Compiling.** There is no official Rust target for the PS2, so `ps2-ee.json` describes its
-CPU (the R5900) to the compiler: 64-bit registers with 32-bit pointers, a single-precision
-FPU, and no atomic instructions. Recent LLVM knows this CPU, including its missing 64-bit
-multiply/divide and a hardware bug in short loops. cargo builds your crate plus Rust's
-`core` and `alloc` for it.
+- **Compiling.** There is no official Rust target for the PS2, so `ps2-ee.json`
+  describes its CPU to the compiler; cargo builds the game plus Rust's `core` and
+  `alloc` for it.
+- **Linking.** The PS2 GCC (in Docker) links the result with PS2SDK's start-up code and
+  C libraries. A post-link step turns float routines into single FPU instructions,
+  patches float compares the CPU lacks, and fails the build on any instruction the
+  console cannot run.
+- **Drawing.** The CPU never draws pixels: `ps2-gs` builds packets of register writes
+  for the graphics chip, and a small program on the vector unit transforms and lights
+  the triangles. It is written from public hardware documentation.
+- **PC and web.** The same crates build there against `ps2-softgs`, a software model of
+  the graphics chip that runs the same packets into 4 MB of emulated video memory.
+- **Testing.** A program prints `PS2TEST status=N`; the runners turn that into an exit
+  code on all three platforms. Programs read their own framebuffer back and compare
+  pixels and checksums, so a picture is verified exactly, on the real machine.
 
-**Linking.** The result is a static library. The PS2 GCC (in Docker) links it with PS2SDK's
-startup code and C libraries, so Rust and C call each other freely. That gives a working
-console program from day one; C pieces are replaced by Rust one at a time.
-
-**Fixing up.** `tools/r5900-fixup.py` patches float compares the PS2's FPU lacks and fails
-the build if any instruction the console cannot run is left.
-
-**Running on a CPU with quirks.** The runtime (`ps2-rt`) fills the gaps:
-
-| Gap | What `ps2-rt` does |
-|---|---|
-| The compiler calls slow software routines for `f32` maths | Replaces them with single FPU instructions |
-| No atomic instructions | Plain loads/stores, plus a critical section (interrupts off) for the rest, used through `portable-atomic` |
-| No operating system | Entry point, heap, `println!` over the network link, panic screen |
-
-**Drawing.** The CPU never draws pixels. `ps2-gs` builds packets of "write this value to that
-graphics-chip register" and hands them to the chip by DMA; the chip rasterises. This crate is
-written from public hardware documentation and writes the hardware registers directly.
-
-**PC and web.** The same crates build for a PC and for WebAssembly. There the "graphics chip"
-is `ps2-softgs`, a software model that runs the same packets into 4 MB of emulated video
-memory, and the runtime keeps the PS2's heap and stack limits. Checksums of the `quads` and
-`sprites` demos are identical on the console, the PC and the web.
-
-**Testing.** A test program prints `PS2TEST status=N` when done. `./x ps2 <example> --test` resets the
-console over the network, runs the program, and returns N; `./x pc` and `./x web` do the same locally. For rendering, the program reads
-its own framebuffer back from video memory and checks pixels and a CRC-32, so a picture is
-verified exactly, on the real machine.
-
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Layout
-
-```
-crates/ps2-sys     declarations of the PS2SDK C functions still in use
-crates/ps2-rt      runtime: entry!, println!, heap, panic, f32, atomics, files, timing, tests
-crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, readback
-crates/ps2-softgs  software model of the graphics chip, for PC and web
-crates/ps2-pad     controllers
-crates/ps2-image   images: QOI decoder producing the graphics chip's pixel format
-crates/ps2-audio   sound: mixer, generated and WAV sounds, output per platform
-crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
-examples/          one folder per example program
-x                  ./x <ps2|pc|web> <example> [--release] [--test|--run]
-tools/             link step, instruction fixer, size check, test runners, disc-image builder, converters
+```text
+crates/bevy_ps2    the Bevy plugin: runner, time, input, 2D, 3D, scenes, sound, saves
+crates/ps2-gs      the graphics chip: video mode, drawing packets, textures, VU1, readback
+crates/ps2-softgs  a software model of the graphics chip, for PC and web
+crates/ps2-rt      runtime: entry!, println!, heap, panic and fault screens, files, timing, tests
+crates/ps2-pad     controllers          crates/ps2-audio   mixer, sounds, music, output
+crates/ps2-image   QOI images           crates/ps2-sys     declarations of the PS2SDK functions in use
+examples/          one folder per example        games/     your own games (./x new)
+tools/             asset converters, link step, instruction and size checks, test runners, disc images
 web/               the page and JavaScript glue for the web build
-docker/            the PS2 toolchain image
-ps2-ee.json        description of the PS2's CPU for the Rust compiler
-docs/              architecture, platforms and their guarantees, roadmap
+docs/              the guides
 ```
 
-## Writing a program
-
-Copy `examples/hello`, rename the package in its `Cargo.toml` (and the crate name in
-`src/main.rs`, the PC entry point), then write the game in `src/lib.rs`:
-
-```rust
-#![no_std]
-use ps2_rt::println;
-
-ps2_rt::entry!(main);
-
-fn main() {
-    println!("hi");
-    ps2_rt::test::finish(0);   // tells the test runner we passed; omit in a game
-}
-```
-
-`extern crate alloc;` gives you `Box`, `Vec` and `String`. There is no `std`.
-
-### PS2 rules to remember
-
-- **Floats:** use `f32`. It runs on the hardware FPU, which is not IEEE 754 (no NaN or
-  infinity). `f64` works, but in slow software.
-- **Atomics:** `core::sync::atomic` only has `load` and `store`, up to 32 bits. For anything
-  else use `portable-atomic` with the `critical-section` and `fallback` features.
-- **Main loop:** wait for the next frame with `Screen::wait_vsync()`, which sleeps. A loop
-  that never sleeps starves the network link and the console can no longer be reset remotely.
-- **Bevy:** depend on the individual `bevy_*` crates with `default-features = false`; `bevy_ps2`
-  turns on the features they need. See `examples/quads`.
-- **Memory:** 26 MiB of heap and 128 KiB of stack, on every platform. Check `ps2_rt::heap::peak()`.
-- **Panics** print to stdout (and the TV on a PS2) and make the test fail with status 101.
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-Next: polish towards 1.0 (a window for the PC build, leaner textures, music from disc).
-Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
+- **0.10: the vector unit does it all, and a better picture.** The faster VU1 program
+  and bit-exact shaded triangles are in; next are no more cutting on the main CPU,
+  bit-exact textured triangles, baked lighting, blob shadows, blend modes and
+  particles, fog, a build report with budget warnings.
+- **0.11: a complete game.** Saves finished (the console's browser, free space), music
+  on its own thread, starting without a loader, faster bones.
+- **1.0: finish.** A window on the PC build, an NTSC run of every test, a soak test.
+
+The full plan, with what each step is based on: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Contributing
+
+Issues and pull requests are welcome, most of all reports from other console models.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the rules (the short version: open sources only,
+the console decides, never weaken a test, say what you ran), and
+[SECURITY.md](SECURITY.md) how to report a security problem.
 
 ## Acknowledgements
 
 - [ps2-rust](https://github.com/danielnuld/ps2-rust) by Daniel Noé (MIT) showed that current
   nightly Rust can target the PS2 and link against PS2SDK. The target description, the
-  hardware-float routines and the float-compare fixup here follow its approach. If you want
-  a Rust PS2 SDK without Bevy, look there first.
-- [PS2SDK](https://github.com/ps2dev/ps2sdk) and the ps2dev toolchain, which every program
-  here links against.
+  hardware-float routines and the float-compare fix-up here follow its approach. If you
+  want a Rust PS2 SDK without Bevy, look there first.
+- [PS2SDK](https://github.com/ps2dev/ps2sdk) and the ps2dev toolchain, which every PS2
+  program here links against, and [ps2link](https://github.com/ps2dev/ps2link) and
+  ps2client, which carry programs to the console.
 - [ps2tek](https://psi-rockin.github.io/ps2tek/), the public hardware documentation the
   graphics code is written from.
 - [Bevy](https://bevyengine.org), whose `no_std` support makes this possible.
+- [QOI](https://qoiformat.org), the image format, and [Blender](https://www.blender.org)
+  with its glTF exporter.
 
-## Contributing and licence
+## Licence
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): commit style, testing rules, versioning.
-- Licensed under the [MIT licence](LICENSE). Third-party credits: [NOTICE.md](NOTICE.md).
+bevy-ps2 is under the [MIT licence](LICENSE).
 
-This project is not affiliated with Sony or the Bevy Foundation. It uses only open-source
-tools and public hardware documentation.
+A game built with it also contains third-party code: PS2SDK (Academic Free License),
+two LGPL libraries from the ps2dev toolchain, and Rust crates under MIT, Apache-2.0 and
+Zlib. [THIRD_PARTY.md](THIRD_PARTY.md) lists all of it and says what to ship or mention
+when you release a game; [NOTICE.md](NOTICE.md) is the short form.
+
+This project is not affiliated with or endorsed by Sony Interactive Entertainment or the
+Bevy Foundation. It uses only open-source tools and public hardware documentation.
+"PlayStation" and "PS2" are trademarks of Sony Interactive Entertainment.

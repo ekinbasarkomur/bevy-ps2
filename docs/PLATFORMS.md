@@ -59,12 +59,12 @@ then says nothing about the console. Video memory stays at 4 MB either way.
 - **Pointer size on a PC.** A 64-bit PC stores pointers and `usize` in 8 bytes, the PS2 in 4.
   The same data therefore takes *more* heap on a PC, so the PC is stricter than the console,
   never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.
-- **Shaded triangles.** The software chip draws rectangles and sprites exactly as the console
-  does, including textured, enlarged, tinted and half-transparent ones (identical checksums).
-  Smooth-shaded and textured triangles cover exactly the same pixels, but colours can differ
-  slightly: in the `models` example 2% of pixels differ, nearly all by at most 2 per channel.
-  The console's interpolation is not reproduced bit for bit yet, so examples that use these
-  have tolerant checks and no reference checksum.
+- **Textured triangles.** The software chip draws rectangles and sprites exactly as the console
+  does, including textured, enlarged, tinted and half-transparent ones, and colour-shaded
+  (Gouraud) triangles too: their checksums are identical. Textured triangles cover exactly
+  the same pixels but can pick the neighbouring texel at a texel's edge, and depth across a
+  triangle has not been measured against a console yet. Examples with textured meshes
+  therefore have tolerant checks and no reference checksum.
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory
@@ -84,3 +84,7 @@ which is why every milestone is still tested there.
 - **PC:** there is no window yet. `PS2_DUMP=frame.ppm ./x pc quads --run` writes the current
   picture to a file every frame; the web build is the way to watch and play for now.
 - **PS2:** the TV.
+
+The keys and buttons in full are in [Input](input.md); how tests are run on each platform
+is in [Testing a game](testing.md); the budgets in practice are in
+[Performance](performance.md). Back to the [index](README.md).

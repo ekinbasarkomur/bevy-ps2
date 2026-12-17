@@ -6,6 +6,51 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added (the repository as a product)
+- **Ten new examples**, each with its own checks. All ten pass on a PC and under Node
+  (WebAssembly) and build for the console; **none has been run on a console yet**, and
+  no console timing is claimed for any of them.
+  - `bricks` (Lantern Wall): a bat-and-ball game of quads, text and generated sounds.
+  - `forage` (Dew Run): a top-down collecting game with animation frames from a sprite
+    sheet drawn in code, a score and a clock.
+  - `hopper` (Pond Hop): a 3D platform game on `Collision::ground` and `push_out`, with
+    `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn` and a level restart.
+  - `gallery`: five props from one `.blend` on a turning stand (vertex colours, a
+    texture, several materials, see-through glass, a cut-out), loaded and swapped by hand.
+  - `puppet`: a fish of 200 triangles on a five-bone armature with three animations.
+  - `menu`: a title screen, options, a game and a pause screen as Bevy states. It adds
+    the `bevy_state` crate (without `std` or reflection) to that example only.
+  - `jukebox`: tones, a looped voice with its pitch bent, a tune sequenced in code, music
+    from a file, and a level meter.
+  - `launches`: a save that counts how often the program was started, laid out by hand.
+  - `sparks`: a particle fountain of 40 to 400 small quads.
+  - `stress`: a 3D load test that reports `FrameStats::profile` for grids of 16 to 256
+    meshes.
+- **Documentation as a small book** in `docs/` ([index](docs/README.md)): getting
+  started, a first-game tutorial whose finished code is compiled and checked in CI, a
+  fuller Blender guide (exporter settings step by step, animations, bones, the messages
+  the tools print, common mistakes), a reference for every `bevy_ps2` type, and pages on
+  input, sound, saves, assets, testing, disc images, performance and troubleshooting.
+- **CI** (GitHub Actions): formatting, clippy and unit tests; every example's checks on
+  PC and in WebAssembly; a build of every PS2 program with its size and instruction
+  checks, kept as an artifact; the API documentation; a release workflow for version
+  tags. Tests on a PlayStation 2 stay a manual step before a release. The workflows have
+  not run yet at the time of writing.
+- `tools/matrix <pc|web|ps2>` runs one platform's column of the test matrix for every
+  example; `tools/check-docs.py` finds dead links and types missing from the reference.
+- **THIRD_PARTY.md**: everything a built game contains besides its own code, with
+  licences, and what to ship or mention when releasing a game.
+- Issue and pull-request templates, a security policy, a code of conduct, `.editorconfig`,
+  `.gitattributes`; `repository`, `keywords` and `categories` in the manifests; `clippy`
+  in the pinned toolchain.
+
+### Changed (the repository as a product)
+- `.gitignore` now ignores everything in `games/` except its README: games made with
+  `./x new` belong in a repository of their own (or remove the two lines in a fork).
+- NOTICE.md names the two LGPL libraries that are linked into PS2 programs (`libaudsrv`
+  in every `Ps2Plugin` game, not only in games that play sound; pthread-embedded in
+  every program).
+
 ### Added
 - **The Blender game layout.** A game keeps its Blender files in `art/` and their exports
   in `assets/`, one `.glb` per collection, sorted by the collection's prefix: `LVL_` into
@@ -371,7 +416,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...v0.6.0

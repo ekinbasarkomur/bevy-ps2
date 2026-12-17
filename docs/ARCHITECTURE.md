@@ -1,11 +1,14 @@
 # Architecture
 
+How the engine is put together. For using it, start at the [index](README.md); for what
+each platform promises, see [Three platforms](PLATFORMS.md).
+
 ## Layers
 
 ```
-game                 your code: no_std, no platform-specific code            (planned)
+game                 your code: no_std, no platform-specific code            (games/, examples/)
 bevy_ps2             Bevy plugin: runner, time, gamepad, 2D, 3D, scenes, sound (crates/bevy_ps2)
-bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io                 (runs today)
+bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
 ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)
@@ -58,7 +61,10 @@ A test program ends by printing `PS2TEST status=N`. `tools/ps2-test` resets the 
 the program over ps2link, stops at that line and exits with N (124 on a hang or crash).
 
 Rendering is checked exactly: the program reads its framebuffer back from video memory and
-compares pixels and a CRC-32. The real console is the reference; emulators are optional.
+compares pixels and a CRC-32. The real console is the reference; no emulator is part of the
+process. `tools/pc-test` and `tools/web-test.mjs` follow the same protocol off-console, and
+CI runs those and builds every PS2 program; the console run itself is done by hand before a
+release. See [Testing a game](testing.md).
 
 ## The vector unit (VU1)
 
@@ -129,6 +135,6 @@ PC too.
 
 ## Known harmless warning
 
-The linker reports "linking abicalls files with non-abicalls files" (`./build` hides it). The
+The linker reports "linking abicalls files with non-abicalls files" (`./x` hides it). The
 PS2 GCC marks its objects "abicalls, non-PIC" and Rust marks its objects "no abicalls". Both
 make plain direct calls, so they are compatible; only a header flag differs.
