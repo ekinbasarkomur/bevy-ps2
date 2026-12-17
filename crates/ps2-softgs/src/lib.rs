@@ -178,16 +178,46 @@ impl SoftGs {
             let nreg = (tag >> 60) & 0xF;
             let descriptors = (tag >> 64) as u64;
             match format {
-                // Register writes.
+                // Register writes: `nreg` registers per loop, named by 4-bit descriptors.
                 0 => {
-                    assert!(
-                        nreg == 1 && descriptors & 0xF == 0xE,
-                        "softgs: only address+data GIF tags are modelled"
-                    );
+                    // The tag itself can set PRIM (bit 46 says so; the value is in bits 47-57).
+                    if tag >> 46 & 1 == 1 {
+                        self.write_register(gp::PRIM, (tag >> 47 & 0x7FF) as u64);
+                    }
+                    let registers = if nreg == 0 { 16 } else { nreg as usize };
                     for _ in 0..nloop {
-                        let q = quadwords[i];
-                        i += 1;
-                        self.write_register((q >> 64) as u8, q as u64);
+                        for r in 0..registers {
+                            let q = quadwords[i];
+                            i += 1;
+                            // Each 32-bit slot of the quadword holds one field.
+                            let slot = |n: u32| (q >> (32 * n)) as u32 as u64;
+                            match descriptors >> (4 * r) & 0xF {
+                                // "Address + data": the quadword names its own register.
+                                0xE => self.write_register((q >> 64) as u8, q as u64),
+                                // Packed colour: R, G, B, A, one per slot.
+                                0x1 => self.write_register(
+                                    gp::RGBAQ,
+                                    slot(0) & 0xFF
+                                        | (slot(1) & 0xFF) << 8
+                                        | (slot(2) & 0xFF) << 16
+                                        | (slot(3) & 0xFF) << 24,
+                                ),
+                                // Packed position: X, Y (16 bits each), Z (32 bits).
+                                0x5 => {
+                                    assert!(
+                                        q >> 111 & 1 == 0,
+                                        "softgs: the \"do not draw\" flag (ADC) is not modelled"
+                                    );
+                                    self.write_register(
+                                        gp::XYZ2,
+                                        slot(0) & 0xFFFF | (slot(1) & 0xFFFF) << 16 | slot(2) << 32,
+                                    );
+                                }
+                                other => {
+                                    panic!("softgs: packed GIF register {other:#x} is not modelled")
+                                }
+                            }
+                        }
                     }
                 }
                 // Image data: four 32-bit pixels per quadword.
