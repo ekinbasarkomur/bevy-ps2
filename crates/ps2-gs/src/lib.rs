@@ -1,0 +1,44 @@
+//! The PS2's graphics chip, the Graphics Synthesizer (GS), driven from Rust.
+//!
+//! How drawing works on the PS2:
+//! 1. The GS has 4 MB of video memory. A *framebuffer* is a region of it that we draw into
+//!    and that the TV output circuit reads from.
+//! 2. The CPU never draws pixels. It builds a [`Packet`]: a list of "write value V to GS
+//!    register R" commands (set a colour, set a vertex, ...).
+//! 3. The packet is handed to the GS by DMA: hardware that copies memory to the GS on its
+//!    own while the CPU continues.
+//! 4. Writing the last vertex of a primitive makes the GS rasterise it.
+//!
+//! This crate is written from the public hardware documentation (ps2tek) with PS2SDK's
+//! `graph`/`draw` libraries as a reference for known-good register values. It calls three
+//! PS2SDK kernel functions (video-mode BIOS call, interrupt mask, cache sync); everything
+//! else is direct register access.
+#![no_std]
+extern crate alloc;
+
+mod display;
+mod packet;
+pub mod readback;
+pub mod regs;
+
+pub use display::{Region, Screen};
+pub use packet::Packet;
+
+/// A colour, 8 bits per channel. Alpha 0x80 means "fully opaque" on the GS.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Rgb(pub u8, pub u8, pub u8);
+
+impl Rgb {
+    /// The pixel value as stored in a 32-bit framebuffer (alpha 0x80).
+    pub const fn pixel(self) -> u32 {
+        self.0 as u32 | (self.1 as u32) << 8 | (self.2 as u32) << 16 | 0x80 << 24
+    }
+}
+
+/// A 2D point in pixels, with a colour.
+#[derive(Clone, Copy)]
+pub struct Vertex {
+    pub x: i32,
+    pub y: i32,
+    pub color: Rgb,
+}

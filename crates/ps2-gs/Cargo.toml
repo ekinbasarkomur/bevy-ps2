@@ -1,0 +1,9 @@
+[package]
+name = "ps2-gs"
+description = "The PS2's graphics chip (Graphics Synthesizer) from Rust: video mode, drawing packets, 2D primitives, readback."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ps2-sys.workspace = true
