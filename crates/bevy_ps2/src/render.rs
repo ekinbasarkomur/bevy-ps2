@@ -1,19 +1,76 @@
-//! 2D rendering: every entity with a [`Quad`] and a `Transform` becomes a filled rectangle.
+//! 2D rendering: quads (filled rectangles), sprites (textures) and text.
+//!
+//! Every frame the [`draw`] system collects all entities that have a `Transform` and one of
+//! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
+//! sends them to the graphics chip. All three are centred on the entity's position.
 use crate::Color;
+use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::Vec2;
 use bevy_transform::components::Transform;
-use ps2_gs::{Packet, Screen};
+use ps2_gs::{Font, Packet, Screen, Texture};
 use ps2_rt::time;
 
-/// A filled rectangle, centred on the entity's `Transform` translation.
+/// A filled rectangle.
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Quad {
     /// Width and height in pixels.
     pub size: Vec2,
     pub color: Color,
+}
+
+/// A texture loaded with [`Display::load_texture`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TextureId(usize);
+
+/// A textured rectangle, blended over what is behind it by the texture's alpha.
+#[derive(Component, Clone, Copy)]
+#[require(Transform)]
+pub struct Sprite {
+    pub texture: TextureId,
+    /// Width and height on screen, in pixels. The texture is stretched to fit, without smoothing.
+    pub size: Vec2,
+    /// Part of the texture to show, as (left, top, right, bottom) in texels; `None` = all of it.
+    pub region: Option<(u32, u32, u32, u32)>,
+    /// Multiplies the texture's colour: white leaves it unchanged, darker colours darken it.
+    pub tint: Color,
+    /// 255 = as opaque as the texture says, 0 = invisible.
+    pub opacity: u8,
+}
+
+impl Sprite {
+    /// The whole texture at `size` pixels, untinted.
+    pub fn new(texture: TextureId, size: Vec2) -> Self {
+        Sprite {
+            texture,
+            size,
+            region: None,
+            tint: ps2_gs::Rgb(255, 255, 255),
+            opacity: 255,
+        }
+    }
+}
+
+/// Text in the built-in font (capitals, digits, punctuation; see `ps2_gs::font`).
+#[derive(Component, Clone)]
+#[require(Transform)]
+pub struct Text {
+    pub text: String,
+    /// Each character is `8 * scale` pixels wide and tall.
+    pub scale: i32,
+    pub color: Color,
+}
+
+impl Text {
+    pub fn new(text: impl Into<String>, scale: i32, color: Color) -> Self {
+        Text {
+            text: text.into(),
+            scale,
+            color,
+        }
+    }
 }
 
 /// The colour the screen is cleared to before each frame.
@@ -26,80 +83,172 @@ impl Default for ClearColor {
     }
 }
 
-/// The screen and the packet being built for the current frame.
+/// The screen, its textures and the packet being built for the current frame.
 #[derive(Resource)]
 pub struct Display {
     pub screen: Screen,
     packet: Packet,
+    font: Font,
+    textures: Vec<Texture>,
 }
 
 impl Display {
     pub(crate) fn new() -> Self {
+        let mut screen = Screen::init();
+        let font = Font::load(&mut screen);
         Display {
-            screen: Screen::init(),
+            screen,
             packet: Packet::new(),
+            font,
+            textures: Vec::new(),
         }
+    }
+
+    /// Copies an image into video memory for use by [`Sprite`]s.
+    ///
+    /// `pixels` holds `width * height` pixels row by row, each `0xAABBGGRR` with alpha
+    /// 0x80 = opaque and 0 = transparent. Width and height must be powers of two up to 256.
+    /// Video memory is limited (about 1.4 MB for textures); running out panics.
+    pub fn load_texture(&mut self, width: u32, height: u32, pixels: &[u32]) -> TextureId {
+        self.textures
+            .push(self.screen.upload(width, height, pixels));
+        TextureId(self.textures.len() - 1)
+    }
+
+    /// Kilobytes of video memory still free for textures.
+    pub fn free_texture_kb(&self) -> u32 {
+        self.screen.free_texture_blocks() / 4
     }
 }
 
-/// Timing of the previous frame, for on-screen meters and tests.
+/// Timing and counts of the previous frame, for on-screen meters and tests.
 #[derive(Resource, Default, Clone, Copy)]
 pub struct FrameStats {
     /// Frames presented so far.
     pub frame: u32,
     /// Microseconds of work (all systems + drawing) in the last frame, not counting the
     /// wait for the vertical blank. Must stay under the frame period to hold full frame rate.
+    /// Only meaningful on the PS2: a PC is far faster.
     pub work_micros: u32,
     /// Microseconds from the previous vertical blank to the last one: the real frame period.
     pub period_micros: u32,
-    /// Rectangles drawn in the last frame.
+    /// Quads drawn in the last frame.
     pub quads: u32,
+    /// Sprites drawn in the last frame.
+    pub sprites: u32,
+    /// Text entities drawn in the last frame.
+    pub texts: u32,
     /// Cycle counter when the last frame was presented.
     presented_at: u32,
 }
 
-/// A GIF tag holds at most 32 767 register writes; send the packet before it gets there.
-const PACKET_LIMIT: usize = 32_000;
+/// One thing to draw, with everything needed to draw it.
+pub(crate) enum Item {
+    Quad {
+        rect: (i32, i32, i32, i32),
+        color: Color,
+    },
+    Sprite {
+        rect: (i32, i32, i32, i32),
+        sprite: Sprite,
+    },
+    /// The text itself is looked up again when drawing, to avoid copying strings every frame.
+    Text { entity: Entity, x: i32, y: i32 },
+}
 
-/// Builds and sends the frame: clear, then every quad from back to front.
-pub fn draw(
+/// Send the packet before it grows past this many quadwords (it is sent whole each time).
+const PACKET_LIMIT: usize = 30_000;
+
+/// Builds and sends the frame: clear, then everything from back to front.
+pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
     quads: Query<(&Quad, &Transform)>,
+    sprites: Query<(&Sprite, &Transform)>,
+    texts: Query<(Entity, &Text, &Transform)>,
     mut stats: ResMut<FrameStats>,
-    mut order: Local<Vec<(f32, i32, i32, i32, i32, Color)>>,
+    mut order: Local<Vec<(f32, Item)>>,
 ) {
-    let Display { screen, packet } = &mut *display;
+    let Display {
+        screen,
+        packet,
+        font,
+        textures,
+    } = &mut *display;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
+    let rect = |t: &Transform, size: Vec2| {
+        let (w, h) = (size.x * t.scale.x, size.y * t.scale.y);
+        let x0 = (half_w + t.translation.x - w / 2.0) as i32;
+        let y0 = (half_h - t.translation.y - h / 2.0) as i32;
+        (x0, y0, x0 + w as i32, y0 + h as i32)
+    };
 
     order.clear();
-    for (quad, transform) in &quads {
-        let t = transform.translation;
-        let (w, h) = (
-            quad.size.x * transform.scale.x,
-            quad.size.y * transform.scale.y,
-        );
-        // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
-        let x0 = (half_w + t.x - w / 2.0) as i32;
-        let y0 = (half_h - t.y - h / 2.0) as i32;
-        order.push((t.z, x0, y0, x0 + w as i32, y0 + h as i32, quad.color));
+    for (quad, t) in &quads {
+        order.push((
+            t.translation.z,
+            Item::Quad {
+                rect: rect(t, quad.size),
+                color: quad.color,
+            },
+        ));
     }
-    // Stable sort: quads with the same z keep their order.
+    for (sprite, t) in &sprites {
+        order.push((
+            t.translation.z,
+            Item::Sprite {
+                rect: rect(t, sprite.size),
+                sprite: *sprite,
+            },
+        ));
+    }
+    for (entity, text, t) in &texts {
+        let (w, h) = Font::measure(&text.text, text.scale);
+        let (x, y, _, _) = rect(t, Vec2::new(w as f32, h as f32));
+        order.push((t.translation.z, Item::Text { entity, x, y }));
+    }
+    stats.quads = quads.iter().len() as u32;
+    stats.sprites = sprites.iter().len() as u32;
+    stats.texts = texts.iter().len() as u32;
+    // Stable sort: things with the same z keep their order.
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
     screen.clear(packet, clear.0);
-    for &(_, x0, y0, x1, y1, color) in order.iter() {
-        screen.rect(packet, x0, y0, x1, y1, color);
-        if packet.len() > PACKET_LIMIT {
+    for (_, item) in order.iter() {
+        match item {
+            Item::Quad { rect, color } => {
+                screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
+            }
+            Item::Sprite { rect, sprite } => {
+                let texture = &textures[sprite.texture.0];
+                let region = sprite
+                    .region
+                    .unwrap_or((0, 0, texture.width, texture.height));
+                // The GS treats 128 as "unchanged"; our colours treat 255 as that.
+                let half = |v: u8| v / 2 + (v & 1);
+                let tint = ps2_gs::Rgb(
+                    half(sprite.tint.0),
+                    half(sprite.tint.1),
+                    half(sprite.tint.2),
+                );
+                screen.sprite(packet, texture, *rect, region, tint, half(sprite.opacity));
+            }
+            Item::Text { entity, x, y } => {
+                if let Ok((_, text, _)) = texts.get(*entity) {
+                    font.draw(screen, packet, &text.text, *x, *y, text.scale, text.color);
+                }
+            }
+        }
+        if packet.quadwords() > PACKET_LIMIT {
             packet.send();
         }
     }
     packet.send_and_finish();
-    stats.quads = order.len() as u32;
 }
 
-/// Ends the frame: sleep until the vertical blank, then put the finished picture on screen.
-pub fn present(mut display: ResMut<Display>, mut stats: ResMut<FrameStats>) {
+/// Ends the frame: wait for the vertical blank, then put the finished picture on screen.
+pub(crate) fn present(mut display: ResMut<Display>, mut stats: ResMut<FrameStats>) {
     let work_done = time::cycles();
     display.screen.wait_vsync();
     display.screen.flip();

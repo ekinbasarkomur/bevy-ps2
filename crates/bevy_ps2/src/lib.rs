@@ -4,7 +4,8 @@
 //! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
-//! - **2D rendering**: entities with a [`Quad`] and a `Transform` are drawn every frame.
+//! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
+//!   [`Sprite`] (texture) or [`Text`] are drawn every frame.
 //!
 //! ```ignore
 //! App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
@@ -29,7 +30,7 @@ mod runner;
 mod time;
 
 pub use ps2_gs::Rgb as Color;
-pub use render::{ClearColor, Display, FrameStats, Quad};
+pub use render::{ClearColor, Display, FrameStats, Quad, Sprite, Text, TextureId};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
