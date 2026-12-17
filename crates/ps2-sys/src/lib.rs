@@ -129,6 +129,12 @@ pub mod kernel {
         pub fn SetGsCrt(interlace: i16, mode: i16, field: i16);
         /// Sets the GS interrupt mask register (not writable directly from user code).
         pub fn GsPutIMR(imr: u64) -> u64;
+        /// Where the heap ends, which is where the stack's lowest byte is.
+        pub fn EndOfHeap() -> *mut c_void;
+        /// Sets what runs when the CPU faults on a memory-map miss (kinds 1 to 3).
+        pub fn SetVTLBRefillHandler(kind: c_int, handler: *const c_void);
+        /// Sets what runs when the CPU faults in another way (kinds 4 to 7 and 10 to 13).
+        pub fn SetVCommonHandler(kind: c_int, handler: *const c_void);
         /// Copies the console's ROM version string (at least 14 bytes); byte 4 is the region letter.
         pub fn GetRomName(name: *mut c_char) -> *mut c_char;
     }

@@ -17,11 +17,25 @@ impl Write for Screen {
     }
 }
 
+/// Shows a message on the TV, whatever video state the program was in.
+pub(crate) fn on_screen(message: fmt::Arguments) {
+    unsafe { ps2_sys::debug::init_scr() };
+    let _ = Screen.write_fmt(message);
+}
+
+/// Set once a panic is being reported, so that a second failure while reporting (out of
+/// memory, say) ends the program instead of going round in circles.
+static mut REPORTING: bool = false;
+
 #[panic_handler]
 fn panic(info: &core::panic::PanicInfo) -> ! {
+    if unsafe { REPORTING } {
+        crate::platform::park();
+    }
+    unsafe { REPORTING = true };
+    // The TV first: a game started from a disc has nowhere else to say what went wrong,
+    // and the network link may be the thing that failed.
+    on_screen(format_args!("\n\n  PANIC: {info}\n"));
     crate::println!("PANIC: {info}");
-    // Re-initialise the text screen so the message shows whatever video state we were in.
-    unsafe { ps2_sys::debug::init_scr() };
-    let _ = write!(Screen, "\n\n  PANIC: {info}\n");
     crate::test::finish(101)
 }

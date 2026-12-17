@@ -11,6 +11,7 @@ pub fn run(mut app: App) -> AppExit {
     app.cleanup();
     loop {
         app.update();
+        ps2_rt::platform::check_stack();
         if let Some(exit) = app.should_exit() {
             return exit;
         }

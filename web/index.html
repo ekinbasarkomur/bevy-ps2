@@ -26,6 +26,9 @@ for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).
 // Saves go to this site's storage in the browser, under the game's name.
 const storage = { getItem: (key) => localStorage.getItem(`${name}:${key}`), setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value) };
 const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage });
+// ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, for trying larger things.
+const ram = Number(new URLSearchParams(location.search).get("ram"));
+if (ram > 0) game.exports.ps2_set_ram_mb(ram);
 game.start();
 
 // Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).

@@ -20,6 +20,15 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   two strongest bones, the bones are entities that animations move, and the mesh is bent
   once a frame (`Skin`). `PROP_Flag` in `examples/scene` waves on four bones; scene file
   format 3.
+- **Every failure says what it is, on the TV.** A CPU fault (a read or write at an address
+  that does not exist, an unknown instruction) is caught and reported like a panic: what
+  kind, which address, where in the program. A stack that grows past its end is noticed
+  at the next frame and reported instead of silently damaging the heap. A game whose
+  level or character file is missing panics with the file's error. `examples/oops` fails
+  in each way on purpose; all four were checked on a console.
+- **More RAM on a PC and on the web, when asked.** `PS2_RAM_MB=64 ./x pc game --run`, or
+  `?ram=64` in the page's address, raises the heap limit for trying things a PS2 could not
+  hold. The default stays a PS2's 32 MB, and a run with another value says so.
 - `Scenes::spawn_under` puts a scene (a character, a prop) on an entity of the game's own.
 - **Saves on the web** are kept in the browser's storage and are there on the next visit.
 - `examples/scene` is now a small walk-around game on this layout, with a character that

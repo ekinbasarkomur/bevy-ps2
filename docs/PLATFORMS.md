@@ -41,6 +41,12 @@ The memory budget of a PS2's 32 MiB:
 `./x ps2` fails the build if the program is over its 4 MiB; the allocator enforces the 26 MiB
 on all platforms.
 
+On a PC and on the web the limit can be raised on purpose, to try things a PS2 could not
+hold: `PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address. The number is
+the pretended machine's whole RAM in megabytes; the heap gets all of it but the 6 MiB above.
+The default is a PS2's 32, a run with anything else prints a line saying so, and what fits
+then says nothing about the console. Video memory stays at 4 MB either way.
+
 ## What is not the same, and cannot be promised
 
 - **Speed.** A PC is far faster than a 294 MHz PS2. A game can hold 50 Hz on a PC and miss it

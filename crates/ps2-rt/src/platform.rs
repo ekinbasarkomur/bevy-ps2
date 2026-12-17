@@ -30,6 +30,7 @@ mod imp {
         unsafe {
             use ps2_sys::kernel::{ChangeThreadPriority, GetThreadId};
             ChangeThreadPriority(GetThreadId(), PRIORITY);
+            crate::fault::install();
             if argc > 0 && !argv.is_null() && !(*argv).is_null() {
                 let path = *argv;
                 STARTED_FROM = [
@@ -96,6 +97,12 @@ mod imp {
         f();
     }
 
+    /// The page calls this before starting the game when its address says `?ram=<MB>`.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn ps2_set_ram_mb(megabytes: u32) {
+        crate::heap::set_ram_megabytes(megabytes as usize);
+    }
+
     pub fn write(text: &str) {
         unsafe { ps2_print(text.as_ptr(), text.len()) };
     }
@@ -119,6 +126,13 @@ mod imp {
     /// Runs the game on a thread whose stack is as small as the console's, so code that
     /// would overflow the stack on a PS2 overflows here too.
     pub fn run(f: fn()) {
+        // PS2_RAM_MB=64: more RAM than a PS2 has, for experiments (see `crate::heap`).
+        if let Some(megabytes) = std::env::var("PS2_RAM_MB")
+            .ok()
+            .and_then(|value| value.parse().ok())
+        {
+            crate::heap::set_ram_megabytes(megabytes);
+        }
         let size = super::STACK_LIMIT * (core::mem::size_of::<usize>() / 4);
         let game = std::thread::Builder::new()
             .name("game".into())
@@ -158,6 +172,15 @@ pub enum Home {
     Disc,
     /// A USB stick (`mass:`).
     Usb,
+}
+
+/// Checks that the stack has not grown past its end; panics with a clear message if it
+/// has. A console has nothing that stops a stack from growing into the heap: the
+/// program would carry on with damaged memory and fail somewhere unrelated later. The
+/// frame loop calls this once a frame. (A PC stops such a program by itself.)
+pub fn check_stack() {
+    #[cfg(target_arch = "mips64")]
+    crate::fault::check_stack();
 }
 
 /// Off-console a game's files are always "on the development machine".

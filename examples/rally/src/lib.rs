@@ -144,8 +144,9 @@ fn load_level(
     let level = scenes.load_level("Circuit", &mut display, &mut meshes);
     let car = scenes.load("characters/CH_Car.scn", &mut display, &mut meshes);
     let (Ok(level), Ok(car)) = (level, car) else {
-        println!("could not load the level or the car: {level:?} {car:?}");
-        ps2_rt::test::finish(1);
+        // A panic's message is shown on the TV: a game started from a disc has no other
+        // way to say that one of its files is missing or damaged.
+        panic!("could not load the level or the car: {level:?} {car:?}");
     };
     let mut waypoints: Vec<(f32, Vec2)> = scenes
         .objects(level)

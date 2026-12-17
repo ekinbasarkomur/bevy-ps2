@@ -83,8 +83,9 @@ fn setup(
     let level = scenes.load_level("Hamlet", &mut display, &mut meshes);
     let walker = scenes.load("characters/CH_Walker.scn", &mut display, &mut meshes);
     let (Ok(level), Ok(walker)) = (level, walker) else {
-        println!("could not load the level or the character: {level:?} {walker:?}");
-        return;
+        // A panic's message is shown on the TV: a game started from a disc has no other
+        // way to say that one of its files is missing or damaged.
+        panic!("could not load the level or the character: {level:?} {walker:?}");
     };
     scenes.spawn(level, &mut commands);
     commands.insert_resource(Game { level, walker });

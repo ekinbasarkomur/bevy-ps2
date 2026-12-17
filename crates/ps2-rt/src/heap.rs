@@ -10,6 +10,13 @@
 //! [`LIMIT`] is that 26 MiB. The allocator refuses to go past it on the PS2, on a PC and on
 //! the web alike, so a game that fits on one fits on all. (`./x` checks the other half: that
 //! the PS2 program is no larger than [`PROGRAM_LIMIT`].)
+//!
+//! On a PC and on the web the limit can be raised for trying things a PS2 could not hold
+//! (larger models, say): `PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's
+//! address. The number is the machine's whole RAM in megabytes, of which the heap gets all
+//! but the 6 MiB above. The default is a PS2's 32, and a build run with anything else says
+//! so when it starts: what fits then proves nothing about the console. Video memory stays
+//! at a PS2's 4 MB either way.
 use core::alloc::{GlobalAlloc, Layout};
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -23,6 +30,32 @@ pub const PROGRAM_LIMIT: usize = 4 * 1024 * 1024;
 static USED: AtomicUsize = AtomicUsize::new(0);
 static PEAK: AtomicUsize = AtomicUsize::new(0);
 static REPORTED: AtomicBool = AtomicBool::new(false);
+/// The limit in force. Only ever changed off-console, before the game starts.
+static NOW: AtomicUsize = AtomicUsize::new(LIMIT);
+
+/// Megabytes of RAM a PS2 has.
+pub const PS2_RAM_MB: usize = 32;
+
+/// Most bytes the heap may hold at once right now: [`LIMIT`] unless it was changed.
+pub fn limit() -> usize {
+    NOW.load(Ordering::Relaxed)
+}
+
+/// PC and web: pretends the machine has `megabytes` of RAM instead of a PS2's 32 (never
+/// less: a game must at least get what the console gives it). Call before the game starts.
+#[cfg(not(target_arch = "mips64"))]
+pub fn set_ram_megabytes(megabytes: usize) {
+    let megabytes = megabytes.clamp(PS2_RAM_MB, 1024);
+    NOW.store(
+        LIMIT + (megabytes - PS2_RAM_MB) * 1024 * 1024,
+        Ordering::Relaxed,
+    );
+    if megabytes != PS2_RAM_MB {
+        crate::println!(
+            "RAM limit set to {megabytes} MB (a PS2 has {PS2_RAM_MB}): what fits now may not fit on the console"
+        );
+    }
+}
 
 /// Bytes currently allocated through Rust (`Box`, `Vec`, ...).
 pub fn used() -> usize {
@@ -39,14 +72,19 @@ struct Heap;
 unsafe impl GlobalAlloc for Heap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         let used = used() + layout.size();
-        if used > LIMIT {
+        if used > limit() {
             // Say why, once: what follows is Rust's generic "memory allocation failed" abort.
             if !REPORTED.swap_plain(true) {
                 crate::println!(
-                    "OUT OF MEMORY: {} bytes requested with {} of {} in use. A PS2 has no more.",
+                    "OUT OF MEMORY: {} bytes requested with {} of {} in use.{}",
                     layout.size(),
                     used - layout.size(),
-                    LIMIT
+                    limit(),
+                    if limit() == LIMIT {
+                        " A PS2 has no more."
+                    } else {
+                        ""
+                    }
                 );
             }
             return core::ptr::null_mut();

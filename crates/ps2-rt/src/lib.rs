@@ -24,6 +24,8 @@ extern crate std;
 
 #[cfg(target_arch = "mips64")]
 pub mod atomics;
+#[cfg(target_arch = "mips64")]
+mod fault;
 pub mod float;
 pub mod fs;
 pub mod heap;

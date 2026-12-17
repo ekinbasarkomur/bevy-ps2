@@ -97,9 +97,10 @@ pc)
                (cd "$RUN" && "$OLDPWD/$BIN") ;;
     esac ;;
 web)
-    # Stack as small as the PS2's; memory capped a little above PS2 RAM + video memory as a
-    # backstop (the real limit is the allocator's, the same number as on the console).
-    RUSTFLAGS="-C link-arg=-zstack-size=131072 -C link-arg=--max-memory=41943040" \
+    # Stack as small as the PS2's. The memory limit is the allocator's, the same number as
+    # on the console unless the page's address raises it with ?ram=<MB>; the cap here only
+    # keeps a runaway program from taking the browser's memory.
+    RUSTFLAGS="-C link-arg=-zstack-size=131072 -C link-arg=--max-memory=1073741824" \
         cargo rustc "${FLAGS[@]}" --lib --crate-type cdylib --target wasm32-unknown-unknown
     OUT=target/web/$PROFILE; mkdir -p "$OUT"
     cp "target/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
