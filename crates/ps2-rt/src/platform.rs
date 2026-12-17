@@ -20,10 +20,33 @@ mod imp {
     /// below ps2link means it can always interrupt us, whatever our code is doing.
     pub const PRIORITY: i32 = 64;
 
-    pub fn start() {
+    /// Where the program was started from, as the first letters of its own path:
+    /// `h` = `host:` (ps2link), `c` = `cdrom0:` (a disc, or a disc image through OPL),
+    /// `m` = `mass:` (USB) or `mc0:`; 0 if the loader did not say.
+    static mut STARTED_FROM: [u8; 2] = [0; 2];
+
+    /// Called once by the entry point with what the loader passed to `main`.
+    pub fn start(argc: i32, argv: *const *const u8) {
         unsafe {
             use ps2_sys::kernel::{ChangeThreadPriority, GetThreadId};
             ChangeThreadPriority(GetThreadId(), PRIORITY);
+            if argc > 0 && !argv.is_null() && !(*argv).is_null() {
+                let path = *argv;
+                STARTED_FROM = [
+                    (*path).to_ascii_lowercase(),
+                    (*path.add(1)).to_ascii_lowercase(),
+                ];
+            }
+        }
+    }
+
+    /// The device the program's own files are on. A game started over the network reads
+    /// its assets from the development machine, one started from a disc reads the disc.
+    pub fn home() -> super::Home {
+        match unsafe { STARTED_FROM } {
+            [b'c', b'd'] => super::Home::Disc,
+            [b'm', b'a'] => super::Home::Usb,
+            _ => super::Home::Host,
         }
     }
 
@@ -124,6 +147,26 @@ mod imp {
         std::process::exit(0)
     }
 }
+
+/// Where a game's own files are read from; see [`home`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Home {
+    /// The development machine (`host:`): ps2link on a console, the current folder on a
+    /// PC, the files the page handed over on the web.
+    Host,
+    /// The disc, or a disc image started by a loader such as OPL (`cdrom0:`).
+    Disc,
+    /// A USB stick (`mass:`).
+    Usb,
+}
+
+/// Off-console a game's files are always "on the development machine".
+#[cfg(not(target_arch = "mips64"))]
+pub fn home() -> Home {
+    Home::Host
+}
+#[cfg(target_arch = "mips64")]
+pub use imp::home;
 
 #[cfg(not(target_arch = "mips64"))]
 pub use imp::run;

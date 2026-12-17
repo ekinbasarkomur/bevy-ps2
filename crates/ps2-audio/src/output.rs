@@ -25,6 +25,8 @@ mod imp {
         fn audsrv_set_format(format: *mut Format) -> c_int;
         fn audsrv_set_volume(volume: c_int) -> c_int;
         fn audsrv_play_audio(chunk: *const c_char, bytes: c_int) -> c_int;
+        /// Bytes waiting in the driver's buffer, not yet played.
+        fn audsrv_queued() -> c_int;
         fn printf(format: *const c_char, ...) -> c_int;
     }
 
@@ -89,6 +91,19 @@ mod imp {
             }
         }
 
+        /// How many samples to mix this frame, given that a frame nominally lasts `nominal`.
+        ///
+        /// The driver plays from a small buffer at its own steady pace, while frames come
+        /// at the TV's pace, which is never exactly the same and stumbles when a frame
+        /// takes too long. Handing over a fixed amount per frame would slowly overfill or
+        /// drain that buffer (a click each time). So ask the driver how much it still
+        /// holds and top it up to three frames' worth: a late frame is covered by what
+        /// is queued, and the next one makes up for it.
+        pub fn wanted(&self, nominal: usize) -> usize {
+            let queued = unsafe { audsrv_queued() }.max(0) as usize / (2 * self.repeat);
+            (nominal * 3).saturating_sub(queued).min(nominal * 2)
+        }
+
         pub fn queue(&mut self, samples: &[i16]) {
             // Mono at our rate becomes the driver's format by repeating each sample.
             self.converted.clear();
@@ -121,6 +136,11 @@ mod imp {
             Some(Output)
         }
 
+        /// How many samples to mix this frame: off-console, exactly one frame's worth.
+        pub fn wanted(&self, nominal: usize) -> usize {
+            nominal
+        }
+
         pub fn queue(&mut self, samples: &[i16]) {
             unsafe { ps2_audio(samples.as_ptr(), samples.len(), crate::SAMPLE_RATE) };
         }
@@ -143,6 +163,11 @@ mod imp {
             let file = std::env::var_os("PS2_AUDIO_DUMP")
                 .and_then(|path| std::fs::File::create(path).ok());
             Some(Output { file, written: 0 })
+        }
+
+        /// How many samples to mix this frame: off-console, exactly one frame's worth.
+        pub fn wanted(&self, nominal: usize) -> usize {
+            nominal
         }
 
         pub fn queue(&mut self, samples: &[i16]) {

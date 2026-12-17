@@ -161,7 +161,12 @@ fn car_mesh() -> Mesh {
     ])
 }
 
-fn build_world(mut commands: Commands, mut meshes: ResMut<Meshes>, circuit: Res<Circuit>) {
+fn build_world(
+    mut commands: Commands,
+    mut meshes: ResMut<Meshes>,
+    circuit: Res<Circuit>,
+    display: Res<Display>,
+) {
     let track = &circuit.0;
     let ground = |p: Vec2, height: f32| Vec3::new(p.x, height, p.y);
 
@@ -306,26 +311,29 @@ fn build_world(mut commands: Commands, mut meshes: ResMut<Meshes>, circuit: Res<
     ));
 
     // The on-screen display.
+    // Rows of text sit just inside the top and bottom edges, wherever those are: a PAL
+    // screen is 512 lines tall, an NTSC one 448.
+    let edge = display.screen.height as f32 / 2.0 - 24.0;
     let text = |s: &str, scale: i32| Text::new(s, scale, WHITE);
     commands.spawn((
         Hud::Lap,
         text("LAP 1/3", 2),
-        Transform::from_xyz(-240.0, 232.0, 0.0),
+        Transform::from_xyz(-240.0, edge, 0.0),
     ));
     commands.spawn((
         Hud::Place,
         text("PLACE 4/4", 2),
-        Transform::from_xyz(232.0, 232.0, 0.0),
+        Transform::from_xyz(232.0, edge, 0.0),
     ));
     commands.spawn((
         Hud::Clock,
         text("0:00.0", 2),
-        Transform::from_xyz(0.0, 232.0, 0.0),
+        Transform::from_xyz(0.0, edge, 0.0),
     ));
     commands.spawn((
         Hud::Speed,
         text("0 KM/H", 2),
-        Transform::from_xyz(232.0, -232.0, 0.0),
+        Transform::from_xyz(232.0, -edge, 0.0),
     ));
     commands.spawn((
         Hud::Message,

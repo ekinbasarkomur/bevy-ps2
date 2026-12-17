@@ -19,6 +19,8 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| 0.9.0 | **M19 Blender scenes** | A scene exported as glTF arrives on the console with its objects, parents, materials, textures, camera, sun and animations (`examples/scene`, 14 checks). |
+| 0.9.0 | **M18 Materials and palette textures** | Cut-out and see-through alpha, repeating textures, double-sided and unlit surfaces, vertex colours; pictures with up to 256 colours take a quarter of the video memory. |
 | 0.8.0 | **A real game** | Pebble Rally: a 3D racing game built only with this project, at full frame rate on the console and playable on PC and web. |
 | 0.8.0 | **M17 Assets** | Models (OBJ), pictures (QOI) and sounds (WAV) load by name from the network, a disc or USB; a bootable disc image is built with one command. |
 | 0.8.0 | **M16 Audio** | An 8-voice mixer with generated and WAV sounds on all platforms; the console's test tone was recorded and measured. Music streamed from disc is not done. |
@@ -31,25 +33,49 @@ its milestones are done.
 
 ## Next
 
+The list below comes from three audits made for 0.9.0: this engine against the
+[Tyra](https://github.com/h4570/tyra) C++ engine feature by feature, its use of PS2SDK call
+by call, and a line-by-line review of its own code. In order:
+
+### 0.10.0 — Fast textured 3D
+- **M20 VU1 for every mesh.** Today only flat, untextured meshes go through the vector
+  unit; textured and lit ones are transformed on the main CPU, which caps a scene at a few
+  thousand triangles. Wanted: a VU1 program with texture coordinates and per-corner
+  colours, double buffering (the next batch is unpacked while the current one runs), mesh
+  data sent by reference instead of copied, and the "do not draw" flag for triangles that
+  leave the view.
+- **Packed output on the CPU path**: three times less data per clipped triangle.
+- **Fast maths everywhere.** Bevy's vector library computes sines and square roots through
+  a software double-precision library on the console; replace it with the FPU and the
+  `f32` routines `ps2-rt` already has.
+
+### 0.11.0 — A complete game
+- **M21 Saves.** Memory card from Bevy: a save folder with an icon, load and store, the
+  "do not remove the memory card" rules; works with OPL's virtual cards.
+- **M22 Music.** Streamed from the disc on its own thread, mixed with the sound effects.
+- **M23 Standing alone.** Started from a memory-card launcher or a burned disc rather than
+  ps2link or OPL: reset the I/O processor, carry the drivers inside the program, leave
+  cleanly. Verify the disc image on a console.
+- **Bones.** Skinned characters from Blender (today: rigid object animation only).
+- `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list, with an example.
+
 ### 1.0.0 — Finish
-What separates 0.8.0 from a 1.0: everything in "Ongoing" below that a game maker would trip
-over (a window on the PC, leaner textures, music from disc), a disc image verified to boot
-on a console, and a soak test.
+- A window on the PC build; an NTSC run of every test; a ten-minute soak test.
+- A crash screen: registers on the TV when a program faults, instead of a frozen picture.
+- CI that builds every example on each push.
 
 ## Ongoing
 
-- **Leaner textures.** 16-bit and palette textures, to fit more art into the 1.5 MB of video
-  memory left after the screen buffers.
-- **Bit-exact shaded triangles.** Work out the console's colour interpolation from framebuffer
-  dumps until `examples/triangle` has the same checksum off-console.
-- **A window on the PC.** Today the PC build has no window (`PS2_DUMP` writes pictures); the web
-  build is the way to watch and play.
-- **A 32-bit PC build**, so heap use on a PC matches the console byte for byte.
-- **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is still
-  C") gets a Rust version when it can pass the same test: kernel calls, heap, file access,
-  framebuffer readback, the pad client.
-- **Differential tests.** Run the C PS2SDK samples and their Rust ports and compare checksums.
-- **CI.** Build every example on each push.
+- **Bit-exact shaded triangles.** Work out the console's colour interpolation from
+  framebuffer dumps until `examples/triangle` has the same checksum off-console.
+- **Smoother textures.** Bilinear filtering and mipmaps, modelled exactly off-console.
+- **4-bit and 16-bit textures**, and a frame mode with half-height buffers, which would
+  free 1.25 MB of video memory.
+- **A 32-bit PC build**, so heap use on a PC matches the console byte for byte; today the
+  limit counts requested bytes, and the console's allocator adds overhead on top.
+- **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is
+  still C") gets a Rust version when it can pass the same test.
+- **More controllers**: rumble, pressure-sensitive buttons, a second pad, multitap.
 - **Drop the fixup.** Remove `tools/r5900-fixup.py` once Rust ships an LLVM with the R5900
   float-compare fixes.
 
@@ -66,5 +92,7 @@ on a console, and a soak test.
   kernel itself still needs someone to press the button.
 - Booting from a disc image has not been verified on a console yet: the image builder exists
   and its file layout is the standard one, but starting it needs a person at the console.
-- The console clock and the sound chip's clock drift apart slowly; over many minutes sound
-  may skip once in a while.
+- A stack overflow on the console writes into the heap without warning; the PC build
+  catches it, the web build is more lenient than the console.
+- With a 16-bit depth buffer, distant surfaces close together can flicker; keep the
+  camera's far distance within about 200 times its near distance.

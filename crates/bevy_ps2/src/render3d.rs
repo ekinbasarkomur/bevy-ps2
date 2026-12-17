@@ -173,6 +173,8 @@ impl Mesh {
         // OBJ gives each face corner a position and a separate texture coordinate; a mesh
         // here has one texture coordinate per position. Each distinct pair becomes a corner.
         let mut corners: Vec<(usize, Option<usize>)> = Vec::new();
+        // Which corner each pair became (a lookup table, so big models load quickly).
+        let mut corner_of = alloc::collections::BTreeMap::new();
         let mut triangles = Vec::new();
         let number = |word: Option<&str>| {
             word.and_then(|w| w.parse::<f32>().ok())
@@ -194,27 +196,28 @@ impl Mesh {
                 Some("f") => {
                     let mut face = Vec::new();
                     for word in words {
-                        // "7", "7/2" or "7/2/5": position, texture coordinate, normal (unused); counted from 1.
+                        // "7", "7/2" or "7/2/5": position, texture coordinate, normal (unused).
+                        // Counted from 1; a negative number counts back from the newest (-1).
                         let mut parts = word.split('/');
                         let index = |part: Option<&str>, count: usize| match part
                             .filter(|p| !p.is_empty())
                         {
                             None => Ok(None),
-                            Some(p) => match p.parse::<usize>() {
-                                Ok(i) if (1..=count).contains(&i) => Ok(Some(i - 1)),
+                            Some(p) => match p.parse::<i32>() {
+                                Ok(i) if i >= 1 && i as usize <= count => Ok(Some(i as usize - 1)),
+                                Ok(i) if i < 0 && i.unsigned_abs() as usize <= count => {
+                                    Ok(Some(count - i.unsigned_abs() as usize))
+                                }
                                 _ => Err(ObjError::BadIndex),
                             },
                         };
                         let position =
                             index(parts.next(), positions.len())?.ok_or(ObjError::BadIndex)?;
                         let corner = (position, index(parts.next(), coordinates.len())?);
-                        let at = corners
-                            .iter()
-                            .position(|c| *c == corner)
-                            .unwrap_or_else(|| {
-                                corners.push(corner);
-                                corners.len() - 1
-                            });
+                        let at = *corner_of.entry(corner).or_insert_with(|| {
+                            corners.push(corner);
+                            corners.len() - 1
+                        });
                         face.push(u16::try_from(at).map_err(|_| ObjError::TooLarge)?);
                     }
                     // A face with more than three corners is a fan of triangles.

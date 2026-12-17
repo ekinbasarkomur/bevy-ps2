@@ -317,10 +317,17 @@ mod imp {
                     start.add(self.queued.len()) as *mut c_void,
                 );
             }
-            D1_MADR.write(start as u32);
-            D1_QWC.write(self.queued.len() as u32);
-            D1_CHCR.write(crate::regs::CHCR_FROM_MEMORY | crate::regs::CHCR_START);
-            let sent = wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
+            // The DMA channel counts quadwords in 16 bits: a long queue goes in several
+            // transfers (VIF1 carries on where the previous one stopped).
+            const MOST: usize = 0x8000;
+            let mut sent = true;
+            for part in 0..self.queued.len().div_ceil(MOST) {
+                let count = (self.queued.len() - part * MOST).min(MOST);
+                D1_MADR.write(unsafe { start.add(part * MOST) } as u32);
+                D1_QWC.write(count as u32);
+                D1_CHCR.write(crate::regs::CHCR_FROM_MEMORY | crate::regs::CHCR_START);
+                sent &= wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
+            }
             self.queued.clear();
             sent
         }

@@ -22,6 +22,9 @@ pub mod libc {
         pub fn read(fd: c_int, buf: *mut c_void, len: c_uint) -> c_int;
         pub fn write(fd: c_int, buf: *const c_void, len: c_uint) -> c_int;
         pub fn close(fd: c_int) -> c_int;
+        /// Moves the read position; `whence` 0 = from the start, 2 = from the end.
+        /// Returns the new position.
+        pub fn lseek(fd: c_int, offset: c_int, whence: c_int) -> c_int;
     }
     /// Heap statistics, as returned by [`mallinfo`]. All values in bytes unless noted.
     #[repr(C)]
@@ -190,6 +193,11 @@ pub mod pad {
     /// Plugged in and ready.
     pub const STATE_STABLE: c_int = 6;
     pub const STATE_ERROR: c_int = 7;
+    pub const MODE_TABLE: c_int = 4;
+    /// Analog mode (sticks report positions).
+    pub const MODE_DUALSHOCK: c_int = 1;
+    /// The player cannot switch the mode back with the ANALOG button.
+    pub const MODE_LOCK: c_int = 3;
 
     unsafe extern "C" {
         pub fn padInit(mode: c_int) -> c_int;
@@ -198,5 +206,11 @@ pub mod pad {
         pub fn padGetState(port: c_int, slot: c_int) -> c_int;
         /// Returns non-zero on success.
         pub fn padRead(port: c_int, slot: c_int, data: *mut ButtonStatus) -> u8;
+        /// With `info` = [`MODE_TABLE`] and `index` = -1: how many modes the controller
+        /// has (0 for a digital-only one).
+        pub fn padInfoMode(port: c_int, slot: c_int, info: c_int, index: c_int) -> c_int;
+        /// Asks the controller to switch mode; the driver carries it out over the next
+        /// frames. Returns non-zero if the request was accepted.
+        pub fn padSetMainMode(port: c_int, slot: c_int, mode: c_int, lock: c_int) -> c_int;
     }
 }

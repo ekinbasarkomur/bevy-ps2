@@ -69,6 +69,8 @@ pub struct Screen {
     drawing: u32,
     /// Video memory handed out to textures so far, in blocks of 64 pixels.
     pub(crate) texture_blocks_used: u32,
+    /// How many of those blocks [`Screen::free_textures`] leaves alone.
+    pub(crate) texture_blocks_kept: u32,
     /// Whether a depth buffer has been set up (see [`Screen::enable_depth`]).
     depth: bool,
 }
@@ -90,6 +92,7 @@ impl Screen {
             shown: 0,
             drawing: 0,
             texture_blocks_used: 0,
+            texture_blocks_kept: 0,
             depth: false,
         };
 

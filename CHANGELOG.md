@@ -6,6 +6,44 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- **Blender scenes.** Export a scene as `.glb` into a game's `assets/` and it is on the
+  console at the next build: `tools/gltf2scene.py` converts it to a compact `.scn` file plus
+  palette textures, and `Scenes::load` / `Scenes::spawn` turn it into entities with names,
+  parents, meshes, materials, the scene's camera and sun. Object animations play through
+  `AnimationPlayer`. See [docs/BLENDER.md](docs/BLENDER.md) and `examples/scene`
+  (14 checks, verified on a console).
+- **Materials** on `Mesh3d`: `AlphaMode::Cutout` (alpha test) and `AlphaMode::Blend`
+  (see-through, drawn last from far to near), `repeat`, `double_sided`, `unlit`, `opacity`.
+  Meshes can carry exported normals (`Mesh::with_normals`) and vertex colours
+  (`Mesh::with_corner_colors`).
+- **8-bit palette textures.** A picture with at most 256 colours is stored with one byte a
+  pixel and a 1 KB palette: a quarter of the video memory. Loading picks the format by
+  itself. Textures may be up to 512x512, and `Screen::free_textures` gives the memory back.
+- **Parents.** `TransformPlugin` is part of `Ps2Plugin` and the 3D renderer draws from
+  `GlobalTransform`, so child entities follow their parents as in any Bevy app.
+- `tools/assets.py`: runs before every build and prepares `assets/` (scenes, pictures) into
+  `target/assets/<game>/`; `.png` and `.jpg` files can now be dropped in directly.
+- The software GS places texture blocks in video memory exactly as the console does, and
+  models repeat wrapping, the alpha test and blended triangles.
+
+### Changed
+- A game's files are read only from where the game was started (`host:`, the disc or USB)
+  instead of trying each device in turn, which could stall a console.
+- Files are read in one piece at their exact size, not in 4 KB steps into a growing buffer.
+- Sound is handed to the driver according to how much it still holds, so a slow frame or
+  the small difference between TV and sound clocks no longer produces clicks.
+- The Wavefront OBJ loader takes negative indices and loads large models in linear time.
+
+### Fixed
+- The left and right sticks did nothing on a console until the player pressed ANALOG: the
+  controller is now switched to analog mode, and locked there, when it is plugged in.
+- A graphics transfer of more than 65,535 quadwords (a 512x512 32-bit texture, or a very
+  large VU1 queue) was cut short on the console only.
+- `Screen::free_textures` no longer gives away the built-in font's memory.
+- A WAV file with an absurd chunk length could loop or panic on 32-bit platforms.
+- Pebble Rally's on-screen text was off-screen on NTSC consoles.
+
 ## [0.8.0] - 2026-12-18
 
 ### Added

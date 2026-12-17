@@ -97,7 +97,8 @@ pub(crate) fn play(mut audio: ResMut<Audio>, display: Res<crate::Display>) {
         return;
     };
     let hz = if display.screen.height == 512 { 50 } else { 60 };
-    audio.buffer.resize((SAMPLE_RATE / hz) as usize, 0);
+    let samples = output.wanted((SAMPLE_RATE / hz) as usize);
+    audio.buffer.resize(samples, 0);
     audio.mixer.mix(&mut audio.buffer);
     output.queue(&audio.buffer);
 }

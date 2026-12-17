@@ -78,6 +78,7 @@ pub struct Input {
 mod console {
     use super::{Buttons, Error, Input};
     use alloc::boxed::Box;
+    use core::sync::atomic::Ordering::Relaxed;
     use ps2_sys::{pad as sys, sif};
 
     /// Loads the controller drivers. Call once, before [`Pad::open`].
@@ -106,6 +107,8 @@ mod console {
         port: i32,
         /// Kept alive (and at a fixed address) for as long as the port is open.
         _area: Box<Area>,
+        /// Whether the plugged-in controller has been asked to switch to analog mode.
+        analog_asked: core::sync::atomic::AtomicBool,
     }
 
     impl Pad {
@@ -116,7 +119,11 @@ mod console {
             if ok == 0 {
                 Err(Error::Open(ok))
             } else {
-                Ok(Pad { port, _area: area })
+                Ok(Pad {
+                    port,
+                    _area: area,
+                    analog_asked: core::sync::atomic::AtomicBool::new(false),
+                })
             }
         }
 
@@ -138,7 +145,22 @@ mod console {
         /// The current buttons and sticks, or `None` if no controller is ready.
         pub fn read(&self) -> Option<Input> {
             if !self.connected() {
+                // Unplugged (or busy switching mode): a newly plugged controller is asked again.
+                if self.state() == sys::STATE_DISCONNECTED {
+                    self.analog_asked.store(false, Relaxed);
+                }
                 return None;
+            }
+            // A controller starts in digital mode, where the sticks report nothing until
+            // the player presses ANALOG. Ask it once to switch to analog and stay there;
+            // the driver does that over the next few frames.
+            if !self.analog_asked.load(Relaxed) && self.state() == sys::STATE_STABLE {
+                let has_modes = unsafe { sys::padInfoMode(self.port, 0, sys::MODE_TABLE, -1) } > 0;
+                let accepted = !has_modes
+                    || unsafe {
+                        sys::padSetMainMode(self.port, 0, sys::MODE_DUALSHOCK, sys::MODE_LOCK)
+                    } != 0;
+                self.analog_asked.store(accepted, Relaxed);
             }
             let mut raw: sys::ButtonStatus = unsafe { core::mem::zeroed() };
             if unsafe { sys::padRead(self.port, 0, &mut raw) } == 0 || raw.ok != 0 {

@@ -20,22 +20,19 @@ pub const MAX_PATH: usize = 255;
 pub use imp::{read, write};
 
 /// Reads one of the game's own files by name, from wherever the game was started:
-/// next to the program during development (`host:`), the disc, or a USB stick.
+/// next to the program during development (`host:`), the disc, or a USB stick. Only that
+/// one place is tried: asking a device that is not there can stall a console for seconds.
 ///
 /// Use short plain names (`car.obj`, `music.wav`): a disc stores them as upper-case
 /// 8.3 names, so at most 8 characters, a dot, and 3 more.
 pub fn asset(name: &str) -> Result<Vec<u8>, Error> {
+    use crate::platform::Home;
     use alloc::format;
-    let disc = format!("cdrom0:\\{};1", name.to_ascii_uppercase());
-    let places = [format!("host:{name}"), disc, format!("mass:{name}")];
-    let mut last = Error(-1);
-    for place in &places {
-        match read(place) {
-            Ok(data) => return Ok(data),
-            Err(error) => last = error,
-        }
-    }
-    Err(last)
+    read(&match crate::platform::home() {
+        Home::Host => format!("host:{name}"),
+        Home::Disc => format!("cdrom0:\\{};1", name.to_ascii_uppercase()),
+        Home::Usb => format!("mass:{name}"),
+    })
 }
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
@@ -137,18 +134,40 @@ mod imp {
     /// Reads a whole file into memory.
     pub fn read(path: &str) -> Result<Vec<u8>, Error> {
         let fd = open(path, libc::O_RDONLY)?;
-        let mut data = Vec::new();
-        let mut chunk = [0u8; 4096];
+        // Ask for the size first, so memory is taken once and exactly (growing a buffer
+        // piece by piece would need up to three times the file's size for a moment), and
+        // the file arrives in as few round trips to the device as possible.
+        let size = unsafe {
+            let size = libc::lseek(fd, 0, 2);
+            libc::lseek(fd, 0, 0);
+            size
+        };
+        if size < 0 {
+            unsafe { libc::close(fd) };
+            return Err(Error(size));
+        }
+        let mut data = alloc::vec![0u8; size as usize];
+        let mut done = 0;
         let result = loop {
-            let n = unsafe { libc::read(fd, chunk.as_mut_ptr().cast(), chunk.len() as u32) };
+            if done == data.len() {
+                break Ok(());
+            }
+            let n = unsafe {
+                libc::read(
+                    fd,
+                    data[done..].as_mut_ptr().cast(),
+                    (data.len() - done) as u32,
+                )
+            };
             match n {
-                0 => break Ok(data),
+                0 => break Ok(()), // shorter than announced: keep what there is
                 n if n < 0 => break Err(Error(n)),
-                n => data.extend_from_slice(&chunk[..n as usize]),
+                n => done += n as usize,
             }
         };
         unsafe { libc::close(fd) };
-        result
+        data.truncate(done);
+        result.map(|()| data)
     }
 
     /// Creates (or replaces) a file with the given contents.

@@ -96,10 +96,17 @@ impl Screen {
         self.texture_blocks_used + self.buffer_page(2) * PAGE_BLOCKS
     }
 
-    /// Gives back the video memory of every texture uploaded so far. Their [`Texture`]
-    /// handles must not be used afterwards: they would show whatever is uploaded next.
+    /// Marks every texture uploaded so far as permanent: [`Screen::free_textures`] keeps
+    /// them. (The built-in font is uploaded first and kept this way.)
+    pub fn keep_textures(&mut self) {
+        self.texture_blocks_kept = self.texture_blocks_used;
+    }
+
+    /// Gives back the video memory of every texture uploaded since the last
+    /// [`Screen::keep_textures`]. Their [`Texture`] handles must not be used afterwards:
+    /// they would show whatever is uploaded next.
     pub fn free_textures(&mut self) {
-        self.texture_blocks_used = 0;
+        self.texture_blocks_used = self.texture_blocks_kept;
     }
 
     /// Takes `blocks` of video memory for a `width` x `height` image, or panics if the

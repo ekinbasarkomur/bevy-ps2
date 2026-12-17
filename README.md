@@ -4,8 +4,8 @@
 
 Write a game once in `no_std` Rust with Bevy and run it on the console, on a PC and in a
 browser, in debug or release. The PC and web builds enforce the PS2's limits (same heap,
-stack, video memory and frame rate), so what runs there runs on the console. Textures, 3D
-and audio are being built milestone by milestone.
+stack, video memory and frame rate), so what runs there runs on the console. Scenes built
+in Blender load with two calls: see [From Blender to the PS2](docs/BLENDER.md).
 
 ![Pebble Rally, a 3D racing game, running on a PS2](docs/images/rally.jpg)
 
@@ -24,16 +24,18 @@ Version 0.8.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | Music streaming from disc |
-| Sound: mixer with 8 voices, generated tones and WAV files | |
+| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations | Bones and skinning |
+| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | VU1 for textured meshes |
+| Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | Music streaming from disc |
+| Sound: mixer with 8 voices, generated tones and WAV files | Memory card saves from Bevy |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | 16-bit and palette textures |
-| Textures with transparency, a built-in font | |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms; parents and `GlobalTransform` | |
+| Textures with transparency, 32-bit or 8-bit palette (picked automatically), a built-in font | |
 | Images loaded from QOI files (`host:`, USB, disc, or built in) | |
 | `no_std` Rust with `alloc`, linked against PS2SDK | |
 | Models (OBJ), pictures (QOI) and sounds (WAV) loaded by name; bootable disc images | |
-| `println!`, panics, heap, hardware `f32`, atomics | Audio |
-| 2D drawing with double buffering | Asset loading |
+| `println!`, panics, heap, hardware `f32`, atomics | |
+| 2D drawing with double buffering | |
 | Controllers: buttons and analog sticks | |
 | Files: `host:`, memory card, USB, ROM | |
 | Automated console tests with exact pixel checks | |
@@ -130,6 +132,26 @@ built from differently coloured parts (`Mesh::merged`). Flat meshes completely i
 transformed by the PS2's vector unit (VU1); the rest are handled on the main CPU.
 
 ![Flat, smooth and textured balls and a signpost on a PS2](docs/images/models.jpg)
+
+### Scenes from Blender
+
+![A scene exported from a 3D program, on a PS2](docs/images/scene-ps2.jpg)
+
+```rust
+fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
+         mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
+    let level = scenes.load("level.scn", &mut display, &mut meshes).unwrap();
+    scenes.spawn(level, &mut commands);
+}
+```
+
+Export from Blender as glTF (`.glb`) into the game's `assets/` folder; the build converts
+it to a compact scene file and palette textures. Spawning gives one entity per object, with
+Blender's names, parents and transforms, a `Mesh3d` per material, the scene's camera and
+sun, and an `AnimationPlayer` for its animations. Materials carry over as cut-out or
+see-through alpha, repeating textures, double-sided faces, unlit surfaces and vertex
+colours. The full guide, with budgets and tips, is [docs/BLENDER.md](docs/BLENDER.md).
+
 The `cubes` picture is identical, pixel for pixel, on the console, the PC and the web.
 
 ### Sound
@@ -221,6 +243,7 @@ launcher (wLaunchELF, OPL's app list).
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 |
+| `scene` | A whole scene in Blender's export format: parents, materials, animations | 14 |
 | `rally` | **Pebble Rally**: a 3D racing game against three computer drivers | 8 |
 | `threads`, `spin` | Diagnostics: the console's threads; a program that hangs on purpose | |
 

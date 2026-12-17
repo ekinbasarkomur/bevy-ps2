@@ -79,8 +79,13 @@ impl Sound {
         }
         // The file is a list of chunks: a 4-letter name, a length, then that many bytes.
         let (mut format, mut data) = (None, None);
-        let mut at = 12;
-        while let (Some(name), Some(length)) = (file.get(at..at + 4), word(at + 4)) {
+        let mut at: usize = 12;
+        // (Lengths come from the file and can be anything: no sum here may overflow, or a
+        // console, where sizes are 32 bits, would behave differently from a PC.)
+        while let (Some(name), Some(length)) = (
+            at.checked_add(4).and_then(|end| file.get(at..end)),
+            word(at.saturating_add(4)),
+        ) {
             let body = at + 8;
             match name {
                 b"fmt " => format = Some(body),
@@ -89,7 +94,14 @@ impl Sound {
                 }
                 _ => {}
             }
-            at = body + length as usize + (length as usize & 1); // chunks are padded to even sizes
+            // Chunks are padded to even sizes. A length that runs past the end ends the walk.
+            at = match body
+                .checked_add(length as usize)
+                .and_then(|end| end.checked_add(length as usize & 1))
+            {
+                Some(next) if next <= file.len() => next,
+                _ => break,
+            };
         }
         let (Some(format), Some((start, length))) = (format, data) else {
             return Err(WavError::NotWav);

@@ -104,6 +104,7 @@ impl Display {
     pub(crate) fn new() -> Self {
         let mut screen = Screen::init();
         let font = Font::load(&mut screen);
+        screen.keep_textures();
         Display {
             screen,
             packet: Packet::new(),

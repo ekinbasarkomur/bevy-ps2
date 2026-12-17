@@ -4,7 +4,7 @@
 
 ```
 game                 your code: no_std, no platform-specific code            (planned)
-bevy_ps2             Bevy plugin: runner, time, gamepad, 2D quads            (crates/bevy_ps2)
+bevy_ps2             Bevy plugin: runner, time, gamepad, 2D, 3D, scenes, sound (crates/bevy_ps2)
 bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io                 (runs today)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
@@ -68,6 +68,40 @@ to the graphics chip's fixed-point format and sends the triangles to the chip it
 (`XGKICK`). `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
 `examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time
 limit: if it does not answer, rendering continues on the CPU.
+
+## Assets and scenes
+
+Nothing is parsed on the console that can be prepared on the development machine. Before
+every build `./x` runs `tools/assets.py`, which turns a game's `assets/` folder into
+`target/assets/<game>/`:
+
+```
+level.glb  ──gltf2scene.py──▶  level.scn      objects, meshes, materials, animations (binary)
+                               level00.qoi    one picture per texture: power-of-two sides,
+                               level01.qoi    at most 256 colours
+hero.png   ──────────────────▶ hero.qoi       reduced to 255 colours
+ding.wav   ──────────────────▶ ding.wav       copied
+```
+
+The `.scn` format is documented at the top of `crates/bevy_ps2/src/scene.rs`, which reads
+it with a bounds-checked reader: a damaged file is an error, never a crash. Pictures with
+at most 256 colours are uploaded as 8-bit palette textures (`Screen::upload_indexed`),
+others as 32-bit.
+
+A game reads its files with `ps2_rt::fs::asset(name)`, which looks in the one place the
+game was started from: `host:` under ps2link (and on PC and web), `cdrom0:` from a disc or
+a disc image, `mass:` from USB. The start-up code learns which from the path the loader
+passes to `main`.
+
+## Video memory
+
+The PS2's 4 MB of video memory is divided into pages of 8 KB and blocks of 256 bytes. The
+two screen buffers and the depth buffer take whole pages; textures follow, block by block.
+Inside a page the graphics chip does not store rows one after another: the 32 blocks follow
+a zigzag, so "the first four blocks" of a page are its top-left corner, not its top row.
+`ps2-gs` sizes each texture by the blocks it really touches, and `ps2-softgs` places
+blocks in the same order, so two textures that would overlap on the console overlap on the
+PC too.
 
 ## Known harmless warning
 
