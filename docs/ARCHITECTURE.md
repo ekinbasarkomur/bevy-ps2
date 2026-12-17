@@ -60,6 +60,15 @@ the program over ps2link, stops at that line and exits with N (124 on a hang or 
 Rendering is checked exactly: the program reads its framebuffer back from video memory and
 compares pixels and a CRC-32. The real console is the reference; emulators are optional.
 
+## The vector unit (VU1)
+
+`crates/ps2-gs/vu/transform.vsm` is a 52-instruction VU1 program. The CPU sends it a matrix and
+triangles in model space through VIF1 (DMA channel 1); it multiplies, divides by w, converts
+to the graphics chip's fixed-point format and sends the triangles to the chip itself
+(`XGKICK`). `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
+`examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time
+limit: if it does not answer, rendering continues on the CPU.
+
 ## Known harmless warning
 
 The linker reports "linking abicalls files with non-abicalls files" (`./build` hides it). The

@@ -7,12 +7,28 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Fixed
+- Resetting VU1 through the kernel switched the vertical-blank interrupt off, after which
+  waiting for the next frame never returned; interrupt sources are restored after the reset.
 - Programs now run at thread priority 64 instead of 1. ps2link's own thread has priority 20,
   so a program that looped without sleeping starved it and the console could only be reset
   by hand. A stuck program can now always be reset over the network (`examples/spin` proves it).
 
 ### Added
+- **VU1.** 3D meshes that are completely in view are transformed and projected by the PS2's
+  second vector unit and sent from there straight to the graphics chip
+  (`ps2_gs::vu1`, program in `crates/ps2-gs/vu/transform.vsm`, built by `tools/build-vu.sh`).
+  On the console the `cubes` frame went from 2.9 ms to 1.7 ms of work with the identical
+  picture. On PC and web a Rust reference of the same steps runs; on the console the
+  program's output was compared with that reference bit for bit (`examples/vu1test`).
+- `ps2-softgs`: packed GIF tags with several registers per loop, and PRIM set by the tag.
+- `Mesh::new` (meshes keep face directions and a bounding radius), `Display::uses_vu1`.
 - Examples `threads` (lists the console's threads and priorities) and `spin` (hangs on purpose).
+
+### Changed
+- 3D lighting and back-face removal are worked out in the mesh's own space (no per-corner
+  world transform), which also speeds up the CPU path.
+- Waits for the graphics hardware are bounded: if the chip stops accepting data the program
+  panics with a message instead of hanging.
 
 ## [0.7.0] - 2026-12-17
 

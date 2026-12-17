@@ -24,7 +24,7 @@ Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| 3D: camera, lit flat-shaded meshes, depth buffer, clipping | Textured or smooth-shaded 3D, VU1 |
+| 3D: camera, lit flat-shaded meshes, depth buffer, clipping; vertex work on VU1 | Textured or smooth-shaded 3D |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
 | Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Audio |
 | Textures with transparency, a built-in font | |
@@ -102,7 +102,8 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
 
 A `Camera3d` turns 3D on: `Mesh3d` entities are lit by the `Light` resource, clipped, and
 hidden behind nearer ones by a 16-bit depth buffer; quads, sprites and text are drawn on
-top. Meshes are flat-coloured triangles for now, and the vertex maths runs on the main CPU.
+top. Meshes are flat-coloured triangles for now. Meshes completely in view are transformed
+by the PS2's vector unit (VU1); those at the edge of the view are cut on the main CPU.
 The `cubes` picture is identical, pixel for pixel, on the console, the PC and the web.
 
 ### Images from files
@@ -155,7 +156,8 @@ launcher (wLaunchELF, OPL's app list).
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 |
 | `pictures` | Images loaded from QOI files at run time, and one built into the program | 11 |
-| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 9 |
+| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 |
+| `vu1test` | The vector unit step by step, its output compared with the reference | 8 |
 
 ## How it works
 
