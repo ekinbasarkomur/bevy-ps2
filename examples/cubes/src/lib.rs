@@ -106,13 +106,13 @@ fn checks(stats: Res<FrameStats>, display: Res<Display>) {
         "frame {}: {} triangles, work {} us",
         stats.frame, stats.triangles, stats.work_micros
     );
-    // 7 boxes of 12 triangles each. Six are completely in view and go to the vector unit
-    // whole: it drops the triangles facing away by itself (checked in `vu1test` and by the
-    // reference picture below), so they count in full. The seventh reaches past the edge
-    // of the view and is cut on the CPU, which counts only what it draws.
+    // 7 boxes of 12 triangles each, all handed to the vector unit, which drops the
+    // triangles facing away by itself (checked in `vu1test` and by the reference picture
+    // below). One box reaches past the edge of the view: the vector unit skips its
+    // triangles that cross the edge, and the CPU cuts and draws just those, a few more.
     t.check(
-        "back faces are hidden on the CPU path",
-        stats.triangles > 6 * 12 && stats.triangles < 7 * 12,
+        "every box goes to the vector unit; the CPU adds only what crosses the edge",
+        stats.triangles >= 7 * 12 && stats.triangles < 7 * 12 + 12,
     );
     t.check("a depth buffer was set up", display.screen.has_depth());
     t.check("vertex work runs on the vector unit", display.uses_vu1());

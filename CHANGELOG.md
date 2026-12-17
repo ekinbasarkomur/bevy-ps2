@@ -64,6 +64,11 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   the CPU for touching the far distance. On a console its output matches the Rust
   reference bit for bit (`vu1test`, 12 checks) and `cubes` and `models` keep their
   checksums.
+- **Meshes at the edge of the view are shared.** A solid mesh that reaches the near
+  distance or the sides goes to the vector unit like any other: it draws every triangle
+  that is wholly inside and skips the rest, and the CPU cuts and draws only those. Both
+  place corners on the screen with the same numbers in the same order. The ground under
+  the camera in the walk-around: 0.3 ms on the CPU instead of 0.9 ms.
 - **See-through meshes go to the vector unit** like solid ones, in far-to-near order with
   the ones cut on the CPU.
 - VU1 batches are queued without allocating, unchanging mesh data is flushed from the
@@ -75,7 +80,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   objects that never move: 0.4 ms less a frame.
 - `FrameStats::profile` says where a frame's time went, down to the parts before drawing
   (clock and controller; the game's systems; animation, transforms and bones).
-- On a console: Pebble Rally 7.1 ms of work a frame (was 13.6 ms), the walk-around 4.0 ms
+- On a console: Pebble Rally 6.4 ms of work a frame (was 13.6 ms), the walk-around 3.3 ms
   (was 6.7 ms), `models` (900 triangles) 2.5 ms (was 3.2 ms).
 
 ### Changed

@@ -81,9 +81,12 @@ The result is written over the input and sent to the chip by the program itself
 A mesh is laid out for the program once (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
 Each frame the CPU writes only 16 quadwords of settings per batch of up to 110 triangles;
 the triangles are named by reference in a DMA chain and read by the hardware from where
-they lie. Every mesh that does not reach the near distance or the sides goes this way.
-One that does is transformed on the CPU, where each triangle is first sorted into "all
-in", "all out" or "crosses an edge", and only the last kind is cut.
+they lie. Every solid mesh in view goes this way. One that reaches the near distance or
+the sides is also transformed on the CPU, in the same squeezed clip space, where each
+triangle is sorted into "safely inside" (the vector unit has drawn it), "all out", or
+"crosses an edge": only the last kind is cut and drawn by the CPU. Where the two could
+disagree by a hair about a triangle right at the boundary, both draw it. See-through
+meshes at the edge are left to the CPU alone, since drawing one twice would show.
 
 `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
 `examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time

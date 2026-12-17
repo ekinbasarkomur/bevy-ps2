@@ -697,6 +697,11 @@ pub(crate) fn draw_meshes<'a>(
         // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
         let on_vu1 = inside && !mirrored && vu1.is_some();
+        // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
+        // every triangle that is wholly inside and skips the rest, and the CPU then cuts
+        // and draws only those. (See-through meshes stay with the CPU alone: a triangle
+        // both happen to draw would be mixed in twice.)
+        let shared = !inside && !mirrored && !blended && vu1.is_some();
         if !on_vu1 {
             // Why this mesh is cut on the CPU: the first plane its ball reaches.
             let why = if reach[0] {
@@ -708,7 +713,7 @@ pub(crate) fn draw_meshes<'a>(
             };
             profile.cpu_reasons[why] += 1;
         }
-        if on_vu1 && bent.is_none() {
+        if (on_vu1 || shared) && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
         }
         // At the edge of the view a bent mesh is cut on the CPU like any other: from a
@@ -723,7 +728,6 @@ pub(crate) fn draw_meshes<'a>(
         };
 
         let model = Mat4::from(place);
-        let model_view_projection = view_projection * model;
         // Facing and lighting are worked out in the mesh's own space: bring the eye and the
         // light there once, instead of moving every corner into the world. (Lighting
         // assumes the mesh is scaled equally in all directions.)
@@ -775,7 +779,7 @@ pub(crate) fn draw_meshes<'a>(
             128
         };
 
-        if on_vu1 {
+        if on_vu1 || shared {
             // With a texture, 128 means "unchanged" to the graphics chip: halve the colour.
             let scale = if texture.is_some() { 0.5 } else { 1.0 };
             let setup = Setup {
@@ -812,10 +816,12 @@ pub(crate) fn draw_meshes<'a>(
                     }
                 }
             }
-            drawn += mesh.triangles.len() as u32;
             profile.vu1_meshes += 1;
-            profile.vu1_queue_micros += micros(cycles().wrapping_sub(started));
-            continue;
+            drawn += mesh.triangles.len() as u32;
+            if on_vu1 {
+                profile.vu1_queue_micros += micros(cycles().wrapping_sub(started));
+                continue;
+            }
         }
 
         // The CPU path: transform every corner, then cut each triangle to the view.
@@ -851,11 +857,10 @@ pub(crate) fn draw_meshes<'a>(
         }
         state = Some(wanted);
         clip_space.clear();
-        clip_space.extend(
-            mesh.positions
-                .iter()
-                .map(|p| model_view_projection * p.extend(1.0)),
-        );
+        // (In the same squeezed space the vector unit works in, so that both put a
+        // corner on the same spot of the screen.)
+        let to_clip = guard_view_projection * model;
+        clip_space.extend(mesh.positions.iter().map(|p| to_clip * p.extend(1.0)));
         // For each corner, which of the reachable cutting planes it is outside of, one
         // bit per plane. Most triangles of a mesh at the edge of the view are still
         // completely inside or completely outside: these bits say so without any cutting.
@@ -867,12 +872,20 @@ pub(crate) fn draw_meshes<'a>(
                     bits |= 1 << n;
                 }
             }
+            // Not safely inside: beyond a side, or in front of (or a hair behind) near.
+            if bits & 0b11_1100 != 0 || (reach[0] && corner.z + corner.w * NEAR_SAFE < 0.0) {
+                bits |= UNSAFE;
+            }
             bits
         }));
         for (i, triangle) in mesh.triangles.iter().enumerate() {
             let [a, b, c] = triangle.map(|i| i as usize);
             // All three corners beyond the same plane: nothing of it is in view.
-            if outside[a] & outside[b] & outside[c] != 0 {
+            if outside[a] & outside[b] & outside[c] & !UNSAFE != 0 {
+                continue;
+            }
+            // Every corner safely inside: the vector unit has drawn this one.
+            if shared && (outside[a] | outside[b] | outside[c]) & UNSAFE == 0 {
                 continue;
             }
             let front = faces_eye(i, mesh.positions[a]);
@@ -914,7 +927,7 @@ pub(crate) fn draw_meshes<'a>(
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
             let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
             // Cut only at the planes some corner is beyond; usually that is none.
-            let crossed = outside[a] | outside[b] | outside[c];
+            let crossed = (outside[a] | outside[b] | outside[c]) & !UNSAFE;
             for (n, plane) in PLANES.into_iter().enumerate() {
                 if crossed >> n & 1 == 1 {
                     polygon = polygon.cut(plane);
@@ -925,11 +938,18 @@ pub(crate) fn draw_meshes<'a>(
                 let v = point.clip;
                 let ndc = v.truncate() / v.w;
                 let e = point.extra;
+                // To the screen with the vector unit's own numbers and order of steps
+                // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
+                // centre at 2048, and the band of 1023 pixels at clip ±1.
+                let centre = 2048.0 + 1.0 / 32.0;
+                let depth_half = 65535.0 / 32.0;
                 ps2_gs::Corner {
-                    x: ((half_w + ndc.x * half_w) * 16.0 + 0.5) as i32,
-                    y: ((half_h - ndc.y * half_h) * 16.0 + 0.5) as i32,
+                    x: ((centre + ndc.x * 1023.0) * 16.0) as i32
+                        - (2048 * 16 - (half_w * 16.0) as i32),
+                    y: ((centre + ndc.y * -1023.0) * 16.0) as i32
+                        - (2048 * 16 - (half_h * 16.0) as i32),
                     // Depth 0 is the far plane, 65535 the near plane.
-                    depth: ((1.0 - ndc.z) * 65535.0).clamp(0.0, 65535.0) as u32,
+                    depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
                     color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
                     alpha,
                     st: (e[3], e[4]),
@@ -996,15 +1016,28 @@ fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
 /// A plane in clip space: a point is kept when `x*v.x + y*v.y + z*v.z + w*v.w >= 0`.
 type Plane = Vec4;
 
-/// Near (z ≥ 0), far (z ≤ w), and the four sides of the guard band.
+/// How much of the 1023 pixels around the screen's centre (all the graphics chip can
+/// address) a triangle cut on the CPU may use: 959 pixels each way, so that the widest
+/// one spans 1918, under the 2047 the chip can draw.
+const BAND: f32 = 0.9375;
+
+/// In "guard" clip space (see `ps2_gs::vu1::guard`), where depth runs from −w (near) to w
+/// (far) and the 1023 pixels are at ±w: near, far, and the four sides of the band.
 const PLANES: [Plane; 6] = [
-    Vec4::new(0.0, 0.0, 1.0, 0.0),
+    Vec4::new(0.0, 0.0, 1.0, 1.0),
     Vec4::new(0.0, 0.0, -1.0, 1.0),
-    Vec4::new(1.0, 0.0, 0.0, GUARD),
-    Vec4::new(-1.0, 0.0, 0.0, GUARD),
-    Vec4::new(0.0, 1.0, 0.0, GUARD),
-    Vec4::new(0.0, -1.0, 0.0, GUARD),
+    Vec4::new(1.0, 0.0, 0.0, BAND),
+    Vec4::new(-1.0, 0.0, 0.0, BAND),
+    Vec4::new(0.0, 1.0, 0.0, BAND),
+    Vec4::new(0.0, -1.0, 0.0, BAND),
 ];
+
+/// A corner counts as "safely behind the near distance" only this far behind it (as a
+/// share of w): the vector unit and the CPU must never both leave a triangle to the
+/// other, so where their arithmetic could disagree by a hair, the CPU takes it too.
+const NEAR_SAFE: f32 = 1.0 - 1.0 / 256.0;
+/// Marks, in a corner's "outside" bits, one that is not safely inside near or the sides.
+const UNSAFE: u8 = 1 << 7;
 
 /// A corner while cutting: its clip-space position and what travels with it (colour as
 /// three numbers, then the texture point), blended wherever an edge is cut.
