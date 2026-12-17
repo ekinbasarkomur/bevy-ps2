@@ -3,8 +3,9 @@
 //! Three laps around a circuit against three computer drivers. Built only with bevy-ps2:
 //! the same code runs on a PS2, a PC and the web.
 //!
-//! Controls: ✕ accelerate, □ or ○ brake and reverse, left stick or d-pad steer, START restarts.
-//! (Web: Z accelerate, C or X brake, arrows steer, Enter restarts.)
+//! Controls: ✕ or d-pad up accelerate, □, ○ or d-pad down brake and reverse, left stick or
+//! d-pad steer, START restarts.
+//! (Web: arrows or W A S D drive, Z also accelerates, C or X also brake, Enter restarts.)
 //!
 //! How it is put together:
 //! - [`track`]: the circuit as a list of short road pieces;
@@ -19,12 +20,14 @@ mod track;
 
 use alloc::{format, vec::Vec};
 use bevy_app::prelude::*;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Audio, Camera3d, ClearColor, Color, Display, FrameStats, Light, Mesh, Mesh3d, Meshes,
-    Ps2Plugin, Sound, SoundId, Text, Voice,
+    Audio, Camera3d, ClearColor, Color, Display, FrameStats, Light, Mesh3d, Meshes, Ps2Plugin,
+    SceneId, Scenes, Sound, SoundId, Text, Voice,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -98,9 +101,8 @@ fn main() {
             direction: Vec3::new(-0.5, -1.0, -0.3),
             ambient: 0.45,
         })
-        .insert_resource(Circuit(Track::new()))
         .init_resource::<Race>()
-        .add_systems(Startup, (build_world, build_sounds))
+        .add_systems(Startup, (load_level, build_world, build_sounds).chain())
         .add_systems(
             Update,
             (
@@ -108,6 +110,7 @@ fn main() {
                 steer_computers,
                 drive,
                 bump,
+                paint_cars,
                 place_cars,
                 follow,
                 display,
@@ -121,161 +124,54 @@ fn main() {
 
 // ---------------------------------------------------------------- the scene
 
-/// A flat mesh from four-cornered faces given as (corners, colour); corners run
-/// counter-clockwise seen from above.
-fn quads(faces: &[([Vec3; 4], Color)]) -> Mesh {
-    let (mut positions, mut triangles, mut colors) = (Vec::new(), Vec::new(), Vec::new());
-    for (corners, color) in faces {
-        let base = positions.len() as u16;
-        positions.extend_from_slice(corners);
-        triangles.extend([[base, base + 1, base + 2], [base, base + 2, base + 3]]);
-        colors.extend([*color, *color]);
-    }
-    Mesh::new(positions, triangles).with_face_colors(colors)
-}
+/// The colour a car's body is painted. The car model's "Body" object is white.
+#[derive(Component)]
+struct Paint(Color);
 
-/// A car facing +x: body, cabin, spoiler and four wheels. The body takes the entity's colour.
-fn car_mesh() -> Mesh {
-    let (glass, tyre) = (Color(70, 80, 100), Color(35, 35, 40));
-    let wheel = || Mesh::cuboid(Vec3::new(0.75, 0.7, 0.4));
-    Mesh::merged(&[
-        (
-            Mesh::cuboid(Vec3::new(3.6, 0.6, 1.7)),
-            Vec3::new(0.0, 0.6, 0.0),
-            WHITE,
-        ),
-        (
-            Mesh::cuboid(Vec3::new(1.6, 0.5, 1.4)),
-            Vec3::new(-0.25, 1.15, 0.0),
-            glass,
-        ),
-        (
-            Mesh::cuboid(Vec3::new(0.3, 0.12, 1.7)),
-            Vec3::new(-1.7, 1.1, 0.0),
-            Color(200, 200, 200),
-        ),
-        (wheel(), Vec3::new(1.15, 0.35, 0.85), tyre),
-        (wheel(), Vec3::new(1.15, 0.35, -0.85), tyre),
-        (wheel(), Vec3::new(-1.15, 0.35, 0.85), tyre),
-        (wheel(), Vec3::new(-1.15, 0.35, -0.85), tyre),
-    ])
+/// The car model, loaded once and spawned for each car.
+#[derive(Resource)]
+struct CarModel(SceneId);
+
+/// Loads what was exported from `art/`: the level (LVL_Circuit with its posts, trees and
+/// sign, and COL_Circuit) and the car (CH_Car). The road's centre line is read from the
+/// level's `Waypoint` objects, in the order of their numbers.
+fn load_level(
+    mut commands: Commands,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+) {
+    let level = scenes.load_level("Circuit", &mut display, &mut meshes);
+    let car = scenes.load("characters/CH_Car.scn", &mut display, &mut meshes);
+    let (Ok(level), Ok(car)) = (level, car) else {
+        println!("could not load the level or the car: {level:?} {car:?}");
+        ps2_rt::test::finish(1);
+    };
+    let mut waypoints: Vec<(f32, Vec2)> = scenes
+        .objects(level)
+        .filter_map(|(_, at, properties)| {
+            let number = properties.number("Waypoint")?;
+            Some((number, Vec2::new(at.translation.x, at.translation.z)))
+        })
+        .collect();
+    waypoints.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let centres = waypoints.into_iter().map(|(_, centre)| centre).collect();
+    scenes.spawn(level, &mut commands);
+    commands.insert_resource(Circuit(Track::from_centres(centres)));
+    commands.insert_resource(CarModel(car));
 }
 
 fn build_world(
     mut commands: Commands,
-    mut meshes: ResMut<Meshes>,
+    scenes: Res<Scenes>,
+    car_model: Res<CarModel>,
     circuit: Res<Circuit>,
     display: Res<Display>,
 ) {
     let track = &circuit.0;
-    let ground = |p: Vec2, height: f32| Vec3::new(p.x, height, p.y);
 
-    // Grass: a grid of big tiles, so that tiles outside the view can be skipped whole.
-    let tile = meshes.add(quads(&[(
-        [
-            Vec3::new(-20.0, 0.0, -20.0),
-            Vec3::new(-20.0, 0.0, 20.0),
-            Vec3::new(20.0, 0.0, 20.0),
-            Vec3::new(20.0, 0.0, -20.0),
-        ],
-        WHITE,
-    )]));
-    for row in 0..6 {
-        for column in 0..7 {
-            let shade = if (row + column) % 2 == 0 {
-                Color(70, 150, 70)
-            } else {
-                Color(80, 160, 76)
-            };
-            commands.spawn((
-                Mesh3d::new(tile, shade),
-                Transform::from_xyz(
-                    -80.0 + 40.0 * column as f32,
-                    -0.06,
-                    -60.0 + 40.0 * row as f32,
-                ),
-            ));
-        }
-    }
-
-    // The road, in stretches of four pieces each, alternating two greys so that speed shows.
-    let half = track::WIDTH / 2.0;
-    for start in (0..track.len()).step_by(4) {
-        let mut faces = Vec::new();
-        for i in start..start + 4 {
-            let (a, b) = (track.piece(i), track.piece(i + 1));
-            let color = if i == 0 {
-                WHITE // the start and finish line
-            } else if i % 2 == 0 {
-                Color(88, 88, 96)
-            } else {
-                Color(100, 100, 108)
-            };
-            faces.push((
-                [
-                    ground(a.centre + a.left * half, 0.0),
-                    ground(a.centre - a.left * half, 0.0),
-                    ground(b.centre - b.left * half, 0.0),
-                    ground(b.centre + b.left * half, 0.0),
-                ],
-                color,
-            ));
-        }
-        commands.spawn((
-            Mesh3d::new(meshes.add(quads(&faces)), WHITE),
-            Transform::default(),
-        ));
-    }
-
-    // Posts along the edges, left and right in turn, red and white in pairs.
-    let post = meshes.add(Mesh::cuboid(Vec3::new(0.4, 0.9, 0.4)));
-    for i in 0..track.len() {
-        let piece = track.piece(i);
-        let color = if i % 4 < 2 {
-            Color(225, 50, 50)
-        } else {
-            Color(240, 240, 240)
-        };
-        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let at = piece.centre + piece.left * side * (half + 0.9);
-        commands.spawn((
-            Mesh3d::new(post, color),
-            Transform::from_translation(ground(at, 0.45)),
-        ));
-    }
-
-    // Trees: a trunk and two blocks of leaves, scattered beside the road.
-    let tree = meshes.add(Mesh::merged(&[
-        (
-            Mesh::cuboid(Vec3::new(0.6, 2.4, 0.6)),
-            Vec3::new(0.0, 1.2, 0.0),
-            Color(120, 85, 55),
-        ),
-        (
-            Mesh::cuboid(Vec3::new(3.0, 2.2, 3.0)),
-            Vec3::new(0.0, 3.3, 0.0),
-            Color(40, 120, 55),
-        ),
-        (
-            Mesh::cuboid(Vec3::new(1.8, 1.6, 1.8)),
-            Vec3::new(0.0, 5.0, 0.0),
-            Color(50, 140, 65),
-        ),
-    ]));
-    for i in (0..track.len()).step_by(3) {
-        let piece = track.piece(i);
-        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
-        let away = half + 9.0 + (i % 5) as f32 * 2.5;
-        let size = 0.8 + (i % 4) as f32 * 0.2;
-        commands.spawn((
-            Mesh3d::new(tree, WHITE),
-            Transform::from_translation(ground(piece.centre + piece.left * side * away, 0.0))
-                .with_scale(Vec3::splat(size)),
-        ));
-    }
-
-    // The cars, two by two behind the line. The player starts last.
-    let car = meshes.add(car_mesh());
+    // The cars, two by two behind the line. The player starts last. Each is an entity
+    // of the game's own with the car model's objects as its children.
     let line = track.piece(0);
     let heading = ps2_rt::float::atan2(line.along.y, line.along.x);
     let grid = |slot: usize| {
@@ -289,17 +185,25 @@ fn build_world(
         (Color(60, 190, 110), 0.86, 0.3),
     ];
     for (slot, (color, skill, lane)) in rivals.into_iter().enumerate() {
-        commands.spawn((
-            Mesh3d::new(car, color),
-            Car::new(grid(slot), heading, start_piece),
-            Driver { skill, lane },
-        ));
+        let car = commands
+            .spawn((
+                Transform::IDENTITY,
+                Paint(color),
+                Car::new(grid(slot), heading, start_piece),
+                Driver { skill, lane },
+            ))
+            .id();
+        scenes.spawn_under(car_model.0, car, &mut commands);
     }
-    commands.spawn((
-        Mesh3d::new(car, Color(225, 55, 50)),
-        Car::new(grid(3), heading, start_piece),
-        Player,
-    ));
+    let car = commands
+        .spawn((
+            Transform::IDENTITY,
+            Paint(Color(225, 55, 50)),
+            Car::new(grid(3), heading, start_piece),
+            Player,
+        ))
+        .id();
+    scenes.spawn_under(car_model.0, car, &mut commands);
 
     commands.spawn((
         Camera3d {
@@ -376,9 +280,14 @@ fn steer_player(
         steer = gamepad.pressed(GamepadButton::DPadRight) as i32 as f32
             - gamepad.pressed(GamepadButton::DPadLeft) as i32 as f32;
     }
-    let brake = gamepad.pressed(GamepadButton::West) || gamepad.pressed(GamepadButton::East);
+    // The d-pad drives too: up accelerates, down brakes. On a keyboard (the web build,
+    // where the arrows and W A S D are the d-pad) that is how one expects to drive.
+    let brake = gamepad.pressed(GamepadButton::West)
+        || gamepad.pressed(GamepadButton::East)
+        || gamepad.pressed(GamepadButton::DPadDown);
+    let throttle = gamepad.pressed(GamepadButton::South) || gamepad.pressed(GamepadButton::DPadUp);
     car.controls = Controls {
-        throttle: gamepad.pressed(GamepadButton::South) as i32 as f32,
+        throttle: throttle as i32 as f32,
         brake: brake as i32 as f32,
         steer,
     };
@@ -490,6 +399,20 @@ fn about(axis: Vec3, angle: f32) -> Quat {
 }
 
 /// Puts each car's model where its car is, leaning with the forces on it.
+/// Gives each car's "Body" its car's colour, once, when the model's parts appear.
+fn paint_cars(
+    paints: Query<&Paint>,
+    mut bodies: Query<(&Name, &ChildOf, &mut Mesh3d), Added<Mesh3d>>,
+) {
+    for (name, parent, mut body) in &mut bodies {
+        if name.as_str() == "Body" {
+            if let Ok(paint) = paints.get(parent.parent()) {
+                body.color = paint.0;
+            }
+        }
+    }
+}
+
 fn place_cars(mut cars: Query<(&Car, &mut Transform)>) {
     for (car, mut transform) in &mut cars {
         transform.translation = Vec3::new(car.position.x, 0.0, car.position.y);

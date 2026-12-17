@@ -23,7 +23,9 @@ const files = {};
 const list = await fetch(`${name}.files.json`).then((r) => (r.ok ? r.json() : []), () => []);
 for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).arrayBuffer());
 
-const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio() });
+// Saves go to this site's storage in the browser, under the game's name.
+const storage = { getItem: (key) => localStorage.getItem(`${name}:${key}`), setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value) };
+const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage });
 game.start();
 
 // Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).

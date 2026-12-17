@@ -44,7 +44,10 @@ pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
 pub use render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
 pub use saves::{SaveError, Saves};
-pub use scene::{AnimationPlayer, SceneError, SceneId, Scenes};
+pub use scene::{
+    AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
+    Scenes, SpawnPoint, Value,
+};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -76,7 +79,7 @@ impl Plugin for Ps2Plugin {
             // After the game's own Update systems, before transforms are passed down to children.
             .add_systems(
                 bevy_app::PostUpdate,
-                scene::animate.before(bevy_transform::TransformSystems::Propagate),
+                (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
             )
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
             .set_runner(runner::run);

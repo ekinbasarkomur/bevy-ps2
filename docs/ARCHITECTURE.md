@@ -87,11 +87,13 @@ every build `./x` runs `tools/assets.py`, which turns a game's `assets/` folder 
 `target/assets/<game>/`:
 
 ```
-level.glb  ──gltf2scene.py──▶  level.scn      objects, meshes, materials, animations (binary)
-                               level00.qoi    one picture per texture: power-of-two sides,
-                               level01.qoi    at most 256 colours
-hero.png   ──────────────────▶ hero.qoi       reduced to 255 colours
-ding.wav   ──────────────────▶ ding.wav       copied
+levels/LVL_Island.glb ──gltf2scene.py──▶ levels/LVL_Island.scn    objects, meshes, materials,
+                                                                  animations, custom properties
+                                         levels/LVL_Island.0.qoi  one picture per texture:
+                                         levels/LVL_Island.1.qoi  power-of-two sides, 256 colours
+hero.png   ────────────────────────────▶ hero.qoi                 reduced to 255 colours
+tune.mp3   ──ffmpeg────────────────────▶ tune.wav                 16-bit mono, 24,000 a second
+ding.wav   ────────────────────────────▶ ding.wav                 copied
 ```
 
 The `.scn` format is documented at the top of `crates/bevy_ps2/src/scene.rs`, which reads
@@ -99,9 +101,11 @@ it with a bounds-checked reader: a damaged file is an error, never a crash. Pict
 at most 256 colours are uploaded as 8-bit palette textures (`Screen::upload_indexed`),
 others as 32-bit.
 
-A game reads its files with `ps2_rt::fs::asset(name)`, which looks in the one place the
-game was started from: `host:` under ps2link (and on PC and web), `cdrom0:` from a disc or
-a disc image, `mass:` from USB. The start-up code learns which from the path the loader
+A game reads its files with `ps2_rt::fs::asset("levels/LVL_Island.scn")`, which looks in
+the one place the game was started from: `host:` under ps2link (and on PC and web),
+`cdrom0:` from a disc or a disc image, `mass:` from USB. A disc's file names are short and
+flat, so there each file is stored under eight hex digits of a checksum of its path plus
+its extension; `tools/make-iso.sh` and `ps2_rt::fs::disc_name` work out the same name. The start-up code learns which from the path the loader
 passes to `main`.
 
 ## Video memory

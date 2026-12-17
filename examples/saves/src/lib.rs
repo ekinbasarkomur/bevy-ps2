@@ -4,7 +4,7 @@
 //! On a console this writes to the memory card in slot 1 (or the loader's virtual card):
 //! a folder `BASLUS-99011` with the two icon files and one small save. It can be deleted
 //! in the console's browser like any save. On a PC the same goes to `saves/` in the run
-//! folder. The web build has no saves yet, so this example is not a web test.
+//! folder, and on the web into the browser's storage.
 #![no_std]
 extern crate alloc;
 use alloc::vec::Vec;

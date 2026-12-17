@@ -34,9 +34,10 @@ if [ "$PLATFORM" = new ]; then
     # program and its files keep short names on a disc.
     [[ $NAME =~ ^[a-z][a-z0-9_-]{0,7}$ ]] || { echo "name must be 1-8 of a-z, 0-9, - or _, starting with a letter"; exit 64; }
     [ -e "games/$NAME" ] || [ -e "examples/$NAME" ] && { echo "$NAME already exists"; exit 64; }
-    mkdir -p games; cp -r tools/template "games/$NAME"
+    # The starter's code, plus the example level's sources and exports to begin from.
+    mkdir -p games; cp -r tools/template "games/$NAME"; cp -r examples/scene/art examples/scene/assets "games/$NAME/"
     sed -i "s/GAME_NAME/$NAME/g; s/GAME_LIB/${NAME//-/_}/g" "games/$NAME/Cargo.toml" "games/$NAME/src/"*.rs
-    echo "created games/$NAME: put your Blender export at games/$NAME/assets/level.glb, then ./x web $NAME --run"
+    echo "created games/$NAME (art/, assets/, src/): ./x web $NAME --run"
     exit 0
 fi
 PROFILE=debug; ACTION=build
@@ -67,6 +68,9 @@ ps2)
     RUSTFLAGS="--cfg crossbeam_no_atomic" cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
         -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
     OUT=target/ps2/$PROFILE; mkdir -p "$OUT"
+    # Remove the last build's program first: if linking fails, there must be nothing to
+    # mistake for the new one.
+    rm -f "$OUT/$NAME.elf"
     docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/src -w /src "${PS2DEV_IMAGE:-ps2dev-local}" \
         make -s -f tools/link.mk NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" 2>&1 |
         grep -v "linking abicalls files with non-abicalls" || true
@@ -102,7 +106,7 @@ web)
     cp web/index.html web/ps2.js "$OUT/"
     assets_to "$OUT"
     # The page and the test runner load the files named here before starting the game.
-    python3 -I -c 'import json,os,sys; d=sys.argv[1]; print(json.dumps(sorted(os.listdir(d)) if os.path.isdir(d) else []))' "$ASSETS" > "$OUT/$NAME.files.json"
+    python3 -I -c 'import json,os,sys; d=sys.argv[1]; print(json.dumps(sorted(os.path.relpath(os.path.join(r,f),d).replace(os.sep,"/") for r,_,fs in os.walk(d) for f in fs)))' "$ASSETS" > "$OUT/$NAME.files.json"
     case $ACTION in
         build) echo "built $OUT/$NAME.wasm" ;;
         test)  node tools/web-test.mjs "$OUT/$NAME.wasm" ;;

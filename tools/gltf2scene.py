@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Converts a glTF scene (what Blender exports) into the compact scene file a PS2 game loads.
 
-    tools/gltf2scene.py level.glb [out-folder]
+    tools/gltf2scene.py LVL_Island.glb [out-folder [name-prefix]]
 
-In Blender: File > Export > glTF 2.0, format "glTF Binary (.glb)", with "+Y Up" left on.
+In Blender: export the collection as glTF 2.0, format "glTF Binary (.glb)", with "+Y Up"
+left on and "Custom Properties" switched on (Include > Data).
 
-Writes `<name>.scn` and one `.qoi` picture per texture into the output folder (default: next
-to the input). File names are kept to 8.3 so they fit on a disc. A game loads the result with
-`bevy_ps2::Scene::load("level.scn")`.
+Writes `<name>.scn` and one `<name>.<n>.qoi` picture per texture into the output folder
+(default: next to the input). `name-prefix` is the folder inside the game's assets the
+files will be loaded from (`levels/`), so the scene can name its textures. A game loads
+the result with `Scenes::load("levels/LVL_Island.scn", ..)`.
 
 What is carried over:
   - objects with their names, parents, positions, rotations and scales
@@ -17,6 +19,8 @@ What is carried over:
     and reduced to 256 colours, which is what fits a PS2's video memory
   - cameras (field of view, near, far) and lights (sun and point lights, colour)
   - animations of objects moving, turning and scaling
+  - custom properties of objects (numbers, on/off, text): the game reads them to give
+    objects behaviour
 Not carried over: bones and skinning, shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
@@ -27,7 +31,7 @@ import io, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qoi
 
-VERSION = 1
+VERSION = 2
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # Largest value of a normalised integer type, for turning it into 0..1.
@@ -90,15 +94,26 @@ class Gltf:
         return rows
 
 
-def short_name(stem, suffix, taken):
-    """An 8.3 file name that is not in `taken` yet: letters, digits and "_" only."""
-    clean = "".join(c if c.isalnum() else "_" for c in stem).lower() or "scene"
-    for n in range(100):
-        name = f"{clean[:6]}{n:02d}.{suffix}"
-        if name not in taken:
-            taken.add(name)
-            return name
-    fail("too many textures in one scene (100 at most)")
+def properties_of(node, notes):
+    """An object's custom properties as (name, value) pairs: values are numbers or text."""
+    out = []
+    extras = node.get("extras")
+    if not isinstance(extras, dict):
+        return out
+    for key, value in extras.items():
+        # A property written as a small table with one entry ({"speed": 2}) counts as
+        # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
+        if isinstance(value, dict) and len(value) == 1:
+            value = next(iter(value.values()))
+        if isinstance(value, bool):
+            value = 1.0 if value else 0.0
+        if isinstance(value, (int, float)):
+            out.append(text(key) + struct.pack("<Bf", 0, float(value)))
+        elif isinstance(value, str):
+            out.append(text(key) + struct.pack("<B", 1) + text(value))
+        else:
+            notes.append(f"object '{node.get('name')}': property '{key}' is neither a number nor text, left out")
+    return out[:255]
 
 
 def convert_texture(gltf, image_index, max_size, out_folder, name):
@@ -133,12 +148,11 @@ def text(s):
     return struct.pack("<B", len(raw)) + raw
 
 
-def convert(path, out_folder, max_size=256):
+def convert(path, out_folder, max_size=256, prefix=""):
     gltf = Gltf(path)
     doc = gltf.doc
     stem = os.path.splitext(os.path.basename(path))[0]
     notes = []
-    taken = set()
 
     # Textures: only the ones a material uses as its base colour.
     texture_files, texture_of_image, texture_wrap = [], {}, []
@@ -157,10 +171,10 @@ def convert(path, out_folder, max_size=256):
                 repeat = sampler.get("wrapS", 10497) != 33071 or sampler.get("wrapT", 10497) != 33071
                 key = (source, repeat)
                 if key not in texture_of_image:
-                    name = short_name(stem, "qoi", taken)
+                    name = f"{stem}.{len(texture_files)}.qoi"
                     size = convert_texture(gltf, source, max_size, out_folder, name)
                     texture_of_image[key] = len(texture_files)
-                    texture_files.append((name, size))
+                    texture_files.append((prefix + name, size))
                     texture_wrap.append(repeat)
                 texture = texture_of_image[key]
         for unused in ("normalTexture", "occlusionTexture", "emissiveTexture"):
@@ -274,6 +288,8 @@ def convert(path, out_folder, max_size=256):
             *node.get("scale", [1, 1, 1]),
             *extra,
         )
+        properties = properties_of(node, notes)
+        out += struct.pack("<B", len(properties)) + b"".join(properties)
         nodes_out.append(out)
 
     # Animations: for each animated object, its keyframes for position, rotation and scale.
@@ -320,7 +336,7 @@ def convert(path, out_folder, max_size=256):
         out += text(name) + struct.pack("<B", 1 if repeat else 0)
     out += b"".join(materials_out) + b"".join(meshes_out) + b"".join(nodes_out) + b"".join(animations_out)
 
-    target = os.path.join(out_folder, "".join(c if c.isalnum() else "_" for c in stem).lower()[:8] + ".scn")
+    target = os.path.join(out_folder, stem + ".scn")
     open(target, "wb").write(out)
     texture_bytes = sum(w * h + 1024 for _, (w, h) in texture_files)
     print(
@@ -336,8 +352,8 @@ def convert(path, out_folder, max_size=256):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     options = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
-    if len(args) not in (1, 2):
+    if len(args) not in (1, 2, 3):
         sys.exit(__doc__)
-    folder = args[1] if len(args) == 2 else os.path.dirname(os.path.abspath(args[0]))
+    folder = args[1] if len(args) >= 2 else os.path.dirname(os.path.abspath(args[0]))
     os.makedirs(folder, exist_ok=True)
-    convert(args[0], folder, int(options.get("max-size", 256)))
+    convert(args[0], folder, int(options.get("max-size", 256)), args[2] if len(args) == 3 else "")

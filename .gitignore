@@ -8,3 +8,4 @@
 .idea/
 .vscode/
 games/demo/
+__pycache__/

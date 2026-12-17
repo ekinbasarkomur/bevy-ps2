@@ -1,18 +1,30 @@
-//! Scenes made in a 3D program such as Blender: objects, meshes, materials, textures,
-//! a camera, a sun, and animations.
+//! Scenes made in Blender: objects, meshes, materials, textures, a camera, a sun,
+//! animations, and the custom properties that give objects behaviour.
 //!
-//! The route from Blender to the console:
-//! 1. In Blender, File > Export > glTF 2.0 (`.glb`). Put the file in the game's `assets/`.
-//! 2. `./x` runs `tools/gltf2scene.py`, which turns it into a `.scn` file plus one `.qoi`
-//!    picture per texture, small enough for a PS2 and quick to read (no text parsing on
-//!    the console).
-//! 3. The game loads and spawns it:
+//! # From Blender to the game
+//!
+//! A game keeps its Blender files in `art/` and what Blender exports in `assets/`; the
+//! game only ever reads `assets/`. Each collection is exported as one glTF file (`.glb`,
+//! with custom properties included) named after the collection, and the collection's
+//! prefix says what it is and where it goes:
+//!
+//! | Prefix | What | Exported to |
+//! |---|---|---|
+//! | `LVL_` | the part of a level you see | `assets/levels/` |
+//! | `COL_` | surfaces to collide with, never drawn | `assets/collision/` |
+//! | `PROP_` | a thing used on its own | `assets/props/` |
+//! | `CH_` | a character | `assets/characters/` |
+//! | `DEV_` or none | not exported | |
+//!
+//! A level is the pair with the same name: `LVL_Island` and `COL_Island`. The build turns
+//! every `.glb` into a compact `.scn` file plus palette textures (nothing is parsed as
+//! text on the console), and the game loads it:
 //!
 //! ```ignore
 //! fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 //!          mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
-//!     let level = scenes.load("level.scn", &mut display, &mut meshes).unwrap();
-//!     scenes.spawn(level, &mut commands);
+//!     let island = scenes.load_level("Island", &mut display, &mut meshes).unwrap();
+//!     scenes.spawn(island, &mut commands);
 //! }
 //! ```
 //!
@@ -21,13 +33,28 @@
 //! and a sun sets the [`Light`]. The root entity carries an [`AnimationPlayer`] that plays
 //! the scene's animations on those entities.
 //!
-//! # File format (`.scn`, version 1)
+//! # Behaviour: custom properties
+//!
+//! A custom property on an object in Blender arrives with it. Four are understood here
+//! and become components (a property's value is its one parameter):
+//!
+//! | Property | Value | Component |
+//! |---|---|---|
+//! | `SpawnPoint` | anything | [`SpawnPoint`]: where the player starts |
+//! | `Rotate` | speed, radians a second | [`Rotate`]: turns about its own up axis |
+//! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
+//! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
+//!
+//! Every property, these and any others, is also kept in a [`Properties`] component for
+//! the game's own systems to read.
+//!
+//! # File format (`.scn`, version 2)
 //!
 //! Little-endian, no padding. Text is one length byte followed by UTF-8.
 //!
 //! ```text
 //! "P2SC", u16 version, u16 textures, materials, meshes, objects, animations
-//! texture:   text file name, u8 repeat
+//! texture:   text file path inside assets/, u8 repeat
 //! material:  u8 r, g, b, a; i16 texture (-1 none); u8 flags; u8 alpha cutoff
 //!            flags: 1 unlit, 2 double-sided, bits 2-3 alpha mode (0 opaque, 1 cut-out, 2 blend)
 //! mesh:      u16 material, u16 corners, u16 triangles, u8 has (1 normals, 2 uvs, 4 colours),
@@ -36,7 +63,8 @@
 //! object:    text name; i16 parent (-1 none, always an earlier object); u16 first mesh,
 //!            u16 mesh count; u8 kind (0 empty, 1 mesh, 2 camera, 3 sun, 4 point light), u8 0;
 //!            3 f32 position, 4 f32 rotation (x, y, z, w), 3 f32 scale, 4 f32 extra
-//!            (camera: vertical field of view in radians, near, far; light: r, g, b, strength)
+//!            (camera: vertical field of view in radians, near, far; light: r, g, b, strength);
+//!            u8 properties, each: text name, u8 kind (0 number: f32, 1 text: text)
 //! animation: text name; f32 length in seconds; u16 channels; each channel: u16 object,
 //!            u8 what (0 position, 1 rotation, 2 scale), u8 step (1 = jump, 0 = glide),
 //!            u16 keys, keys x f32 times, keys x (3 or 4) f32 values
@@ -44,12 +72,13 @@
 use crate::Color;
 use crate::render::{Display, ImageError, TextureId};
 use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes};
+use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
-use bevy_math::{Quat, Vec2, Vec3};
+use bevy_math::{Mat4, Quat, Vec2, Vec3};
 use bevy_time::Time;
 use bevy_transform::components::Transform;
 
@@ -84,6 +113,68 @@ struct Object {
     kind: u8,
     transform: Transform,
     extra: [f32; 4],
+    properties: Vec<(String, Value)>,
+}
+
+/// The value of a custom property.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Number(f32),
+    Text(String),
+}
+
+/// An object's custom properties from Blender, by name.
+#[derive(Component, Clone, Debug, Default)]
+pub struct Properties(pub Vec<(String, Value)>);
+
+impl Properties {
+    fn find(&self, name: &str) -> Option<&Value> {
+        self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+    }
+
+    /// Whether the object has a property by that name.
+    pub fn has(&self, name: &str) -> bool {
+        self.find(name).is_some()
+    }
+
+    /// The property as a number, if it is one.
+    pub fn number(&self, name: &str) -> Option<f32> {
+        match self.find(name) {
+            Some(Value::Number(value)) => Some(*value),
+            _ => None,
+        }
+    }
+
+    /// The property as text, if it is text.
+    pub fn text(&self, name: &str) -> Option<&str> {
+        match self.find(name) {
+            Some(Value::Text(value)) => Some(value),
+            _ => None,
+        }
+    }
+}
+
+/// Where the player starts (custom property `SpawnPoint`).
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct SpawnPoint;
+
+/// Turns the object about its own up axis (custom property `Rotate`).
+#[derive(Component, Clone, Copy, Debug)]
+pub struct Rotate {
+    /// Radians a second; negative turns the other way.
+    pub speed: f32,
+}
+
+/// A surface to collide with: part of the level's [`Collision`], and not drawn
+/// (custom property `ColliderMarker`).
+#[derive(Component, Clone, Copy, Debug, Default)]
+pub struct ColliderMarker;
+
+/// A prop appears here: the collection `PROP_<prop>`, spawned as this object's child
+/// (custom property `PropSpawn`).
+#[derive(Component, Clone, Debug)]
+pub struct PropSpawn {
+    pub prop: String,
 }
 
 /// The keys of one property of one object.
@@ -115,11 +206,40 @@ struct SceneData {
     meshes: Vec<(MeshId, usize, bool)>,
     objects: Vec<Object>,
     clips: Vec<Clip>,
+    /// For a level: what to collide with.
+    collision: Option<Collision>,
+    /// Objects with a `PropSpawn` property, and the prop scene each one spawns.
+    props: Vec<(usize, SceneId)>,
+}
+
+/// A mesh as it comes out of a scene file.
+struct RawMesh {
+    material: usize,
+    positions: Vec<Vec3>,
+    normals: Vec<Vec3>,
+    uvs: Vec<Vec2>,
+    colors: Vec<Color>,
+    triangles: Vec<[u16; 3]>,
+}
+
+/// A scene file read into memory, before its textures and meshes are handed to the renderer.
+struct Parsed {
+    /// Texture file paths and whether each repeats.
+    textures: Vec<(String, bool)>,
+    /// Colour, opacity, texture number, flags, alpha cutoff.
+    materials: Vec<(Color, u8, i16, u8, u8)>,
+    meshes: Vec<RawMesh>,
+    objects: Vec<Object>,
+    clips: Vec<Clip>,
 }
 
 /// Every scene loaded so far.
 #[derive(Resource, Default)]
-pub struct Scenes(Vec<SceneData>);
+pub struct Scenes {
+    scenes: Vec<SceneData>,
+    /// Scenes loaded by file path, so that a prop used many times is loaded once.
+    by_path: Vec<(String, SceneId)>,
+}
 
 /// Reads values off the front of a byte slice; running out is a format error.
 struct Reader<'a>(&'a [u8]);
@@ -156,64 +276,284 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Reads a scene file. Every length and index is checked: a damaged file is an error.
+fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
+    let mut r = Reader(file);
+    if r.bytes(4)? != b"P2SC" || r.u16()? != 2 {
+        return Err(SceneError::Format);
+    }
+    let counts = [r.u16()?, r.u16()?, r.u16()?, r.u16()?, r.u16()?].map(usize::from);
+    let [
+        texture_count,
+        material_count,
+        mesh_count,
+        object_count,
+        clip_count,
+    ] = counts;
+
+    let mut textures = Vec::with_capacity(texture_count);
+    for _ in 0..texture_count {
+        let path = r.text()?;
+        textures.push((path, r.u8()? != 0));
+    }
+
+    let mut materials = Vec::with_capacity(material_count);
+    for _ in 0..material_count {
+        let color = Color(r.u8()?, r.u8()?, r.u8()?);
+        let opacity = r.u8()?;
+        let texture = r.i16()?;
+        if texture < -1 || texture >= texture_count as i16 {
+            return Err(SceneError::Format);
+        }
+        materials.push((color, opacity, texture, r.u8()?, r.u8()?));
+    }
+
+    let mut meshes = Vec::with_capacity(mesh_count);
+    for _ in 0..mesh_count {
+        let material = r.u16()? as usize;
+        let (corners, triangle_count) = (r.u16()? as usize, r.u16()? as usize);
+        let has = r.u8()?;
+        r.u8()?;
+        r.f32()?; // radius: worked out again from the positions
+        if material >= materials.len() {
+            return Err(SceneError::Format);
+        }
+        let mut mesh = RawMesh {
+            material,
+            positions: Vec::with_capacity(corners),
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            colors: Vec::new(),
+            triangles: Vec::with_capacity(triangle_count),
+        };
+        for _ in 0..corners {
+            mesh.positions.push(r.vec3()?);
+        }
+        if has & 1 != 0 {
+            mesh.normals.reserve_exact(corners);
+            for _ in 0..corners {
+                mesh.normals.push(r.vec3()?);
+            }
+        }
+        if has & 2 != 0 {
+            mesh.uvs.reserve_exact(corners);
+            for _ in 0..corners {
+                mesh.uvs.push(Vec2::new(r.f32()?, r.f32()?));
+            }
+        }
+        if has & 4 != 0 {
+            mesh.colors.reserve_exact(corners);
+            for _ in 0..corners {
+                let rgba = r.bytes(4)?;
+                mesh.colors.push(Color(rgba[0], rgba[1], rgba[2]));
+            }
+        }
+        for _ in 0..triangle_count {
+            let triangle = [r.u16()?, r.u16()?, r.u16()?];
+            if triangle.iter().any(|&i| i as usize >= corners) {
+                return Err(SceneError::Format);
+            }
+            mesh.triangles.push(triangle);
+        }
+        meshes.push(mesh);
+    }
+
+    let mut objects = Vec::with_capacity(object_count);
+    for index in 0..object_count {
+        let name = r.text()?;
+        let parent = r.i16()?;
+        let (first, count) = (r.u16()? as usize, r.u16()? as usize);
+        let kind = r.u8()?;
+        r.u8()?;
+        let translation = r.vec3()?;
+        let rotation = Quat::from_xyzw(r.f32()?, r.f32()?, r.f32()?, r.f32()?);
+        let scale = r.vec3()?;
+        let extra = [r.f32()?, r.f32()?, r.f32()?, r.f32()?];
+        if first + count > meshes.len() || parent >= index as i16 {
+            return Err(SceneError::Format);
+        }
+        let mut properties = Vec::new();
+        for _ in 0..r.u8()? {
+            let key = r.text()?;
+            let value = match r.u8()? {
+                0 => Value::Number(r.f32()?),
+                1 => Value::Text(r.text()?),
+                _ => return Err(SceneError::Format),
+            };
+            properties.push((key, value));
+        }
+        objects.push(Object {
+            name,
+            parent: (parent >= 0).then_some(parent as usize),
+            meshes: first..first + count,
+            kind,
+            transform: Transform {
+                translation,
+                rotation,
+                scale,
+            },
+            extra,
+            properties,
+        });
+    }
+
+    let mut clips = Vec::with_capacity(clip_count);
+    for _ in 0..clip_count {
+        let name = r.text()?;
+        let length = r.f32()?;
+        let channel_count = r.u16()? as usize;
+        let mut channels = Vec::with_capacity(channel_count);
+        for _ in 0..channel_count {
+            let object = r.u16()? as usize;
+            let what = match r.u8()? {
+                0 => Property::Position,
+                1 => Property::Rotation,
+                2 => Property::Scale,
+                _ => return Err(SceneError::Format),
+            };
+            let step = r.u8()? != 0;
+            let keys = r.u16()? as usize;
+            if object >= objects.len() {
+                return Err(SceneError::Format);
+            }
+            let mut times = Vec::with_capacity(keys);
+            for _ in 0..keys {
+                times.push(r.f32()?);
+            }
+            let width = if what == Property::Rotation { 4 } else { 3 };
+            let mut values = Vec::with_capacity(keys * width);
+            for _ in 0..keys * width {
+                values.push(r.f32()?);
+            }
+            channels.push(Channel {
+                object,
+                what,
+                step,
+                times,
+                values,
+            });
+        }
+        clips.push(Clip {
+            name,
+            length,
+            channels,
+        });
+    }
+    Ok(Parsed {
+        textures,
+        materials,
+        meshes,
+        objects,
+        clips,
+    })
+}
+
+impl Parsed {
+    /// Where each object is in the scene: its own transform after all its parents'.
+    fn world_matrices(&self) -> Vec<Mat4> {
+        let mut world: Vec<Mat4> = Vec::with_capacity(self.objects.len());
+        for object in &self.objects {
+            let own = object.transform.to_matrix();
+            // Parents always come first in the file.
+            world.push(match object.parent {
+                Some(parent) => world[parent] * own,
+                None => own,
+            });
+        }
+        world
+    }
+
+    /// The triangles of the objects `wanted` picks, in the scene's space.
+    fn triangles(&self, wanted: impl Fn(&Object) -> bool, out: &mut Vec<[Vec3; 3]>) {
+        let world = self.world_matrices();
+        for (object, matrix) in self.objects.iter().zip(&world) {
+            if !wanted(object) {
+                continue;
+            }
+            for mesh in &self.meshes[object.meshes.clone()] {
+                out.extend(mesh.triangles.iter().map(|triangle| {
+                    triangle.map(|i| matrix.transform_point3(mesh.positions[i as usize]))
+                }));
+            }
+        }
+    }
+}
+
+fn is_collider(object: &Object) -> bool {
+    object
+        .properties
+        .iter()
+        .any(|(name, _)| name == "ColliderMarker")
+}
+
 impl Scenes {
-    /// Loads a scene file (see the module documentation) with its textures and meshes.
-    /// `name` is looked up like any asset: see `ps2_rt::fs::asset`.
+    /// Loads a scene file with its textures and meshes. `path` is the file's place in
+    /// the game's `assets/` folder (`props/PROP_Barrel.scn`); see `ps2_rt::fs::asset`.
+    /// A file loaded before is not loaded again: the same scene is returned.
     pub fn load(
+        &mut self,
+        path: &str,
+        display: &mut Display,
+        meshes: &mut Meshes,
+    ) -> Result<SceneId, SceneError> {
+        if let Some((_, scene)) = self.by_path.iter().find(|(known, _)| known == path) {
+            return Ok(*scene);
+        }
+        let file = ps2_rt::fs::asset(path).map_err(SceneError::File)?;
+        let scene = self.load_bytes(&file, display, meshes)?;
+        self.by_path.push((String::from(path), scene));
+        Ok(scene)
+    }
+
+    /// Loads a level: the collection `LVL_<name>` (what you see) and, if it was
+    /// exported, `COL_<name>` (what you collide with). Objects of the level with a
+    /// `ColliderMarker` property count as collision surfaces too. The props its
+    /// `PropSpawn` objects ask for are loaded along with it.
+    pub fn load_level(
         &mut self,
         name: &str,
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        let file = ps2_rt::fs::asset(name).map_err(SceneError::File)?;
-        self.load_bytes(&file, display, meshes)
+        let scene = self.load(&format!("levels/LVL_{name}.scn"), display, meshes)?;
+        if self.scenes[scene.0].collision.is_none() {
+            let mut triangles = Vec::new();
+            // The collision collection is optional: a level without one has no walls.
+            if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
+                parse(&file)?.triangles(|_| true, &mut triangles);
+            }
+            let file =
+                ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
+            parse(&file)?.triangles(is_collider, &mut triangles);
+            self.scenes[scene.0].collision = Some(Collision::new(triangles));
+        }
+        Ok(scene)
     }
 
     /// Like [`Scenes::load`], from the contents of a scene file already in memory (for
-    /// example built into the program with `include_bytes!`). Textures are still read as assets.
+    /// example built into the program with `include_bytes!`). Textures and props are
+    /// still read as assets.
     pub fn load_bytes(
         &mut self,
         file: &[u8],
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        let mut r = Reader(file);
-        if r.bytes(4)? != b"P2SC" || r.u16()? != 1 {
-            return Err(SceneError::Format);
-        }
-        let counts = [r.u16()?, r.u16()?, r.u16()?, r.u16()?, r.u16()?].map(usize::from);
-        let [
-            texture_count,
-            material_count,
-            mesh_count,
-            object_count,
-            clip_count,
-        ] = counts;
-
-        let mut textures = Vec::with_capacity(texture_count);
-        for _ in 0..texture_count {
-            let file_name = r.text()?;
-            let repeat = r.u8()? != 0;
+        let parsed = parse(file)?;
+        let mut textures = Vec::with_capacity(parsed.textures.len());
+        for (path, repeat) in &parsed.textures {
             let texture = display
-                .load_image_asset(&file_name)
+                .load_image_asset(path)
                 .map_err(SceneError::Texture)?;
-            textures.push((texture, repeat));
+            textures.push((texture, *repeat));
         }
-
-        let mut materials = Vec::with_capacity(material_count);
-        for _ in 0..material_count {
-            let color = Color(r.u8()?, r.u8()?, r.u8()?);
-            let opacity = r.u8()?;
-            let texture = r.i16()?;
-            let flags = r.u8()?;
-            let cutoff = r.u8()?;
-            materials.push(Material {
+        let materials = parsed
+            .materials
+            .iter()
+            .map(|&(color, opacity, texture, flags, cutoff)| Material {
                 color,
                 opacity,
-                texture: match texture {
-                    -1 => None,
-                    index => Some(*textures.get(index as usize).ok_or(SceneError::Format)?),
-                },
+                texture: (texture >= 0).then(|| textures[texture as usize]),
                 unlit: flags & 1 != 0,
                 double_sided: flags & 2 != 0,
                 alpha_mode: match flags >> 2 & 3 {
@@ -221,165 +561,95 @@ impl Scenes {
                     1 => AlphaMode::Cutout(cutoff),
                     _ => AlphaMode::Blend,
                 },
-            });
+            })
+            .collect();
+        // Meshes of collision-only objects are never drawn: they are not handed over.
+        let mut drawn = alloc::vec![false; parsed.meshes.len()];
+        for object in parsed.objects.iter().filter(|object| !is_collider(object)) {
+            drawn[object.meshes.clone()].fill(true);
         }
-
-        let mut scene_meshes = Vec::with_capacity(mesh_count);
-        for _ in 0..mesh_count {
-            let material = r.u16()? as usize;
-            let (corners, triangles) = (r.u16()? as usize, r.u16()? as usize);
-            let has = r.u8()?;
-            r.u8()?;
-            r.f32()?; // radius: worked out again from the positions
-            if material >= materials.len() {
-                return Err(SceneError::Format);
+        let mut scene_meshes = Vec::with_capacity(parsed.meshes.len());
+        for (raw, drawn) in parsed.meshes.into_iter().zip(drawn) {
+            let has_normals = !raw.normals.is_empty();
+            let mut mesh = if drawn {
+                Mesh::new(raw.positions, raw.triangles)
+            } else {
+                Mesh::new(Vec::new(), Vec::new())
+            };
+            if drawn && has_normals {
+                mesh = mesh.with_normals(raw.normals);
             }
-            let mut positions = Vec::with_capacity(corners);
-            for _ in 0..corners {
-                positions.push(r.vec3()?);
+            if drawn && !raw.uvs.is_empty() {
+                mesh = mesh.with_uvs(raw.uvs);
             }
-            let mut normals = Vec::new();
-            if has & 1 != 0 {
-                normals.reserve_exact(corners);
-                for _ in 0..corners {
-                    normals.push(r.vec3()?);
-                }
+            if drawn && !raw.colors.is_empty() {
+                mesh = mesh.with_corner_colors(raw.colors);
             }
-            let mut uvs = Vec::new();
-            if has & 2 != 0 {
-                uvs.reserve_exact(corners);
-                for _ in 0..corners {
-                    uvs.push(Vec2::new(r.f32()?, r.f32()?));
-                }
-            }
-            let mut colors = Vec::new();
-            if has & 4 != 0 {
-                colors.reserve_exact(corners);
-                for _ in 0..corners {
-                    let rgba = r.bytes(4)?;
-                    colors.push(Color(rgba[0], rgba[1], rgba[2]));
-                }
-            }
-            let mut indices = Vec::with_capacity(triangles);
-            for _ in 0..triangles {
-                let triangle = [r.u16()?, r.u16()?, r.u16()?];
-                if triangle.iter().any(|&i| i as usize >= corners) {
-                    return Err(SceneError::Format);
-                }
-                indices.push(triangle);
-            }
-            let mut mesh = Mesh::new(positions, indices);
-            let has_normals = !normals.is_empty();
-            if has_normals {
-                mesh = mesh.with_normals(normals);
-            }
-            if !uvs.is_empty() {
-                mesh = mesh.with_uvs(uvs);
-            }
-            if !colors.is_empty() {
-                mesh = mesh.with_corner_colors(colors);
-            }
-            scene_meshes.push((meshes.add(mesh), material, has_normals));
+            scene_meshes.push((meshes.add(mesh), raw.material, has_normals));
         }
-
-        let mut objects = Vec::with_capacity(object_count);
-        for index in 0..object_count {
-            let name = r.text()?;
-            let parent = r.i16()?;
-            let (first, count) = (r.u16()? as usize, r.u16()? as usize);
-            let kind = r.u8()?;
-            r.u8()?;
-            let translation = r.vec3()?;
-            let rotation = Quat::from_xyzw(r.f32()?, r.f32()?, r.f32()?, r.f32()?);
-            let scale = r.vec3()?;
-            let extra = [r.f32()?, r.f32()?, r.f32()?, r.f32()?];
-            if first + count > scene_meshes.len() || parent >= index as i16 {
-                return Err(SceneError::Format);
+        // The props this scene's objects ask for.
+        let mut props = Vec::new();
+        for (index, object) in parsed.objects.iter().enumerate() {
+            for (name, value) in &object.properties {
+                if let ("PropSpawn", Value::Text(prop)) = (name.as_str(), value) {
+                    let scene = self.load(&format!("props/PROP_{prop}.scn"), display, meshes)?;
+                    props.push((index, scene));
+                }
             }
-            objects.push(Object {
-                name,
-                parent: (parent >= 0).then_some(parent as usize),
-                meshes: first..first + count,
-                kind,
-                transform: Transform {
-                    translation,
-                    rotation,
-                    scale,
-                },
-                extra,
-            });
         }
-
-        let mut clips = Vec::with_capacity(clip_count);
-        for _ in 0..clip_count {
-            let name = r.text()?;
-            let length = r.f32()?;
-            let channel_count = r.u16()? as usize;
-            let mut channels = Vec::with_capacity(channel_count);
-            for _ in 0..channel_count {
-                let object = r.u16()? as usize;
-                let what = match r.u8()? {
-                    0 => Property::Position,
-                    1 => Property::Rotation,
-                    2 => Property::Scale,
-                    _ => return Err(SceneError::Format),
-                };
-                let step = r.u8()? != 0;
-                let keys = r.u16()? as usize;
-                if object >= objects.len() {
-                    return Err(SceneError::Format);
-                }
-                let mut times = Vec::with_capacity(keys);
-                for _ in 0..keys {
-                    times.push(r.f32()?);
-                }
-                let width = if what == Property::Rotation { 4 } else { 3 };
-                let mut values = Vec::with_capacity(keys * width);
-                for _ in 0..keys * width {
-                    values.push(r.f32()?);
-                }
-                channels.push(Channel {
-                    object,
-                    what,
-                    step,
-                    times,
-                    values,
-                });
-            }
-            clips.push(Clip {
-                name,
-                length,
-                channels,
-            });
-        }
-
-        self.0.push(SceneData {
+        self.scenes.push(SceneData {
             materials,
             meshes: scene_meshes,
-            objects,
-            clips,
+            objects: parsed.objects,
+            clips: parsed.clips,
+            collision: None,
+            props,
         });
-        Ok(SceneId(self.0.len() - 1))
+        Ok(SceneId(self.scenes.len() - 1))
+    }
+
+    /// What to collide with in a level loaded by [`Scenes::load_level`].
+    pub fn collision(&self, level: SceneId) -> Option<&Collision> {
+        self.scenes[level.0].collision.as_ref()
     }
 
     /// Number of objects in a scene.
     pub fn object_count(&self, scene: SceneId) -> usize {
-        self.0[scene.0].objects.len()
+        self.scenes[scene.0].objects.len()
+    }
+
+    /// A scene's objects as they are in the file: name, transform (relative to its
+    /// parent) and custom properties. For reading what a level says before, or
+    /// without, spawning it: a path's waypoints, say.
+    pub fn objects(&self, scene: SceneId) -> impl Iterator<Item = (&str, &Transform, Properties)> {
+        self.scenes[scene.0].objects.iter().map(|object| {
+            (
+                object.name.as_str(),
+                &object.transform,
+                Properties(object.properties.clone()),
+            )
+        })
     }
 
     /// The names of a scene's animations, in file order.
     pub fn animations(&self, scene: SceneId) -> impl Iterator<Item = &str> {
-        self.0[scene.0].clips.iter().map(|clip| clip.name.as_str())
+        self.scenes[scene.0]
+            .clips
+            .iter()
+            .map(|clip| clip.name.as_str())
     }
 
     /// The number of the animation called `name`, for [`AnimationPlayer::play`].
     pub fn animation(&self, scene: SceneId, name: &str) -> Option<usize> {
-        self.0[scene.0].clips.iter().position(|c| c.name == name)
+        self.scenes[scene.0]
+            .clips
+            .iter()
+            .position(|c| c.name == name)
     }
 
     /// Length of an animation in seconds.
     pub fn animation_length(&self, scene: SceneId, animation: usize) -> f32 {
-        self.0[scene.0].clips[animation].length
+        self.scenes[scene.0].clips[animation].length
     }
 
     /// Makes the scene's entities. Returns the root: an entity with an identity transform
@@ -392,10 +662,18 @@ impl Scenes {
     /// extra material), the first camera object a [`Camera3d`], and the first sun sets
     /// the [`Light`]'s direction.
     pub fn spawn(&self, scene: SceneId, commands: &mut Commands) -> Entity {
-        let data = &self.0[scene.0];
         let root = commands
             .spawn((Transform::IDENTITY, Name::new("scene")))
             .id();
+        self.spawn_under(scene, root, commands);
+        root
+    }
+
+    /// Makes the scene's entities as children of `root` and gives `root` the scene's
+    /// [`AnimationPlayer`]. Use it to put a scene (a prop, a character) on an entity of
+    /// your own: `root` needs a `Transform`.
+    pub fn spawn_under(&self, scene: SceneId, root: Entity, commands: &mut Commands) {
+        let data = &self.scenes[scene.0];
         let mut entities: Vec<Entity> = Vec::with_capacity(data.objects.len());
         let (mut has_camera, mut has_sun) = (false, false);
         for object in &data.objects {
@@ -407,9 +685,14 @@ impl Scenes {
                     ChildOf(parent),
                 ))
                 .id();
-            for (n, &(mesh, material, has_normals)) in
-                data.meshes[object.meshes.clone()].iter().enumerate()
-            {
+            let collider = is_collider(object);
+            // A collision surface is not drawn.
+            let parts = if collider {
+                &[][..]
+            } else {
+                &data.meshes[object.meshes.clone()]
+            };
+            for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
                 let material = &data.materials[material];
                 let mut part = Mesh3d::new(mesh, material.color);
                 part.texture = material.texture.map(|(texture, _)| texture);
@@ -446,7 +729,32 @@ impl Scenes {
                 }
                 _ => {}
             }
+            // Custom properties: all of them for the game to read, and the four the
+            // engine knows as components.
+            if !object.properties.is_empty() {
+                let properties = Properties(object.properties.clone());
+                let mut entity = commands.entity(entity);
+                if properties.has("SpawnPoint") {
+                    entity.insert(SpawnPoint);
+                }
+                if let Some(speed) = properties.number("Rotate") {
+                    entity.insert(Rotate { speed });
+                }
+                if collider {
+                    entity.insert(ColliderMarker);
+                }
+                if let Some(prop) = properties.text("PropSpawn") {
+                    entity.insert(PropSpawn {
+                        prop: String::from(prop),
+                    });
+                }
+                entity.insert(properties);
+            }
             entities.push(entity);
+        }
+        // Props: each `PropSpawn` object gets its prop's objects as children.
+        for &(object, prop) in &data.props {
+            self.spawn_under(prop, entities[object], commands);
         }
         commands.entity(root).insert(AnimationPlayer {
             scene,
@@ -456,8 +764,182 @@ impl Scenes {
             speed: 1.0,
             repeat: true,
         });
-        root
     }
+}
+
+/// Turns every [`Rotate`] object.
+pub(crate) fn rotate(time: Res<Time>, mut turning: Query<(&Rotate, &mut Transform)>) {
+    for (rotate, mut transform) in &mut turning {
+        // A turn about the object's own up axis, built with the fast sine and cosine.
+        let half = rotate.speed * time.delta_secs() / 2.0;
+        let turn = Quat::from_xyzw(0.0, ps2_rt::float::sin(half), 0.0, ps2_rt::float::cos(half));
+        transform.rotation = (transform.rotation * turn).normalize();
+    }
+}
+
+/// What to collide with in a level: the triangles of its `COL_` collection and of its
+/// `ColliderMarker` objects.
+///
+/// Two questions cover walking around: [`Collision::ground`] (how high is the floor
+/// here?) and [`Collision::push_out`] (I am this wide: where can I stand?).
+pub struct Collision {
+    triangles: Vec<[Vec3; 3]>,
+    /// The triangles' numbers by square of the ground they are over, for quick lookup.
+    cells: Vec<Vec<u16>>,
+    /// The corner of the first cell, and how many cells there are across and deep.
+    origin: Vec2,
+    size: (usize, usize),
+}
+
+/// Side of a lookup cell in metres.
+const CELL: f32 = 4.0;
+
+impl Collision {
+    fn new(mut triangles: Vec<[Vec3; 3]>) -> Collision {
+        triangles.truncate(u16::MAX as usize);
+        let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
+        for corner in triangles.iter().flatten() {
+            low = low.min(Vec2::new(corner.x, corner.z));
+            high = high.max(Vec2::new(corner.x, corner.z));
+        }
+        if triangles.is_empty() {
+            (low, high) = (Vec2::ZERO, Vec2::ZERO);
+        }
+        // At most 64 cells a side, however large the level is.
+        let cell = |v: f32| ((v / CELL) as usize).min(63);
+        let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
+        let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
+        for (number, triangle) in triangles.iter().enumerate() {
+            let xs = triangle.map(|c| c.x - low.x);
+            let zs = triangle.map(|c| c.z - low.y);
+            let least = |v: [f32; 3]| v[0].min(v[1]).min(v[2]).max(0.0);
+            let most = |v: [f32; 3]| v[0].max(v[1]).max(v[2]).max(0.0);
+            for z in cell(least(zs))..=cell(most(zs)).min(size.1 - 1) {
+                for x in cell(least(xs))..=cell(most(xs)).min(size.0 - 1) {
+                    cells[z * size.0 + x].push(number as u16);
+                }
+            }
+        }
+        Collision {
+            triangles,
+            cells,
+            origin: low,
+            size,
+        }
+    }
+
+    /// Number of collision triangles.
+    pub fn len(&self) -> usize {
+        self.triangles.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.triangles.is_empty()
+    }
+
+    /// The triangles over the ground square that holds (x, z).
+    fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
+        let (cx, cz) = ((x - self.origin.x) / CELL, (z - self.origin.y) / CELL);
+        let inside =
+            cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
+        let cell = if inside {
+            &self.cells[cz as usize * self.size.0 + cx as usize][..]
+        } else {
+            &[]
+        };
+        cell.iter().map(|&number| &self.triangles[number as usize])
+    }
+
+    /// The height of the floor under `point`: the highest walkable surface that is not
+    /// above the point by more than `step` (the height of a step one can climb).
+    /// `None` over a hole or outside the level.
+    pub fn ground(&self, point: Vec3, step: f32) -> Option<f32> {
+        let mut best: Option<f32> = None;
+        for [a, b, c] in self.near(point.x, point.z) {
+            // Only surfaces that face up enough to stand on.
+            let normal = (*b - *a).cross(*c - *a);
+            if normal.y * normal.y < 0.25 * normal.length_squared() {
+                continue;
+            }
+            // Is (x, z) inside the triangle seen from above? Then the three "which side
+            // of this edge" values have the same sign.
+            let side =
+                |p: &Vec3, q: &Vec3| (q.x - p.x) * (point.z - p.z) - (q.z - p.z) * (point.x - p.x);
+            let (d0, d1, d2) = (side(a, b), side(b, c), side(c, a));
+            let negative = d0 < 0.0 || d1 < 0.0 || d2 < 0.0;
+            let positive = d0 > 0.0 || d1 > 0.0 || d2 > 0.0;
+            if negative && positive {
+                continue;
+            }
+            // The height of the triangle's plane at (x, z).
+            let height = a.y - (normal.x * (point.x - a.x) + normal.z * (point.z - a.z)) / normal.y;
+            if height <= point.y + step && best.is_none_or(|known| height > known) {
+                best = Some(height);
+            }
+        }
+        best
+    }
+
+    /// Moves a ball of `radius` at `centre` out of any wall it overlaps and returns
+    /// where it ends up. Call it with where the player wants to be: sliding along walls
+    /// comes for free.
+    pub fn push_out(&self, centre: Vec3, radius: f32) -> Vec3 {
+        let mut centre = centre;
+        // Twice, so that a corner between two walls settles.
+        for _ in 0..2 {
+            for triangle in self.near(centre.x, centre.z) {
+                let [a, b, c] = *triangle;
+                // Walls only: floors are handled by `ground`.
+                let normal = (b - a).cross(c - a);
+                if normal.y * normal.y >= 0.25 * normal.length_squared() {
+                    continue;
+                }
+                let nearest = closest_point(centre, a, b, c);
+                let away = centre - nearest;
+                let distance_squared = away.length_squared();
+                if distance_squared < radius * radius && distance_squared > 1e-8 {
+                    let distance = bevy_math::ops::sqrt(distance_squared);
+                    // Push sideways only: walls do not lift or sink the player.
+                    let push = Vec3::new(away.x, 0.0, away.z) * ((radius - distance) / distance);
+                    centre += push;
+                }
+            }
+        }
+        centre
+    }
+}
+
+/// The point of triangle `abc` nearest to `p`.
+fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
+    let (ab, ac, ap) = (b - a, c - a, p - a);
+    let (d1, d2) = (ab.dot(ap), ac.dot(ap));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return a;
+    }
+    let bp = p - b;
+    let (d3, d4) = (ab.dot(bp), ac.dot(bp));
+    if d3 >= 0.0 && d4 <= d3 {
+        return b;
+    }
+    let vc = d1 * d4 - d3 * d2;
+    if vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return a + ab * (d1 / (d1 - d3));
+    }
+    let cp = p - c;
+    let (d5, d6) = (ab.dot(cp), ac.dot(cp));
+    if d6 >= 0.0 && d5 <= d6 {
+        return c;
+    }
+    let vb = d5 * d2 - d1 * d6;
+    if vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return a + ac * (d2 / (d2 - d6));
+    }
+    let va = d3 * d6 - d5 * d4;
+    if va <= 0.0 && (d4 - d3) >= 0.0 && (d5 - d6) >= 0.0 {
+        return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+    }
+    let scale = 1.0 / (va + vb + vc);
+    a + ab * (vb * scale) + ac * (vc * scale)
 }
 
 /// Plays a scene's animations on the entities spawned for it. Lives on the scene's root.
@@ -528,7 +1010,7 @@ pub(crate) fn animate(
     for mut player in &mut players {
         let Some(clip) = player
             .animation
-            .and_then(|index| scenes.0[player.scene.0].clips.get(index))
+            .and_then(|index| scenes.scenes[player.scene.0].clips.get(index))
         else {
             continue;
         };
@@ -611,7 +1093,50 @@ fn keys_around(times: &[f32], at: f32, step: bool) -> Option<(usize, usize, f32)
 
 #[cfg(test)]
 mod tests {
-    use super::keys_around;
+    use super::*;
+
+    /// A 10 m square floor at height 1 and a wall along its far edge (z = -5).
+    fn room() -> Collision {
+        let floor =
+            |a: [f32; 2], b: [f32; 2], c: [f32; 2]| [a, b, c].map(|p| Vec3::new(p[0], 1.0, p[1]));
+        Collision::new(alloc::vec![
+            floor([-5.0, 5.0], [5.0, 5.0], [5.0, -5.0]),
+            floor([-5.0, 5.0], [5.0, -5.0], [-5.0, -5.0]),
+            [
+                Vec3::new(-5.0, 0.0, -5.0),
+                Vec3::new(5.0, 0.0, -5.0),
+                Vec3::new(5.0, 4.0, -5.0)
+            ],
+            [
+                Vec3::new(-5.0, 0.0, -5.0),
+                Vec3::new(5.0, 4.0, -5.0),
+                Vec3::new(-5.0, 4.0, -5.0)
+            ],
+        ])
+    }
+
+    #[test]
+    fn the_floor_is_found_and_holes_are_not() {
+        let room = room();
+        assert_eq!(room.ground(Vec3::new(2.0, 3.0, 1.0), 0.5), Some(1.0));
+        // From below the floor (more than a step under it) there is nothing to stand on.
+        assert_eq!(room.ground(Vec3::new(2.0, 0.0, 1.0), 0.5), None);
+        assert_eq!(room.ground(Vec3::new(20.0, 3.0, 1.0), 0.5), None);
+    }
+
+    #[test]
+    fn a_wall_pushes_a_ball_back() {
+        let room = room();
+        // Half a metre wide ball, 0.2 m from the wall: pushed back to 0.5 m from it.
+        let moved = room.push_out(Vec3::new(1.0, 2.0, -4.8), 0.5);
+        assert!(
+            (moved.z + 4.5).abs() < 0.001 && (moved.x - 1.0).abs() < 0.001,
+            "{moved:?}"
+        );
+        // Far from the wall nothing happens.
+        let free = Vec3::new(1.0, 2.0, 0.0);
+        assert_eq!(room.push_out(free, 0.5), free);
+    }
 
     #[test]
     fn keys_are_found_and_blended() {

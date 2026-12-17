@@ -6,12 +6,23 @@
 //   ps2_exit(status)      the program is done (test result)
 //   ps2_now_ms()          a clock
 //   ps2_audio(ptr, n, hz) one frame of sound
+//   ps2_store / ps2_stored_size / ps2_stored_read   files the game writes (saves)
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input.
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
 // `audio(samples, rate)` receives each frame's sound; leave it out for silence.
-export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null } = {}) {
+// `storage` keeps what the game writes (its saves): anything with getItem and setItem,
+// such as the browser's localStorage. Without one, saves last until the page is closed.
+export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null, storage = null } = {}) {
+    const kept = new Map();
+    const store = storage ?? { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+    const text = (ptr, len) => new TextDecoder().decode(new Uint8Array(game.exports.memory.buffer, ptr, len));
+    // Storage holds text: bytes are kept as two hex digits each.
+    const stored = (ptr, len) => {
+        const hex = store.getItem(`ps2:${text(ptr, len)}`);
+        return hex === null ? null : Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
+    };
     const game = { exited: null, exports: null };
     let line = "";
     const imports = {
@@ -31,6 +42,16 @@ export async function load(bytes, { print = console.log, now = () => performance
                 if (audio) audio(new Int16Array(game.exports.memory.buffer, ptr, count), rate);
             },
             ps2_now_ms: now,
+            ps2_store(name, nameLen, data, dataLen) {
+                const bytes = new Uint8Array(game.exports.memory.buffer, data, dataLen);
+                const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+                try { store.setItem(`ps2:${text(name, nameLen)}`, hex); return 0; } catch { return -1; } // full, or not allowed
+            },
+            ps2_stored_size(name, nameLen) { return stored(name, nameLen)?.length ?? -1; },
+            ps2_stored_read(name, nameLen, into) {
+                const bytes = stored(name, nameLen);
+                if (bytes) new Uint8Array(game.exports.memory.buffer, into, bytes.length).set(bytes);
+            },
         },
     };
     const { instance } = await WebAssembly.instantiate(bytes, imports);

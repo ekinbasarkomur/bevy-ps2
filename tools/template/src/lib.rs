@@ -1,40 +1,62 @@
-//! GAME_NAME: a starting point for your own game.
+//! GAME_NAME: a starting point for your own game. Everything here is meant to be changed.
 //!
-//! It loads `assets/level.glb` (export yours from Blender over it), and lets you walk
-//! around in it: the left stick or the d-pad moves the object named "Player", and the
-//! camera follows. Everything here is meant to be changed.
+//! ```text
+//! art/      your Blender files (the starter comes with Hamlet.blend)
+//! assets/   what Blender exports, one .glb per collection, sorted by its prefix:
+//!             levels/LVL_Hamlet.glb          what you see
+//!             collision/COL_Hamlet.glb       what stops you (never drawn)
+//!             props/PROP_Lantern.glb         a thing placed in the level
+//!             characters/CH_Walker.glb       the player, with "Idle" and "Walk" animations
+//! src/      this file
+//! ```
 //!
-//!     ./x pc GAME_NAME --run          on this machine (no window yet: use the web build to see it)
-//!     ./x web GAME_NAME --run         in a browser, http://localhost:8000/?game=GAME_NAME
+//! Custom properties on the level's objects become behaviour: `SpawnPoint` (the player
+//! starts there), `Rotate` (speed: the object turns), `PropSpawn` (a prop's name: it
+//! appears there) and `ColliderMarker` (an unseen surface that stops the player).
+//!
+//!     ./x web GAME_NAME --run             in a browser: http://localhost:8000/?game=GAME_NAME
 //!     ./x ps2 GAME_NAME --release --run   on the console
 //!
-//! In Blender, name one object "Player". If there is none, a box stands in for it.
+//! Left stick or d-pad (arrows or W A S D in a browser): walk.
 #![no_std]
 extern crate alloc;
 use bevy_app::prelude::*;
-use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Camera3d, ClearColor, Color, Display, Mesh, Mesh3d, Meshes, Ps2Plugin, Scenes, Text,
+    AnimationPlayer, Camera3d, ClearColor, Color, Display, Meshes, PropSpawn, Ps2Plugin, SceneId,
+    Scenes, SpawnPoint, Text,
 };
 use bevy_time::Time;
-use bevy_transform::components::Transform;
+use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_rt::println;
 
 ps2_rt::entry!(main);
 
-/// Walking speed in metres per second, and how fast the player turns to face its way.
+const SKY: Color = Color(120, 170, 230);
+/// Walking speed in metres a second, and how quickly the player turns to face its way.
 const SPEED: f32 = 4.0;
 const TURN: f32 = 10.0;
+/// The player's size for collisions: a ball this wide, this far above its feet.
+const RADIUS: f32 = 0.4;
+const WAIST: f32 = 0.6;
 /// Where the camera sits relative to the player: behind and above.
 const CAMERA_BACK: f32 = 7.0;
 const CAMERA_UP: f32 = 3.5;
 
-/// The entity the controller moves.
+/// What `setup` loaded.
+#[derive(Resource)]
+struct Game {
+    level: SceneId,
+    walker: SceneId,
+}
+
+/// The entity the controller moves. Holds which animation it is playing.
 #[derive(Component)]
-struct Player;
+struct Player {
+    walking: bool,
+}
 
 /// The camera that follows the player.
 #[derive(Component)]
@@ -44,10 +66,9 @@ fn main() {
     println!("GAME_NAME");
     App::new()
         .add_plugins(Ps2Plugin)
-        .insert_resource(ClearColor(Color(120, 170, 230)))
+        .insert_resource(ClearColor(SKY))
         .add_systems(Startup, setup)
-        // `find_player` runs until the scene's entities exist (one frame after spawning).
-        .add_systems(Update, (find_player, walk, follow).chain())
+        .add_systems(Update, (place_player, start_props, walk, follow).chain())
         .run();
 }
 
@@ -57,13 +78,15 @@ fn setup(
     mut display: ResMut<Display>,
     mut meshes: ResMut<Meshes>,
 ) {
-    match scenes.load("level.scn", &mut display, &mut meshes) {
-        Ok(level) => {
-            scenes.spawn(level, &mut commands);
-        }
-        Err(error) => println!("could not load level.scn: {error:?}"),
-    }
-    // The scene's own camera, if it has one, is replaced by one that follows the player.
+    // The level is LVL_Hamlet plus COL_Hamlet; its lanterns (PROP_Lantern) come with it.
+    let level = scenes.load_level("Hamlet", &mut display, &mut meshes);
+    let walker = scenes.load("characters/CH_Walker.scn", &mut display, &mut meshes);
+    let (Ok(level), Ok(walker)) = (level, walker) else {
+        println!("could not load the level or the character: {level:?} {walker:?}");
+        return;
+    };
+    scenes.spawn(level, &mut commands);
+    commands.insert_resource(Game { level, walker });
     commands.spawn((
         FollowCamera,
         Camera3d {
@@ -79,70 +102,117 @@ fn setup(
     ));
 }
 
-/// Marks the object named "Player", or makes a box if the scene has none. Also removes
-/// the scene's own camera so that the following one is used.
-fn find_player(
+/// Once the level's entities exist: puts the player on the object marked `SpawnPoint`,
+/// and takes the level's own camera out of use in favour of the one that follows.
+fn place_player(
     mut commands: Commands,
-    mut meshes: ResMut<Meshes>,
+    scenes: Res<Scenes>,
+    game: Option<Res<Game>>,
     players: Query<(), With<Player>>,
-    named: Query<(Entity, &Name)>,
-    scene_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
-    mut frames: Local<u32>,
+    spawn_points: Query<&GlobalTransform, With<SpawnPoint>>,
+    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
+    mut cameras: Query<&mut Transform, With<FollowCamera>>,
 ) {
-    for camera in &scene_cameras {
-        commands.entity(camera).remove::<Camera3d>();
-    }
-    *frames += 1;
+    let Some(game) = game else { return };
     if !players.is_empty() {
         return;
     }
-    if let Some((entity, _)) = named.iter().find(|(_, name)| name.as_str() == "Player") {
-        commands.entity(entity).insert(Player);
-    } else if *frames > 2 {
-        let body = meshes.add(Mesh::cuboid(Vec3::new(0.6, 1.6, 0.6)));
-        commands.spawn((
-            Player,
-            Mesh3d::new(body, Color(240, 200, 60)),
-            Transform::from_xyz(0.0, 0.8, 0.0),
-        ));
+    let Some(start) = spawn_points.iter().next().map(|at| at.translation()) else {
+        return;
+    };
+    for camera in &level_cameras {
+        commands.entity(camera).remove::<Camera3d>();
+    }
+    let player = commands
+        .spawn((Player { walking: false }, Transform::from_translation(start)))
+        .id();
+    // The character's objects become the player's children, and the player gets the
+    // character's animation player.
+    scenes.spawn_under(game.walker, player, &mut commands);
+    if let Ok(mut camera) = cameras.single_mut() {
+        camera.translation = start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK);
+        camera.look_at(start + Vec3::Y, Vec3::Y);
     }
 }
 
-/// Moves the player with the left stick or the d-pad, relative to where the camera looks.
+/// Starts the animation of every prop that has one (the lanterns bob), and the player's
+/// "Idle".
+fn start_props(
+    scenes: Res<Scenes>,
+    mut fresh: Query<(&mut AnimationPlayer, Has<PropSpawn>, Has<Player>), Added<AnimationPlayer>>,
+) {
+    for (mut player, is_prop, is_player) in &mut fresh {
+        let scene = player.scene();
+        if is_prop && scenes.animations(scene).next().is_some() {
+            player.play(0);
+        }
+        if is_player {
+            if let Some(idle) = scenes.animation(scene, "Idle") {
+                player.play(idle);
+            }
+        }
+    }
+}
+
+/// Moves the player with the left stick or the d-pad, relative to where the camera
+/// looks; walls stop it and the ground carries it; it walks or stands accordingly.
 fn walk(
     time: Res<Time>,
+    scenes: Res<Scenes>,
+    game: Option<Res<Game>>,
     gamepads: Query<&Gamepad>,
     cameras: Query<&Transform, (With<FollowCamera>, Without<Player>)>,
-    mut players: Query<&mut Transform, With<Player>>,
+    mut players: Query<(&mut Transform, &mut Player, &mut AnimationPlayer)>,
 ) {
-    let (Some(gamepad), Ok(camera), Ok(mut player)) = (
-        gamepads.iter().next(),
-        cameras.single(),
-        players.single_mut(),
-    ) else {
+    let (Some(game), Ok(camera), Ok((mut at, mut player, mut animation))) =
+        (game, cameras.single(), players.single_mut())
+    else {
         return;
     };
-    let mut stick = Vec2::new(
-        gamepad.get(GamepadAxis::LeftStickX).unwrap_or(0.0),
-        gamepad.get(GamepadAxis::LeftStickY).unwrap_or(0.0),
-    );
-    let held = |button| gamepad.pressed(button) as i32 as f32;
-    stick.x += held(GamepadButton::DPadRight) - held(GamepadButton::DPadLeft);
-    stick.y += held(GamepadButton::DPadUp) - held(GamepadButton::DPadDown);
+    let mut stick = Vec2::ZERO;
+    if let Some(gamepad) = gamepads.iter().next() {
+        stick = Vec2::new(
+            gamepad.get(GamepadAxis::LeftStickX).unwrap_or(0.0),
+            gamepad.get(GamepadAxis::LeftStickY).unwrap_or(0.0),
+        );
+        let held = |button| gamepad.pressed(button) as i32 as f32;
+        stick.x += held(GamepadButton::DPadRight) - held(GamepadButton::DPadLeft);
+        stick.y += held(GamepadButton::DPadUp) - held(GamepadButton::DPadDown);
+    }
     // A worn stick never rests exactly at zero: ignore small values.
-    if stick.length_squared() < 0.04 {
+    let moving = stick.length_squared() >= 0.04;
+    if moving != player.walking {
+        player.walking = moving;
+        let clip = if moving { "Walk" } else { "Idle" };
+        if let Some(clip) = scenes.animation(animation.scene(), clip) {
+            animation.play(clip);
+        }
+    }
+    if !moving {
         return;
     }
     let stick = stick.clamp_length_max(1.0);
     // "Up" on the stick is away from the camera, along the ground.
-    let away = (player.translation - camera.translation).with_y(0.0).normalize_or_zero();
+    let away = (at.translation - camera.translation)
+        .with_y(0.0)
+        .normalize_or_zero();
     let right = Vec3::new(-away.z, 0.0, away.x);
     let step = (away * stick.y + right * stick.x) * SPEED * time.delta_secs();
-    player.translation += step;
-    // Turn towards the way it walks (models face −z, as in Blender's "forward").
+    let mut wanted = at.translation + step;
+    if let Some(collision) = scenes.collision(game.level) {
+        // Walls push a ball at waist height back out; the floor sets the height.
+        let waist = collision.push_out(wanted + Vec3::Y * WAIST, RADIUS);
+        wanted = Vec3::new(waist.x, wanted.y, waist.z);
+        if let Some(floor) = collision.ground(wanted + Vec3::Y * WAIST, 0.0) {
+            wanted.y = floor;
+        }
+    }
+    at.translation = wanted;
+    // Turn towards the way it walks (the character faces −z).
     let facing = Quat::from_rotation_arc(Vec3::NEG_Z, step.normalize_or_zero());
-    let amount = (TURN * time.delta_secs()).min(1.0);
-    player.rotation = player.rotation.slerp(facing, amount);
+    at.rotation = at
+        .rotation
+        .slerp(facing, (TURN * time.delta_secs()).min(1.0));
 }
 
 /// Keeps the camera behind and above the player, looking at it.
@@ -154,12 +224,14 @@ fn follow(
     let (Ok(player), Ok(mut camera)) = (players.single(), cameras.single_mut()) else {
         return;
     };
-    // Stay where the camera already is, direction-wise, at a fixed distance: walking
-    // sideways makes it swing round gently instead of snapping behind the player.
-    let from_player = (camera.translation - player.translation).with_y(0.0);
-    let direction = from_player.try_normalize().unwrap_or(Vec3::Z);
+    // Stay on the side of the player the camera is already on, at a fixed distance:
+    // walking sideways makes it swing round gently instead of snapping behind.
+    let direction = (camera.translation - player.translation)
+        .with_y(0.0)
+        .try_normalize()
+        .unwrap_or(Vec3::Z);
     let wanted = player.translation + direction * CAMERA_BACK + Vec3::Y * CAMERA_UP;
     let amount = (5.0 * time.delta_secs()).min(1.0);
     camera.translation = camera.translation.lerp(wanted, amount);
-    *camera = camera.looking_at(player.translation + Vec3::Y, Vec3::Y);
+    camera.look_at(player.translation + Vec3::Y, Vec3::Y);
 }

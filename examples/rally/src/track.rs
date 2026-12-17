@@ -1,7 +1,7 @@
 //! The circuit: a closed loop of road on flat ground.
 //!
-//! The road's centre line is a smooth curve through a handful of control points, cut into
-//! short straight pieces. Cars and the computer drivers only ever ask three things of it:
+//! The road's centre line comes from the level: one `Waypoint` object per short straight
+//! piece, placed in Blender (see `art/`). Cars and the computer drivers only ever ask three things of it:
 //! which piece am I on, how far am I from the centre, and which way does the road go.
 use alloc::vec::Vec;
 use bevy_math::Vec2;
@@ -10,23 +10,6 @@ use bevy_math::Vec2;
 pub const WIDTH: f32 = 9.0;
 /// How far from the centre line a car can get before an invisible wall turns it back.
 pub const LIMIT: f32 = 16.0;
-
-/// The control points of the circuit, in metres on the ground (x, z).
-const CONTROL: [(f32, f32); 11] = [
-    (0.0, 0.0),
-    (45.0, 0.0),
-    (78.0, 12.0),
-    (88.0, 40.0),
-    (70.0, 62.0),
-    (42.0, 54.0),
-    (26.0, 72.0),
-    (-6.0, 78.0),
-    (-34.0, 60.0),
-    (-40.0, 30.0),
-    (-22.0, 8.0),
-];
-/// Straight pieces per control point.
-const PIECES: usize = 6;
 
 /// One short straight piece of the road.
 #[derive(Clone, Copy)]
@@ -45,33 +28,10 @@ pub struct Track {
     pub pieces: Vec<Piece>,
 }
 
-/// A point on the smooth curve through `p1` and `p2` (Catmull-Rom), at `t` in 0..1.
-fn curve(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: f32) -> Vec2 {
-    let (t2, t3) = (t * t, t * t * t);
-    (p1 * 2.0
-        + (p2 - p0) * t
-        + (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * t2
-        + (p1 * 3.0 - p0 - p2 * 3.0 + p3) * t3)
-        * 0.5
-}
-
 impl Track {
-    pub fn new() -> Track {
-        let n = CONTROL.len();
-        let control = |i: usize| Vec2::new(CONTROL[i % n].0, CONTROL[i % n].1);
-        let mut centres = Vec::new();
-        for i in 0..n {
-            for step in 0..PIECES {
-                let t = step as f32 / PIECES as f32;
-                centres.push(curve(
-                    control(i + n - 1),
-                    control(i),
-                    control(i + 1),
-                    control(i + 2),
-                    t,
-                ));
-            }
-        }
+    /// A circuit from the points of its centre line, in order round the loop: the
+    /// level's `Waypoint` objects.
+    pub fn from_centres(centres: Vec<Vec2>) -> Track {
         let count = centres.len();
         let along = |i: usize| (centres[(i + 1) % count] - centres[i % count]).normalize();
         let pieces = (0..count)

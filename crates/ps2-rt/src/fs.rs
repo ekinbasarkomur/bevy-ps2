@@ -31,8 +31,33 @@ fn asset_path(name: &str) -> alloc::string::String {
     use alloc::format;
     match crate::platform::home() {
         Home::Host => format!("host:{name}"),
-        Home::Disc => format!("cdrom0:\\{};1", name.to_ascii_uppercase()),
+        Home::Disc => format!("cdrom0:\\{};1", disc_name(name)),
         Home::Usb => format!("mass:{name}"),
+    }
+}
+
+/// The name an asset has on a disc: eight hex digits of a checksum of its path (FNV-1a,
+/// 32 bits, over the lower-case path), a dot, and up to three characters of its
+/// extension. `tools/make-iso.sh` names the files the same way.
+pub fn disc_name(path: &str) -> alloc::string::String {
+    let mut value: u32 = 0x811C_9DC5;
+    for byte in path.bytes() {
+        value = (value ^ byte.to_ascii_lowercase() as u32).wrapping_mul(0x0100_0193);
+    }
+    let file = path.rsplit('/').next().unwrap_or(path);
+    let extension: alloc::string::String = match file.rfind('.') {
+        Some(dot) => file[dot + 1..]
+            .chars()
+            .take(3)
+            .filter(|c| c.is_ascii_alphanumeric())
+            .map(|c| c.to_ascii_uppercase())
+            .collect(),
+        None => alloc::string::String::new(),
+    };
+    if extension.is_empty() {
+        alloc::format!("{value:08X}")
+    } else {
+        alloc::format!("{value:08X}.{extension}")
     }
 }
 
@@ -40,8 +65,10 @@ fn asset_path(name: &str) -> alloc::string::String {
 /// next to the program during development (`host:`), the disc, or a USB stick. Only that
 /// one place is tried: asking a device that is not there can stall a console for seconds.
 ///
-/// Use short plain names (`car.obj`, `music.wav`): a disc stores them as upper-case
-/// 8.3 names, so at most 8 characters, a dot, and 3 more.
+/// `name` is the file's path inside the game's `assets/` folder, with `/` between parts
+/// (`levels/LVL_Island.scn`). On a disc, whose names are short and flat, the file is
+/// stored under a name worked out from that path (see [`disc_name`]); the disc image
+/// builder does the same, so the game never needs to know.
 pub fn asset(name: &str) -> Result<Vec<u8>, Error> {
     read(&asset_path(name))
 }
@@ -146,26 +173,53 @@ mod imp {
         }
     }
 
-    #[allow(static_mut_refs)]
-    pub fn read(path: &str) -> Result<Vec<u8>, Error> {
-        let name = path
-            .strip_prefix("host:")
+    // The page keeps what the game writes (saves) in the browser's storage.
+    #[link(wasm_import_module = "ps2")]
+    unsafe extern "C" {
+        /// Stores `data` under `name`. 0 on success.
+        fn ps2_store(name: *const u8, name_len: usize, data: *const u8, data_len: usize) -> i32;
+        /// Size in bytes of what is stored under `name`, or -1 if there is nothing.
+        fn ps2_stored_size(name: *const u8, name_len: usize) -> i32;
+        /// Copies what is stored under `name` to `into` (as many bytes as its size).
+        fn ps2_stored_read(name: *const u8, name_len: usize, into: *mut u8);
+    }
+
+    fn local(path: &str) -> Result<&str, Error> {
+        path.strip_prefix("host:")
             .map(|p| p.trim_start_matches('/'))
-            .ok_or(Error(-1))?;
-        let files = unsafe { &FILES };
-        files
-            .iter()
-            .find(|(n, _)| n == name)
-            .map(|(_, data)| data.to_vec())
             .ok_or(Error(-1))
     }
 
-    pub fn write(_path: &str, _data: &[u8]) -> Result<(), Error> {
-        Err(Error(-1))
+    /// Reads a file: one the page preloaded, or one the game wrote earlier.
+    #[allow(static_mut_refs)]
+    pub fn read(path: &str) -> Result<Vec<u8>, Error> {
+        let name = local(path)?;
+        let files = unsafe { &FILES };
+        if let Some((_, data)) = files.iter().find(|(n, _)| n == name) {
+            return Ok(data.to_vec());
+        }
+        let size = unsafe { ps2_stored_size(name.as_ptr(), name.len()) };
+        if size < 0 {
+            return Err(Error(-1));
+        }
+        let mut data = alloc::vec![0u8; size as usize];
+        unsafe { ps2_stored_read(name.as_ptr(), name.len(), data.as_mut_ptr()) };
+        Ok(data)
     }
 
-    pub fn make_dir(_path: &str) -> Result<(), Error> {
-        Err(Error(-1))
+    /// Writes a file into the browser's storage for this page, where it stays between
+    /// visits. Storage is small (a few megabytes for the whole site): it is for saves.
+    pub fn write(path: &str, data: &[u8]) -> Result<(), Error> {
+        let name = local(path)?;
+        match unsafe { ps2_store(name.as_ptr(), name.len(), data.as_ptr(), data.len()) } {
+            0 => Ok(()),
+            code => Err(Error(code)),
+        }
+    }
+
+    /// The browser's storage has no folders: names simply contain "/".
+    pub fn make_dir(path: &str) -> Result<(), Error> {
+        local(path).map(|_| ())
     }
 
     /// A file open for reading piece by piece: here, a place in a preloaded file.

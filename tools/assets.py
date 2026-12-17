@@ -3,7 +3,8 @@
 
     tools/assets.py <assets-folder> <out-folder>
 
-What it does with each file in the assets folder:
+What it does with each file in the assets folder and the folders inside it (a game's
+Blender exports go by kind into assets/levels/, collision/, props/ and characters/):
   - `.glb` / `.gltf` (a scene exported from Blender): converted to a `.scn` scene file plus
     one `.qoi` picture per texture (see tools/gltf2scene.py)
   - `.png`, `.jpg`, `.bmp` (pictures): converted to `.qoi`, reduced to 256 colours so they
@@ -28,21 +29,43 @@ if not os.path.isdir(source):
     sys.exit(0)
 
 PICTURES = (".png", ".jpg", ".jpeg", ".bmp")
-for name in sorted(os.listdir(source)):
-    path = os.path.join(source, name)
-    stem, extension = os.path.splitext(name.lower())
-    if name.startswith(".") or os.path.isdir(path) or extension in (".blend", ".blend1", ".py"):
+# Where each kind of Blender collection is exported to, by the prefix of its name.
+FOLDERS = {"LVL_": "levels", "COL_": "collision", "PROP_": "props", "CH_": "characters"}
+
+
+def files_in(folder):
+    """Every file under `folder`, as paths relative to it with "/" between parts."""
+    for root, folders, names in os.walk(folder):
+        folders[:] = sorted(f for f in folders if not f.startswith("."))
+        for name in sorted(names):
+            yield os.path.relpath(os.path.join(root, name), folder).replace(os.sep, "/")
+
+
+for relative in files_in(source):
+    path = os.path.join(source, relative)
+    name = os.path.basename(relative)
+    folder = os.path.dirname(relative)
+    stem, extension = os.path.splitext(name)
+    extension = extension.lower()
+    if name.startswith(".") or extension in (".blend", ".blend1", ".py"):
         continue
+    target_folder = os.path.join(out, folder)
+    os.makedirs(target_folder, exist_ok=True)
+    prefix = folder + "/" if folder else ""
     if extension in (".glb", ".gltf"):
         import gltf2scene
 
-        gltf2scene.convert(path, out)
+        # A collection's prefix says which folder it belongs in; say so if it is elsewhere.
+        for mark, home in FOLDERS.items():
+            if stem.startswith(mark) and folder != home:
+                print(f"assets: note: {relative} is a {mark} collection; it belongs in {home}/")
+        gltf2scene.convert(path, target_folder, prefix=prefix)
     elif extension in PICTURES:
         import qoi
         from PIL import Image
 
         picture = Image.open(path).convert("RGBA")
-        keep_all = stem.endswith(".full")
+        keep_all = stem.lower().endswith(".full")
         if keep_all:
             stem = stem[: -len(".full")]
         elif len(set(picture.getdata())) > 255:
@@ -50,20 +73,20 @@ for name in sorted(os.listdir(source)):
             # transparent pixels when loaded, and that is one more colour.
             picture = picture.quantize(255, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
         data = qoi.encode(picture.width, picture.height, list(picture.getdata()))
-        open(os.path.join(out, stem + ".qoi"), "wb").write(data)
-        print(f"assets: {name} -> {stem}.qoi ({picture.width}x{picture.height}, {'all colours' if keep_all else 'palette'})")
+        open(os.path.join(target_folder, stem + ".qoi"), "wb").write(data)
+        print(f"assets: {relative} -> {prefix}{stem}.qoi ({picture.width}x{picture.height}, {'all colours' if keep_all else 'palette'})")
     elif extension in (".mp3", ".ogg", ".flac", ".m4a"):
         # Music: to the one format the engine plays from a file, with ffmpeg.
         import subprocess
 
-        target = os.path.join(out, stem[:8] + ".wav")
+        target = os.path.join(target_folder, stem + ".wav")
         done = subprocess.run(
             ["ffmpeg", "-loglevel", "error", "-y", "-i", path, "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", target]
         )
         if done.returncode != 0:
-            sys.exit(f"assets: could not convert {name} (is ffmpeg installed?)")
-        print(f"assets: {name} -> {os.path.basename(target)} ({os.path.getsize(target) // 1024} KB, 48 KB per second of music)")
-    elif extension == ".bin" and any(n.lower().endswith(".gltf") for n in os.listdir(source)):
+            sys.exit(f"assets: could not convert {relative} (is ffmpeg installed?)")
+        print(f"assets: {relative} -> {prefix}{stem}.wav ({os.path.getsize(target) // 1024} KB, 48 KB per second of music)")
+    elif extension == ".bin" and any(n.lower().endswith(".gltf") for n in os.listdir(os.path.dirname(path))):
         continue
     else:
-        shutil.copy(path, os.path.join(out, name))
+        shutil.copy(path, os.path.join(target_folder, name))

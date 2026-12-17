@@ -16,7 +16,8 @@
 //! loader's virtual memory card (OPL's VMC) the same code writes to that instead.
 //!
 //! On a PC saves go to `saves/<folder>/` in the folder the game runs in. On the web they
-//! are not kept yet.
+//! go to the browser's storage for the page (`localStorage`) and are there again on the
+//! next visit, in the same browser.
 //!
 //! Writing takes a moment (a memory card stores some tens of kilobytes per second), and
 //! the game stands still meanwhile: show "saving" before you call [`Saves::store`], and
@@ -93,9 +94,12 @@ impl Saves {
         let path = self.path(name)?;
         if !self.prepared {
             load_card_driver();
-            // The icon files are written only if they are missing: they never change.
-            if fs::read(&format!("{}/icon.sys", self.folder)).is_err() {
-                fs::make_dir(&self.folder).map_err(|_| SaveError::NoCard)?;
+            fs::make_dir(&self.folder).map_err(|_| SaveError::NoCard)?;
+            // The icon files are for the console's browser, which only a memory card
+            // has. They are written only if they are missing: they never change.
+            if cfg!(target_arch = "mips64")
+                && fs::read(&format!("{}/icon.sys", self.folder)).is_err()
+            {
                 fs::write(&format!("{}/icon.icn", self.folder), &icon())
                     .map_err(|_| SaveError::NoCard)?;
                 fs::write(&format!("{}/icon.sys", self.folder), &icon_sys(&self.title))

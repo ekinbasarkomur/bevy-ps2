@@ -1,8 +1,7 @@
 # Your games
 
-`./x new <name>` creates a game here from the starter in `tools/template/`: it loads
-`assets/level.glb` (replace it with your own export from Blender) and lets you walk around
-in it. Build and run it like any example:
+`./x new <name>` creates a game here: `art/` (Blender files), `assets/` (what they
+export) and `src/`, with a small level to walk around in. Build and run it like any example:
 
     ./x web <name> --run                  in a browser
     ./x ps2 <name> --release --run        on the console
