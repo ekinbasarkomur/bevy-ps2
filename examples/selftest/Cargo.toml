@@ -1,0 +1,13 @@
+[package]
+name = "selftest"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps2-rt.workspace = true
+portable-atomic = { version = "1", default-features = false, features = ["critical-section", "fallback"] }

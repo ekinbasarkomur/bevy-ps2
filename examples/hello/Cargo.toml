@@ -1,0 +1,12 @@
+[package]
+name = "hello"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+ps2-rt.workspace = true
