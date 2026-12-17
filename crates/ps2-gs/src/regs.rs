@@ -103,6 +103,8 @@ pub mod gp {
     pub const PRIM: u8 = 0x00;
     /// Vertex colour.
     pub const RGBAQ: u8 = 0x01;
+    /// Vertex texture coordinate for 3D: S and T as floats, already divided by depth.
+    pub const ST: u8 = 0x02;
     /// Vertex texture coordinate, in 1/16 texel.
     pub const UV: u8 = 0x03;
     /// Which texture to draw from, and how it combines with the vertex colour.

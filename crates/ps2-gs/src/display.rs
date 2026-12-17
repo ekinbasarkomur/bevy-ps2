@@ -4,6 +4,21 @@ use crate::{Packet, Rgb, Vertex};
 #[cfg(target_arch = "mips64")]
 use ps2_sys::kernel;
 
+/// One corner of a shaded 3D triangle (see [`Screen::triangle_3d_shaded`]).
+#[derive(Clone, Copy)]
+pub struct Corner {
+    /// Position in 1/16 pixel from the top-left of the screen.
+    pub x: i32,
+    pub y: i32,
+    /// 0 (farthest) to 65535 (nearest).
+    pub depth: u32,
+    pub color: Rgb,
+    /// Texture coordinate, 0..1 across and down the texture.
+    pub st: (f32, f32),
+    /// Clip-space w: the distance from the camera.
+    pub w: f32,
+}
+
 /// TV standard of the console.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Region {
@@ -224,6 +239,46 @@ impl Screen {
             p.reg(gp::ZBUF_1, self.zbuf(false));
         }
         p.reg(gp::TEST_1, regs::TEST_ALWAYS);
+    }
+
+    /// A triangle in 3D with a colour per corner and, optionally, a texture.
+    ///
+    /// Colours are blended across the triangle (the same colour three times gives a flat
+    /// one). With a texture, each corner's `st` says which point of the texture it shows
+    /// (0..1 across and down) and the texel is multiplied by the colour, where 128 leaves it
+    /// unchanged. Texturing is perspective-correct: `w` is the corner's clip-space w (its
+    /// distance from the camera), which the graphics chip uses to avoid the "swimming"
+    /// textures of simpler consoles.
+    pub fn triangle_3d_shaded(
+        &self,
+        p: &mut Packet,
+        corners: [Corner; 3],
+        texture: Option<&crate::Texture>,
+    ) {
+        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD;
+        if let Some(texture) = texture {
+            p.reg(gp::TEX0_1, texture.tex0());
+            prim |= regs::PRIM_TEXTURED;
+        }
+        p.reg(gp::PRIM, prim);
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        for c in corners {
+            // The chip wants s/w, t/w and 1/w; it divides the first two by the third per pixel.
+            let q = 1.0 / c.w;
+            if texture.is_some() {
+                p.reg(
+                    gp::ST,
+                    (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
+                );
+            }
+            p.reg(
+                gp::RGBAQ,
+                c.color.pixel() as u64 | (q.to_bits() as u64) << 32,
+            );
+            let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
+            p.reg(gp::XYZ2, fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32);
+        }
     }
 
     /// A triangle in 3D, one flat colour. Each corner is (x, y, depth): x and y in 1/16

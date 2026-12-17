@@ -34,7 +34,7 @@ impl Texture {
     /// The TEX0 register value that selects this texture: nearest-pixel sampling comes from
     /// TEX1; here: address, width, 32-bit format, size as powers of two, "texture has alpha",
     /// and "multiply by the vertex colour" (0x80 = unchanged).
-    fn tex0(&self) -> u64 {
+    pub(crate) fn tex0(&self) -> u64 {
         self.block as u64
             | (self.buffer_width() as u64) << 14
             | (self.width.trailing_zeros() as u64) << 26
