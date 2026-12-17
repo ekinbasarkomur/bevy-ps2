@@ -4,6 +4,8 @@
 //! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
+//! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities, lit by a [`Light`], with a
+//!   depth buffer;
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
 //!   [`Sprite`] (texture) or [`Text`] are drawn every frame.
 //!
@@ -26,12 +28,14 @@ extern crate std;
 mod desktop;
 mod input;
 mod render;
+mod render3d;
 mod runner;
 mod time;
 
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
+pub use render3d::{Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -48,6 +52,8 @@ impl Plugin for Ps2Plugin {
         app.insert_resource(render::Display::new())
             .init_resource::<ClearColor>()
             .init_resource::<FrameStats>()
+            .init_resource::<Meshes>()
+            .init_resource::<Light>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
             .add_systems(Last, (render::draw, render::present).chain())

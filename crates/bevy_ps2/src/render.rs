@@ -1,9 +1,11 @@
-//! 2D rendering: quads (filled rectangles), sprites (textures) and text.
+//! Rendering: 3D meshes first (see [`crate::render3d`]), then 2D on top: quads (filled
+//! rectangles), sprites (textures) and text.
 //!
 //! Every frame the [`draw`] system collects all entities that have a `Transform` and one of
 //! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
 //! sends them to the graphics chip. All three are centred on the entity's position.
 use crate::Color;
+use crate::render3d::{Camera3d, Light, Mesh3d, Meshes};
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
@@ -175,6 +177,8 @@ pub struct FrameStats {
     pub sprites: u32,
     /// Text entities drawn in the last frame.
     pub texts: u32,
+    /// 3D triangles drawn in the last frame (after hiding back faces and clipping).
+    pub triangles: u32,
     /// Cycle counter when the last frame was presented.
     presented_at: u32,
 }
@@ -194,7 +198,7 @@ pub(crate) enum Item {
 }
 
 /// Send the packet before it grows past this many quadwords (it is sent whole each time).
-const PACKET_LIMIT: usize = 30_000;
+pub(crate) const PACKET_LIMIT: usize = 30_000;
 
 /// Builds and sends the frame: clear, then everything from back to front.
 pub(crate) fn draw(
@@ -203,8 +207,13 @@ pub(crate) fn draw(
     quads: Query<(&Quad, &Transform)>,
     sprites: Query<(&Sprite, &Transform)>,
     texts: Query<(Entity, &Text, &Transform)>,
+    cameras: Query<(&Camera3d, &Transform)>,
+    objects: Query<(&Mesh3d, &Transform)>,
+    meshes: Res<Meshes>,
+    light: Res<Light>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
+    mut clip_space: Local<Vec<bevy_math::Vec4>>,
 ) {
     let Display {
         screen,
@@ -251,7 +260,27 @@ pub(crate) fn draw(
     // Stable sort: things with the same z keep their order.
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
+    // The first camera, if there is one, turns 3D on; that needs a depth buffer.
+    let camera = cameras.iter().next();
+    if camera.is_some() && !screen.has_depth() {
+        screen.enable_depth();
+    }
     screen.clear(packet, clear.0);
+    stats.triangles = match camera {
+        Some(camera) => {
+            let objects = objects.iter().map(|(mesh, transform)| (*mesh, *transform));
+            crate::render3d::draw_meshes(
+                screen,
+                packet,
+                camera,
+                &meshes,
+                &light,
+                objects,
+                &mut clip_space,
+            )
+        }
+        None => 0,
+    };
     for (_, item) in order.iter() {
         match item {
             Item::Quad { rect, color } => {
