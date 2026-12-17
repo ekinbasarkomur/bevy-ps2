@@ -1,0 +1,9 @@
+[package]
+name = "ps2-audio"
+description = "Sound for PS2 games: a small software mixer, generated and WAV sounds, and output through the console's sound driver (or the browser, or a WAV file on a PC)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[target.'cfg(target_arch = "mips64")'.dependencies]
+ps2-sys.workspace = true

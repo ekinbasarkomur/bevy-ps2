@@ -1,0 +1,26 @@
+//! Sound for PS2 games.
+//!
+//! - [`Sound`]: a short recording in memory (16-bit, mono, [`SAMPLE_RATE`] samples a second),
+//!   made in code ([`Sound::tone`], [`Sound::noise`]) or read from a WAV file ([`Sound::from_wav`]).
+//! - [`Mixer`]: plays up to [`VOICES`] sounds at once, each with its own volume and pitch,
+//!   and adds them into one stream. Plain integer code, the same on every platform.
+//! - [`Output`]: where the stream goes: the console's sound chip (through PS2SDK's `audsrv`
+//!   driver), the browser's audio, or a WAV file on a PC.
+//!
+//! A game mixes one TV frame's worth of samples per frame and hands it to the output.
+#![no_std]
+extern crate alloc;
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+extern crate std;
+
+mod mixer;
+mod output;
+mod sound;
+
+pub use mixer::{Mixer, SoundId, VOICES, Voice};
+pub use output::Output;
+pub use sound::{Sound, WavError};
+
+/// Samples per second of everything in this crate. Half the sound chip's own rate: plenty
+/// for game sounds, and half the mixing work.
+pub const SAMPLE_RATE: u32 = 24_000;
