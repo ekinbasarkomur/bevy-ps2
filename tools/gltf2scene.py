@@ -39,6 +39,18 @@ WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 FULL = {"b": 127.0, "B": 255.0, "h": 32767.0, "H": 65535.0}
 
 
+def screen_value(linear):
+    """A colour channel as it must be stored to look right on a TV.
+
+    glTF, like Blender, keeps material colours and vertex colours as amounts of light
+    ("linear"). A screen expects the usual sRGB encoding, which is what pictures already
+    hold. Writing the linear number straight to a byte makes everything far too dark:
+    Blender's middle grey, 0.214, would arrive as 55 instead of 128."""
+    linear = min(1.0, max(0.0, linear))
+    encoded = 12.92 * linear if linear <= 0.0031308 else 1.055 * linear ** (1 / 2.4) - 0.055
+    return min(255, max(0, int(encoded * 255 + 0.5)))
+
+
 def fail(message):
     sys.exit(f"gltf2scene: {message}")
 
@@ -188,7 +200,8 @@ def convert(path, out_folder, max_size=256, prefix=""):
             | mode << 2
         )
         cutoff = int(material.get("alphaCutoff", 0.5) * 255 + 0.5)
-        rgba = [min(255, max(0, int(c * 255 + 0.5))) for c in color]
+        # Colour as the screen needs it; opacity is not a colour and stays as it is.
+        rgba = [screen_value(c) for c in color[:3]] + [min(255, max(0, int(color[3] * 255 + 0.5)))]
         materials_out.append(struct.pack("<4BhBB", *rgba, texture, flags, cutoff))
     # Primitives without a material get plain white.
     default_material = None
@@ -239,8 +252,8 @@ def convert(path, out_folder, max_size=256, prefix=""):
             out += b"".join(struct.pack("<3f", *n) for n in normals)
             out += b"".join(struct.pack("<2f", *t) for t in uvs)
             for c in colors:
-                rgba = list(c) + [1.0] * (4 - len(c))
-                out += struct.pack("<4B", *(min(255, max(0, int(v * 255 + 0.5))) for v in rgba))
+                alpha = c[3] if len(c) > 3 else 1.0
+                out += struct.pack("<4B", *(screen_value(v) for v in c[:3]), min(255, max(0, int(alpha * 255 + 0.5))))
             out += b"".join(struct.pack("<4B", j0, j1, w0, 0) for j0, j1, w0 in weights)
             out += struct.pack(f"<{len(indices)}H", *indices)
             meshes_out.append(out)

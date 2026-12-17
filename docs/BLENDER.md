@@ -134,6 +134,10 @@ scene that loads there loads on the console.
 
 ## Tips
 
+- **Colours look as they do in Blender's colour picker.** Pick a colour by its hex value
+  or by eye in Blender and that is what the TV shows; the converter does the conversion
+  from Blender's internal light amounts.
+
 - **Apply transforms** (Ctrl+A > All Transforms) on mesh objects with uneven scale:
   lighting assumes a mesh is scaled equally in all directions.
 - **Keep "+Y Up" on** in the export options (it is on by default).

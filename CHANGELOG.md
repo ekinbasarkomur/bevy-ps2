@@ -66,6 +66,11 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - `./x new` creates a game with `art/`, `assets/` and `src/`.
 
 ### Fixed
+- **Blender colours came out too dark.** Material colours and vertex colours are amounts
+  of light in glTF and Blender; the converter wrote them to bytes as they were, so
+  Blender's middle grey arrived as 55 instead of 128. They are now encoded for the screen
+  (sRGB), as textures always were. Scenes exported before this look brighter after a
+  rebuild; the two example `.blend` files were adjusted to keep their look.
 - `./x ps2`: when linking failed, the previous build's program could be run in its place.
 
 ## [0.9.0] - 2026-12-17

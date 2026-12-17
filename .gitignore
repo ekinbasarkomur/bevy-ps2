@@ -9,3 +9,4 @@
 .vscode/
 games/demo/
 __pycache__/
+*.blend1
