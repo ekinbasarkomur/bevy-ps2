@@ -91,6 +91,10 @@ pub struct Display {
     pub screen: Screen,
     packet: Packet,
     font: Font,
+    /// The vector unit, once 3D is in use; `None` if it is not used or did not respond.
+    vu1: Option<ps2_gs::vu1::Vu1>,
+    /// Whether 3D on the vector unit has been tried yet.
+    vu1_tried: bool,
     /// Each texture with the size of the picture in it (which can be smaller than the
     /// texture, whose sides must be powers of two).
     textures: Vec<(Texture, u32, u32)>,
@@ -104,6 +108,8 @@ impl Display {
             screen,
             packet: Packet::new(),
             font,
+            vu1: None,
+            vu1_tried: false,
             textures: Vec::new(),
         }
     }
@@ -146,6 +152,11 @@ impl Display {
     }
 
     /// Kilobytes of video memory still free for textures.
+    /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
+    pub fn uses_vu1(&self) -> bool {
+        self.vu1.is_some()
+    }
+
     pub fn free_texture_kb(&self) -> u32 {
         self.screen.free_texture_blocks() / 4
     }
@@ -220,6 +231,8 @@ pub(crate) fn draw(
         packet,
         font,
         textures,
+        vu1,
+        vu1_tried,
     } = &mut *display;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
@@ -265,6 +278,13 @@ pub(crate) fn draw(
     if camera.is_some() && !screen.has_depth() {
         screen.enable_depth();
     }
+    if camera.is_some() && !*vu1_tried {
+        *vu1_tried = true;
+        *vu1 = ps2_gs::vu1::Vu1::new();
+        if vu1.is_none() {
+            ps2_rt::println!("VU1 did not respond: 3D runs on the main CPU");
+        }
+    }
     screen.clear(packet, clear.0);
     stats.triangles = match camera {
         Some(camera) => {
@@ -272,6 +292,7 @@ pub(crate) fn draw(
             crate::render3d::draw_meshes(
                 screen,
                 packet,
+                vu1,
                 camera,
                 &meshes,
                 &light,

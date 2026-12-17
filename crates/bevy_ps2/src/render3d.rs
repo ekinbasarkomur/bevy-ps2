@@ -8,23 +8,47 @@
 //! Conventions are Bevy's: right-handed, +y up, the camera looks along its −z axis, and a
 //! triangle faces you when its corners run counter-clockwise.
 //!
-//! All vertex maths runs on the PS2's main CPU for now (no vector unit yet), so keep scenes
-//! to a few thousand triangles.
+//! Meshes that are completely in view are transformed by the PS2's vector unit (VU1);
+//! those at the edge of the view are transformed and cut on the main CPU, which is slower.
 use crate::Color;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Mat4, Vec3, Vec4};
 use bevy_transform::components::Transform;
+use ps2_gs::vu1::{Batch, Vu1};
 use ps2_gs::{Packet, Screen};
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
 pub struct Mesh {
-    pub positions: Vec<Vec3>,
+    positions: Vec<Vec3>,
     /// Three indices into `positions` per triangle, counter-clockwise seen from outside.
-    pub triangles: Vec<[u16; 3]>,
+    triangles: Vec<[u16; 3]>,
+    /// For each triangle, the direction it faces (length 1), worked out once.
+    normals: Vec<Vec3>,
+    /// Distance from the origin to the farthest corner: everything is inside this sphere.
+    radius: f32,
 }
 
 impl Mesh {
+    /// A mesh from corner positions and triangles (three indices each, counter-clockwise
+    /// seen from outside).
+    pub fn new(positions: Vec<Vec3>, triangles: Vec<[u16; 3]>) -> Mesh {
+        let normals = triangles
+            .iter()
+            .map(|t| {
+                let [a, b, c] = t.map(|i| positions[i as usize]);
+                (b - a).cross(c - a).normalize_or_zero()
+            })
+            .collect();
+        let radius = positions.iter().map(|p| p.length()).fold(0.0, f32::max);
+        Mesh {
+            positions,
+            triangles,
+            normals,
+            radius,
+        }
+    }
+
     /// A box centred on the origin, `size` along x, y and z.
     pub fn cuboid(size: Vec3) -> Mesh {
         // Corner i has x from bit 0, y from bit 1, z from bit 2 (0 = negative side).
@@ -50,15 +74,16 @@ impl Mesh {
             .iter()
             .flat_map(|f| [[f[0], f[1], f[2]], [f[0], f[2], f[3]]])
             .collect();
-        Mesh {
-            positions,
-            triangles,
-        }
+        Mesh::new(positions, triangles)
     }
 
     /// A cube with edges of length `size`.
     pub fn cube(size: f32) -> Mesh {
         Self::cuboid(Vec3::splat(size))
+    }
+
+    pub fn triangle_count(&self) -> usize {
+        self.triangles.len()
     }
 }
 
@@ -134,9 +159,14 @@ const GUARD: f32 = 5.0;
 const ASPECT: f32 = 4.0 / 3.0;
 
 /// Draws every mesh. Returns the number of triangles sent to the graphics chip.
+///
+/// A mesh that is completely inside the view goes to the vector unit ([`Vu1`]), which does
+/// the vertex maths; one that touches the edge of the view is transformed and cut on the CPU.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_meshes(
     screen: &Screen,
     packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
     camera: (&Camera3d, &Transform),
     meshes: &Meshes,
     light: &Light,
@@ -149,47 +179,91 @@ pub(crate) fn draw_meshes(
     let view_projection = projection * view;
     let to_light = -light.direction.normalize_or_zero();
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // How much a distance at depth 1 grows on screen, horizontally and vertically.
+    let (zoom_x, zoom_y) = (projection.x_axis.x, projection.y_axis.y);
     let mut drawn = 0;
 
+    // The depth-test settings must be in place before VU1 sends its first triangle.
     screen.begin_3d(packet);
+    packet.send();
+
     for (object, transform) in objects {
         let Some(mesh) = meshes.0.get(object.mesh.0) else {
             continue;
         };
         let model = transform.to_matrix();
         let model_view_projection = view_projection * model;
+        // Facing and lighting are worked out in the mesh's own space: bring the eye and the
+        // light there once, instead of moving every corner into the world.
+        let to_model = model.inverse();
+        let eye_in_model = to_model.transform_point3(eye.translation);
+        let light_in_model = to_model.transform_vector3(to_light).normalize_or_zero();
+        let shade = |normal: Vec3| {
+            let lit = light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0);
+            let channel = |v: u8| (v as f32 * lit + 0.5).min(255.0) as u8;
+            ps2_gs::Rgb(
+                channel(object.color.0),
+                channel(object.color.1),
+                channel(object.color.2),
+            )
+        };
+        let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
+
+        // Is the whole mesh (its bounding sphere) inside the view, with room to spare?
+        let centre = model_view_projection * Vec4::W;
+        let radius = mesh.radius * transform.scale.abs().max_element();
+        let inside = centre.w - radius > lens.near
+            && centre.w + radius < lens.far
+            && centre.x.abs() + radius * zoom_x < GUARD * centre.w
+            && centre.y.abs() + radius * zoom_y < GUARD * centre.w;
+        // ... and not entirely outside it?
+        let visible = centre.w + radius > lens.near
+            && centre.x.abs() - radius * zoom_x < centre.w + radius
+            && centre.y.abs() - radius * zoom_y < centre.w + radius;
+        if !visible {
+            continue;
+        }
+
+        if inside && vu1.is_some() {
+            let mut batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
+            for (i, triangle) in mesh.triangles.iter().enumerate() {
+                let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
+                if !faces_eye(i, a) {
+                    continue;
+                }
+                batch.triangle(
+                    shade(mesh.normals[i]),
+                    [a.to_array(), b.to_array(), c.to_array()],
+                );
+                drawn += 1;
+                if batch.is_full() {
+                    run(vu1, &mut batch);
+                    batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
+                }
+            }
+            run(vu1, &mut batch);
+            continue;
+        }
+
+        // The CPU path: transform every corner, then cut each triangle to the view.
         clip_space.clear();
         clip_space.extend(
             mesh.positions
                 .iter()
                 .map(|p| model_view_projection * p.extend(1.0)),
         );
-
-        for triangle in &mesh.triangles {
+        for (i, triangle) in mesh.triangles.iter().enumerate() {
             let [a, b, c] = triangle.map(|i| i as usize);
-            // Facing and lighting are worked out in the world, before any perspective.
-            let (wa, wb, wc) = (
-                model.transform_point3(mesh.positions[a]),
-                model.transform_point3(mesh.positions[b]),
-                model.transform_point3(mesh.positions[c]),
-            );
-            let normal = (wb - wa).cross(wc - wa);
-            if normal.dot(eye.translation - wa) <= 0.0 {
-                continue; // facing away from the camera
+            if !faces_eye(i, mesh.positions[a]) {
+                continue;
             }
-            let lit = light.ambient
-                + (1.0 - light.ambient) * normal.normalize_or_zero().dot(to_light).max(0.0);
-            let shade = |v: u8| (v as f32 * lit + 0.5).min(255.0) as u8;
-            let color = ps2_gs::Rgb(
-                shade(object.color.0),
-                shade(object.color.1),
-                shade(object.color.2),
-            );
-
+            let color = shade(mesh.normals[i]);
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
             let mut polygon = Polygon::triangle(clip_space[a], clip_space[b], clip_space[c]);
-            for plane in PLANES {
-                polygon = polygon.cut(plane);
+            if !inside {
+                for plane in PLANES {
+                    polygon = polygon.cut(plane);
+                }
             }
             // What is left is a flat polygon with 3 to 9 corners: draw it as a fan of triangles.
             let corner = |v: Vec4| {
@@ -214,8 +288,30 @@ pub(crate) fn draw_meshes(
             }
         }
     }
+    // Everything 3D must have reached the GS before 2D is drawn over it.
+    packet.send();
+    if let Some(unit) = vu1 {
+        if !unit.wait() {
+            give_up(vu1);
+        }
+    }
     screen.begin_2d(packet);
     drawn
+}
+
+/// Runs a batch on VU1; if VU1 does not answer, stops using it.
+fn run(vu1: &mut Option<Vu1>, batch: &mut Batch) {
+    if let Some(unit) = vu1 {
+        if !unit.draw(batch) {
+            give_up(vu1);
+        }
+    }
+}
+
+/// VU1 is stuck: say so once and draw on the CPU from now on.
+fn give_up(vu1: &mut Option<Vu1>) {
+    ps2_rt::println!("VU1 did not respond: 3D continues on the main CPU");
+    *vu1 = None;
 }
 
 /// The matrix that turns camera space into clip space: right-handed, looking along −z, with
