@@ -10,6 +10,9 @@
 #   ./x ps2 quads --release      release build for the console → target/ps2/release/quads.elf
 #   ./x ps2 quads --test         build, run on the console, exit with the test's status
 #
+# Asset files: everything in examples/<example>/assets/ is what the game reads as host:<name>.
+# ./x puts those files where each platform looks for them.
+#
 # --test works the same on all three: the program prints "PS2TEST status=N" and that N is
 # the exit code. Debug builds keep overflow checks and debug assertions; release builds do not.
 #
@@ -32,6 +35,9 @@ for arg in "$@"; do
 done
 [ -d "examples/$NAME" ] || { echo "no such example: $NAME (have: $(ls examples | tr '\n' ' '))"; exit 64; }
 FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
+ASSETS=examples/$NAME/assets
+# Copies the example's asset files into a folder, if it has any.
+assets_to() { [ -d "$ASSETS" ] && cp -r "$ASSETS"/. "$1"/ || true; }
 LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
 
 case $PLATFORM in
@@ -49,6 +55,7 @@ ps2)
     [ -f "$ELF" ] || { echo "link failed"; exit 1; }
     python3 -I tools/r5900-fixup.py "$ELF"
     python3 -I tools/elf-size.py "$ELF"
+    assets_to "$OUT"                    # ps2client serves host: from the ELF's folder
     case $ACTION in
         build) echo "built $ELF" ;;
         test)  tools/ps2-test "$ELF" ;;
@@ -59,8 +66,9 @@ pc)
     BIN=target/$PROFILE/$NAME
     case $ACTION in
         build) echo "built $BIN" ;;
-        test)  tools/pc-test "$BIN" ;;
-        run)   "$BIN" ;;
+        test)  tools/pc-test "$BIN" "$ASSETS" ;;
+        run)   RUN=target/pc/$PROFILE/$NAME; mkdir -p "$RUN"; assets_to "$RUN"
+               (cd "$RUN" && "$OLDPWD/$BIN") ;;
     esac ;;
 web)
     # Stack as small as the PS2's; memory capped a little above PS2 RAM + video memory as a
@@ -70,6 +78,9 @@ web)
     OUT=target/web/$PROFILE; mkdir -p "$OUT"
     cp "target/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
     cp web/index.html web/ps2.js "$OUT/"
+    assets_to "$OUT"
+    # The page and the test runner load the files named here before starting the game.
+    python3 -I -c 'import json,os,sys; d=sys.argv[1]; print(json.dumps(sorted(os.listdir(d)) if os.path.isdir(d) else []))' "$ASSETS" > "$OUT/$NAME.files.json"
     case $ACTION in
         build) echo "built $OUT/$NAME.wasm" ;;
         test)  node tools/web-test.mjs "$OUT/$NAME.wasm" ;;

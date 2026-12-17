@@ -1,12 +1,14 @@
 #!/bin/bash
 # Runs a PC build as a test: same protocol as tools/ps2-test.
 # Stops at the line "PS2TEST status=N" and exits with N; 124 if it never comes (hang or crash).
-# Usage: pc-test [-t seconds] <binary>
+# Usage: pc-test [-t seconds] <binary> [assets-folder]
+# Files in the assets folder are what the program sees as host:<name>.
 set -u
 T=60
 [ "${1:-}" = "-t" ] && { T=$2; shift 2; }
 BIN=$(realpath "${1:?usage: pc-test [-t seconds] <binary>}")
 DIR=$(mktemp -d); trap 'rm -rf "$DIR"' EXIT
+[ -d "${2:-}" ] && cp -r "$2"/. "$DIR"/
 cd "$DIR"                               # host: files land here
 status=124
 # PS2_FAST: do not wait for real time between frames; the game's own clock still ticks per frame.

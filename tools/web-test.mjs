@@ -1,7 +1,8 @@
 // Runs a web build as a test under Node: same protocol as tools/ps2-test.
 // Prints the program's output, stops at "PS2TEST status=N" and exits with N
 // (124 if no result within the frame limit). Usage: node web-test.mjs <game.wasm>
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { load } from "../web/ps2.js";
 
 const file = process.argv[2];
@@ -13,7 +14,13 @@ const print = (text) => {
     const match = /PS2TEST.*status=(\d+)/.exec(text);
     if (match && status === null) status = Number(match[1]);
 };
-const game = await load(readFileSync(file), { print });
+// Asset files listed by ./x next to the game.
+const files = {};
+const list = file.replace(/\.wasm$/, ".files.json");
+if (existsSync(list)) {
+    for (const name of JSON.parse(readFileSync(list, "utf8"))) files[name] = readFileSync(join(dirname(file), name));
+}
+const game = await load(readFileSync(file), { print, files });
 game.start();
 // A Bevy app keeps going one frame at a time; give it up to 60 s of game time at 50 Hz.
 for (let frame = 0; status === null && frame < 3000 && game.frame(); frame++);
