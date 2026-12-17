@@ -13,6 +13,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   parents, meshes, materials, the scene's camera and sun. Object animations play through
   `AnimationPlayer`. See [docs/BLENDER.md](docs/BLENDER.md) and `examples/scene`
   (14 checks, verified on a console).
+- **VU1 for every kind of mesh.** A new vector-unit program (`vu/mesh.vsm`) transforms,
+  lights and culls textured, smooth-shaded and vertex-coloured meshes, and each batch
+  carries its own texture and test settings. Meshes are laid out for it once and sent by
+  reference, so the CPU writes 16 quadwords per batch instead of copying triangles. On the
+  console its output matches the Rust reference bit for bit. `models`: 900 triangles in
+  3.2 ms of work (was 368 in 7.6 ms). Pebble Rally: 11.3 ms a frame (was 15.8 ms).
 - **Materials** on `Mesh3d`: `AlphaMode::Cutout` (alpha test) and `AlphaMode::Blend`
   (see-through, drawn last from far to near), `repeat`, `double_sided`, `unlit`, `opacity`.
   Meshes can carry exported normals (`Mesh::with_normals`) and vertex colours
@@ -28,6 +34,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   models repeat wrapping, the alpha test and blended triangles.
 
 ### Changed
+- `FrameStats::triangles` counts triangles handed to the graphics hardware: for meshes on
+  the vector unit that is all of them, since back faces are dropped there.
+- Meshes at the edge of the view: each triangle is first sorted into "all in", "all out"
+  or "crosses an edge", and only the last kind is cut.
 - A game's files are read only from where the game was started (`host:`, the disc or USB)
   instead of trying each device in turn, which could stall a console.
 - Files are read in one piece at their exact size, not in 4 KB steps into a growing buffer.

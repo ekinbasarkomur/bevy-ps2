@@ -25,7 +25,7 @@ Version 0.8.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
 | **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations | Bones and skinning |
-| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; VU1 for flat meshes | VU1 for textured meshes |
+| 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; vertex work on VU1 | See-through meshes on VU1 |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | Music streaming from disc |
 | Sound: mixer with 8 voices, generated tones and WAV files | Memory card saves from Bevy |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
@@ -128,8 +128,9 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
 A `Camera3d` turns 3D on: `Mesh3d` entities are lit by the `Light` resource, clipped, and
 hidden behind nearer ones by a 16-bit depth buffer; quads, sprites and text are drawn on
 top. A mesh can be flat-shaded, smooth (`.smooth()`), textured (`.textured(texture)`), or
-built from differently coloured parts (`Mesh::merged`). Flat meshes completely in view are
-transformed by the PS2's vector unit (VU1); the rest are handled on the main CPU.
+built from differently coloured parts (`Mesh::merged`). Meshes completely in view are
+transformed, lit and culled by the PS2's vector unit (VU1) from data laid out once; those at
+the edge of the view are cut on the main CPU.
 
 ![Flat, smooth and textured balls and a signpost on a PS2](docs/images/models.jpg)
 

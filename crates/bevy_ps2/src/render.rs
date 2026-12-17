@@ -249,6 +249,7 @@ pub(crate) fn draw(
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
+    mut outside: Local<Vec<u8>>,
 ) {
     let Display {
         screen,
@@ -334,6 +335,7 @@ pub(crate) fn draw(
                 &light,
                 &mut objects_3d,
                 &mut clip_space,
+                &mut outside,
             )
         }
         None => 0,

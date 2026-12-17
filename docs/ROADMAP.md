@@ -19,6 +19,7 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| 0.9.0 | **M20 VU1 for every mesh** | Textured, lit and culled meshes on the vector unit, sent by reference: 900 triangles in 3.2 ms; output equals the reference bit for bit. |
 | 0.9.0 | **M19 Blender scenes** | A scene exported as glTF arrives on the console with its objects, parents, materials, textures, camera, sun and animations (`examples/scene`, 14 checks). |
 | 0.9.0 | **M18 Materials and palette textures** | Cut-out and see-through alpha, repeating textures, double-sided and unlit surfaces, vertex colours; pictures with up to 256 colours take a quarter of the video memory. |
 | 0.8.0 | **A real game** | Pebble Rally: a 3D racing game built only with this project, at full frame rate on the console and playable on PC and web. |
@@ -37,13 +38,10 @@ The list below comes from three audits made for 0.9.0: this engine against the
 [Tyra](https://github.com/h4570/tyra) C++ engine feature by feature, its use of PS2SDK call
 by call, and a line-by-line review of its own code. In order:
 
-### 0.10.0 — Fast textured 3D
-- **M20 VU1 for every mesh.** Today only flat, untextured meshes go through the vector
-  unit; textured and lit ones are transformed on the main CPU, which caps a scene at a few
-  thousand triangles. Wanted: a VU1 program with texture coordinates and per-corner
-  colours, double buffering (the next batch is unpacked while the current one runs), mesh
-  data sent by reference instead of copied, and the "do not draw" flag for triangles that
-  leave the view.
+### 0.10.0 — Faster still
+- **Double buffering on VU1**: unpack the next batch while the current one runs, and let
+  the CPU carry on instead of waiting for the vector unit at the end of the frame.
+- **Clipping on VU1** for meshes at the edge of the view, which still go through the CPU.
 - **Packed output on the CPU path**: three times less data per clipped triangle.
 - **Fast maths everywhere.** Bevy's vector library computes sines and square roots through
   a software double-precision library on the console; replace it with the FPU and the

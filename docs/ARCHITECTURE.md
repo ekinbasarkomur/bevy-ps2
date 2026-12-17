@@ -62,10 +62,21 @@ compares pixels and a CRC-32. The real console is the reference; emulators are o
 
 ## The vector unit (VU1)
 
-`crates/ps2-gs/vu/transform.vsm` is a 52-instruction VU1 program. The CPU sends it a matrix and
-triangles in model space through VIF1 (DMA channel 1); it multiplies, divides by w, converts
-to the graphics chip's fixed-point format and sends the triangles to the chip itself
-(`XGKICK`). `ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
+`crates/ps2-gs/vu/mesh.vsm` is a 128-instruction VU1 program. For every corner of every
+triangle it takes a position, a normal, a texture point and a colour; it multiplies by the
+matrix, divides by w, lights the corner, and converts everything to the graphics chip's
+formats. A triangle that faces away (the sign of its area on screen) gets the chip's "do
+not draw" flag. The result is written over the input and sent to the chip by the program
+itself (`XGKICK`), together with the batch's texture, wrap and test settings.
+
+A mesh is laid out for the program once (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
+Each frame the CPU writes only 16 quadwords of settings per batch of up to 110 triangles;
+the triangles are named by reference in a DMA chain and read by the hardware from where
+they lie. Meshes completely in view go this way. A mesh at the edge of the view is
+transformed on the CPU, where each triangle is first sorted into "all in", "all out" or
+"crosses an edge", and only the last kind is cut.
+
+`ps2_gs::vu1::reference` is the same computation in Rust, used on PC and web;
 `examples/vu1test` compares the two bit for bit on a console. Every wait on VU1 has a time
 limit: if it does not answer, rendering continues on the CPU.
 

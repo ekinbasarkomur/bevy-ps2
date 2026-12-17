@@ -486,6 +486,7 @@ pub(crate) fn draw_meshes(
     light: &Light,
     objects: &mut [(Mesh3d, Transform)],
     clip_space: &mut Vec<Vec4>,
+    outside: &mut Vec<u8>,
 ) -> u32 {
     let (lens, eye) = camera;
     // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
@@ -684,8 +685,25 @@ pub(crate) fn draw_meshes(
                 .iter()
                 .map(|p| model_view_projection * p.extend(1.0)),
         );
+        // For each corner, which of the reachable cutting planes it is outside of, one
+        // bit per plane. Most triangles of a mesh at the edge of the view are still
+        // completely inside or completely outside: these bits say so without any cutting.
+        outside.clear();
+        outside.extend(clip_space.iter().map(|corner| {
+            let mut bits = 0u8;
+            for (n, plane) in PLANES.iter().enumerate() {
+                if reach[n] && plane.dot(*corner) < 0.0 {
+                    bits |= 1 << n;
+                }
+            }
+            bits
+        }));
         for (i, triangle) in mesh.triangles.iter().enumerate() {
             let [a, b, c] = triangle.map(|i| i as usize);
+            // All three corners beyond the same plane: nothing of it is in view.
+            if outside[a] & outside[b] & outside[c] != 0 {
+                continue;
+            }
             let front = faces_eye(i, mesh.positions[a]);
             if !front && !object.double_sided {
                 continue;
@@ -724,8 +742,10 @@ pub(crate) fn draw_meshes(
             };
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
             let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
-            for (plane, reached) in PLANES.into_iter().zip(reach) {
-                if reached {
+            // Cut only at the planes some corner is beyond; usually that is none.
+            let crossed = outside[a] | outside[b] | outside[c];
+            for (n, plane) in PLANES.into_iter().enumerate() {
+                if crossed >> n & 1 == 1 {
                     polygon = polygon.cut(plane);
                 }
             }
