@@ -156,5 +156,14 @@ pub const PRIM_TEXTURED: u64 = 1 << 4;
 pub const PRIM_BLEND: u64 = 1 << 6;
 /// PRIM bit: texture coordinates come from the UV register (texels), not from ST (0..1).
 pub const PRIM_UV: u64 = 1 << 8;
+/// TEST_1 value: depth test on, every pixel passes (2D drawing).
+pub const TEST_ALWAYS: u64 = 1 << 16 | 1 << 17;
+/// TEST_1 value: depth test on, a pixel passes if it is at least as near as the one already
+/// there (larger Z = nearer).
+pub const TEST_NEARER: u64 = 1 << 16 | 2 << 17;
+/// ZBUF_1 format field for a 16-bit depth buffer that pairs with a 32-bit framebuffer (PSMZ16S).
+pub const ZBUF_16S: u64 = 0xA << 24;
+/// ZBUF_1 bit: do not write depth.
+pub const ZBUF_NO_WRITE: u64 = 1 << 32;
 /// ALPHA_1 value for ordinary transparency: source over destination by source alpha.
 pub const ALPHA_SOURCE_OVER: u64 = 0x44;

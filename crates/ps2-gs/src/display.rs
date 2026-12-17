@@ -52,6 +52,8 @@ pub struct Screen {
     drawing: u32,
     /// Video memory handed out to textures so far, in blocks of 64 pixels.
     pub(crate) texture_blocks_used: u32,
+    /// Whether a depth buffer has been set up (see [`Screen::enable_depth`]).
+    depth: bool,
 }
 
 impl Screen {
@@ -71,6 +73,7 @@ impl Screen {
             shown: 0,
             drawing: 0,
             texture_blocks_used: 0,
+            depth: false,
         };
 
         regs::CSR.write(regs::CSR_RESET);
@@ -104,13 +107,13 @@ impl Screen {
         let (w, h) = (screen.width as u64, height as u64);
         let mut p = Packet::new();
         p.reg(gp::FRAME_1, fbw << 16) // draw into page 0, 32-bit, no write mask
-            .reg(gp::ZBUF_1, 1 << 32) // no depth buffer yet: depth writes masked
+            .reg(gp::ZBUF_1, regs::ZBUF_NO_WRITE) // no depth buffer until `enable_depth`
             .reg(gp::XYOFFSET_1, offset(w, h))
             .reg(gp::SCISSOR_1, (w - 1) << 16 | (h - 1) << 48)
             .reg(gp::PRMODECONT, 1)
             .reg(gp::COLCLAMP, 1)
             .reg(gp::DTHE, 0)
-            .reg(gp::TEST_1, 1 << 16 | 1 << 17) // depth test on, "always pass" (the GS requires it on)
+            .reg(gp::TEST_1, regs::TEST_ALWAYS) // depth test on, "always pass" (the GS requires it on)
             .reg(gp::TEX1_1, 0) // textures: nearest pixel, no smoothing
             .reg(gp::CLAMP_1, 1 | 1 << 2) // texture coordinates clamp at the edges
             .reg(gp::ALPHA_1, regs::ALPHA_SOURCE_OVER);
@@ -143,9 +146,97 @@ impl Screen {
         p.send();
     }
 
-    /// Fills the whole screen with one colour.
+    /// Fills the whole screen with one colour. With a depth buffer, also resets it to "far".
     pub fn clear(&self, p: &mut Packet, color: Rgb) {
+        if self.depth {
+            // The rectangle is drawn at depth 0 (farthest) with depth writes on.
+            p.reg(gp::ZBUF_1, self.zbuf(true));
+        }
         self.rect(p, 0, 0, self.width as i32, self.height as i32, color);
+        if self.depth {
+            p.reg(gp::ZBUF_1, self.zbuf(false));
+        }
+    }
+
+    /// Pages of video memory a 16-bit depth buffer for this screen takes (a page is 8 KB).
+    fn depth_pages(&self) -> u32 {
+        (self.width * self.height * 2).div_ceil(8192)
+    }
+
+    /// Where the depth buffer starts: it takes the last pages of video memory.
+    fn depth_page(&self) -> u32 {
+        512 - self.depth_pages()
+    }
+
+    /// Blocks of video memory (64 pixels each) set aside for the depth buffer, if there is one.
+    pub(crate) fn depth_blocks(&self) -> u32 {
+        if self.depth {
+            self.depth_pages() * 32
+        } else {
+            0
+        }
+    }
+
+    /// The ZBUF register value: where the depth buffer is, its format, and whether drawing
+    /// updates it.
+    fn zbuf(&self, write: bool) -> u64 {
+        self.depth_page() as u64 | regs::ZBUF_16S | if write { 0 } else { regs::ZBUF_NO_WRITE }
+    }
+
+    /// Sets up a 16-bit depth buffer, needed for 3D ([`Screen::begin_3d`]). It takes the top
+    /// 640 KB of video memory (PAL) away from textures, so 2D games should not enable it.
+    /// Panics if textures already occupy that space.
+    pub fn enable_depth(&mut self) {
+        if self.depth {
+            return;
+        }
+        let needed = self.depth_pages() * 32;
+        assert!(
+            needed <= self.free_texture_blocks(),
+            "out of video memory: the depth buffer needs {} KB, {} KB free of the PS2's 4 MB",
+            needed / 4,
+            self.free_texture_blocks() / 4
+        );
+        self.depth = true;
+        let mut p = Packet::new();
+        p.reg(gp::ZBUF_1, self.zbuf(false));
+        p.send();
+    }
+
+    pub fn has_depth(&self) -> bool {
+        self.depth
+    }
+
+    /// Switches to 3D drawing: triangles are hidden by nearer ones already drawn.
+    /// Requires [`Screen::enable_depth`].
+    pub fn begin_3d(&self, p: &mut Packet) {
+        assert!(
+            self.depth,
+            "begin_3d needs a depth buffer: call enable_depth first"
+        );
+        p.reg(gp::ZBUF_1, self.zbuf(true))
+            .reg(gp::TEST_1, regs::TEST_NEARER);
+    }
+
+    /// Switches back to 2D drawing: everything drawn covers what is there.
+    pub fn begin_2d(&self, p: &mut Packet) {
+        if self.depth {
+            p.reg(gp::ZBUF_1, self.zbuf(false));
+        }
+        p.reg(gp::TEST_1, regs::TEST_ALWAYS);
+    }
+
+    /// A triangle in 3D, one flat colour. Each corner is (x, y, depth): x and y in 1/16
+    /// pixel from the top-left of the screen, depth from 0 (farthest) to 65535 (nearest).
+    pub fn triangle_3d(&self, p: &mut Packet, corners: [(i32, i32, u32); 3], color: Rgb) {
+        p.reg(gp::PRIM, regs::PRIM_TRIANGLE)
+            .reg(gp::RGBAQ, rgbaq(color));
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        for (x, y, depth) in corners {
+            let (fx, fy) = ((x + ox) as u64 & 0xFFFF, (y + oy) as u64 & 0xFFFF);
+            p.reg(gp::XYZ2, fx | fy << 16 | (depth.min(0xFFFF) as u64) << 32);
+        }
     }
 
     /// A filled rectangle from (x0, y0) up to, not including, (x1, y1).

@@ -46,7 +46,7 @@ impl Texture {
 impl Screen {
     /// Blocks of video memory not yet used by the screen buffers and textures.
     pub fn free_texture_blocks(&self) -> u32 {
-        VRAM_BLOCKS - self.next_texture_block()
+        VRAM_BLOCKS - self.depth_blocks() - self.next_texture_block()
     }
 
     fn next_texture_block(&self) -> u32 {
