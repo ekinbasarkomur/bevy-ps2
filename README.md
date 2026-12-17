@@ -25,9 +25,10 @@ Version 0.6.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Loading images from files |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Depth buffer, 3D, VU1 |
 | Textures with transparency, a built-in font | |
-| `no_std` Rust with `alloc`, linked against PS2SDK | Depth buffer, 3D, VU1 |
+| Images loaded from QOI files (`host:`, USB, disc, or built in) | |
+| `no_std` Rust with `alloc`, linked against PS2SDK | 16-bit and palette textures |
 | `println!`, panics, heap, hardware `f32`, atomics | Audio |
 | 2D drawing with double buffering | Asset loading |
 | Controllers: buttons and analog sticks | |
@@ -86,6 +87,19 @@ port 1 as a Bevy `Gamepad`, and draws every entity that has a `Transform` and a 
 height, &pixels)` and drawn with `Sprite::new(texture, size)`; `Text::new("SCORE 100", 2,
 color)` uses a built-in font. The PC and web builds produce the identical picture.*
 
+### Images from files
+
+```rust
+let hero = display.load_image_file("host:hero.qoi")?;      // a file, read at run time
+let logo = display.load_image(&Image::from_qoi(include_bytes!("../assets/logo.qoi"))?);
+```
+
+Images are [QOI](https://qoiformat.org) files: lossless, small, and quick to decode on the
+console. Convert a PNG with `tools/img2qoi.py picture.png`. Put a game's files in
+`examples/<name>/assets/`; `./x` delivers them on every platform (over the network to the
+console, into the run folder on a PC, preloaded by the page on the web). Images can be any
+size up to 256x256.
+
 ## Quick start
 
 Requirements:
@@ -122,6 +136,7 @@ launcher (wLaunchELF, OPL's app list).
 | `ecs-bench` | Bevy `App` and ECS cost in time and memory | 3 |
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 |
+| `pictures` | Images loaded from QOI files at run time, and one built into the program | 11 |
 
 ## How it works
 
@@ -170,6 +185,7 @@ crates/ps2-rt      runtime: entry!, println!, heap, panic, f32, atomics, files, 
 crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, readback
 crates/ps2-softgs  software model of the graphics chip, for PC and web
 crates/ps2-pad     controllers
+crates/ps2-image   images: QOI decoder producing the graphics chip's pixel format
 crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
 examples/          one folder per example program
 x                  ./x <ps2|pc|web> <example> [--release] [--test|--run]
@@ -214,7 +230,7 @@ fn main() {
 
 ## Roadmap
 
-Next: loading images from files, then a depth buffer and 3D, on all three platforms at once.
+Next: a depth buffer and 3D, on all three platforms at once.
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

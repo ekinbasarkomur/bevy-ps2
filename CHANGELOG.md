@@ -6,6 +6,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- `ps2-image`: `Image` and a QOI decoder/encoder written from the public specification;
+  pads images to power-of-two textures.
+- `bevy_ps2`: `Display::load_image`, `Display::load_image_file`, `Display::texture_size`,
+  `ImageError`; sprites show the picture itself when the texture is larger.
+- Asset files: `examples/<name>/assets/` is delivered by `./x` on every platform. On the web
+  the page preloads them (outside the game's heap) and `fs::read("host:...")` returns them.
+- `tools/img2qoi.py` and `tools/qoi.py` for converting and writing QOI images.
+- Example `pictures` (11 checks, identical checksum on PS2, PC and web), with original art
+  drawn by `make-assets.py`.
+
+### Changed
+- Sprites sample the texture at each pixel's centre. Before, a sprite whose size was not a
+  power of two came out shifted by one texel on the console (and now, identically, in the
+  software GS). Reference checksum of `sprites` changed accordingly.
+- `ps2-softgs` computes sprite texture coordinates with a rounded-down reciprocal of the
+  sprite size, which matches console dumps for power-of-two and other sizes alike.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added

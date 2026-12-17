@@ -54,8 +54,10 @@ on all platforms.
   does, including textured, enlarged, tinted and half-transparent ones (identical checksums).
   Gouraud-shaded triangles cover exactly the same pixels, but colours can differ by 1 per
   channel; the console's interpolation is not reproduced bit for bit yet.
-- **Files.** `host:` works on a PC (current folder). Memory card, USB and disc paths report
-  an error there, and the web has no files yet.
+- **Files.** `host:` works everywhere for reading: over the network on a console, from the run
+  folder on a PC, and on the web for the files in the example's `assets/` folder, which the
+  page loads before the game starts. Writing works on the console and the PC only. Memory
+  card, USB and disc paths exist on the console only and report an error elsewhere.
 - **Programs with their own endless loop.** A web page cannot block, so on the web only games
   built on `Ps2Plugin` (or programs that run to completion) work. They all work on PC and PS2.
 

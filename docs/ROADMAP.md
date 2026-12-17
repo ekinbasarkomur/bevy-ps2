@@ -19,6 +19,7 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| next | **M12 Image files** | QOI images load from files and from the program itself; file-loaded art is identical on console, PC and web. |
 | 0.6.0 | **M11 Textures and text** | Textured, tinted and half-transparent sprites and a built-in font; the picture is identical on console, PC and web. |
 | 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
@@ -29,7 +30,6 @@ Every feature lands on all three platforms at once: console, software GS, tests.
 
 | Milestone | Goal | Done when |
 |---|---|---|
-| **M12 Image files** | Load textures from files (`host:`, USB, disc) in a simple format; 16-bit and palette textures to save video memory. | A scene with file-loaded art matches between console and PC. |
 | **M13 3D on the CPU** | Depth buffer, perspective projection, clipping. | A lit, spinning cube matches the reference picture. |
 | **M14 VU1** | Vertex transformation on the vector unit. | The same cube, with the vertex work moved off the CPU and measured. |
 
@@ -45,6 +45,8 @@ rate, with the same build playable on a PC.
 
 ## Ongoing
 
+- **Leaner textures.** 16-bit and palette textures, to fit more art into the 1.5 MB of video
+  memory left after the screen buffers.
 - **Bit-exact shaded triangles.** Work out the console's colour interpolation from framebuffer
   dumps until `examples/triangle` has the same checksum off-console.
 - **A window on the PC.** Today the PC build has no window (`PS2_DUMP` writes pictures); the web
