@@ -24,7 +24,7 @@ Version 0.9.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
-| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | A crash screen |
+| **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations, bones | A screen for hardware faults (panics have one) |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; vertex work on VU1 | See-through meshes on VU1 |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | Starting without a loader (ps2link or OPL) |
 | Sound: mixer with 8 voices, generated tones and WAV files; music played from a file | Saves on the web build |
@@ -267,7 +267,7 @@ launcher (wLaunchELF, OPL's app list).
 | `saves` | A saved game written to the memory card and read back | 7 |
 | `music` | Music played from a file as it goes, with a sound effect over it | 6 |
 | `rally` | **Pebble Rally**: a 3D racing game against three computer drivers | 8 |
-| `threads`, `spin` | Diagnostics: the console's threads; a program that hangs on purpose | |
+| `threads`, `spin`, `oops` | Diagnostics: the console's threads; a program that hangs on purpose; one that panics on purpose, to show the message on the TV | |
 
 ## How it works
 

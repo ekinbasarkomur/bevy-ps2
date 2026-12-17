@@ -702,6 +702,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "610a5acd306ec67f907abe5567859a3c693fb9886eb1f012ab8f2a47bef3db51"
 
 [[package]]
+name = "oops"
+version = "0.9.0"
+dependencies = [
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "pictures"
 version = "0.9.0"
 dependencies = [

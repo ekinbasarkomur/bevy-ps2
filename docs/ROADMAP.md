@@ -65,7 +65,9 @@ by call, and a line-by-line review of its own code. In order:
 
 ### 1.0.0 — Finish
 - A window on the PC build; an NTSC run of every test; a ten-minute soak test.
-- A crash screen: registers on the TV when a program faults, instead of a frozen picture.
+- A screen for hardware faults: registers on the TV when a program reads a bad address,
+  instead of a frozen picture. (A Rust panic already puts its message on the TV:
+  `examples/oops`.)
 - CI that builds every example on each push.
 
 ## Ongoing
