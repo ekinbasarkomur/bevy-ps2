@@ -11,9 +11,10 @@
 //! Meshes that are completely in view are transformed by the PS2's vector unit (VU1);
 //! those at the edge of the view are transformed and cut on the main CPU, which is slower.
 use crate::Color;
+use crate::render::TextureId;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
-use bevy_math::{Mat4, Vec3, Vec4};
+use bevy_math::{Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::Transform;
 use ps2_gs::vu1::{Batch, Vu1};
 use ps2_gs::{Packet, Screen};
@@ -27,13 +28,19 @@ pub struct Mesh {
     normals: Vec<Vec3>,
     /// Distance from the origin to the farthest corner: everything is inside this sphere.
     radius: f32,
+    /// For each position, the average direction of the faces around it: used for smooth shading.
+    corner_normals: Vec<Vec3>,
+    /// For each position, where it lies on a texture (0..1 across and down); empty if none.
+    uvs: Vec<Vec2>,
+    /// A colour for each triangle, multiplied with the entity's colour; empty if none.
+    face_colors: Vec<Color>,
 }
 
 impl Mesh {
     /// A mesh from corner positions and triangles (three indices each, counter-clockwise
     /// seen from outside).
     pub fn new(positions: Vec<Vec3>, triangles: Vec<[u16; 3]>) -> Mesh {
-        let normals = triangles
+        let normals: Vec<Vec3> = triangles
             .iter()
             .map(|t| {
                 let [a, b, c] = t.map(|i| positions[i as usize]);
@@ -41,11 +48,23 @@ impl Mesh {
             })
             .collect();
         let radius = positions.iter().map(|p| p.length()).fold(0.0, f32::max);
+        let mut corner_normals = alloc::vec![Vec3::ZERO; positions.len()];
+        for (triangle, normal) in triangles.iter().zip(&normals) {
+            for &i in triangle {
+                corner_normals[i as usize] += *normal;
+            }
+        }
+        for normal in &mut corner_normals {
+            *normal = normal.normalize_or_zero();
+        }
         Mesh {
             positions,
             triangles,
             normals,
             radius,
+            corner_normals,
+            uvs: Vec::new(),
+            face_colors: Vec::new(),
         }
     }
 
@@ -85,6 +104,76 @@ impl Mesh {
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
     }
+
+    /// Adds texture coordinates: one per position, 0..1 across and down the texture.
+    pub fn with_uvs(mut self, uvs: Vec<Vec2>) -> Mesh {
+        assert!(
+            uvs.len() == self.positions.len(),
+            "one texture coordinate per position"
+        );
+        self.uvs = uvs;
+        self
+    }
+
+    /// Gives each triangle its own colour (multiplied with the entity's colour, where white
+    /// leaves it unchanged). Lets one mesh have differently coloured parts.
+    pub fn with_face_colors(mut self, colors: Vec<Color>) -> Mesh {
+        assert!(
+            colors.len() == self.triangles.len(),
+            "one colour per triangle"
+        );
+        self.face_colors = colors;
+        self
+    }
+
+    /// Several meshes as one. Each part is (mesh, where to put it, its colour).
+    pub fn merged(parts: &[(Mesh, Vec3, Color)]) -> Mesh {
+        let (mut positions, mut triangles, mut colors) = (Vec::new(), Vec::new(), Vec::new());
+        for (mesh, offset, color) in parts {
+            let base = positions.len() as u16;
+            positions.extend(mesh.positions.iter().map(|p| *p + *offset));
+            triangles.extend(mesh.triangles.iter().map(|t| t.map(|i| i + base)));
+            colors.extend(core::iter::repeat_n(*color, mesh.triangles.len()));
+        }
+        Mesh::new(positions, triangles).with_face_colors(colors)
+    }
+
+    /// A ball: `rings` bands from pole to pole, `segments` slices around. With texture
+    /// coordinates that wrap a picture around it once.
+    pub fn sphere(radius: f32, rings: u16, segments: u16) -> Mesh {
+        use bevy_math::ops::{cos, sin};
+        let (mut positions, mut uvs, mut triangles) = (Vec::new(), Vec::new(), Vec::new());
+        for ring in 0..=rings {
+            let v = ring as f32 / rings as f32;
+            let polar = v * core::f32::consts::PI;
+            for segment in 0..=segments {
+                let u = segment as f32 / segments as f32;
+                let around = u * core::f32::consts::TAU;
+                positions.push(
+                    Vec3::new(
+                        sin(polar) * cos(around),
+                        cos(polar),
+                        -sin(polar) * sin(around),
+                    ) * radius,
+                );
+                uvs.push(Vec2::new(u, v));
+            }
+        }
+        let row = segments + 1;
+        for ring in 0..rings {
+            for segment in 0..segments {
+                let (a, b) = (ring * row + segment, (ring + 1) * row + segment);
+                // The top and bottom bands shrink to a point: one triangle each instead of two.
+                if ring != 0 {
+                    triangles.push([a, b, a + 1]);
+                }
+                if ring != rings - 1 {
+                    triangles.push([a + 1, b, b + 1]);
+                }
+            }
+        }
+        Mesh::new(positions, triangles).with_uvs(uvs)
+    }
 }
 
 /// A mesh stored in [`Meshes`].
@@ -102,12 +191,39 @@ impl Meshes {
     }
 }
 
-/// Draws a mesh at the entity's `Transform`, in one colour shaded by the [`Light`].
+/// Draws a mesh at the entity's `Transform`, shaded by the [`Light`].
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Mesh3d {
     pub mesh: MeshId,
+    /// The mesh's colour; with a texture or face colours, multiplied with them (white = unchanged).
     pub color: Color,
+    /// A picture wrapped over the mesh, which must have texture coordinates.
+    pub texture: Option<TextureId>,
+    /// Shade smoothly across faces (for round things) instead of each face flat.
+    pub smooth: bool,
+}
+
+impl Mesh3d {
+    /// A flat-shaded mesh in one colour.
+    pub fn new(mesh: MeshId, color: Color) -> Self {
+        Mesh3d {
+            mesh,
+            color,
+            texture: None,
+            smooth: false,
+        }
+    }
+
+    pub fn textured(mut self, texture: TextureId) -> Self {
+        self.texture = Some(texture);
+        self
+    }
+
+    pub fn smooth(mut self) -> Self {
+        self.smooth = true;
+        self
+    }
 }
 
 /// The viewpoint. Position and direction come from the entity's `Transform`
@@ -169,6 +285,7 @@ pub(crate) fn draw_meshes(
     vu1: &mut Option<Vu1>,
     camera: (&Camera3d, &Transform),
     meshes: &Meshes,
+    textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
     objects: impl Iterator<Item = (Mesh3d, Transform)>,
     clip_space: &mut Vec<Vec4>,
@@ -198,15 +315,34 @@ pub(crate) fn draw_meshes(
         let to_model = model.inverse();
         let eye_in_model = to_model.transform_point3(eye.translation);
         let light_in_model = to_model.transform_vector3(to_light).normalize_or_zero();
-        let shade = |normal: Vec3| {
-            let lit = light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0);
-            let channel = |v: u8| (v as f32 * lit + 0.5).min(255.0) as u8;
-            ps2_gs::Rgb(
-                channel(object.color.0),
-                channel(object.color.1),
-                channel(object.color.2),
-            )
+        // How brightly a surface facing `normal` is lit, from `ambient` to 1.
+        let brightness = |normal: Vec3| {
+            light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
         };
+        // The colour of triangle `i`: the entity's colour times the triangle's own, if it has one.
+        let base = |i: usize| match mesh.face_colors.get(i) {
+            Some(face) => {
+                let mix = |a: u8, b: u8| ((a as u16 * b as u16 + 127) / 255) as u8;
+                ps2_gs::Rgb(
+                    mix(object.color.0, face.0),
+                    mix(object.color.1, face.1),
+                    mix(object.color.2, face.2),
+                )
+            }
+            None => object.color,
+        };
+        let lit = |color: Color, amount: f32| {
+            let channel = |v: u8| (v as f32 * amount + 0.5).min(255.0) as u8;
+            ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
+        };
+        let shade = |i: usize| lit(base(i), brightness(mesh.normals[i]));
+        let texture = object
+            .texture
+            .filter(|_| !mesh.uvs.is_empty())
+            .map(textures);
+        // Smooth or textured meshes need a colour (and texture point) per corner: the CPU
+        // path does those. Flat, untextured ones can go to the vector unit.
+        let plain = !object.smooth && texture.is_none();
         let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
 
         // Is the whole mesh (its bounding sphere) inside the view, with room to spare?
@@ -224,17 +360,14 @@ pub(crate) fn draw_meshes(
             continue;
         }
 
-        if inside && vu1.is_some() {
+        if plain && inside && vu1.is_some() {
             let mut batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
             for (i, triangle) in mesh.triangles.iter().enumerate() {
                 let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
                 if !faces_eye(i, a) {
                     continue;
                 }
-                batch.triangle(
-                    shade(mesh.normals[i]),
-                    [a.to_array(), b.to_array(), c.to_array()],
-                );
+                batch.triangle(shade(i), [a.to_array(), b.to_array(), c.to_array()]);
                 drawn += 1;
                 if batch.is_full() {
                     run(vu1, &mut batch);
@@ -257,22 +390,46 @@ pub(crate) fn draw_meshes(
             if !faces_eye(i, mesh.positions[a]) {
                 continue;
             }
-            let color = shade(mesh.normals[i]);
+            // Each corner: where it is, its colour, and its point on the texture.
+            let corner_of = |index: usize| {
+                let color = if object.smooth {
+                    lit(base(i), brightness(mesh.corner_normals[index]))
+                } else {
+                    shade(i)
+                };
+                // A texture is multiplied by the colour with 128 meaning "unchanged".
+                let color = if texture.is_some() {
+                    ps2_gs::Rgb(color.0 / 2, color.1 / 2, color.2 / 2)
+                } else {
+                    color
+                };
+                let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
+                Point {
+                    clip: clip_space[index],
+                    extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
+                }
+            };
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
-            let mut polygon = Polygon::triangle(clip_space[a], clip_space[b], clip_space[c]);
+            let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
             if !inside {
                 for plane in PLANES {
                     polygon = polygon.cut(plane);
                 }
             }
             // What is left is a flat polygon with 3 to 9 corners: draw it as a fan of triangles.
-            let corner = |v: Vec4| {
+            let corner = |point: Point| {
+                let v = point.clip;
                 let ndc = v.truncate() / v.w;
-                let x = ((half_w + ndc.x * half_w) * 16.0 + 0.5) as i32;
-                let y = ((half_h - ndc.y * half_h) * 16.0 + 0.5) as i32;
-                // Depth 0 is the far plane, 65535 the near plane.
-                let depth = ((1.0 - ndc.z) * 65535.0).clamp(0.0, 65535.0) as u32;
-                (x, y, depth)
+                let e = point.extra;
+                ps2_gs::Corner {
+                    x: ((half_w + ndc.x * half_w) * 16.0 + 0.5) as i32,
+                    y: ((half_h - ndc.y * half_h) * 16.0 + 0.5) as i32,
+                    // Depth 0 is the far plane, 65535 the near plane.
+                    depth: ((1.0 - ndc.z) * 65535.0).clamp(0.0, 65535.0) as u32,
+                    color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
+                    st: (e[3], e[4]),
+                    w: v.w,
+                }
             };
             for i in 1..polygon.len.saturating_sub(1) {
                 let corners = [
@@ -280,7 +437,12 @@ pub(crate) fn draw_meshes(
                     corner(polygon.corners[i]),
                     corner(polygon.corners[i + 1]),
                 ];
-                screen.triangle_3d(packet, corners, color);
+                if plain {
+                    let c = corners.map(|c| (c.x, c.y, c.depth));
+                    screen.triangle_3d(packet, c, corners[0].color);
+                } else {
+                    screen.triangle_3d_shaded(packet, corners, texture.as_ref());
+                }
                 drawn += 1;
             }
             if packet.quadwords() > crate::render::PACKET_LIMIT {
@@ -340,16 +502,29 @@ const PLANES: [Plane; 6] = [
     Vec4::new(0.0, -1.0, 0.0, GUARD),
 ];
 
+/// A corner while cutting: its clip-space position and what travels with it (colour as
+/// three numbers, then the texture point), blended wherever an edge is cut.
+#[derive(Clone, Copy)]
+struct Point {
+    clip: Vec4,
+    extra: [f32; 5],
+}
+
+const NOWHERE: Point = Point {
+    clip: Vec4::ZERO,
+    extra: [0.0; 5],
+};
+
 /// A convex polygon in clip space. A triangle cut by six planes has at most nine corners.
 #[derive(Clone, Copy)]
 struct Polygon {
-    corners: [Vec4; 9],
+    corners: [Point; 9],
     len: usize,
 }
 
 impl Polygon {
-    fn triangle(a: Vec4, b: Vec4, c: Vec4) -> Self {
-        let mut corners = [Vec4::ZERO; 9];
+    fn triangle(a: Point, b: Point, c: Point) -> Self {
+        let mut corners = [NOWHERE; 9];
         corners[..3].copy_from_slice(&[a, b, c]);
         Polygon { corners, len: 3 }
     }
@@ -357,24 +532,32 @@ impl Polygon {
     /// Keeps the part of the polygon on the positive side of `plane`.
     fn cut(self, plane: Plane) -> Polygon {
         let mut out = Polygon {
-            corners: [Vec4::ZERO; 9],
+            corners: [NOWHERE; 9],
             len: 0,
         };
         for i in 0..self.len {
             let (from, to) = (self.corners[i], self.corners[(i + 1) % self.len]);
-            let (d_from, d_to) = (plane.dot(from), plane.dot(to));
+            let (d_from, d_to) = (plane.dot(from.clip), plane.dot(to.clip));
             if d_from >= 0.0 {
                 out.push(from);
             }
             // The edge crosses the plane: add the crossing point.
             if (d_from >= 0.0) != (d_to >= 0.0) {
-                out.push(from + (to - from) * (d_from / (d_from - d_to)));
+                let t = d_from / (d_from - d_to);
+                let mut extra = [0.0; 5];
+                for (k, value) in extra.iter_mut().enumerate() {
+                    *value = from.extra[k] + (to.extra[k] - from.extra[k]) * t;
+                }
+                out.push(Point {
+                    clip: from.clip + (to.clip - from.clip) * t,
+                    extra,
+                });
             }
         }
         out
     }
 
-    fn push(&mut self, corner: Vec4) {
+    fn push(&mut self, corner: Point) {
         if self.len < self.corners.len() {
             self.corners[self.len] = corner;
             self.len += 1;

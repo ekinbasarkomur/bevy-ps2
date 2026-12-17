@@ -289,12 +289,14 @@ pub(crate) fn draw(
     stats.triangles = match camera {
         Some(camera) => {
             let objects = objects.iter().map(|(mesh, transform)| (*mesh, *transform));
+            let texture_of = |id: TextureId| textures[id.0].0;
             crate::render3d::draw_meshes(
                 screen,
                 packet,
                 vu1,
                 camera,
                 &meshes,
+                &texture_of,
                 &light,
                 objects,
                 &mut clip_space,
