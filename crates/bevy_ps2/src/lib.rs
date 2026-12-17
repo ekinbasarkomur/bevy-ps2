@@ -30,7 +30,8 @@ mod runner;
 mod time;
 
 pub use ps2_gs::Rgb as Color;
-pub use render::{ClearColor, Display, FrameStats, Quad, Sprite, Text, TextureId};
+pub use ps2_image::Image;
+pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;

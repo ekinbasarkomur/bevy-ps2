@@ -21,7 +21,7 @@ pub struct Quad {
     pub color: Color,
 }
 
-/// A texture loaded with [`Display::load_texture`].
+/// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct TextureId(usize);
 
@@ -89,7 +89,9 @@ pub struct Display {
     pub screen: Screen,
     packet: Packet,
     font: Font,
-    textures: Vec<Texture>,
+    /// Each texture with the size of the picture in it (which can be smaller than the
+    /// texture, whose sides must be powers of two).
+    textures: Vec<(Texture, u32, u32)>,
 }
 
 impl Display {
@@ -111,14 +113,49 @@ impl Display {
     /// Video memory is limited (about 1.4 MB for textures); running out panics.
     pub fn load_texture(&mut self, width: u32, height: u32, pixels: &[u32]) -> TextureId {
         self.textures
-            .push(self.screen.upload(width, height, pixels));
+            .push((self.screen.upload(width, height, pixels), width, height));
         TextureId(self.textures.len() - 1)
+    }
+
+    /// Copies a decoded image into video memory for use by [`Sprite`]s. The image may have
+    /// any size up to 256x256; it is padded to power-of-two sides, and sprites show only
+    /// the picture itself.
+    pub fn load_image(&mut self, image: &ps2_image::Image) -> TextureId {
+        let padded = image.padded_to_power_of_two();
+        let texture = self
+            .screen
+            .upload(padded.width, padded.height, &padded.pixels);
+        self.textures.push((texture, image.width, image.height));
+        TextureId(self.textures.len() - 1)
+    }
+
+    /// Reads a QOI image file (for example `host:hero.qoi` or `mass:/art/hero.qoi`) and loads
+    /// it as a texture. Convert images to QOI with `tools/img2qoi.py`.
+    pub fn load_image_file(&mut self, path: &str) -> Result<TextureId, ImageError> {
+        let file = ps2_rt::fs::read(path).map_err(ImageError::File)?;
+        let image = ps2_image::Image::from_qoi(&file).map_err(ImageError::Format)?;
+        Ok(self.load_image(&image))
+    }
+
+    /// Width and height in pixels of the picture in a texture.
+    pub fn texture_size(&self, texture: TextureId) -> (u32, u32) {
+        let (_, width, height) = self.textures[texture.0];
+        (width, height)
     }
 
     /// Kilobytes of video memory still free for textures.
     pub fn free_texture_kb(&self) -> u32 {
         self.screen.free_texture_blocks() / 4
     }
+}
+
+/// Why [`Display::load_image_file`] failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageError {
+    /// The file could not be read.
+    File(ps2_rt::fs::Error),
+    /// The file is not a usable QOI image.
+    Format(ps2_image::Error),
 }
 
 /// Timing and counts of the previous frame, for on-screen meters and tests.
@@ -221,10 +258,8 @@ pub(crate) fn draw(
                 screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
             }
             Item::Sprite { rect, sprite } => {
-                let texture = &textures[sprite.texture.0];
-                let region = sprite
-                    .region
-                    .unwrap_or((0, 0, texture.width, texture.height));
+                let (texture, width, height) = &textures[sprite.texture.0];
+                let region = sprite.region.unwrap_or((0, 0, *width, *height));
                 // The GS treats 128 as "unchanged"; our colours treat 255 as that.
                 let half = |v: u8| v / 2 + (v & 1);
                 let tint = ps2_gs::Rgb(

@@ -9,6 +9,7 @@ license.workspace = true
 ps2-rt.workspace = true
 ps2-gs.workspace = true
 ps2-pad.workspace = true
+ps2-image.workspace = true
 bevy_app = { version = "0.20", default-features = false, features = ["critical-section"] }
 bevy_ecs = { version = "0.20", default-features = false, features = ["critical-section"] }
 bevy_time = { version = "0.20", default-features = false, features = ["critical-section"] }
