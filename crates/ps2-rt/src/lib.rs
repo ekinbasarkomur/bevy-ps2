@@ -8,6 +8,7 @@
 //! - hardware `f32` — see [`float`]
 //! - atomics       — see [`atomics`]
 //! - [`fs`]        — read and write whole files (`host:`, `mc0:`, `mass:` ...)
+//! - [`time`]      — CPU cycle counter for measuring
 //! - [`test`]      — pass/fail protocol read by `~/ps2/bin/ps2-test`
 #![no_std]
 #![feature(asm_experimental_arch)]
@@ -15,10 +16,11 @@
 pub mod atomics;
 pub mod float;
 pub mod fs;
-mod heap;
+pub mod heap;
 mod panic;
 pub mod print;
 pub mod test;
+pub mod time;
 
 /// Declares the program entry point. PS2SDK's startup code (crt0) calls C `main`;
 /// this macro defines it and calls your function.

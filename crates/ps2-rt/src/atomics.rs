@@ -1,12 +1,17 @@
 //! Atomics for a CPU that has none.
 //!
-//! The PS2's CPU lacks the `ll`/`sc` instructions that atomic types are built on, so the
-//! target declares "no atomics" and `core::sync::atomic` types do not exist. Crates that
-//! need atomics (Bevy does) use the `portable-atomic` crate instead, which asks a
-//! `critical-section` implementation to make each operation uninterruptible.
+//! The PS2's CPU lacks the `ll`/`sc` instructions that atomic types are built on. The target
+//! therefore offers only the simple half of `core::sync::atomic`: types up to 32 bits with
+//! `load` and `store`, and nothing that reads and writes in one step (`fetch_add`,
+//! `compare_exchange`, ...). This module supplies both halves:
 //!
-//! This is that implementation: the PS2 has one core, so turning interrupts off for the
-//! few instructions of the operation is enough. `DIntr`/`EIntr` are PS2SDK kernel calls.
+//! - **load/store**: the compiler calls `__atomic_load_N` / `__atomic_store_N`. On one core an
+//!   aligned read or write of up to 32 bits is a single instruction and cannot be interrupted
+//!   half-way, so these are plain reads and writes.
+//! - **everything else**: crates that need it (Bevy does) use `portable-atomic`, which asks a
+//!   `critical-section` implementation to make the operation uninterruptible. Ours turns
+//!   interrupts off for those few instructions, which is enough on one core.
+//!   `DIntr`/`EIntr` are PS2SDK kernel calls.
 use critical_section::{Impl, RawRestoreState, set_impl};
 use ps2_sys::kernel::{DIntr, EIntr};
 
@@ -24,3 +29,21 @@ unsafe impl Impl for InterruptsOff {
         }
     }
 }
+
+macro_rules! load_store {
+    ($ty:ty, $load:ident, $store:ident) => {
+        #[unsafe(no_mangle)]
+        unsafe extern "C" fn $load(ptr: *const $ty, _ordering: i32) -> $ty {
+            unsafe { ptr.read_volatile() }
+        }
+
+        #[unsafe(no_mangle)]
+        unsafe extern "C" fn $store(ptr: *mut $ty, value: $ty, _ordering: i32) {
+            unsafe { ptr.write_volatile(value) }
+        }
+    };
+}
+
+load_store!(u8, __atomic_load_1, __atomic_store_1);
+load_store!(u16, __atomic_load_2, __atomic_store_2);
+load_store!(u32, __atomic_load_4, __atomic_store_4);

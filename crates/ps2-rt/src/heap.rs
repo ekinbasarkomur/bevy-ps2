@@ -15,3 +15,8 @@ unsafe impl GlobalAlloc for Heap {
 
 #[global_allocator]
 static HEAP: Heap = Heap;
+
+/// Bytes currently allocated on the heap (Rust and C allocations together).
+pub fn used() -> usize {
+    unsafe { ps2_sys::libc::mallinfo().uordblks as usize }
+}
