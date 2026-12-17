@@ -21,6 +21,26 @@ pub mod libc {
         pub fn write(fd: c_int, buf: *const c_void, len: c_uint) -> c_int;
         pub fn close(fd: c_int) -> c_int;
     }
+    /// Heap statistics, as returned by [`mallinfo`]. All values in bytes unless noted.
+    #[repr(C)]
+    pub struct MallInfo {
+        /// Total size of the heap taken from the system so far.
+        pub arena: c_int,
+        pub ordblks: c_int,
+        pub smblks: c_int,
+        pub hblks: c_int,
+        pub hblkhd: c_int,
+        pub usmblks: c_int,
+        pub fsmblks: c_int,
+        /// Bytes currently allocated.
+        pub uordblks: c_int,
+        /// Bytes free inside the heap.
+        pub fordblks: c_int,
+        pub keepcost: c_int,
+    }
+    unsafe extern "C" {
+        pub fn mallinfo() -> MallInfo;
+    }
     pub const O_RDONLY: c_int = 0;
     pub const O_WRONLY: c_int = 1;
     pub const O_CREAT: c_int = 0x200;
