@@ -264,25 +264,30 @@ impl SoftGs {
                             match descriptors >> (4 * r) & 0xF {
                                 // "Address + data": the quadword names its own register.
                                 0xE => self.write_register((q >> 64) as u8, q as u64),
-                                // Packed colour: R, G, B, A, one per slot.
-                                0x1 => self.write_register(
-                                    gp::RGBAQ,
-                                    slot(0) & 0xFF
+                                // Packed colour: R, G, B, A, one per slot. Q stays what the
+                                // last packed texture point set.
+                                0x1 => {
+                                    self.rgba = (slot(0) & 0xFF
                                         | (slot(1) & 0xFF) << 8
                                         | (slot(2) & 0xFF) << 16
-                                        | (slot(3) & 0xFF) << 24,
-                                ),
-                                // Packed position: X, Y (16 bits each), Z (32 bits).
-                                0x5 => {
-                                    assert!(
-                                        q >> 111 & 1 == 0,
-                                        "softgs: the \"do not draw\" flag (ADC) is not modelled"
-                                    );
-                                    self.write_register(
-                                        gp::XYZ2,
-                                        slot(0) & 0xFFFF | (slot(1) & 0xFFFF) << 16 | slot(2) << 32,
-                                    );
+                                        | (slot(3) & 0xFF) << 24)
+                                        as u32;
                                 }
+                                // Packed texture point: S, T and Q as floats.
+                                0x2 => {
+                                    self.st = (
+                                        f32::from_bits(slot(0) as u32),
+                                        f32::from_bits(slot(1) as u32),
+                                    );
+                                    self.q = f32::from_bits(slot(2) as u32);
+                                }
+                                // Packed position: X, Y (16 bits each), Z (32 bits).
+                                // Bit 111 is the "do not draw" flag: the corner is taken
+                                // in, but it does not complete a primitive.
+                                0x5 => self.vertex(
+                                    slot(0) & 0xFFFF | (slot(1) & 0xFFFF) << 16 | slot(2) << 32,
+                                    q >> 111 & 1 == 0,
+                                ),
                                 other => {
                                     panic!("softgs: packed GIF register {other:#x} is not modelled")
                                 }
@@ -433,7 +438,7 @@ impl SoftGs {
                 );
                 self.transfer.done = 0;
             }
-            gp::XYZ2 => self.vertex(value),
+            gp::XYZ2 => self.vertex(value, true),
             gp::XYOFFSET_1 => {
                 self.offset = ((value & 0xFFFF) as i32, (value >> 32 & 0xFFFF) as i32)
             }
@@ -529,7 +534,7 @@ impl SoftGs {
         self.display_width
     }
 
-    fn vertex(&mut self, xyz: u64) {
+    fn vertex(&mut self, xyz: u64, draw: bool) {
         let v = Vertex {
             x: (xyz & 0xFFFF) as i32 - self.offset.0,
             y: (xyz >> 16 & 0xFFFF) as i32 - self.offset.1,
@@ -560,12 +565,16 @@ impl SoftGs {
         match (self.prim & 7, self.queued) {
             (6, 2) => {
                 let [a, b, _] = self.queue;
-                self.sprite(a, b, textured, blended);
+                if draw {
+                    self.sprite(a, b, textured, blended);
+                }
                 self.queued = 0;
             }
             (3, 3) => {
                 let [a, b, c] = self.queue;
-                self.triangle(a, b, c, gouraud, textured, blended);
+                if draw {
+                    self.triangle(a, b, c, gouraud, textured, blended);
+                }
                 self.queued = 0;
             }
             (6, _) | (3, _) => {}

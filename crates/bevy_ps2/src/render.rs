@@ -206,7 +206,9 @@ pub struct FrameStats {
     pub sprites: u32,
     /// Text entities drawn in the last frame.
     pub texts: u32,
-    /// 3D triangles drawn in the last frame (after hiding back faces and clipping).
+    /// 3D triangles handed to the graphics hardware in the last frame. For meshes cut at
+    /// the edge of the view this is after hiding back faces and clipping; for meshes
+    /// completely in view it is all their triangles (the vector unit hides back faces).
     pub triangles: u32,
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
@@ -242,7 +244,7 @@ pub(crate) fn draw(
     cameras: Query<(&Camera3d, &GlobalTransform)>,
     objects: Query<(&Mesh3d, &GlobalTransform)>,
     mut objects_3d: Local<Vec<(Mesh3d, Transform)>>,
-    meshes: Res<Meshes>,
+    mut meshes: ResMut<Meshes>,
     light: Res<Light>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
@@ -327,7 +329,7 @@ pub(crate) fn draw(
                 packet,
                 vu1,
                 (&camera.0, &camera.1),
-                &meshes,
+                &mut meshes,
                 &texture_of,
                 &light,
                 &mut objects_3d,

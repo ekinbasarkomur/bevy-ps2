@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::Transform;
-use ps2_gs::vu1::{Batch, Vu1};
+use ps2_gs::vu1::{Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
@@ -36,6 +36,9 @@ pub struct Mesh {
     face_colors: Vec<Color>,
     /// A colour for each position (painted in a 3D program), multiplied in too; empty if none.
     corner_colors: Vec<Color>,
+    /// The triangles laid out for the vector unit, flat-shaded and smooth-shaded: made the
+    /// first time the mesh is drawn that way and kept.
+    for_vu1: [Option<Vec<u128>>; 2],
 }
 
 impl Mesh {
@@ -68,13 +71,50 @@ impl Mesh {
             uvs: Vec::new(),
             face_colors: Vec::new(),
             corner_colors: Vec::new(),
+            for_vu1: [None, None],
         }
+    }
+
+    /// Lays the triangles out for the vector unit (see `ps2_gs::vu1::corner`), once per
+    /// shading style. Costs 144 bytes a triangle, and saves doing any of it again per frame.
+    fn prepare_for_vu1(&mut self, smooth: bool) {
+        if self.for_vu1[smooth as usize].is_some() {
+            return;
+        }
+        let unit = |c: Color| [c.0 as f32 / 255.0, c.1 as f32 / 255.0, c.2 as f32 / 255.0];
+        let mut data = Vec::with_capacity(self.triangles.len() * 9);
+        for (i, triangle) in self.triangles.iter().enumerate() {
+            let face = self.face_colors.get(i).map_or([1.0; 3], |c| unit(*c));
+            for &index in triangle {
+                let index = index as usize;
+                let normal = if smooth {
+                    self.corner_normals[index]
+                } else {
+                    self.normals[i]
+                };
+                let uv = self.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
+                let paint = self.corner_colors.get(index).map_or([1.0; 3], |c| unit(*c));
+                data.extend(ps2_gs::vu1::corner(
+                    self.positions[index].to_array(),
+                    normal.to_array(),
+                    uv.to_array(),
+                    [
+                        face[0] * paint[0],
+                        face[1] * paint[1],
+                        face[2] * paint[2],
+                        1.0,
+                    ],
+                ));
+            }
+        }
+        self.for_vu1[smooth as usize] = Some(data);
     }
 
     /// Replaces the smooth-shading directions worked out from the triangles with the ones
     /// a 3D program exported: one per position, each of length 1. Those keep hard edges hard
     /// and round parts round, as the artist set them.
     pub fn with_normals(mut self, normals: Vec<Vec3>) -> Mesh {
+        self.for_vu1 = [None, None];
         assert!(
             normals.len() == self.positions.len(),
             "one normal per position"
@@ -86,6 +126,7 @@ impl Mesh {
     /// Gives each position its own colour (vertex painting), multiplied with the entity's
     /// colour, where white leaves it unchanged.
     pub fn with_corner_colors(mut self, colors: Vec<Color>) -> Mesh {
+        self.for_vu1 = [None, None];
         assert!(
             colors.len() == self.positions.len(),
             "one colour per position"
@@ -133,6 +174,7 @@ impl Mesh {
 
     /// Adds texture coordinates: one per position, 0..1 across and down the texture.
     pub fn with_uvs(mut self, uvs: Vec<Vec2>) -> Mesh {
+        self.for_vu1 = [None, None];
         assert!(
             uvs.len() == self.positions.len(),
             "one texture coordinate per position"
@@ -144,6 +186,7 @@ impl Mesh {
     /// Gives each triangle its own colour (multiplied with the entity's colour, where white
     /// leaves it unchanged). Lets one mesh have differently coloured parts.
     pub fn with_face_colors(mut self, colors: Vec<Color>) -> Mesh {
+        self.for_vu1 = [None, None];
         assert!(
             colors.len() == self.triangles.len(),
             "one colour per triangle"
@@ -438,7 +481,7 @@ pub(crate) fn draw_meshes(
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
     camera: (&Camera3d, &Transform),
-    meshes: &Meshes,
+    meshes: &mut Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
     objects: &mut [(Mesh3d, Transform)],
@@ -475,7 +518,7 @@ pub(crate) fn draw_meshes(
     packet.send();
 
     for (object, transform) in objects.iter() {
-        let Some(mesh) = meshes.0.get(object.mesh.0) else {
+        let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
             continue;
         };
         let blended = object.alpha_mode == AlphaMode::Blend;
@@ -516,6 +559,15 @@ pub(crate) fn draw_meshes(
             centre.y + side_y >= GUARD * centre.w,
         ];
         let inside = !reach.contains(&true);
+        // Completely in view: the vector unit does everything, from data prepared once.
+        // (Not see-through meshes, which must be drawn in order after everything else, and
+        // not mirrored ones, whose triangles would all look like they face away.)
+        let mirrored = transform.scale.x * transform.scale.y * transform.scale.z < 0.0;
+        let on_vu1 = inside && !blended && !mirrored && vu1.is_some();
+        if on_vu1 {
+            mesh.prepare_for_vu1(object.smooth);
+        }
+        let mesh = &*mesh;
 
         let model = transform.to_matrix();
         let model_view_projection = view_projection * model;
@@ -550,7 +602,6 @@ pub(crate) fn draw_meshes(
             let channel = |v: u8| (v as f32 * amount + 0.5).min(255.0) as u8;
             ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
         };
-        let shade = |i: usize| lit(base(i), brightness(mesh.normals[i]));
         let texture = object
             .texture
             .filter(|_| !mesh.uvs.is_empty())
@@ -570,21 +621,40 @@ pub(crate) fn draw_meshes(
             128
         };
 
-        if plain && inside && vu1.is_some() {
-            let mut batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
-            for (i, triangle) in mesh.triangles.iter().enumerate() {
-                let [a, b, c] = triangle.map(|i| mesh.positions[i as usize]);
-                if !faces_eye(i, a) {
-                    continue;
-                }
-                batch.triangle(shade(i), [a.to_array(), b.to_array(), c.to_array()]);
-                drawn += 1;
-                if batch.is_full() {
-                    run(vu1, &mut batch);
-                    batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
+        if on_vu1 {
+            // With a texture, 128 means "unchanged" to the graphics chip: halve the colour.
+            let scale = if texture.is_some() { 0.5 } else { 1.0 };
+            let setup = Setup {
+                matrix: model_view_projection.to_cols_array_2d(),
+                to_light: light_in_model.to_array(),
+                ambient: if object.unlit { 1.0 } else { light.ambient },
+                double_sided: object.double_sided,
+                base: [
+                    object.color.0 as f32 * scale,
+                    object.color.1 as f32 * scale,
+                    object.color.2 as f32 * scale,
+                    128.0,
+                ],
+                texture: texture.as_ref().map(|texture| (texture, object.repeat)),
+                cutout: match object.alpha_mode {
+                    AlphaMode::Cutout(least) => Some(least / 2),
+                    _ => None,
+                },
+            };
+            let corners = mesh.for_vu1[object.smooth as usize]
+                .as_deref()
+                .unwrap_or(&[]);
+            for part in corners.chunks(ps2_gs::vu1::MAX_TRIANGLES * 9) {
+                if let Some(unit) = vu1 {
+                    // SAFETY: `part` belongs to a mesh in `meshes`, which is borrowed for
+                    // this whole function and not changed again in it; the queue is
+                    // flushed before the function returns (see below, twice).
+                    if !unsafe { unit.draw_shared(screen, &setup, part) } {
+                        give_up(vu1);
+                    }
                 }
             }
-            run(vu1, &mut batch);
+            drawn += mesh.triangles.len() as u32;
             continue;
         }
 
@@ -711,15 +781,6 @@ pub(crate) fn draw_meshes(
     }
     screen.begin_2d(packet);
     drawn
-}
-
-/// Runs a batch on VU1; if VU1 does not answer, stops using it.
-fn run(vu1: &mut Option<Vu1>, batch: &mut Batch) {
-    if let Some(unit) = vu1 {
-        if !unit.draw(batch) {
-            give_up(vu1);
-        }
-    }
 }
 
 /// VU1 is stuck: say so once and draw on the CPU from now on.

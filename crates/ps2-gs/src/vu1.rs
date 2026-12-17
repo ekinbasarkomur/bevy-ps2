@@ -1,10 +1,12 @@
 //! Vertex work on the PS2's second vector unit (VU1).
 //!
 //! The main CPU is slow at float maths; VU1 is a small processor built for exactly this.
-//! We hand it a [`Batch`]: one matrix and a list of flat-coloured triangles in model space.
-//! Its program (`vu/transform.vsm`) multiplies every corner by the matrix, does the
-//! perspective divide, converts to the graphics chip's fixed-point format, and sends the
-//! finished triangles straight to the chip, without the CPU touching them again.
+//! We hand it a [`Batch`]: one matrix, a light, a base colour, a few graphics-chip
+//! settings, and a list of triangles whose corners each have a position, a normal, a
+//! texture point and a colour. Its program (`vu/mesh.vsm`) multiplies every corner by the
+//! matrix, does the perspective divide, works out the lighting, drops triangles that face
+//! away, converts everything to the graphics chip's formats and sends the finished
+//! triangles straight to the chip, without the CPU touching them again.
 //!
 //! Only triangles that are completely inside the view go this way: cutting triangles at
 //! the screen's edge is still done on the CPU.
@@ -17,22 +19,63 @@
 //! Through VIF1, a port with its own tiny command language: "unpack these quadwords into VU1
 //! memory at address N", "run the program at address 0", "wait until it has finished". The
 //! commands and data travel by DMA channel 1.
-use crate::{Rgb, Screen};
+use crate::regs::{self, gp};
+use crate::{Screen, Texture};
 use alloc::vec::Vec;
 
-/// Most triangles in one batch: VU1 has 16 KB of memory for input and output together.
-pub const MAX_TRIANGLES: usize = 120;
+/// Most triangles in one batch: VU1 has 16 KB of memory (1024 quadwords), and a triangle's
+/// output is written over its input, nine quadwords each.
+pub const MAX_TRIANGLES: usize = 110;
 
-/// Address (in quadwords) where triangle data starts in VU1 memory.
-const INPUT: usize = 8;
-/// Address (in quadwords) where the program writes its output.
-pub const OUTPUT: usize = 512;
+/// Quadwords of settings in front of the triangles in VU1 memory.
+const HEADER: usize = 16;
+/// Address (in quadwords) of the first quadword the program sends to the GS.
+pub const OUTPUT: usize = 10;
+/// Quadwords per corner, in and out.
+pub const CORNER: usize = 3;
 
-/// A matrix and triangles for VU1, laid out exactly as its memory will be.
+/// What stays the same for every triangle of a batch.
+#[derive(Clone, Copy)]
+pub struct Setup<'a> {
+    /// Model space to clip space, as four columns.
+    pub matrix: [[f32; 4]; 4],
+    /// The direction towards the light, in model space, length 1.
+    pub to_light: [f32; 3],
+    /// Brightness where the light does not reach: 0 (black) to 1 (no shading at all).
+    pub ambient: f32,
+    /// Draw and light triangles seen from behind too.
+    pub double_sided: bool,
+    /// Every corner's colour is multiplied by this: red, green, blue and alpha on the
+    /// GS's scale (0..=255; with a texture 128 means "unchanged"; alpha 128 is solid).
+    pub base: [f32; 4],
+    /// The texture, and whether coordinates outside 0..1 repeat it.
+    pub texture: Option<(&'a Texture, bool)>,
+    /// Leave out pixels whose alpha is below this.
+    pub cutout: Option<u8>,
+}
+
+/// One corner as VU1 wants it: three quadwords. `color` is 0..1 per channel and is
+/// multiplied with the batch's base colour; `st` is the point on the texture.
+pub fn corner(
+    position: [f32; 3],
+    normal: [f32; 3],
+    st: [f32; 2],
+    color: [f32; 4],
+) -> [u128; CORNER] {
+    [
+        floats([position[0], position[1], position[2], st[0]]),
+        floats([normal[0], normal[1], normal[2], st[1]]),
+        floats(color),
+    ]
+}
+
+/// Settings and triangles for VU1, laid out exactly as its memory will be.
 pub struct Batch {
     /// One quadword per entry: four 32-bit values, x in the lowest bits.
     data: Vec<u128>,
     triangles: usize,
+    /// PRIM for the triangles: Gouraud-shaded, textured or not.
+    prim: u64,
 }
 
 fn floats(v: [f32; 4]) -> u128 {
@@ -43,34 +86,77 @@ fn ints(v: [u32; 4]) -> u128 {
     v[0] as u128 | (v[1] as u128) << 32 | (v[2] as u128) << 64 | (v[3] as u128) << 96
 }
 
+/// A register write in the GS's "address + data" form.
+fn write(register: u8, value: u64) -> u128 {
+    value as u128 | (register as u128) << 64
+}
+
 impl Batch {
-    /// Starts a batch. `matrix` takes model space to clip space, as four columns.
-    pub fn new(screen: &Screen, matrix: [[f32; 4]; 4]) -> Batch {
+    /// Starts a batch.
+    pub fn new(screen: &Screen, setup: &Setup) -> Batch {
         let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
         // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y.
         let depth = 65535.0 / 16.0;
         // The GS's coordinate system puts the screen centre at 2048. The extra 1/32 rounds
         // to the nearest 1/16 pixel when the program truncates.
         let centre = 2048.0 + 1.0 / 32.0;
-        let mut data = Vec::with_capacity(INPUT + MAX_TRIANGLES * 4);
-        data.extend(matrix.map(floats));
+        let mut data = Vec::with_capacity(HEADER);
+        data.extend(setup.matrix.map(floats));
         data.push(floats([half_w, -half_h, -depth, 0.0])); // scale
         data.push(floats([centre, centre, depth, 0.0])); // offset
-        data.push(0); // the GIF tag, filled in when the triangle count is known
-        data.push(0); // the triangle count
-        Batch { data, triangles: 0 }
+        let [x, y, z] = setup.to_light;
+        data.push(floats([x, y, z, 0.0]));
+        // (ambient, the rest, "two", "one"): see the program for how sides are handled.
+        let (two, one) = if setup.double_sided {
+            (1.0, 0.0)
+        } else {
+            (0.0, 1.0)
+        };
+        data.push(floats([setup.ambient, 1.0 - setup.ambient, two, one]));
+        data.push(floats(setup.base));
+        data.push(0); // triangle count and constants, filled in by `finish`
+        // Four register writes that travel with the triangles, so that the batch is drawn
+        // with its own texture and tests whatever was drawn before it.
+        data.push(4 | 1 << 60 | 0xE << 64);
+        let clamped = 1 | 1 << 2;
+        match setup.texture {
+            Some((texture, repeat)) => {
+                data.push(write(gp::TEX0_1, texture.tex0()));
+                data.push(write(gp::CLAMP_1, if repeat { 0 } else { clamped }));
+            }
+            None => {
+                data.push(write(gp::TEX1_1, 0));
+                data.push(write(gp::CLAMP_1, clamped));
+            }
+        }
+        data.push(write(
+            gp::TEST_1,
+            regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
+        ));
+        data.push(write(gp::TEX1_1, 0));
+        data.push(0); // the GIF tag for the triangles, filled in by `finish`
+        let textured = if setup.texture.is_some() {
+            regs::PRIM_TEXTURED
+        } else {
+            0
+        };
+        Batch {
+            data,
+            triangles: 0,
+            prim: regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | textured,
+        }
     }
 
-    /// Adds a triangle: its colour and three corners in model space.
-    pub fn triangle(&mut self, color: Rgb, corners: [[f32; 3]; 3]) {
-        assert!(self.triangles < MAX_TRIANGLES, "batch is full");
-        // The GS's "packed" colour: one channel per 32-bit slot; alpha 0x80 is opaque.
-        self.data
-            .push(ints([color.0 as u32, color.1 as u32, color.2 as u32, 0x80]));
-        for [x, y, z] in corners {
-            self.data.push(floats([x, y, z, 1.0]));
-        }
-        self.triangles += 1;
+    /// Adds triangles: nine quadwords each, three per corner as [`corner`] makes them.
+    /// Corners run counter-clockwise seen from the front.
+    pub fn triangles(&mut self, corners: &[u128]) {
+        assert!(
+            corners.len() % (3 * CORNER) == 0,
+            "nine quadwords per triangle"
+        );
+        self.triangles += corners.len() / (3 * CORNER);
+        assert!(self.triangles <= MAX_TRIANGLES, "batch is full");
+        self.data.extend_from_slice(corners);
     }
 
     pub fn len(&self) -> usize {
@@ -81,8 +167,9 @@ impl Batch {
         self.triangles == 0
     }
 
-    pub fn is_full(&self) -> bool {
-        self.triangles == MAX_TRIANGLES
+    /// How many more triangles fit.
+    pub fn room(&self) -> usize {
+        MAX_TRIANGLES - self.triangles
     }
 
     /// The batch as VU1's memory will hold it (after [`Batch::finish`]).
@@ -90,18 +177,32 @@ impl Batch {
         &self.data
     }
 
+    /// Says how many triangles follow, for a batch whose triangles are not copied into it
+    /// (see [`Vu1::draw_shared`]).
+    #[cfg(target_arch = "mips64")]
+    fn expect(&mut self, triangles: usize) {
+        assert!(triangles <= MAX_TRIANGLES, "batch is full");
+        self.triangles = triangles;
+    }
+
     /// Fills in the two entries that depend on the triangle count. [`Vu1::draw`] calls it.
     pub fn finish(&mut self) {
-        // GIF tag for the output: `triangles` loops, end of packet, set PRIM to "triangle",
-        // packed format, four registers per loop: RGBAQ (1), then XYZ2 (5) three times.
-        let n = self.triangles as u128;
-        self.data[6] = n
+        // The count, and two constants the program needs: 0.5 for rounding, and the
+        // factor that turns a triangle's area on screen into "front" or "back".
+        self.data[9] = ints([
+            self.triangles as u32,
+            0.5f32.to_bits(),
+            (-4096.0f32).to_bits(),
+            0,
+        ]);
+        // GIF tag: one loop per corner, end of packet, set PRIM, packed format, three
+        // registers per loop: ST (2), RGBAQ (1), XYZ2 (5).
+        self.data[HEADER - 1] = (self.triangles * 3) as u128
             | 1 << 15
             | 1 << 46
-            | (crate::regs::PRIM_TRIANGLE as u128) << 47
-            | 4 << 60
-            | 0x5551 << 64;
-        self.data[7] = n;
+            | (self.prim as u128) << 47
+            | 3 << 60
+            | 0x512 << 64;
     }
 }
 
@@ -116,25 +217,69 @@ pub fn reference(memory: &[u128]) -> Vec<u128> {
         vector(memory[3]),
     ];
     let (scale, offset) = (vector(memory[4]), vector(memory[5]));
-    let count = memory[7] as u32 as usize;
-    let mut out = Vec::with_capacity(1 + count * 4);
-    out.push(memory[6]);
-    for triangle in memory[INPUT..INPUT + count * 4].chunks(4) {
-        out.push(triangle[0]); // the colour is copied as it is
-        for &corner in &triangle[1..] {
-            let v = vector(corner);
-            // clip = column0 * x + column1 * y + column2 * z + column3 * w, accumulated in that order.
+    let (light, shade, base) = (vector(memory[6]), vector(memory[7]), vector(memory[8]));
+    let constants = vector(memory[9]);
+    let (half, area_factor) = (constants[1], constants[2]);
+    let count = memory[9] as u32 as usize;
+    let mut out = Vec::with_capacity(HEADER - OUTPUT + count * 3 * CORNER);
+    out.extend_from_slice(&memory[OUTPUT..HEADER]);
+    for triangle in memory[HEADER..HEADER + count * 3 * CORNER].chunks(3 * CORNER) {
+        // Each corner: where it lands on screen (as floats), and (s/w, t/w, 1/w).
+        let mut screen = [[0.0f32; 3]; 3];
+        let mut stq = [[0.0f32; 3]; 3];
+        for k in 0..3 {
+            let (position, normal) = (vector(triangle[k * 3]), vector(triangle[k * 3 + 1]));
+            // clip = column0 * x + column1 * y + column2 * z + column3, added in that order.
             let mut clip = [0.0f32; 4];
             for i in 0..4 {
-                let mut acc = columns[0][i] * v[0];
-                acc += columns[1][i] * v[1];
-                acc += columns[2][i] * v[2];
-                clip[i] = acc + columns[3][i] * v[3];
+                let mut acc = columns[0][i] * position[0];
+                acc += columns[1][i] * position[1];
+                acc += columns[2][i] * position[2];
+                clip[i] = acc + columns[3][i] * 1.0;
             }
             let q = 1.0 / clip[3];
-            // screen = offset + (clip * q) * scale, then to 1/16ths, cutting off the fraction.
-            let fixed = |i: usize| ((offset[i] + (clip[i] * q) * scale[i]) * 16.0) as i32 as u32;
-            out.push(ints([fixed(0), fixed(1), fixed(2), 0]));
+            for i in 0..3 {
+                screen[k][i] = offset[i] + (clip[i] * q) * scale[i];
+            }
+            stq[k] = [
+                (0.0 + position[3]) * q,
+                (0.0 + normal[3]) * q,
+                (0.0 + 1.0) * q,
+            ];
+        }
+        // The triangle's area on screen says which way it faces: negative = its front
+        // (screen y points down). Scaled and cut to -1..1 that is 1 for front, -1 for back.
+        let (e1, e2) = (
+            [screen[1][0] - screen[0][0], screen[1][1] - screen[0][1]],
+            [screen[2][0] - screen[0][0], screen[2][1] - screen[0][1]],
+        );
+        let area = e1[0] * e2[1] - e2[0] * e1[1];
+        let facing = (area * area_factor).min(1.0).max(-1.0);
+        let side = facing * shade[2] + shade[3];
+        // Single-sided and seen from behind: mark the triangle "do not draw".
+        let hidden = (facing.min(0.0) * shade[3]) as i32 as u32;
+        let flag = hidden & 0x8000;
+        for k in 0..3 {
+            let (normal, color) = (vector(triangle[k * 3 + 1]), vector(triangle[k * 3 + 2]));
+            let towards = (normal[0] * light[0] + normal[1] * light[1]) + normal[2] * light[2];
+            let brightness = (towards * side).max(0.0) * shade[1] + shade[0];
+            let channel = |i: usize| {
+                let lit = if i < 3 {
+                    (base[i] * color[i]) * brightness
+                } else {
+                    base[i] * color[i]
+                };
+                (lit + half) as i32 as u32
+            };
+            let fixed = |i: usize| (screen[k][i] * 16.0) as i32 as u32;
+            out.push(floats([stq[k][0], stq[k][1], stq[k][2], 0.0]));
+            out.push(ints([channel(0), channel(1), channel(2), channel(3)]));
+            out.push(ints([
+                fixed(0),
+                fixed(1),
+                fixed(2),
+                if k == 2 { flag } else { 0 },
+            ]));
         }
     }
     out
@@ -145,17 +290,23 @@ pub fn reference(memory: &[u128]) -> Vec<u128> {
 mod imp {
     use super::Batch;
 
-    pub struct Vu1;
+    pub struct Vu1 {
+        /// What the batches queued so far would send to the GS.
+        queued: alloc::vec::Vec<alloc::vec::Vec<u128>>,
+    }
 
     impl Vu1 {
         pub fn new() -> Option<Vu1> {
-            Some(Vu1)
+            Some(Vu1 {
+                queued: alloc::vec::Vec::new(),
+            })
         }
 
+        /// Queues a batch; like on the console, nothing is drawn until [`Vu1::flush`].
         pub fn draw(&mut self, batch: &mut Batch) -> bool {
             if !batch.is_empty() {
                 batch.finish();
-                crate::host::gs().run_packet(&super::reference(&batch.data));
+                self.queued.push(super::reference(&batch.data));
             }
             true
         }
@@ -164,8 +315,29 @@ mod imp {
             true
         }
 
-        /// Sends what [`Vu1::draw`] queued (nothing to do here: it is drawn at once).
+        /// Like [`Vu1::draw`] for triangles that already lie in memory in VU1's layout
+        /// (`corners`: nine quadwords a triangle, [`super::MAX_TRIANGLES`] at most).
+        ///
+        /// # Safety
+        /// On the console the triangles are not copied: the hardware reads them from
+        /// `corners` during [`Vu1::flush`]. They must stay where they are, unchanged,
+        /// until then.
+        pub unsafe fn draw_shared(
+            &mut self,
+            screen: &crate::Screen,
+            setup: &super::Setup,
+            corners: &[u128],
+        ) -> bool {
+            let mut batch = Batch::new(screen, setup);
+            batch.triangles(corners);
+            self.draw(&mut batch)
+        }
+
+        /// Draws what [`Vu1::draw`] queued.
         pub fn flush(&mut self) -> bool {
+            for packet in self.queued.drain(..) {
+                crate::host::gs().run_packet(&packet);
+            }
             true
         }
 
@@ -185,12 +357,35 @@ mod imp {
     use core::ffi::c_void;
 
     /// The assembled program: one 64-bit instruction per 8 bytes.
-    static PROGRAM: &[u8] = include_bytes!("../vu/transform.bin");
+    static PROGRAM: &[u8] = include_bytes!("../vu/mesh.bin");
 
     // DMA channel 1 (memory → VIF1): the same three registers as the GIF's channel 2.
     const D1_CHCR: Reg<u32> = Reg::at(0x1000_9000);
     const D1_MADR: Reg<u32> = Reg::at(0x1000_9010);
     const D1_QWC: Reg<u32> = Reg::at(0x1000_9020);
+    /// Where the channel finds its next tag in "chain" mode.
+    const D1_TADR: Reg<u32> = Reg::at(0x1000_9030);
+    /// Channel control for a chain transfer: from memory, chain mode, pass each tag's
+    /// upper half on to VIF1 as two commands, start.
+    const CHCR_CHAIN: u32 = 1 | 1 << 2 | 1 << 6 | 1 << 8;
+
+    // In chain mode the channel follows a list of tags, each naming some data to send.
+    /// The data follows this tag; the next tag follows the data.
+    const CNT: u128 = 1;
+    /// The data is elsewhere in memory, at the tag's address; the next tag follows this one.
+    const REF: u128 = 3;
+    /// The data follows this tag, and the transfer ends after it.
+    const END: u128 = 7;
+
+    /// A chain tag: what kind, how many quadwords, where (for `REF`), and the two VIF
+    /// commands that travel in its upper half, just in front of the data.
+    fn tag(kind: u128, quadwords: usize, address: u32, commands: [u32; 2]) -> u128 {
+        quadwords as u128
+            | kind << 28
+            | (address as u128) << 32
+            | (commands[0] as u128) << 64
+            | (commands[1] as u128) << 96
+    }
     /// VIF1 status: bits 0-1 what it is doing (0 = idle), bit 2 = VU1 is running.
     const VIF1_STAT: Reg<u32> = Reg::at(0x1000_3C00);
     /// GIF status: bits 10-11 which path is sending to the GS (0 = none), bit 9 = output in progress.
@@ -215,8 +410,7 @@ mod imp {
     pub struct Vu1 {
         /// The VIF packet being sent; kept to reuse its memory.
         packet: Vec<u128>,
-        /// VIF commands and data queued by `draw`, sent together by `flush`. Whole quadwords:
-        /// commands are padded so that data always starts on a quadword and can be copied as is.
+        /// A chain of tags, commands and data queued by `draw`, sent together by `flush`.
         queued: Vec<u128>,
     }
 
@@ -252,6 +446,8 @@ mod imp {
                     .chunks_exact(4)
                     .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
             );
+            // How unpacked data is spread over memory: set once, it stays.
+            words.push(STCYCL);
             vu1.send(&words).then_some(vu1)
         }
 
@@ -286,20 +482,70 @@ mod imp {
             }
             batch.finish();
             // Wait until the previous run has ended *and* the GS has read all of its output
-            // (the program's output area is reused, and the GS reads it after the program
-            // has stopped), then unpack the batch into VU1 memory from address 0,
-            // at most 255 quadwords per command, and start the program. Each command
-            // quadword ends with the unpack command, so the data after it is aligned.
+            // (the program writes its output over its input, and the GS reads it after the
+            // program has stopped), then unpack the batch into VU1 memory from address 0,
+            // at most 255 quadwords per command, and start the program.
             for (i, part) in batch.data.chunks(255).enumerate() {
                 let unpack = UNPACK_V4_32 | (part.len() as u32) << 16 | (i * 255) as u32;
-                self.queued.push(super::ints(if i == 0 {
-                    [FLUSH, STCYCL, NOP, unpack]
-                } else {
-                    [NOP, NOP, NOP, unpack]
-                }));
+                let first = if i == 0 { FLUSH } else { NOP };
+                self.queued.push(tag(CNT, part.len(), 0, [first, unpack]));
                 self.queued.extend_from_slice(part);
             }
-            self.queued.push(super::ints([MSCAL, NOP, NOP, NOP]));
+            self.queued.push(tag(CNT, 0, 0, [MSCAL, NOP]));
+            true
+        }
+
+        /// Like [`Vu1::draw`] for triangles that already lie in memory in VU1's layout
+        /// (`corners`: nine quadwords a triangle, [`super::MAX_TRIANGLES`] at most). They
+        /// are not copied: the queue only gets a pointer to them, and the hardware reads
+        /// them from where they are. A mesh's triangles are laid out once and then cost
+        /// the CPU nothing per frame.
+        ///
+        /// # Safety
+        /// `corners` must stay where it is, unchanged, until [`Vu1::flush`] has returned.
+        pub unsafe fn draw_shared(
+            &mut self,
+            screen: &crate::Screen,
+            setup: &super::Setup,
+            corners: &[u128],
+        ) -> bool {
+            if corners.is_empty() {
+                return true;
+            }
+            // The hardware reads whole quadwords at addresses that are multiples of 16.
+            if corners.as_ptr() as usize % 16 != 0 {
+                let mut batch = Batch::new(screen, setup);
+                batch.triangles(corners);
+                return self.draw(&mut batch);
+            }
+            let mut batch = Batch::new(screen, setup);
+            batch.expect(corners.len() / (3 * super::CORNER));
+            batch.finish();
+            let settings = &batch.data;
+            let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
+            self.queued.push(tag(
+                CNT,
+                settings.len(),
+                0,
+                [FLUSH, unpack(settings.len(), 0)],
+            ));
+            self.queued.extend_from_slice(settings);
+            for (i, part) in corners.chunks(255).enumerate() {
+                unsafe {
+                    // DMA reads RAM directly: what the cache still holds must be written out.
+                    ps2_sys::kernel::SyncDCache(
+                        part.as_ptr() as *mut c_void,
+                        part.as_ptr().add(part.len()) as *mut c_void,
+                    );
+                }
+                self.queued.push(tag(
+                    REF,
+                    part.len(),
+                    part.as_ptr() as u32,
+                    [NOP, unpack(part.len(), settings.len() + i * 255)],
+                ));
+            }
+            self.queued.push(tag(CNT, 0, 0, [MSCAL, NOP]));
             true
         }
 
@@ -309,7 +555,8 @@ mod imp {
             if self.queued.is_empty() {
                 return true;
             }
-            self.queued.push(super::ints([FLUSH, NOP, NOP, NOP]));
+            // The last tag ends the chain; its command waits for the last batch to finish.
+            self.queued.push(tag(END, 0, 0, [FLUSH, NOP]));
             let start = self.queued.as_mut_ptr();
             unsafe {
                 ps2_sys::kernel::SyncDCache(
@@ -317,17 +564,10 @@ mod imp {
                     start.add(self.queued.len()) as *mut c_void,
                 );
             }
-            // The DMA channel counts quadwords in 16 bits: a long queue goes in several
-            // transfers (VIF1 carries on where the previous one stopped).
-            const MOST: usize = 0x8000;
-            let mut sent = true;
-            for part in 0..self.queued.len().div_ceil(MOST) {
-                let count = (self.queued.len() - part * MOST).min(MOST);
-                D1_MADR.write(unsafe { start.add(part * MOST) } as u32);
-                D1_QWC.write(count as u32);
-                D1_CHCR.write(crate::regs::CHCR_FROM_MEMORY | crate::regs::CHCR_START);
-                sent &= wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
-            }
+            D1_QWC.write(0);
+            D1_TADR.write(start as u32);
+            D1_CHCR.write(CHCR_CHAIN);
+            let sent = wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
             self.queued.clear();
             sent
         }

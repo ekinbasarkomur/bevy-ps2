@@ -1,10 +1,11 @@
-//! The vector unit, step by step: loads the VU1 program, runs it on two triangles, compares
-//! what it wrote into its memory with the Rust reference, and checks the picture.
+//! The vector unit, step by step: loads the VU1 program, runs it on four triangles (two
+//! plain ones, one lit at an angle, one facing away), compares what it wrote into its
+//! memory with the Rust reference, and checks the picture.
 //!
 //! Each step prints before it starts, so a problem shows where it happened.
 #![no_std]
 extern crate alloc;
-use ps2_gs::vu1::{Batch, Vu1, reference};
+use ps2_gs::vu1::{Batch, Setup, Vu1, corner, reference};
 use ps2_gs::{Packet, Rgb, Screen, readback::Snapshot};
 use ps2_rt::{println, test::Checks};
 
@@ -36,15 +37,56 @@ fn main() {
         [0.0, 0.0, 1.0, 0.0],
         [0.0, 0.0, 0.0, 1.0],
     ];
-    let mut batch = Batch::new(&screen, identity);
-    batch.triangle(
-        Rgb(255, 0, 0),
+    // Light straight at the viewer's side of things (+z), no ambient light, colours on
+    // the full 0..255 scale, single-sided.
+    let setup = Setup {
+        matrix: identity,
+        to_light: [0.0, 0.0, 1.0],
+        ambient: 0.0,
+        double_sided: false,
+        base: [255.0, 255.0, 255.0, 128.0],
+        texture: None,
+        cutout: None,
+    };
+    let mut batch = Batch::new(&screen, &setup);
+    // A triangle from three positions, one normal and one colour (0..1 per channel).
+    let triangle = |positions: [[f32; 3]; 3], normal: [f32; 3], color: [f32; 3]| {
+        let mut data = alloc::vec::Vec::new();
+        for (i, position) in positions.into_iter().enumerate() {
+            let st = [i as f32 * 0.25, 1.0 - i as f32 * 0.5];
+            data.extend(corner(
+                position,
+                normal,
+                st,
+                [color[0], color[1], color[2], 1.0],
+            ));
+        }
+        data
+    };
+    // Red, facing the light fully. Counter-clockwise seen from the viewer.
+    batch.triangles(&triangle(
         [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.0, 0.5, 0.5]],
-    );
-    batch.triangle(
-        Rgb(0, 255, 0),
+        [0.0, 0.0, 1.0],
+        [1.0, 0.0, 0.0],
+    ));
+    // Green, up and to the right.
+    batch.triangles(&triangle(
         [[0.25, 0.25, 0.75], [0.75, 0.25, 0.75], [0.5, 0.75, 0.75]],
-    );
+        [0.0, 0.0, 1.0],
+        [0.0, 1.0, 0.0],
+    ));
+    // Blue, bottom left, its surface turned 60 degrees from the light: half as bright.
+    batch.triangles(&triangle(
+        [[-0.9, -0.9, 0.5], [-0.6, -0.9, 0.5], [-0.75, -0.6, 0.5]],
+        [0.0, 0.8660254, 0.5],
+        [0.0, 0.0, 1.0],
+    ));
+    // White, bottom right, listed clockwise: it faces away and must not be drawn.
+    batch.triangles(&triangle(
+        [[0.6, -0.9, 0.5], [0.75, -0.6, 0.5], [0.9, -0.9, 0.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 1.0],
+    ));
     batch.finish();
     let expected = reference(batch.memory());
     println!("running the program on {} triangles", batch.len());
@@ -57,8 +99,13 @@ fn main() {
     // What did the program write? (Console only: on PC the reference is the program.)
     #[cfg(target_arch = "mips64")]
     {
-        let input = vu1.memory(0, batch.memory().len());
-        t.check("VU1 memory holds the batch", input == batch.memory());
+        // The program writes its output over the triangles; the settings in front of
+        // them must still be what was sent.
+        let settings = vu1.memory(0, ps2_gs::vu1::OUTPUT);
+        t.check(
+            "VU1 memory holds the batch's settings",
+            settings == batch.memory()[..ps2_gs::vu1::OUTPUT],
+        );
         let output = vu1.memory(ps2_gs::vu1::OUTPUT, expected.len());
         let same = output == expected;
         t.check("VU1 output equals the reference", same);
@@ -85,6 +132,16 @@ fn main() {
     t.check(
         "green triangle up and to the right",
         snap.pixel(cx + 160, cy - 128 - 20) & 0xFF_FFFF == 0x00FF00,
+    );
+    // Bottom left: (-0.75, -0.8) in the -1..1 screen.
+    let blue = snap.pixel(cx - 240, cy + cy * 8 / 10) & 0xFF_FFFF;
+    t.check(
+        "a surface turned from the light is half as bright",
+        blue & 0xFFFF == 0 && (0x7E..=0x81).contains(&(blue >> 16)),
+    );
+    t.check(
+        "a triangle facing away is not drawn",
+        snap.pixel(cx + 240, cy + cy * 8 / 10) & 0xFF_FFFF == BACKGROUND.pixel() & 0xFF_FFFF,
     );
     t.check(
         "background elsewhere",
