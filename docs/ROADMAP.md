@@ -17,17 +17,15 @@ its milestones are done.
 | 0.3.0 | **M5 Bevy core** | Bevy's `App` and ECS run on the console: 297 µs for an empty frame, 1.1 ms for 5000 entities. |
 | 0.4.0 | **M6 Time and runner** | A Bevy app ticks once per vertical blank; `Time` agrees with the frame count. |
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
+| 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
+| 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
 | 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
 ## Next
 
-### 0.5.0 — Debug on a PC
-| Milestone | Goal | Done when |
-|---|---|---|
-| **M9 Software GS** | A Rust model of the graphics chip that draws packets into a pixel buffer. | It reproduces the console's `triangle` checksum bit for bit. |
-| **M10 Desktop backend** | The same game crate runs in a window on a PC, drawing through the software GS. | The `quads` demo runs on both from one source, with no platform-specific game code. |
-
 ### 0.6.0 — Textures and 3D
+Every feature from here on lands on all three platforms at once: console, software GS, tests.
+
 | Milestone | Goal | Done when |
 |---|---|---|
 | **M11 Textures** | Texture upload, textured sprites, alpha blending, a bitmap font. | Text and textured sprites match between console and desktop. |
@@ -46,6 +44,11 @@ rate, with the same build playable on a PC.
 
 ## Ongoing
 
+- **Bit-exact shaded triangles.** Work out the console's colour interpolation from framebuffer
+  dumps until `examples/triangle` has the same checksum off-console.
+- **A window on the PC.** Today the PC build has no window (`PS2_DUMP` writes pictures); the web
+  build is the way to watch and play.
+- **A 32-bit PC build**, so heap use on a PC matches the console byte for byte.
 - **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is still
   C") gets a Rust version when it can pass the same test: kernel calls, heap, file access,
   framebuffer readback, the pad client.

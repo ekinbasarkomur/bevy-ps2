@@ -6,6 +6,34 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
+### Added
+- **Three platforms, six modes.** `./x <ps2|pc|web> <example> [--release] [--test|--run]`
+  builds, runs and tests the same game for the console, a PC and the browser, in debug and
+  release. See `docs/PLATFORMS.md`.
+- `ps2-softgs`: a software model of the graphics chip with 4 MB of video memory. Sprites are
+  exact against console framebuffer dumps; triangle coverage is exact, Gouraud colours within
+  1 per channel. Unmodelled features panic.
+- The same limits on every platform: heap capped at 26 MiB (`ps2_rt::heap::LIMIT`) by the
+  allocator, a console-sized stack, and a build-time check that a PS2 program fits its
+  4 MiB (`tools/elf-size.py`).
+- `ps2_rt::heap::peak`, `ps2_rt::platform`, a frame-based game clock on PC and web.
+- Web build: `web/index.html` and `web/ps2.js` (canvas, keyboard and gamepad input, 50/60 Hz
+  pacing), and `tools/web-test.mjs` to run web builds as tests under Node.
+- PC build: `tools/pc-test`; `PS2_FAST`, `PS2_DUMP`, `PS2_REGION` environment switches.
+- Every example has a PC entry point (`src/main.rs`); the game itself stays in `src/lib.rs`.
+- Debug profile shared by all platforms (checks on, light optimisation).
+
+### Changed
+- `./build` is replaced by `./x`. PS2 programs are now in `target/ps2/<debug|release>/`.
+- Plain `cargo build`/`cargo test` target the host; PS2 flags moved from `.cargo/config.toml` into `./x`.
+- `ps2_rt::heap::used` counts Rust allocations (it used to report the C heap's total).
+- `examples/triangle` writes its raw picture to `host:triangle.raw` for cross-platform comparison.
+
+### Fixed
+- `ps2-softgs` was written against console measurements: the bottom edge of a triangle is not drawn.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added
@@ -73,7 +101,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.1.0...v0.2.0

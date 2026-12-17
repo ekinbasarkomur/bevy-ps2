@@ -2,9 +2,10 @@
 
 **Rust and [Bevy](https://bevyengine.org) on a real PlayStation 2.**
 
-Write a game in `no_std` Rust with Bevy, build it on a PC or Raspberry Pi, and run it on the
-console. A Bevy game loop with time, controller input and 2D rendering runs on real hardware
-today; textures, 3D, audio and a desktop debug mode are being built milestone by milestone.
+Write a game once in `no_std` Rust with Bevy and run it on the console, on a PC and in a
+browser, in debug or release. The PC and web builds enforce the PS2's limits (same heap,
+stack, video memory and frame rate), so what runs there runs on the console. Textures, 3D
+and audio are being built milestone by milestone.
 
 ![500 bouncing quads and a player square, drawn by a Bevy app on a PS2](docs/images/quads.jpg)
 
@@ -18,11 +19,12 @@ a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
 
 ## Status
 
-Version 0.4.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.5.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|
-| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, 2D quads | Desktop debug backend |
+| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, 2D quads | A window on the PC build |
+| The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
 | Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Textures, sprites, text |
 | `no_std` Rust with `alloc`, linked against PS2SDK | Depth buffer, 3D, VU1 |
 | `println!`, panics, heap, hardware `f32`, atomics | Audio |
@@ -80,18 +82,25 @@ port 1 as a Bevy `Gamepad`, and draws every entity that has a `Quad` and a `Tran
 
 Requirements:
 
-- [rustup](https://rustup.rs). The pinned nightly installs itself from `rust-toolchain.toml`.
-- Docker, with the toolchain image built once: `docker build -t ps2dev-local docker/`
-- To run on a console: a PS2 running [ps2link](https://github.com/ps2dev/ps2link) on your
+- [rustup](https://rustup.rs). The pinned nightly and the web target install themselves from
+  `rust-toolchain.toml`.
+- For the PS2: Docker, with the toolchain image built once: `docker build -t ps2dev-local docker/`.
+  To run on a console: a PS2 running [ps2link](https://github.com/ps2dev/ps2link) on your
   network, and [ps2client](https://github.com/ps2dev/ps2client) on your PATH.
+- For web tests: Node.js.
 
 ```sh
-./build quads                         # → target/ps2/quads.elf
+./x web quads --run                  # play it in a browser: http://localhost:8000/?game=quads
+./x pc  quads --test                 # run its checks on this machine
 export PS2HOSTNAME=<console IP>
-tools/ps2-test target/ps2/quads.elf   # resets the console, runs it, prints PASS/FAIL
+./x ps2 quads --release --test       # build for the console, run it there, PASS/FAIL
 ```
 
-The `.elf` also runs from a USB stick with any PS2 launcher (wLaunchELF, OPL's app list).
+`./x <ps2|pc|web> <example> [--release] [--test|--run]` covers all six modes. What is
+guaranteed to be the same across them, and what is not: [docs/PLATFORMS.md](docs/PLATFORMS.md).
+
+The PS2 `.elf` (in `target/ps2/<debug|release>/`) also runs from a USB stick with any
+launcher (wLaunchELF, OPL's app list).
 
 ## Examples
 
@@ -132,8 +141,13 @@ the build if any instruction the console cannot run is left.
 graphics-chip register" and hands them to the chip by DMA; the chip rasterises. This crate is
 written from public hardware documentation and writes the hardware registers directly.
 
-**Testing.** A test program prints `PS2TEST status=N` when done. `tools/ps2-test` resets the
-console over the network, runs the program, and returns N. For rendering, the program reads
+**PC and web.** The same crates build for a PC and for WebAssembly. There the "graphics chip"
+is `ps2-softgs`, a software model that runs the same packets into 4 MB of emulated video
+memory, and the runtime keeps the PS2's heap and stack limits. Checksums of the `quads` demo
+are identical on the console, the PC and the web.
+
+**Testing.** A test program prints `PS2TEST status=N` when done. `./x ps2 <example> --test` resets the
+console over the network, runs the program, and returns N; `./x pc` and `./x web` do the same locally. For rendering, the program reads
 its own framebuffer back from video memory and checks pixels and a CRC-32, so a picture is
 verified exactly, on the real machine.
 
@@ -145,19 +159,22 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 crates/ps2-sys     declarations of the PS2SDK C functions still in use
 crates/ps2-rt      runtime: entry!, println!, heap, panic, f32, atomics, files, timing, tests
 crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, readback
+crates/ps2-softgs  software model of the graphics chip, for PC and web
 crates/ps2-pad     controllers
 crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
 examples/          one folder per example program
-build              ./build <example>: compile → link → fix up
-tools/             link step, instruction fixer, console test runner
+x                  ./x <ps2|pc|web> <example> [--release] [--test|--run]
+tools/             link step, instruction fixer, size check, test runners
+web/               the page and JavaScript glue for the web build
 docker/            the PS2 toolchain image
 ps2-ee.json        description of the PS2's CPU for the Rust compiler
-docs/              architecture, roadmap
+docs/              architecture, platforms and their guarantees, roadmap
 ```
 
 ## Writing a program
 
-Copy `examples/hello`, rename the package in its `Cargo.toml`, then:
+Copy `examples/hello`, rename the package in its `Cargo.toml` (and the crate name in
+`src/main.rs`, the PC entry point), then write the game in `src/lib.rs`:
 
 ```rust
 #![no_std]
@@ -167,7 +184,7 @@ ps2_rt::entry!(main);
 
 fn main() {
     println!("hi");
-    ps2_rt::test::finish(0);   // tells tools/ps2-test we passed; omit in a game
+    ps2_rt::test::finish(0);   // tells the test runner we passed; omit in a game
 }
 ```
 
@@ -183,11 +200,12 @@ fn main() {
   that never sleeps starves the network link and the console can no longer be reset remotely.
 - **Bevy:** depend on the individual `bevy_*` crates with `default-features = false`; `bevy_ps2`
   turns on the features they need. See `examples/quads`.
-- **Panics** print to stdout and the TV and make `tools/ps2-test` fail with status 101.
+- **Memory:** 26 MiB of heap and 128 KiB of stack, on every platform. Check `ps2_rt::heap::peak()`.
+- **Panics** print to stdout (and the TV on a PS2) and make the test fail with status 101.
 
 ## Roadmap
 
-Next: a desktop debug backend, so the same game runs in a window on a PC. Then textures and 3D.
+Next: textures, text and a depth buffer, on all three platforms at once.
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

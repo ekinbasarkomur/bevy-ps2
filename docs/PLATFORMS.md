@@ -1,0 +1,72 @@
+# One game, three platforms, six modes
+
+A game written with bevy-ps2 builds for the **PS2**, a **PC** and the **web**, each in
+**debug** and **release**:
+
+```sh
+./x ps2 quads            ./x ps2 quads --release
+./x pc  quads            ./x pc  quads --release
+./x web quads            ./x web quads --release
+```
+
+Add `--run` to start it or `--test` to run it as a test (same pass/fail protocol everywhere).
+
+The PC and web versions exist so you can develop without a console on your desk. That only
+helps if they are no more forgiving than the console, so the rule is:
+
+> **If it runs on the PC or the web, it runs on the PS2.**
+
+## What is the same everywhere
+
+| Rule | PS2 | PC and web |
+|---|---|---|
+| **Game code** | one `no_std` library, no platform-specific code | the same library, unchanged |
+| **Heap** | 26 MiB (`ps2_rt::heap::LIMIT`), enforced by the allocator | the same number, the same allocator check, the same failure |
+| **Stack** | 128 KiB (PS2SDK) | 128 KiB on the web; 256 KiB on a 64-bit PC, where pointers are twice the size |
+| **Video memory** | 4 MB in the graphics chip | 4 MB in the software model of the chip, separate from the heap |
+| **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
+| **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
+| **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
+| **Controller** | port 1 | keyboard or gamepad, presented through the same API with the same button set |
+| **Debug mode** | overflow checks, debug assertions, light optimisation | the same profile |
+| **Tests** | `PS2TEST status=N` over ps2link | the same line on stdout / the browser console |
+
+The memory budget of a PS2's 32 MiB:
+
+```text
+1 MiB kernel + up to 4 MiB program + 1 MiB stack and margin + 26 MiB heap
+```
+
+`./x ps2` fails the build if the program is over its 4 MiB; the allocator enforces the 26 MiB
+on all platforms.
+
+## What is not the same, and cannot be promised
+
+- **Speed.** A PC is far faster than a 294 MHz PS2. A game can hold 50 Hz on a PC and miss it
+  on the console. `FrameStats::work_micros` is only meaningful on the PS2; measure there.
+- **Float results.** The PS2's FPU is not IEEE 754: results can differ in the last bit, and
+  overflow or division by zero clamp instead of producing infinity or NaN. Game logic that
+  depends on exact float equality across platforms can diverge.
+- **Pointer size on a PC.** A 64-bit PC stores pointers and `usize` in 8 bytes, the PS2 in 4.
+  The same data therefore takes *more* heap on a PC, so the PC is stricter than the console,
+  never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.
+- **Shaded triangles.** The software chip draws rectangles exactly as the console does
+  (identical checksums). Gouraud-shaded triangles cover exactly the same pixels, but colours
+  can differ by 1 per channel; the console's interpolation is not reproduced bit for bit yet.
+- **Files.** `host:` works on a PC (current folder). Memory card, USB and disc paths report
+  an error there, and the web has no files yet.
+- **Programs with their own endless loop.** A web page cannot block, so on the web only games
+  built on `Ps2Plugin` (or programs that run to completion) work. They all work on PC and PS2.
+
+So the promise is about *correctness and limits*, not timing: a game that stays inside the
+rules on the PC or web does not run out of memory, stack or video memory on the console and
+draws the same rectangles. Whether it is fast enough is something only the console can say,
+which is why every milestone is still tested there.
+
+## Seeing the picture
+
+- **Web:** `./x web quads --run`, then open `http://<machine>:8000/?game=quads`. Arrows or
+  WASD are the d-pad, Z X C V are ✕ ○ □ △, Enter is START; a gamepad works too.
+- **PC:** there is no window yet. `PS2_DUMP=frame.ppm ./x pc quads --run` writes the current
+  picture to a file every frame; the web build is the way to watch and play for now.
+- **PS2:** the TV.

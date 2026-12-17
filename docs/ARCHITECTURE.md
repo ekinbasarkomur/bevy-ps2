@@ -13,9 +13,17 @@ PS2SDK (C)           startup code, libc, kernel call stubs                   (li
 PS2 BIOS / hardware
 ```
 
+On a PC or the web the bottom of the stack is different and everything above it is the same:
+
+```
+ps2-gs → ps2-softgs  the same packets, run by a software model of the graphics chip
+ps2-rt → std         the same heap and stack limits, enforced in software
+ps2-pad → host       keyboard or gamepad through the same API
+```
+
 A crate may only depend on crates below it.
 
-## How a build works
+## How a PS2 build works
 
 1. **cargo** compiles the program (a `staticlib`) and Rust's `core`/`alloc` for the PS2 CPU,
    as described by `ps2-ee.json` (R5900, n32 calling convention, single-precision FPU).

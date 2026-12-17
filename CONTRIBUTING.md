@@ -5,6 +5,8 @@
 - **Open sources only.** PS2SDK, public hardware documentation (ps2tek), emulator source.
   Nothing from leaked proprietary SDKs.
 - **The console decides.** A feature is done when its test passes on a real PS2.
+- **PC and web are never more forgiving.** A feature lands on all three platforms together,
+  and the software graphics chip must panic on anything it does not model.
   Never change a test to make it pass.
 - **Keep it readable.** Small crates, plain names, a doc comment on every public item that
   says what it is for. Explain hardware terms where they first appear.
@@ -32,6 +34,8 @@ bump the workspace version, commit as `chore(release): vX.Y.Z`, and tag `vX.Y.Z`
 
 ```sh
 cargo fmt --all
-./build hello && ./build selftest && ./build triangle
-tools/ps2-test target/ps2/selftest.elf     # if you have a console
+cargo test -p ps2-softgs
+for e in examples/*/; do ./x pc $(basename $e) --test; done
+./x web quads --test
+./x ps2 quads --release --test     # if you have a console
 ```
