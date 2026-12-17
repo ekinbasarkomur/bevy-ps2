@@ -1,0 +1,25 @@
+#!/bin/bash
+# Runs a PC build as a test: same protocol as tools/ps2-test.
+# Stops at the line "PS2TEST status=N" and exits with N; 124 if it never comes (hang or crash).
+# Usage: pc-test [-t seconds] <binary>
+set -u
+T=60
+[ "${1:-}" = "-t" ] && { T=$2; shift 2; }
+BIN=$(realpath "${1:?usage: pc-test [-t seconds] <binary>}")
+DIR=$(mktemp -d); trap 'rm -rf "$DIR"' EXIT
+cd "$DIR"                               # host: files land here
+status=124
+# PS2_FAST: do not wait for real time between frames; the game's own clock still ticks per frame.
+while IFS= read -r line; do
+    echo "$line"
+    if [[ $line == *"PS2TEST"*"status="* ]]; then
+        status=${line##*status=}; status=${status%%[^0-9]*}
+        break
+    fi
+done < <(PS2_FAST=1 timeout "$T" "$BIN" 2>&1)
+case $status in
+    0)   echo "pc-test: PASS $(basename "$BIN")" ;;
+    124) echo "pc-test: TIMEOUT or crash before a result" ;;
+    *)   echo "pc-test: FAIL status=$status" ;;
+esac
+exit "$status"

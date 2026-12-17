@@ -1,0 +1,80 @@
+#!/bin/bash
+# One command for every platform and mode.
+#
+#   ./x <ps2|pc|web> <example> [--release] [--test | --run]
+#
+#   ./x pc quads                 debug build for this machine
+#   ./x pc quads --run           ... and run it (window-less; see PS2_DUMP in bevy_ps2::desktop)
+#   ./x web quads --release      release build for the browser → target/web/release/
+#   ./x web quads --run          ... and serve it on http://localhost:8000/
+#   ./x ps2 quads --release      release build for the console → target/ps2/release/quads.elf
+#   ./x ps2 quads --test         build, run on the console, exit with the test's status
+#
+# --test works the same on all three: the program prints "PS2TEST status=N" and that N is
+# the exit code. Debug builds keep overflow checks and debug assertions; release builds do not.
+#
+# Environment: PS2HOSTNAME (console IP, for ps2 --test/--run), PS2DEV_IMAGE (Docker image
+# with the PS2 toolchain, default ps2dev-local).
+set -e
+cd "$(dirname "$0")"
+PATH=$HOME/.cargo/bin:$PATH
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+
+PLATFORM=${1:-}; NAME=${2:-}; shift 2 2>/dev/null || usage
+PROFILE=debug; ACTION=build
+for arg in "$@"; do
+    case $arg in
+        --release) PROFILE=release ;;
+        --test) ACTION=test ;;
+        --run) ACTION=run ;;
+        *) usage ;;
+    esac
+done
+[ -d "examples/$NAME" ] || { echo "no such example: $NAME (have: $(ls examples | tr '\n' ' '))"; exit 64; }
+FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
+LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
+
+case $PLATFORM in
+ps2)
+    # 1. Rust → static library for the PS2's CPU. 2. PS2 toolchain links it with PS2SDK.
+    # 3. Patch float compares, reject instructions the PS2 lacks. 4. Check the size budget.
+    # (--crate-type: a static library only, so link-time optimisation can drop unused code.)
+    RUSTFLAGS="--cfg crossbeam_no_atomic" cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
+        -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
+    OUT=target/ps2/$PROFILE; mkdir -p "$OUT"
+    docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/src -w /src "${PS2DEV_IMAGE:-ps2dev-local}" \
+        make -s -f tools/link.mk NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" 2>&1 |
+        grep -v "linking abicalls files with non-abicalls" || true
+    ELF=$OUT/$NAME.elf
+    [ -f "$ELF" ] || { echo "link failed"; exit 1; }
+    python3 -I tools/r5900-fixup.py "$ELF"
+    python3 -I tools/elf-size.py "$ELF"
+    case $ACTION in
+        build) echo "built $ELF" ;;
+        test)  tools/ps2-test "$ELF" ;;
+        run)   tools/ps2-test -t 5 "$ELF" || true ;;   # start it and leave it running
+    esac ;;
+pc)
+    cargo build "${FLAGS[@]}"
+    BIN=target/$PROFILE/$NAME
+    case $ACTION in
+        build) echo "built $BIN" ;;
+        test)  tools/pc-test "$BIN" ;;
+        run)   "$BIN" ;;
+    esac ;;
+web)
+    # Stack as small as the PS2's; memory capped a little above PS2 RAM + video memory as a
+    # backstop (the real limit is the allocator's, the same number as on the console).
+    RUSTFLAGS="-C link-arg=-zstack-size=131072 -C link-arg=--max-memory=41943040" \
+        cargo rustc "${FLAGS[@]}" --lib --crate-type cdylib --target wasm32-unknown-unknown
+    OUT=target/web/$PROFILE; mkdir -p "$OUT"
+    cp "target/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
+    cp web/index.html web/ps2.js "$OUT/"
+    case $ACTION in
+        build) echo "built $OUT/$NAME.wasm" ;;
+        test)  node tools/web-test.mjs "$OUT/$NAME.wasm" ;;
+        run)   echo "open http://localhost:8000/?game=$NAME   (Ctrl-C to stop)"
+               python3 -m http.server 8000 --bind 0.0.0.0 --directory "$OUT" ;;
+    esac ;;
+*) usage ;;
+esac

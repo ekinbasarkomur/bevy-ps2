@@ -1,0 +1,62 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bevy-ps2</title>
+<style>
+  body { margin: 0; background: #111; color: #ccc; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; }
+  /* A PS2 picture is 640 pixels wide whatever its height, shown on a 4:3 TV. */
+  canvas { width: min(96vw, 128vh); aspect-ratio: 4 / 3; image-rendering: pixelated; background: #000; margin-top: 2vh; }
+  pre { width: min(96vw, 128vh); max-height: 20vh; overflow: auto; margin: 8px 0; }
+</style>
+<canvas id="screen"></canvas>
+<pre id="log">loading…</pre>
+<script type="module">
+import { load } from "./ps2.js";
+
+const name = new URLSearchParams(location.search).get("game") || "quads";
+const log = document.getElementById("log");
+const canvas = document.getElementById("screen");
+const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
+log.textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad\n`;
+
+const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print });
+game.start();
+
+// Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).
+const BIT = { select: 0x1, l3: 0x2, r3: 0x4, start: 0x8, up: 0x10, right: 0x20, down: 0x40, left: 0x80,
+              l2: 0x100, r2: 0x200, l1: 0x400, r1: 0x800, triangle: 0x1000, circle: 0x2000, cross: 0x4000, square: 0x8000 };
+const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right",
+               KeyZ: "cross", KeyX: "circle", KeyC: "square", KeyV: "triangle", Enter: "start", ShiftRight: "select", KeyQ: "l1", KeyE: "r1" };
+// Standard gamepad layout, by button index.
+const PAD = ["cross", "circle", "square", "triangle", "l1", "r1", "l2", "r2", "select", "start", "l3", "r3", "up", "down", "left", "right"];
+const held = new Set();
+addEventListener("keydown", (e) => { if (KEYS[e.code]) { held.add(KEYS[e.code]); e.preventDefault(); } });
+addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
+
+function sendInput() {
+    let buttons = 0, sticks = [0, 0, 0, 0];
+    for (const k of held) buttons |= BIT[k];
+    const pad = navigator.getGamepads().find((p) => p && p.mapping === "standard");
+    if (pad) {
+        pad.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) buttons |= BIT[PAD[i]]; });
+        sticks = pad.axes.slice(0, 4).map((v) => Math.max(-128, Math.min(127, Math.round(v * 127))));
+    }
+    game.exports.ps2_set_pad(1, buttons, ...sticks);
+}
+
+// A PS2 runs at the TV's rate (PAL: 50 Hz), not the monitor's: run a frame whenever one is due.
+const ctx = canvas.getContext("2d");
+let due = performance.now();
+function tick(now) {
+    requestAnimationFrame(tick);
+    const { width, height } = { width: game.exports.ps2_frame_width(), height: game.exports.ps2_frame_height() };
+    const period = height === 512 ? 20 : 1000 / 60;
+    if (now < due) return;
+    due = Math.max(due + period, now - period);     // late? skip ahead instead of bursting
+    sendInput();
+    game.frame();
+    const picture = game.picture();
+    if (canvas.width !== width) { canvas.width = width; canvas.height = height; }
+    ctx.putImageData(new ImageData(picture.rgba, width, height), 0, 0);
+}
+requestAnimationFrame(tick);
+</script>

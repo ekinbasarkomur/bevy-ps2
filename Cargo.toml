@@ -4,15 +4,23 @@ members = ["crates/*", "examples/*"]
 
 [workspace.package]
 edition = "2024"
-version = "0.4.0"
+version = "0.5.0"
 license = "MIT"
 
 [workspace.dependencies]
 ps2-sys = { path = "crates/ps2-sys" }
 ps2-rt = { path = "crates/ps2-rt" }
 ps2-gs = { path = "crates/ps2-gs" }
+ps2-softgs = { path = "crates/ps2-softgs" }
 ps2-pad = { path = "crates/ps2-pad" }
 bevy_ps2 = { path = "crates/bevy_ps2" }
+
+# Debug builds keep every check (overflow, debug assertions) but optimise a little: the PS2
+# is too slow, and its programs too size-limited, for completely unoptimised code. The same
+# profile is used on PC and web so a debug build behaves the same everywhere.
+[profile.dev]
+opt-level = 1
+panic = "abort"
 
 [profile.release]
 opt-level = 2

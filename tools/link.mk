@@ -1,9 +1,11 @@
-# Link step, run inside the ps2dev-local Docker image by ./build.
+# Link step for the PS2, run inside the toolchain's Docker image by ./x.
 # Takes the Rust static library and links it with PS2SDK's startup code and C libraries.
-EE_BIN = target/ps2/$(NAME).elf
+EE_BIN = target/ps2/$(PROFILE)/$(NAME).elf
 EE_OBJS =
-# cargo names the library after the package with "-" turned into "_".
-EE_LIBS = -Ltarget/ps2-ee/release -l$(subst -,_,$(NAME)) -ldebug -lpad
+EE_LIBS = -Ltarget/ps2-ee/$(PROFILE) -l$(LIB) -ldebug -lpad
+# Drop functions and data nothing refers to. Debug builds have no link-time optimisation,
+# so without this all of Bevy's unused code would be loaded into the PS2's RAM.
+EE_LDFLAGS += -Wl,--gc-sections
 all: $(EE_BIN)
 .PHONY: all $(EE_BIN)
 include $(PS2SDK)/samples/Makefile.pref

@@ -1,11 +1,4 @@
-# Everything in this workspace is built for the PS2 (see ./build).
-[build]
-target = "ps2-ee.json"
-# The PS2 has no native atomics. crossbeam-utils (a Bevy dependency) only knows that for a
-# built-in list of targets, so tell it directly.
-rustflags = ["--cfg", "crossbeam_no_atomic"]
-
+# Plain `cargo build`/`cargo test` target this machine (the PC build).
+# The PS2 and web builds pass their own target and flags: see ./x.
 [unstable]
-build-std = ["core", "alloc", "compiler_builtins"]
-build-std-features = ["compiler-builtins-mem"]
 json-target-spec = true
