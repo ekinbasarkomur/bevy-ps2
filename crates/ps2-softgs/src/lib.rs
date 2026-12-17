@@ -8,14 +8,15 @@
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
 //! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
-//! flat and Gouraud triangles, a 16-bit depth buffer, 32-bit image uploads, scissoring, the XY
+//! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit image uploads, scissoring, the XY
 //! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
-//! Not yet: textured triangles, other blend modes, texture filtering, other pixel formats.
+//! Not yet: other blend modes, texture filtering, other pixel formats.
 //!
 //! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
 //! including textured, enlarged and blended ones.
-//! Triangle coverage is exact; Gouraud colours are within 1 per channel (the console's
-//! interpolation is not reproduced bit for bit yet).
+//! Triangle coverage is exact; Gouraud colours are within 1 per channel and a textured
+//! triangle can pick the neighbouring texel at a texel's edge (the console's interpolation
+//! is not reproduced bit for bit yet).
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -29,6 +30,7 @@ pub const VRAM_WORDS: usize = 4 * 1024 * 1024 / 4;
 mod gp {
     pub const PRIM: u8 = 0x00;
     pub const RGBAQ: u8 = 0x01;
+    pub const ST: u8 = 0x02;
     pub const UV: u8 = 0x03;
     pub const TEX0_1: u8 = 0x06;
     pub const CLAMP_1: u8 = 0x08;
@@ -74,6 +76,8 @@ struct Vertex {
     /// Texture coordinate in 1/16 texel.
     u: i32,
     v: i32,
+    /// Texture coordinate for 3D, divided by depth: s/w, t/w and 1/w.
+    stq: [f32; 3],
 }
 
 /// The texture selected by TEX0.
@@ -111,6 +115,9 @@ pub struct SoftGs {
     prim: u64,
     rgba: u32,
     uv: (i32, i32),
+    /// The last ST written, and Q from the last RGBAQ.
+    st: (f32, f32),
+    q: f32,
     /// Depth buffer: start in video memory (in pixels of 32 bits), or none set up yet.
     depth_start: Option<usize>,
     depth_write: bool,
@@ -154,6 +161,8 @@ impl SoftGs {
             prim: 0,
             rgba: 0,
             uv: (0, 0),
+            st: (0.0, 0.0),
+            q: 1.0,
             depth_start: None,
             depth_write: false,
             depth_test: false,
@@ -252,7 +261,16 @@ impl SoftGs {
                 self.prim = value;
                 self.queued = 0;
             }
-            gp::RGBAQ => self.rgba = value as u32,
+            gp::RGBAQ => {
+                self.rgba = value as u32;
+                self.q = f32::from_bits((value >> 32) as u32);
+            }
+            gp::ST => {
+                self.st = (
+                    f32::from_bits(value as u32),
+                    f32::from_bits((value >> 32) as u32),
+                )
+            }
             gp::UV => self.uv = ((value & 0x3FFF) as i32, (value >> 16 & 0x3FFF) as i32),
             gp::TEX0_1 => {
                 assert!(
@@ -400,6 +418,7 @@ impl SoftGs {
             rgba: self.rgba,
             u: self.uv.0,
             v: self.uv.1,
+            stq: [self.st.0, self.st.1, self.q],
         };
         self.queue[self.queued] = v;
         self.queued += 1;
@@ -410,13 +429,18 @@ impl SoftGs {
             self.prim >> 5 & 1 == 0 && self.prim >> 7 & 1 == 0,
             "softgs: fog and antialiasing are not modelled"
         );
+        let uv_coordinates = self.prim >> 8 & 1 == 1;
         assert!(
-            !textured || self.prim >> 8 & 1 == 1,
-            "softgs: textures need UV coordinates (FST); ST is not modelled"
+            self.prim & 7 != 6 || !textured || uv_coordinates,
+            "softgs: sprites need UV coordinates (FST)"
         );
         assert!(
-            self.prim & 7 == 6 || !(textured || blended),
-            "softgs: textures and blending are modelled for sprites only"
+            self.prim & 7 != 3 || !textured || !uv_coordinates,
+            "softgs: textured triangles need ST coordinates"
+        );
+        assert!(
+            self.prim & 7 == 6 || !blended,
+            "softgs: blending is modelled for sprites only"
         );
         match (self.prim & 7, self.queued) {
             (6, 2) => {
@@ -426,7 +450,7 @@ impl SoftGs {
             }
             (3, 3) => {
                 let [a, b, c] = self.queue;
-                self.triangle(a, b, c, gouraud);
+                self.triangle(a, b, c, gouraud, textured);
                 self.queued = 0;
             }
             (6, _) | (3, _) => {}
@@ -560,7 +584,7 @@ impl SoftGs {
     }
 
     /// A triangle, with colours blended between the corners when `gouraud` is set.
-    fn triangle(&mut self, a: Vertex, b: Vertex, c: Vertex, gouraud: bool) {
+    fn triangle(&mut self, a: Vertex, b: Vertex, c: Vertex, gouraud: bool, textured: bool) {
         // Twice the signed area, in 1/256 pixel². Zero means a degenerate triangle.
         let edge = |p: Vertex, q: Vertex, x: i64, y: i64| {
             (q.x - p.x) as i64 * (y - p.y as i64) - (q.y - p.y) as i64 * (x - p.x as i64)
@@ -616,6 +640,28 @@ impl SoftGs {
                     mix(0) | mix(8) << 8 | mix(16) << 16 | mix(24) << 24
                 } else {
                     flat
+                };
+                let rgba = if textured {
+                    // s/w, t/w and 1/w are blended across the triangle; dividing the first
+                    // two by the third at each pixel gives the perspective-correct point of
+                    // the texture. (The console's own arithmetic here is not reproduced bit
+                    // for bit: a texel at the very edge of two can differ.)
+                    let blend = |i: usize| {
+                        (wa as f32 * a.stq[i] + wb as f32 * b.stq[i] + wc as f32 * c.stq[i])
+                            / area as f32
+                    };
+                    let (s, t, q) = (blend(0), blend(1), blend(2));
+                    let texture = self.texture;
+                    let texel = self.texel(
+                        (s / q * texture.width as f32) as i32,
+                        (t / q * texture.height as f32) as i32,
+                    );
+                    let part = |shift: u32| {
+                        (((texel >> shift & 0xFF) * (rgba >> shift & 0xFF)) >> 7).min(255)
+                    };
+                    part(0) | part(8) << 8 | part(16) << 16 | part(24) << 24
+                } else {
+                    rgba
                 };
                 // Depth is blended between the corners like colour is.
                 let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
