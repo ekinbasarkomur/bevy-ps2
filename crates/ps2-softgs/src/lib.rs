@@ -7,11 +7,13 @@
 //! Only what `ps2-gs` uses is modelled; anything else panics with a clear message instead
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
-//! Implemented: flat sprites (rectangles) and Gouraud triangles into a 32-bit framebuffer,
-//! scissoring, the XY offset, framebuffer selection, the FINISH signal.
-//! Not yet: textures, depth test, alpha blending, other pixel formats.
+//! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
+//! Gouraud triangles, 32-bit image uploads, scissoring, the XY offset, framebuffer selection,
+//! the FINISH signal, all with a 32-bit framebuffer.
+//! Not yet: textured triangles, depth test, other blend modes, texture filtering, other pixel formats.
 //!
-//! Accuracy, checked against framebuffer dumps from a real console: sprites are exact.
+//! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
+//! including textured, enlarged and blended ones.
 //! Triangle coverage is exact; Gouraud colours are within 1 per channel (the console's
 //! interpolation is not reproduced bit for bit yet).
 #![no_std]
@@ -27,15 +29,25 @@ pub const VRAM_WORDS: usize = 4 * 1024 * 1024 / 4;
 mod gp {
     pub const PRIM: u8 = 0x00;
     pub const RGBAQ: u8 = 0x01;
+    pub const UV: u8 = 0x03;
+    pub const TEX0_1: u8 = 0x06;
+    pub const CLAMP_1: u8 = 0x08;
+    pub const TEX1_1: u8 = 0x14;
     pub const XYZ2: u8 = 0x05;
     pub const XYOFFSET_1: u8 = 0x18;
     pub const PRMODECONT: u8 = 0x1A;
+    pub const TEXFLUSH: u8 = 0x3F;
     pub const SCISSOR_1: u8 = 0x40;
+    pub const ALPHA_1: u8 = 0x42;
     pub const DTHE: u8 = 0x45;
     pub const COLCLAMP: u8 = 0x46;
     pub const TEST_1: u8 = 0x47;
     pub const FRAME_1: u8 = 0x4C;
     pub const ZBUF_1: u8 = 0x4E;
+    pub const BITBLTBUF: u8 = 0x50;
+    pub const TRXPOS: u8 = 0x51;
+    pub const TRXREG: u8 = 0x52;
+    pub const TRXDIR: u8 = 0x53;
     pub const FINISH: u8 = 0x61;
 }
 
@@ -57,6 +69,33 @@ struct Vertex {
     x: i32,
     y: i32,
     rgba: u32,
+    /// Texture coordinate in 1/16 texel.
+    u: i32,
+    v: i32,
+}
+
+/// The texture selected by TEX0.
+#[derive(Clone, Copy, Default)]
+struct Texture {
+    /// Start in video memory, in pixels.
+    start: usize,
+    /// Pixels per row of the buffer it lives in.
+    stride: usize,
+    width: i32,
+    height: i32,
+}
+
+/// An image upload in progress (BITBLTBUF/TRXPOS/TRXREG, started by TRXDIR).
+#[derive(Clone, Copy, Default)]
+struct Transfer {
+    start: usize,
+    stride: usize,
+    x: usize,
+    y: usize,
+    width: usize,
+    height: usize,
+    /// Pixels received so far.
+    done: usize,
 }
 
 /// The emulated graphics chip.
@@ -69,6 +108,9 @@ pub struct SoftGs {
     offset: (i32, i32),
     prim: u64,
     rgba: u32,
+    uv: (i32, i32),
+    texture: Texture,
+    transfer: Transfer,
     queue: [Vertex; 3],
     queued: usize,
     // Output state.
@@ -104,6 +146,9 @@ impl SoftGs {
             offset: (0, 0),
             prim: 0,
             rgba: 0,
+            uv: (0, 0),
+            texture: Texture::default(),
+            transfer: Transfer::default(),
             queue: [Vertex::default(); 3],
             queued: 0,
             display_page: 0,
@@ -122,23 +167,42 @@ impl SoftGs {
             let format = (tag >> 58) & 3;
             let nreg = (tag >> 60) & 0xF;
             let descriptors = (tag >> 64) as u64;
-            assert!(
-                format == 0,
-                "softgs: only PACKED GIF tags are modelled (got format {format})"
-            );
-            assert!(
-                nreg == 1 && descriptors & 0xF == 0xE,
-                "softgs: only address+data GIF tags are modelled"
-            );
-            for _ in 0..nloop {
-                let q = quadwords[i];
-                i += 1;
-                self.write_register((q >> 64) as u8, q as u64);
+            match format {
+                // Register writes.
+                0 => {
+                    assert!(
+                        nreg == 1 && descriptors & 0xF == 0xE,
+                        "softgs: only address+data GIF tags are modelled"
+                    );
+                    for _ in 0..nloop {
+                        let q = quadwords[i];
+                        i += 1;
+                        self.write_register((q >> 64) as u8, q as u64);
+                    }
+                }
+                // Image data: four 32-bit pixels per quadword.
+                2 => {
+                    for _ in 0..nloop {
+                        let q = quadwords[i];
+                        i += 1;
+                        for n in 0..4 {
+                            self.receive_pixel((q >> (32 * n)) as u32);
+                        }
+                    }
+                }
+                other => panic!("softgs: GIF tag format {other} is not modelled"),
             }
             if tag >> 15 & 1 == 1 {
-                break; // end of packet
+                assert!(
+                    i == quadwords.len(),
+                    "softgs: data after the end-of-packet tag"
+                );
+                return;
             }
         }
+        // A real GS is left waiting mid-packet here, and later transfers (such as reading the
+        // framebuffer back) hang. Refuse it, so the mistake shows up off-console too.
+        panic!("softgs: the packet's last GIF tag is not marked end-of-packet (EOP)");
     }
 
     /// One general-purpose register write.
@@ -149,6 +213,59 @@ impl SoftGs {
                 self.queued = 0;
             }
             gp::RGBAQ => self.rgba = value as u32,
+            gp::UV => self.uv = ((value & 0x3FFF) as i32, (value >> 16 & 0x3FFF) as i32),
+            gp::TEX0_1 => {
+                assert!(
+                    value >> 20 & 0x3F == 0,
+                    "softgs: only 32-bit textures are modelled"
+                );
+                assert!(
+                    value >> 34 & 1 == 1 && value >> 35 & 3 == 0,
+                    "softgs: only RGBA textures in MODULATE mode are modelled"
+                );
+                self.texture = Texture {
+                    start: (value & 0x3FFF) as usize * 64,
+                    stride: (value >> 14 & 0x3F) as usize * 64,
+                    width: 1 << (value >> 26 & 0xF),
+                    height: 1 << (value >> 30 & 0xF),
+                };
+            }
+            gp::TEX1_1 => assert!(
+                value >> 5 & 0xF == 0,
+                "softgs: only nearest-pixel texture sampling is modelled"
+            ),
+            gp::CLAMP_1 => assert!(
+                value & 0xF == 0b0101,
+                "softgs: only clamped texture coordinates are modelled"
+            ),
+            gp::ALPHA_1 => assert!(
+                value & 0xFF == 0x44,
+                "softgs: only source-over alpha blending is modelled"
+            ),
+            gp::TEXFLUSH => {}
+            gp::BITBLTBUF => {
+                assert!(
+                    value >> 56 & 0x3F == 0,
+                    "softgs: only 32-bit image uploads are modelled"
+                );
+                self.transfer.start = (value >> 32 & 0x3FFF) as usize * 64;
+                self.transfer.stride = (value >> 48 & 0x3F) as usize * 64;
+            }
+            gp::TRXPOS => {
+                self.transfer.x = (value >> 32 & 0x7FF) as usize;
+                self.transfer.y = (value >> 48 & 0x7FF) as usize;
+            }
+            gp::TRXREG => {
+                self.transfer.width = (value & 0xFFF) as usize;
+                self.transfer.height = (value >> 32 & 0xFFF) as usize;
+            }
+            gp::TRXDIR => {
+                assert!(
+                    value & 3 == 0,
+                    "softgs: only uploads from the CPU are modelled"
+                );
+                self.transfer.done = 0;
+            }
             gp::XYZ2 => self.vertex(value),
             gp::XYOFFSET_1 => {
                 self.offset = ((value & 0xFFFF) as i32, (value >> 32 & 0xFFFF) as i32)
@@ -173,7 +290,7 @@ impl SoftGs {
             // Settings with one supported value: accept exactly that.
             gp::PRMODECONT => assert!(value & 1 == 1, "softgs: PRMODECONT must be 1"),
             gp::DTHE => assert!(value & 1 == 0, "softgs: dithering is not modelled"),
-            gp::COLCLAMP | gp::ZBUF_1 | gp::TEST_1 => {} // no blending or depth buffer yet
+            gp::COLCLAMP | gp::ZBUF_1 | gp::TEST_1 => {} // colours always clamp; no depth buffer yet
             other => panic!("softgs: GS register {other:#04x} is not modelled"),
         }
     }
@@ -215,18 +332,30 @@ impl SoftGs {
             x: (xyz & 0xFFFF) as i32 - self.offset.0,
             y: (xyz >> 16 & 0xFFFF) as i32 - self.offset.1,
             rgba: self.rgba,
+            u: self.uv.0,
+            v: self.uv.1,
         };
         self.queue[self.queued] = v;
         self.queued += 1;
         let gouraud = self.prim >> 3 & 1 == 1;
+        let textured = self.prim >> 4 & 1 == 1;
+        let blended = self.prim >> 6 & 1 == 1;
         assert!(
-            self.prim >> 4 & 0x7F == 0,
-            "softgs: textures, fog, blending and antialiasing are not modelled"
+            self.prim >> 5 & 1 == 0 && self.prim >> 7 & 1 == 0,
+            "softgs: fog and antialiasing are not modelled"
+        );
+        assert!(
+            !textured || self.prim >> 8 & 1 == 1,
+            "softgs: textures need UV coordinates (FST); ST is not modelled"
+        );
+        assert!(
+            self.prim & 7 == 6 || !(textured || blended),
+            "softgs: textures and blending are modelled for sprites only"
         );
         match (self.prim & 7, self.queued) {
             (6, 2) => {
                 let [a, b, _] = self.queue;
-                self.sprite(a, b);
+                self.sprite(a, b, textured, blended);
                 self.queued = 0;
             }
             (3, 3) => {
@@ -251,17 +380,90 @@ impl SoftGs {
         }
     }
 
+    /// One pixel of an image upload arrives.
+    fn receive_pixel(&mut self, rgba: u32) {
+        let t = self.transfer;
+        if t.done >= t.width * t.height {
+            return; // padding after the image
+        }
+        let (x, y) = (t.x + t.done % t.width, t.y + t.done / t.width);
+        if let Some(pixel) = self.vram.get_mut(t.start + y * t.stride + x) {
+            *pixel = rgba;
+        }
+        self.transfer.done += 1;
+    }
+
+    /// A texel, with coordinates clamped to the texture.
+    fn texel(&self, u: i32, v: i32) -> u32 {
+        let t = self.texture;
+        let (u, v) = (
+            u.clamp(0, t.width - 1) as usize,
+            v.clamp(0, t.height - 1) as usize,
+        );
+        self.vram
+            .get(t.start + v * t.stride + u)
+            .copied()
+            .unwrap_or(0)
+    }
+
     /// A rectangle between two corners: left/top edges are drawn, right/bottom edges are not.
-    /// The colour is the second vertex's.
-    fn sprite(&mut self, a: Vertex, b: Vertex) {
+    /// The colour is the second vertex's. With a texture, each pixel takes the texel under
+    /// it, multiplied by that colour (0x80 = unchanged); with blending, the result is mixed
+    /// over the pixel already there by its alpha (0x80 = opaque).
+    fn sprite(&mut self, a: Vertex, b: Vertex, textured: bool, blended: bool) {
+        // Order the corners so that `a` is the top-left one; texture coordinates follow.
+        let (ax, bx, au, bu) = if a.x <= b.x {
+            (a.x, b.x, a.u, b.u)
+        } else {
+            (b.x, a.x, b.u, a.u)
+        };
+        let (ay, by, av, bv) = if a.y <= b.y {
+            (a.y, b.y, a.v, b.v)
+        } else {
+            (b.y, a.y, b.v, a.v)
+        };
         let (sx0, sx1, sy0, sy1) = self.scissor;
-        let x0 = Self::first_pixel(a.x.min(b.x)).max(sx0);
-        let x1 = (Self::first_pixel(a.x.max(b.x)) - 1).min(sx1);
-        let y0 = Self::first_pixel(a.y.min(b.y)).max(sy0);
-        let y1 = (Self::first_pixel(a.y.max(b.y)) - 1).min(sy1);
+        let x0 = Self::first_pixel(ax).max(sx0);
+        let x1 = (Self::first_pixel(bx) - 1).min(sx1);
+        let y0 = Self::first_pixel(ay).max(sy0);
+        let y1 = (Self::first_pixel(by) - 1).min(sy1);
+        let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
+        // How far the texture coordinate moves per 1/16 pixel, as a 16.16 fixed-point number
+        // rounded down. The real GS steps through the texture with such a truncated increment
+        // rather than dividing exactly: measured on a console, a 16-texel texture drawn 96
+        // pixels wide changes texel at pixels 25, 49 and 73, not 24, 48 and 72. (16 fraction
+        // bits is a choice; anything from 8 up matches the measurements.)
+        let step = |from: i32, to: i32, span: i32| {
+            (((to - from) as i64) << 16).div_euclid(span.max(1) as i64)
+        };
+        let (step_u, step_v) = (step(au, bu, bx - ax), step(av, bv, by - ay));
         for y in y0..=y1 {
             for x in x0..=x1 {
-                self.put(x, y, b.rgba);
+                let mut rgba = b.rgba;
+                if textured {
+                    // Texture coordinate at this pixel's sample point, in 1/16 texel, then
+                    // the texel it falls in.
+                    let u = au + (((x * 16 - ax) as i64 * step_u) >> 16) as i32;
+                    let v = av + (((y * 16 - ay) as i64 * step_v) >> 16) as i32;
+                    let texel = self.texel(u >> 4, v >> 4);
+                    let modulate = |shift: u32| {
+                        ((channel(texel, shift) * channel(b.rgba, shift)) >> 7).min(255) as u32
+                    };
+                    rgba = modulate(0) | modulate(8) << 8 | modulate(16) << 16 | modulate(24) << 24;
+                }
+                if blended {
+                    let index = self.frame_page * 2048 + y as usize * self.frame_width + x as usize;
+                    let under = self.vram.get(index).copied().unwrap_or(0);
+                    let alpha = channel(rgba, 24);
+                    // (source - destination) * alpha / 128 + destination, clamped.
+                    let mix = |shift: u32| {
+                        ((((channel(rgba, shift) - channel(under, shift)) * alpha) >> 7)
+                            + channel(under, shift))
+                        .clamp(0, 255) as u32
+                    };
+                    rgba = mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000);
+                }
+                self.put(x, y, rgba);
             }
         }
     }
@@ -376,9 +578,120 @@ mod tests {
         assert_eq!((row(300)[0], *row(300).last().unwrap()), (191, 449));
     }
 
+    /// Uploads a 4x4 texture and draws it 1:1 and at double size.
+    #[test]
+    fn textured_sprite_copies_and_scales_texels() {
+        let mut gs = gs();
+        let texels: std::vec::Vec<u32> = (0..16).map(|i| 0x8000_0000 | i * 16).collect();
+        let block = 12_000u64;
+        let quad = |px: &[u32]| {
+            px[0] as u128 | (px[1] as u128) << 32 | (px[2] as u128) << 64 | (px[3] as u128) << 96
+        };
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (4u64 | 4 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            4 | 2 << 58 | 1 << 15,
+        ];
+        packet.extend(texels.chunks(4).map(quad));
+        gs.run_packet(&packet);
+
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 2 << 26 | 2 << 30 | 1 << 34);
+        let draw = |gs: &mut SoftGs, x: u64, y: u64, size: u64| {
+            gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+            gs.write_register(gp::RGBAQ, 0x8080_8080);
+            gs.write_register(gp::UV, 0);
+            gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
+            gs.write_register(gp::UV, 4 * 16 | (4 * 16) << 16);
+            gs.write_register(gp::XYZ2, (x + size) * 16 | ((y + size) * 16) << 16);
+        };
+        draw(&mut gs, 10, 10, 4);
+        draw(&mut gs, 100, 100, 8);
+        let fb = gs.displayed(512);
+        // 1:1: pixel (10+i, 10+j) is texel (i, j).
+        assert_eq!(fb[10 * 640 + 10], texels[0]);
+        assert_eq!(fb[13 * 640 + 13], texels[15]);
+        assert_eq!(fb[11 * 640 + 12], texels[6]);
+        assert_eq!(fb[14 * 640 + 14], 0);
+        // 2x: each texel covers a 2x2 block.
+        assert_eq!(fb[100 * 640 + 100], texels[0]);
+        assert_eq!(fb[101 * 640 + 101], texels[0]);
+        assert_eq!(fb[102 * 640 + 102], texels[5]);
+        assert_eq!(fb[107 * 640 + 107], texels[15]);
+    }
+
+    /// Measured on a console: 16 texels stretched over 96 pixels change at pixels 25, 49, 73
+    /// (one later than exact division would give).
+    #[test]
+    fn enlarged_sprite_changes_texel_where_the_console_does() {
+        let mut gs = gs();
+        // A 16x4 texture whose texel value is its column number.
+        let texels: std::vec::Vec<u32> = (0..64).map(|i| 0x8000_0000 | (i % 16)).collect();
+        let block = 12_000u64;
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (16u64 | 4 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            16 | 2 << 58 | 1 << 15,
+        ];
+        packet.extend(texels.chunks(4).map(|px| {
+            px[0] as u128 | (px[1] as u128) << 32 | (px[2] as u128) << 64 | (px[3] as u128) << 96
+        }));
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 4 << 26 | 2 << 30 | 1 << 34);
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x8080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::UV, 16 * 16 | (4 * 16) << 16);
+        gs.write_register(gp::XYZ2, 96 * 16 | (4 * 16) << 16);
+        let fb = gs.displayed(512);
+        // Texels 0-3, 4-7, ... form four groups; find where the group changes.
+        let changes: std::vec::Vec<usize> = (1..96)
+            .filter(|&x| (fb[x] & 0xFF) / 4 != (fb[x - 1] & 0xFF) / 4)
+            .collect();
+        assert_eq!(changes, [25, 49, 73]);
+    }
+
+    /// Half-transparent white over black is mid grey; alpha 0 leaves the pixel alone.
+    #[test]
+    fn blending_mixes_by_source_alpha() {
+        let mut gs = gs();
+        gs.write_register(gp::ALPHA_1, 0x44);
+        let rect = |gs: &mut SoftGs, rgba: u64, blend: u64| {
+            gs.write_register(gp::PRIM, 6 | blend << 6);
+            gs.write_register(gp::RGBAQ, rgba);
+            gs.write_register(gp::XYZ2, 0);
+            gs.write_register(gp::XYZ2, 8 * 16 | (8 * 16) << 16);
+        };
+        rect(&mut gs, 0x8000_0000, 0);
+        rect(&mut gs, 0x40FF_FFFF, 1);
+        assert_eq!(gs.displayed(512)[0], 0x407F_7F7F);
+        rect(&mut gs, 0x0000_FF00, 1);
+        assert_eq!(gs.displayed(512)[0] & 0x00FF_FFFF, 0x007F_7F7F);
+    }
+
+    /// Found on a real console: a packet without the end-of-packet mark draws fine but
+    /// leaves the GS waiting, and the next framebuffer readback hangs.
+    #[test]
+    fn packet_without_end_mark_is_refused() {
+        let finish = |eop: u128| {
+            std::vec![
+                1 | eop << 15 | 1 << 60 | 0xE << 64,
+                (gp::FINISH as u128) << 64
+            ]
+        };
+        gs().run_packet(&finish(1));
+        assert!(std::panic::catch_unwind(|| gs().run_packet(&finish(0))).is_err());
+    }
+
     #[test]
     fn unmodelled_register_panics() {
-        let result = std::panic::catch_unwind(|| gs().write_register(0x06, 0));
+        let result = std::panic::catch_unwind(|| gs().write_register(0x0A, 0));
         assert!(result.is_err());
     }
 }
