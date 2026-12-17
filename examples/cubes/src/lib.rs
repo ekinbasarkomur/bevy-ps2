@@ -130,6 +130,7 @@ fn checks(stats: Res<FrameStats>, display: Res<Display>) {
         stats.triangles > 7 * 2 && stats.triangles < 7 * 12 / 2 + 8,
     );
     t.check("a depth buffer was set up", display.screen.has_depth());
+    t.check("vertex work runs on the vector unit", display.uses_vu1());
 
     let snap = Snapshot::take(&display.screen);
     let half_h = display.screen.height as i32 / 2;
