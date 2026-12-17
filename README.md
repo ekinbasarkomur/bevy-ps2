@@ -2,9 +2,14 @@
 
 **Rust and [Bevy](https://bevyengine.org) on a real PlayStation 2.**
 
-Write a game in `no_std` Rust, build it on a PC or Raspberry Pi, and run it on the console.
-Bevy's `App` and ECS already run on real hardware; the PS2 plugins around them (rendering,
-input, audio, assets) are being built milestone by milestone.
+Write a game in `no_std` Rust with Bevy, build it on a PC or Raspberry Pi, and run it on the
+console. A Bevy game loop with time, controller input and 2D rendering runs on real hardware
+today; textures, 3D, audio and a desktop debug mode are being built milestone by milestone.
+
+![500 bouncing quads and a player square, drawn by a Bevy app on a PS2](docs/images/quads.jpg)
+
+*`examples/quads`: a Bevy app on a PS2, captured from the console's video output. 502 quads at
+a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
 
 > **This project is vibe coded.** It is written by an AI coding agent (Claude) working with a
 > human who sets the direction, reviews the results and owns the console. Nothing is taken on
@@ -13,15 +18,16 @@ input, audio, assets) are being built milestone by milestone.
 
 ## Status
 
-Version 0.3.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.4.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|
-| `no_std` Rust with `alloc`, linked against PS2SDK | Bevy plugins for render, input, time |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Desktop debug backend |
-| `println!`, panics, heap, hardware `f32`, atomics | Textures, depth buffer, double buffering |
-| 2D drawing: rectangles, shaded triangles | 3D, VU1 |
-| Controllers: buttons and analog sticks | Audio |
+| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, 2D quads | Desktop debug backend |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Textures, sprites, text |
+| `no_std` Rust with `alloc`, linked against PS2SDK | Depth buffer, 3D, VU1 |
+| `println!`, panics, heap, hardware `f32`, atomics | Audio |
+| 2D drawing with double buffering | Asset loading |
+| Controllers: buttons and analog sticks | |
 | Files: `host:`, memory card, USB, ROM | |
 | Automated console tests with exact pixel checks | |
 
@@ -39,7 +45,36 @@ Version 0.3.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | Program size (code + data) | about 1 MB |
 
 A frame is 16 667 µs at 60 Hz and 20 000 µs at 50 Hz, so the ECS itself leaves most of the
-frame for game logic and drawing.
+frame for game logic and drawing. The full `quads` demo (502 entities, three game systems,
+input, drawing) uses 2.8 ms per frame.
+
+## A Bevy app on the PS2
+
+```rust
+#![no_std]
+use bevy_app::prelude::*;
+use bevy_ecs::prelude::*;
+use bevy_math::Vec2;
+use bevy_ps2::{Color, Ps2Plugin, Quad};
+use bevy_transform::components::Transform;
+
+ps2_rt::entry!(main);
+
+fn main() {
+    App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+}
+
+fn setup(mut commands: Commands) {
+    // (0, 0) is the centre of the screen, +y is up, one unit is one pixel.
+    commands.spawn((
+        Quad { size: Vec2::splat(64.0), color: Color(255, 200, 40) },
+        Transform::from_xyz(0.0, 0.0, 0.0),
+    ));
+}
+```
+
+`Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the controller in
+port 1 as a Bevy `Gamepad`, and draws every entity that has a `Quad` and a `Transform`.
 
 ## Quick start
 
@@ -51,9 +86,9 @@ Requirements:
   network, and [ps2client](https://github.com/ps2dev/ps2client) on your PATH.
 
 ```sh
-./build gamepad                         # → target/ps2/gamepad.elf
+./build quads                         # → target/ps2/quads.elf
 export PS2HOSTNAME=<console IP>
-tools/ps2-test target/ps2/gamepad.elf   # resets the console, runs it, prints PASS/FAIL
+tools/ps2-test target/ps2/quads.elf   # resets the console, runs it, prints PASS/FAIL
 ```
 
 The `.elf` also runs from a USB stick with any PS2 launcher (wLaunchELF, OPL's app list).
@@ -68,6 +103,7 @@ The `.elf` also runs from a USB stick with any PS2 launcher (wLaunchELF, OPL's a
 | `files` | Writes a file to the development machine and reads it back | 6 |
 | `gamepad` | Move a square with the d-pad or left stick | 4 |
 | `ecs-bench` | Bevy `App` and ECS cost in time and memory | 3 |
+| `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
 
 ## How it works
 
@@ -110,6 +146,7 @@ crates/ps2-sys     declarations of the PS2SDK C functions still in use
 crates/ps2-rt      runtime: entry!, println!, heap, panic, f32, atomics, files, timing, tests
 crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, readback
 crates/ps2-pad     controllers
+crates/bevy_ps2    Bevy plugin: runner, time, gamepad input, 2D rendering
 examples/          one folder per example program
 build              ./build <example>: compile → link → fix up
 tools/             link step, instruction fixer, console test runner
@@ -144,13 +181,13 @@ fn main() {
   else use `portable-atomic` with the `critical-section` and `fallback` features.
 - **Main loop:** wait for the next frame with `Screen::wait_vsync()`, which sleeps. A loop
   that never sleeps starves the network link and the console can no longer be reset remotely.
-- **Bevy:** depend on `bevy_app`/`bevy_ecs` with `default-features = false` and the
-  `critical-section` feature. See `examples/ecs-bench`.
+- **Bevy:** depend on the individual `bevy_*` crates with `default-features = false`; `bevy_ps2`
+  turns on the features they need. See `examples/quads`.
 - **Panics** print to stdout and the TV and make `tools/ps2-test` fail with status 101.
 
 ## Roadmap
 
-Next: Bevy plugins for time, input and 2D rendering, then a desktop debug backend.
+Next: a desktop debug backend, so the same game runs in a window on a PC. Then textures and 3D.
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

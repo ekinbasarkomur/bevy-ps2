@@ -4,7 +4,7 @@
 
 ```
 game                 your code: no_std, no platform-specific code            (planned)
-bevy_ps2 plugins     render, input, audio, assets, time for Bevy             (planned)
+bevy_ps2             Bevy plugin: runner, time, gamepad, 2D quads            (crates/bevy_ps2)
 bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io                 (runs today)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)

@@ -6,6 +6,20 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+### Added
+- `bevy_ps2` crate with `Ps2Plugin`:
+  - a runner that updates the app once per vertical blank;
+  - a time source for `bevy_time`, from the CPU cycle counter;
+  - the controller in port 1 as a Bevy `Gamepad` (buttons and both sticks);
+  - 2D rendering of `Quad` + `Transform` entities, sorted by `z`, with `ClearColor`;
+  - `FrameStats`: work time, frame period and quad count of the last frame.
+- `ps2-gs`: double buffering (`Screen::flip`); readback reads the buffer on screen.
+- Example `quads`: a Bevy game loop with 500 bouncing quads and a controller-steered square
+  (8 checks, including a reference checksum).
+- Screenshots in `docs/images`.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
@@ -59,7 +73,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ekinbasarkomur/bevy-ps2/releases/tag/v0.1.0

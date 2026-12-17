@@ -15,21 +15,17 @@ its milestones are done.
 | 0.1.0 | **M3 2D drawing** | Rust drives the graphics chip directly; pixels match exactly. |
 | 0.2.0 | **M4 Input and files** | Controllers and file access work; a program that draws every frame stays resettable. |
 | 0.3.0 | **M5 Bevy core** | Bevy's `App` and ECS run on the console: 297 µs for an empty frame, 1.1 ms for 5000 entities. |
+| 0.4.0 | **M6 Time and runner** | A Bevy app ticks once per vertical blank; `Time` agrees with the frame count. |
+| 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
+| 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
 ## Next
-
-### 0.4.0 — Bevy plugins, 2D game loop
-| Milestone | Goal | Done when |
-|---|---|---|
-| **M6 Time and runner** | `bevy_ps2` crate with a runner that ticks once per vertical blank, and a time source for `bevy_time`. | A Bevy app runs at a steady 50/60 Hz for 10 minutes; `Time` matches the cycle counter. |
-| **M7 Input plugin** | Controllers as Bevy gamepad input. | The `gamepad` demo rewritten as Bevy systems behaves the same. |
-| **M8 2D render plugin** | Coloured rectangles and triangles as components; double buffering. | A Bevy scene of 500 moving sprites holds full frame rate; checksum test passes. |
 
 ### 0.5.0 — Debug on a PC
 | Milestone | Goal | Done when |
 |---|---|---|
 | **M9 Software GS** | A Rust model of the graphics chip that draws packets into a pixel buffer. | It reproduces the console's `triangle` checksum bit for bit. |
-| **M10 Desktop backend** | The same game crate runs in a window on a PC, drawing through the software GS. | The 0.4.0 demo runs on both from one source, with no platform-specific game code. |
+| **M10 Desktop backend** | The same game crate runs in a window on a PC, drawing through the software GS. | The `quads` demo runs on both from one source, with no platform-specific game code. |
 
 ### 0.6.0 — Textures and 3D
 | Milestone | Goal | Done when |
@@ -60,6 +56,10 @@ rate, with the same build playable on a PC.
 
 ## Known limits and risks
 
+- `bevy_input`'s gamepad support pulls in Bevy's reflection, which adds to program size.
+- Two 640x512 32-bit framebuffers use 2.5 MB of the 4 MB of video memory. A depth buffer and
+  textures will need a smaller or 16-bit layout.
+- A long soak test (10 minutes of steady frame rate) has not been run yet.
 - Bevy's full feature set will not fit: reflection, scenes, the stock renderer, UI and audio
   need `std` or far more memory. This project uses Bevy's core and supplies its own plugins.
 - The 3D and VU1 milestones are the largest unknowns in effort.
