@@ -10,11 +10,19 @@
 //! App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
 //! ```
 //!
+//! The same plugin works on a PC and on the web: there the picture comes from a software
+//! model of the PS2's graphics chip and the controller from a keyboard or gamepad, with the
+//! same frame rate, memory limits and coordinates as the console.
+//!
 //! Coordinates follow Bevy's 2D convention: (0, 0) is the centre of the screen, +x is right,
 //! +y is up, one unit is one pixel. Higher `translation.z` is drawn on top.
 #![no_std]
 extern crate alloc;
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+extern crate std;
 
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+mod desktop;
 mod input;
 mod render;
 mod runner;
@@ -32,6 +40,8 @@ pub struct Ps2Plugin;
 impl Plugin for Ps2Plugin {
     fn build(&self, app: &mut App) {
         time::install();
+        #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+        desktop::install();
         app.add_plugins((bevy_time::TimePlugin, bevy_input::InputPlugin));
         app.insert_resource(render::Display::new())
             .init_resource::<ClearColor>()

@@ -103,6 +103,9 @@ pub fn present(mut display: ResMut<Display>, mut stats: ResMut<FrameStats>) {
     let work_done = time::cycles();
     display.screen.wait_vsync();
     display.screen.flip();
+    // PC and web: the clock moves one TV frame per frame (see `ps2_rt::time`).
+    #[cfg(not(target_arch = "mips64"))]
+    time::frame_boundary(if display.screen.height == 512 { 50 } else { 60 });
     let now = time::cycles();
     if stats.frame > 0 {
         stats.work_micros = time::micros(work_done.wrapping_sub(stats.presented_at));
