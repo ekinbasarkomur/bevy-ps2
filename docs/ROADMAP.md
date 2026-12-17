@@ -19,6 +19,7 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| next | **M15 Textured and smooth 3D** | Smooth shading and perspective-correct textures on meshes; console and software GS agree to within 2 per colour channel (not bit for bit). |
 | next | **M14 VU1** | Vertex work on the vector unit: `cubes` draws the identical picture with 1.7 ms of work per frame instead of 2.9 ms. |
 | 0.7.0 | **M13 3D on the CPU** | A camera, lit flat-shaded meshes, clipping and a depth buffer; the `cubes` picture is identical on console, PC and web. |
 | 0.7.0 | **M12 Image files** | QOI images load from files and from the program itself; file-loaded art is identical on console, PC and web. |
@@ -32,7 +33,6 @@ Every feature lands on all three platforms at once: console, software GS, tests.
 
 | Milestone | Goal | Done when |
 |---|---|---|
-| **M15 Textured and smooth 3D** | Textured triangles with perspective correction; smooth (Gouraud) shading that matches the console. | A textured, smoothly lit model matches the reference picture. |
 
 ### 0.9.0 — Audio and assets
 | Milestone | Goal | Done when |

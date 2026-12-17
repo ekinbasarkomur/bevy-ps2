@@ -20,11 +20,20 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   On the console the `cubes` frame went from 2.9 ms to 1.7 ms of work with the identical
   picture. On PC and web a Rust reference of the same steps runs; on the console the
   program's output was compared with that reference bit for bit (`examples/vu1test`).
+- **Smooth and textured 3D.** `Mesh3d::new(mesh, color).smooth().textured(texture)`:
+  per-corner lighting blended across faces, and textures wrapped over meshes with
+  perspective correction. `Mesh::sphere`, `Mesh::with_uvs`, `Mesh::with_face_colors`,
+  `Mesh::merged` (several coloured parts as one mesh). `Screen::triangle_3d_shaded` and
+  `Corner` in `ps2-gs`; ST/Q texture coordinates and textured Gouraud triangles in
+  `ps2-softgs`. Example `models` (7 checks). On the console 368 such triangles take 7.6 ms.
+  The console's picture differs from the software GS's in 2% of pixels, all but 8 of them by
+  at most 2 per colour channel.
 - `ps2-softgs`: packed GIF tags with several registers per loop, and PRIM set by the tag.
 - `Mesh::new` (meshes keep face directions and a bounding radius), `Display::uses_vu1`.
 - Examples `threads` (lists the console's threads and priorities) and `spin` (hangs on purpose).
 
 ### Changed
+- `Mesh3d` gained `texture` and `smooth`; build it with `Mesh3d::new(mesh, color)`.
 - 3D lighting and back-face removal are worked out in the mesh's own space (no per-corner
   world transform), which also speeds up the CPU path.
 - Waits for the graphics hardware are bounded: if the chip stops accepting data the program

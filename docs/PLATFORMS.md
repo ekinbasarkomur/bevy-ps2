@@ -54,8 +54,10 @@ on all platforms.
   never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.
 - **Shaded triangles.** The software chip draws rectangles and sprites exactly as the console
   does, including textured, enlarged, tinted and half-transparent ones (identical checksums).
-  Gouraud-shaded triangles cover exactly the same pixels, but colours can differ by 1 per
-  channel; the console's interpolation is not reproduced bit for bit yet.
+  Smooth-shaded and textured triangles cover exactly the same pixels, but colours can differ
+  slightly: in the `models` example 2% of pixels differ, nearly all by at most 2 per channel.
+  The console's interpolation is not reproduced bit for bit yet, so examples that use these
+  have tolerant checks and no reference checksum.
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory
