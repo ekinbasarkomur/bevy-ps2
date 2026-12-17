@@ -35,6 +35,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   has "Idle" and "Walk" animations (18 checks on console, PC and web). Its source is
   `art/Hamlet.blend`, with a glTF exporter set up on every collection.
 
+### Added (accuracy)
+- **Shaded triangles are bit for bit the console's, on PC and web.** The graphics chip
+  does not weigh a triangle's three corner colours at each pixel: it starts from one
+  corner, steps with gradients made from a reciprocal of the area that keeps only 8
+  significant bits, and works in blocks of 8 by 2 pixels. That was worked out from 52
+  framebuffer dumps of a real console (`examples/shades`: shapes, sizes, positions between
+  pixels, colours, alpha) and built into `ps2-softgs`. All 52 pictures now come out byte
+  for byte the same on a PC as on the console, and `examples/triangle` has the console's
+  checksum (0x22115fbb) everywhere. Textured triangles and depth are not measured yet.
+
 ### Performance
 - **Float arithmetic runs as FPU instructions, not calls.** The compiler turns every `f32`
   add, subtract, multiply and divide into a call to a small routine (it does not trust
@@ -59,7 +69,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - VU1 batches are queued without allocating, unchanging mesh data is flushed from the
   cache once instead of every frame, meshes are set up from their matrices without taking
   transforms apart, and bones bend each position once instead of each triangle corner.
-- `FrameStats::profile` says where a frame's time went.
+- `FrameStats::profile` says where a frame's time went, down to the parts before drawing
+  (clock and controller; the game's systems; animation, transforms and bones).
 - On a console: Pebble Rally 7.3 ms of work a frame (was 13.6 ms), the walk-around 4.0 ms
   (was 6.7 ms), `models` (900 triangles) 2.5 ms (was 3.2 ms).
 

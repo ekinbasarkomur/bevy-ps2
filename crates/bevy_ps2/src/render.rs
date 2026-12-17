@@ -217,6 +217,8 @@ pub struct FrameStats {
     pub profile: Profile,
     /// Cycle counter when the last frame was presented.
     presented_at: u32,
+    /// Cycle counter at the start of this frame's `PreUpdate` and `PostUpdate`.
+    stamps: [u32; 2],
 }
 
 /// Microseconds of the last frame by what was being done (console timings; a PC is far
@@ -226,6 +228,13 @@ pub struct FrameStats {
 pub struct Profile {
     /// Game systems, animation, bones, transform propagation: all of the frame before drawing.
     pub systems_micros: u32,
+    /// That time in three parts: from the start of the frame to the start of `PreUpdate`
+    /// (the clock, the controller, Bevy's own bookkeeping); from there to the start of
+    /// `PostUpdate` (the game's systems, fixed-step schedules, state changes); and from
+    /// there to the start of drawing (animation, passing transforms down, bones).
+    pub early_micros: u32,
+    pub update_micros: u32,
+    pub late_micros: u32,
     /// Listing what there is to draw and where.
     pub collect_micros: u32,
     /// Meshes cut on the CPU at the edge of the view, and how many there were.
@@ -241,6 +250,16 @@ pub struct Profile {
     pub vu1_wait_micros: u32,
     /// Meshes skipped because they were out of view.
     pub culled_meshes: u32,
+}
+
+/// Notes when `PreUpdate` starts, for [`Profile`].
+pub(crate) fn stamp_pre_update(mut stats: ResMut<FrameStats>) {
+    stats.stamps[0] = time::cycles();
+}
+
+/// Notes when `PostUpdate` starts, for [`Profile`].
+pub(crate) fn stamp_post_update(mut stats: ResMut<FrameStats>) {
+    stats.stamps[1] = time::cycles();
 }
 
 /// One thing to draw, with everything needed to draw it.
@@ -342,8 +361,12 @@ pub(crate) fn draw(
     }
     screen.clear(packet, clear.0);
     let started_3d = time::cycles();
+    let (frame, pre, post) = (stats.presented_at, stats.stamps[0], stats.stamps[1]);
     let mut profile = Profile {
-        systems_micros: time::micros(started_3d.wrapping_sub(stats.presented_at)),
+        systems_micros: time::micros(started_3d.wrapping_sub(frame)),
+        early_micros: time::micros(pre.wrapping_sub(frame)),
+        update_micros: time::micros(post.wrapping_sub(pre)),
+        late_micros: time::micros(started_3d.wrapping_sub(post)),
         ..Profile::default()
     };
     stats.triangles = match camera {

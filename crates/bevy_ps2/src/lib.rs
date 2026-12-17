@@ -80,6 +80,14 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Light>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
+            .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
+            .add_systems(
+                bevy_app::PostUpdate,
+                render::stamp_post_update
+                    .before(scene::animate)
+                    .before(scene::rotate)
+                    .before(bevy_transform::TransformSystems::Propagate),
+            )
             // After the game's own Update systems, before transforms are passed down to children.
             .add_systems(
                 bevy_app::PostUpdate,

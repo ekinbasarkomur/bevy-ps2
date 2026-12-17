@@ -55,10 +55,10 @@ and the graphics chip, 0.8 ms queueing.
   far and the edges of what the graphics chip can draw) and skips the ones that cross.
   Every visible mesh goes to VU1; only the few crossing triangles are cut on the CPU, and
   the pieces go back through the same program. Depth is clamped at the far distance.
-- **Bit-exact shaded triangles off-console.** The console's colour interpolation is being
-  worked out from framebuffer dumps (`examples/shades`): anchor corner, an 8x2 block
-  pattern, gradients from a rounded-down reciprocal. One triangle shape is reproduced
-  exactly so far.
+- **Bit-exact textured triangles off-console.** Shaded (Gouraud) triangles are done: the
+  console's colour stepping was measured from 52 dumps and the software model reproduces
+  them byte for byte. Texture coordinates, depth and fog across a triangle are next, by
+  the same method.
 - **Cheaper game systems**: transform propagation that skips what did not move, a clock
   driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
   and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
