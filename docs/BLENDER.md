@@ -1,12 +1,20 @@
 # From Blender to the PS2
 
-How a game's Blender work is laid out, what the build does with it, and how the game
-uses it. `examples/scene` and `examples/rally` are built exactly this way.
+How a game's Blender work is laid out, how to set up the export, what carries over, and
+how the game uses it. Every example with 3D art is built exactly this way:
+`examples/scene`, `examples/rally`, `examples/gallery`, `examples/hopper` and
+`examples/puppet`. Open their `.blend` files next to this page.
 
 ![A converted scene on a real PS2](images/scene-ps2.jpg)
 
 *`examples/scene` on a PS2, photographed through a capture card: a repeating texture, a
 cut-out fence, a see-through pond, vertex colours, parents and two animations.*
+
+Contents: [layout](#the-layout) · [exporters](#setting-up-the-exporters-step-by-step) ·
+[in the game](#in-the-game) · [custom properties](#behaviour-custom-properties) ·
+[what carries over](#what-carries-over) · [materials](#materials) ·
+[animations](#animations) · [bones](#bones) · [budgets](#budgets-what-a-ps2-can-take) ·
+[what the tools print](#what-the-tools-print) · [common mistakes](#common-mistakes)
 
 ## The layout
 
@@ -20,30 +28,63 @@ Edit in Blender, export, build, run. Each collection is exported as one glTF fil
 (`.glb`) named after the collection, and the prefix of the collection's name says what
 it is and where it goes:
 
-| Prefix | What | Export to |
-|---|---|---|
-| `LVL_` | the part of a level you see | `assets/levels/` |
-| `COL_` | surfaces to collide with, never drawn | `assets/collision/` |
-| `PROP_` | a thing used on its own | `assets/props/` |
-| `CH_` | a character | `assets/characters/` |
-| `DEV_` or none | not exported | |
+| Prefix | What | Export to | Loaded with |
+|---|---|---|---|
+| `LVL_` | the part of a level you see | `assets/levels/` | `Scenes::load_level("Name", ..)` |
+| `COL_` | surfaces to collide with, never drawn | `assets/collision/` | comes with its level |
+| `PROP_` | a thing used on its own | `assets/props/` | a `PropSpawn` object, or `Scenes::load("props/PROP_Name.scn", ..)` |
+| `CH_` | a character | `assets/characters/` | `Scenes::load("characters/CH_Name.scn", ..)` |
+| `DEV_` or none | not exported | | |
 
-A level is the pair with the same name: `LVL_Island` and `COL_Island`.
+A level is the pair with the same name: `LVL_Island` and `COL_Island`. The collision
+collection is optional (`examples/gallery` has none).
 
-In Blender, give each collection a glTF exporter (Collection properties > Exporters) with
-the file path under `assets/`, format "glTF Binary", "Custom Properties" switched on
-(Include > Data), and for animated collections Animation > Mode set to "NLA Tracks";
-File > Export All Collections then writes them all. The `.blend` files in
-`examples/scene/art/` and `examples/rally/art/` are set up this way.
+Both the `.blend` files and the exported `.glb` files are committed. People without
+Blender can then build the game, and a pull request shows which exports changed.
+
+## Setting up the exporters, step by step
+
+Blender 4.2 and newer can attach an exporter to a collection, so that one command
+writes every file. Do this once per collection (the names are Blender 4.3's):
+
+1. Save the `.blend` in the game's `art/` folder first, so that relative paths work.
+2. In the **Outliner**, click the collection (say `PROP_Lantern`).
+3. In the **Properties** editor open the **Collection** tab and find the **Exporters**
+   panel. Press **+** and choose **glTF 2.0**.
+4. In the exporter's settings:
+
+   | Setting | Value | Why |
+   |---|---|---|
+   | **File Path** | `//../assets/props/PROP_Lantern.glb` | `//` means "next to the .blend"; the folder follows the prefix |
+   | **Format** | glTF Binary (.glb) | one file, textures inside |
+   | **Include → Data → Custom Properties** | on | properties are how objects get behaviour |
+   | **Include → Data → Cameras** | on | a level's camera |
+   | **Include → Data → Punctual Lights** | on | a level's sun |
+   | **Transform → +Y Up** | on (the default) | the engine's up is +y |
+   | **Data → Mesh → Vertex Color → Use Vertex Color** | Active | exports the active colour attribute |
+   | **Animation → Animation → Animation mode** | NLA Tracks | one animation per track name (see [Animations](#animations)) |
+
+   Leave the rest at its defaults.
+5. **File → Export → Export All Collections** writes every collection that has an
+   exporter. (The **Export** button in the panel writes just that one.)
+
+In Python the same settings are `export_format='GLB'`, `export_extras=True`,
+`export_cameras=True`, `export_lights=True`, `export_animation_mode='NLA_TRACKS'` and
+`export_vertex_color='ACTIVE'` on `collection.exporters[0].export_properties`; the
+example `.blend` files were built by scripts that set exactly these.
+
+Then build. `./x` converts whatever is in `assets/` before every build; there is no
+separate import step.
 
 ## Why not load the .glb on the console
 
-A `.glb` is text (JSON) plus PNG or JPEG pictures. Parsing and decoding those on a 294 MHz
-machine with 32 MB would cost seconds and megabytes at every load. So the build
+A `.glb` is text (JSON) plus PNG or JPEG pictures. Parsing and decoding those on a
+294 MHz machine with 32 MB would cost seconds and megabytes at every load. So the build
 (`tools/assets.py`, run by `./x`) turns each `.glb` into a `.scn` file the console reads
-without parsing, and each texture into a palette picture of at most 256x256: a quarter of
-the video memory of a full-colour one. The layout above is untouched: the converted files
-live in `target/assets/<game>/` under the same folders and names.
+without parsing, and each texture into a palette picture of at most 256x256: a quarter
+of the video memory of a full-colour one. The layout above is untouched: the converted
+files live in `target/assets/<game>/` under the same folders and names, and the game
+asks for `levels/LVL_Island.scn`.
 
 ## In the game
 
@@ -60,13 +101,21 @@ fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 }
 ```
 
-`scenes.collision(island)` answers the two questions walking needs: `ground(point, step)`
-(how high is the floor here?) and `push_out(centre, radius)` (where can a ball this wide
-stand?).
+Spawning makes one entity per object, with Blender's name (Bevy's `Name` component),
+its parent and its transform. `scenes.collision(island)` answers the two questions
+walking needs: `ground(point, step)` (how high is the floor here?) and
+`push_out(centre, radius)` (where can a ball this wide stand?). `examples/hopper` shows
+both with jumping; the types are described in the [Reference](reference.md#scenes).
+
+**Axes and units.** One Blender unit is one metre is one unit in the game. Blender's up
+is Z and the engine's is Y: a point at Blender (x, y, z) is at (x, z, −y) in the game.
+The examples' characters are modelled facing Blender's **+Y** (which is −z in the game,
+the way a Bevy camera looks), and their code turns them from there.
 
 ## Behaviour: custom properties
 
-A custom property on an object in Blender arrives with it. Four become components:
+A custom property on an **object** (Object properties tab → Custom Properties → New)
+arrives with it. Four are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
@@ -77,7 +126,13 @@ A custom property on an object in Blender arrives with it. Four become component
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
-`scenes.objects(level)` lists them without spawning anything.
+`scenes.objects(level)` lists them without spawning anything. That is how a game gives
+its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
+`examples/hopper`, `Stand` in `examples/gallery`.
+
+Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
+spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*
+is not carried over: put it on the object.
 
 ## What carries over
 
@@ -88,25 +143,55 @@ Every property, these and your own, is also in the entity's `Properties` compone
 | Several materials on one mesh | One `Mesh3d` per material (the extra ones as children) |
 | Principled BSDF base colour, image texture | `Mesh3d::color`, `Mesh3d::texture` (repeating as in Blender) |
 | Vertex colours (colour attribute) | Multiplied into the colour |
-| Blend mode "Alpha Clip" / "Alpha Blend" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
+| Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective), sun | `Camera3d`; the `Light` direction |
-| Object animation (location, rotation, scale keys) | Clips played by `AnimationPlayer` |
+| Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
-| Custom properties | `Properties`, and the four components above |
+| Custom properties on objects | `Properties`, and the four components above |
 
-Not carried over: shape keys, roughness, metal, normal maps, point and spot lights,
-orthographic cameras.
+Not carried over: shape keys, modifiers other than Armature unless you apply them,
+roughness, metal, normal maps, emission, point and spot lights (a point light arrives as
+an object, but only a sun lights anything), orthographic cameras, the world background.
 
-Bones: each corner follows its two strongest bones (Blender allows four; the weaker two
-are dropped), and the mesh is bent on the main CPU once a frame, so keep boned meshes to
-a few hundred triangles each. `PROP_Flag` in `examples/scene` is bent by four bones;
-`CH_Walker` there is animated the cheaper way, by moving its parts as separate objects.
+## Materials
+
+Colours look as they do in Blender's colour picker: pick a colour by its hex value or by
+eye and that is what the TV shows. (Blender stores colours as amounts of light; the
+converter encodes them for a screen.)
+
+| For | Set up the material like this | Example |
+|---|---|---|
+| A plain colour | Principled BSDF, **Base Color** | most things |
+| A texture | **Image Texture** → Base Color. Pack the image into the .blend (File → External Data → Pack Resources) | `PROP_Crate` in `gallery` |
+| Vertex colours | **Color Attribute** node → Base Color (or multiplied with a colour by a Mix node set to Multiply) | `PROP_Toadstool` in `gallery`, the lawn in `scene` |
+| A cut-out (leaves, fences) | The texture's **Alpha** → Math (**Less Than** 0.5) → Math (**Subtract**: 1 − that) → the BSDF's **Alpha**. Switch **Backface Culling** off in the material's Settings if it should be seen from behind | `PROP_Fern` in `gallery`, the fence in `scene` |
+| See-through (glass, water) | BSDF **Alpha** below 1, and Settings → **Render Method**: Blended | `Glass` in `gallery`, the pond in `scene` |
+
+A PS2 texture has sides that are powers of two. Other sizes are resized by the
+converter (to at most 256 a side unless you pass `--max-size=512` to
+`tools/gltf2scene.py` yourself) and reduced to 256 colours. Small textures with few
+colours look best; the examples use 32x32 and 64x64.
+
+Roughness, metallic, normal maps and emission have nothing to act on: the console
+lights each corner of a triangle once, from one sun plus ambient light.
 
 ## Animations
 
-Every action becomes a clip with the action's name. The entity a scene is spawned on has
-an `AnimationPlayer`:
+With **Animation mode: NLA Tracks**, every NLA track name becomes one animation, and
+tracks with the same name on several objects are played together as that one animation.
+That is how a character made of separate parts walks: each part has its own action, all
+pushed onto tracks called `Walk`.
+
+To make one:
+
+1. Animate the object (or the armature) as usual: this creates an action.
+2. In the **Dope Sheet → Action Editor** press **Push Down**: the action becomes a strip
+   on a new NLA track.
+3. In the **Nonlinear Animation** editor, double-click the track's name and give it the
+   animation's name (`Walk`). Do the same for every object that takes part.
+
+In the game the entity a scene was spawned on (or under) has an `AnimationPlayer`:
 
 ```rust
 fn start(scenes: Res<Scenes>, mut players: Query<&mut AnimationPlayer, With<Player>>) {
@@ -118,32 +203,120 @@ fn start(scenes: Res<Scenes>, mut players: Query<&mut AnimationPlayer, With<Play
 }
 ```
 
+Good to know:
+
+- Time is in seconds: frames divided by the scene's frame rate (24 in the examples).
+- Location, rotation and scale keys are carried over, sampled by the exporter; Bézier
+  curves arrive as straight pieces between samples.
+- Starting an animation returns the objects it does not move to their rest pose.
+  Blender leaves channels that never change out of an export, so an "Idle" need not key
+  the arms for them to come down after a "Walk".
+- One player plays one animation at a time. For two at once on different objects see
+  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer).
+
+## Bones
+
+A mesh with an armature arrives with it: the bones become entities (named as in
+Blender) that animations move, and the mesh gets a `Skin`, which bends it once a frame.
+Set it up the ordinary way:
+
+1. Add an **Armature** and edit its bones.
+2. Parent the mesh to the armature (**Ctrl+P → With Automatic Weights**, or with empty
+   groups and paint them yourself): the mesh gets an **Armature** modifier and one
+   vertex group per bone.
+3. Animate the bones in Pose Mode and push each action down to an NLA track on the
+   **armature** object, named as the animation.
+
+What to keep in mind:
+
+- **Two bones per corner.** Blender allows four; the converter keeps the two strongest
+  and scales them to add up to one. Paint weights so that no corner needs more.
+- **Bending costs CPU time**, once per position of the mesh per frame, so keep a boned
+  mesh to a few hundred triangles. `CH_Lumen` in `examples/puppet` is 200 triangles on
+  5 bones; the flag in `examples/scene` 24 triangles on 4.
+- A bent mesh is always shaded smoothly.
+- A character made of **separate rigid parts**, each animated as an object, costs no
+  bending at all: `CH_Walker` in `examples/scene` is built that way.
+- At most 256 bones in an armature and 255 armatures in a file.
+
 ## Budgets: what a PS2 can take
 
-These are the numbers to model for. The PC and web builds enforce the memory ones, so a
-scene that loads there loads on the console.
+The PC and web builds enforce the memory limits below, so a scene that loads there
+loads on the console. They cannot tell you whether it is fast enough: only a console
+can ([Performance](performance.md)).
 
 | What | Budget | Why |
 |---|---|---|
-| Triangles on screen | a few thousand per frame | textured, lit meshes are transformed on the main CPU today |
+| Triangles on screen | Measured so far: Pebble Rally, about 1,060 triangles in 105 meshes, takes about 8 ms of a 20 ms frame with everything included. Start from there | the frame budget |
+| Meshes | Fewer, larger ones are cheaper than many small ones: each mesh has a fixed cost | per-mesh set-up on the main CPU |
 | Corners per mesh | 65,535 | 16-bit indices |
-| Texture size | 256x256 at most by default (`--max-size=512` allows more) | video memory |
-| All textures together | about 1.5 MB | 4 MB of video memory minus the screen and depth buffers |
+| Texture size | 256x256 at most by default | video memory |
+| All textures together | about 0.9 MB in a 3D game (1.5 MB in a 2D one) | 4 MB of video memory minus the screen buffers and the depth buffer |
 | Camera near and far | keep far / near under about 200 | the depth buffer has 16 bits |
 | One triangle on screen | under 2047 pixels wide | larger ones are cut by the engine; cut huge ground planes into tiles |
+| A boned mesh | a few hundred triangles | bent on the main CPU every frame |
 
-## Tips
+## What the tools print
 
-- **Colours look as they do in Blender's colour picker.** Pick a colour by its hex value
-  or by eye in Blender and that is what the TV shows; the converter does the conversion
-  from Blender's internal light amounts.
+For each `.glb` the build prints one line, which is the quickest check that an export
+contains what you meant:
 
-- **Apply transforms** (Ctrl+A > All Transforms) on mesh objects with uneven scale:
-  lighting assumes a mesh is scaled equally in all directions.
-- **Keep "+Y Up" on** in the export options (it is on by default).
-- **Large flat ground**: subdivide it into tiles of 10 to 20 metres. A single huge quad is
-  cut every frame and gets one colour per corner.
-- **Textures that tile** should have sides that are powers of two already (64, 128, 256), or
-  the resize will blur them slightly.
-- **Check quickly on the PC or the web** (`./x pc mygame --run`, `./x web mygame --run`):
-  the picture comes from a software model of the PS2's graphics chip under the same limits.
+```text
+gltf2scene: target/assets/hopper/levels/LVL_Pond.scn: 19 objects, 16 meshes, 336 triangles,
+            0 textures (0 KB of video memory), 0 animations, 0 armatures, 19078 bytes
+```
+
+Notes follow it when something was left out, and a few problems stop the build:
+
+| Message | Meaning, and what to do |
+|---|---|
+| `assets: note: props/LVL_X.glb is a LVL_ collection; it belongs in levels/` | The file is in the wrong folder for its prefix. `load_level` looks in `levels/` and `collision/` |
+| `note: object 'X': property 'Y' is neither a number nor text, left out` | Arrays and nested tables are not carried over; use a number, a switch or text |
+| `note: material 'X': normalTexture left out` (also `occlusionTexture`, `emissiveTexture`) | Harmless: the console has no use for them |
+| `note: material 'X': texture has no plain image, skipped` | The texture uses an image format extension; use PNG or JPEG |
+| `note: mesh 'X': a part that is not triangles was left out` | Loose edges or points in the mesh |
+| `note: camera 'X': only perspective cameras are carried over` | Switch the camera to Perspective |
+| `note: animation 'X': shape keys left out` | Shape keys are not supported |
+| `note: animation 'X': curves are played as straight lines` | Cubic spline keys were flattened; usually invisible |
+| `gltf2scene: sparse accessors are not supported (in Blender, apply shape keys before exporting)` | Stops the build. Apply or remove shape keys |
+| `gltf2scene: mesh 'X' has N corners; 65535 at most. Split it in Blender.` | Stops the build |
+| `gltf2scene: object 'X' uses a raw matrix; export from Blender with TRS transforms` | Stops the build. The file did not come from Blender's exporter with default settings |
+| `gltf2scene: armature 'X': a bone is outside the exported scene` | Stops the build. The armature is not in the exported collection: move it there |
+| `gltf2scene: mesh 'X': more than 256 bones in one armature` | Stops the build |
+| `gltf2scene: Pillow is not installed (pip install pillow); it is needed to convert textures` | Stops the build. Install Pillow |
+
+In the game, a scene that cannot be loaded is a `SceneError` (see the
+[Reference](reference.md#sceneerror)); the examples turn it into a panic, whose message
+appears on the TV.
+
+## Common mistakes
+
+- **The camera or the sun is missing in the game.** Include → Data → Cameras and
+  Punctual Lights are off by default in the exporter.
+- **Properties do nothing.** "Custom Properties" is off in the exporter, the property is
+  on the mesh or the collection instead of the object, or its name is spelt differently
+  (`Propspawn` is not `PropSpawn`).
+- **A prop does not appear.** `PropSpawn = "Lantern"` needs `assets/props/PROP_Lantern.glb`;
+  the value is the name without the prefix.
+- **Nothing to stand on.** The level has no `COL_` collection of the same name, or it was
+  exported somewhere other than `assets/collision/`.
+- **An animation has the wrong name, or is missing.** With NLA Tracks the name is the
+  *track's*, not the action's, and an action that was never pushed down to a track is
+  not an animation of its own.
+- **Uneven scale gives odd lighting.** Apply transforms (Ctrl+A → All Transforms) on mesh
+  objects scaled differently along their axes: lighting assumes even scale.
+- **A huge ground plane flickers or shows one flat colour.** Subdivide it into tiles of
+  10 to 20 metres: a triangle may not span more than 2047 pixels, and light is worked out
+  per corner.
+- **Faces are missing from one side.** They face away. Recalculate normals (Shift+N in
+  Edit Mode), or switch Backface Culling off for things without thickness.
+- **Textures look blurred.** Their sides were not powers of two and were resized. Make
+  them 32, 64, 128 or 256 pixels.
+- **Distant surfaces flicker through each other.** The camera's far distance is too many
+  times its near distance for a 16-bit depth buffer: raise near, lower far.
+- **The export has no pictures.** The textures are not packed into the `.blend` and the
+  paths broke; pack them.
+
+**Check quickly on the PC or the web** (`./x pc mygame --run`, `./x web mygame --run`):
+the picture comes from a software model of the PS2's graphics chip under the same
+limits.
