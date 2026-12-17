@@ -1,0 +1,6 @@
+[package]
+name = "ps2-softgs"
+description = "A software model of the PS2's graphics chip (GS): runs the same packets and produces the same pixels, on any machine."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
