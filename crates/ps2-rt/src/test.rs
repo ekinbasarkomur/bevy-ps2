@@ -36,7 +36,13 @@ impl Checks {
 
     /// Prints the totals and the result line. Status = number of failed checks.
     pub fn finish(self) -> ! {
+        self.report();
+        crate::sleep_forever()
+    }
+
+    /// Like [`Checks::finish`], but returns so the program can keep running (e.g. an interactive demo).
+    pub fn report(self) {
         crate::println!("{} passed, {} failed", self.passed, self.failed);
-        finish(self.failed)
+        crate::println!("PS2TEST status={}", self.failed);
     }
 }

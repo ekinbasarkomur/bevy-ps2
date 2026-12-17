@@ -7,12 +7,14 @@
 //! - a panic handler — prints the message on stdout and on the TV, then reports a failed test
 //! - hardware `f32` — see [`float`]
 //! - atomics       — see [`atomics`]
+//! - [`fs`]        — read and write whole files (`host:`, `mc0:`, `mass:` ...)
 //! - [`test`]      — pass/fail protocol read by `~/ps2/bin/ps2-test`
 #![no_std]
 #![feature(asm_experimental_arch)]
 
 pub mod atomics;
 pub mod float;
+pub mod fs;
 mod heap;
 mod panic;
 pub mod print;
