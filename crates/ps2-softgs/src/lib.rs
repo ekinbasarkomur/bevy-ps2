@@ -8,9 +8,9 @@
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
 //! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
-//! Gouraud triangles, 32-bit image uploads, scissoring, the XY offset, framebuffer selection,
-//! the FINISH signal, all with a 32-bit framebuffer.
-//! Not yet: textured triangles, depth test, other blend modes, texture filtering, other pixel formats.
+//! flat and Gouraud triangles, a 16-bit depth buffer, 32-bit image uploads, scissoring, the XY
+//! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
+//! Not yet: textured triangles, other blend modes, texture filtering, other pixel formats.
 //!
 //! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
 //! including textured, enlarged and blended ones.
@@ -68,6 +68,8 @@ const CSR_VSYNC: u64 = 1 << 3;
 struct Vertex {
     x: i32,
     y: i32,
+    /// Depth: larger is nearer.
+    z: u32,
     rgba: u32,
     /// Texture coordinate in 1/16 texel.
     u: i32,
@@ -109,6 +111,11 @@ pub struct SoftGs {
     prim: u64,
     rgba: u32,
     uv: (i32, i32),
+    /// Depth buffer: start in video memory (in pixels of 32 bits), or none set up yet.
+    depth_start: Option<usize>,
+    depth_write: bool,
+    /// True: a pixel must be at least as near as the stored one. False: every pixel passes.
+    depth_test: bool,
     texture: Texture,
     transfer: Transfer,
     queue: [Vertex; 3],
@@ -147,6 +154,9 @@ impl SoftGs {
             prim: 0,
             rgba: 0,
             uv: (0, 0),
+            depth_start: None,
+            depth_write: false,
+            depth_test: false,
             texture: Texture::default(),
             transfer: Transfer::default(),
             queue: [Vertex::default(); 3],
@@ -290,7 +300,32 @@ impl SoftGs {
             // Settings with one supported value: accept exactly that.
             gp::PRMODECONT => assert!(value & 1 == 1, "softgs: PRMODECONT must be 1"),
             gp::DTHE => assert!(value & 1 == 0, "softgs: dithering is not modelled"),
-            gp::COLCLAMP | gp::ZBUF_1 | gp::TEST_1 => {} // colours always clamp; no depth buffer yet
+            gp::COLCLAMP => {} // colours always clamp
+            gp::ZBUF_1 => {
+                self.depth_write = value >> 32 & 1 == 0;
+                if self.depth_write || value & 0x1FF != 0 {
+                    assert!(
+                        value >> 24 & 0xF == 0xA,
+                        "softgs: only the 16-bit depth format PSMZ16S is modelled"
+                    );
+                    self.depth_start = Some((value & 0x1FF) as usize * 2048);
+                }
+            }
+            gp::TEST_1 => {
+                assert!(
+                    value & 1 == 0 && value >> 14 & 1 == 0,
+                    "softgs: alpha tests are not modelled"
+                );
+                assert!(
+                    value >> 16 & 1 == 1,
+                    "softgs: the depth test must be on (the GS requires it)"
+                );
+                self.depth_test = match value >> 17 & 3 {
+                    1 => false,
+                    2 => true,
+                    other => panic!("softgs: depth test mode {other} is not modelled"),
+                };
+            }
             other => panic!("softgs: GS register {other:#04x} is not modelled"),
         }
     }
@@ -331,6 +366,7 @@ impl SoftGs {
         let v = Vertex {
             x: (xyz & 0xFFFF) as i32 - self.offset.0,
             y: (xyz >> 16 & 0xFFFF) as i32 - self.offset.1,
+            z: (xyz >> 32) as u32,
             rgba: self.rgba,
             u: self.uv.0,
             v: self.uv.1,
@@ -373,9 +409,32 @@ impl SoftGs {
         (v + 15) >> 4
     }
 
-    fn put(&mut self, x: i32, y: i32, rgba: u32) {
-        let index = self.frame_page * 2048 + y as usize * self.frame_width + x as usize;
-        if let Some(pixel) = self.vram.get_mut(index) {
+    /// Draws one pixel if it passes the depth test, and records its depth.
+    fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32) {
+        let position = y as usize * self.frame_width + x as usize;
+        if let Some(start) = self
+            .depth_start
+            .filter(|_| self.depth_test || self.depth_write)
+        {
+            // 16-bit depths, two to a 32-bit word of video memory.
+            let (word, shift) = (start + position / 2, (position % 2 * 16) as u32);
+            let Some(stored) = self.vram.get(word).copied() else {
+                return;
+            };
+            let z = z.min(0xFFFF);
+            if self.depth_test && z < (stored >> shift & 0xFFFF) {
+                return;
+            }
+            if self.depth_write {
+                self.vram[word] = stored & !(0xFFFF << shift) | z << shift;
+            }
+        } else {
+            assert!(
+                !self.depth_test,
+                "softgs: depth test without a depth buffer"
+            );
+        }
+        if let Some(pixel) = self.vram.get_mut(self.frame_page * 2048 + position) {
             *pixel = rgba;
         }
     }
@@ -465,7 +524,7 @@ impl SoftGs {
                     };
                     rgba = mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000);
                 }
-                self.put(x, y, rgba);
+                self.put(x, y, b.z, rgba);
             }
         }
     }
@@ -480,6 +539,8 @@ impl SoftGs {
         if area == 0 {
             return;
         }
+        // Without Gouraud shading the whole triangle takes its last corner's colour.
+        let flat = c.rgba;
         // Make the winding consistent so "inside" is always the positive side.
         let (b, c) = if area < 0 { (c, b) } else { (b, c) };
         area = area.abs();
@@ -524,9 +585,11 @@ impl SoftGs {
                     };
                     mix(0) | mix(8) << 8 | mix(16) << 16 | mix(24) << 24
                 } else {
-                    c.rgba
+                    flat
                 };
-                self.put(x, y, rgba);
+                // Depth is blended between the corners like colour is.
+                let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
+                self.put(x, y, z, rgba);
             }
         }
     }
@@ -675,6 +738,40 @@ mod tests {
         assert_eq!(gs.displayed(512)[0], 0x407F_7F7F);
         rect(&mut gs, 0x0000_FF00, 1);
         assert_eq!(gs.displayed(512)[0] & 0x00FF_FFFF, 0x007F_7F7F);
+    }
+
+    /// A far triangle drawn after a near one must not cover it; 2D drawing ignores depth.
+    #[test]
+    fn depth_buffer_hides_what_is_behind() {
+        let mut gs = gs();
+        let zbuf = |write: u64| 400 | 0xA << 24 | (1 - write) << 32;
+        let triangle = |gs: &mut SoftGs, z: u64, rgba: u64| {
+            gs.write_register(gp::PRIM, 3);
+            gs.write_register(gp::RGBAQ, rgba);
+            for (x, y) in [(0u64, 0u64), (64, 0), (0, 64)] {
+                gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16 | z << 32);
+            }
+        };
+        // Clear depth to "far" with a sprite, as `Screen::clear` does.
+        gs.write_register(gp::ZBUF_1, zbuf(1));
+        gs.write_register(gp::TEST_1, 1 << 16 | 1 << 17);
+        gs.write_register(gp::PRIM, 6);
+        gs.write_register(gp::RGBAQ, 0x8000_0000);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::XYZ2, 640 * 16 | (512 * 16) << 16);
+        // 3D: near (red), then far (green) over the same pixels.
+        gs.write_register(gp::TEST_1, 1 << 16 | 2 << 17);
+        triangle(&mut gs, 40_000, 0x8000_00FF);
+        triangle(&mut gs, 10_000, 0x8000_FF00);
+        assert_eq!(gs.displayed(512)[10 * 640 + 10], 0x8000_00FF);
+        // Nearer still (blue) does cover it.
+        triangle(&mut gs, 50_000, 0x80FF_0000);
+        assert_eq!(gs.displayed(512)[10 * 640 + 10], 0x80FF_0000);
+        // 2D: depth writes off, every pixel passes.
+        gs.write_register(gp::ZBUF_1, zbuf(0));
+        gs.write_register(gp::TEST_1, 1 << 16 | 1 << 17);
+        triangle(&mut gs, 0, 0x80FF_FFFF);
+        assert_eq!(gs.displayed(512)[10 * 640 + 10], 0x80FF_FFFF);
     }
 
     /// Found on a real console: a packet without the end-of-packet mark draws fine but
