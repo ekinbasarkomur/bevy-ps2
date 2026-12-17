@@ -40,7 +40,7 @@ pub use ps2_audio::{Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
-pub use render3d::{Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes};
+pub use render3d::{Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;

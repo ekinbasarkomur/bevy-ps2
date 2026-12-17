@@ -43,6 +43,13 @@ impl Audio {
         self.mixer.add(sound)
     }
 
+    /// Loads one of the game's sound files (WAV) by name; see `ps2_rt::fs::asset`.
+    /// `None` if the file is missing or not a WAV this crate can read.
+    pub fn load_wav(&mut self, name: &str) -> Option<SoundId> {
+        let file = ps2_rt::fs::asset(name).ok()?;
+        Some(self.add(Sound::from_wav(&file).ok()?))
+    }
+
     /// Plays a sound once at `volume` (0..=255).
     pub fn play(&mut self, sound: SoundId, volume: u8) -> Option<Voice> {
         self.mixer.play(sound, volume)

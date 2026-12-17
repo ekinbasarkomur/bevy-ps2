@@ -145,6 +145,13 @@ impl Display {
         Ok(self.load_image(&image))
     }
 
+    /// Loads one of the game's picture files (QOI) by name; see `ps2_rt::fs::asset`.
+    pub fn load_image_asset(&mut self, name: &str) -> Result<TextureId, ImageError> {
+        let file = ps2_rt::fs::asset(name).map_err(ImageError::File)?;
+        let image = ps2_image::Image::from_qoi(&file).map_err(ImageError::Format)?;
+        Ok(self.load_image(&image))
+    }
+
     /// Width and height in pixels of the picture in a texture.
     pub fn texture_size(&self, texture: TextureId) -> (u32, u32) {
         let (_, width, height) = self.textures[texture.0];

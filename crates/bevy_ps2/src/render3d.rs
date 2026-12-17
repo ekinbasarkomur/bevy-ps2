@@ -138,6 +138,79 @@ impl Mesh {
         Mesh::new(positions, triangles).with_face_colors(colors)
     }
 
+    /// Reads a model in Wavefront OBJ format, the plain-text format every 3D program can
+    /// export. Understood: corner positions (`v`), texture coordinates (`vt`) and faces
+    /// (`f`) with three or more corners; everything else is skipped. Faces must be listed
+    /// counter-clockwise seen from outside, which is the format's convention.
+    pub fn from_obj(text: &str) -> Result<Mesh, ObjError> {
+        let (mut positions, mut coordinates) = (Vec::new(), Vec::new());
+        // OBJ gives each face corner a position and a separate texture coordinate; a mesh
+        // here has one texture coordinate per position. Each distinct pair becomes a corner.
+        let mut corners: Vec<(usize, Option<usize>)> = Vec::new();
+        let mut triangles = Vec::new();
+        let number = |word: Option<&str>| {
+            word.and_then(|w| w.parse::<f32>().ok())
+                .ok_or(ObjError::BadNumber)
+        };
+        for line in text.lines() {
+            let mut words = line.split_whitespace();
+            match words.next() {
+                Some("v") => positions.push(Vec3::new(
+                    number(words.next())?,
+                    number(words.next())?,
+                    number(words.next())?,
+                )),
+                // Texture coordinates count upwards in OBJ and downwards in a texture.
+                Some("vt") => coordinates.push(Vec2::new(
+                    number(words.next())?,
+                    1.0 - number(words.next())?,
+                )),
+                Some("f") => {
+                    let mut face = Vec::new();
+                    for word in words {
+                        // "7", "7/2" or "7/2/5": position, texture coordinate, normal (unused); counted from 1.
+                        let mut parts = word.split('/');
+                        let index = |part: Option<&str>, count: usize| match part
+                            .filter(|p| !p.is_empty())
+                        {
+                            None => Ok(None),
+                            Some(p) => match p.parse::<usize>() {
+                                Ok(i) if (1..=count).contains(&i) => Ok(Some(i - 1)),
+                                _ => Err(ObjError::BadIndex),
+                            },
+                        };
+                        let position =
+                            index(parts.next(), positions.len())?.ok_or(ObjError::BadIndex)?;
+                        let corner = (position, index(parts.next(), coordinates.len())?);
+                        let at = corners
+                            .iter()
+                            .position(|c| *c == corner)
+                            .unwrap_or_else(|| {
+                                corners.push(corner);
+                                corners.len() - 1
+                            });
+                        face.push(u16::try_from(at).map_err(|_| ObjError::TooLarge)?);
+                    }
+                    // A face with more than three corners is a fan of triangles.
+                    for i in 1..face.len().saturating_sub(1) {
+                        triangles.push([face[0], face[i], face[i + 1]]);
+                    }
+                }
+                _ => {}
+            }
+        }
+        if triangles.is_empty() {
+            return Err(ObjError::Empty);
+        }
+        let textured = corners.iter().all(|c| c.1.is_some());
+        let mesh = Mesh::new(corners.iter().map(|c| positions[c.0]).collect(), triangles);
+        Ok(if textured {
+            mesh.with_uvs(corners.iter().map(|c| coordinates[c.1.unwrap()]).collect())
+        } else {
+            mesh
+        })
+    }
+
     /// A ball: `rings` bands from pole to pole, `segments` slices around. With texture
     /// coordinates that wrap a picture around it once.
     pub fn sphere(radius: f32, rings: u16, segments: u16) -> Mesh {
@@ -176,6 +249,21 @@ impl Mesh {
     }
 }
 
+/// Why a model file could not be read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ObjError {
+    /// A coordinate is missing or not a number.
+    BadNumber,
+    /// A face refers to a corner that does not exist.
+    BadIndex,
+    /// More corners than a mesh can have (65 536).
+    TooLarge,
+    /// The file has no faces.
+    Empty,
+    /// The file could not be read.
+    File(ps2_rt::fs::Error),
+}
+
 /// A mesh stored in [`Meshes`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MeshId(usize);
@@ -185,6 +273,13 @@ pub struct MeshId(usize);
 pub struct Meshes(Vec<Mesh>);
 
 impl Meshes {
+    /// Loads one of the game's model files (OBJ) by name; see `ps2_rt::fs::asset`.
+    pub fn load_obj(&mut self, name: &str) -> Result<MeshId, ObjError> {
+        let file = ps2_rt::fs::asset(name).map_err(ObjError::File)?;
+        let text = core::str::from_utf8(&file).map_err(|_| ObjError::BadNumber)?;
+        Ok(self.add(Mesh::from_obj(text)?))
+    }
+
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
         self.0.push(mesh);
         MeshId(self.0.len() - 1)
