@@ -1,0 +1,6 @@
+[package]
+name = "ps2-image"
+description = "Images for PS2 games: a QOI decoder that produces pixels in the graphics chip's format."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
