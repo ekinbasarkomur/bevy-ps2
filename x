@@ -9,6 +9,7 @@
 #   ./x web quads --run          ... and serve it on http://localhost:8000/
 #   ./x ps2 quads --release      release build for the console → target/ps2/release/quads.elf
 #   ./x ps2 quads --test         build, run on the console, exit with the test's status
+#   ./x ps2 quads --release --iso  also build a bootable disc image → target/ps2/release/quads.iso
 #
 # Asset files: everything in examples/<example>/assets/ is what the game reads as host:<name>.
 # ./x puts those files where each platform looks for them.
@@ -30,6 +31,7 @@ for arg in "$@"; do
         --release) PROFILE=release ;;
         --test) ACTION=test ;;
         --run) ACTION=run ;;
+        --iso) ACTION=iso ;;
         *) usage ;;
     esac
 done
@@ -62,6 +64,7 @@ ps2)
         build) echo "built $ELF" ;;
         test)  tools/ps2-test "$ELF" ;;
         run)   tools/ps2-test -t 5 "$ELF" || true ;;   # start it and leave it running
+        iso)   tools/make-iso.sh "$ELF" "$ASSETS" "$OUT/$NAME.iso" ;;
     esac ;;
 pc)
     cargo build "${FLAGS[@]}"
