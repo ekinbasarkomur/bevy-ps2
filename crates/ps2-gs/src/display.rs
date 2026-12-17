@@ -1,6 +1,7 @@
 //! Video mode and the screen: one 32-bit framebuffer shown on the TV.
 use crate::regs::{self, gp};
 use crate::{Packet, Rgb, Vertex};
+use ps2_sys::kernel;
 
 /// TV standard of the console.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -58,6 +59,7 @@ impl Screen {
             ps2_sys::kernel::SetGsCrt(1, mode, 0); // interlaced, field mode
         }
         regs::GIF_CTRL.write(1); // reset the GIF
+        vsync::install();
 
         // Framebuffer: page 0 of video memory, width in units of 64 pixels, format 0 = 32-bit.
         let fbw = (screen.width / 64) as u64;
@@ -108,10 +110,15 @@ impl Screen {
     }
 
     /// Waits for the start of the next vertical blank (once per TV field).
+    ///
+    /// The thread sleeps until the vertical-blank interrupt wakes it, so other threads get to
+    /// run meanwhile. That matters: a loop that only spins would starve ps2link, and the
+    /// console could then no longer be reset from the development machine.
     pub fn wait_vsync(&self) {
-        regs::CSR.write(regs::CSR_VSYNC); // clear the flag
-        while regs::CSR.read() & regs::CSR_VSYNC == 0 {
-            core::hint::spin_loop();
+        let sema = vsync::sema();
+        unsafe {
+            kernel::PollSema(sema); // forget a vertical blank that already happened
+            kernel::WaitSema(sema);
         }
     }
 
@@ -132,4 +139,51 @@ fn offset(w: u64, h: u64) -> u64 {
 /// Colour register value: R, G, B, alpha 0x80, and Q = 1.0 (only used with textures).
 fn rgbaq(c: Rgb) -> u64 {
     c.pixel() as u64 | (1.0f32.to_bits() as u64) << 32
+}
+
+/// Vertical-blank interrupt → semaphore, so [`Screen::wait_vsync`] can sleep instead of spin.
+mod vsync {
+    use core::arch::asm;
+    use ps2_sys::kernel;
+
+    /// Semaphore id; -1 until [`install`] has run. Written once, before the interrupt is enabled.
+    static mut SEMA: i32 = -1;
+
+    pub fn sema() -> i32 {
+        unsafe { SEMA }
+    }
+
+    /// Runs in interrupt context on every vertical blank.
+    extern "C" fn on_vblank(_cause: i32) -> i32 {
+        unsafe {
+            kernel::iSignalSema(SEMA);
+            // What PS2SDK's `ExitHandler()` does: `sync` then `ei`, as raw words because the
+            // Rust assembler does not know the R5900 encoding of `ei`.
+            asm!(
+                ".word 0x0000000F",
+                ".word 0x42000038",
+                options(nomem, nostack)
+            );
+        }
+        0
+    }
+
+    pub fn install() {
+        if sema() >= 0 {
+            return;
+        }
+        let mut params = kernel::Sema {
+            count: 0,
+            max_count: 1,
+            init_count: 0,
+            wait_threads: 0,
+            attr: 0,
+            option: 0,
+        };
+        unsafe {
+            SEMA = kernel::CreateSema(&mut params);
+            kernel::AddIntcHandler(kernel::INTC_VBLANK_START, on_vblank, 0);
+            kernel::EnableIntc(kernel::INTC_VBLANK_START);
+        }
+    }
 }

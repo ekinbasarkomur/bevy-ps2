@@ -14,6 +14,7 @@
 //! PS2SDK kernel functions (video-mode BIOS call, interrupt mask, cache sync); everything
 //! else is direct register access.
 #![no_std]
+#![feature(asm_experimental_arch)]
 extern crate alloc;
 
 mod display;
