@@ -362,9 +362,9 @@ impl Default for Light {
 }
 
 /// How far outside the screen a triangle may reach before it is cut, as a multiple of the
-/// screen's half-size. The graphics chip's coordinates cover about ±6 screens; beyond that
-/// they wrap around.
-const GUARD: f32 = 5.0;
+/// screen's half-size. The graphics chip cannot draw a triangle that spans more than 2047
+/// pixels: with 3, the widest possible is 2 x 3 x 320 = 1920.
+const GUARD: f32 = 3.0;
 
 /// A TV picture is 4:3 whatever its pixel count (PAL pixels are not square).
 const ASPECT: f32 = 4.0 / 3.0;
@@ -403,13 +403,42 @@ pub(crate) fn draw_meshes(
         let Some(mesh) = meshes.0.get(object.mesh.0) else {
             continue;
         };
+        // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
+        // completely in view with room to spare? Most of a big scene is skipped right here.
+        let centre = view_projection * transform.translation.extend(1.0);
+        let scale = transform.scale.abs().max_element();
+        let radius = mesh.radius * scale;
+        let visible = centre.w + radius > lens.near
+            && centre.w - radius < lens.far
+            && centre.x.abs() - radius * zoom_x < centre.w + radius
+            && centre.y.abs() - radius * zoom_y < centre.w + radius;
+        if !visible {
+            continue;
+        }
+        // Which of the six cutting planes can the sphere reach? (Same order as `PLANES`:
+        // near, far, then the four sides of the guard band.) Usually none, or only "near".
+        // (Moving a point by `radius` changes both its clip x and its w, so the sphere's
+        // reach towards a side plane "x = ±GUARD·w" is radius·(zoom + GUARD) at most.)
+        let (side_x, side_y) = (radius * (zoom_x + GUARD), radius * (zoom_y + GUARD));
+        let reach = [
+            centre.w - radius <= lens.near,
+            centre.w + radius >= lens.far,
+            -centre.x + side_x >= GUARD * centre.w,
+            centre.x + side_x >= GUARD * centre.w,
+            -centre.y + side_y >= GUARD * centre.w,
+            centre.y + side_y >= GUARD * centre.w,
+        ];
+        let inside = !reach.contains(&true);
+
         let model = transform.to_matrix();
         let model_view_projection = view_projection * model;
         // Facing and lighting are worked out in the mesh's own space: bring the eye and the
-        // light there once, instead of moving every corner into the world.
-        let to_model = model.inverse();
-        let eye_in_model = to_model.transform_point3(eye.translation);
-        let light_in_model = to_model.transform_vector3(to_light).normalize_or_zero();
+        // light there once, instead of moving every corner into the world. Undoing the
+        // transform by hand (turn back, then shrink back) is far cheaper than inverting its
+        // matrix. (Lighting assumes the mesh is scaled equally in all directions.)
+        let turn_back = transform.rotation.inverse();
+        let eye_in_model = turn_back * (eye.translation - transform.translation) / transform.scale;
+        let light_in_model = turn_back * to_light;
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             light.ambient + (1.0 - light.ambient) * normal.dot(light_in_model).max(0.0)
@@ -439,21 +468,6 @@ pub(crate) fn draw_meshes(
         // path does those. Flat, untextured ones can go to the vector unit.
         let plain = !object.smooth && texture.is_none();
         let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
-
-        // Is the whole mesh (its bounding sphere) inside the view, with room to spare?
-        let centre = model_view_projection * Vec4::W;
-        let radius = mesh.radius * transform.scale.abs().max_element();
-        let inside = centre.w - radius > lens.near
-            && centre.w + radius < lens.far
-            && centre.x.abs() + radius * zoom_x < GUARD * centre.w
-            && centre.y.abs() + radius * zoom_y < GUARD * centre.w;
-        // ... and not entirely outside it?
-        let visible = centre.w + radius > lens.near
-            && centre.x.abs() - radius * zoom_x < centre.w + radius
-            && centre.y.abs() - radius * zoom_y < centre.w + radius;
-        if !visible {
-            continue;
-        }
 
         if plain && inside && vu1.is_some() {
             let mut batch = Batch::new(screen, model_view_projection.to_cols_array_2d());
@@ -506,8 +520,8 @@ pub(crate) fn draw_meshes(
             };
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
             let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
-            if !inside {
-                for plane in PLANES {
+            for (plane, reached) in PLANES.into_iter().zip(reach) {
+                if reached {
                     polygon = polygon.cut(plane);
                 }
             }
@@ -548,7 +562,8 @@ pub(crate) fn draw_meshes(
     // Everything 3D must have reached the GS before 2D is drawn over it.
     packet.send();
     if let Some(unit) = vu1 {
-        if !unit.wait() {
+        // One transfer for all of this frame's batches, then wait for the last triangle.
+        if !unit.flush() || !unit.wait() {
             give_up(vu1);
         }
     }

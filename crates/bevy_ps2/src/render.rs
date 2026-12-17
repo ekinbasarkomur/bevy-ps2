@@ -197,6 +197,9 @@ pub struct FrameStats {
     pub texts: u32,
     /// 3D triangles drawn in the last frame (after hiding back faces and clipping).
     pub triangles: u32,
+    /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
+    pub draw_3d_micros: u32,
+    pub draw_2d_micros: u32,
     /// Cycle counter when the last frame was presented.
     presented_at: u32,
 }
@@ -293,6 +296,7 @@ pub(crate) fn draw(
         }
     }
     screen.clear(packet, clear.0);
+    let started_3d = time::cycles();
     stats.triangles = match camera {
         Some(camera) => {
             let objects = objects.iter().map(|(mesh, transform)| (*mesh, *transform));
@@ -311,6 +315,8 @@ pub(crate) fn draw(
         }
         None => 0,
     };
+    let started_2d = time::cycles();
+    stats.draw_3d_micros = time::micros(started_2d.wrapping_sub(started_3d));
     for (_, item) in order.iter() {
         match item {
             Item::Quad { rect, color } => {
@@ -339,6 +345,7 @@ pub(crate) fn draw(
         }
     }
     packet.send_and_finish();
+    stats.draw_2d_micros = time::micros(time::cycles().wrapping_sub(started_2d));
 }
 
 /// Ends the frame: wait for the vertical blank, then put the finished picture on screen.
