@@ -1,0 +1,20 @@
+[package]
+name = "menu"
+description = "Screens and menus from text: a title screen, options, a game and a pause screen as Bevy states."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: which screen the game is on, and schedules that run when it changes.
+# `bevy_app` gives `App::init_state`; `std` and reflection stay off.
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }
