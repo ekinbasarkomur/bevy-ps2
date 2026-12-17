@@ -27,8 +27,7 @@ declare -A SKIP_PC=(
 declare -A SKIP_WEB=(
     [oops]="fails on purpose (it shows the panic and fault screens)"
     [shades]="a measuring program for a console: it writes pictures, it has no checks"
-    [gamepad]="has a frame loop of its own, which a web page cannot run"
-    [files]="writes a file on the development machine, which a web page cannot do"
+    [gamepad]="has a frame loop of its own, which a web page cannot run (it reports, then never returns)"
 )
 declare -A SKIP_PS2=()
 
