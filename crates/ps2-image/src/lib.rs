@@ -192,6 +192,37 @@ impl Image {
         out
     }
 
+    /// The image as palette indices plus a palette, if it has at most 256 different
+    /// colours; `None` if it has more. A palette image takes a quarter of the video memory.
+    pub fn indexed(&self) -> Option<(Vec<u8>, [u32; 256])> {
+        // A small hash table from colour to palette index: `slots` holds index + 1.
+        const SLOTS: usize = 1024;
+        let mut slots = [0u16; SLOTS];
+        let mut palette = [0u32; 256];
+        let mut used = 0;
+        let mut indices = Vec::with_capacity(self.pixels.len());
+        for &pixel in &self.pixels {
+            let mut slot = (pixel.wrapping_mul(0x9E37_79B1) >> 22) as usize % SLOTS;
+            let index = loop {
+                match slots[slot] {
+                    0 => {
+                        if used == 256 {
+                            return None;
+                        }
+                        palette[used] = pixel;
+                        used += 1;
+                        slots[slot] = used as u16;
+                        break used - 1;
+                    }
+                    n if palette[n as usize - 1] == pixel => break n as usize - 1,
+                    _ => slot = (slot + 1) % SLOTS,
+                }
+            };
+            indices.push(index as u8);
+        }
+        Some((indices, palette))
+    }
+
     /// The same picture on a canvas whose sides are powers of two (as textures must be),
     /// with the picture in the top-left corner and transparent pixels around it.
     pub fn padded_to_power_of_two(&self) -> Image {

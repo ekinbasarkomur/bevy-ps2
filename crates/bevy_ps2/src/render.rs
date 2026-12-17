@@ -125,14 +125,24 @@ impl Display {
         TextureId(self.textures.len() - 1)
     }
 
-    /// Copies a decoded image into video memory for use by [`Sprite`]s. The image may have
-    /// any size up to 256x256; it is padded to power-of-two sides, and sprites show only
-    /// the picture itself.
+    /// Copies a decoded image into video memory for use by [`Sprite`]s and meshes. The image
+    /// may have any size up to 512x512; it is padded to power-of-two sides, and sprites show
+    /// only the picture itself.
+    ///
+    /// An image with at most 256 different colours becomes an 8-bit palette texture, which
+    /// takes a quarter of the video memory; `tools/img2qoi.py` reduces pictures to that.
     pub fn load_image(&mut self, image: &ps2_image::Image) -> TextureId {
         let padded = image.padded_to_power_of_two();
-        let texture = self
-            .screen
-            .upload(padded.width, padded.height, &padded.pixels);
+        // At most 256 colours: store it as an 8-bit palette texture, a quarter of the size.
+        let texture = match padded.indexed() {
+            Some((indices, palette)) => {
+                self.screen
+                    .upload_indexed(padded.width, padded.height, &indices, &palette)
+            }
+            None => self
+                .screen
+                .upload(padded.width, padded.height, &padded.pixels),
+        };
         self.textures.push((texture, image.width, image.height));
         TextureId(self.textures.len() - 1)
     }

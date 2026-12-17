@@ -8,7 +8,8 @@
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
 //! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
-//! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit image uploads, scissoring, the XY
+//! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit and 8-bit palette
+//! textures (placed in video memory block by block as on the console), scissoring, the XY
 //! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
 //! Not yet: other blend modes, texture filtering, other pixel formats.
 //!
@@ -80,13 +81,63 @@ struct Vertex {
     stq: [f32; 3],
 }
 
+/// Pixel formats of textures and image uploads (the GS's PSM numbers).
+const PSMCT32: u64 = 0x00;
+const PSMT8: u64 = 0x13;
+
+/// Where in a page each block sits, for 32-bit pixels (blocks of 8x8) and 8-bit pixels
+/// (blocks of 16x16): `BLOCK_ORDER[row][column]` is the block's number within its page.
+/// The GS does not store a page row after row: it scatters its 32 blocks in this order, so
+/// what counts as "the first few blocks" of a page is a square corner of it, not a strip.
+const BLOCK_ORDER: [[usize; 8]; 4] = [
+    [0, 1, 4, 5, 16, 17, 20, 21],
+    [2, 3, 6, 7, 18, 19, 22, 23],
+    [8, 9, 12, 13, 24, 25, 28, 29],
+    [10, 11, 14, 15, 26, 27, 30, 31],
+];
+
+/// A buffer of pixels in video memory, as BITBLTBUF and TEX0 describe one.
+#[derive(Clone, Copy, Default)]
+struct Buffer {
+    /// Start, in blocks of 256 bytes.
+    block: usize,
+    /// Width in units of 64 pixels.
+    width: usize,
+    /// PSMCT32 or PSMT8.
+    format: u64,
+}
+
+impl Buffer {
+    /// Where pixel (x, y) is: the 32-bit word of video memory and the bit it starts at.
+    /// Blocks are placed as on the console; inside a block pixels are kept row after row
+    /// (the console shuffles those too, which only matters to a program that reads memory
+    /// in a different format than it wrote it, and uploads and textures here never do).
+    fn locate(&self, x: usize, y: usize) -> (usize, u32) {
+        if self.format == PSMT8 {
+            // Pages of 128x64 pixels, blocks of 16x16, four pixels to a word.
+            let page = (y >> 6) * (self.width >> 1) + (x >> 7);
+            let block = BLOCK_ORDER[y >> 4 & 3][x >> 4 & 7];
+            let pixel = (y & 15) * 16 + (x & 15);
+            (
+                (self.block + page * 32 + block) * 64 + pixel / 4,
+                (pixel % 4 * 8) as u32,
+            )
+        } else {
+            // Pages of 64x32 pixels, blocks of 8x8, one pixel to a word.
+            let page = (y >> 5) * self.width + (x >> 6);
+            let block = BLOCK_ORDER[y >> 3 & 3][x >> 3 & 7];
+            (
+                (self.block + page * 32 + block) * 64 + (y & 7) * 8 + (x & 7),
+                0,
+            )
+        }
+    }
+}
+
 /// The texture selected by TEX0.
 #[derive(Clone, Copy, Default)]
 struct Texture {
-    /// Start in video memory, in pixels.
-    start: usize,
-    /// Pixels per row of the buffer it lives in.
-    stride: usize,
+    buffer: Buffer,
     width: i32,
     height: i32,
 }
@@ -94,8 +145,7 @@ struct Texture {
 /// An image upload in progress (BITBLTBUF/TRXPOS/TRXREG, started by TRXDIR).
 #[derive(Clone, Copy, Default)]
 struct Transfer {
-    start: usize,
-    stride: usize,
+    buffer: Buffer,
     x: usize,
     y: usize,
     width: usize,
@@ -124,6 +174,9 @@ pub struct SoftGs {
     /// True: a pixel must be at least as near as the stored one. False: every pixel passes.
     depth_test: bool,
     texture: Texture,
+    /// The palette of the selected texture, copied from video memory when TEX0 selects it
+    /// (as the GS does: changing the palette in memory afterwards has no effect until then).
+    palette: [u32; 256],
     transfer: Transfer,
     queue: [Vertex; 3],
     queued: usize,
@@ -167,6 +220,7 @@ impl SoftGs {
             depth_write: false,
             depth_test: false,
             texture: Texture::default(),
+            palette: [0; 256],
             transfer: Transfer::default(),
             queue: [Vertex::default(); 3],
             queued: 0,
@@ -230,12 +284,19 @@ impl SoftGs {
                     }
                 }
                 // Image data: four 32-bit pixels per quadword.
+                // 32-bit pixels come four to a quadword, 8-bit ones sixteen.
                 2 => {
                     for _ in 0..nloop {
                         let q = quadwords[i];
                         i += 1;
-                        for n in 0..4 {
-                            self.receive_pixel((q >> (32 * n)) as u32);
+                        if self.transfer.buffer.format == PSMT8 {
+                            for n in 0..16 {
+                                self.receive_pixel((q >> (8 * n)) as u32 & 0xFF);
+                            }
+                        } else {
+                            for n in 0..4 {
+                                self.receive_pixel((q >> (32 * n)) as u32);
+                            }
                         }
                     }
                 }
@@ -273,20 +334,54 @@ impl SoftGs {
             }
             gp::UV => self.uv = ((value & 0x3FFF) as i32, (value >> 16 & 0x3FFF) as i32),
             gp::TEX0_1 => {
+                let format = value >> 20 & 0x3F;
                 assert!(
-                    value >> 20 & 0x3F == 0,
-                    "softgs: only 32-bit textures are modelled"
+                    format == PSMCT32 || format == PSMT8,
+                    "softgs: only 32-bit and 8-bit palette textures are modelled"
                 );
                 assert!(
                     value >> 34 & 1 == 1 && value >> 35 & 3 == 0,
                     "softgs: only RGBA textures in MODULATE mode are modelled"
                 );
                 self.texture = Texture {
-                    start: (value & 0x3FFF) as usize * 64,
-                    stride: (value >> 14 & 0x3F) as usize * 64,
+                    buffer: Buffer {
+                        block: (value & 0x3FFF) as usize,
+                        width: (value >> 14 & 0x3F) as usize,
+                        format,
+                    },
                     width: 1 << (value >> 26 & 0xF),
                     height: 1 << (value >> 30 & 0xF),
                 };
+                if format == PSMT8 {
+                    assert!(
+                        self.texture.buffer.width >= 2 && self.texture.buffer.width % 2 == 0,
+                        "softgs: an 8-bit texture's buffer width must be a multiple of 128 pixels"
+                    );
+                    assert!(
+                        value >> 51 & 0xF == 0 && value >> 55 & 1 == 0 && value >> 56 & 0x1F == 0,
+                        "softgs: only 32-bit palettes in the CSM1 layout at offset 0 are modelled"
+                    );
+                    assert!(
+                        value >> 61 == 1,
+                        "softgs: selecting a palette texture must load its palette (CLD = 1)"
+                    );
+                    // The palette is a 16x16 image of 32-bit pixels. Its entries are not in
+                    // order: in every group of 32, entries 8-15 and 16-23 are swapped.
+                    let palette = Buffer {
+                        block: (value >> 37 & 0x3FFF) as usize,
+                        width: 1,
+                        format: PSMCT32,
+                    };
+                    for index in 0..256 {
+                        let place = match index & 0x18 {
+                            0x08 => index + 8,
+                            0x10 => index - 8,
+                            _ => index,
+                        };
+                        let (word, _) = palette.locate(place % 16, place / 16);
+                        self.palette[index] = self.vram.get(word).copied().unwrap_or(0);
+                    }
+                }
             }
             gp::TEX1_1 => assert!(
                 value >> 5 & 0xF == 0,
@@ -302,12 +397,16 @@ impl SoftGs {
             ),
             gp::TEXFLUSH => {}
             gp::BITBLTBUF => {
+                let format = value >> 56 & 0x3F;
                 assert!(
-                    value >> 56 & 0x3F == 0,
-                    "softgs: only 32-bit image uploads are modelled"
+                    format == PSMCT32 || format == PSMT8,
+                    "softgs: only 32-bit and 8-bit image uploads are modelled"
                 );
-                self.transfer.start = (value >> 32 & 0x3FFF) as usize * 64;
-                self.transfer.stride = (value >> 48 & 0x3F) as usize * 64;
+                self.transfer.buffer = Buffer {
+                    block: (value >> 32 & 0x3FFF) as usize,
+                    width: (value >> 48 & 0x3F) as usize,
+                    format,
+                };
             }
             gp::TRXPOS => {
                 self.transfer.x = (value >> 32 & 0x7FF) as usize;
@@ -494,14 +593,16 @@ impl SoftGs {
     }
 
     /// One pixel of an image upload arrives.
-    fn receive_pixel(&mut self, rgba: u32) {
+    fn receive_pixel(&mut self, value: u32) {
         let t = self.transfer;
         if t.done >= t.width * t.height {
             return; // padding after the image
         }
         let (x, y) = (t.x + t.done % t.width, t.y + t.done / t.width);
-        if let Some(pixel) = self.vram.get_mut(t.start + y * t.stride + x) {
-            *pixel = rgba;
+        let (word, shift) = t.buffer.locate(x, y);
+        let mask = if t.buffer.format == PSMT8 { 0xFF } else { !0 };
+        if let Some(stored) = self.vram.get_mut(word) {
+            *stored = *stored & !(mask << shift) | value << shift;
         }
         self.transfer.done += 1;
     }
@@ -513,10 +614,13 @@ impl SoftGs {
             u.clamp(0, t.width - 1) as usize,
             v.clamp(0, t.height - 1) as usize,
         );
-        self.vram
-            .get(t.start + v * t.stride + u)
-            .copied()
-            .unwrap_or(0)
+        let (word, shift) = t.buffer.locate(u, v);
+        let stored = self.vram.get(word).copied().unwrap_or(0);
+        if t.buffer.format == PSMT8 {
+            self.palette[(stored >> shift & 0xFF) as usize]
+        } else {
+            stored
+        }
     }
 
     /// A rectangle between two corners: left/top edges are drawn, right/bottom edges are not.
@@ -771,6 +875,77 @@ mod tests {
         assert_eq!(fb[101 * 640 + 101], texels[0]);
         assert_eq!(fb[102 * 640 + 102], texels[5]);
         assert_eq!(fb[107 * 640 + 107], texels[15]);
+    }
+
+    /// An 8-bit texture: pixels are palette numbers, the palette is a 16x16 image stored in
+    /// the GS's shuffled order, and the texture and palette sit in neighbouring blocks.
+    #[test]
+    fn palette_texture_looks_colours_up() {
+        let mut gs = gs();
+        let (block, palette_block) = (12_000u64, 12_001u64);
+        // An 8x8 texture (one quarter of a 16x16 block) whose pixel value is 8 * y + x + 4.
+        let pixels: std::vec::Vec<u8> = (0..64).map(|i| i + 4).collect();
+        // Colour n is 0x80000000 | n, placed where the GS expects it.
+        let mut palette = [0u32; 256];
+        for n in 0..256u32 {
+            let place = match n & 0x18 {
+                0x08 => n + 8,
+                0x10 => n - 8,
+                _ => n,
+            };
+            palette[place as usize] = 0x8000_0000 | n;
+        }
+        let quad = |px: &[u32]| {
+            px[0] as u128 | (px[1] as u128) << 32 | (px[2] as u128) << 64 | (px[3] as u128) << 96
+        };
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 2 << 48 | PSMT8 << 56) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (8u64 | 8 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            4 | 2 << 58,
+        ];
+        packet.extend(
+            pixels
+                .chunks(16)
+                .map(|c| u128::from_le_bytes(c.try_into().unwrap())),
+        );
+        packet.extend([
+            4 | 1 << 60 | 0xE << 64,
+            (palette_block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (16u64 | 16 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            64 | 2 << 58 | 1 << 15,
+        ]);
+        packet.extend(palette.chunks(4).map(quad));
+        gs.run_packet(&packet);
+
+        gs.write_register(
+            gp::TEX0_1,
+            block
+                | 2 << 14
+                | PSMT8 << 20
+                | 3 << 26
+                | 3 << 30
+                | 1 << 34
+                | palette_block << 37
+                | 1 << 61,
+        );
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x8080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, 10 * 16 | (10 * 16) << 16);
+        gs.write_register(gp::UV, 8 * 16 | (8 * 16) << 16);
+        gs.write_register(gp::XYZ2, 18 * 16 | (18 * 16) << 16);
+        let fb = gs.displayed(512);
+        for (x, y) in [(0, 0), (7, 0), (3, 1), (0, 2), (7, 7)] {
+            assert_eq!(
+                fb[(10 + y) * 640 + 10 + x],
+                0x8000_0000 | (8 * y + x + 4) as u32
+            );
+        }
     }
 
     /// Measured on a console: 16 texels stretched over 96 pixels change at pixels 25, 49, 73

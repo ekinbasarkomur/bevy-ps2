@@ -85,6 +85,22 @@ impl Packet {
         self
     }
 
+    /// Adds raw 8-bit pixels (palette indices) for an upload; sixteen go in a quadword, and
+    /// the last one is padded with zeros.
+    pub fn image_bytes(&mut self, pixels: &[u8]) -> &mut Self {
+        self.open = None;
+        for chunk in pixels.chunks(TAG_LIMIT * 16) {
+            self.q.push(chunk.len().div_ceil(16) as u128 | 2 << 58);
+            self.last_tag = self.q.len() - 1;
+            for px in chunk.chunks(16) {
+                let mut bytes = [0u8; 16];
+                bytes[..px.len()].copy_from_slice(px);
+                self.q.push(u128::from_le_bytes(bytes));
+            }
+        }
+        self
+    }
+
     /// Number of register writes since the last send.
     pub fn len(&self) -> usize {
         self.writes
