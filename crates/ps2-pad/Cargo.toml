@@ -1,0 +1,9 @@
+[package]
+name = "ps2-pad"
+description = "PS2 controllers: buttons and analog sticks."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ps2-sys.workspace = true
