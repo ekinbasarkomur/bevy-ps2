@@ -15,12 +15,35 @@ pub mod libc {
         pub fn printf(fmt: *const c_char, ...) -> c_int;
         pub fn memalign(align: c_uint, size: c_uint) -> *mut c_void;
         pub fn free(ptr: *mut c_void);
+        /// `flags`: see the `O_*` constants. Paths start with a device, e.g. `host:file` or `mc0:/dir/file`.
+        pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;
+        pub fn read(fd: c_int, buf: *mut c_void, len: c_uint) -> c_int;
+        pub fn write(fd: c_int, buf: *const c_void, len: c_uint) -> c_int;
+        pub fn close(fd: c_int) -> c_int;
     }
+    pub const O_RDONLY: c_int = 0;
+    pub const O_WRONLY: c_int = 1;
+    pub const O_CREAT: c_int = 0x200;
+    pub const O_TRUNC: c_int = 0x400;
 }
 
 /// EE kernel (libkernel)
 pub mod kernel {
     use super::*;
+
+    /// Parameters for [`CreateSema`].
+    #[repr(C)]
+    pub struct Sema {
+        pub count: c_int,
+        pub max_count: c_int,
+        pub init_count: c_int,
+        pub wait_threads: c_int,
+        pub attr: c_uint,
+        pub option: c_uint,
+    }
+
+    /// Interrupt source: start of vertical blank (once per TV field).
+    pub const INTC_VBLANK_START: c_int = 2;
     unsafe extern "C" {
         /// Disable interrupts. Returns non-zero if they were enabled before the call.
         pub fn DIntr() -> c_int;
@@ -28,6 +51,21 @@ pub mod kernel {
         pub fn EIntr() -> c_int;
         /// Put the current thread to sleep forever (until WakeupThread).
         pub fn SleepThread() -> c_int;
+        /// Creates a semaphore; returns its id or a negative error.
+        pub fn CreateSema(sema: *mut Sema) -> c_int;
+        /// Blocks the calling thread until the semaphore is signalled. Other threads run meanwhile.
+        pub fn WaitSema(id: c_int) -> c_int;
+        /// Takes the semaphore if it is available, without blocking (negative if it was not).
+        pub fn PollSema(id: c_int) -> c_int;
+        /// Signals a semaphore from inside an interrupt handler.
+        pub fn iSignalSema(id: c_int) -> c_int;
+        /// Registers `handler` for an interrupt source (`INTC_*`). Returns a handler id.
+        pub fn AddIntcHandler(
+            cause: c_int,
+            handler: extern "C" fn(c_int) -> c_int,
+            next: c_int,
+        ) -> c_int;
+        pub fn EnableIntc(cause: c_int) -> c_int;
         /// Write the data cache back to RAM for an address range (needed before DMA reads it).
         pub fn SyncDCache(start: *mut c_void, end: *mut c_void);
         /// BIOS call that sets the TV mode. `mode`: 2 = NTSC, 3 = PAL. `field`: 0 = field, 1 = frame.
@@ -56,5 +94,57 @@ pub mod debug {
             height: c_uint,
             psm: c_uint,
         ) -> c_int;
+    }
+}
+
+/// Talking to the I/O processor (IOP), the second CPU that runs the device drivers.
+pub mod sif {
+    use super::*;
+    unsafe extern "C" {
+        /// Starts the remote-call link to the IOP. Safe to call more than once.
+        /// (PS2SDK's header maps the name `SifInitRpc` to this symbol.)
+        #[link_name = "sceSifInitRpc"]
+        pub fn SifInitRpc(mode: c_int);
+        /// Loads and starts a driver module on the IOP. Returns its id, or a negative error.
+        pub fn SifLoadModule(path: *const c_char, arg_len: c_int, args: *const c_char) -> c_int;
+    }
+}
+
+/// Controllers (libpad). Needs the IOP modules `rom0:SIO2MAN` and `rom0:PADMAN`.
+pub mod pad {
+    use super::*;
+
+    /// What the controller reports. Layout fixed by the pad driver (32 bytes).
+    #[repr(C, packed)]
+    #[derive(Clone, Copy)]
+    pub struct ButtonStatus {
+        /// 0 when the data is valid.
+        pub ok: u8,
+        pub mode: u8,
+        /// One bit per button, 0 = pressed.
+        pub buttons: u16,
+        pub right_x: u8,
+        pub right_y: u8,
+        pub left_x: u8,
+        pub left_y: u8,
+        /// Pressure of each button on a DualShock 2, plus reserved bytes.
+        pub pressures: [u8; 24],
+    }
+
+    /// Controller is not plugged in.
+    pub const STATE_DISCONNECTED: c_int = 0;
+    /// Plugged in and ready, digital-only controller.
+    pub const STATE_FIND_CTP1: c_int = 2;
+    /// Plugged in and ready.
+    pub const STATE_STABLE: c_int = 6;
+    pub const STATE_ERROR: c_int = 7;
+
+    unsafe extern "C" {
+        pub fn padInit(mode: c_int) -> c_int;
+        /// `area`: 256 bytes, 64-byte aligned, must stay alive while the port is open.
+        pub fn padPortOpen(port: c_int, slot: c_int, area: *mut c_void) -> c_int;
+        pub fn padGetState(port: c_int, slot: c_int) -> c_int;
+        /// Returns non-zero on success.
+        pub fn padRead(port: c_int, slot: c_int, data: *mut ButtonStatus) -> u8;
     }
 }
