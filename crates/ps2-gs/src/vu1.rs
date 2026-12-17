@@ -164,6 +164,11 @@ mod imp {
             true
         }
 
+        /// Sends what [`Vu1::draw`] queued (nothing to do here: it is drawn at once).
+        pub fn flush(&mut self) -> bool {
+            true
+        }
+
         /// For diagnostics (always idle here).
         pub fn status(&self) -> (u32, u32) {
             (0, 0)
@@ -195,8 +200,6 @@ mod imp {
     const NOP: u32 = 0;
     /// How unpacked data is spread over memory: write 1 quadword, skip 0.
     const STCYCL: u32 = 0x0100_0101;
-    /// Wait until the VU1 program has finished.
-    const FLUSHE: u32 = 0x1000_0000;
     /// Wait until the program has finished and its output has gone to the GS.
     const FLUSH: u32 = 0x1100_0000;
     /// Run the program at address 0.
@@ -212,6 +215,9 @@ mod imp {
     pub struct Vu1 {
         /// The VIF packet being sent; kept to reuse its memory.
         packet: Vec<u128>,
+        /// VIF commands and data queued by `draw`, sent together by `flush`. Whole quadwords:
+        /// commands are padded so that data always starts on a quadword and can be copied as is.
+        queued: Vec<u128>,
     }
 
     /// Waits until `idle` says so. False if it never does: VU1 is stuck.
@@ -235,7 +241,10 @@ mod imp {
                     }
                 }
             }
-            let mut vu1 = Vu1 { packet: Vec::new() };
+            let mut vu1 = Vu1 {
+                packet: Vec::new(),
+                queued: Vec::new(),
+            };
             // MPG's data must start on an 8-byte boundary: a NOP in front puts it there.
             let mut words = alloc::vec![NOP, MPG | ((PROGRAM.len() / 8) as u32) << 16];
             words.extend(
@@ -268,24 +277,52 @@ mod imp {
             wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0)
         }
 
-        /// Uploads a batch and runs the program on it. False if VU1 is stuck.
+        /// Queues a batch: its data and the command to run the program on it. Nothing is
+        /// sent until [`Vu1::flush`], so a frame's batches travel in one transfer and the
+        /// CPU does not wait on each of them. Always true (kept for symmetry with `flush`).
         pub fn draw(&mut self, batch: &mut Batch) -> bool {
             if batch.is_empty() {
                 return true;
             }
             batch.finish();
-            let mut words = Vec::with_capacity(batch.data.len() * 4 + 16);
-            // Wait for the previous run, then unpack the batch into VU1 memory from address 0,
-            // at most 255 quadwords per command.
-            words.extend([FLUSHE, STCYCL]);
+            // Wait until the previous run has ended *and* the GS has read all of its output
+            // (the program's output area is reused, and the GS reads it after the program
+            // has stopped), then unpack the batch into VU1 memory from address 0,
+            // at most 255 quadwords per command, and start the program. Each command
+            // quadword ends with the unpack command, so the data after it is aligned.
             for (i, part) in batch.data.chunks(255).enumerate() {
-                words.push(UNPACK_V4_32 | (part.len() as u32) << 16 | (i * 255) as u32);
-                for q in part {
-                    words.extend([0, 32, 64, 96].map(|shift| (q >> shift) as u32));
-                }
+                let unpack = UNPACK_V4_32 | (part.len() as u32) << 16 | (i * 255) as u32;
+                self.queued.push(super::ints(if i == 0 {
+                    [FLUSH, STCYCL, NOP, unpack]
+                } else {
+                    [NOP, NOP, NOP, unpack]
+                }));
+                self.queued.extend_from_slice(part);
             }
-            words.extend([MSCAL, FLUSH]);
-            self.send(&words)
+            self.queued.push(super::ints([MSCAL, NOP, NOP, NOP]));
+            true
+        }
+
+        /// Sends everything queued and waits until VU1 has worked through it.
+        /// False if VU1 is stuck.
+        pub fn flush(&mut self) -> bool {
+            if self.queued.is_empty() {
+                return true;
+            }
+            self.queued.push(super::ints([FLUSH, NOP, NOP, NOP]));
+            let start = self.queued.as_mut_ptr();
+            unsafe {
+                ps2_sys::kernel::SyncDCache(
+                    start as *mut c_void,
+                    start.add(self.queued.len()) as *mut c_void,
+                );
+            }
+            D1_MADR.write(start as u32);
+            D1_QWC.write(self.queued.len() as u32);
+            D1_CHCR.write(crate::regs::CHCR_FROM_MEMORY | crate::regs::CHCR_START);
+            let sent = wait_until(|| D1_CHCR.read() & crate::regs::CHCR_START == 0);
+            self.queued.clear();
+            sent
         }
 
         /// Waits until VU1 has finished and everything it sent has reached the GS.
