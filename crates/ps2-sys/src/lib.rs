@@ -64,6 +64,23 @@ pub mod kernel {
         pub option: c_uint,
     }
 
+    /// What [`ReferThreadStatus`] reports about a thread.
+    #[repr(C)]
+    pub struct ThreadStatus {
+        pub status: c_int,
+        pub func: *mut c_void,
+        pub stack: *mut c_void,
+        pub stack_size: c_int,
+        pub gp_reg: *mut c_void,
+        pub initial_priority: c_int,
+        pub current_priority: c_int,
+        pub attr: c_uint,
+        pub option: c_uint,
+        pub wait_type: c_uint,
+        pub wait_id: c_uint,
+        pub wakeup_count: c_uint,
+    }
+
     /// Interrupt source: start of vertical blank (once per TV field).
     pub const INTC_VBLANK_START: c_int = 2;
     unsafe extern "C" {
@@ -73,6 +90,12 @@ pub mod kernel {
         pub fn EIntr() -> c_int;
         /// Put the current thread to sleep forever (until WakeupThread).
         pub fn SleepThread() -> c_int;
+        /// Id of the calling thread.
+        pub fn GetThreadId() -> c_int;
+        /// Fills in `status` for a thread; negative if there is no such thread.
+        pub fn ReferThreadStatus(id: c_int, status: *mut ThreadStatus) -> c_int;
+        /// Sets a thread's priority: 1 is the most urgent, 127 the least.
+        pub fn ChangeThreadPriority(id: c_int, priority: c_int) -> c_int;
         /// Creates a semaphore; returns its id or a negative error.
         pub fn CreateSema(sema: *mut Sema) -> c_int;
         /// Blocks the calling thread until the semaphore is signalled. Other threads run meanwhile.

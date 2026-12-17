@@ -12,6 +12,21 @@ pub const STACK_LIMIT: usize = 128 * 1024;
 mod imp {
     use core::ffi::c_char;
 
+    /// The priority programs run at (1 is the most urgent, 127 the least).
+    ///
+    /// A program starts at priority 1. ps2link, which stays in memory so the console can be
+    /// reset over the network, has its thread at priority 20: a program that loops without
+    /// sleeping would starve it, and the console could then only be reset by hand. Running
+    /// below ps2link means it can always interrupt us, whatever our code is doing.
+    pub const PRIORITY: i32 = 64;
+
+    pub fn start() {
+        unsafe {
+            use ps2_sys::kernel::{ChangeThreadPriority, GetThreadId};
+            ChangeThreadPriority(GetThreadId(), PRIORITY);
+        }
+    }
+
     pub fn write(text: &str) {
         // printf needs a NUL-terminated string, so copy in chunks.
         for chunk in text.as_bytes().chunks(255) {
@@ -112,4 +127,6 @@ mod imp {
 
 #[cfg(not(target_arch = "mips64"))]
 pub use imp::run;
+#[cfg(target_arch = "mips64")]
+pub use imp::start;
 pub use imp::{exit, park, write};

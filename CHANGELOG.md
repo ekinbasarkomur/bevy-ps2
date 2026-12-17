@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Fixed
+- Programs now run at thread priority 64 instead of 1. ps2link's own thread has priority 20,
+  so a program that looped without sleeping starved it and the console could only be reset
+  by hand. A stuck program can now always be reset over the network (`examples/spin` proves it).
+
+### Added
+- Examples `threads` (lists the console's threads and priorities) and `spin` (hangs on purpose).
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

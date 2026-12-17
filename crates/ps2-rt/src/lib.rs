@@ -49,6 +49,7 @@ macro_rules! entry {
         #[cfg(target_arch = "mips64")]
         #[unsafe(export_name = "main")]
         pub extern "C" fn __ps2_entry(_argc: i32, _argv: *const *const u8) -> i32 {
+            $crate::platform::start();
             let f: fn() = $f;
             f();
             $crate::platform::park()
