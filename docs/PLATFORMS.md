@@ -23,7 +23,7 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Game code** | one `no_std` library, no platform-specific code | the same library, unchanged |
 | **Heap** | 26 MiB (`ps2_rt::heap::LIMIT`), enforced by the allocator | the same number, the same allocator check, the same failure |
 | **Stack** | 128 KiB (PS2SDK) | 128 KiB on the web; 256 KiB on a 64-bit PC, where pointers are twice the size |
-| **Video memory** | 4 MB in the graphics chip | 4 MB in the software model of the chip, separate from the heap |
+| **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full |
 | **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
 | **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
 | **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
@@ -50,9 +50,10 @@ on all platforms.
 - **Pointer size on a PC.** A 64-bit PC stores pointers and `usize` in 8 bytes, the PS2 in 4.
   The same data therefore takes *more* heap on a PC, so the PC is stricter than the console,
   never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.
-- **Shaded triangles.** The software chip draws rectangles exactly as the console does
-  (identical checksums). Gouraud-shaded triangles cover exactly the same pixels, but colours
-  can differ by 1 per channel; the console's interpolation is not reproduced bit for bit yet.
+- **Shaded triangles.** The software chip draws rectangles and sprites exactly as the console
+  does, including textured, enlarged, tinted and half-transparent ones (identical checksums).
+  Gouraud-shaded triangles cover exactly the same pixels, but colours can differ by 1 per
+  channel; the console's interpolation is not reproduced bit for bit yet.
 - **Files.** `host:` works on a PC (current folder). Memory card, USB and disc paths report
   an error there, and the web has no files yet.
 - **Programs with their own endless loop.** A web page cannot block, so on the web only games

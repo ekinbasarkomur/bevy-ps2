@@ -19,13 +19,14 @@ a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
 
 ## Status
 
-Version 0.5.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.6.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|
-| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, 2D quads | A window on the PC build |
+| Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Textures, sprites, text |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Loading images from files |
+| Textures with transparency, a built-in font | |
 | `no_std` Rust with `alloc`, linked against PS2SDK | Depth buffer, 3D, VU1 |
 | `println!`, panics, heap, hardware `f32`, atomics | Audio |
 | 2D drawing with double buffering | Asset loading |
@@ -76,7 +77,14 @@ fn setup(mut commands: Commands) {
 ```
 
 `Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the controller in
-port 1 as a Bevy `Gamepad`, and draws every entity that has a `Quad` and a `Transform`.
+port 1 as a Bevy `Gamepad`, and draws every entity that has a `Transform` and a `Quad`,
+`Sprite` or `Text`.
+
+![Sprites, transparency and text on a PS2](docs/images/sprites.jpg)
+
+*`examples/sprites` on the console. Textures are loaded with `display.load_texture(width,
+height, &pixels)` and drawn with `Sprite::new(texture, size)`; `Text::new("SCORE 100", 2,
+color)` uses a built-in font. The PC and web builds produce the identical picture.*
 
 ## Quick start
 
@@ -113,6 +121,7 @@ launcher (wLaunchELF, OPL's app list).
 | `gamepad` | Move a square with the d-pad or left stick | 4 |
 | `ecs-bench` | Bevy `App` and ECS cost in time and memory | 3 |
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
+| `sprites` | Textures, tints, transparency and text; art generated in code | 12 |
 
 ## How it works
 
@@ -143,8 +152,8 @@ written from public hardware documentation and writes the hardware registers dir
 
 **PC and web.** The same crates build for a PC and for WebAssembly. There the "graphics chip"
 is `ps2-softgs`, a software model that runs the same packets into 4 MB of emulated video
-memory, and the runtime keeps the PS2's heap and stack limits. Checksums of the `quads` demo
-are identical on the console, the PC and the web.
+memory, and the runtime keeps the PS2's heap and stack limits. Checksums of the `quads` and
+`sprites` demos are identical on the console, the PC and the web.
 
 **Testing.** A test program prints `PS2TEST status=N` when done. `./x ps2 <example> --test` resets the
 console over the network, runs the program, and returns N; `./x pc` and `./x web` do the same locally. For rendering, the program reads
@@ -205,7 +214,7 @@ fn main() {
 
 ## Roadmap
 
-Next: textures, text and a depth buffer, on all three platforms at once.
+Next: loading images from files, then a depth buffer and 3D, on all three platforms at once.
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

@@ -19,24 +19,25 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
+| 0.6.0 | **M11 Textures and text** | Textured, tinted and half-transparent sprites and a built-in font; the picture is identical on console, PC and web. |
 | 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
 ## Next
 
-### 0.6.0 — Textures and 3D
-Every feature from here on lands on all three platforms at once: console, software GS, tests.
+### 0.7.0 — Images from files, depth and 3D
+Every feature lands on all three platforms at once: console, software GS, tests.
 
 | Milestone | Goal | Done when |
 |---|---|---|
-| **M11 Textures** | Texture upload, textured sprites, alpha blending, a bitmap font. | Text and textured sprites match between console and desktop. |
-| **M12 3D on the CPU** | Depth buffer, perspective projection, clipping. | A lit, spinning cube matches the reference picture. |
-| **M13 VU1** | Vertex transformation on the vector unit. | The same cube, with the vertex work moved off the CPU and measured. |
+| **M12 Image files** | Load textures from files (`host:`, USB, disc) in a simple format; 16-bit and palette textures to save video memory. | A scene with file-loaded art matches between console and PC. |
+| **M13 3D on the CPU** | Depth buffer, perspective projection, clipping. | A lit, spinning cube matches the reference picture. |
+| **M14 VU1** | Vertex transformation on the vector unit. | The same cube, with the vertex work moved off the CPU and measured. |
 
-### 0.7.0 — Audio and assets
+### 0.8.0 — Audio and assets
 | Milestone | Goal | Done when |
 |---|---|---|
-| **M14 Audio** | Sound effects and streamed music. | A test tone is captured and verified; a music loop plays without gaps. |
-| **M15 Assets** | Loading models, textures and sounds from disc, USB or the network. | A scene loads from files on each device. |
+| **M15 Audio** | Sound effects and streamed music. | A test tone is captured and verified; a music loop plays without gaps. |
+| **M16 Assets** | Loading models and sounds from disc, USB or the network. | A scene loads from files on each device. |
 
 ### 1.0.0 — A real game
 A small complete game built only with this project, running from a disc image at full frame

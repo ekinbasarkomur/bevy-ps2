@@ -6,6 +6,29 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-17
+
+### Added
+- **Textures.** `Screen::upload` copies a 32-bit image into video memory; `Screen::sprite`
+  draws all or part of it at any size, tinted, blended by its alpha. A simple allocator
+  places textures after the screen buffers and panics when the 4 MB are used up.
+- **Text.** `ps2_gs::Font`: a built-in 5x7 font (space to underscore; this project's own design).
+- `bevy_ps2`: `Sprite` and `Text` components, `Display::load_texture`,
+  `Display::free_texture_kb`, sprite and text counts in `FrameStats`.
+- `ps2-softgs`: image uploads, textured sprites, source-over alpha blending. Verified pixel
+  for pixel against a console framebuffer dump, including the console's truncated
+  texture-coordinate stepping on enlarged sprites.
+- Example `sprites` (12 checks, reference checksum identical on PS2, PC and web).
+
+### Changed
+- `Packet` can hold several blocks (register writes and image data) and has no size limit
+  per packet; `Packet::quadwords` now returns the size.
+
+### Fixed
+- Packets are marked end-of-packet. Without the mark the console drew correctly but the
+  next framebuffer readback hung. `ps2-softgs` now refuses unmarked packets, so the mistake
+  is caught off-console.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added
@@ -101,7 +124,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...v0.3.0
