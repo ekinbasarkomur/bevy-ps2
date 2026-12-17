@@ -1,7 +1,8 @@
 //! Reading the framebuffer back from video memory, to check exactly what was drawn.
 //!
-//! Uses PS2SDK's `ps2_screenshot` for now (the readback path needs the VIF1 port and bus
-//! direction switching; to be rewritten in Rust later).
+//! On the PS2 this uses PS2SDK's `ps2_screenshot` for now (the readback path needs the VIF1
+//! port and bus direction switching; to be rewritten in Rust later). On PC and web it reads
+//! the software GS's video memory. The pixels and the checksum mean the same thing on all three.
 use crate::Screen;
 use alloc::vec::Vec;
 
@@ -16,14 +17,21 @@ impl Snapshot {
     /// Reads the picture currently on screen back from video memory.
     pub fn take(screen: &Screen) -> Self {
         let (w, h) = (screen.width, screen.height);
-        let mut pixels: Vec<u32> = alloc::vec![0; (w * h) as usize];
-        // The PS2SDK routine wants the buffer address in units of 64 pixels (a page is 2048).
-        let address = screen.buffer_page(screen.shown()) * 32;
-        // Row by row: it handles one transfer of limited size at a time.
-        for y in 0..h {
-            let row = pixels[(y * w) as usize..].as_mut_ptr();
-            unsafe { ps2_sys::debug::ps2_screenshot(row.cast(), address, 0, y, w, 1, 0) };
-        }
+        // PS2: PS2SDK's routine reads video memory back, one row per transfer. It wants the
+        // buffer address in units of 64 pixels (a page is 2048).
+        #[cfg(target_arch = "mips64")]
+        let pixels = {
+            let mut pixels: Vec<u32> = alloc::vec![0; (w * h) as usize];
+            let address = screen.buffer_page(screen.shown()) * 32;
+            for y in 0..h {
+                let row = pixels[(y * w) as usize..].as_mut_ptr();
+                unsafe { ps2_sys::debug::ps2_screenshot(row.cast(), address, 0, y, w, 1, 0) };
+            }
+            pixels
+        };
+        // PC and web: copy from the software GS's video memory.
+        #[cfg(not(target_arch = "mips64"))]
+        let pixels: Vec<u32> = crate::host::frame().0.to_vec();
         Snapshot {
             width: w,
             height: h,

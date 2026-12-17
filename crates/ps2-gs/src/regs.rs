@@ -4,21 +4,67 @@
 //! - *privileged*: memory-mapped, written directly by the CPU (video output setup, status);
 //! - *general*: written only through packets (drawing state, vertices). The constants in
 //!   [`gp`] are their numbers inside a packet.
-use core::ptr::{read_volatile, write_volatile};
 
 /// A memory-mapped hardware register.
 #[derive(Clone, Copy)]
-pub struct Reg<T>(*mut T);
+pub struct Reg<T>(usize, core::marker::PhantomData<T>);
 
-impl<T: Copy> Reg<T> {
+impl<T: Copy + Bits> Reg<T> {
     pub const fn at(addr: usize) -> Self {
-        Self(addr as *mut T)
+        Self(addr, core::marker::PhantomData)
     }
+
+    /// PS2: a volatile read of the real register.
+    #[cfg(target_arch = "mips64")]
     pub fn read(self) -> T {
-        unsafe { read_volatile(self.0) }
+        unsafe { core::ptr::read_volatile(self.0 as *const T) }
     }
+
+    #[cfg(target_arch = "mips64")]
     pub fn write(self, v: T) {
-        unsafe { write_volatile(self.0, v) }
+        unsafe { core::ptr::write_volatile(self.0 as *mut T, v) }
+    }
+
+    /// PC and web: the software GS answers. DMA and GIF registers have no state there
+    /// (packets are handed over directly), so they read as idle and ignore writes.
+    #[cfg(not(target_arch = "mips64"))]
+    pub fn read(self) -> T {
+        if self.0 >> 24 == 0x12 {
+            T::from_bits(crate::host::gs().read_privileged(self.0))
+        } else {
+            T::from_bits(0)
+        }
+    }
+
+    #[cfg(not(target_arch = "mips64"))]
+    pub fn write(self, v: T) {
+        if self.0 >> 24 == 0x12 {
+            crate::host::gs().write_privileged(self.0, v.bits());
+        }
+    }
+}
+
+/// Register contents as raw bits.
+pub trait Bits {
+    fn bits(self) -> u64;
+    fn from_bits(bits: u64) -> Self;
+}
+
+impl Bits for u32 {
+    fn bits(self) -> u64 {
+        self as u64
+    }
+    fn from_bits(bits: u64) -> Self {
+        bits as u32
+    }
+}
+
+impl Bits for u64 {
+    fn bits(self) -> u64 {
+        self
+    }
+    fn from_bits(bits: u64) -> Self {
+        bits
     }
 }
 

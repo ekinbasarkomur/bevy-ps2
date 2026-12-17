@@ -1,6 +1,7 @@
 //! Video mode and the screen: one 32-bit framebuffer shown on the TV.
 use crate::regs::{self, gp};
 use crate::{Packet, Rgb, Vertex};
+#[cfg(target_arch = "mips64")]
 use ps2_sys::kernel;
 
 /// TV standard of the console.
@@ -14,6 +15,7 @@ pub enum Region {
 
 impl Region {
     /// Reads the region from the console's ROM version string ('E' = Europe = PAL).
+    #[cfg(target_arch = "mips64")]
     pub fn detect() -> Self {
         let mut name = [0u8; 16];
         unsafe { ps2_sys::kernel::GetRomName(name.as_mut_ptr() as *mut _) };
@@ -22,6 +24,12 @@ impl Region {
         } else {
             Region::Ntsc
         }
+    }
+
+    /// PC and web: the region to emulate (PAL unless `PS2_REGION=ntsc`).
+    #[cfg(not(target_arch = "mips64"))]
+    pub fn detect() -> Self {
+        crate::host::region()
     }
 }
 
@@ -64,11 +72,18 @@ impl Screen {
 
         regs::CSR.write(regs::CSR_RESET);
         regs::CSR.write(0);
+        #[cfg(target_arch = "mips64")]
         unsafe {
             ps2_sys::kernel::GsPutIMR(0x7700); // all GS interrupts masked except vertical sync
             ps2_sys::kernel::SetGsCrt(1, mode, 0); // interlaced, field mode
         }
+        #[cfg(not(target_arch = "mips64"))]
+        {
+            let _ = mode;
+            crate::host::set_height(height);
+        }
         regs::GIF_CTRL.write(1); // reset the GIF
+        #[cfg(target_arch = "mips64")]
         vsync::install();
 
         // Framebuffer: page 0 of video memory, width in units of 64 pixels, format 0 = 32-bit.
@@ -150,11 +165,15 @@ impl Screen {
     /// run meanwhile. That matters: a loop that only spins would starve ps2link, and the
     /// console could then no longer be reset from the development machine.
     pub fn wait_vsync(&self) {
-        let sema = vsync::sema();
+        #[cfg(target_arch = "mips64")]
         unsafe {
+            let sema = vsync::sema();
             kernel::PollSema(sema); // forget a vertical blank that already happened
             kernel::WaitSema(sema);
         }
+        // PC and web: whoever shows the picture decides what a frame is (see `host::set_vsync`).
+        #[cfg(not(target_arch = "mips64"))]
+        crate::host::wait_vsync();
     }
 
     /// Pixel position → the GS's vertex format (X, Y in 12.4 fixed point with offset; Z = 0).
@@ -177,8 +196,10 @@ fn rgbaq(c: Rgb) -> u64 {
 }
 
 /// Vertical-blank interrupt → semaphore, so [`Screen::wait_vsync`] can sleep instead of spin.
+#[cfg(target_arch = "mips64")]
 mod vsync {
     use core::arch::asm;
+    #[cfg(target_arch = "mips64")]
     use ps2_sys::kernel;
 
     /// Semaphore id; -1 until [`install`] has run. Written once, before the interrupt is enabled.

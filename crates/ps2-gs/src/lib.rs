@@ -13,11 +13,18 @@
 //! `graph`/`draw` libraries as a reference for known-good register values. It calls three
 //! PS2SDK kernel functions (video-mode BIOS call, interrupt mask, cache sync); everything
 //! else is direct register access.
+//!
+//! On PC and web the same code runs against a software model of the GS (see [`host`]), so a
+//! game draws the same picture there and is held to the same 4 MB of video memory.
 #![no_std]
-#![feature(asm_experimental_arch)]
+#![cfg_attr(target_arch = "mips64", feature(asm_experimental_arch))]
 extern crate alloc;
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+extern crate std;
 
 mod display;
+#[cfg(not(target_arch = "mips64"))]
+pub mod host;
 mod packet;
 pub mod readback;
 pub mod regs;

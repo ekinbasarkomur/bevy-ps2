@@ -6,6 +6,7 @@
 //! number (high 8 bytes).
 use crate::regs::{self, gp};
 use alloc::vec::Vec;
+#[cfg(target_arch = "mips64")]
 use core::ffi::c_void;
 
 /// A growable list of GS register writes.
@@ -52,6 +53,13 @@ impl Packet {
             return;
         }
         self.write_tag();
+        self.transfer();
+        self.q.truncate(1);
+    }
+
+    /// PS2: hand the packet to the GS by DMA and wait until the transfer has finished.
+    #[cfg(target_arch = "mips64")]
+    fn transfer(&mut self) {
         let start = self.q.as_mut_ptr();
         unsafe {
             // DMA reads RAM directly, so data still sitting in the CPU cache must be written out first.
@@ -65,7 +73,12 @@ impl Packet {
         regs::D2_QWC.write(self.q.len() as u32);
         regs::D2_CHCR.write(regs::CHCR_FROM_MEMORY | regs::CHCR_START);
         wait_dma();
-        self.q.truncate(1);
+    }
+
+    /// PC and web: the software GS runs the same quadwords.
+    #[cfg(not(target_arch = "mips64"))]
+    fn transfer(&mut self) {
+        crate::host::gs().run_packet(&self.q);
     }
 
     /// Sends the packet followed by a FINISH marker, and waits until the GS has drawn everything.
@@ -80,6 +93,7 @@ impl Packet {
 }
 
 /// Waits until DMA channel 2 is idle.
+#[cfg(target_arch = "mips64")]
 fn wait_dma() {
     while regs::D2_CHCR.read() & regs::CHCR_START != 0 {
         core::hint::spin_loop();

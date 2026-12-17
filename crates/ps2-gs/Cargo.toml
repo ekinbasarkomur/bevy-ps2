@@ -1,9 +1,12 @@
 [package]
 name = "ps2-gs"
-description = "The PS2's graphics chip (Graphics Synthesizer) from Rust: video mode, drawing packets, 2D primitives, readback."
+description = "The PS2's graphics chip (Graphics Synthesizer) from Rust: video mode, drawing packets, 2D primitives, readback. On PC and web it drives a software model of the chip."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
-[dependencies]
+[target.'cfg(target_arch = "mips64")'.dependencies]
 ps2-sys.workspace = true
+
+[target.'cfg(not(target_arch = "mips64"))'.dependencies]
+ps2-softgs.workspace = true
