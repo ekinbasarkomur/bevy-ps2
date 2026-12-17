@@ -1,9 +1,9 @@
 [package]
 name = "ps2-pad"
-description = "PS2 controllers: buttons and analog sticks."
+description = "PS2 controllers: buttons and analog sticks. On PC and web the state comes from a keyboard or gamepad."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
-[dependencies]
+[target.'cfg(target_arch = "mips64")'.dependencies]
 ps2-sys.workspace = true
