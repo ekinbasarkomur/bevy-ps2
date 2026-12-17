@@ -48,7 +48,7 @@ fn main() {
     batch.finish();
     let expected = reference(batch.memory());
     println!("running the program on {} triangles", batch.len());
-    let ran = vu1.draw(&mut batch);
+    let ran = vu1.draw(&mut batch) && vu1.flush();
     t.check("VU1 ran the batch", ran);
     let idle = vu1.wait();
     t.check("VU1 and the GS are idle afterwards", idle);
