@@ -63,3 +63,93 @@ pub use hardware::{add, div, mul, sqrt, sub};
 pub fn sqrt(a: f32) -> f32 {
     a.sqrt()
 }
+
+/// Sine of an angle in radians, to about four decimal places.
+///
+/// The usual maths library works these out in double precision, which the PS2 has no
+/// hardware for: one call costs as much as dozens of ordinary operations. This uses only
+/// `f32` arithmetic: the angle is folded into −π/2..π/2, where a short polynomial is accurate.
+pub fn sin(angle: f32) -> f32 {
+    use core::f32::consts::{PI, TAU};
+    // Fold into −π..π, then into −π/2..π/2 using sin(π − x) = sin(x).
+    let turns = angle * (1.0 / TAU);
+    let mut x = (turns - round_to_int(turns)) * TAU;
+    if x > PI / 2.0 {
+        x = PI - x;
+    } else if x < -PI / 2.0 {
+        x = -PI - x;
+    }
+    let x2 = x * x;
+    x * (1.0
+        + x2 * (-0.166_666_55 + x2 * (0.008_333_216 + x2 * (-0.000_198_41 + x2 * 0.000_002_755_7))))
+}
+
+/// Cosine of an angle in radians (see [`sin`]).
+pub fn cos(angle: f32) -> f32 {
+    sin(angle + core::f32::consts::FRAC_PI_2)
+}
+
+/// The angle of the point (x, y) seen from the origin, in −π..π, to about three decimal places.
+pub fn atan2(y: f32, x: f32) -> f32 {
+    use core::f32::consts::{FRAC_PI_2, PI};
+    let (ax, ay) = (x.abs(), y.abs());
+    if ax == 0.0 && ay == 0.0 {
+        return 0.0;
+    }
+    // atan of a ratio in 0..1, by a polynomial; the other octants follow by symmetry.
+    let ratio = ax.min(ay) / ax.max(ay);
+    let r2 = ratio * ratio;
+    let mut angle = ratio
+        * (0.999_866
+            + r2 * (-0.330_299_5 + r2 * (0.180_141 + r2 * (-0.085_133 + r2 * 0.020_835_1))));
+    if ay > ax {
+        angle = FRAC_PI_2 - angle;
+    }
+    if x < 0.0 {
+        angle = PI - angle;
+    }
+    if y < 0.0 { -angle } else { angle }
+}
+
+/// The whole number nearest to `v`, as a float (for values that fit an `i32`).
+fn round_to_int(v: f32) -> f32 {
+    (if v >= 0.0 { v + 0.5 } else { v - 0.5 }) as i32 as f32
+}
+
+#[cfg(test)]
+mod tests {
+    extern crate std;
+    use super::*;
+
+    #[test]
+    fn fast_trigonometry_is_close_to_the_real_thing() {
+        for i in -2000..2000 {
+            let a = i as f32 * 0.01;
+            assert!(
+                (sin(a) - a.sin()).abs() < 2e-4,
+                "sin({a}) = {} vs {}",
+                sin(a),
+                a.sin()
+            );
+            assert!((cos(a) - a.cos()).abs() < 2e-4, "cos({a})");
+        }
+        for (y, x) in [
+            (0.0f32, 1.0f32),
+            (1.0, 1.0),
+            (1.0, 0.0),
+            (1.0, -1.0),
+            (0.0, -1.0),
+            (-1.0, -1.0),
+            (-1.0, 0.0),
+            (-0.3, 2.0),
+            (5.0, 0.1),
+        ] {
+            assert!(
+                (atan2(y, x) - y.atan2(x)).abs() < 2e-3,
+                "atan2({y}, {x}) = {} vs {}",
+                atan2(y, x),
+                y.atan2(x)
+            );
+        }
+    }
+}
