@@ -19,10 +19,11 @@ its milestones are done.
 | 0.4.0 | **M7 Input plugin** | The controller is a Bevy `Gamepad`. |
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
-| next | **M17 Assets** | Models (OBJ), pictures (QOI) and sounds (WAV) load by name from the network, a disc or USB; a bootable disc image is built with one command. |
-| next | **M16 Audio** | An 8-voice mixer with generated and WAV sounds on all platforms; the console's test tone was recorded and measured. Music streamed from disc is not done. |
-| next | **M15 Textured and smooth 3D** | Smooth shading and perspective-correct textures on meshes; console and software GS agree to within 2 per colour channel (not bit for bit). |
-| next | **M14 VU1** | Vertex work on the vector unit: `cubes` draws the identical picture with 1.7 ms of work per frame instead of 2.9 ms. |
+| 0.8.0 | **A real game** | Pebble Rally: a 3D racing game built only with this project, at full frame rate on the console and playable on PC and web. |
+| 0.8.0 | **M17 Assets** | Models (OBJ), pictures (QOI) and sounds (WAV) load by name from the network, a disc or USB; a bootable disc image is built with one command. |
+| 0.8.0 | **M16 Audio** | An 8-voice mixer with generated and WAV sounds on all platforms; the console's test tone was recorded and measured. Music streamed from disc is not done. |
+| 0.8.0 | **M15 Textured and smooth 3D** | Smooth shading and perspective-correct textures on meshes; console and software GS agree to within 2 per colour channel (not bit for bit). |
+| 0.8.0 | **M14 VU1** | Vertex work on the vector unit: `cubes` draws the identical picture with 1.7 ms of work per frame instead of 2.9 ms. |
 | 0.7.0 | **M13 3D on the CPU** | A camera, lit flat-shaded meshes, clipping and a depth buffer; the `cubes` picture is identical on console, PC and web. |
 | 0.7.0 | **M12 Image files** | QOI images load from files and from the program itself; file-loaded art is identical on console, PC and web. |
 | 0.6.0 | **M11 Textures and text** | Textured, tinted and half-transparent sprites and a built-in font; the picture is identical on console, PC and web. |
@@ -30,9 +31,10 @@ its milestones are done.
 
 ## Next
 
-### 1.0.0 — A real game
-A small complete game built only with this project, running from a disc image at full frame
-rate, with the same build playable on a PC.
+### 1.0.0 — Finish
+What separates 0.8.0 from a 1.0: everything in "Ongoing" below that a game maker would trip
+over (a window on the PC, leaner textures, music from disc), a disc image verified to boot
+on a console, and a soak test.
 
 ## Ongoing
 
@@ -60,4 +62,9 @@ rate, with the same build playable on a PC.
 - Bevy's full feature set will not fit: reflection, scenes, the stock renderer, UI and audio
   need `std` or far more memory. This project uses Bevy's core and supplies its own plugins.
 - The 3D and VU1 milestones are the largest unknowns in effort.
-- Unattended testing needs a way to power-cycle the console after a hard crash.
+- A program that hangs can now always be reset over the network, but a crash of the console's
+  kernel itself still needs someone to press the button.
+- Booting from a disc image has not been verified on a console yet: the image builder exists
+  and its file layout is the standard one, but starting it needs a person at the console.
+- The console clock and the sound chip's clock drift apart slowly; over many minutes sound
+  may skip once in a while.

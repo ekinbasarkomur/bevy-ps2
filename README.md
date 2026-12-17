@@ -7,10 +7,10 @@ browser, in debug or release. The PC and web builds enforce the PS2's limits (sa
 stack, video memory and frame rate), so what runs there runs on the console. Textures, 3D
 and audio are being built milestone by milestone.
 
-![500 bouncing quads and a player square, drawn by a Bevy app on a PS2](docs/images/quads.jpg)
+![Pebble Rally, a 3D racing game, running on a PS2](docs/images/rally.jpg)
 
-*`examples/quads`: a Bevy app on a PS2, captured from the console's video output. 502 quads at
-a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
+*Pebble Rally (`examples/rally`), captured from a PS2's video output: a small racing game
+written with this project. The same code runs on a PC and in a browser.*
 
 > **This project is vibe coded.** It is written by an AI coding agent (Claude) working with a
 > human who sets the direction, reviews the results and owns the console. Nothing is taken on
@@ -19,7 +19,7 @@ a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
 
 ## Status
 
-Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.8.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|
@@ -54,6 +54,27 @@ Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 A frame is 16 667 µs at 60 Hz and 20 000 µs at 50 Hz, so the ECS itself leaves most of the
 frame for game logic and drawing. The full `quads` demo (502 entities, three game systems,
 input, drawing) uses 2.8 ms per frame.
+
+## Pebble Rally
+
+A complete small game made with bevy-ps2: three laps around a circuit against three computer
+drivers.
+
+```sh
+./x web rally --release --run          # play in a browser: http://localhost:8000/?game=rally
+./x ps2 rally --release --run          # start it on the console over ps2link
+./x ps2 rally --release --iso          # or build a disc image for a loader such as OPL
+```
+
+| | Console | Browser |
+|---|---|---|
+| Accelerate | ✕ | Z |
+| Brake, reverse | □ or ○ | C or X |
+| Steer | left stick or d-pad | arrow keys |
+| Race again | START | Enter |
+
+It is about 600 lines in three files: `track.rs` (the circuit), `car.rs` (driving physics,
+bumping, the computer drivers) and `lib.rs` (the scene, race rules, camera, display, sound).
 
 ## A Bevy app on the PS2
 
@@ -200,6 +221,8 @@ launcher (wLaunchELF, OPL's app list).
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 |
+| `rally` | **Pebble Rally**: a 3D racing game against three computer drivers | 8 |
+| `threads`, `spin` | Diagnostics: the console's threads; a program that hangs on purpose | |
 
 ## How it works
 
@@ -294,7 +317,7 @@ fn main() {
 
 ## Roadmap
 
-Next: vertex work on the PS2's vector unit (VU1), then textured 3D and audio.
+Next: polish towards 1.0 (a window for the PC build, leaner textures, music from disc).
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

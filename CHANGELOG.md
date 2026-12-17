@@ -6,14 +6,17 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
-### Fixed
-- Resetting VU1 through the kernel switched the vertical-blank interrupt off, after which
-  waiting for the next frame never returned; interrupt sources are restored after the reset.
-- Programs now run at thread priority 64 instead of 1. ps2link's own thread has priority 20,
-  so a program that looped without sleeping starved it and the console could only be reset
-  by hand. A stuck program can now always be reset over the network (`examples/spin` proves it).
+## [0.8.0] - 2026-12-18
 
 ### Added
+- **Pebble Rally** (`examples/rally`): a small 3D racing game built only with this project.
+  Three laps of a circuit against three computer drivers, with arcade car physics (engine,
+  brakes, tyre grip and sliding, grass, bumping), a chase camera, an on-screen display and
+  sound. Runs at full frame rate on the console (about 14 ms of work per 20 ms frame) and
+  on PC and web from the same code.
+- `ps2_rt::float::{sin, cos, atan2}`: fast `f32` trigonometry (the usual maths library
+  computes these in double precision, which the PS2 has no hardware for).
+- `FrameStats::draw_3d_micros` and `draw_2d_micros`.
 - **VU1.** 3D meshes that are completely in view are transformed and projected by the PS2's
   second vector unit and sent from there straight to the graphics chip
   (`ps2_gs::vu1`, program in `crates/ps2-gs/vu/transform.vsm`, built by `tools/build-vu.sh`).
@@ -44,11 +47,29 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - Examples `threads` (lists the console's threads and priorities) and `spin` (hangs on purpose).
 
 ### Changed
+- A frame's VU1 batches travel in one transfer (`Vu1::draw` queues, `Vu1::flush` sends),
+  instead of one transfer and one wait per mesh.
+- 3D meshes are tested against the view before any per-mesh maths, the eye and light are
+  brought into mesh space without a matrix inverse, and triangles are only cut against the
+  planes their mesh can reach.
+- The guard band is 3 screen half-sizes instead of 5 (see Fixed).
 - `Mesh3d` gained `texture` and `smooth`; build it with `Mesh3d::new(mesh, color)`.
 - 3D lighting and back-face removal are worked out in the mesh's own space (no per-corner
   world transform), which also speeds up the CPU path.
 - Waits for the graphics hardware are bounded: if the chip stops accepting data the program
   panics with a message instead of hanging.
+
+### Fixed
+- A triangle spanning more than 2047 pixels is not drawn by the real GS (a ground tile under
+  the camera left a hole). Triangles are now cut to a smaller guard band, and `ps2-softgs`
+  refuses oversized triangles so the problem shows up off-console.
+- VU1 batches run back to back overwrote output the GS was still reading; each batch now
+  waits for the GS to finish reading the previous one.
+- Resetting VU1 through the kernel switched the vertical-blank interrupt off, after which
+  waiting for the next frame never returned; interrupt sources are restored after the reset.
+- Programs now run at thread priority 64 instead of 1. ps2link's own thread has priority 20,
+  so a program that looped without sleeping starved it and the console could only be reset
+  by hand. A stuck program can now always be reset over the network (`examples/spin` proves it).
 
 ## [0.7.0] - 2026-12-17
 
@@ -195,7 +216,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...v0.5.0
