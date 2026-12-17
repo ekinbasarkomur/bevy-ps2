@@ -1,0 +1,166 @@
+# Troubleshooting
+
+What the messages mean and what to do about them. If yours is not here, please
+[open an issue](https://github.com/ekinbasarkomur/bevy-ps2/issues) with the full output.
+
+- [Failures while the game runs](#failures-while-the-game-runs): panic, fault, out of memory
+- [Building](#building)
+- [Running on a console](#running-on-a-console)
+- [Running on a PC or the web](#running-on-a-pc-or-the-web)
+- [The picture](#the-picture) and [sound](#sound)
+- [Questions](#questions)
+
+## Failures while the game runs
+
+Every failure says what it is: on the TV, on the development machine if one is
+listening, in the terminal on a PC and in the page's log on the web. A game started
+from a disc has no other way to tell you. `examples/oops` fails in each way on purpose,
+so you can see them.
+
+### `PANIC: …` (status 101)
+
+A Rust panic: an index past the end of an array, an `unwrap()` on nothing, an overflow
+in a debug build, or the engine refusing something. The message names the file and
+line. On the console it is drawn over whatever was on screen, and the program stops.
+
+Panics you may meet from the engine:
+
+| Message | Cause |
+|---|---|
+| `could not load the level or the character: Err(File(Error(-…)))` (from the starter's own code) | A file is missing where the game runs. Is it in `assets/`, in the folder its prefix asks for? Was the game started with `./x`, which copies the assets next to it? |
+| `… Err(Format)` | The `.scn` is from another version of the converter. Build again with `./x` |
+| `out of video memory: 256x256 texture needs … KB, … KB free of the PS2's 4 MB` | Too many or too large textures. See [budgets](performance.md#memory-budgets); fewer colours (palette textures) take a quarter of the space |
+| `out of video memory: the depth buffer needs … KB, …` | Textures were loaded before the first frame with a camera filled video memory. A 3D game has 0.9 MB for textures |
+| `stack overflow: the program used more than its 128 KB of stack …` | Too deep a call chain, or a large array as a local variable. Put large data in a `Vec` or a `static` |
+| `the graphics chip did not finish drawing (it is waiting for data that never came)` | A malformed drawing packet. With `Ps2Plugin` this should not happen: please report it |
+| `softgs: … is not modelled` (PC and web only) | The game used a graphics feature the software model does not have, through `ps2-gs` directly. The model refuses rather than guess; see [Three platforms](PLATFORMS.md) |
+
+### `OUT OF MEMORY: … bytes requested with … of 27262976 in use. A PS2 has no more.`
+
+The heap limit of 26 MiB was reached; a panic follows. It is the same number on every
+platform, so this shows up on a PC first. `ps2_rt::heap::used()` and `peak()` tell you
+how close you are. To try something a PS2 could not hold, off the console only:
+`PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address.
+
+### `FAULT: …` (status 102, console only)
+
+The CPU itself refused to go on: a read or write at an address that does not exist, an
+unknown instruction. Rust's checks turn most mistakes into panics long before that;
+`unsafe` code can still get here.
+
+For example:
+
+```text
+FAULT: read from an address that does not exist
+address 0x00000010
+at 0x0012a4c8 (called from 0x0012a3f0), stack 0x01ffe2a0
+(addr2line -e game.elf turns the two code addresses into lines)
+```
+
+The two code addresses can be turned into source lines with the toolchain's
+`addr2line` on the debug build's `.elf`:
+
+```sh
+docker run --rm -v "$PWD":/src -w /src ps2dev-local \
+  mips64r5900el-ps2-elf-addr2line -e target/ps2/debug/game.elf 0x0012a4c8 0x0012a3f0
+```
+
+### `pc-test: TIMEOUT or crash before a result` / `web-test: no result (hang or crash)` / `ps2-test: TIMEOUT …` (status 124)
+
+The program never printed `PS2TEST status=N`. Either it has no checks (a game without
+a `checks` system is not a test: use `--run`), or it stopped before reaching them: look
+at the output above the line. On a console the log is kept next to the program
+(`target/ps2/<profile>/<game>.elf.log`).
+
+## Building
+
+| Message | Cause and cure |
+|---|---|
+| A long download at the first build | rustup is fetching the toolchain pinned in `rust-toolchain.toml`, and cargo the crates. It needs a network connection once |
+| `no such game: x (have: …)` | The name is not a folder in `games/` or `examples/` |
+| `name must be 1-8 of a-z, 0-9, - or _, starting with a letter` | `./x new` wants a short lower-case name: it becomes the package name and file names on a disc |
+| `ModuleNotFoundError: No module named 'PIL'` / `Pillow is not installed` | `pip install pillow`. Needed as soon as a game has `.png`/`.jpg` pictures or a textured `.glb` |
+| `assets: could not convert theme.mp3 (is ffmpeg installed?)` | Install `ffmpeg`, or provide the music as a 16-bit mono 24,000 Hz `.wav` yourself |
+| `gltf2scene: …` | A problem in a Blender export: see [what the tools print](BLENDER.md#what-the-tools-print) |
+| `Unable to find image 'ps2dev-local:latest' locally` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |
+| `docker: permission denied …` | Your user may not use Docker: add it to the `docker` group, or use rootless Docker |
+| `link failed` | The PS2 linker's own message is just above. Most often an undefined symbol: a C function declared in Rust that PS2SDK does not have |
+| `linking abicalls files with non-abicalls files` | Harmless, and hidden by `./x`: see [Architecture](ARCHITECTURE.md#known-harmless-warning) |
+| `r5900-fixup: N instruction(s) the PS2 cannot run in …` | The program contains an instruction the console's CPU lacks (64-bit multiply or divide, double-precision FPU, `ll`/`sc`). The lines above name each one and its address. It should not happen with ordinary Rust code: please report it with the program |
+| `elf-size: the program is larger than the PS2 memory budget allows` | Code and data are over 4 MiB. Build with `--release`; take large `include_bytes!` data out of the program and load it as an asset |
+| `error[E0433]: failed to resolve: use of undeclared crate or module 'std'` | There is no `std` on the console. Use `core::…` and `alloc::…` (`extern crate alloc;`) |
+| `error: cannot find macro 'println'` / `format` / `vec` | `use ps2_rt::println;` for printing; `use alloc::{format, vec};` for the others |
+| A Bevy crate fails to build for the console | Depend on the individual `bevy_*` crates with `default-features = false`, as the examples' `Cargo.toml` files do. Features that need `std` cannot be used |
+| `make-iso: a and b get the same disc name; rename one of them` | Two asset paths have the same checksum. Rename either |
+| `Cargo.lock` changes after `./x new` | Expected: your game is a member of the workspace. Do not commit that change to the engine's repository |
+
+## Running on a console
+
+| Symptom | Cause and cure |
+|---|---|
+| `set PS2HOSTNAME to the IP address of the console` | `export PS2HOSTNAME=<address>`; ps2link shows the address on the TV |
+| `ps2-test: PS2 not answering (is ps2link running?)` (status 69) | ps2link is not running, the address is wrong, or the console and your machine are not on the same network. The console must show ps2link's "Ready" screen |
+| `ps2-test: another test holds the PS2` (status 75) | Two tests at once. Wait, or stop the other `ps2client` |
+| The program starts but finds no files | Under ps2link, files are read from the folder `ps2client` was started in; `./x` takes care of that. Started some other way, the files must be where [the game looks](assets.md#how-a-game-finds-its-files) |
+| `no sound: the sound driver (audsrv.irx) could not be loaded` | `audsrv.irx` is not next to the program. `./x` puts it in `target/ps2/<profile>/`; on a USB stick copy it along |
+| `VU1 did not respond: 3D runs on the main CPU` | The vector unit did not answer in time; the game carries on, slower. Please report it with the console's model |
+| A save fails with `NoCard` | No memory card in slot 1, or it is full or unformatted |
+| The console hangs and cannot be reset over the network | A crash inside the console's kernel. Press the reset button and start ps2link again. A program that merely loops can always be reset remotely |
+| The picture rolls or is black and white | The TV does not accept the console's video standard (PAL on an NTSC-only set, or the other way round). The engine uses the console's own region |
+
+## Running on a PC or the web
+
+| Symptom | Cause and cure |
+|---|---|
+| `./x pc game --run` shows nothing | The PC build has no window yet. `PS2_DUMP=frame.ppm` writes the picture to a file; to watch and play, use `./x web game --run` |
+| The page stays at "loading…" | Open the browser's developer console. Usually the `?game=` name is wrong, or the page was opened as a file instead of through `./x web … --run` |
+| No sound in the browser | Browsers allow sound only after a key press or a click |
+| The keyboard does nothing | Click the page once so that it has the keyboard; keys are listed in [Input](input.md#buttons) |
+| A program runs on PC and console but not on the web | It has a frame loop of its own. A web page cannot block: only games built on `Ps2Plugin`, or programs that run to completion, work there |
+| `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB` or `?ram=`). Remove it before trusting a result |
+| The game is slow on the PC in a debug build | The software model of the graphics chip draws every pixel on the CPU. Use `--release` to play; tests set `PS2_FAST=1` and do not wait for real time |
+
+## The picture
+
+| Symptom | Cause and cure |
+|---|---|
+| Blender colours are too dark or too bright | Exports made before the colour fix look brighter after a rebuild (see the changelog). Colours now match Blender's colour picker |
+| Faces missing, seen from one side only | Normals point the wrong way, or the material needs backface culling off: [common mistakes](BLENDER.md#common-mistakes) |
+| Surfaces far away flicker through each other | `far / near` of the camera is too large for a 16-bit depth buffer |
+| A hole in a large floor near the camera | A triangle wider than 2047 pixels is not drawn by the graphics chip; the engine cuts to a guard band, but subdivide very large faces |
+| Text shows `?` | The built-in font has capitals, digits and punctuation from space to underscore only |
+| A texture looks blocky | Textures are not smoothed (bilinear filtering is on the roadmap) |
+| Text or a meter is off the bottom of the screen on some consoles | An NTSC picture is 448 lines, a PAL one 512. Place things relative to `display.screen.height`, and keep within ±200 of the middle |
+| A shaded or textured mesh differs slightly between console and PC | Colour-shaded triangles are exact; textured ones can pick a neighbouring texel at an edge: [Three platforms](PLATFORMS.md) |
+
+## Sound
+
+| Symptom | Cause and cure |
+|---|---|
+| `play_music` returns `Err(Format)` | The file is not 16-bit mono at 24,000 samples a second. Give the build an `.mp3`/`.ogg`/`.flac` and let it convert, or convert the `.wav` yourself |
+| A sound does not play when many do | All 8 voices are busy with looping sounds |
+| Distortion | The mix is at its ceiling: `Audio::peak()` reads 32767. Lower the volumes |
+
+## Questions
+
+**Do I need a PlayStation 2?** Not to start: the PC and web builds run the same game
+under the same limits. To know that it is fast enough, and before you call anything
+finished, yes.
+
+**Does it run in an emulator?** Emulators are not a target of this project and nothing
+here is tested in one. The programs are ordinary PS2 programs, so they may well run;
+reports are welcome, but a difference between an emulator and a console is the
+emulator's.
+
+**Can I use `std`, threads, async, the rest of Bevy?** No `std`. One thread. Bevy's
+core (app, ECS, time, input, transforms, math, states) works; its renderer, UI, audio,
+scenes and reflection-heavy parts need `std` or far more memory, and this project
+supplies its own plugins instead.
+
+**Can I sell a game made with this?** The engine is MIT-licensed. A built game also
+contains PS2SDK and other third-party code with their own terms, which matter when you
+distribute it: read [THIRD_PARTY.md](../THIRD_PARTY.md). This is not legal advice.
+
+**Why Docker?** The PS2's C toolchain and PS2SDK come as a Docker image, which saves
+building GCC yourself. Rust compiles the game outside it; only the final link step and
+the disc image builder run in the container.
