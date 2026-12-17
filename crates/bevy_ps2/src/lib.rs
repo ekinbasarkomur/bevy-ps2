@@ -37,6 +37,7 @@ mod saves;
 mod scene;
 mod skin;
 mod time;
+mod transform;
 
 pub use audio::Audio;
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
@@ -64,12 +65,13 @@ impl Plugin for Ps2Plugin {
         time::install();
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         desktop::install();
-        // TransformPlugin gives every entity a GlobalTransform: its place in the world after
-        // its parents' transforms, which is what the renderer draws from.
+        // Every entity gets a GlobalTransform: its place in the world after its parents'
+        // transforms, which is what the renderer draws from. (Bevy's TransformPlugin with
+        // a propagation system that skips what did not move: see `transform`.)
         app.add_plugins((
             bevy_time::TimePlugin,
             bevy_input::InputPlugin,
-            bevy_transform::TransformPlugin,
+            transform::Ps2TransformPlugin,
         ));
         app.insert_resource(render::Display::new())
             .init_resource::<ClearColor>()

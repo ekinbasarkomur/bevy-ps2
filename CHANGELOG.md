@@ -69,9 +69,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - VU1 batches are queued without allocating, unchanging mesh data is flushed from the
   cache once instead of every frame, meshes are set up from their matrices without taking
   transforms apart, and bones bend each position once instead of each triangle corner.
+- **Transforms are passed down only where something moved.** On one CPU core, Bevy's own
+  system walks every parent-child tree every frame; this engine's version skips trees and
+  branches in which nothing changed, with the same results. Pebble Rally's level of 300
+  objects that never move: 0.4 ms less a frame.
 - `FrameStats::profile` says where a frame's time went, down to the parts before drawing
   (clock and controller; the game's systems; animation, transforms and bones).
-- On a console: Pebble Rally 7.3 ms of work a frame (was 13.6 ms), the walk-around 4.0 ms
+- On a console: Pebble Rally 7.1 ms of work a frame (was 13.6 ms), the walk-around 4.0 ms
   (was 6.7 ms), `models` (900 triangles) 2.5 ms (was 3.2 ms).
 
 ### Changed
