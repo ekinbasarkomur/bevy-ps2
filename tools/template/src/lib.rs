@@ -6,6 +6,7 @@
 //!             levels/LVL_Hamlet.glb          what you see
 //!             collision/COL_Hamlet.glb       what stops you (never drawn)
 //!             props/PROP_Lantern.glb         a thing placed in the level
+//!             props/PROP_Flag.glb            a flag bent by an armature, with a "Wave" animation
 //!             characters/CH_Walker.glb       the player, with "Idle" and "Walk" animations
 //! src/      this file
 //! ```

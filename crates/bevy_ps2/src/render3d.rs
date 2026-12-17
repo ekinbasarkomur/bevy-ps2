@@ -36,6 +36,9 @@ pub struct Mesh {
     face_colors: Vec<Color>,
     /// A colour for each position (painted in a 3D program), multiplied in too; empty if none.
     corner_colors: Vec<Color>,
+    /// For a mesh bent by an armature, per position: two bones and the first one's share
+    /// of the pull out of 255; empty otherwise.
+    bone_weights: Vec<[u8; 3]>,
     /// The triangles laid out for the vector unit, flat-shaded and smooth-shaded: made the
     /// first time the mesh is drawn that way and kept.
     for_vu1: [Option<Vec<u128>>; 2],
@@ -71,16 +74,76 @@ impl Mesh {
             uvs: Vec::new(),
             face_colors: Vec::new(),
             corner_colors: Vec::new(),
+            bone_weights: Vec::new(),
             for_vu1: [None, None],
         }
+    }
+
+    /// Says which bones each position hangs on (two bones and the first one's share of
+    /// the pull, out of 255): see [`Skin`](crate::Skin).
+    pub fn with_bone_weights(mut self, weights: Vec<[u8; 3]>) -> Mesh {
+        assert!(
+            weights.len() == self.positions.len(),
+            "one pair of bones per position"
+        );
+        self.bone_weights = weights;
+        self
+    }
+
+    /// The triangles' corners in rest pose with their bones, in the order
+    /// [`Mesh::corners_for_vu1`] lays them out; empty for a mesh without bones.
+    pub(crate) fn rest_corners(&self, smooth: bool) -> Vec<crate::skin::RestCorner> {
+        if self.bone_weights.is_empty() {
+            return Vec::new();
+        }
+        let mut corners = Vec::with_capacity(self.triangles.len() * 3);
+        for (i, triangle) in self.triangles.iter().enumerate() {
+            for &index in triangle {
+                let index = index as usize;
+                let normal = if smooth {
+                    self.corner_normals[index]
+                } else {
+                    self.normals[i]
+                };
+                corners.push((self.positions[index], normal, self.bone_weights[index]));
+            }
+        }
+        corners
+    }
+
+    /// A mesh from triangles in the vector unit's layout (see `ps2_gs::vu1::corner`):
+    /// for drawing a bent mesh on the CPU when it reaches past the edge of the view.
+    fn from_corners(corners: &[u128]) -> Mesh {
+        let count = corners.len() / 3;
+        let (mut positions, mut normals) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        let (mut uvs, mut colors) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        for corner in corners.chunks_exact(3) {
+            let (position, normal, uv, color) = ps2_gs::vu1::read_corner(corner);
+            positions.push(Vec3::from(position));
+            normals.push(Vec3::from(normal));
+            uvs.push(Vec2::from(uv));
+            let byte = |v: f32| (v * 255.0 + 0.5) as u8;
+            colors.push(ps2_gs::Rgb(byte(color[0]), byte(color[1]), byte(color[2])));
+        }
+        let triangles = (0..count as u16 / 3)
+            .map(|t| [t * 3, t * 3 + 1, t * 3 + 2])
+            .collect();
+        Mesh::new(positions, triangles)
+            .with_normals(normals)
+            .with_uvs(uvs)
+            .with_corner_colors(colors)
     }
 
     /// Lays the triangles out for the vector unit (see `ps2_gs::vu1::corner`), once per
     /// shading style. Costs 144 bytes a triangle, and saves doing any of it again per frame.
     fn prepare_for_vu1(&mut self, smooth: bool) {
-        if self.for_vu1[smooth as usize].is_some() {
-            return;
+        if self.for_vu1[smooth as usize].is_none() {
+            self.for_vu1[smooth as usize] = Some(self.corners_for_vu1(smooth));
         }
+    }
+
+    /// The triangles laid out for the vector unit (see `ps2_gs::vu1::corner`).
+    pub(crate) fn corners_for_vu1(&self, smooth: bool) -> Vec<u128> {
         let unit = |c: Color| [c.0 as f32 / 255.0, c.1 as f32 / 255.0, c.2 as f32 / 255.0];
         let mut data = Vec::with_capacity(self.triangles.len() * 9);
         for (i, triangle) in self.triangles.iter().enumerate() {
@@ -107,7 +170,7 @@ impl Mesh {
                 ));
             }
         }
-        self.for_vu1[smooth as usize] = Some(data);
+        data
     }
 
     /// Replaces the smooth-shading directions worked out from the triangles with the ones
@@ -356,6 +419,10 @@ impl Meshes {
         self.0.push(mesh);
         MeshId(self.0.len() - 1)
     }
+
+    pub fn get(&self, mesh: MeshId) -> Option<&Mesh> {
+        self.0.get(mesh.0)
+    }
 }
 
 /// Draws a mesh at the entity's `Transform`, shaded by the [`Light`].
@@ -476,7 +543,7 @@ const ASPECT: f32 = 4.0 / 3.0;
 /// A mesh that is completely inside the view goes to the vector unit ([`Vu1`]), which does
 /// the vertex maths; one that touches the edge of the view is transformed and cut on the CPU.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn draw_meshes(
+pub(crate) fn draw_meshes<'a>(
     screen: &Screen,
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
@@ -484,7 +551,9 @@ pub(crate) fn draw_meshes(
     meshes: &mut Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
-    objects: &mut [(Mesh3d, Transform)],
+    objects: &mut [(Mesh3d, Transform, Entity)],
+    // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
+    bent: &dyn Fn(Entity) -> Option<&'a [u128]>,
     clip_space: &mut Vec<Vec4>,
     outside: &mut Vec<u8>,
 ) -> u32 {
@@ -493,7 +562,7 @@ pub(crate) fn draw_meshes(
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
     let distance = |t: &Transform| (t.translation - eye.translation).length_squared();
     objects.sort_unstable_by(|a, b| {
-        let blended = |o: &(Mesh3d, Transform)| o.0.alpha_mode == AlphaMode::Blend;
+        let blended = |o: &(Mesh3d, Transform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
         blended(a).cmp(&blended(b)).then_with(|| {
             if blended(a) {
                 distance(&b.1).total_cmp(&distance(&a.1))
@@ -518,7 +587,9 @@ pub(crate) fn draw_meshes(
     screen.begin_3d(packet);
     packet.send();
 
-    for (object, transform) in objects.iter() {
+    for (object, transform, entity) in objects.iter() {
+        // A mesh bent by an armature is drawn from the entity's own bent triangles.
+        let bent = bent(*entity).filter(|corners| !corners.is_empty());
         let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
             continue;
         };
@@ -538,7 +609,9 @@ pub(crate) fn draw_meshes(
         // completely in view with room to spare? Most of a big scene is skipped right here.
         let centre = view_projection * transform.translation.extend(1.0);
         let scale = transform.scale.abs().max_element();
-        let radius = mesh.radius * scale;
+        // Bones can swing a mesh's corners well outside the ball around its rest pose.
+        let reach_factor = if bent.is_some() { 2.5 } else { 1.0 };
+        let radius = mesh.radius * scale * reach_factor;
         let visible = centre.w + radius > lens.near
             && centre.w - radius < lens.far
             && centre.x.abs() - radius * zoom_x < centre.w + radius
@@ -565,10 +638,19 @@ pub(crate) fn draw_meshes(
         // not mirrored ones, whose triangles would all look like they face away.)
         let mirrored = transform.scale.x * transform.scale.y * transform.scale.z < 0.0;
         let on_vu1 = inside && !blended && !mirrored && vu1.is_some();
-        if on_vu1 {
+        if on_vu1 && bent.is_none() {
             mesh.prepare_for_vu1(object.smooth);
         }
-        let mesh = &*mesh;
+        // At the edge of the view a bent mesh is cut on the CPU like any other: from a
+        // mesh made of its bent triangles for this frame.
+        let bent_mesh;
+        let mesh = match bent {
+            Some(corners) if !on_vu1 => {
+                bent_mesh = Mesh::from_corners(corners);
+                &bent_mesh
+            }
+            _ => &*mesh,
+        };
 
         let model = transform.to_matrix();
         let model_view_projection = view_projection * model;
@@ -642,9 +724,8 @@ pub(crate) fn draw_meshes(
                     _ => None,
                 },
             };
-            let corners = mesh.for_vu1[object.smooth as usize]
-                .as_deref()
-                .unwrap_or(&[]);
+            let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
+            let corners = corners.as_deref().unwrap_or(&[]);
             for part in corners.chunks(ps2_gs::vu1::MAX_TRIANGLES * 9) {
                 if let Some(unit) = vu1 {
                     // SAFETY: `part` belongs to a mesh in `meshes`, which is borrowed for

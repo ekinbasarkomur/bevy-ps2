@@ -59,7 +59,8 @@ by call, and a line-by-line review of its own code. In order:
 - **M23 Standing alone.** Started from a memory-card launcher or a burned disc rather than
   ps2link or OPL: reset the I/O processor, carry the drivers inside the program, leave
   cleanly. Verify the disc image on a console.
-- **Bones.** Skinned characters from Blender (today: rigid object animation only).
+- **Faster bones.** Meshes with an armature work (after 0.9.0), bent on the main CPU per
+  triangle corner; bending per vertex, or on the vector unit, would allow larger characters.
 - `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list, with an example.
 
 ### 1.0.0 — Finish

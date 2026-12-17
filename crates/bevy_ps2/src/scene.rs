@@ -48,26 +48,30 @@
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
 //!
-//! # File format (`.scn`, version 2)
+//! # File format (`.scn`, version 3)
 //!
 //! Little-endian, no padding. Text is one length byte followed by UTF-8.
 //!
 //! ```text
-//! "P2SC", u16 version, u16 textures, materials, meshes, objects, animations
+//! "P2SC", u16 version, u16 textures, materials, meshes, objects, animations, armatures
 //! texture:   text file path inside assets/, u8 repeat
 //! material:  u8 r, g, b, a; i16 texture (-1 none); u8 flags; u8 alpha cutoff
 //!            flags: 1 unlit, 2 double-sided, bits 2-3 alpha mode (0 opaque, 1 cut-out, 2 blend)
-//! mesh:      u16 material, u16 corners, u16 triangles, u8 has (1 normals, 2 uvs, 4 colours),
-//!            u8 0, f32 radius; then corners x 3 f32 positions, [3 f32 normals], [2 f32 uvs],
-//!            [4 u8 colours]; then triangles x 3 u16
+//! mesh:      u16 material, u16 corners, u16 triangles, u8 has (1 normals, 2 uvs, 4 colours,
+//!            8 bone weights), u8 0, f32 radius; then corners x 3 f32 positions,
+//!            [3 f32 normals], [2 f32 uvs], [4 u8 colours], [u8 bone, u8 bone, u8 share of
+//!            the first out of 255, u8 0]; then triangles x 3 u16
 //! object:    text name; i16 parent (-1 none, always an earlier object); u16 first mesh,
-//!            u16 mesh count; u8 kind (0 empty, 1 mesh, 2 camera, 3 sun, 4 point light), u8 0;
+//!            u16 mesh count; u8 kind (0 empty, 1 mesh, 2 camera, 3 sun, 4 point light),
+//!            u8 armature that bends its mesh (number + 1, 0 none);
 //!            3 f32 position, 4 f32 rotation (x, y, z, w), 3 f32 scale, 4 f32 extra
 //!            (camera: vertical field of view in radians, near, far; light: r, g, b, strength);
 //!            u8 properties, each: text name, u8 kind (0 number: f32, 1 text: text)
 //! animation: text name; f32 length in seconds; u16 channels; each channel: u16 object,
 //!            u8 what (0 position, 1 rotation, 2 scale), u8 step (1 = jump, 0 = glide),
 //!            u16 keys, keys x f32 times, keys x (3 or 4) f32 values
+//! armature:  u16 bones, each: u16 object, 16 f32 (the matrix from the mesh's rest pose
+//!            into the bone's space, column by column)
 //! ```
 use crate::Color;
 use crate::render::{Display, ImageError, TextureId};
@@ -114,6 +118,8 @@ struct Object {
     transform: Transform,
     extra: [f32; 4],
     properties: Vec<(String, Value)>,
+    /// The armature that bends this object's mesh, if one does.
+    armature: Option<usize>,
 }
 
 /// The value of a custom property.
@@ -206,6 +212,7 @@ struct SceneData {
     meshes: Vec<(MeshId, usize, bool)>,
     objects: Vec<Object>,
     clips: Vec<Clip>,
+    armatures: Vec<Armature>,
     /// For a level: what to collide with.
     collision: Option<Collision>,
     /// Objects with a `PropSpawn` property, and the prop scene each one spawns.
@@ -219,7 +226,17 @@ struct RawMesh {
     normals: Vec<Vec3>,
     uvs: Vec<Vec2>,
     colors: Vec<Color>,
+    /// For a mesh bent by an armature, per corner: two bones and the first one's share
+    /// of the pull (0..=255; the second has the rest).
+    weights: Vec<[u8; 3]>,
     triangles: Vec<[u16; 3]>,
+}
+
+/// An armature: its bones' objects, and for each the matrix that takes a corner from
+/// the mesh's rest pose into that bone's own space.
+struct Armature {
+    bones: Vec<usize>,
+    from_rest: Vec<Mat4>,
 }
 
 /// A scene file read into memory, before its textures and meshes are handed to the renderer.
@@ -231,6 +248,7 @@ struct Parsed {
     meshes: Vec<RawMesh>,
     objects: Vec<Object>,
     clips: Vec<Clip>,
+    armatures: Vec<Armature>,
 }
 
 /// Every scene loaded so far.
@@ -279,10 +297,11 @@ impl<'a> Reader<'a> {
 /// Reads a scene file. Every length and index is checked: a damaged file is an error.
 fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
     let mut r = Reader(file);
-    if r.bytes(4)? != b"P2SC" || r.u16()? != 2 {
+    if r.bytes(4)? != b"P2SC" || r.u16()? != 3 {
         return Err(SceneError::Format);
     }
     let counts = [r.u16()?, r.u16()?, r.u16()?, r.u16()?, r.u16()?].map(usize::from);
+    let skin_count = r.u16()? as usize;
     let [
         texture_count,
         material_count,
@@ -324,6 +343,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             normals: Vec::new(),
             uvs: Vec::new(),
             colors: Vec::new(),
+            weights: Vec::new(),
             triangles: Vec::with_capacity(triangle_count),
         };
         for _ in 0..corners {
@@ -348,6 +368,13 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
                 mesh.colors.push(Color(rgba[0], rgba[1], rgba[2]));
             }
         }
+        if has & 8 != 0 {
+            mesh.weights.reserve_exact(corners);
+            for _ in 0..corners {
+                let pull = r.bytes(4)?;
+                mesh.weights.push([pull[0], pull[1], pull[2]]);
+            }
+        }
         for _ in 0..triangle_count {
             let triangle = [r.u16()?, r.u16()?, r.u16()?];
             if triangle.iter().any(|&i| i as usize >= corners) {
@@ -364,7 +391,11 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         let parent = r.i16()?;
         let (first, count) = (r.u16()? as usize, r.u16()? as usize);
         let kind = r.u8()?;
-        r.u8()?;
+        // The armature that bends this object's mesh: its number plus one, 0 for none.
+        let armature = (r.u8()? as usize).checked_sub(1);
+        if armature.is_some_and(|number| number >= skin_count) {
+            return Err(SceneError::Format);
+        }
         let translation = r.vec3()?;
         let rotation = Quat::from_xyzw(r.f32()?, r.f32()?, r.f32()?, r.f32()?);
         let scale = r.vec3()?;
@@ -394,6 +425,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             },
             extra,
             properties,
+            armature,
         });
     }
 
@@ -439,12 +471,47 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             channels,
         });
     }
+    let mut armatures = Vec::with_capacity(skin_count);
+    for _ in 0..skin_count {
+        let count = r.u16()? as usize;
+        let (mut bones, mut from_rest) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        for _ in 0..count {
+            let bone = r.u16()? as usize;
+            if bone >= objects.len() {
+                return Err(SceneError::Format);
+            }
+            bones.push(bone);
+            let mut matrix = [0.0f32; 16];
+            for value in &mut matrix {
+                *value = r.f32()?;
+            }
+            from_rest.push(Mat4::from_cols_array(&matrix));
+        }
+        armatures.push(Armature { bones, from_rest });
+    }
+    // Every bone a corner names must exist in the armature its object uses.
+    for object in &objects {
+        let Some(armature) = object.armature else {
+            continue;
+        };
+        let bones = armatures[armature].bones.len();
+        for mesh in &meshes[object.meshes.clone()] {
+            if mesh
+                .weights
+                .iter()
+                .any(|w| w[0] as usize >= bones || w[1] as usize >= bones)
+            {
+                return Err(SceneError::Format);
+            }
+        }
+    }
     Ok(Parsed {
         textures,
         materials,
         meshes,
         objects,
         clips,
+        armatures,
     })
 }
 
@@ -585,6 +652,9 @@ impl Scenes {
             if drawn && !raw.colors.is_empty() {
                 mesh = mesh.with_corner_colors(raw.colors);
             }
+            if drawn && !raw.weights.is_empty() {
+                mesh = mesh.with_bone_weights(raw.weights);
+            }
             scene_meshes.push((meshes.add(mesh), raw.material, has_normals));
         }
         // The props this scene's objects ask for.
@@ -602,6 +672,7 @@ impl Scenes {
             meshes: scene_meshes,
             objects: parsed.objects,
             clips: parsed.clips,
+            armatures: parsed.armatures,
             collision: None,
             props,
         });
@@ -676,6 +747,8 @@ impl Scenes {
         let data = &self.scenes[scene.0];
         let mut entities: Vec<Entity> = Vec::with_capacity(data.objects.len());
         let (mut has_camera, mut has_sun) = (false, false);
+        // Mesh parts that follow an armature: the entity and the armature's number.
+        let mut bent: Vec<(Entity, usize)> = Vec::new();
         for object in &data.objects {
             let parent = object.parent.map_or(root, |index| entities[index]);
             let entity = commands
@@ -703,10 +776,15 @@ impl Scenes {
                 part.opacity = material.opacity;
                 part.double_sided = material.double_sided;
                 part.unlit = material.unlit;
-                if n == 0 {
-                    commands.entity(entity).insert(part);
+                let part = if n == 0 {
+                    commands.entity(entity).insert(part).id()
                 } else {
-                    commands.spawn((part, Transform::IDENTITY, ChildOf(entity)));
+                    commands
+                        .spawn((part, Transform::IDENTITY, ChildOf(entity)))
+                        .id()
+                };
+                if let Some(armature) = object.armature {
+                    bent.push((part, armature));
                 }
             }
             match object.kind {
@@ -751,6 +829,14 @@ impl Scenes {
                 entity.insert(properties);
             }
             entities.push(entity);
+        }
+        // Meshes bent by an armature: each part gets the entities of its bones.
+        for (part, armature) in bent {
+            let armature = &data.armatures[armature];
+            commands.entity(part).insert(crate::skin::Skin::new(
+                armature.bones.iter().map(|&bone| entities[bone]).collect(),
+                armature.from_rest.clone(),
+            ));
         }
         // Props: each `PropSpawn` object gets its prop's objects as children.
         for &(object, prop) in &data.props {

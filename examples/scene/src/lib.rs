@@ -6,6 +6,7 @@
 //!             levels/LVL_Hamlet.glb          what you see
 //!             collision/COL_Hamlet.glb       what stops you (never drawn)
 //!             props/PROP_Lantern.glb         a thing placed in the level
+//!             props/PROP_Flag.glb            a flag bent by an armature, with a "Wave" animation
 //!             characters/CH_Walker.glb       the player, with "Idle" and "Walk" animations
 //! src/      this file
 //! ```
@@ -24,7 +25,7 @@ use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
     AnimationPlayer, Camera3d, ClearColor, ColliderMarker, Color, Display, FrameStats, Mesh3d,
-    Meshes, PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, SpawnPoint, Text,
+    Meshes, PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, Skin, SpawnPoint, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -250,8 +251,14 @@ fn checks(
     spawned_props: Query<&PropSpawn>,
     turning: Query<&Rotate>,
     blockers: Query<Has<Mesh3d>, With<ColliderMarker>>,
+    skins: Query<&Skin>,
+    mut flag_before: Local<Option<(Vec3, Vec3)>>,
 ) {
     let Some(game) = game else { return };
+    // Where the flag's cloth was halfway to the checks, to see that it moves.
+    if stats.frame == CHECK_FRAME / 2 {
+        *flag_before = skins.iter().next().and_then(Skin::bounds);
+    }
     if stats.frame != CHECK_FRAME {
         return;
     }
@@ -263,8 +270,8 @@ fn checks(
     let find = |wanted: &str| names.iter().find(|(name, ..)| name.as_str() == wanted);
 
     t.check(
-        "the level has its 16 objects",
-        scenes.object_count(game.level) == 16,
+        "the level has its 17 objects",
+        scenes.object_count(game.level) == 17,
     );
 
     // SpawnPoint: the player stands on the object marked with it, at (0, 0, 8).
@@ -290,7 +297,7 @@ fn checks(
         .collect();
     t.check(
         "a lantern appears at each PropSpawn",
-        spawned_props.iter().count() == 2
+        spawned_props.iter().count() == 3
             && lanterns.len() == 2
             && lanterns
                 .iter()
@@ -338,6 +345,28 @@ fn checks(
             collision.push_out(free, 0.4) == free,
         );
     }
+    // The flag: its cloth follows four bones, and their "Wave" animation bends it. Flat
+    // in its rest pose, the cloth is spread sideways once the bones swing, and by a
+    // different amount from one moment to the next.
+    let flag = skins.iter().next();
+    let flag_now = flag.and_then(Skin::bounds);
+    t.check(
+        "the flag's cloth hangs on four bones",
+        skins.iter().count() == 1 && flag.is_some_and(|skin| skin.bone_count() == 4),
+    );
+    t.check(
+        "the bones bend the cloth",
+        flag_now.is_some_and(|(low, high)| high.z - low.z > 0.1 && high.x - low.x > 1.0),
+    );
+    t.check(
+        "the cloth keeps moving",
+        match (*flag_before, flag_now) {
+            (Some(before), Some(now)) => {
+                (before.1 - now.1).length() + (before.0 - now.0).length() > 0.02
+            }
+            _ => false,
+        },
+    );
     // The character: six parts, standing still in its "Idle" animation.
     t.check(
         "the character's parts follow the player",

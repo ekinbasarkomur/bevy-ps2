@@ -242,8 +242,9 @@ pub(crate) fn draw(
     sprites: Query<(&Sprite, &Transform)>,
     texts: Query<(Entity, &Text, &Transform)>,
     cameras: Query<(&Camera3d, &GlobalTransform)>,
-    objects: Query<(&Mesh3d, &GlobalTransform)>,
-    mut objects_3d: Local<Vec<(Mesh3d, Transform)>>,
+    objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
+    skins: Query<&crate::skin::Skin>,
+    mut objects_3d: Local<Vec<(Mesh3d, Transform, Entity)>>,
     mut meshes: ResMut<Meshes>,
     light: Res<Light>,
     mut stats: ResMut<FrameStats>,
@@ -322,7 +323,7 @@ pub(crate) fn draw(
             objects_3d.extend(
                 objects
                     .iter()
-                    .map(|(mesh, at)| (*mesh, at.compute_transform())),
+                    .map(|(entity, mesh, at)| (*mesh, at.compute_transform(), entity)),
             );
             let texture_of = |id: TextureId| textures[id.0].0;
             crate::render3d::draw_meshes(
@@ -334,6 +335,7 @@ pub(crate) fn draw(
                 &texture_of,
                 &light,
                 &mut objects_3d,
+                &|entity| skins.get(entity).ok().map(|skin| skin.corners()),
                 &mut clip_space,
                 &mut outside,
             )

@@ -16,10 +16,14 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   every property is readable through `Properties` and `Scenes::objects`.
 - **Collision.** A level's `COL_` collection and its `ColliderMarker` objects are never
   drawn; `Collision::ground` and `Collision::push_out` answer what walking needs.
+- **Bones.** A mesh with an armature in Blender arrives with it: every corner follows its
+  two strongest bones, the bones are entities that animations move, and the mesh is bent
+  once a frame (`Skin`). `PROP_Flag` in `examples/scene` waves on four bones; scene file
+  format 3.
 - `Scenes::spawn_under` puts a scene (a character, a prop) on an entity of the game's own.
 - **Saves on the web** are kept in the browser's storage and are there on the next visit.
 - `examples/scene` is now a small walk-around game on this layout, with a character that
-  has "Idle" and "Walk" animations (15 checks on console, PC and web). Its source is
+  has "Idle" and "Walk" animations (18 checks on console, PC and web). Its source is
   `art/Hamlet.blend`, with a glTF exporter set up on every collection.
 
 ### Changed

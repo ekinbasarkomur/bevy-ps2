@@ -69,6 +69,30 @@ pub fn corner(
     ]
 }
 
+/// Moves a corner made by [`corner`]: a new position and normal, the rest unchanged.
+pub fn set_corner(corner: &mut [u128], position: [f32; 3], normal: [f32; 3]) {
+    // The fourth number of each quadword is the texture point: keep it.
+    let keep = |q: u128, v: [f32; 3]| floats([v[0], v[1], v[2], 0.0]) | q & (0xFFFF_FFFF << 96);
+    corner[0] = keep(corner[0], position);
+    corner[1] = keep(corner[1], normal);
+}
+
+/// The position of a corner made by [`corner`].
+pub fn corner_position(corner: &[u128]) -> [f32; 3] {
+    [0, 32, 64].map(|shift| f32::from_bits((corner[0] >> shift) as u32))
+}
+
+/// A corner made by [`corner`], taken apart again: position, normal, texture point, colour.
+pub fn read_corner(corner: &[u128]) -> ([f32; 3], [f32; 3], [f32; 2], [f32; 4]) {
+    let number = |q: u128, shift: u32| f32::from_bits((q >> shift) as u32);
+    (
+        corner_position(corner),
+        [0, 32, 64].map(|shift| number(corner[1], shift)),
+        [number(corner[0], 96), number(corner[1], 96)],
+        [0, 32, 64, 96].map(|shift| number(corner[2], shift)),
+    )
+}
+
 /// Settings and triangles for VU1, laid out exactly as its memory will be.
 pub struct Batch {
     /// One quadword per entry: four 32-bit values, x in the lowest bits.

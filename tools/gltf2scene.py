@@ -21,7 +21,8 @@ What is carried over:
   - animations of objects moving, turning and scaling
   - custom properties of objects (numbers, on/off, text): the game reads them to give
     objects behaviour
-Not carried over: bones and skinning, shape keys, roughness/metal/normal maps, anything
+  - armatures: bones and each corner's two strongest bone weights
+Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
 The file format is described in crates/bevy_ps2/src/scene.rs, which reads it.
@@ -31,7 +32,7 @@ import io, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import qoi
 
-VERSION = 2
+VERSION = 3
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
 WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # Largest value of a normalised integer type, for turning it into 0..1.
@@ -208,8 +209,17 @@ def convert(path, out_folder, max_size=256, prefix=""):
             normals = gltf.accessor(attributes["NORMAL"]) if "NORMAL" in attributes else []
             uvs = gltf.accessor(attributes["TEXCOORD_0"]) if "TEXCOORD_0" in attributes else []
             colors = gltf.accessor(attributes["COLOR_0"]) if "COLOR_0" in attributes else []
-            if "JOINTS_0" in attributes:
-                notes.append(f"mesh '{mesh.get('name')}': bones left out (the mesh stays in its rest pose)")
+            # Bones: of the (up to four) bones that pull on a corner, the two strongest are
+            # kept, as (bone, bone, share of the first out of 255).
+            weights = []
+            if "JOINTS_0" in attributes and "WEIGHTS_0" in attributes:
+                for joints, shares in zip(gltf.accessor(attributes["JOINTS_0"]), gltf.accessor(attributes["WEIGHTS_0"])):
+                    ranked = sorted(zip(shares, joints), reverse=True)[:2]
+                    (w0, j0), (w1, j1) = ranked[0], ranked[1] if len(ranked) > 1 else (0.0, ranked[0][1])
+                    if max(j0, j1) > 255:
+                        fail(f"mesh '{mesh.get('name')}': more than 256 bones in one armature")
+                    total = (w0 + w1) or 1.0
+                    weights.append((int(j0), int(j1), int(w0 / total * 255 + 0.5)))
             if "indices" in primitive:
                 indices = [row[0] for row in gltf.accessor(primitive["indices"])]
             else:
@@ -223,7 +233,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
                     materials_out.append(struct.pack("<4BhBB", 255, 255, 255, 255, -1, 0, 128))
                 material = default_material
             radius = max((math.sqrt(x * x + y * y + z * z) for x, y, z in positions), default=0.0)
-            has = (1 if normals else 0) | (2 if uvs else 0) | (4 if colors else 0)
+            has = (1 if normals else 0) | (2 if uvs else 0) | (4 if colors else 0) | (8 if weights else 0)
             out = struct.pack("<HHHBBf", material, len(positions), len(indices) // 3, has, 0, radius)
             out += b"".join(struct.pack("<3f", *p) for p in positions)
             out += b"".join(struct.pack("<3f", *n) for n in normals)
@@ -231,6 +241,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
             for c in colors:
                 rgba = list(c) + [1.0] * (4 - len(c))
                 out += struct.pack("<4B", *(min(255, max(0, int(v * 255 + 0.5))) for v in rgba))
+            out += b"".join(struct.pack("<4B", j0, j1, w0, 0) for j0, j1, w0 in weights)
             out += struct.pack(f"<{len(indices)}H", *indices)
             meshes_out.append(out)
             triangles_total += len(indices) // 3
@@ -277,10 +288,12 @@ def convert(path, out_folder, max_size=256, prefix=""):
             entry = lights[light]
             kind = 3 if entry["type"] == "directional" else 4
             extra = (*entry.get("color", [1, 1, 1]), entry.get("intensity", 1.0))
-        if "skin" in node:
-            notes.append(f"object '{node.get('name')}': skin left out")
+        # Which armature bends this object's mesh: its number plus one, 0 for none.
+        skin = node["skin"] + 1 if "skin" in node and "mesh" in node else 0
+        if skin > 255:
+            fail("more than 255 armatures in one file")
         out = text(node.get("name", ""))
-        out += struct.pack("<hHHBB", new_index.get(parent_of.get(index, -1), -1), first, count, kind, 0)
+        out += struct.pack("<hHHBB", new_index.get(parent_of.get(index, -1), -1), first, count, kind, skin)
         out += struct.pack(
             "<3f4f3f4f",
             *node.get("translation", [0, 0, 0]),
@@ -322,8 +335,24 @@ def convert(path, out_folder, max_size=256, prefix=""):
                 text(animation.get("name", "")) + struct.pack("<fH", duration, len(channels)) + b"".join(channels)
             )
 
+    # Armatures: for each bone, its object and the matrix that takes a corner from the
+    # mesh's rest pose into that bone's own space (16 numbers, column by column).
+    skins_out = []
+    for skin in doc.get("skins", []):
+        joints = skin["joints"]
+        if any(joint not in new_index for joint in joints):
+            fail(f"armature '{skin.get('name')}': a bone is outside the exported scene")
+        if "inverseBindMatrices" in skin:
+            matrices = gltf.accessor(skin["inverseBindMatrices"])
+        else:
+            matrices = [(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)] * len(joints)
+        entry = struct.pack("<H", len(joints))
+        for joint, matrix in zip(joints, matrices):
+            entry += struct.pack("<H16f", new_index[joint], *matrix)
+        skins_out.append(entry)
+
     out = struct.pack(
-        "<4s6H",
+        "<4s7H",
         b"P2SC",
         VERSION,
         len(texture_files),
@@ -331,10 +360,12 @@ def convert(path, out_folder, max_size=256, prefix=""):
         len(meshes_out),
         len(nodes_out),
         len(animations_out),
+        len(skins_out),
     )
     for (name, _), repeat in zip(texture_files, texture_wrap):
         out += text(name) + struct.pack("<B", 1 if repeat else 0)
     out += b"".join(materials_out) + b"".join(meshes_out) + b"".join(nodes_out) + b"".join(animations_out)
+    out += b"".join(skins_out)
 
     target = os.path.join(out_folder, stem + ".scn")
     open(target, "wb").write(out)
@@ -342,7 +373,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
     print(
         f"gltf2scene: {target}: {len(nodes_out)} objects, {len(meshes_out)} meshes, {triangles_total} triangles, "
         f"{len(texture_files)} textures ({texture_bytes // 1024} KB of video memory), "
-        f"{len(animations_out)} animations, {len(out)} bytes"
+        f"{len(animations_out)} animations, {len(skins_out)} armatures, {len(out)} bytes"
     )
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")

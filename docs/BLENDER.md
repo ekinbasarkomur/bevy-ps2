@@ -92,11 +92,16 @@ Every property, these and your own, is also in the entity's `Properties` compone
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective), sun | `Camera3d`; the `Light` direction |
 | Object animation (location, rotation, scale keys) | Clips played by `AnimationPlayer` |
+| Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
 | Custom properties | `Properties`, and the four components above |
 
-Not carried over: armatures and skinning, shape keys, roughness, metal, normal maps,
-point and spot lights, orthographic cameras. A character animated by moving its parts
-(arms and legs as separate objects, like `CH_Walker` in `examples/scene`) works today.
+Not carried over: shape keys, roughness, metal, normal maps, point and spot lights,
+orthographic cameras.
+
+Bones: each corner follows its two strongest bones (Blender allows four; the weaker two
+are dropped), and the mesh is bent on the main CPU once a frame, so keep boned meshes to
+a few hundred triangles each. `PROP_Flag` in `examples/scene` is bent by four bones;
+`CH_Walker` there is animated the cheaper way, by moving its parts as separate objects.
 
 ## Animations
 

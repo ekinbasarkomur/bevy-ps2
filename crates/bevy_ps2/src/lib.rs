@@ -35,6 +35,7 @@ mod render3d;
 mod runner;
 mod saves;
 mod scene;
+mod skin;
 mod time;
 
 pub use audio::Audio;
@@ -48,6 +49,7 @@ pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
     Scenes, SpawnPoint, Value,
 };
+pub use skin::Skin;
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -82,6 +84,11 @@ impl Plugin for Ps2Plugin {
                 (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
             )
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
+            // Once every bone has its place for the frame, bend the meshes that follow bones.
+            .add_systems(
+                bevy_app::PostUpdate,
+                skin::bend.after(bevy_transform::TransformSystems::Propagate),
+            )
             .set_runner(runner::run);
     }
 }
