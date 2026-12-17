@@ -222,6 +222,7 @@ dependencies = [
  "ps2-image",
  "ps2-pad",
  "ps2-rt",
+ "ps2-sys",
 ]
 
 [[package]]
@@ -848,6 +849,19 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "saves"
+version = "0.8.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
 
 [[package]]
 name = "scene"

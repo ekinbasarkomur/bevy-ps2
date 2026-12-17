@@ -20,6 +20,7 @@ its milestones are done.
 | 0.5.0 | **M9 Software GS** | A software model of the graphics chip reproduces the console's `quads` checksum exactly. |
 | 0.5.0 | **M10 PC and web** | The same game runs on PS2, PC and web, debug and release, under the same memory, stack and video-memory limits. |
 | 0.9.0 | **M20 VU1 for every mesh** | Textured, lit and culled meshes on the vector unit, sent by reference: 900 triangles in 3.2 ms; output equals the reference bit for bit. |
+| 0.9.0 | **M21 Saves** | A game stores and loads saves in its own folder on the memory card (`examples/saves`, 7 checks on a console). |
 | 0.9.0 | **M19 Blender scenes** | A scene exported as glTF arrives on the console with its objects, parents, materials, textures, camera, sun and animations (`examples/scene`, 14 checks). |
 | 0.9.0 | **M18 Materials and palette textures** | Cut-out and see-through alpha, repeating textures, double-sided and unlit surfaces, vertex colours; pictures with up to 256 colours take a quarter of the video memory. |
 | 0.8.0 | **A real game** | Pebble Rally: a 3D racing game built only with this project, at full frame rate on the console and playable on PC and web. |
@@ -48,8 +49,9 @@ by call, and a line-by-line review of its own code. In order:
   `f32` routines `ps2-rt` already has.
 
 ### 0.11.0 — A complete game
-- **M21 Saves.** Memory card from Bevy: a save folder with an icon, load and store, the
-  "do not remove the memory card" rules; works with OPL's virtual cards.
+- **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at
+  the save in the console's browser, try it on OPL's virtual card, keep saves on the web
+  build, report free space, and write without stopping the game.
 - **M22 Music.** Streamed from the disc on its own thread, mixed with the sound effects.
 - **M23 Standing alone.** Started from a memory-card launcher or a burned disc rather than
   ps2link or OPL: reset the I/O processor, carry the drivers inside the program, leave

@@ -17,7 +17,7 @@ pub struct Error(pub i32);
 /// Longest path accepted, in bytes.
 pub const MAX_PATH: usize = 255;
 
-pub use imp::{read, write};
+pub use imp::{make_dir, read, write};
 
 /// Reads one of the game's own files by name, from wherever the game was started:
 /// next to the program during development (`host:`), the disc, or a USB stick. Only that
@@ -56,6 +56,11 @@ mod imp {
     /// Creates (or replaces) a file with the given contents.
     pub fn write(path: &str, data: &[u8]) -> Result<(), Error> {
         std::fs::write(local(path)?, data).map_err(|_| Error(-1))
+    }
+
+    /// Creates a folder; one that already exists is not an error.
+    pub fn make_dir(path: &str) -> Result<(), Error> {
+        std::fs::create_dir_all(local(path)?).map_err(|_| Error(-1))
     }
 }
 
@@ -112,6 +117,10 @@ mod imp {
     pub fn write(_path: &str, _data: &[u8]) -> Result<(), Error> {
         Err(Error(-1))
     }
+
+    pub fn make_dir(_path: &str) -> Result<(), Error> {
+        Err(Error(-1))
+    }
 }
 
 #[cfg(target_arch = "mips64")]
@@ -129,6 +138,20 @@ mod imp {
         buf[..path.len()].copy_from_slice(path.as_bytes());
         let fd = unsafe { libc::open(buf.as_ptr() as *const c_char, flags, 0o644) };
         if fd < 0 { Err(Error(fd)) } else { Ok(fd) }
+    }
+
+    /// Creates a folder; one that already exists is not an error.
+    pub fn make_dir(path: &str) -> Result<(), Error> {
+        if path.len() > MAX_PATH || path.as_bytes().contains(&0) {
+            return Err(Error(-1));
+        }
+        let mut buf = [0u8; MAX_PATH + 1];
+        buf[..path.len()].copy_from_slice(path.as_bytes());
+        // The C library reports "already there" like any other failure: tell them apart
+        // by trying to create a file inside... which costs a write; instead accept any
+        // failure here and let the first file written into the folder be the judge.
+        unsafe { libc::mkdir(buf.as_ptr() as *const c_char, 0o777) };
+        Ok(())
     }
 
     /// Reads a whole file into memory.

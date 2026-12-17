@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 ps2-rt.workspace = true
+ps2-sys.workspace = true
 ps2-gs.workspace = true
 ps2-pad.workspace = true
 ps2-image.workspace = true

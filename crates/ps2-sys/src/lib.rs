@@ -22,6 +22,8 @@ pub mod libc {
         pub fn read(fd: c_int, buf: *mut c_void, len: c_uint) -> c_int;
         pub fn write(fd: c_int, buf: *const c_void, len: c_uint) -> c_int;
         pub fn close(fd: c_int) -> c_int;
+        /// Creates a folder. 0 on success.
+        pub fn mkdir(path: *const c_char, mode: c_int) -> c_int;
         /// Moves the read position; `whence` 0 = from the start, 2 = from the end.
         /// Returns the new position.
         pub fn lseek(fd: c_int, offset: c_int, whence: c_int) -> c_int;

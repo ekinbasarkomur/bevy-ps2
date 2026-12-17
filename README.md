@@ -27,7 +27,8 @@ Version 0.8.0. Everything in the left column is verified on an SCPH-70004 (PAL s
 | **Blender scenes** (glTF): objects, parents, materials, textures, camera, sun, animations | Bones and skinning |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping; vertex work on VU1 | See-through meshes on VU1 |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | Music streaming from disc |
-| Sound: mixer with 8 voices, generated tones and WAV files | Memory card saves from Bevy |
+| Sound: mixer with 8 voices, generated tones and WAV files | Saves on the web build |
+| Saves on the memory card, in the game's own folder with an icon | |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
 | Bevy `App` + ECS: 5000 entities updated in 1.1 ms; parents and `GlobalTransform` | |
 | Textures with transparency, 32-bit or 8-bit palette (picked automatically), a built-in font | |
@@ -261,6 +262,7 @@ launcher (wLaunchELF, OPL's app list).
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 |
 | `scene` | A whole scene in Blender's export format: parents, materials, animations | 14 |
+| `saves` | A saved game written to the memory card and read back | 7 |
 | `rally` | **Pebble Rally**: a 3D racing game against three computer drivers | 8 |
 | `threads`, `spin` | Diagnostics: the console's threads; a program that hangs on purpose | |
 

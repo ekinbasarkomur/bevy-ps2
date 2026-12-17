@@ -33,6 +33,7 @@ mod input;
 mod render;
 mod render3d;
 mod runner;
+mod saves;
 mod scene;
 mod time;
 
@@ -42,6 +43,7 @@ pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{ClearColor, Display, FrameStats, ImageError, Quad, Sprite, Text, TextureId};
 pub use render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
+pub use saves::{SaveError, Saves};
 pub use scene::{AnimationPlayer, SceneError, SceneId, Scenes};
 
 use bevy_app::{App, First, Last, Plugin};
