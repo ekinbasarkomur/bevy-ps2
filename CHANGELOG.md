@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
 ### Added
 - **Blender scenes.** Export a scene as `.glb` into a game's `assets/` and it is on the
   console at the next build: `tools/gltf2scene.py` converts it to a compact `.scn` file plus

@@ -19,7 +19,7 @@ written with this project. The same code runs on a PC and in a browser.*
 
 ## Status
 
-Version 0.8.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.9.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|

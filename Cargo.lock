@@ -21,7 +21,7 @@ dependencies = [
 
 [[package]]
 name = "assets"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "beep"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -208,7 +208,7 @@ dependencies = [
 
 [[package]]
 name = "bevy_ps2"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -411,7 +411,7 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "cubes"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -473,7 +473,7 @@ checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 
 [[package]]
 name = "ecs-bench"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -499,7 +499,7 @@ dependencies = [
 
 [[package]]
 name = "files"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-rt",
 ]
@@ -561,7 +561,7 @@ dependencies = [
 
 [[package]]
 name = "gamepad"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-gs",
  "ps2-pad",
@@ -618,7 +618,7 @@ dependencies = [
 
 [[package]]
 name = "hello"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-rt",
 ]
@@ -664,7 +664,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
 name = "models"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "music"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -703,7 +703,7 @@ checksum = "610a5acd306ec67f907abe5567859a3c693fb9886eb1f012ab8f2a47bef3db51"
 
 [[package]]
 name = "pictures"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -749,7 +749,7 @@ dependencies = [
 
 [[package]]
 name = "ps2-audio"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-rt",
  "ps2-sys",
@@ -757,7 +757,7 @@ dependencies = [
 
 [[package]]
 name = "ps2-gs"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-softgs",
  "ps2-sys",
@@ -765,18 +765,18 @@ dependencies = [
 
 [[package]]
 name = "ps2-image"
-version = "0.8.0"
+version = "0.9.0"
 
 [[package]]
 name = "ps2-pad"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-sys",
 ]
 
 [[package]]
 name = "ps2-rt"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "critical-section",
  "ps2-sys",
@@ -784,15 +784,15 @@ dependencies = [
 
 [[package]]
 name = "ps2-softgs"
-version = "0.8.0"
+version = "0.9.0"
 
 [[package]]
 name = "ps2-sys"
-version = "0.8.0"
+version = "0.9.0"
 
 [[package]]
 name = "quads"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -816,7 +816,7 @@ dependencies = [
 
 [[package]]
 name = "rally"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -867,7 +867,7 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "saves"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "scene"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -894,7 +894,7 @@ dependencies = [
 
 [[package]]
 name = "selftest"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "portable-atomic",
  "ps2-rt",
@@ -959,7 +959,7 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "spin"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-rt",
 ]
@@ -975,7 +975,7 @@ dependencies = [
 
 [[package]]
 name = "sprites"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "bevy_app",
  "bevy_ecs",
@@ -1037,7 +1037,7 @@ dependencies = [
 
 [[package]]
 name = "threads"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-rt",
  "ps2-sys",
@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "triangle"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-gs",
  "ps2-rt",
@@ -1144,7 +1144,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "vu1test"
-version = "0.8.0"
+version = "0.9.0"
 dependencies = [
  "ps2-gs",
  "ps2-rt",
