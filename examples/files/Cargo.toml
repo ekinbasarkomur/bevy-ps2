@@ -1,5 +1,6 @@
 [package]
 name = "files"
+description = "Writes a file on the development machine and reads it back."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

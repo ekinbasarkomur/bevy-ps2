@@ -1,5 +1,6 @@
 [package]
 name = "shades"
+description = "A measuring program: shaded triangles dumped from a console to work out its colour stepping."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

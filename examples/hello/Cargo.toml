@@ -1,5 +1,6 @@
 [package]
 name = "hello"
+description = "The smallest program: print a line and report success."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

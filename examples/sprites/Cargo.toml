@@ -1,5 +1,6 @@
 [package]
 name = "sprites"
+description = "Textures, tints, transparency and text, with art generated in code."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

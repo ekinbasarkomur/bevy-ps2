@@ -1,5 +1,6 @@
 [package]
 name = "triangle"
+description = "A shaded triangle and a rectangle, with the framebuffer read back and checked."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

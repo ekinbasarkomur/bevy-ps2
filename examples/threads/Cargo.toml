@@ -1,5 +1,6 @@
 [package]
 name = "threads"
+description = "Lists the console's threads and their priorities."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

@@ -89,6 +89,12 @@ jobs:
         run: |
           ./x new starter
           ./x pc starter
+      # docs/first-game.md: the tutorial's finished game, on a fresh starter.
+      - name: The tutorial's game passes its checks
+        run: |
+          ./x new lanterns
+          cp docs/first-game/lib.rs games/lanterns/src/lib.rs
+          ./x pc lanterns --test
 
   web:
     name: Examples on the web (Node)

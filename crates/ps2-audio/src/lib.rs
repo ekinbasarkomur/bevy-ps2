@@ -10,6 +10,20 @@
 //! - [`Music`]: a long recording played from its file a little at a time, added to the mix.
 //!
 //! A game mixes one TV frame's worth of samples per frame and hands it to the output.
+//! (In a Bevy game the `bevy_ps2` plugin does that: use its `Audio` resource.)
+//!
+//! ```
+//! use ps2_audio::{Mixer, Sound, SAMPLE_RATE};
+//!
+//! let mut mixer = Mixer::new();
+//! let ping = mixer.add(Sound::tone(880, 100, 200));       // 880 Hz for 100 ms
+//! let voice = mixer.play(ping, 255).unwrap();
+//! // One PAL frame's worth of samples: a fiftieth of a second.
+//! let mut frame = vec![0i16; (SAMPLE_RATE / 50) as usize];
+//! mixer.mix(&mut frame);
+//! assert!(frame.iter().any(|sample| *sample != 0));
+//! assert!(mixer.is_playing(voice));
+//! ```
 #![no_std]
 extern crate alloc;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]

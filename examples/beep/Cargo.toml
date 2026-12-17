@@ -1,5 +1,6 @@
 [package]
 name = "beep"
+description = "Sound: a test tone, then notes and noises on the controller."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

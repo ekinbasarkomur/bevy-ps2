@@ -69,7 +69,17 @@ jobs:
           docker run --rm ps2dev-local sh -c 'mips64r5900el-ps2-elf-gcc --version | head -1; cat /usr/local/ps2dev/ps2sdk/ID 2>/dev/null || true' >> toolchain.txt
           mkdir -p "$name-ps2" "$name-web"
           cp target/ps2/release/*.elf target/ps2/release/*.iso target/ps2/release/audsrv.irx "$name-ps2/"
-          cp -r target/web/release/. "$name-web/"
+          # The web builds: a folder per example with the page, the program and its own
+          # assets (target/web/release itself only holds the last example's assets).
+          echo '<!doctype html><meta charset="utf-8"><title>bevy-ps2 examples</title><h1>bevy-ps2 examples</h1><ul>' > "$name-web/index.html"
+          for example in $(tools/matrix web --list); do
+            out="$name-web/$example"
+            mkdir -p "$out"
+            cp web/index.html web/ps2.js "target/web/release/$example.wasm" "target/web/release/$example.files.json" "$out/"
+            if [ -n "$(ls -A "target/assets/$example")" ]; then cp -r "target/assets/$example/." "$out/"; fi
+            echo "<li><a href=\"$example/?game=$example\">$example</a></li>" >> "$name-web/index.html"
+          done
+          echo '</ul><p>Serve this folder over HTTP (for example <code>python3 -m http.server</code>) and open it.</p>' >> "$name-web/index.html"
           for folder in "$name-ps2" "$name-web"; do cp LICENSE THIRD_PARTY.md NOTICE.md toolchain.txt "$folder/"; done
           zip -qr "$name-ps2.zip" "$name-ps2"
           zip -qr "$name-web.zip" "$name-web"

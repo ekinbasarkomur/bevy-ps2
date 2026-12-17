@@ -4,6 +4,12 @@ description = "PS2 controllers: buttons and analog sticks. On PC and web the sta
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Not on crates.io: the crates depend on each other by path and move together.
+publish = false
 
 [target.'cfg(target_arch = "mips64")'.dependencies]
 ps2-sys.workspace = true

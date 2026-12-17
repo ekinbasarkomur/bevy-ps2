@@ -1,5 +1,6 @@
 [package]
 name = "saves"
+description = "A saved game written to the memory card and read back."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

@@ -169,12 +169,12 @@ impl Display {
         (width, height)
     }
 
-    /// Kilobytes of video memory still free for textures.
     /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
     pub fn uses_vu1(&self) -> bool {
         self.vu1.is_some()
     }
 
+    /// Kilobytes of video memory still free for textures.
     pub fn free_texture_kb(&self) -> u32 {
         self.screen.free_texture_blocks() / 4
     }

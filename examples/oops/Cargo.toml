@@ -1,5 +1,6 @@
 [package]
 name = "oops"
+description = "A program that fails on purpose, to show the panic and fault screens."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

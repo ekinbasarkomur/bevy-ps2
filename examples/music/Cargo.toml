@@ -1,5 +1,6 @@
 [package]
 name = "music"
+description = "Music played from a file as it goes, with a sound effect over it."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

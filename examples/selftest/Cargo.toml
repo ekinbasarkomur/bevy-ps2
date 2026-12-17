@@ -1,5 +1,6 @@
 [package]
 name = "selftest"
+description = "Checks of the basics on the console: 64/128-bit integers, hardware floats, heap, formatting, atomics."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

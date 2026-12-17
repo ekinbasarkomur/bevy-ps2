@@ -2,7 +2,7 @@
 //!
 //! Depend on this crate and you get, on every platform:
 //! - [`entry!`]    — declares your `fn main()` as the program entry point
-//! - [`print!`] / [`println!`] — text to stdout (ps2client on the Pi, the terminal, the browser console)
+//! - [`print!`] / [`println!`] — text to stdout (ps2client on the development machine, the terminal, the browser console)
 //! - a heap        — `alloc` works: `Box`, `Vec`, `String`; limited to [`heap::LIMIT`] everywhere
 //! - a panic handler — prints the message, then reports a failed test
 //! - [`fs`]        — read and write whole files

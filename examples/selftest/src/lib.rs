@@ -1,5 +1,5 @@
 //! Checks that the basics behave on the real console: integers, hardware floats,
-//! the heap, formatting and atomics. Run with `./build selftest && ps2-test target/ps2/selftest.elf`.
+//! the heap, formatting and atomics. Run with `./x ps2 selftest --test` (or `pc`, or `web`).
 #![no_std]
 extern crate alloc;
 

@@ -1,5 +1,6 @@
 [package]
 name = "assets"
+description = "A model, a picture and a sound loaded from files by name."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

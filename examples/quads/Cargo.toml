@@ -1,5 +1,6 @@
 [package]
 name = "quads"
+description = "A Bevy game loop: 500 bouncing quads and a square on the controller."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

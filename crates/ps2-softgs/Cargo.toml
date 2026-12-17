@@ -4,3 +4,9 @@ description = "A software model of the PS2's graphics chip (GS): runs the same p
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Not on crates.io: the crates depend on each other by path and move together.
+publish = false

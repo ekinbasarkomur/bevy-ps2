@@ -4,6 +4,12 @@ description = "Runtime for Rust programs on the PS2, with PC and web stand-ins t
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Not on crates.io: the crates depend on each other by path and move together.
+publish = false
 
 # On the PS2: the SDK and a critical section that turns interrupts off.
 [target.'cfg(target_arch = "mips64")'.dependencies]

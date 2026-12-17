@@ -4,15 +4,43 @@
 //! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
-//! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer;
-//! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities, lit by a [`Light`], with a
-//!   depth buffer;
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
-//!   [`Sprite`] (texture) or [`Text`] are drawn every frame.
+//!   [`Sprite`] (texture) or [`Text`] are drawn every frame;
+//! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities, lit by a [`Light`], with a
+//!   depth buffer; vertex work runs on the console's vector unit;
+//! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
+//!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
+//!   ([`Collision`]) and custom properties ([`Properties`]);
+//! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
+//!   from a file;
+//! - **saves**: [`Saves`] on the memory card;
+//! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
 //! ```ignore
-//! App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+//! #![no_std]
+//! use bevy_app::prelude::*;
+//! use bevy_ecs::prelude::*;
+//! use bevy_math::Vec2;
+//! use bevy_ps2::{Color, Ps2Plugin, Quad};
+//! use bevy_transform::components::Transform;
+//!
+//! ps2_rt::entry!(main);
+//!
+//! fn main() {
+//!     App::new().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+//! }
+//!
+//! fn setup(mut commands: Commands) {
+//!     commands.spawn((
+//!         Quad { size: Vec2::splat(64.0), color: Color(255, 200, 40) },
+//!         Transform::from_xyz(0.0, 0.0, 0.0),
+//!     ));
+//! }
 //! ```
+//!
+//! Every type here is described with an example in the project's `docs/reference.md`;
+//! `docs/README.md` is the index of the guides (getting started, the Blender workflow,
+//! testing, performance). The `examples/` folder has one program per feature.
 //!
 //! The same plugin works on a PC and on the web: there the picture comes from a software
 //! model of the PS2's graphics chip and the controller from a keyboard or gamepad, with the

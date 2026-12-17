@@ -1,5 +1,6 @@
 [package]
 name = "models"
+description = "Smooth shading, a textured ball, a mesh of coloured parts."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

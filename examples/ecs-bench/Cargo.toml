@@ -1,5 +1,6 @@
 [package]
 name = "ecs-bench"
+description = "What Bevy's App and ECS cost in time and memory."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

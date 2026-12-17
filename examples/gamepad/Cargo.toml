@@ -1,5 +1,6 @@
 [package]
 name = "gamepad"
+description = "Moves a square with the d-pad or left stick, without Bevy."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

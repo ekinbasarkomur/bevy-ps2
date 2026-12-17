@@ -1,5 +1,6 @@
 [package]
 name = "scene"
+description = "Hamlet: a walk-around level, character, props and collision from Blender."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

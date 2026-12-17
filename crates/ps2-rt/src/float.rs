@@ -66,6 +66,12 @@ pub fn sqrt(a: f32) -> f32 {
 
 /// Sine of an angle in radians, to about four decimal places.
 ///
+/// ```
+/// let quarter_turn = core::f32::consts::FRAC_PI_2;
+/// assert!((ps2_rt::float::sin(quarter_turn) - 1.0).abs() < 0.001);
+/// assert!(ps2_rt::float::cos(quarter_turn).abs() < 0.001);
+/// ```
+///
 /// The usual maths library works these out in double precision, which the PS2 has no
 /// hardware for: one call costs as much as dozens of ordinary operations. This uses only
 /// `f32` arithmetic: the angle is folded into −π/2..π/2, where a short polynomial is accurate.

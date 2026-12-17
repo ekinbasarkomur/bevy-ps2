@@ -1,5 +1,6 @@
 [package]
 name = "pictures"
+description = "Pictures loaded from QOI files at run time, and one built into the program."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

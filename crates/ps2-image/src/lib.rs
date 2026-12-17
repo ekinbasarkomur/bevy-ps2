@@ -7,6 +7,18 @@
 //!
 //! This crate is plain logic with no platform code: the same decoder runs on the console,
 //! a PC and the web. The QOI decoder and encoder here are written from the specification.
+//!
+//! ```
+//! use ps2_image::Image;
+//!
+//! // A 2x1 picture: an opaque red pixel and a transparent one (alpha 0x80 is opaque).
+//! let picture = Image { width: 2, height: 1, pixels: vec![0x8000_00FF, 0] };
+//! let file = picture.to_qoi();
+//! let back = Image::from_qoi(&file).unwrap();
+//! assert_eq!(back.pixels, picture.pixels);
+//! // Textures have power-of-two sides: this one is already 2x1.
+//! assert_eq!(back.padded_to_power_of_two().width, 2);
+//! ```
 #![no_std]
 extern crate alloc;
 use alloc::{vec, vec::Vec};

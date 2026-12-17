@@ -1,5 +1,6 @@
 [package]
 name = "cubes"
+description = "3D: lit cubes, a camera, a depth buffer, text on top."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

@@ -1,5 +1,6 @@
 [package]
 name = "vu1test"
+description = "The vector unit step by step, its output compared with the Rust reference."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

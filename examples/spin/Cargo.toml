@@ -1,5 +1,6 @@
 [package]
 name = "spin"
+description = "A program that hangs on purpose, to prove the console stays resettable."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

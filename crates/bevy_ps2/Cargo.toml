@@ -1,9 +1,15 @@
 [package]
 name = "bevy_ps2"
-description = "Bevy plugins for the PlayStation 2: frame-locked runner, time, controllers, 2D rendering."
+description = "Bevy on the PlayStation 2: a frame-locked runner, time, controllers, 2D and 3D rendering, scenes from Blender, sound and saves. The same plugin runs on a PC and on the web under the console's limits."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# Not on crates.io: the crates depend on each other by path and move together.
+publish = false
 
 [dependencies]
 ps2-rt.workspace = true
