@@ -50,6 +50,8 @@ pub struct Screen {
     shown: u32,
     /// Buffer (0 or 1) primitives are drawn into.
     drawing: u32,
+    /// Video memory handed out to textures so far, in blocks of 64 pixels.
+    pub(crate) texture_blocks_used: u32,
 }
 
 impl Screen {
@@ -68,6 +70,7 @@ impl Screen {
             height,
             shown: 0,
             drawing: 0,
+            texture_blocks_used: 0,
         };
 
         regs::CSR.write(regs::CSR_RESET);
@@ -107,7 +110,10 @@ impl Screen {
             .reg(gp::PRMODECONT, 1)
             .reg(gp::COLCLAMP, 1)
             .reg(gp::DTHE, 0)
-            .reg(gp::TEST_1, 1 << 16 | 1 << 17); // depth test on, "always pass" (the GS requires it on)
+            .reg(gp::TEST_1, 1 << 16 | 1 << 17) // depth test on, "always pass" (the GS requires it on)
+            .reg(gp::TEX1_1, 0) // textures: nearest pixel, no smoothing
+            .reg(gp::CLAMP_1, 1 | 1 << 2) // texture coordinates clamp at the edges
+            .reg(gp::ALPHA_1, regs::ALPHA_SOURCE_OVER);
         p.send();
         screen
     }
@@ -177,7 +183,7 @@ impl Screen {
     }
 
     /// Pixel position → the GS's vertex format (X, Y in 12.4 fixed point with offset; Z = 0).
-    fn xyz(&self, x: i32, y: i32) -> u64 {
+    pub(crate) fn xyz(&self, x: i32, y: i32) -> u64 {
         let fx = ((x + CENTER - self.width as i32 / 2) * 16) as u64 & 0xFFFF;
         let fy = ((y + CENTER - self.height as i32 / 2) * 16) as u64 & 0xFFFF;
         fx | fy << 16

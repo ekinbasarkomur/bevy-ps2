@@ -103,14 +103,26 @@ pub mod gp {
     pub const PRIM: u8 = 0x00;
     /// Vertex colour.
     pub const RGBAQ: u8 = 0x01;
+    /// Vertex texture coordinate, in 1/16 texel.
+    pub const UV: u8 = 0x03;
+    /// Which texture to draw from, and how it combines with the vertex colour.
+    pub const TEX0_1: u8 = 0x06;
+    /// Texture wrapping (repeat or clamp).
+    pub const CLAMP_1: u8 = 0x08;
+    /// Texture filtering.
+    pub const TEX1_1: u8 = 0x14;
     /// Vertex position; writing it adds the vertex and draws when the primitive is complete.
     pub const XYZ2: u8 = 0x05;
     /// Offset added to vertex coordinates.
     pub const XYOFFSET_1: u8 = 0x18;
     /// 1 = primitive attributes come from PRIM.
     pub const PRMODECONT: u8 = 0x1A;
+    /// Tells the GS that texture memory changed.
+    pub const TEXFLUSH: u8 = 0x3F;
     /// Drawing is clipped to this rectangle.
     pub const SCISSOR_1: u8 = 0x40;
+    /// How a blended pixel is mixed with the pixel already there.
+    pub const ALPHA_1: u8 = 0x42;
     /// Dithering on/off.
     pub const DTHE: u8 = 0x45;
     /// Clamp colours instead of wrapping.
@@ -121,6 +133,14 @@ pub mod gp {
     pub const FRAME_1: u8 = 0x4C;
     /// Depth buffer settings.
     pub const ZBUF_1: u8 = 0x4E;
+    /// Image transfer: source and destination buffers.
+    pub const BITBLTBUF: u8 = 0x50;
+    /// Image transfer: positions inside the buffers.
+    pub const TRXPOS: u8 = 0x51;
+    /// Image transfer: width and height.
+    pub const TRXREG: u8 = 0x52;
+    /// Image transfer: direction; writing it starts the transfer.
+    pub const TRXDIR: u8 = 0x53;
     /// Raises the FINISH flag in CSR when the GS reaches it.
     pub const FINISH: u8 = 0x61;
 }
@@ -130,3 +150,11 @@ pub const PRIM_TRIANGLE: u64 = 3;
 pub const PRIM_SPRITE: u64 = 6;
 /// PRIM bit: interpolate vertex colours (Gouraud shading).
 pub const PRIM_GOURAUD: u64 = 1 << 3;
+/// PRIM bit: draw from the current texture.
+pub const PRIM_TEXTURED: u64 = 1 << 4;
+/// PRIM bit: blend with the pixel already there (see ALPHA_1).
+pub const PRIM_BLEND: u64 = 1 << 6;
+/// PRIM bit: texture coordinates come from the UV register (texels), not from ST (0..1).
+pub const PRIM_UV: u64 = 1 << 8;
+/// ALPHA_1 value for ordinary transparency: source over destination by source alpha.
+pub const ALPHA_SOURCE_OVER: u64 = 0x44;

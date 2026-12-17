@@ -8,6 +8,8 @@
 //! 3. The packet is handed to the GS by DMA: hardware that copies memory to the GS on its
 //!    own while the CPU continues.
 //! 4. Writing the last vertex of a primitive makes the GS rasterise it.
+//! 5. Images ([`Texture`]) are uploaded into the same video memory and drawn as sprites;
+//!    [`Font`] is a built-in one for text.
 //!
 //! This crate is written from the public hardware documentation (ps2tek) with PS2SDK's
 //! `graph`/`draw` libraries as a reference for known-good register values. It calls three
@@ -23,14 +25,18 @@ extern crate alloc;
 extern crate std;
 
 mod display;
+pub mod font;
 #[cfg(not(target_arch = "mips64"))]
 pub mod host;
 mod packet;
 pub mod readback;
 pub mod regs;
+mod texture;
 
 pub use display::{Region, Screen};
+pub use font::Font;
 pub use packet::Packet;
+pub use texture::Texture;
 
 /// A colour, 8 bits per channel. Alpha 0x80 means "fully opaque" on the GS.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
