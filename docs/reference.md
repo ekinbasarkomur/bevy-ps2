@@ -129,7 +129,7 @@ Resource. Counts and timings of the previous frame, for on-screen meters and che
 | `work_micros: u32` | Microseconds of work in the last frame (all systems and drawing, not the wait for the next frame). Must stay under 20,000 (PAL) or 16,667 (NTSC) to hold full frame rate. **Only meaningful on the PS2** |
 | `period_micros: u32` | Microseconds between the last two frames: the real frame period |
 | `quads`, `sprites`, `texts: u32` | How many of each were drawn |
-| `triangles: u32` | 3D triangles handed to the graphics hardware. For meshes on the vector unit that is all their triangles; for meshes cut on the CPU, those left after hiding back faces and clipping |
+| `triangles: u32` | 3D triangles handed to the graphics hardware: every triangle of each mesh in view (the vector unit drops the ones facing away or outside), plus the pieces the CPU cut from triangles that cross the edge of the view |
 | `draw_3d_micros`, `draw_2d_micros: u32` | The part of `work_micros` spent drawing 3D and 2D |
 | `profile: Profile` | Where the time went, in more detail |
 
@@ -155,7 +155,7 @@ done. See [Performance](performance.md) for how to read it, and `examples/stress
 | `update_micros` | From there to the start of `PostUpdate`: the game's own systems |
 | `late_micros` | From there to the start of drawing: animation, passing transforms down, bones |
 | `collect_micros` | Listing what there is to draw |
-| `cpu_micros`, `cpu_meshes` | Meshes transformed and cut on the main CPU: the time, and how many |
+| `cpu_micros`, `cpu_meshes` | Meshes at the edge of the view, whose crossing triangles the main CPU cuts: the time, and how many |
 | `cpu_reasons: [u32; 3]` | Why they were on the CPU: reached the near plane; were mirrored (a negative scale); reached the sides of what the graphics chip can draw |
 | `vu1_queue_micros`, `vu1_meshes` | Handing meshes to the vector unit: the time, and how many |
 | `vu1_wait_micros` | Sending the queue and waiting for the vector unit and the graphics chip to finish |

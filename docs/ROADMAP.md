@@ -45,7 +45,7 @@ meshes): 8.4 ms, of which 2.2 ms game systems, 1.8 ms for 20 meshes cut on the m
 (11 of them only because they reach the far plane), 1.4 ms waiting for the vector unit
 and the graphics chip, 0.8 ms queueing. (That was before the new vector-unit program and
 the cheaper transform pass listed in the changelog under Unreleased; with them the same
-frame takes 7.1 ms. The breakdown has not been taken again.)
+frame takes 6.4 ms. The breakdown has not been taken again.)
 
 ### 0.10.0 — The vector unit does it all
 - **A program without waiting.** *Done (unreleased):* the VU1 program now takes 70
@@ -56,9 +56,11 @@ frame takes 7.1 ms. The breakdown has not been taken again.)
   far and the edges of what the graphics chip can draw) and skips the ones that cross.
   Every visible mesh goes to VU1; only the few crossing triangles are cut on the CPU, and
   the pieces go back through the same program. Depth is clamped at the far distance.
-  *Partly done (unreleased):* the program tests every triangle with `clipw`, and a mesh
-  that reaches the far distance stays on the vector unit. Meshes that reach the near
-  distance or the sides are still cut on the CPU.
+  *Largely done (unreleased):* the program tests every triangle with `clipw`; a mesh that
+  reaches the far distance stays on the vector unit; and a solid mesh that reaches the
+  near distance or the sides is drawn there too, with the CPU cutting only the triangles
+  that cross. The cut pieces do not go back through the vector unit yet, and see-through
+  meshes at the edge are still the CPU's alone.
 - **Bit-exact textured triangles off-console.** Shaded (Gouraud) triangles are done: the
   console's colour stepping was measured from 52 dumps and the software model reproduces
   them byte for byte. Texture coordinates, depth and fog across a triangle are next, by

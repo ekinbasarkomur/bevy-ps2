@@ -39,7 +39,7 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 | `update_micros` | Your own systems are expensive | See [Game code](#game-code) |
 | `late_micros` | Many animated objects, deep parent-child trees that move, large boned meshes | Fewer keys and objects; smaller skinned meshes |
 | `collect_micros` | Very many `Mesh3d` entities | Merge static pieces into fewer meshes |
-| `cpu_micros`, `cpu_meshes`, `cpu_reasons` | Meshes are being transformed and cut on the main CPU, the slow path. The reasons count: reached the near plane / mirrored (negative scale) / reached the sides of what the graphics chip can draw | See [3D](#3d) |
+| `cpu_micros`, `cpu_meshes`, `cpu_reasons` | Meshes at the edge of the view are also being worked on by the main CPU, which cuts the triangles that cross it. The reasons count: reached the near plane / mirrored (negative scale) / reached the sides of what the graphics chip can draw | See [3D](#3d) |
 | `vu1_queue_micros`, `vu1_meshes` | Many meshes: each costs a fixed hand-off | Fewer, larger meshes |
 | `vu1_wait_micros` | Many triangles, or many large ones: the vector unit and the graphics chip are the limit | Fewer triangles; less overdraw |
 | `culled_meshes` | (A count, not a cost: meshes out of view, skipped for almost nothing) | Splitting a level into pieces lets more of it be skipped |
@@ -60,8 +60,8 @@ Measured on a console:
 | 502 quads with three systems, input and drawing | 2.8 ms a frame | `quads` |
 | 900 lit triangles on the vector unit (smooth, textured, flat) | 2.5 ms a frame | `models` |
 | Music from a file, mixed with sound effects | 3.9 ms a frame for the whole example | `music` |
-| A walk-around scene from Blender with an animated character and a boned flag | 4.0 ms a frame | `scene` |
-| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 7.1 ms a frame | `rally` |
+| A walk-around scene from Blender with an animated character and a boned flag | 3.3 ms a frame | `scene` |
+| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.4 ms a frame | `rally` |
 
 The vector-unit program takes 70 cycles a triangle. The newer examples (`bricks`,
 `forage`, `sparks`, `menu`, `gallery`, `hopper`, `puppet`, `jukebox`, `stress`,
@@ -89,17 +89,18 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
 
 ## 3D
 
-- **The fast path is the vector unit (VU1).** A mesh that does not reach the near
-  distance or the sides of what the graphics chip can address (1023 pixels around the
-  screen's centre) is transformed, lit and culled there, from data laid out once; the
-  CPU writes 16 quadwords per batch of up to 110 triangles. Reaching the far distance is
-  fine.
-- **The slow path is the main CPU.** A mesh that crosses the near distance, reaches far
-  outside the picture, or is mirrored (a negative scale) is transformed on the CPU and
-  its crossing triangles are cut. `profile.cpu_meshes` and `cpu_reasons` tell you how
-  many and why. Typical causes: one huge ground mesh under the camera (cut it into tiles
-  of 10 to 20 metres, so most tiles are wholly in or wholly out), and a mirrored copy of
-  an object (apply the scale in Blender instead).
+- **The fast path is the vector unit (VU1).** Every solid mesh in view is transformed,
+  lit and culled there, from data laid out once; the CPU writes 16 quadwords per batch
+  of up to 110 triangles. Reaching the far distance costs nothing extra.
+- **The edge of the view costs CPU time.** A mesh that reaches the near distance, or
+  the sides of what the graphics chip can address (1023 pixels around the screen's
+  centre), is also gone through on the main CPU, which cuts and draws the triangles
+  that cross the edge; the vector unit draws the rest. A see-through mesh at the edge,
+  and a mirrored one (a negative scale), are done on the CPU entirely.
+  `profile.cpu_meshes` and `cpu_reasons` tell you how many and why. The usual case is
+  the ground under the camera (0.3 ms in the walk-around example): cut a large ground
+  into tiles of 10 to 20 metres so that few of them cross the edge at once, and apply a
+  negative scale in Blender instead of leaving it on the object.
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.

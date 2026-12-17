@@ -310,8 +310,8 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 | Heap: empty `App` / 5000 entities | 43 KB / 693 KB |
 | `quads`: 502 entities, three systems, input, drawing | 2.8 ms per frame |
 | `models`: 900 lit triangles | 2.5 ms per frame |
-| `scene`: the walk-around from Blender | 4.0 ms per frame |
-| `rally`: Pebble Rally | 7.1 ms per frame |
+| `scene`: the walk-around from Blender | 3.3 ms per frame |
+| `rally`: Pebble Rally | 6.4 ms per frame |
 
 A frame is 20 ms at 50 Hz and 16.7 ms at 60 Hz. How to read and spend that budget:
 [docs/performance.md](docs/performance.md).
@@ -351,9 +351,9 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Roadmap
 
-- **0.10: the vector unit does it all, and a better picture.** The faster VU1 program
-  and bit-exact shaded triangles are in; next are no more cutting on the main CPU,
-  bit-exact textured triangles, baked lighting, blob shadows, blend modes and
+- **0.10: the vector unit does it all, and a better picture.** The faster VU1 program,
+  bit-exact shaded triangles and shared work on meshes at the edge of the view are in;
+  next are bit-exact textured triangles, baked lighting, blob shadows, blend modes and
   particles, fog, a build report with budget warnings.
 - **0.11: a complete game.** Saves finished (the console's browser, free space), music
   on its own thread, starting without a loader, faster bones.
