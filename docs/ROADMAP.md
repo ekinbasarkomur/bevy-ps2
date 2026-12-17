@@ -1,24 +1,66 @@
 # Roadmap
 
-Each milestone ends with a test that passes on a real PS2.
+The goal: write a game once in Rust with Bevy, debug it on a PC, ship it on a PS2.
 
-| Milestone | Goal | Status |
+Every milestone ends with a test that passes on a real console. A version is released when
+its milestones are done.
+
+## Done
+
+| Version | Milestone | What it proved |
 |---|---|---|
-| M0 | Console test runner; framebuffer readback and checksum | Done (0.1.0) |
-| M1 | Rust `no_std` hello over ps2link | Done (0.1.0) |
-| M2 | Heap, atomics, integer and float correctness | Done (0.1.0) |
-| M3 | 2D drawing from Rust with exact pixel checks | Done (0.1.0) |
-| M4 | Pad input; file access | Done (0.2.0) |
-| M5 | Empty Bevy `App` on the console; measure frame cost and memory | Next |
-| M6 | Desktop debug backend: the same packets drawn by a software GS on a PC | |
-| M7 | Textures, depth buffer, double buffering | |
-| M8 | 3D with VU1 | |
-| M9 | Audio | |
+| 0.1.0 | **M0 Test loop** | A program can be built, run on the console and judged pass/fail automatically; the framebuffer can be read back and checksummed. |
+| 0.1.0 | **M1 Rust on the console** | `no_std` Rust links against PS2SDK and runs. |
+| 0.1.0 | **M2 Language basics** | 64/128-bit integers, hardware floats, heap, formatting and atomics are correct (25 checks). |
+| 0.1.0 | **M3 2D drawing** | Rust drives the graphics chip directly; pixels match exactly. |
+| 0.2.0 | **M4 Input and files** | Controllers and file access work; a program that draws every frame stays resettable. |
+| 0.3.0 | **M5 Bevy core** | Bevy's `App` and ECS run on the console: 297 µs for an empty frame, 1.1 ms for 5000 entities. |
 
-## Open items
+## Next
 
-- Differential tests against the C PS2SDK samples (same picture, same checksum).
-- Replace remaining C pieces with Rust (see ARCHITECTURE.md, "What is still C").
-- CI that builds every example.
-- Drop `tools/r5900-fixup.py` once Rust ships an LLVM with the R5900 float-compare fixes.
-- Frame cost and memory of Bevy's ECS on the console are unmeasured.
+### 0.4.0 — Bevy plugins, 2D game loop
+| Milestone | Goal | Done when |
+|---|---|---|
+| **M6 Time and runner** | `bevy_ps2` crate with a runner that ticks once per vertical blank, and a time source for `bevy_time`. | A Bevy app runs at a steady 50/60 Hz for 10 minutes; `Time` matches the cycle counter. |
+| **M7 Input plugin** | Controllers as Bevy gamepad input. | The `gamepad` demo rewritten as Bevy systems behaves the same. |
+| **M8 2D render plugin** | Coloured rectangles and triangles as components; double buffering. | A Bevy scene of 500 moving sprites holds full frame rate; checksum test passes. |
+
+### 0.5.0 — Debug on a PC
+| Milestone | Goal | Done when |
+|---|---|---|
+| **M9 Software GS** | A Rust model of the graphics chip that draws packets into a pixel buffer. | It reproduces the console's `triangle` checksum bit for bit. |
+| **M10 Desktop backend** | The same game crate runs in a window on a PC, drawing through the software GS. | The 0.4.0 demo runs on both from one source, with no platform-specific game code. |
+
+### 0.6.0 — Textures and 3D
+| Milestone | Goal | Done when |
+|---|---|---|
+| **M11 Textures** | Texture upload, textured sprites, alpha blending, a bitmap font. | Text and textured sprites match between console and desktop. |
+| **M12 3D on the CPU** | Depth buffer, perspective projection, clipping. | A lit, spinning cube matches the reference picture. |
+| **M13 VU1** | Vertex transformation on the vector unit. | The same cube, with the vertex work moved off the CPU and measured. |
+
+### 0.7.0 — Audio and assets
+| Milestone | Goal | Done when |
+|---|---|---|
+| **M14 Audio** | Sound effects and streamed music. | A test tone is captured and verified; a music loop plays without gaps. |
+| **M15 Assets** | Loading models, textures and sounds from disc, USB or the network. | A scene loads from files on each device. |
+
+### 1.0.0 — A real game
+A small complete game built only with this project, running from a disc image at full frame
+rate, with the same build playable on a PC.
+
+## Ongoing
+
+- **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is still
+  C") gets a Rust version when it can pass the same test: kernel calls, heap, file access,
+  framebuffer readback, the pad client.
+- **Differential tests.** Run the C PS2SDK samples and their Rust ports and compare checksums.
+- **CI.** Build every example on each push.
+- **Drop the fixup.** Remove `tools/r5900-fixup.py` once Rust ships an LLVM with the R5900
+  float-compare fixes.
+
+## Known limits and risks
+
+- Bevy's full feature set will not fit: reflection, scenes, the stock renderer, UI and audio
+  need `std` or far more memory. This project uses Bevy's core and supplies its own plugins.
+- The 3D and VU1 milestones are the largest unknowns in effort.
+- Unattended testing needs a way to power-cycle the console after a hard crash.

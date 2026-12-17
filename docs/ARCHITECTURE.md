@@ -4,7 +4,8 @@
 
 ```
 game                 your code: no_std, no platform-specific code            (planned)
-bevy_ps2_* plugins   render, input, audio, assets, time for Bevy             (planned)
+bevy_ps2 plugins     render, input, audio, assets, time for Bevy             (planned)
+bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io                 (runs today)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
 ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)
@@ -30,7 +31,7 @@ A crate may only depend on crates below it.
 |---|---|
 | Custom target JSON with `cpu: r5900` | LLVM knows this CPU: no 64-bit multiply/divide, short-loop hardware bug workaround. No upstream Rust target exists for the PS2. |
 | n32, hard single float | Matches the PS2 GCC, so Rust objects link with PS2SDK objects. |
-| `max-atomic-width: 0` | The CPU has no `ll`/`sc`. Atomics come from `portable-atomic` over a critical section that disables interrupts (one core, so that is sufficient). |
+| `max-atomic-width: 32`, `atomic-cas: false` | The CPU has no `ll`/`sc`. `core` offers load/store atomics only (plain reads and writes, safe on one core); compare-and-swap comes from `portable-atomic` over a critical section that disables interrupts. |
 | `__addsf3`… defined in `ps2-rt` | LLVM calls software routines for `f32` maths on this CPU. Ours are one FPU instruction each. |
 | Link with PS2SDK first | Something runs on the console from day one. Each C piece is replaced by Rust when the Rust version passes the same test. |
 

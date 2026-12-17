@@ -1,56 +1,122 @@
 # bevy-ps2
 
-Write PlayStation 2 games in Rust, with [Bevy](https://bevyengine.org)'s ECS as the goal.
-Programs are built on a PC or Raspberry Pi and run on a real PS2.
+**Rust and [Bevy](https://bevyengine.org) on a real PlayStation 2.**
 
-**Status: early.** Rust programs run on real hardware and draw through the graphics chip.
-Bevy itself is not integrated yet. See [docs/ROADMAP.md](docs/ROADMAP.md) and [CHANGELOG.md](CHANGELOG.md).
+Write a game in `no_std` Rust, build it on a PC or Raspberry Pi, and run it on the console.
+Bevy's `App` and ECS already run on real hardware; the PS2 plugins around them (rendering,
+input, audio, assets) are being built milestone by milestone.
 
-| Works today (verified on an SCPH-70004) | Not yet |
+> **This project is vibe coded.** It is written by an AI coding agent (Claude) working with a
+> human who sets the direction, reviews the results and owns the console. Nothing is taken on
+> trust: every feature has a test that runs on a real PS2, and rendering is checked pixel for
+> pixel. Read the code with that in mind, and expect rough edges.
+
+## Status
+
+Version 0.3.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+
+| Works on the console | Not yet |
 |---|---|
-| `no_std` Rust + `alloc`, linked against PS2SDK | Bevy ECS on the console |
-| `println!`, panics, heap, hardware `f32`, atomics | Desktop debug backend |
-| 2D drawing: rectangles, shaded triangles | Textures, 3D, VU1, audio |
-| Controllers; file access (`host:`, memory card, USB) | |
-| Automated tests on the console, exact pixel checks | |
+| `no_std` Rust with `alloc`, linked against PS2SDK | Bevy plugins for render, input, time |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Desktop debug backend |
+| `println!`, panics, heap, hardware `f32`, atomics | Textures, depth buffer, double buffering |
+| 2D drawing: rectangles, shaded triangles | 3D, VU1 |
+| Controllers: buttons and analog sticks | Audio |
+| Files: `host:`, memory card, USB, ROM | |
+| Automated console tests with exact pixel checks | |
+
+### Bevy on the PS2, measured
+
+`examples/ecs-bench` on the console (294 MHz CPU, 32 MB RAM):
+
+| Measurement | Result |
+|---|---|
+| Empty `App::update()` | 297 µs per frame |
+| 1000 entities, one movement system | 504 µs per frame |
+| 5000 entities, one movement system | 1137 µs per frame (about 170 ns per entity) |
+| Spawning an entity with two components | 4 µs |
+| Heap: empty `App` / 5000 entities | 43 KB / 693 KB |
+| Program size (code + data) | about 1 MB |
+
+A frame is 16 667 µs at 60 Hz and 20 000 µs at 50 Hz, so the ECS itself leaves most of the
+frame for game logic and drawing.
 
 ## Quick start
 
 Requirements:
 
-- [rustup](https://rustup.rs) (the pinned nightly installs itself from `rust-toolchain.toml`)
+- [rustup](https://rustup.rs). The pinned nightly installs itself from `rust-toolchain.toml`.
 - Docker, with the toolchain image built once: `docker build -t ps2dev-local docker/`
-- To run on a console: a PS2 running [ps2link](https://github.com/ps2dev/ps2link) on your network and
-  [ps2client](https://github.com/ps2dev/ps2client) on your PATH
+- To run on a console: a PS2 running [ps2link](https://github.com/ps2dev/ps2link) on your
+  network, and [ps2client](https://github.com/ps2dev/ps2client) on your PATH.
 
 ```sh
-./build triangle                       # → target/ps2/triangle.elf
+./build gamepad                         # → target/ps2/gamepad.elf
 export PS2HOSTNAME=<console IP>
-tools/ps2-test target/ps2/triangle.elf # resets the console, runs it, prints PASS/FAIL
+tools/ps2-test target/ps2/gamepad.elf   # resets the console, runs it, prints PASS/FAIL
 ```
 
 The `.elf` also runs from a USB stick with any PS2 launcher (wLaunchELF, OPL's app list).
 
+## Examples
+
+| Example | What it shows | Checks |
+|---|---|---|
+| `hello` | The smallest program | 1 |
+| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 25 |
+| `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 |
+| `files` | Writes a file to the development machine and reads it back | 6 |
+| `gamepad` | Move a square with the d-pad or left stick | 4 |
+| `ecs-bench` | Bevy `App` and ECS cost in time and memory | 3 |
+
+## How it works
+
+**Compiling.** There is no official Rust target for the PS2, so `ps2-ee.json` describes its
+CPU (the R5900) to the compiler: 64-bit registers with 32-bit pointers, a single-precision
+FPU, and no atomic instructions. Recent LLVM knows this CPU, including its missing 64-bit
+multiply/divide and a hardware bug in short loops. cargo builds your crate plus Rust's
+`core` and `alloc` for it.
+
+**Linking.** The result is a static library. The PS2 GCC (in Docker) links it with PS2SDK's
+startup code and C libraries, so Rust and C call each other freely. That gives a working
+console program from day one; C pieces are replaced by Rust one at a time.
+
+**Fixing up.** `tools/r5900-fixup.py` patches float compares the PS2's FPU lacks and fails
+the build if any instruction the console cannot run is left.
+
+**Running on a CPU with quirks.** The runtime (`ps2-rt`) fills the gaps:
+
+| Gap | What `ps2-rt` does |
+|---|---|
+| The compiler calls slow software routines for `f32` maths | Replaces them with single FPU instructions |
+| No atomic instructions | Plain loads/stores, plus a critical section (interrupts off) for the rest, used through `portable-atomic` |
+| No operating system | Entry point, heap, `println!` over the network link, panic screen |
+
+**Drawing.** The CPU never draws pixels. `ps2-gs` builds packets of "write this value to that
+graphics-chip register" and hands them to the chip by DMA; the chip rasterises. This crate is
+written from public hardware documentation and writes the hardware registers directly.
+
+**Testing.** A test program prints `PS2TEST status=N` when done. `tools/ps2-test` resets the
+console over the network, runs the program, and returns N. For rendering, the program reads
+its own framebuffer back from video memory and checks pixels and a CRC-32, so a picture is
+verified exactly, on the real machine.
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Layout
 
 ```
-crates/ps2-sys     raw declarations of the PS2SDK C functions still in use
-crates/ps2-rt      runtime: entry!, println!, heap, panic handler, hardware f32, atomics, files, test protocol
-crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, framebuffer readback
-crates/ps2-pad     controllers: buttons and analog sticks
-examples/hello     smallest program
-examples/selftest  25 checks of integers, floats, heap, formatting, atomics
-examples/triangle  first picture, with exact pixel checks and a framebuffer checksum
-examples/files     write a file over ps2link, read it back
-examples/gamepad   move a square with the controller
+crates/ps2-sys     declarations of the PS2SDK C functions still in use
+crates/ps2-rt      runtime: entry!, println!, heap, panic, f32, atomics, files, timing, tests
+crates/ps2-gs      graphics chip: video mode, drawing packets, 2D primitives, readback
+crates/ps2-pad     controllers
+examples/          one folder per example program
 build              ./build <example>: compile → link → fix up
 tools/             link step, instruction fixer, console test runner
 docker/            the PS2 toolchain image
 ps2-ee.json        description of the PS2's CPU for the Rust compiler
 docs/              architecture, roadmap
 ```
-
-How the pieces fit and how a build works: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Writing a program
 
@@ -70,29 +136,39 @@ fn main() {
 
 `extern crate alloc;` gives you `Box`, `Vec` and `String`. There is no `std`.
 
-## PS2 rules to remember
+### PS2 rules to remember
 
-- **Floats:** use `f32`. It runs on the hardware FPU, which is not IEEE 754 (no NaN or infinity).
-  `f64` works, but in slow software.
-- **Atomics:** `core::sync::atomic` does not exist on this target. Use `portable-atomic` with the
-  `critical-section` and `fallback` features; `ps2-rt` supplies the critical section.
-- **Square root:** `ps2_rt::float::sqrt`.
+- **Floats:** use `f32`. It runs on the hardware FPU, which is not IEEE 754 (no NaN or
+  infinity). `f64` works, but in slow software.
+- **Atomics:** `core::sync::atomic` only has `load` and `store`, up to 32 bits. For anything
+  else use `portable-atomic` with the `critical-section` and `fallback` features.
+- **Main loop:** wait for the next frame with `Screen::wait_vsync()`, which sleeps. A loop
+  that never sleeps starves the network link and the console can no longer be reset remotely.
+- **Bevy:** depend on `bevy_app`/`bevy_ecs` with `default-features = false` and the
+  `critical-section` feature. See `examples/ecs-bench`.
 - **Panics** print to stdout and the TV and make `tools/ps2-test` fail with status 101.
+
+## Roadmap
+
+Next: Bevy plugins for time, input and 2D rendering, then a desktop debug backend.
+Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements
 
-- [ps2-rust](https://github.com/danielnuld/ps2-rust) by Daniel Noé (MIT) showed that current nightly
-  Rust can target the PS2 and link against PS2SDK. The target description, the hardware-float
-  routines and the float-compare fixup here follow its approach. If you want a Rust PS2 SDK without
-  Bevy, look there first.
-- [PS2SDK](https://github.com/ps2dev/ps2sdk) and the ps2dev toolchain, which every program here links against.
-- [ps2tek](https://psi-rockin.github.io/ps2tek/), the public hardware documentation the graphics code is written from.
+- [ps2-rust](https://github.com/danielnuld/ps2-rust) by Daniel Noé (MIT) showed that current
+  nightly Rust can target the PS2 and link against PS2SDK. The target description, the
+  hardware-float routines and the float-compare fixup here follow its approach. If you want
+  a Rust PS2 SDK without Bevy, look there first.
+- [PS2SDK](https://github.com/ps2dev/ps2sdk) and the ps2dev toolchain, which every program
+  here links against.
+- [ps2tek](https://psi-rockin.github.io/ps2tek/), the public hardware documentation the
+  graphics code is written from.
+- [Bevy](https://bevyengine.org), whose `no_std` support makes this possible.
 
-## Contributing, versions, licence
+## Contributing and licence
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): commit style, testing rules, versioning.
-- Licensed under the [MIT licence](LICENSE).
-- Third-party credits and the licences of linked PS2SDK code: [NOTICE.md](NOTICE.md).
+- Licensed under the [MIT licence](LICENSE). Third-party credits: [NOTICE.md](NOTICE.md).
 
 This project is not affiliated with Sony or the Bevy Foundation. It uses only open-source
 tools and public hardware documentation.
