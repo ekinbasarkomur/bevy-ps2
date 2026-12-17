@@ -366,7 +366,12 @@ pub(crate) fn draw(
                 &texture_of,
                 &light,
                 &mut objects_3d,
-                &|entity| skins.get(entity).ok().map(|skin| skin.corners()),
+                &|entity| {
+                    skins.get(entity).ok().map(|skin| {
+                        let (centre, radius) = skin.ball();
+                        (skin.corners(), centre, radius)
+                    })
+                },
                 &mut clip_space,
                 &mut outside,
                 &mut profile,

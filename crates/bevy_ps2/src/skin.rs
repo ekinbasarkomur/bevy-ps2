@@ -42,6 +42,8 @@ pub struct Skin {
     made_from: Option<(MeshId, bool)>,
     /// Each bone's matrix this frame (kept to reuse its memory).
     matrices: Vec<Mat4>,
+    /// The ball that holds the bent mesh this frame: centre and radius, in the mesh's space.
+    ball: (Vec3, f32),
 }
 
 impl Skin {
@@ -55,6 +57,7 @@ impl Skin {
             corners: Vec::new(),
             made_from: None,
             matrices: Vec::new(),
+            ball: (Vec3::ZERO, 0.0),
         }
     }
 
@@ -62,6 +65,11 @@ impl Skin {
     /// until the first frame has been worked out.
     pub(crate) fn corners(&self) -> &[u128] {
         &self.corners
+    }
+
+    /// The ball that holds the bent mesh this frame, for deciding whether it is in view.
+    pub(crate) fn ball(&self) -> (Vec3, f32) {
+        self.ball
     }
 
     /// Number of bones.
@@ -132,6 +140,19 @@ pub(crate) fn bend(
                     (p, n)
                 }),
         );
+        // The ball around where the positions are now: the middle of their box, and the
+        // distance from there to the farthest of them.
+        let (low, high) = skin.bent.iter().fold(
+            (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)),
+            |(low, high), (p, _)| (low.min(*p), high.max(*p)),
+        );
+        let centre = (low + high) * 0.5;
+        let farthest = skin
+            .bent
+            .iter()
+            .map(|(p, _)| (*p - centre).length_squared())
+            .fold(0.0, f32::max);
+        skin.ball = (centre, ps2_rt::float::sqrt(farthest));
         // ... then into each triangle corner that uses it.
         for (&index, corner) in skin
             .corner_positions

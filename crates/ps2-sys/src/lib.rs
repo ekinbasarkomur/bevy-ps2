@@ -17,6 +17,9 @@ pub mod libc {
         pub fn printf(fmt: *const c_char, ...) -> c_int;
         pub fn memalign(align: c_uint, size: c_uint) -> *mut c_void;
         pub fn free(ptr: *mut c_void);
+        /// Grows or shrinks a block from `memalign`/`malloc` in place if it can, else
+        /// moves it. The result is aligned for any ordinary type (16 bytes).
+        pub fn realloc(ptr: *mut c_void, size: c_uint) -> *mut c_void;
         /// `flags`: see the `O_*` constants. Paths start with a device, e.g. `host:file` or `mc0:/dir/file`.
         pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;
         pub fn read(fd: c_int, buf: *mut c_void, len: c_uint) -> c_int;

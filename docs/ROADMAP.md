@@ -36,18 +36,51 @@ its milestones are done.
 
 ## Next
 
-The list below comes from three audits made for 0.9.0: this engine against the
-[Tyra](https://github.com/h4570/tyra) C++ engine feature by feature, its use of PS2SDK call
-by call, and a line-by-line review of its own code. In order:
+The order below comes from a round of research with reviews (how shipped PS2 games got
+their speed, asset pipelines, picture quality, the vector unit at instruction level,
+Bevy's cost on this CPU), each report checked by a second reader against the code, the
+toolchain and the emulators' sources. Numbers are measurements on a console unless marked
+as estimates. Where a frame stands today (Pebble Rally, about 1,060 triangles in 105
+meshes): 8.4 ms, of which 2.2 ms game systems, 1.8 ms for 20 meshes cut on the main CPU
+(11 of them only because they reach the far plane), 1.4 ms waiting for the vector unit
+and the graphics chip, 0.8 ms queueing.
 
-### 0.10.0 — Faster still
-- **Double buffering on VU1**: unpack the next batch while the current one runs, and let
-  the CPU carry on instead of waiting for the vector unit at the end of the frame.
-- **Clipping on VU1** for meshes at the edge of the view, which still go through the CPU.
-- **Packed output on the CPU path**: three times less data per clipped triangle.
-- **Fast maths everywhere.** Bevy's vector library computes sines and square roots through
-  a software double-precision library on the console; replace it with the FPU and the
-  `f32` routines `ps2-rt` already has.
+### 0.10.0 — The vector unit does it all
+- **A program without waiting.** Today's VU1 program is 110 instructions but about 300
+  cycles a triangle, because nearly every instruction waits for the one before. Reordered
+  and paired, the same work takes 70 (checked in a model built from the emulators' rules;
+  to be proven on a console with `vu1test`).
+- **No more cutting on the main CPU.** The new program tests every triangle against the
+  view itself (the `clipw` instruction, with a matrix that makes its six bits mean near,
+  far and the edges of what the graphics chip can draw) and skips the ones that cross.
+  Every visible mesh goes to VU1; only the few crossing triangles are cut on the CPU, and
+  the pieces go back through the same program. Depth is clamped at the far distance.
+- **Bit-exact shaded triangles off-console.** The console's colour interpolation is being
+  worked out from framebuffer dumps (`examples/shades`): anchor corner, an 8x2 block
+  pattern, gradients from a rounded-down reciprocal. One triangle shape is reproduced
+  exactly so far.
+- **Cheaper game systems**: transform propagation that skips what did not move, a clock
+  driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
+  and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
+- Start drawing while the CPU is still busy; double buffering in VU1 memory when the
+  vector unit becomes the limit.
+
+### 0.10.x — A better picture for free
+- Baked lighting: vertex colours from Blender used as they are (`Baked` shading), three
+  coloured directional lights with a sky and ground ambient for what moves.
+- Blob shadows, a sky backdrop, scrolling texture coordinates.
+- Blend modes (additive first) and particles; fog; bilinear filtering for meshes. Each
+  needs its arithmetic measured on a console and built into the software model first.
+- A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
+  to fill), 16-colour textures with a better palette maker.
+
+### 0.10.x — Tools that tell you things
+- A build report: triangles, textures, video memory in real blocks, budget warnings;
+  errors for misspelt custom properties and props that do not exist.
+- Static level geometry merged into view-sized pieces by the converter, each with its own
+  bounding ball; levels that can be unloaded (`bevy_state` for menus and levels).
+- Triangle strips, once art is smooth-shaded enough to gain from them (flat-shaded
+  meshes gain 1.5x, smooth ones up to 2.9x).
 
 ### 0.11.0 — A complete game
 - **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at

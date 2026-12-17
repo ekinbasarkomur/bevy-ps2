@@ -57,7 +57,16 @@ FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
 ASSETS=target/assets/$NAME
 python3 tools/assets.py "$HOME_DIR/assets" "$ASSETS"
 # Copies the prepared asset files into a folder, if there are any.
-assets_to() { [ -n "$(ls -A "$ASSETS")" ] && cp -r "$ASSETS"/. "$1"/ || true; }
+# The folder is shared by every game built for that platform, so the files the previous
+# build put there are removed first (their names are kept in a list beside them): a game
+# must never find a file it no longer has.
+assets_to() {
+    if [ -f "$1/.asset-files" ]; then
+        (cd "$1" && while IFS= read -r old; do rm -f -- "$old"; done < .asset-files; find . -mindepth 1 -type d -empty -delete)
+    fi
+    (cd "$ASSETS" && find . -type f | sed 's|^\./||') > "$1/.asset-files"
+    [ -n "$(ls -A "$ASSETS")" ] && cp -r "$ASSETS"/. "$1"/ || true
+}
 LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
 
 case $PLATFORM in

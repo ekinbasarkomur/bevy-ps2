@@ -103,6 +103,23 @@ unsafe impl GlobalAlloc for Heap {
         unsafe { raw::dealloc(ptr, layout) };
         USED.store(used() - layout.size(), Ordering::Relaxed);
     }
+
+    /// Growing a `Vec` asks for this. The default would allocate a new block, copy and
+    /// free; the C library can often just extend the block where it is.
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let used = used() - layout.size() + new_size;
+        if used > limit() {
+            return core::ptr::null_mut();
+        }
+        let moved = unsafe { raw::realloc(ptr, layout, new_size) };
+        if !moved.is_null() {
+            USED.store(used, Ordering::Relaxed);
+            if used > peak() {
+                PEAK.store(used, Ordering::Relaxed);
+            }
+        }
+        moved
+    }
 }
 
 #[global_allocator]
@@ -136,6 +153,60 @@ mod raw {
     #[cfg(target_arch = "mips64")]
     pub unsafe fn dealloc(ptr: *mut u8, _layout: Layout) {
         unsafe { ps2_sys::libc::free(ptr.cast()) }
+    }
+
+    /// PS2: the C library's `realloc` keeps alignments up to 16 bytes, which covers nearly
+    /// everything; for larger ones (DMA buffers aligned to 64) a new block is made.
+    #[cfg(target_arch = "mips64")]
+    pub unsafe fn realloc(ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        if layout.align() <= 16 {
+            return unsafe { ps2_sys::libc::realloc(ptr.cast(), new_size as u32) as *mut u8 };
+        }
+        let new = unsafe { alloc(Layout::from_size_align_unchecked(new_size, layout.align())) };
+        if !new.is_null() {
+            unsafe {
+                core::ptr::copy_nonoverlapping(ptr, new, layout.size().min(new_size));
+                dealloc(ptr, layout);
+            }
+        }
+        new
+    }
+
+    #[cfg(not(target_arch = "mips64"))]
+    pub unsafe fn realloc(ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        unsafe { std::alloc::GlobalAlloc::realloc(&std::alloc::System, ptr, layout, new_size) }
+    }
+
+    // The C library guards its heap with a lock, and its lock asks the kernel four times
+    // per allocation (who am I, wait, who am I, signal). These two replace it: switching
+    // interrupts off for the moment keeps every other thread out just as well, and costs
+    // two instructions. Calls can nest, so the depth is counted.
+    #[cfg(target_arch = "mips64")]
+    static mut LOCK_DEPTH: u32 = 0;
+    #[cfg(target_arch = "mips64")]
+    static mut INTERRUPTS_WERE_ON: bool = false;
+
+    #[cfg(target_arch = "mips64")]
+    #[unsafe(no_mangle)]
+    extern "C" fn __malloc_lock(_reent: *mut core::ffi::c_void) {
+        unsafe {
+            let were_on = ps2_sys::kernel::DIntr() != 0;
+            if LOCK_DEPTH == 0 {
+                INTERRUPTS_WERE_ON = were_on;
+            }
+            LOCK_DEPTH += 1;
+        }
+    }
+
+    #[cfg(target_arch = "mips64")]
+    #[unsafe(no_mangle)]
+    extern "C" fn __malloc_unlock(_reent: *mut core::ffi::c_void) {
+        unsafe {
+            LOCK_DEPTH -= 1;
+            if LOCK_DEPTH == 0 && INTERRUPTS_WERE_ON {
+                ps2_sys::kernel::EIntr();
+            }
+        }
     }
 
     #[cfg(not(target_arch = "mips64"))]

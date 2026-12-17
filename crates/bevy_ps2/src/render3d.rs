@@ -584,7 +584,8 @@ pub(crate) fn draw_meshes<'a>(
     light: &Light,
     objects: &mut [(Mesh3d, GlobalTransform, Entity)],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
-    bent: &dyn Fn(Entity) -> Option<&'a [u128]>,
+    // With the ball that holds them this frame (centre and radius, in the mesh's space).
+    bent: &dyn Fn(Entity) -> Option<(&'a [u128], Vec3, f32)>,
     clip_space: &mut Vec<Vec4>,
     outside: &mut Vec<u8>,
     profile: &mut crate::render::Profile,
@@ -593,12 +594,20 @@ pub(crate) fn draw_meshes<'a>(
     let (lens, eye) = camera;
     // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
-    let distance = |t: &GlobalTransform| (t.translation() - eye.translation).length_squared();
+    // (Distance to the middle of each mesh, not to its origin: a piece of a level
+    // modelled in place has its origin wherever the level's is.)
+    let distance = |o: &(Mesh3d, GlobalTransform, Entity)| {
+        let middle = meshes
+            .0
+            .get(o.0.mesh.0)
+            .map_or(Vec3::ZERO, |mesh| mesh.centre);
+        (o.1.transform_point(middle) - eye.translation).length_squared()
+    };
     objects.sort_unstable_by(|a, b| {
         let blended = |o: &(Mesh3d, GlobalTransform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
         blended(a).cmp(&blended(b)).then_with(|| {
             if blended(a) {
-                distance(&b.1).total_cmp(&distance(&a.1))
+                distance(b).total_cmp(&distance(a))
             } else {
                 core::cmp::Ordering::Equal
             }
@@ -623,7 +632,8 @@ pub(crate) fn draw_meshes<'a>(
 
     for (object, transform, entity) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
-        let bent = bent(*entity).filter(|corners| !corners.is_empty());
+        let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
+        let bent = bent_now.map(|(corners, ..)| corners);
         let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
             continue;
         };
@@ -637,7 +647,12 @@ pub(crate) fn draw_meshes<'a>(
         let position = Vec3::from(place.translation);
         let turn_and_scale = Mat3::from(place.matrix3);
         // The middle of the mesh's ball, in the world.
-        let middle = position + turn_and_scale * mesh.centre;
+        // (A bent mesh has its own ball, worked out when it was bent this frame.)
+        let (ball_centre, ball_radius) = bent_now
+            .map_or((mesh.centre, mesh.radius), |(_, centre, radius)| {
+                (centre, radius)
+            });
+        let middle = position + turn_and_scale * ball_centre;
         let centre = view_projection * middle.extend(1.0);
         // The largest of the three scales: the length of the longest column.
         let scale = ps2_rt::float::sqrt(
@@ -647,9 +662,7 @@ pub(crate) fn draw_meshes<'a>(
                 .max(turn_and_scale.y_axis.length_squared())
                 .max(turn_and_scale.z_axis.length_squared()),
         );
-        // Bones can swing a mesh's corners well outside the ball around its rest pose.
-        let reach_factor = if bent.is_some() { 2.5 } else { 1.0 };
-        let radius = mesh.radius * scale * reach_factor;
+        let radius = ball_radius * scale;
         let visible = centre.w + radius > lens.near
             && centre.w - radius < lens.far
             && centre.x.abs() - radius * zoom_x < centre.w + radius
