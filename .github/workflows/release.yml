@@ -1,0 +1,91 @@
+# Builds what a release hands out, when a tag "v<version>" is pushed, and opens a draft
+# release with it for the maintainer to read through and publish.
+#
+# A tag is only pushed after the examples' tests have passed on a real PlayStation 2
+# (see CONTRIBUTING.md, "Versions and releases"): this workflow builds, it does not test
+# on a console.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  PS2DEV_IMAGE: ps2dev-local
+
+jobs:
+  build:
+    name: Build the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: The tag is the version in Cargo.toml and has its changelog entry
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -qx "version = \"$version\"" Cargo.toml || { echo "Cargo.toml does not say version $version"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no entry for $version"; exit 1; }
+          # The release notes: that version's part of the changelog.
+          awk -v v="$version" '/^## \[/{on = index($0, "## [" v "]") == 1} on' CHANGELOG.md > notes.md
+          cat notes.md
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: release
+      - name: Pillow, for the asset converter
+        run: python3 -m pip install --user --break-system-packages pillow
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build the toolchain image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: docker
+          tags: ps2dev-local
+          load: true
+          cache-from: type=gha,scope=ps2dev
+          cache-to: type=gha,scope=ps2dev,mode=max
+      # The same checks as CI, on exactly what is being released.
+      - name: Examples on PC
+        run: tools/matrix pc
+      - name: Examples on the web, release builds
+        run: tools/matrix web --release
+      - name: PS2 programs and disc images
+        run: tools/matrix ps2
+      - name: Pack
+        run: |
+          name=bevy-ps2-$GITHUB_REF_NAME
+          # Which PS2SDK the programs were linked against: the toolchain image's own record.
+          docker image inspect ps2dev-local --format 'toolchain image: {{.Id}}' > toolchain.txt
+          docker run --rm ps2dev-local sh -c 'mips64r5900el-ps2-elf-gcc --version | head -1; cat /usr/local/ps2dev/ps2sdk/ID 2>/dev/null || true' >> toolchain.txt
+          mkdir -p "$name-ps2" "$name-web"
+          cp target/ps2/release/*.elf target/ps2/release/*.iso target/ps2/release/audsrv.irx "$name-ps2/"
+          cp -r target/web/release/. "$name-web/"
+          for folder in "$name-ps2" "$name-web"; do cp LICENSE THIRD_PARTY.md NOTICE.md toolchain.txt "$folder/"; done
+          zip -qr "$name-ps2.zip" "$name-ps2"
+          zip -qr "$name-web.zip" "$name-web"
+          sha256sum "$name-ps2.zip" "$name-web.zip" > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: |
+            bevy-ps2-*.zip
+            SHA256SUMS
+          if-no-files-found: error
+      - name: Open a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag
+          --title "bevy-ps2 ${GITHUB_REF_NAME#v}" --notes-file notes.md
+          bevy-ps2-*.zip SHA256SUMS

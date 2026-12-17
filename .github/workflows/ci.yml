@@ -1,0 +1,151 @@
+# Everything that can be checked without a PlayStation 2.
+#
+# The PC and web builds run every example's own checks under the console's limits (the
+# same heap, stack and video memory, drawing through the software model of the graphics
+# chip), and every example is built for the console itself, with its size and
+# instruction checks. Nothing here runs on a console or in an emulator: tests on the
+# PlayStation 2 are run by hand before a release (see CONTRIBUTING.md).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # The Docker image with the PS2 toolchain, as ./x expects to find it.
+  PS2DEV_IMAGE: ps2dev-local
+
+jobs:
+  lint:
+    name: Format and clippy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # The toolchain (a pinned nightly with rustfmt, clippy, rust-src and the web
+      # target) is the one named in rust-toolchain.toml.
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: host
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: The scripts parse
+        run: |
+          bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix
+          python3 -m py_compile tools/*.py examples/*/*.py
+          node --check tools/web-test.mjs
+      - name: No dead links in the documentation
+        run: python3 tools/check-links.py
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: host
+      # The crates that have unit tests: the software graphics chip, the image and
+      # sound code, the float routines, and the scene and save code of the plugin.
+      - name: cargo test
+        run: cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2
+
+  pc:
+    name: Examples on PC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: host
+      - name: Pillow, for the asset converter
+        run: python3 -m pip install --user --break-system-packages pillow
+      - name: Build every example
+        run: cargo build --workspace --bins
+      - name: Run every example's checks
+        run: tools/matrix pc
+      - name: The starter from ./x new builds
+        run: |
+          ./x new starter
+          ./x pc starter
+
+  web:
+    name: Examples on the web (Node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: web
+      - name: Pillow, for the asset converter
+        run: python3 -m pip install --user --break-system-packages pillow
+      - name: Build and run every example's checks
+        run: tools/matrix web
+
+  ps2:
+    name: PS2 programs (build only)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: ps2
+      - name: Pillow, for the asset converter
+        run: python3 -m pip install --user --break-system-packages pillow
+      # The PS2 toolchain: docker/Dockerfile (the ps2dev image plus make and xorriso),
+      # built once and kept in the Actions cache.
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Build the toolchain image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: docker
+          tags: ps2dev-local
+          load: true
+          cache-from: type=gha,scope=ps2dev
+          cache-to: type=gha,scope=ps2dev,mode=max
+      # For each example: compile, link against PS2SDK, patch and check the instructions
+      # (tools/r5900-fixup.py), check the size budget (tools/elf-size.py), build a disc image.
+      - name: Build every example for the console
+        run: tools/matrix ps2
+      - name: Collect the programs and disc images
+        run: |
+          mkdir -p dist
+          cp target/ps2/release/*.elf target/ps2/release/*.iso target/ps2/release/audsrv.irx dist/
+          cp LICENSE THIRD_PARTY.md dist/
+          ls -l dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ps2-programs
+          path: dist
+          retention-days: 14
+          if-no-files-found: error
