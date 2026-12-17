@@ -19,13 +19,14 @@ a steady 50 Hz, using 2.8 ms of each 20 ms frame.*
 
 ## Status
 
-Version 0.6.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
+Version 0.7.0. Everything in the left column is verified on an SCPH-70004 (PAL slim).
 
 | Works on the console | Not yet |
 |---|---|
 | Bevy app with `Ps2Plugin`: runner, `Time`, `Gamepad`, quads, sprites, text | A window on the PC build |
+| 3D: camera, lit flat-shaded meshes, depth buffer, clipping | Textured or smooth-shaded 3D, VU1 |
 | The same game on PS2, PC and web, debug and release, under the same limits | Bit-exact shaded triangles off-console |
-| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Depth buffer, 3D, VU1 |
+| Bevy `App` + ECS: 5000 entities updated in 1.1 ms | Audio |
 | Textures with transparency, a built-in font | |
 | Images loaded from QOI files (`host:`, USB, disc, or built in) | |
 | `no_std` Rust with `alloc`, linked against PS2SDK | 16-bit and palette textures |
@@ -87,6 +88,23 @@ port 1 as a Bevy `Gamepad`, and draws every entity that has a `Transform` and a 
 height, &pixels)` and drawn with `Sprite::new(texture, size)`; `Text::new("SCORE 100", 2,
 color)` uses a built-in font. The PC and web builds produce the identical picture.*
 
+### 3D
+
+![Lit cubes with a depth buffer on a PS2](docs/images/cubes.jpg)
+
+```rust
+fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
+    let cube = meshes.add(Mesh::cube(2.0));
+    commands.spawn((Camera3d::default(), Transform::from_xyz(0.0, 3.0, 8.0).looking_at(Vec3::ZERO, Vec3::Y)));
+    commands.spawn((Mesh3d { mesh: cube, color: Color(220, 60, 60) }, Transform::default()));
+}
+```
+
+A `Camera3d` turns 3D on: `Mesh3d` entities are lit by the `Light` resource, clipped, and
+hidden behind nearer ones by a 16-bit depth buffer; quads, sprites and text are drawn on
+top. Meshes are flat-coloured triangles for now, and the vertex maths runs on the main CPU.
+The `cubes` picture is identical, pixel for pixel, on the console, the PC and the web.
+
 ### Images from files
 
 ```rust
@@ -137,6 +155,7 @@ launcher (wLaunchELF, OPL's app list).
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 8 |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 |
 | `pictures` | Images loaded from QOI files at run time, and one built into the program | 11 |
+| `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 9 |
 
 ## How it works
 
@@ -230,7 +249,7 @@ fn main() {
 
 ## Roadmap
 
-Next: a depth buffer and 3D, on all three platforms at once.
+Next: vertex work on the PS2's vector unit (VU1), then textured 3D and audio.
 Full plan: [docs/ROADMAP.md](docs/ROADMAP.md). History: [CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements

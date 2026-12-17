@@ -23,7 +23,7 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Game code** | one `no_std` library, no platform-specific code | the same library, unchanged |
 | **Heap** | 26 MiB (`ps2_rt::heap::LIMIT`), enforced by the allocator | the same number, the same allocator check, the same failure |
 | **Stack** | 128 KiB (PS2SDK) | 128 KiB on the web; 256 KiB on a 64-bit PC, where pointers are twice the size |
-| **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full |
+| **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures (0.9 MB in a 3D game, whose depth buffer takes 640 KB) | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full |
 | **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
 | **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
 | **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
@@ -46,7 +46,9 @@ on all platforms.
   on the console. `FrameStats::work_micros` is only meaningful on the PS2; measure there.
 - **Float results.** The PS2's FPU is not IEEE 754: results can differ in the last bit, and
   overflow or division by zero clamp instead of producing infinity or NaN. Game logic that
-  depends on exact float equality across platforms can diverge.
+  depends on exact float equality across platforms can diverge. 3D positions go through
+  float maths too: the `cubes` example comes out identical on all platforms, but another
+  scene could differ by a pixel along an edge.
 - **Pointer size on a PC.** A 64-bit PC stores pointers and `usize` in 8 bytes, the PS2 in 4.
   The same data therefore takes *more* heap on a PC, so the PC is stricter than the console,
   never more lenient. The web build has 4-byte pointers like the PS2 and is the closer match.

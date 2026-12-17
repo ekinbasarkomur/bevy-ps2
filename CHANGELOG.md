@@ -6,7 +6,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
 ### Added
+- **3D.** `bevy_ps2`: `Camera3d`, `Mesh3d`, `Mesh` (`cube`, `cuboid`), `Meshes`, `Light`;
+  flat shading, back-face removal, clipping against the near and far planes and a guard
+  band, perspective projection for a 4:3 picture, 3D triangle count in `FrameStats`.
+- **Depth buffer.** `ps2-gs`: `Screen::enable_depth` (16-bit, at the top of video memory),
+  `begin_3d` / `begin_2d`, `triangle_3d` with sub-pixel positions; `clear` resets depth.
+- `ps2-softgs`: 16-bit depth buffer with depth test and depth writes, flat triangles.
+- Example `cubes` (9 checks; picture identical on PS2, PC and web, crc32 0x97fc3c44).
 - `ps2-image`: `Image` and a QOI decoder/encoder written from the public specification;
   pads images to power-of-two textures.
 - `bevy_ps2`: `Display::load_image`, `Display::load_image_file`, `Display::texture_size`,
@@ -142,7 +151,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...v0.4.0
