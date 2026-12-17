@@ -5,7 +5,8 @@
 //! stick, `cdrom0:\\NAME;1` the disc, `rom0:NAME` the console's ROM.
 //!
 //! On a PC, `host:name` is `name` in the current folder; other devices report an error, as
-//! they would on a console without that device. On the web there are no files yet.
+//! they would on a console without that device. On the web, `host:` files are the ones the
+//! page handed over before the game started (see `web/ps2.js`); they can be read, not written.
 extern crate alloc;
 use alloc::vec::Vec;
 
@@ -46,8 +47,50 @@ mod imp {
 mod imp {
     use super::*;
 
-    pub fn read(_path: &str) -> Result<Vec<u8>, Error> {
-        Err(Error(-1))
+    use std::string::String;
+
+    /// Files the page preloaded: (name, contents). They live outside the game's heap, like
+    /// files on a disc do on a console: the heap limit is for what the game itself allocates.
+    static mut FILES: Vec<(String, &'static [u8])> = Vec::new();
+
+    /// The page reserves `len` bytes to copy a file into. Not counted against the heap limit.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn ps2_file_buffer(len: usize) -> *mut u8 {
+        let layout = core::alloc::Layout::from_size_align(len.max(1), 16).unwrap();
+        unsafe { std::alloc::GlobalAlloc::alloc(&std::alloc::System, layout) }
+    }
+
+    /// The page registers a file: `name` is what follows `host:`.
+    ///
+    /// # Safety
+    /// Both pointers must come from [`ps2_file_buffer`] and hold the given number of bytes.
+    #[unsafe(no_mangle)]
+    #[allow(static_mut_refs)]
+    pub unsafe extern "C" fn ps2_file_add(
+        name: *const u8,
+        name_len: usize,
+        data: *const u8,
+        data_len: usize,
+    ) {
+        unsafe {
+            let name =
+                String::from_utf8_lossy(core::slice::from_raw_parts(name, name_len)).into_owned();
+            FILES.push((name, core::slice::from_raw_parts(data, data_len)));
+        }
+    }
+
+    #[allow(static_mut_refs)]
+    pub fn read(path: &str) -> Result<Vec<u8>, Error> {
+        let name = path
+            .strip_prefix("host:")
+            .map(|p| p.trim_start_matches('/'))
+            .ok_or(Error(-1))?;
+        let files = unsafe { &FILES };
+        files
+            .iter()
+            .find(|(n, _)| n == name)
+            .map(|(_, data)| data.to_vec())
+            .ok_or(Error(-1))
     }
 
     pub fn write(_path: &str, _data: &[u8]) -> Result<(), Error> {

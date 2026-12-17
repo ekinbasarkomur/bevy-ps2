@@ -8,7 +8,8 @@
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input.
 
-export async function load(bytes, { print = console.log, now = () => performance.now() } = {}) {
+// `files` maps a name to its bytes; the game reads them as `host:<name>`.
+export async function load(bytes, { print = console.log, now = () => performance.now(), files = {} } = {}) {
     const game = { exited: null, exports: null };
     let line = "";
     const imports = {
@@ -28,6 +29,17 @@ export async function load(bytes, { print = console.log, now = () => performance
     };
     const { instance } = await WebAssembly.instantiate(bytes, imports);
     game.exports = instance.exports;
+
+    // Hand the files over before the game starts.
+    const copyIn = (data) => {
+        const at = game.exports.ps2_file_buffer(data.length);
+        new Uint8Array(game.exports.memory.buffer, at, data.length).set(data);
+        return at;
+    };
+    for (const [name, data] of Object.entries(files)) {
+        const encoded = new TextEncoder().encode(name);
+        game.exports.ps2_file_add(copyIn(encoded), encoded.length, copyIn(data), data.length);
+    }
 
     // Runs `f`; a program that ends itself does so with a trap after calling ps2_exit.
     const guarded = (f) => {
