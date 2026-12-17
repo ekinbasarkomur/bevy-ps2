@@ -38,6 +38,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "beep"
+version = "0.7.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "bevy_app"
 version = "0.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -190,6 +204,7 @@ dependencies = [
  "bevy_platform",
  "bevy_time",
  "bevy_transform",
+ "ps2-audio",
  "ps2-gs",
  "ps2-image",
  "ps2-pad",
@@ -688,6 +703,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
+]
+
+[[package]]
+name = "ps2-audio"
+version = "0.7.0"
+dependencies = [
+ "ps2-sys",
 ]
 
 [[package]]
