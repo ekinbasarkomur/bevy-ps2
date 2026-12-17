@@ -5,6 +5,8 @@
 //! `ee/debug/include/debug.h`, newlib). ABI: n32, so `int`/`long`/pointers are
 //! 32-bit, `long long` is 64-bit in one register, `float` travels in FPU registers.
 #![no_std]
+// These are PS2 functions: on a PC or the web this crate is empty.
+#![cfg(target_arch = "mips64")]
 
 use core::ffi::{c_char, c_int, c_uint, c_void};
 

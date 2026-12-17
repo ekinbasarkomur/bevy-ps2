@@ -1,4 +1,5 @@
-//! Panic handler: message to stdout and to the TV, then a failed-test marker.
+//! PS2 panic handler: message to stdout and to the TV, then a failed-test marker.
+//! (On PC and web the standard library's handler runs; see `platform::start` for the web.)
 use core::ffi::c_char;
 use core::fmt::{self, Write};
 

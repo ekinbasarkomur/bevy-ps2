@@ -1,10 +1,15 @@
 [package]
 name = "ps2-rt"
-description = "Runtime for Rust programs on the PS2: entry point, heap, print!, panic handler, hardware f32, atomics."
+description = "Runtime for Rust programs on the PS2, with PC and web stand-ins that enforce the same limits."
 edition.workspace = true
 version.workspace = true
 license.workspace = true
 
-[dependencies]
+# On the PS2: the SDK and a critical section that turns interrupts off.
+[target.'cfg(target_arch = "mips64")'.dependencies]
 ps2-sys.workspace = true
 critical-section = { version = "1", features = ["restore-state-bool"] }
+
+# On a PC or the web: the standard library's lock.
+[target.'cfg(not(target_arch = "mips64"))'.dependencies]
+critical-section = { version = "1", features = ["std"] }

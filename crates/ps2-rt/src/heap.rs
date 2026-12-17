@@ -1,22 +1,112 @@
-//! Global allocator on top of newlib's heap, which PS2SDK's crt0 has already set up.
-//! `memalign` honours any power-of-two alignment and its pointers can be `free`d.
+//! The heap, with the same size limit on every platform.
+//!
+//! A PS2 has 32 MiB of RAM. The first megabyte belongs to the BIOS kernel, the program's own
+//! code and data come next, and the stack sits at the top. What is left is the heap:
+//!
+//! ```text
+//! 32 MiB total = 1 MiB kernel + up to 4 MiB program + 1 MiB stack and margin + 26 MiB heap
+//! ```
+//!
+//! [`LIMIT`] is that 26 MiB. The allocator refuses to go past it on the PS2, on a PC and on
+//! the web alike, so a game that fits on one fits on all. (`./x` checks the other half: that
+//! the PS2 program is no larger than [`PROGRAM_LIMIT`].)
 use core::alloc::{GlobalAlloc, Layout};
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+/// Most bytes the heap may hold at once.
+pub const LIMIT: usize = 26 * 1024 * 1024;
+/// Largest PS2 program (code + data) the memory budget allows for.
+pub const PROGRAM_LIMIT: usize = 4 * 1024 * 1024;
+
+// Plain load-then-store is enough: allocation happens on one thread on every platform, and
+// the PS2 has no atomic read-modify-write instructions.
+static USED: AtomicUsize = AtomicUsize::new(0);
+static PEAK: AtomicUsize = AtomicUsize::new(0);
+static REPORTED: AtomicBool = AtomicBool::new(false);
+
+/// Bytes currently allocated through Rust (`Box`, `Vec`, ...).
+pub fn used() -> usize {
+    USED.load(Ordering::Relaxed)
+}
+
+/// The most bytes ever allocated at once since the program started.
+pub fn peak() -> usize {
+    PEAK.load(Ordering::Relaxed)
+}
 
 struct Heap;
 
 unsafe impl GlobalAlloc for Heap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        unsafe { ps2_sys::libc::memalign(layout.align() as u32, layout.size() as u32) as *mut u8 }
+        let used = used() + layout.size();
+        if used > LIMIT {
+            // Say why, once: what follows is Rust's generic "memory allocation failed" abort.
+            if !REPORTED.swap_plain(true) {
+                crate::println!(
+                    "OUT OF MEMORY: {} bytes requested with {} of {} in use. A PS2 has no more.",
+                    layout.size(),
+                    used - layout.size(),
+                    LIMIT
+                );
+            }
+            return core::ptr::null_mut();
+        }
+        let ptr = unsafe { raw::alloc(layout) };
+        if !ptr.is_null() {
+            USED.store(used, Ordering::Relaxed);
+            if used > peak() {
+                PEAK.store(used, Ordering::Relaxed);
+            }
+        }
+        ptr
     }
-    unsafe fn dealloc(&self, ptr: *mut u8, _layout: Layout) {
-        unsafe { ps2_sys::libc::free(ptr.cast()) }
+
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { raw::dealloc(ptr, layout) };
+        USED.store(used() - layout.size(), Ordering::Relaxed);
     }
 }
 
 #[global_allocator]
 static HEAP: Heap = Heap;
 
-/// Bytes currently allocated on the heap (Rust and C allocations together).
-pub fn used() -> usize {
-    unsafe { ps2_sys::libc::mallinfo().uordblks as usize }
+/// `AtomicBool::swap` needs compare-and-swap hardware the PS2 lacks; this is the same thing
+/// for a single thread.
+trait SwapPlain {
+    fn swap_plain(&self, value: bool) -> bool;
+}
+
+impl SwapPlain for AtomicBool {
+    fn swap_plain(&self, value: bool) -> bool {
+        let old = self.load(Ordering::Relaxed);
+        self.store(value, Ordering::Relaxed);
+        old
+    }
+}
+
+/// Where the memory really comes from.
+mod raw {
+    use core::alloc::Layout;
+
+    /// PS2: newlib's heap, set up by PS2SDK's startup code. `memalign` honours any
+    /// power-of-two alignment and its pointers can be `free`d.
+    #[cfg(target_arch = "mips64")]
+    pub unsafe fn alloc(layout: Layout) -> *mut u8 {
+        unsafe { ps2_sys::libc::memalign(layout.align() as u32, layout.size() as u32) as *mut u8 }
+    }
+
+    #[cfg(target_arch = "mips64")]
+    pub unsafe fn dealloc(ptr: *mut u8, _layout: Layout) {
+        unsafe { ps2_sys::libc::free(ptr.cast()) }
+    }
+
+    #[cfg(not(target_arch = "mips64"))]
+    pub unsafe fn alloc(layout: Layout) -> *mut u8 {
+        unsafe { std::alloc::GlobalAlloc::alloc(&std::alloc::System, layout) }
+    }
+
+    #[cfg(not(target_arch = "mips64"))]
+    pub unsafe fn dealloc(ptr: *mut u8, layout: Layout) {
+        unsafe { std::alloc::GlobalAlloc::dealloc(&std::alloc::System, ptr, layout) }
+    }
 }
