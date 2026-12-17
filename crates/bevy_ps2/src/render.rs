@@ -231,8 +231,8 @@ pub struct Profile {
     /// Meshes cut on the CPU at the edge of the view, and how many there were.
     pub cpu_micros: u32,
     pub cpu_meshes: u32,
-    /// Why those meshes were on the CPU: they reached the near plane, the far plane, or
-    /// the sides of the area the graphics chip can draw in.
+    /// Why those meshes were on the CPU: they reached the near plane; they were mirrored
+    /// (a negative scale); or they reached the sides of what the graphics chip can draw.
     pub cpu_reasons: [u32; 3],
     /// Handing meshes to the vector unit, and how many there were.
     pub vu1_queue_micros: u32,

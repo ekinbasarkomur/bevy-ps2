@@ -44,14 +44,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - **A mesh's bounding ball is centred on the mesh**, not on its origin. Level pieces
   modelled away from their origin had balls up to eight times too large, were never
   culled and were always cut on the CPU.
+- **A VU1 program that never waits.** The old program was 110 instructions but about 300
+  cycles a triangle, because nearly every instruction waited for the result of the one
+  before. The new one interleaves the three corners and the start of the next triangle:
+  70 instructions, 70 cycles. It also tests every triangle against what can be drawn
+  (the `clipw` instruction, with a matrix that makes its bits mean near, far and the
+  1023 pixels around the screen's centre): triangles beyond the far distance are skipped
+  and ones that cross it are drawn with their depth held, so a mesh no longer falls to
+  the CPU for touching the far distance. On a console its output matches the Rust
+  reference bit for bit (`vu1test`, 12 checks) and `cubes` and `models` keep their
+  checksums.
 - **See-through meshes go to the vector unit** like solid ones, in far-to-near order with
   the ones cut on the CPU.
 - VU1 batches are queued without allocating, unchanging mesh data is flushed from the
   cache once instead of every frame, meshes are set up from their matrices without taking
   transforms apart, and bones bend each position once instead of each triangle corner.
 - `FrameStats::profile` says where a frame's time went.
-- On a console: Pebble Rally 8.2 ms of work a frame (was 13.6 ms), the walk-around 3.9 ms
-  (was 6.7 ms).
+- On a console: Pebble Rally 7.3 ms of work a frame (was 13.6 ms), the walk-around 4.0 ms
+  (was 6.7 ms), `models` (900 triangles) 2.5 ms (was 3.2 ms).
 
 ### Changed
 - **Pebble Rally** is built on the same layout from `art/Circuit.blend`: the road's centre
