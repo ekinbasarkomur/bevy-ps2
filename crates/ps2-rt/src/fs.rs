@@ -19,6 +19,25 @@ pub const MAX_PATH: usize = 255;
 
 pub use imp::{read, write};
 
+/// Reads one of the game's own files by name, from wherever the game was started:
+/// next to the program during development (`host:`), the disc, or a USB stick.
+///
+/// Use short plain names (`car.obj`, `music.wav`): a disc stores them as upper-case
+/// 8.3 names, so at most 8 characters, a dot, and 3 more.
+pub fn asset(name: &str) -> Result<Vec<u8>, Error> {
+    use alloc::format;
+    let disc = format!("cdrom0:\\{};1", name.to_ascii_uppercase());
+    let places = [format!("host:{name}"), disc, format!("mass:{name}")];
+    let mut last = Error(-1);
+    for place in &places {
+        match read(place) {
+            Ok(data) => return Ok(data),
+            Err(error) => last = error,
+        }
+    }
+    Err(last)
+}
+
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 mod imp {
     use super::*;
