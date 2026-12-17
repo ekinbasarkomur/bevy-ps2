@@ -428,23 +428,25 @@ impl SoftGs {
         let y0 = Self::first_pixel(ay).max(sy0);
         let y1 = (Self::first_pixel(by) - 1).min(sy1);
         let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
-        // How far the texture coordinate moves per 1/16 pixel, as a 16.16 fixed-point number
-        // rounded down. The real GS steps through the texture with such a truncated increment
-        // rather than dividing exactly: measured on a console, a 16-texel texture drawn 96
-        // pixels wide changes texel at pixels 25, 49 and 73, not 24, 48 and 72. (16 fraction
-        // bits is a choice; anything from 8 up matches the measurements.)
-        let step = |from: i32, to: i32, span: i32| {
-            (((to - from) as i64) << 16).div_euclid(span.max(1) as i64)
+        // Texture coordinate at a position inside the sprite. The real GS does not divide by
+        // the sprite's size: it multiplies by a reciprocal of it that is rounded down. So a
+        // size that is a power of two gives exact results, and any other size gives values a
+        // hair too small, which moves each change of texel one pixel later. Measured on a
+        // console: 16 texels over 96 pixels change at pixels 25, 49, 73 (not 24, 48, 72) and
+        // 60 texels over 240 pixels at 5, 9, 13 (not 4, 8, 12), while 32 texels over 64 pixels
+        // change exactly at 2, 4, 6. (The 32 fraction bits are a choice; 16 and up all match.)
+        let coordinate = |from: i32, to: i32, span: i32, position: i32| {
+            let reciprocal = (1i128 << 32) / span.max(1) as i128;
+            from + ((position as i128 * (to - from) as i128 * reciprocal) >> 32) as i32
         };
-        let (step_u, step_v) = (step(au, bu, bx - ax), step(av, bv, by - ay));
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let mut rgba = b.rgba;
                 if textured {
                     // Texture coordinate at this pixel's sample point, in 1/16 texel, then
                     // the texel it falls in.
-                    let u = au + (((x * 16 - ax) as i64 * step_u) >> 16) as i32;
-                    let v = av + (((y * 16 - ay) as i64 * step_v) >> 16) as i32;
+                    let u = coordinate(au, bu, bx - ax, x * 16 - ax);
+                    let v = coordinate(av, bv, by - ay, y * 16 - ay);
                     let texel = self.texel(u >> 4, v >> 4);
                     let modulate = |shift: u32| {
                         ((channel(texel, shift) * channel(b.rgba, shift)) >> 7).min(255) as u32
@@ -623,7 +625,7 @@ mod tests {
     }
 
     /// Measured on a console: 16 texels stretched over 96 pixels change at pixels 25, 49, 73
-    /// (one later than exact division would give).
+    /// (one later than exact division would give; 96 is not a power of two).
     #[test]
     fn enlarged_sprite_changes_texel_where_the_console_does() {
         let mut gs = gs();
