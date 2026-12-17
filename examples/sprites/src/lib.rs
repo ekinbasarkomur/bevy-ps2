@@ -208,7 +208,9 @@ fn checks(stats: Res<FrameStats>, display: Res<Display>) {
     // transparent texel was "drawn" the colour is unchanged but the stored alpha is 0.
     let rgb = |p: u32| p & 0x00FF_FFFF;
 
-    t.check("background", at(-300, -240) == BACKGROUND.pixel());
+    // 16 lines above the bottom edge, wherever that is (a PAL screen has 512 lines, an
+    // NTSC one 448).
+    t.check("background", at(-300, 16 - half_h) == BACKGROUND.pixel());
     // 1x gem at (-240, 96): its top-left face is just up and left of its centre.
     t.check(
         "1x gem: top-left face colour",
