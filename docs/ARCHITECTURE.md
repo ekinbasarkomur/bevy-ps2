@@ -1,0 +1,58 @@
+# Architecture
+
+## Layers
+
+```
+game                 your code: no_std, no platform-specific code            (planned)
+bevy_ps2_* plugins   render, input, audio, assets, time for Bevy             (planned)
+ps2-gs               graphics chip: packets, primitives, readback            (crates/ps2-gs)
+ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
+ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)
+PS2SDK (C)           startup code, libc, kernel call stubs                   (linked, not ours)
+PS2 BIOS / hardware
+```
+
+A crate may only depend on crates below it.
+
+## How a build works
+
+1. **cargo** compiles the program (a `staticlib`) and Rust's `core`/`alloc` for the PS2 CPU,
+   as described by `ps2-ee.json` (R5900, n32 calling convention, single-precision FPU).
+2. **The PS2 GCC** in Docker links that library with PS2SDK's startup code (`crt0`), linker
+   script and C libraries (`tools/link.mk`). Rust and C can call each other.
+3. **`tools/r5900-fixup.py`** rewrites float compares the PS2's FPU lacks into equivalent ones
+   and fails the build if any other unsupported instruction remains (64-bit multiply/divide,
+   double-precision FPU, `ll`/`sc`).
+
+## Why these choices
+
+| Choice | Reason |
+|---|---|
+| Custom target JSON with `cpu: r5900` | LLVM knows this CPU: no 64-bit multiply/divide, short-loop hardware bug workaround. No upstream Rust target exists for the PS2. |
+| n32, hard single float | Matches the PS2 GCC, so Rust objects link with PS2SDK objects. |
+| `max-atomic-width: 0` | The CPU has no `ll`/`sc`. Atomics come from `portable-atomic` over a critical section that disables interrupts (one core, so that is sufficient). |
+| `__addsf3`… defined in `ps2-rt` | LLVM calls software routines for `f32` maths on this CPU. Ours are one FPU instruction each. |
+| Link with PS2SDK first | Something runs on the console from day one. Each C piece is replaced by Rust when the Rust version passes the same test. |
+
+## What is still C
+
+Startup (`crt0`), `printf` and file access over ps2link, the heap (`memalign`/`free`), kernel
+calls (`SetGsCrt`, `GsPutIMR`, `SyncDCache`, `DIntr`/`EIntr`, `GetRomName`, `SleepThread`) and
+framebuffer readback (`ps2_screenshot`). Drawing is Rust writing hardware registers.
+
+The I/O processor side (pad, sound, disc and network drivers) stays as PS2SDK's prebuilt
+modules, loaded at run time: it is a different CPU with its own toolchain.
+
+## Testing
+
+A test program ends by printing `PS2TEST status=N`. `tools/ps2-test` resets the console, runs
+the program over ps2link, stops at that line and exits with N (124 on a hang or crash).
+
+Rendering is checked exactly: the program reads its framebuffer back from video memory and
+compares pixels and a CRC-32. The real console is the reference; emulators are optional.
+
+## Known harmless warning
+
+The linker reports "linking abicalls files with non-abicalls files" (`./build` hides it). The
+PS2 GCC marks its objects "abicalls, non-PIC" and Rust marks its objects "no abicalls". Both
+make plain direct calls, so they are compatible; only a header flag differs.
