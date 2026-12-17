@@ -6,6 +6,25 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+- Bevy's `App` and ECS (`bevy_app`, `bevy_ecs` 0.20) build for and run on the console.
+- Example `ecs-bench`: measures Bevy's frame time and memory with 0, 1000 and 5000 entities.
+- `ps2_rt::time`: CPU cycle counter, `measure`, `micros`.
+- `ps2_rt::heap::used`: bytes currently allocated.
+- `ps2-rt`: `__atomic_load_N` / `__atomic_store_N` routines for 8, 16 and 32 bits.
+
+### Changed
+- Target: `core::sync::atomic` now offers load/store atomics up to 32 bits (`max-atomic-width: 32`,
+  `atomic-cas: false`). Some Bevy dependencies need those types to exist. Compare-and-swap
+  still comes from `portable-atomic`.
+- Builds pass `--cfg crossbeam_no_atomic`, which crossbeam needs on targets without native atomics.
+- README rewritten: status, measurements, how it works. Roadmap restructured by version.
+
+### Fixed
+- `./build` failed to link examples with a hyphen in their name.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
@@ -40,6 +59,7 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ekinbasarkomur/bevy-ps2/releases/tag/v0.1.0
