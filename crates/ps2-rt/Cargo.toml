@@ -1,0 +1,10 @@
+[package]
+name = "ps2-rt"
+description = "Runtime for Rust programs on the PS2: entry point, heap, print!, panic handler, hardware f32, atomics."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ps2-sys.workspace = true
+critical-section = { version = "1", features = ["restore-state-bool"] }
