@@ -36,8 +36,8 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Audio, Camera3d, Character, ClearColor, Collision, Color, Display, FrameStats, Meshes,
-    PropSpawn, Properties, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, Text,
+    Audio, Camera3d, Character, ClearColor, Collision, Color, Display, FollowCamera, FrameStats,
+    Meshes, PropSpawn, Properties, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, Swing, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -100,9 +100,6 @@ fn character() -> Character {
 }
 
 #[derive(Component)]
-struct FollowCamera;
-
-#[derive(Component)]
 struct Hud;
 
 /// What the player (or the script) asks for this frame.
@@ -129,10 +126,7 @@ fn main() {
         .insert_resource(ClearColor(SKY))
         .init_resource::<Intent>()
         .add_systems(Startup, setup)
-        .add_systems(
-            Update,
-            (control, restart, hop, collect, follow, hud).chain(),
-        )
+        .add_systems(Update, (control, restart, hop, collect, hud).chain())
         .add_systems(First, checks)
         .run();
 }
@@ -176,8 +170,13 @@ fn setup(
         .spawn((Hopper, character(), Transform::from_translation(start)))
         .id();
     scenes.spawn_under(hopper, player, &mut commands);
+    // The engine's follow camera, always on the same side of the hopper.
+    let mut follows = FollowCamera::new(player)
+        .at(CAMERA.z, CAMERA.y)
+        .swing(Swing::Fixed);
+    follows.speed = 4.0;
     commands.spawn((
-        FollowCamera,
+        follows,
         Camera3d {
             fov_degrees: 55.0,
             near: 0.5,
@@ -338,23 +337,6 @@ fn collect(
         run.finished = true;
         audio.play(sounds.done, 255);
     }
-}
-
-/// Keeps the camera behind and above the hopper.
-fn follow(
-    time: Res<Time>,
-    hoppers: Query<&Transform, (With<Hopper>, Without<FollowCamera>)>,
-    mut cameras: Query<&mut Transform, With<FollowCamera>>,
-) {
-    let (Ok(hopper), Ok(mut camera)) = (hoppers.single(), cameras.single_mut()) else {
-        return;
-    };
-    let wanted = hopper.translation + CAMERA;
-    camera.translation = camera
-        .translation
-        .lerp(wanted, (4.0 * time.delta_secs()).min(1.0));
-    let from = camera.translation;
-    *camera = Transform::from_translation(from).looking_at(from - CAMERA + Vec3::Y, Vec3::Y);
 }
 
 /// Rewrites the line of text ten times a second.

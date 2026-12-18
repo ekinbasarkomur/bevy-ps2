@@ -18,8 +18,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    AnimationPlayer, Audio, Camera3d, Character, ClearColor, Color, Display, FrameStats, Meshes,
-    PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, SpawnPoint, Text,
+    AnimationPlayer, Audio, Camera3d, Character, ClearColor, Color, Display, FollowCamera,
+    FrameStats, Meshes, PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, SpawnPoint,
+    Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -77,10 +78,6 @@ struct Player {
     start: Vec3,
 }
 
-/// The camera that follows the player.
-#[derive(Component)]
-struct FollowCamera;
-
 fn main() {
     println!("lanterns");
     App::new()
@@ -90,7 +87,7 @@ fn main() {
         .add_systems(Startup, setup)
         .add_systems(
             Update,
-            (place_player, start_props, walk, follow, hunt, count).chain(),
+            (place_player, start_props, walk, hunt, count).chain(),
         )
         .add_systems(First, checks)
         .run();
@@ -113,15 +110,6 @@ fn setup(
     };
     scenes.spawn(level, &mut commands);
     commands.insert_resource(Game { level, walker });
-    commands.spawn((
-        FollowCamera,
-        Camera3d {
-            fov_degrees: 60.0,
-            near: 0.5,
-            far: 80.0,
-        },
-        Transform::from_xyz(0.0, CAMERA_UP, CAMERA_BACK),
-    ));
     commands.spawn((
         Text::new("LEFT STICK: WALK", 2, Color(255, 255, 255)),
         Transform::from_xyz(0.0, -200.0, 0.0),
@@ -225,8 +213,7 @@ fn place_player(
     game: Option<Res<Game>>,
     players: Query<(), With<Player>>,
     spawn_points: Query<&GlobalTransform, With<SpawnPoint>>,
-    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
-    mut cameras: Query<&mut Transform, With<FollowCamera>>,
+    level_cameras: Query<Entity, With<Camera3d>>,
 ) {
     let Some(game) = game else { return };
     if !players.is_empty() {
@@ -257,10 +244,19 @@ fn place_player(
     // The character's objects become the player's children, and the player gets the
     // character's animation player.
     scenes.spawn_under(game.walker, player, &mut commands);
-    if let Ok(mut camera) = cameras.single_mut() {
-        camera.translation = start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK);
-        camera.look_at(start + Vec3::Y, Vec3::Y);
-    }
+    // The camera: the engine's `FollowCamera` keeps it behind and above the player,
+    // looking at it, and swings it round gently when the player walks sideways.
+    // (docs/camera.md has the other kinds, and how to keep it out of walls.)
+    commands.spawn((
+        Camera3d {
+            fov_degrees: 60.0,
+            near: 0.5,
+            far: 80.0,
+        },
+        FollowCamera::new(player).at(CAMERA_BACK, CAMERA_UP),
+        Transform::from_translation(start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK))
+            .looking_at(start + Vec3::Y, Vec3::Y),
+    ));
 }
 
 /// Starts the animation of every prop that has one (the lanterns bob), and the player's
@@ -355,25 +351,4 @@ fn walk(
             .rotation
             .slerp(facing, (TURN * time.delta_secs()).min(1.0));
     }
-}
-
-/// Keeps the camera behind and above the player, looking at it.
-fn follow(
-    time: Res<Time>,
-    players: Query<&Transform, (With<Player>, Without<FollowCamera>)>,
-    mut cameras: Query<&mut Transform, With<FollowCamera>>,
-) {
-    let (Ok(player), Ok(mut camera)) = (players.single(), cameras.single_mut()) else {
-        return;
-    };
-    // Stay on the side of the player the camera is already on, at a fixed distance:
-    // walking sideways makes it swing round gently instead of snapping behind.
-    let direction = (camera.translation - player.translation)
-        .with_y(0.0)
-        .try_normalize()
-        .unwrap_or(Vec3::Z);
-    let wanted = player.translation + direction * CAMERA_BACK + Vec3::Y * CAMERA_UP;
-    let amount = (5.0 * time.delta_secs()).min(1.0);
-    camera.translation = camera.translation.lerp(wanted, amount);
-    camera.look_at(player.translation + Vec3::Y, Vec3::Y);
 }
