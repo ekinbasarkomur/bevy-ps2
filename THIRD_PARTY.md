@@ -53,6 +53,33 @@ macros and their dependencies) are not part of a program and are left out.
 Every one of them is permissive. `cargo metadata --format-version 1` gives the list for
 your own game, with each crate's licence and repository.
 
+## The PC build's window
+
+`./x pc <game> --run` builds the game with the `window` feature of `bevy_ps2`, which adds
+two crates and what they depend on. They are in PC programs built that way only: never
+in a PS2 program, a web build, a test, or a plain `./x pc <game>` build.
+
+| Crate | What for | Licence |
+|---|---|---|
+| [minifb](https://github.com/emoon/rust_minifb) 0.29 | the window and the keyboard | MIT OR Apache-2.0 |
+| [cpal](https://github.com/RustAudio/cpal) 0.18 | the sound device | Apache-2.0 |
+
+What they bring along (`cargo tree -p bevy_ps2 --features window -e normal,no-proc-macro`,
+for macOS on Apple silicon and for x86-64 Linux), by licence:
+
+| Licence | Crates |
+|---|---|
+| MIT OR Apache-2.0 | alsa 0.11.0 (Linux), cfg-if 1.0.5 (Linux), coreaudio-rs 0.14.2 (macOS), dasp_sample 0.11.0, downcast-rs 1.2.1 (Linux), fastrand 2.5.0 (Linux), getrandom 0.4.4 (Linux), lazy_static 1.5.1 (Linux), libc 0.2.191, once_cell 1.21.4 (Linux), scoped-tls 1.0.1 (Linux), tempfile 3.27.0 (Linux), web-time 1.1.0 |
+| MIT | alsa-sys 0.4.0 (Linux), block2 0.6.2 (macOS), dlib 0.5.3 (Linux), objc2 0.6.5 (macOS), objc2-encode 4.1.0 (macOS), objc2-foundation 0.3.2 (macOS), wayland-backend 0.3.17 (Linux), wayland-client 0.31.15 (Linux), wayland-cursor 0.31.14 (Linux), wayland-protocols 0.32.13 (Linux), wayland-sys 0.31.11 (Linux), x11-dl 2.21.0 (Linux), xcursor 0.3.12 (Linux) |
+| Zlib OR Apache-2.0 OR MIT | dispatch2 0.3.1 (macOS), objc2-audio-toolbox 0.3.2 (macOS), objc2-core-audio 0.3.2 (macOS), objc2-core-audio-types 0.3.2 (macOS), objc2-core-foundation 0.3.2 (macOS), raw-window-handle 0.6.2 |
+| Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | linux-raw-sys 0.12.1 (Linux), rustix 1.1.6 (Linux) |
+| BSD-2-Clause OR MIT OR Apache-2.0 | mach2 0.6.0 (macOS) |
+| ISC | libloading 0.8.9 (Linux) |
+
+On Linux the program also loads the system's own libraries at run time (X11 or Wayland,
+libxkbcommon, and ALSA's `libasound`, which is LGPL 2.1); they are the system's, and
+nothing of them is in the program.
+
 ## Ideas and approaches
 
 - **[ps2-rust](https://github.com/danielnuld/ps2-rust)**, MIT License, Copyright (c) 2026

@@ -10,6 +10,7 @@ A game written with bevy-ps2 builds for the **PS2**, a **PC** and the **web**, e
 ```
 
 Add `--run` to start it or `--test` to run it as a test (same pass/fail protocol everywhere).
+`--run` on a PC opens a window; `--test` never does.
 
 The PC and web versions exist so you can develop without a console on your desk. That only
 helps if they are no more forgiving than the console, so the rule is:
@@ -27,8 +28,8 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
 | **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
 | **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
-| **Sound** | mixed in software, played by the sound chip | the same mixer and samples; played by the browser, or written to a WAV file on a PC |
-| **Controller** | port 1 | keyboard or gamepad, presented through the same API with the same button set |
+| **Sound** | mixed in software, played by the sound chip | the same mixer and samples; played by the browser, or by the PC's sound device when the game runs in a window (and written to a WAV file if asked) |
+| **Controller** | port 1 | keyboard (web and the PC's window) or gamepad (web), presented through the same API with the same button set |
 | **Debug mode** | overflow checks, debug assertions, light optimisation | the same profile |
 | **Tests** | `PS2TEST status=N` over ps2link | the same line on stdout / the browser console |
 
@@ -71,6 +72,12 @@ then says nothing about the console. Video memory stays at 4 MB either way.
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory
   card, USB and disc paths exist on the console only and report an error elsewhere.
+- **A PC's window.** The window is a TV and a controller, not a console. The game in it
+  is the same one the tests run, frame for frame and pixel for pixel, but: it is as fast
+  as the PC, not the console; the keyboard has no sticks, and a gamepad is not read
+  there; there is no memory card, saves go to a folder; and a second or two of sound may
+  stutter if the machine is busy, where a console would drop a frame instead. What the
+  window and the sound device need of the PC's memory is not counted as the game's.
 - **Programs with their own endless loop.** A web page cannot block, so on the web only games
   built on `Ps2Plugin` (or programs that run to completion) work. They all work on PC and PS2.
 
@@ -83,8 +90,11 @@ which is why every milestone is still tested there.
 
 - **Web:** `./x web quads --run`, then open `http://<machine>:8000/?game=quads`. Arrows or
   WASD are the d-pad, Z X C V are ✕ ○ □ △, Enter is START; a gamepad works too.
-- **PC:** there is no window yet. `PS2_DUMP=frame.ppm ./x pc quads --run` writes the current
-  picture to a file every frame; the web build is the way to watch and play for now.
+- **PC:** `./x pc quads --run` opens a window: the picture at a TV's 4:3 shape (resize it
+  as you like; the picture keeps its shape between black bars), the same keys as the web
+  page, sound from the speakers, Escape to quit. On macOS and Linux; on Linux it needs
+  the system packages listed in [Getting started](getting-started.md#what-you-need).
+  Without a display, `PS2_DUMP=frame.ppm` writes the current picture to a file every frame.
 - **PS2:** the TV.
 
 The keys and buttons in full are in [Input](input.md); how tests are run on each platform

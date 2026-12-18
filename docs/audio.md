@@ -2,7 +2,7 @@
 
 A game's sound is mixed in software, one TV frame's worth per frame, and handed to
 whatever plays it: the console's sound chip (through PS2SDK's `audsrv` driver), the
-browser (Web Audio), or a WAV file on a PC. The mixer and the samples are the same on
+browser (Web Audio), or a PC's sound device or a WAV file. The mixer and the samples are the same on
 all three. Everything goes through the [`Audio`](reference.md#audio) resource.
 
 `examples/jukebox` plays with all of it; `examples/beep` and `examples/music` are the
@@ -119,7 +119,9 @@ console). A reader thread, so that a slow disc cannot cost frame time, is on the
 |---|---|
 | PS2 | The driver `audsrv.irx` is loaded at start-up from next to the program: `host:` under ps2link, the disc, or the USB stick. `./x` puts it in `target/ps2/<profile>/` and on disc images. If it is missing the game runs silent, `Audio::available()` is false, and the reason is printed |
 | Web | Browsers only allow sound after a key press or a click, so nothing is heard until then |
-| PC | Silent, unless `PS2_AUDIO_DUMP=out.wav` is set: then the whole mix is written to that file |
+| PC, in a window (`./x pc <game> --run`) | Played by the default sound device. The mixer's 24,000 mono samples a second are stretched to the device's own rate and given to each of its channels. Between the game and the device is a buffer kept about three frames full, as on the console, so a late frame is not heard. If there is no device, or it cannot be opened, one line says so and the game runs silent |
+| PC, in a test or a plain build | Silent: no sound device is touched |
+| PC, either way | With `PS2_AUDIO_DUMP=out.wav` the whole mix is also written to that file |
 
 `audsrv` and its client library are LGPL; what that means for a game you hand out is in
 [THIRD_PARTY.md](../THIRD_PARTY.md).

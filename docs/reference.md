@@ -68,6 +68,12 @@ What it sets up:
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
 game's ID.
 
+On a PC the plugin also sets up the stand-in for the TV (`bevy_ps2::desktop`): the pause
+between frames, `PS2_DUMP`, and, when the crate is built with its `window` feature
+(`./x pc <game> --run`), a window with keyboard and sound. A PC program without the
+plugin gets the same by calling `bevy_ps2::desktop::install()` from its `main`, before
+the game starts; the module does not exist on the console or the web.
+
 Your systems go in `Startup` and `Update` as in any Bevy app. A system that looks at
 the *finished* previous frame (the checks in the examples) goes in `First`.
 

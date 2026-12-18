@@ -7,6 +7,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **The PC build in a window.** `./x pc <game> --run` opens a window that shows the
+  game at a TV's 4:3 shape (resizable, nearest-neighbour scaling, black bars), plays
+  its sound through the default sound device and takes the keyboard as the controller
+  in port 1, with the same keys as the web page (a test keeps the two tables equal).
+  Escape or closing the window ends the program. On macOS and Linux; Linux needs the
+  X11, Wayland and ALSA development packages (see Getting started). It is the new
+  `window` feature of `bevy_ps2` (the crates `minifb` and `cpal`, dependencies of a PC
+  build only): `--test` and a plain build leave it out, so tests open no window and
+  touch no sound device, and console and web builds compile nothing new.
+- `PS2_WINDOW_FRAMES=<n>` closes the window after n frames; whenever it closes, a line
+  says how many frames were shown and how much sound went to the device.
+  `PS2_DUMP_FRAME=<n>` makes `PS2_DUMP` write only the n-th frame.
+- `bevy_ps2::desktop::install()`, for PC programs without `Ps2Plugin` (`examples/gamepad`
+  uses it, and so paces its frames and gets the window too).
+- `ps2_rt::platform::on_main_thread`, `game_running` and `at_exit`, and
+  `ps2_rt::heap::uncounted_thread` (PC only): how a window takes over the program's
+  first thread while the game runs on its own, without its memory counting as the game's.
+  `ps2_audio::set_device` (PC only): where a sound device takes the mixed samples.
 - `requirements.txt` for the Python package the asset tools need (Pillow), and a
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.

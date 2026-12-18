@@ -29,7 +29,7 @@ fn steer(gamepads: Query<&Gamepad>, mut players: Query<&mut Transform, With<Play
 
 ## Buttons
 
-| PS2 controller | Bevy `GamepadButton` | Keyboard in a browser | Standard gamepad in a browser |
+| PS2 controller | Bevy `GamepadButton` | Keyboard, in a browser and in the PC's window | Standard gamepad in a browser |
 |---|---|---|---|
 | ✕ | `South` | Z | button 0 (A / ✕) |
 | ○ | `East` | X | button 1 (B / ○) |
@@ -50,9 +50,14 @@ fn steer(gamepads: Query<&Gamepad>, mut players: Query<&mut Transform, With<Play
 Stick axes run from −1 to 1 with up and right positive (the console reports down as
 positive; the plugin turns it over).
 
-The keyboard has no sticks. A game that should be playable in a browser without a
-gamepad must accept the d-pad wherever it accepts the left stick, as the snippet above
-and every example do.
+The keys are the same in a browser and in the window of the PC build
+(`./x pc <game> --run`); a test keeps the two tables equal. They are named by where they
+are on the keyboard, not by what is printed on them, so W A S D is that block of keys
+on any layout. In the window, Escape ends the game.
+
+The keyboard has no sticks, and L2, R2, L3 and R3 have no key. A game that should be
+playable without a gamepad must accept the d-pad wherever it accepts the left stick, as
+the snippet above and every example do.
 
 ## The three platforms
 
@@ -60,17 +65,17 @@ and every example do.
 |---|---|
 | PS2 | Controller port 1, through the console's own pad drivers |
 | Web | `web/index.html` turns the keyboard, and a gamepad with the "standard" layout if one is connected, into the same button bits every frame |
-| PC | Nothing yet: the PC build has no window, so no controller is ever connected there. That is what its tests rely on |
+| PC, in a window (`--run`) | The window turns the keyboard into the same button bits every frame, by the same path as the web page: the controller is always "plugged in", with its sticks at rest. A gamepad is not read yet |
+| PC, in a test or a plain build | Nothing: no controller is ever connected there. That is what the tests rely on |
 
-Because the PC build and the test runners have no controller, a game's checks must not
-need one. The examples deal with that in one of two ways: the checks run before anything
+Because the test runners have no controller, a game's checks must not need one. The examples deal with that in one of two ways: the checks run before anything
 depends on input, or a short script stands in for the player for the first seconds (see
 [Testing a game](testing.md#checks-for-games-that-need-a-player)).
 
 ## Not there yet
 
-Rumble, pressure-sensitive buttons, a second controller and the multitap are on the
-[roadmap](ROADMAP.md). The lower-level crate `ps2-pad` can open port 2 (`Pad::open(1)`),
+Rumble, pressure-sensitive buttons, a second controller, the multitap and a gamepad in
+the PC build's window are on the [roadmap](ROADMAP.md). The lower-level crate `ps2-pad` can open port 2 (`Pad::open(1)`),
 but the plugin only presents port 1.
 
 ## Without Bevy
