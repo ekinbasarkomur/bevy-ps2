@@ -78,6 +78,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        # The whole history: the step with a game outside the checkout lets cargo fetch
+        # the engine from this checkout, which git refuses from a shallow copy.
+        with:
+          fetch-depth: 0
       - name: Install the Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -149,6 +153,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # as in the pc job: cargo fetches the engine from this checkout
       - name: Install the Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -174,7 +180,12 @@ jobs:
       # A game outside the checkout: its own target folder is the only thing the
       # toolchain's container may write to (see docs/own-repository.md).
       - name: A game in a folder of its own builds for the console
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/gitconfig
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
         run: |
+          git config --global url."file://$PWD".insteadOf "$(sed -n 's/^repository = "\(.*\)"/\1/p' Cargo.toml)"
+          git tag -f "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
           ./x new "$RUNNER_TEMP/outside"
           ./x ps2 "$RUNNER_TEMP/outside" --release --iso
           ls -l "$RUNNER_TEMP/outside/target/ps2/release/"
