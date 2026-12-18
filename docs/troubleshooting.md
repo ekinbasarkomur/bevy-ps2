@@ -118,10 +118,15 @@ at the output above the line. On a console the log is kept next to the program
 
 | Symptom | Cause and cure |
 |---|---|
-| `./x pc game --run` shows nothing | The PC build has no window yet. `PS2_DUMP=frame.ppm` writes the picture to a file; to watch and play, use `./x web game --run` |
+| `./x pc game --run` opens no window | Only games built on `bevy_ps2` get one (a program that drives `ps2-gs` itself calls `bevy_ps2::desktop::install()` in its PC `main`, as `examples/gamepad` does). `--test` and a plain build never open one |
+| `no window (…): the game runs without one` | The machine has no display the window could open on (a server, an SSH session without forwarding). The game runs on; `PS2_DUMP=frame.ppm` writes the picture to a file, and `./x web game --run` shows it in a browser on another machine |
+| `no sound (…): the game runs silent` | There is no sound device, or it could not be opened (in use, or no ALSA device on Linux). The game is otherwise unaffected; `PS2_AUDIO_DUMP=out.wav` writes its sound to a file |
+| On Linux, `./x pc game --run` fails to build: `unable to find library -lxkbcommon`, `-lX11`, `-lwayland-client`, or `alsa.pc` / `alsa-sys` not found | The window and the sound output need system packages: `sudo apt install libx11-dev libxkbcommon-dev libwayland-dev libasound2-dev` (Debian, Ubuntu; other systems have the same libraries under similar names). Tests need none of them |
+| The window opens and closes at once, or after a second | The program ended: several examples (`scene`, `triangle`, `selftest`) stop when their checks are done, on every platform. The line before `window: … frames presented` says how it ended |
+| The sound stutters in the window | The machine was too busy to finish frames in time; the line printed when the window closes counts the gaps ("underruns"). A release build (`--release`) leaves more room |
 | The page stays at "loading…" | Open the browser's developer console. Usually the `?game=` name is wrong, or the page was opened as a file instead of through `./x web … --run` |
 | No sound in the browser | Browsers allow sound only after a key press or a click |
-| The keyboard does nothing | Click the page once so that it has the keyboard; keys are listed in [Input](input.md#buttons) |
+| The keyboard does nothing | Click the page (or the window) once so that it has the keyboard; keys are listed in [Input](input.md#buttons) |
 | A program runs on PC and console but not on the web | It has a frame loop of its own. A web page cannot block: only games built on `Ps2Plugin`, or programs that run to completion, work there |
 | `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB` or `?ram=`). Remove it before trusting a result |
 | The game is slow on the PC in a debug build | The software model of the graphics chip draws every pixel on the CPU. Use `--release` to play; tests set `PS2_FAST=1` and do not wait for real time |

@@ -10,6 +10,7 @@ PlayStation 2. You need a console only for the last part.
 | Build and test on a **PC** | Linux (or WSL, or another Unix with bash), [rustup](https://rustup.rs), a C linker (`gcc` or `clang`, for Rust's host builds), Python 3 |
 | ... with pictures (`.png`, `.jpg`) or textured Blender scenes among the assets | [Pillow](https://pypi.org/project/pillow/): `pip install -r requirements.txt`, see [Python packages](#python-packages) |
 | ... with music as `.mp3`, `.ogg`, `.flac` or `.m4a` | `ffmpeg` |
+| Play on the PC **in a window** (`./x pc <game> --run`) | macOS: nothing more. Linux: the development packages for X11, Wayland and ALSA; on Debian and Ubuntu `sudo apt install libx11-dev libxkbcommon-dev libwayland-dev libasound2-dev`. Tests and plain builds need none of them |
 | Play in a **browser** | The above and any current browser; nothing else (`./x web <game> --run` serves the page with Python) |
 | Run the **web tests** | [Node.js](https://nodejs.org) (20 is what is used here) |
 | Build **PS2 programs** | Docker, and the toolchain image built once: `docker build -t ps2dev-local docker/` |
@@ -76,12 +77,27 @@ pc-test: PASS quads
 What just ran is the game itself, built for your machine. It drew every frame through a
 software model of the PS2's graphics chip, inside a PS2's memory limits, and then
 compared the picture's checksum with the one a real console produces. (The work time
-is this machine's, not a console's.) There is no window on the PC
-build yet: it exists for tests and for debugging with ordinary tools. To look at the
-picture, write it to a file:
+is this machine's, not a console's.) A test opens no window and uses no sound device,
+so it runs the same on a machine that has neither, such as a CI server.
+
+To see and play the game, run it:
 
 ```sh
-PS2_DUMP=frame.ppm ./x pc quads --run      # Ctrl-C to stop; frame.ppm is in target/pc/debug/quads/
+./x pc rally --run
+```
+
+A window opens with the picture a TV would show, at a TV's 4:3 shape and 50 frames a
+second; the game's sound comes out of the speakers; and the keyboard is the controller:
+arrow keys or W A S D are the d-pad, Z X C V are ✕ ○ □ △, Enter is START (the full
+table is in [Input](input.md), and the terminal prints it when the window opens).
+Escape, or closing the window, ends the game. `--run` builds the game with the `window`
+feature of `bevy_ps2`, which `--test` and a plain `./x pc <game>` leave out.
+
+Without a display the game still runs, with one line saying that there is no window.
+To look at a picture there, write it to a file:
+
+```sh
+PS2_DUMP=frame.ppm ./x pc quads --run      # frame.ppm is in target/pc/debug/quads/
 ```
 
 ## First run: a browser
@@ -91,9 +107,9 @@ PS2_DUMP=frame.ppm ./x pc quads --run      # Ctrl-C to stop; frame.ppm is in tar
 ```
 
 then open <http://localhost:8000/?game=rally>. This is the same game again, compiled to
-WebAssembly, and this time you can play it: arrow keys or W A S D are the d-pad, Z X C V
-are ✕ ○ □ △, Enter is START, and a gamepad works if you plug one in (the full table is
-in [Input](input.md)). Sound starts after the first key press, because browsers insist.
+WebAssembly, with the same keys as the window: arrow keys or W A S D are the d-pad,
+Z X C V are ✕ ○ □ △, Enter is START, and a gamepad works if you plug one in (the full
+table is in [Input](input.md)). Sound starts after the first key press, because browsers insist.
 
 `./x web <game> --test` runs a game's checks under Node instead of serving it.
 
@@ -160,7 +176,7 @@ Where things end up:
 | Platform | Output |
 |---|---|
 | PS2 | `target/ps2/<debug|release>/<game>.elf` (and `<game>.iso`), with the game's prepared assets and `audsrv.irx` beside it |
-| PC | `target/<debug|release>/<game>`; `--run` starts it in `target/pc/<debug|release>/<game>/`, where its assets are copied |
+| PC | `target/<debug|release>/<game>` (built with the window by `--run`, without it otherwise); `--run` starts it in `target/pc/<debug|release>/<game>/`, where its assets are copied |
 | Web | `target/web/<debug|release>/`: `<game>.wasm`, the page, and the game's prepared assets |
 | All | `target/assets/<game>/`: the game's assets as the console reads them (see [Assets](assets.md)) |
 
@@ -171,9 +187,10 @@ Where things end up:
 | `PS2HOSTNAME` | `./x ps2 … --test/--run` | The console's address |
 | `PS2DEV_IMAGE` | `./x ps2`, `--iso` | The Docker image with the PS2 toolchain (default `ps2dev-local`) |
 | `PS2_REGION=ntsc` | PC | A 640x448 picture at 60 Hz instead of PAL's 640x512 at 50 Hz |
-| `PS2_DUMP=file.ppm` | PC | Writes each frame's picture to that file (the last frame stays) |
+| `PS2_DUMP=file.ppm` | PC | Writes each frame's picture to that file (the last frame stays); with `PS2_DUMP_FRAME=120` as well, only that frame |
 | `PS2_FAST=1` | PC | Does not wait for real time between frames (tests set it) |
-| `PS2_AUDIO_DUMP=file.wav` | PC | Writes the game's sound to that file |
+| `PS2_AUDIO_DUMP=file.wav` | PC | Writes the game's sound to that file, with or without a window |
+| `PS2_WINDOW_FRAMES=300` | PC, `--run` | Closes the window after that many frames. Whenever the window closes, one line says how many frames it showed, how many samples went to the sound device and how often the device found none waiting |
 | `PS2_RAM_MB=64` | PC | Pretends the machine has more RAM than a PS2's 32 MB; see [Three platforms](PLATFORMS.md) |
 
 ## The API documentation

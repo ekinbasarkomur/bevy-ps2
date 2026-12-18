@@ -147,11 +147,30 @@ mod imp {
     }
 }
 
-/// A PC: no sound device is used. With `PS2_AUDIO_DUMP=<file.wav>` everything queued is
-/// written to that file, which is how to listen to (or test) a game's sound there.
+/// A PC: this crate uses no sound device itself. With `PS2_AUDIO_DUMP=<file.wav>`
+/// everything queued is written to that file, which is how to listen to (or test) a game's
+/// sound without one. Whoever does own a sound device (the window of `bevy_ps2`) takes the
+/// samples as well, through [`set_device`].
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 mod imp {
     use std::io::{Seek, SeekFrom, Write};
+    use std::sync::OnceLock;
+
+    /// A sound device on a PC, as two functions.
+    pub struct Device {
+        /// How many samples it wants this frame, given that a frame nominally lasts
+        /// `nominal` samples: what keeps its buffer topped up, as on the console.
+        pub wanted: fn(nominal: usize) -> usize,
+        /// Takes the frame's samples.
+        pub queue: fn(samples: &[i16]),
+    }
+
+    static DEVICE: OnceLock<Device> = OnceLock::new();
+
+    /// Sends everything queued from now on to `device` too. The first call wins.
+    pub fn set_device(device: Device) {
+        let _ = DEVICE.set(device);
+    }
 
     pub struct Output {
         file: Option<std::fs::File>,
@@ -165,12 +184,19 @@ mod imp {
             Some(Output { file, written: 0 })
         }
 
-        /// How many samples to mix this frame: off-console, exactly one frame's worth.
+        /// How many samples to mix this frame: exactly one frame's worth, unless a sound
+        /// device asks for more or fewer.
         pub fn wanted(&self, nominal: usize) -> usize {
-            nominal
+            match DEVICE.get() {
+                Some(device) => (device.wanted)(nominal),
+                None => nominal,
+            }
         }
 
         pub fn queue(&mut self, samples: &[i16]) {
+            if let Some(device) = DEVICE.get() {
+                (device.queue)(samples);
+            }
             let Some(file) = &mut self.file else { return };
             self.written += samples.len() as u32 * 2;
             let rate = crate::SAMPLE_RATE;
@@ -199,6 +225,8 @@ mod imp {
 }
 
 pub use imp::Output;
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+pub use imp::{Device, set_device};
 
 // `Vec` is only used by the PC backend.
 #[allow(unused_imports)]

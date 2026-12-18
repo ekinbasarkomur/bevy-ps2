@@ -42,7 +42,7 @@ from Blender.
 | | PS2 | PC | Web | |
 |---|:-:|:-:|:-:|---|
 | Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
-| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | ❌ | ✅ | keyboard or gamepad in a browser; the PC build has no window yet |
+| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard or gamepad in a browser; the keyboard (buttons and d-pad, no sticks) in the PC build's window |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
@@ -52,16 +52,16 @@ from Blender.
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
 | Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, and your own |
-| Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | file | ✅ | on a PC the mix can be written to a WAV file |
-| Music played from a file as it goes | ✅ | file | ✅ | |
+| Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
+| Music played from a file as it goes | ✅ | ✅ | ✅ | |
 | Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
 | Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
 | Checks that run the same on all platforms, with exact picture comparison | ✅ | ✅ | ✅ | `PS2TEST` protocol |
-| A window on the PC build | | ❌ | | planned; use the web build to watch and play |
+| A window on the PC build | | ✅ | | `./x pc <game> --run`: the picture at 4:3, the keyboard as the controller, sound; macOS and Linux. Tests run without it |
 
-✅ works and is tested there · 🔶 partly · ❌ not yet · "file": written to a file instead of played.
+✅ works and is tested there · 🔶 partly · ❌ not yet.
 "PS2" means verified on a real console (an SCPH-70004, a PAL slim model), not in an
 emulator. See [Status and limits](#status-and-limits) for what is not covered.
 
@@ -76,11 +76,13 @@ or a browser ([full requirements](#requirements)).
 git clone https://github.com/ekinbasarkomur/bevy-ps2
 cd bevy-ps2
 ./x pc quads --test          # build an example for this machine and run its checks
-./x web rally --run          # play Pebble Rally: http://localhost:8000/?game=rally
+./x pc rally --run           # play Pebble Rally in a window
+./x web rally --run          # ... or in a browser: http://localhost:8000/?game=rally
 ```
 
-The first build compiles Bevy and takes a few minutes. In the browser: arrow keys or
-W A S D steer and drive, Z accelerates, Enter restarts.
+The first build compiles Bevy and takes a few minutes. In the window and in the browser:
+arrow keys or W A S D steer and drive, Z accelerates, Enter restarts. (On Linux the
+window needs a few system packages: [Getting started](docs/getting-started.md#what-you-need).)
 
 On a console, with Docker and a PlayStation 2 running
 [ps2link](https://github.com/ps2dev/ps2link) on your network:
@@ -277,7 +279,7 @@ The Rust toolchain is a pinned nightly that rustup installs by itself from
 | Platform | Target | How it is tested | Notes |
 |---|---|---|---|
 | **PlayStation 2** | `ps2-ee.json` (a custom target for the R5900 CPU), linked against PS2SDK | By hand on a real console over the network, `./x ps2 <example> --release --test` | Verified on an SCPH-70004 (PAL, slim). NTSC mode is supported; a run of every test in it is on the roadmap. Other models: untried |
-| **PC** | the host (developed on Linux; CI on x86-64 Linux) | `./x pc <example> --test`, in CI | No window yet: for tests and debugging. 64-bit pointers make it stricter than the console on memory |
+| **PC** | the host (developed on Linux and macOS; CI on x86-64 Linux) | `./x pc <example> --test`, in CI, without a window | `--run` plays in a window with keyboard and sound. 64-bit pointers make it stricter than the console on memory |
 | **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
 
 What is promised to be the same on all three, and what cannot be:
@@ -302,7 +304,7 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
   sprites and colour-shaded triangles are exact.
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
-- **Not there:** a window on the PC build, a second controller and rumble, bilinear
+- **Not there:** a gamepad in the PC build's window, a second controller and rumble, bilinear
   filtering, fog, blend modes other than source-over, shape keys, point lights that
   light anything, Bevy's own renderer, UI and reflection-based features.
 - **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory
@@ -368,7 +370,8 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   particles, fog, a build report with budget warnings.
 - **0.11: a complete game.** Saves finished (the console's browser, free space), music
   on its own thread, starting without a loader, faster bones.
-- **1.0: finish.** A window on the PC build, an NTSC run of every test, a soak test.
+- **1.0: finish.** An NTSC run of every test, a soak test. (The window on the PC build
+  is in.)
 
 The full plan, with what each step is based on: [docs/ROADMAP.md](docs/ROADMAP.md).
 

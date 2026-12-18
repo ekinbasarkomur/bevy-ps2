@@ -134,7 +134,10 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   builds and runs off-console in `examples/menu`; it has not been on a console.)
 
 ### 1.0.0 — Finish
-- A window on the PC build; an NTSC run of every test; a ten-minute soak test.
+- ~~A window on the PC build.~~ Done (after 0.10.1): `./x pc <game> --run` shows the
+  game in a window, with the keyboard as the controller and sound from the speakers.
+  Left for later: a gamepad there, and a try on Windows.
+- An NTSC run of every test; a ten-minute soak test.
 - ~~A screen for hardware faults.~~ Done (0.10.1): a CPU fault is caught and reported
   on the TV like a panic, with the address and where in the program (`examples/oops`).
 - CI that builds every example on each push. The workflows are in the repository
