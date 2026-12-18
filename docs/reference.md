@@ -25,7 +25,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
@@ -287,6 +287,122 @@ everything.
 
 A scene's sun sets the direction when the scene is spawned.
 
+This is the lighting a game gets without asking: one white light, worked out on the
+vector unit in 70 cycles a triangle. Two things go beyond it. A level looks best, and
+costs least, with its light **baked**: painted or baked into vertex colours in Blender
+and shown as it is ([`Mesh3d::unlit`](#mesh3d); see
+[Baked light](BLENDER.md#baked-light)). And what moves through such a level can be lit
+in colour, by [`Sun`](#sun)s and an [`Ambient`](#ambient). `examples/dusk` does both.
+
+### `Sun`
+
+Component. A coloured light that shines in one direction everywhere: along its
+entity's own −z axis. A sun placed in Blender arrives as an entity with this component,
+with Blender's colour and strength.
+
+| Field | Default | |
+|---|---|---|
+| `color: Color` | | The light's colour: white lights a surface in its own colour |
+| `brightness: f32` | 1 | 1 shows a surface that faces the sun in its full colour; more is brighter, up to full white |
+
+Suns light nothing until the [`Ambient`](#ambient) resource exists: until then the one
+white [`Light`](#light) does. Up to three suns shine at once; with more, the three
+brightest are used. `Sun::new(color)` has brightness 1.
+
+```rust
+// Coloured lighting: a low orange sun and a weaker blue one from the other side.
+app.insert_resource(Ambient::new(Color(50, 60, 110), Color(45, 32, 24)));
+
+commands.spawn((
+    Sun::new(Color(255, 137, 63)),
+    Transform::default().looking_to(Vec3::new(0.8, -0.45, -0.4), Vec3::Y),
+));
+commands.spawn((
+    Sun { color: Color(124, 160, 255), brightness: 0.8 },
+    Transform::default().looking_to(Vec3::new(-0.86, -0.37, -0.37), Vec3::Y),
+));
+```
+
+A sun is an entity like any other: turn its `Transform` and the light turns, change its
+colour and the light changes, on the next frame.
+
+### `Ambient`
+
+Resource. The light that reaches every surface from all around, in two colours: `sky`
+from above and `ground` from below (the light the ground throws back). A surface facing
+straight up gets `sky`, one facing straight down gets `ground`, a wall gets halfway
+between.
+
+**Inserting this resource switches lighting from the one white [`Light`](#light) to
+coloured lights**: every mesh that is not [`unlit`](#mesh3d) is then lit by the
+[`Sun`](#sun)s plus this. Without it nothing changes, and a level's suns only set the
+white light's direction, as before.
+
+| | |
+|---|---|
+| `Ambient::new(sky, ground)` | Two colours |
+| `Ambient::flat(color)` | The same colour from every side |
+
+The colour of a lit corner is the mesh's colour times
+`sky/ground mix + sun 1 + sun 2 + sun 3`, each sun counted by how squarely the surface
+faces it, and stopped at full brightness per channel. With a texture, a channel can
+reach twice the texture's own brightness. Coloured lighting runs a second program on
+the vector unit, 82 cycles a triangle instead of 70; baked meshes and games without an
+`Ambient` keep the first.
+
+### `BlobShadow`
+
+Component. A soft, round, dark patch on the ground under the entity: the cheapest
+shadow there is, and enough to make a moving thing sit in the world.
+
+| Field | Default (`BlobShadow::new(radius)`) | |
+|---|---|---|
+| `radius: f32` | | The patch's radius in metres |
+| `darkness: u8` | 150 | How dark its middle is: 0 nothing, 255 black. It fades to nothing at the rim |
+| `reach: f32` | 4 | The height above the ground at which the shadow has faded away |
+| `ground: Option<f32>` | `None` | `None`: the floor is found in the collision of the levels loaded with `Scenes::load_level`. `Some(height)`: a flat floor at that height, for a game without one |
+
+```rust
+commands.spawn((
+    Mesh3d::new(ball, Color(255, 255, 255)).smooth(),
+    BlobShadow::new(0.6),
+    Transform::from_xyz(0.0, 2.0, 0.0),
+));
+```
+
+The floor is the one [`Collision::ground`](#collision) finds straight below the
+entity's position (a floor up to 0.3 m above it still counts), and the patch lies flat
+on that surface, tilted with it on a ramp. Over a hole there is no shadow. The patch is
+twelve black triangles mixed over the picture after everything solid is drawn, so it
+darkens whatever is there and the depth buffer keeps it off things in front. It does
+not bend over an edge: at the rim of a platform part of it hangs in the air, which at
+this size is hard to see. Each shadow costs one floor look-up and twelve triangles on
+the main CPU, and the first one in a frame makes the vector unit finish its queue
+early; a dozen are cheap, hundreds are not what this is for.
+
+### `Sky`
+
+Resource. The sky behind everything 3D, in three colours that stay with the horizon as
+the camera looks up and down. Without it the background is the
+[`ClearColor`](#clearcolor).
+
+| Field | |
+|---|---|
+| `top: Color` | Straight overhead, and everything higher than 30° above the horizon |
+| `horizon: Color` | At the horizon |
+| `below: Color` | From a little under the horizon downwards: what shows where the level ends |
+
+```rust
+// Night overhead, the last orange at the horizon, dark land below.
+app.insert_resource(Sky::new(Color(30, 28, 58), Color(230, 120, 70), Color(24, 20, 30)));
+```
+
+It is drawn first, without depth, as five shaded bands across the screen: a dozen
+triangles, whatever the level. A camera that looks a little down, as most do, sees only
+the first 10 to 20 degrees above the horizon, so the colour between `horizon` and `top`
+is most of what shows: pick `horizon` for the mood. The horizon is drawn level; a camera
+that rolls keeps a level sky.
+
 ### `Mesh`
 
 Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
@@ -332,7 +448,8 @@ Names a mesh in [`Meshes`](#meshes). `Copy`.
 ### `Mesh3d`
 
 Component. Draws a mesh at the entity's place in the world (its `GlobalTransform`, so
-children follow their parents), lit by the [`Light`](#light).
+children follow their parents), lit by the [`Light`](#light), or by the
+[`Sun`](#sun)s and the [`Ambient`](#ambient) once that exists.
 
 | Field | Default | |
 |---|---|---|
@@ -344,7 +461,7 @@ children follow their parents), lit by the [`Light`](#light).
 | `opacity: u8` | 255 | How solid the mesh is; matters with `AlphaMode::Blend` |
 | `repeat: bool` | true | Texture coordinates outside 0..1 tile the texture (true) or stop at its edge |
 | `double_sided: bool` | false | Draw triangles seen from behind too |
-| `unlit: bool` | false | Ignore the light: colours exactly as they are |
+| `unlit: bool` | false | Baked: ignore every light and show the colour, the corner colours and the texture exactly as they are |
 
 `Mesh3d::new(mesh, color)` with `.smooth()` and `.textured(texture)`; the other fields
 are set directly:

@@ -46,6 +46,8 @@ from Blender.
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
+| Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
+| Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
@@ -223,6 +225,7 @@ yet.*
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
+| `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
@@ -242,7 +245,7 @@ yet.*
 | `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
-| `vu1test` | The vector unit step by step, its output compared with the Rust reference | 10 | ✅ |
+| `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |

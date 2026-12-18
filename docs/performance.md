@@ -101,6 +101,13 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   the ground under the camera (0.3 ms in the walk-around example): cut a large ground
   into tiles of 10 to 20 metres so that few of them cross the edge at once, and apply a
   negative scale in Blender instead of leaving it on the object.
+- **Bake the level's light; light only what moves.** A baked mesh (an Emission material
+  in Blender, `Mesh3d::unlit`) and a mesh under the one white `Light` take 70 cycles a
+  triangle on the vector unit. Coloured lights (`Sun`s with an `Ambient`) take 82, and
+  only for the meshes they light. A `BlobShadow` is one floor look-up and twelve
+  triangles on the main CPU; the first one in a frame also makes the vector unit finish
+  what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
+  shadows, 4.1 ms a frame).
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.

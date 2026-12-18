@@ -75,6 +75,16 @@ everything to the graphics chip's formats. A float result on the vector unit can
 four instructions after it is computed, so the loop works on the three corners and on the
 start of the next triangle in turns and never waits: 70 cycles a triangle.
 
+A second program, `vu/mesh_lit.vsm`, is loaded behind it and does the same with coloured
+lighting: three lights from a direction, each with a colour, plus one colour from the
+sky above and one from the ground below, stopped at full brightness. It lays the four
+directions side by side so that three instructions give all four "how squarely does
+this corner face it" numbers at once, and takes 82 cycles a triangle. A batch says which
+program runs it (`Setup::lights`); a game that never asks for colours, and every baked
+mesh, runs only the first. Both have a step-for-step twin in Rust
+(`ps2_gs::vu1::reference`, `reference_lit`) that PC and web use, and `examples/vu1test`
+compares the two with it bit for bit on a console.
+
 A triangle gets the chip's "do not draw" flag if it faces away (the sign of its area on
 screen), lies wholly beyond the far distance, or has a corner in front of the near
 distance or more than 1023 pixels from the screen's centre, which is all the chip can

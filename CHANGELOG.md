@@ -6,7 +6,40 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added (a better picture for free)
+- **Baked light.** A level whose light is painted or baked into vertex colours in
+  Blender is shown exactly as painted, with its texture multiplied in and no light
+  worked out at run time. The rule for the artist is one node: an **Emission** shader
+  instead of the Principled BSDF (a colour plugged straight into the material's output
+  does the same). The converter writes such a material as unlit with the emission's
+  colour and texture; before, it came out black. `Mesh3d::unlit` already existed and is
+  what it sets; meshes with vertex colours and a Principled BSDF are lit on top of their
+  colours, as before. Guide: [docs/BLENDER.md](docs/BLENDER.md#baked-light).
+- **Coloured lights for what moves**: `Sun` (a component: colour, brightness, shining
+  along its entity's −z; up to three are used) and `Ambient` (a resource: one colour
+  from the sky above, one from the ground below). Inserting `Ambient` switches lit
+  meshes from the one white `Light` to the coloured lights. A scene's sun lights arrive
+  as `Sun` entities with Blender's colour and strength. Without an `Ambient` nothing
+  changes: the same pictures, checksums and speed.
+- A **second program on the vector unit** (`vu/mesh_lit.vsm`) does the coloured
+  lighting: 82 cycles a triangle. The first (70 cycles) is unchanged and still runs
+  every mesh of a game without coloured lights, and every baked mesh. `vu1test` compares
+  both programs' output with their Rust references bit for bit on a console.
+- **Blob shadows**: `BlobShadow` puts a soft dark patch under an entity, on the floor
+  found with `Collision::ground` in the loaded levels (or at a given height), tilted
+  with the floor and fainter with height. It is drawn with the blend the graphics chip
+  already had (black mixed over the picture), so nothing new had to be modelled.
+- **A sky backdrop**: the `Sky` resource fills the background with one colour overhead,
+  one at the horizon and one below it, and keeps them on the horizon as the camera
+  pitches. A dozen shaded triangles drawn before everything else.
+- `examples/dusk`: a yard from Blender with all of these, 23 checks. Verified on a console
+  (4.1 ms a frame for 1108 triangles): the painted colours read back exactly, and
+  everything but the textured paving is the same picture, pixel for pixel, as on a PC.
+
 ### Changed
+- The scene file's light entry now holds the sun's colour as the screen shows it and its
+  strength with Blender's 1.0 as full brightness (it held glTF's raw numbers, which
+  nothing read).
 - **Textured triangles pick their texels the way the console does, on PC and web.** The
   graphics chip's arithmetic was measured on a console (`examples/texels`, 32 pictures
   and 14 further probe sets) and is reproduced in the software chip: one exponent for the

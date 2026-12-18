@@ -143,15 +143,17 @@ is not carried over: put it on the object.
 | Several materials on one mesh | One `Mesh3d` per material (the extra ones as children) |
 | Principled BSDF base colour, image texture | `Mesh3d::color`, `Mesh3d::texture` (repeating as in Blender) |
 | Vertex colours (colour attribute) | Multiplied into the colour |
+| A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](#baked-light) |
 | Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
 | Backface culling off | `Mesh3d::double_sided` |
-| Camera (perspective), sun | `Camera3d`; the `Light` direction |
+| Camera (perspective) | `Camera3d` |
+| Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](#coloured-lights) |
 | Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
 | Custom properties on objects | `Properties`, and the four components above |
 
 Not carried over: shape keys, modifiers other than Armature unless you apply them,
-roughness, metal, normal maps, emission, point and spot lights (a point light arrives as
+roughness, metal, normal maps, point and spot lights (a point light arrives as
 an object, but only a sun lights anything), orthographic cameras, the world background.
 
 ## Materials
@@ -173,8 +175,63 @@ converter (to at most 256 a side unless you pass `--max-size=512` to
 `tools/gltf2scene.py` yourself) and reduced to 256 colours. Small textures with few
 colours look best; the examples use 32x32 and 64x64.
 
-Roughness, metallic, normal maps and emission have nothing to act on: the console
-lights each corner of a triangle once, from one sun plus ambient light.
+Roughness, metallic and normal maps have nothing to act on: the console lights each
+corner of a triangle once.
+
+## Baked light
+
+The best-looking light on a PS2 is the light that was worked out before the game runs.
+Paint it, or bake it, into the level's **vertex colours** in Blender, and the console
+shows it as it is: soft shadows, pools of lamp light, dark corners, in any colours, at
+no cost per frame. This is how the console's own games lit their worlds.
+
+The rule is one node: **give the material an Emission shader instead of the Principled
+BSDF.**
+
+| For | Set up the material like this |
+|---|---|
+| Painted or baked colours | **Color Attribute** → **Emission** (Color) → Material Output |
+| The same over a texture | **Image Texture** and **Color Attribute** into a **Mix** node (Color, Multiply, Factor 1) → **Emission** → Material Output |
+| A thing that glows in one colour (a lamp, a sign) | **Emission** with that colour |
+
+An Emission material looks the same in Blender's viewport as it will on the TV, whatever
+lights the scene has: what you see is what is exported. (Leave the Emission's Strength
+at 1.) Plugging the colour straight into the Material Output's Surface, with no shader
+at all, does the same.
+
+To get colours onto the corners: paint them (Vertex Paint mode), or light the scene
+with any lights you like and bake: Render Properties → Cycles → Bake, Bake Type
+**Diffuse** or **Combined**, Output → Target **Active Color Attribute**. Light is stored
+per corner and blended across each triangle, so it is as fine as the mesh: cut a floor
+into tiles of a metre or two where a shadow or a pool of light should show.
+
+Without the Emission shader (Color Attribute → Principled BSDF Base Color) the colours
+are still used, but the game's lights shine on top of them. That is right for a painted
+character or prop, and wrong for a level whose colours already are its light.
+
+`examples/dusk` is a level made this way (`art/Yard.blend`).
+
+## Coloured lights
+
+What moves through a baked level (the player, a ball, a door) cannot be baked: it is lit
+while the game runs. Place up to three **Sun** lights in the level, give each a colour
+and a strength (1.0 is full brightness), and switch coloured lighting on in the game
+with one line that also says what light comes from all around, from the sky above and
+back from the ground below:
+
+```rust
+app.insert_resource(Ambient::new(Color(50, 60, 110), Color(45, 32, 24)));
+```
+
+Pick the suns to match the baked light: a strong one where the level's main light comes
+from, a weaker one of another colour from the other side, and things will look as if
+they belong. Without that line the game keeps its one white light, which takes only its
+direction from the first sun. In the exporter, leave Data → Lighting → **Lighting Mode**
+on Standard.
+
+A `BlobShadow` on the moving things (see the [reference](reference.md#blobshadow))
+finishes the picture: it lies on the level's `COL_` floor. Blender's world background is
+not exported; give the game a [`Sky`](reference.md#sky) in the colours of yours.
 
 ## Animations
 
@@ -293,6 +350,10 @@ appears on the TV.
 
 - **The camera or the sun is missing in the game.** Include → Data → Cameras and
   Punctual Lights are off by default in the exporter.
+- **The suns' colours do nothing.** The game has no `Ambient` resource: see
+  [Coloured lights](#coloured-lights).
+- **A baked level is lit twice, or too dark.** Its material still has a Principled BSDF:
+  see [Baked light](#baked-light).
 - **Properties do nothing.** "Custom Properties" is off in the exporter, the property is
   on the mesh or the collection instead of the object, or its name is spelt differently
   (`Propspawn` is not `PropSpawn`).

@@ -74,9 +74,15 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   vector unit becomes the limit.
 
 ### 0.10.x — A better picture for free
-- Baked lighting: vertex colours from Blender used as they are (`Baked` shading), three
-  coloured directional lights with a sky and ground ambient for what moves.
-- Blob shadows, a sky backdrop, scrolling texture coordinates.
+- ~~Baked lighting: vertex colours from Blender used as they are, three coloured
+  directional lights with a sky and ground ambient for what moves.~~ Done (unreleased):
+  an Emission material in Blender is baked (`Mesh3d::unlit`); `Sun`, `Ambient`, and a
+  second vector-unit program for them (`examples/dusk`, `vu1test`).
+- ~~Blob shadows, a sky backdrop~~ Done (unreleased): `BlobShadow`, on the floor
+  `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
+  a picture as the sky, and scrolling texture coordinates (water, lava). The vector
+  unit reads a mesh's texture points from where they lie, so scrolling needs either an
+  offset in both of its programs or a copy of the mesh's corners rewritten each frame.
 - Blend modes (additive first) and particles; fog; bilinear filtering for meshes. Each
   needs its arithmetic measured on a console and built into the software model first.
 - A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
