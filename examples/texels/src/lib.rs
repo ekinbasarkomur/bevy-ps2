@@ -253,6 +253,11 @@ fn main() {
 
     let mut list = String::new();
     let mut written = 0;
+    // A probe file that starts with "PRBO" (probes only) skips the pictures above.
+    let file = fs::read("host:probes.bin").unwrap_or_default();
+    if file.starts_with(b"PRBO") {
+        cases.clear();
+    }
     for (number, (name, corners)) in cases.iter().enumerate() {
         let mut p = Packet::new();
         screen.clear(&mut p, BACKGROUND);
@@ -280,8 +285,65 @@ fn main() {
         list += "\n";
         println!("{number:02} {name}");
     }
-    let _ = fs::write("host:texels.txt", list.as_bytes());
+    if !cases.is_empty() {
+        let _ = fs::write("host:texels.txt", list.as_bytes());
+    }
+    let probes = probes(&screen, &texture, &file);
     let mut t = Checks::new();
     t.check("every picture was written", written == cases.len());
+    t.check("every probe picture was written", probes);
     t.finish();
+}
+
+/// Further pictures, described by a file instead of by this program, so that a new
+/// question can be put to the console without building again. `probes.bin` (optional, read
+/// from where the program was started) is little-endian 32-bit words: "PRB1" or "PRBO", the number
+/// of pictures, then for each picture the number of triangles and for each triangle three
+/// corners of five words: x and y in sixteenths of a pixel, then the bits of the `f32`
+/// numbers s/w, t/w and 1/w exactly as they go to the chip. Picture n is written to
+/// `probe_NNN.raw`. True if there was no file, or every picture was written.
+fn probes(screen: &Screen, texture: &ps2_gs::Texture, file: &[u8]) -> bool {
+    use ps2_gs::regs::{self, gp};
+    if file.is_empty() {
+        return true;
+    }
+    let mut words = file
+        .chunks_exact(4)
+        .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
+    let magic = words.next().unwrap_or(0).to_le_bytes();
+    if &magic != b"PRB1" && &magic != b"PRBO" {
+        return false;
+    }
+    let pictures = words.next().unwrap_or(0);
+    let ox = (2048 - screen.width as i32 / 2) * 16;
+    let oy = (2048 - screen.height as i32 / 2) * 16;
+    let mut written = 0;
+    for number in 0..pictures {
+        // The top bit of the count: the texture repeats instead of stopping at its edges.
+        let count = words.next().unwrap_or(0);
+        let (triangles, repeat) = (count & 0x7FFF_FFFF, count >> 31 == 1);
+        let mut p = Packet::new();
+        screen.clear(&mut p, BACKGROUND);
+        screen.bind_texture(&mut p, texture, repeat);
+        p.reg(
+            gp::PRIM,
+            regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | regs::PRIM_TEXTURED,
+        );
+        for _ in 0..triangles * 3 {
+            let mut word = || words.next().unwrap_or(0);
+            let (x, y, s, t, q) = (word() as i32, word() as i32, word(), word(), word());
+            p.reg(gp::ST, s as u64 | (t as u64) << 32);
+            p.reg(gp::RGBAQ, 0x8080_8080 | (q as u64) << 32);
+            let (fx, fy) = ((x + ox) as u64 & 0xFFFF, (y + oy) as u64 & 0xFFFF);
+            p.reg(gp::XYZ2, fx | fy << 16);
+        }
+        p.send_and_finish();
+        let snap = Snapshot::take(screen);
+        let bytes: Vec<u8> = snap.pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
+        if fs::write(&format!("host:probe_{number:03}.raw"), &bytes).is_ok() {
+            written += 1;
+        }
+        println!("probe {number:03}: {triangles} triangles");
+    }
+    written == pictures
 }
