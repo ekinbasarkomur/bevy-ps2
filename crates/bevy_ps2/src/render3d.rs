@@ -1302,6 +1302,7 @@ pub(crate) fn draw_meshes<'a>(
 }
 
 /// A corner that has been cut to the view, as the graphics chip wants it.
+#[inline(always)]
 fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
     let v = point.clip;
     let ndc = v.truncate() / v.w;
