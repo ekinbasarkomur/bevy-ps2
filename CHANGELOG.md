@@ -85,6 +85,31 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the environment wins), `./x web` hands them to the page (`?ram=` and `?vram=` win)
   and to the test runner, which now also reads `PS2_RAM_MB` and `PS2_VRAM_MB`. `./x ps2`
   ignores them and says so.
+- **More of sound.** None of this has been run on a console yet; it passes on PC and
+  web. Guide: [Sound and music](docs/audio.md). Example `echoes` (18 checks).
+  - **Volume controls**: every sound belongs to a `Group` (effects, music, voice) and
+    `Volumes` holds a control per group and a master, 0 to 255: `Audio::volumes`,
+    `Audio::set_volumes`. Folded into each voice's volume once per frame, nothing per
+    sample.
+  - **Fades**: `Audio::fade_out(voice, millis)` lets a sound die away and frees its
+    voice, `fade_in` and `Playback::fade_in` bring one in.
+    `Audio::crossfade_music(name, repeat, millis)` fades new music in while the old
+    fades out (two files are read for that long), `fade_out_music`, `music_fading`.
+  - **Sounds in the world**: a `SoundEmitter` on an entity is heard by distance and
+    from its side, relative to the `SoundListener` (or the 3D camera, or the middle of
+    the screen).
+  - **Two speakers**: `Playback::pan`, `Audio::set_pan`, `Audio::levels`. A frame in
+    which no sound is off the middle is still mixed for one speaker by the code that
+    was there before, sample for sample (a test holds it to that); other frames are
+    mixed for two. The console's driver is asked for two channels at the first such
+    frame; the PC's sound device and `PS2_AUDIO_DUMP` take both forms (the dump keeps
+    one channel until the first stereo frame); the web page asks a new export,
+    `ps2_audio_pairs`, for a stereo frame's two sides (the `ps2_audio` import means
+    what it did, so an older page plays a newer game, on one channel).
+  - `Audio::play_with(sound, Playback { .. })`, `Audio::stop_all`, `Audio::playing`,
+    and a `priority` per sound that decides who gives way when all voices are busy.
+  - In `ps2-audio`: `Mixer::mix_stereo`, `Mixer::play_with`, `Mixer::volumes`,
+    `Music::fade_in`/`fade_out`/`mix_into_stereo`, `Output::queue_stereo`.
 - **A game in a repository of its own.** `./x new <path>` creates a game in a folder
   anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
   `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
@@ -150,6 +175,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ### Changed
 - A 2D entity (quad, sprite, text) that has a parent is drawn where the parent puts it;
   before, 2D ignored parents. No example had such an entity.
+- `ps2_audio::Device` (PC only) has a third function, `queue_stereo`, for frames mixed
+  for two speakers.
 - CI runs on every branch that is pushed, not only on main and pull requests.
 - The plugin opens both controller ports, and gives each gamepad entity settings that
   pass Bevy's own input filter: every step of a stick arrives (Bevy dropped changes

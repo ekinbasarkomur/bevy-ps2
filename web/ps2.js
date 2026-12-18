@@ -5,16 +5,18 @@
 //   ps2_print(ptr, len)   text output
 //   ps2_exit(status)      the program is done (test result)
 //   ps2_now_ms()          a clock
-//   ps2_audio(ptr, n, hz) one frame of sound
+//   ps2_audio(ptr, n, hz) one frame of sound: n samples, for one speaker
 //   ps2_store / ps2_stored_size / ps2_stored_read   files the game writes (saves)
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input
 // (ps2_set_pad2(...) for a second controller), ps2_pad_rumble(port) for what the game
 // asks of a controller's motors, ps2_set_ram_mb(n) and ps2_set_vram_mb(n) for more memory
-// than a PS2 has.
+// than a PS2 has, ps2_audio_pairs() for a frame of sound mixed for two speakers (games
+// built since sounds can be panned have it).
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
-// `audio(samples, rate)` receives each frame's sound; leave it out for silence.
+// `audio(samples, rate, channels)` receives each frame's sound; leave it out for silence.
+// `channels` is 1, or 2 when `samples` holds pairs (left, right).
 // `storage` keeps what the game writes (its saves): anything with getItem and setItem,
 // such as the browser's localStorage. Without one, saves last until the page is closed.
 // `memory` is for experiments: megabytes of RAM (`ram_mb`, a PS2 has 32) and of video
@@ -43,8 +45,13 @@ export async function load(bytes, { print = console.log, now = () => performance
             },
             ps2_exit(status) { game.exited = status; },
             // One frame of sound: `count` 16-bit samples at `rate` samples a second.
+            // If the game mixed this frame for two speakers, it says where the `count`
+            // pairs (left, right) are; what came as `ptr` is then the mean of the two.
             ps2_audio(ptr, count, rate) {
-                if (audio) audio(new Int16Array(game.exports.memory.buffer, ptr, count), rate);
+                if (!audio) return;
+                const pairs = game.exports.ps2_audio_pairs?.() ?? 0;
+                if (pairs) audio(new Int16Array(game.exports.memory.buffer, pairs, count * 2), rate, 2);
+                else audio(new Int16Array(game.exports.memory.buffer, ptr, count), rate, 1);
             },
             ps2_now_ms: now,
             ps2_store(name, nameLen, data, dataLen) {
@@ -107,17 +114,20 @@ export function webAudio() {
     const start = () => { context ??= new AudioContext(); context.resume(); };
     addEventListener("keydown", start);
     addEventListener("pointerdown", start);
-    return (samples, rate) => {
+    return (samples, rate, channels = 1) => {
         if (!context || context.state !== "running") return;
-        const buffer = context.createBuffer(1, samples.length, rate);
-        const channel = buffer.getChannelData(0);
-        for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 32768;
+        const length = samples.length / channels;
+        const buffer = context.createBuffer(channels, length, rate);
+        for (let c = 0; c < channels; c++) {
+            const channel = buffer.getChannelData(c);
+            for (let i = 0; i < length; i++) channel[i] = samples[i * channels + c] / 32768;
+        }
         const source = context.createBufferSource();
         source.buffer = buffer;
         source.connect(context.destination);
         // Keep a small lead over the clock; if we fell behind (tab in the background), restart it.
         next = Math.max(next, context.currentTime + 0.05);
         source.start(next);
-        next += samples.length / rate;
+        next += length / rate;
     };
 }

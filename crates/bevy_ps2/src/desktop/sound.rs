@@ -8,10 +8,13 @@
 //! buffer up to about three frames' worth, so a late frame is covered by what is
 //! waiting, and the next one makes up for it.
 //!
-//! The mixer's samples are mono at 24,000 a second. The device is opened as it is
-//! already set up (asking it for another rate would change it for every other program
-//! too), and the samples are stretched to its rate on the way out, each of its channels
-//! getting the same.
+//! The mixer's samples come at 24,000 a second, for one speaker or (in a frame with a
+//! panned sound) for two. The device is opened as it is already set up (asking it for
+//! another rate would change it for every other program too), and the samples are
+//! stretched to its rate on the way out. The buffer always holds pairs, left and right:
+//! a frame for one speaker is put in as pairs of the same. The device's first channel
+//! gets the left, its second the right, any further ones the two in turn; a device with
+//! one channel gets their mean.
 #![cfg_attr(test, allow(dead_code))]
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{FromSample, SampleFormat, SizedSample, Stream, StreamConfig};
@@ -26,7 +29,8 @@ const RATE: u32 = ps2_audio::SAMPLE_RATE;
 const CAPACITY: usize = RATE as usize;
 
 struct Ring {
-    samples: VecDeque<i16>,
+    /// Pairs of samples: left, right.
+    samples: VecDeque<[i16; 2]>,
     /// How full the game keeps the buffer, in samples (worked out in [`wanted`]).
     target: usize,
     /// Whether the device is being fed. Not until the buffer has first filled, and not
@@ -44,7 +48,11 @@ static UNDERRUNS: AtomicU64 = AtomicU64::new(0);
 static LARGEST_TAKE: AtomicUsize = AtomicUsize::new(0);
 
 /// What `ps2-audio` is given as the PC's sound device.
-pub const DEVICE: ps2_audio::Device = ps2_audio::Device { wanted, queue };
+pub const DEVICE: ps2_audio::Device = ps2_audio::Device {
+    wanted,
+    queue,
+    queue_stereo,
+};
 
 /// (mixed, taken by the device, underruns) so far.
 pub fn counts() -> (u64, u64, u64) {
@@ -68,14 +76,23 @@ fn wanted(nominal: usize) -> usize {
         .min(nominal * 2)
 }
 
-/// The game's thread: the frame's samples.
+/// The game's thread: the frame's samples, mixed for one speaker.
 fn queue(samples: &[i16]) {
+    put(samples.iter().map(|sample| [*sample, *sample]));
+}
+
+/// The game's thread: the frame's samples, mixed for two: left, right, left, right.
+fn queue_stereo(pairs: &[i16]) {
+    put(pairs.as_chunks::<2>().0.iter().copied());
+}
+
+fn put(pairs: impl ExactSizeIterator<Item = [i16; 2]>) {
     let mut ring = RING.lock().unwrap();
     let Some(ring) = ring.as_mut() else { return };
     let room = CAPACITY - ring.samples.len();
+    QUEUED.fetch_add(pairs.len() as u64, Relaxed);
     // Within the room it was made with, the buffer never asks for memory.
-    ring.samples.extend(&samples[..samples.len().min(room)]);
-    QUEUED.fetch_add(samples.len() as u64, Relaxed);
+    ring.samples.extend(pairs.take(room));
     if ring.samples.len() >= ring.target {
         ring.playing = true;
     }
@@ -128,7 +145,7 @@ fn build<T: SizedSample + FromSample<f32>>(
     let rate = config.sample_rate;
     // Between two of the mixer's samples: how far (in `rate`ths), the one behind, the
     // one ahead.
-    let (mut step, mut behind, mut ahead) = (0u32, 0f32, 0f32);
+    let (mut step, mut behind, mut ahead) = (0u32, [0f32; 2], [0f32; 2]);
     let fill = move |out: &mut [T], _: &cpal::OutputCallbackInfo| {
         // The device's thread is not the game's (see `ps2_rt::heap::uncounted_thread`).
         ps2_rt::heap::uncounted_thread();
@@ -141,21 +158,29 @@ fn build<T: SizedSample + FromSample<f32>>(
                 behind = ahead;
                 ahead = match ring.as_mut() {
                     Some(ring) if ring.playing => match ring.samples.pop_front() {
-                        Some(sample) => {
+                        Some(pair) => {
                             taken += 1;
-                            sample as f32 / 32768.0
+                            pair.map(|sample| sample as f32 / 32768.0)
                         }
                         None => {
                             ring.playing = false;
                             UNDERRUNS.fetch_add(1, Relaxed);
-                            0.0
+                            [0.0; 2]
                         }
                     },
-                    _ => 0.0,
+                    _ => [0.0; 2],
                 };
             }
-            let value = behind + (ahead - behind) * (step as f32 / rate as f32);
-            frame.fill(T::from_sample(value));
+            let along = step as f32 / rate as f32;
+            let side = |side: usize| behind[side] + (ahead[side] - behind[side]) * along;
+            let (left, right) = (side(0), side(1));
+            if let [only] = frame {
+                *only = T::from_sample((left + right) * 0.5);
+            } else {
+                for (channel, value) in frame.iter_mut().zip([left, right].into_iter().cycle()) {
+                    *channel = T::from_sample(value);
+                }
+            }
         }
         PLAYED.fetch_add(taken as u64, Relaxed);
         LARGEST_TAKE.fetch_max(taken, Relaxed);
@@ -163,4 +188,26 @@ fn build<T: SizedSample + FromSample<f32>>(
     device
         .build_output_stream(config, fill, |_| {}, None)
         .map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn frames_for_one_speaker_and_for_two_share_the_buffer() {
+        *RING.lock().unwrap() = Some(Ring {
+            samples: VecDeque::with_capacity(CAPACITY),
+            target: 0,
+            playing: false,
+        });
+        let before = QUEUED.load(Relaxed);
+        queue(&[1, -2]);
+        queue_stereo(&[3, 4, -5, 6]);
+        let ring = RING.lock().unwrap().take().unwrap();
+        // One speaker's samples go to both sides; two speakers' pairs stay as they are.
+        assert_eq!(ring.samples, [[1, 1], [-2, -2], [3, 4], [-5, 6]]);
+        assert_eq!(QUEUED.load(Relaxed) - before, 4);
+        assert_eq!(wanted(480), 480); // no device: one frame's worth
+    }
 }
