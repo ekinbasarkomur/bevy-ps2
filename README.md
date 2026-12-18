@@ -57,7 +57,8 @@ from Blender.
 | Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, `Trigger`, and your own |
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
 | Music played from a file as it goes | ✅ | ✅ | ✅ | |
-| Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Saves by name | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Saves with a version and a checksum, save slots with summaries, settings, free space and card errors, an autosave with its notice | 🔶 | ✅ | ✅ | `examples/slots`, [docs/saves.md](docs/saves.md); compiles for the console, **not run on one yet** |
 | Time helpers: delays, cooldowns, tweens along Bevy's easing curves, a seeded random number generator; Bevy's `Timer` and fixed steps | 🔶 | ✅ | ✅ | [docs/time.md](docs/time.md); compiles for the console, not run on one yet |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
@@ -193,8 +194,9 @@ let ping = audio.add(Sound::tone(880, 120, 200));
 audio.play(ping, 255);
 audio.play_music("theme.wav", true)?;
 
-// A save on the memory card:
+// A save on the memory card: bytes by name, or a slot with a line for the list.
 saves.store("progress", &bytes)?;
+saves.store_slot(0, "LEVEL 3", seconds_played, &bytes)?;
 ```
 
 Every type is described, with a snippet, in the [Reference](docs/reference.md).
@@ -247,7 +249,8 @@ yet.*
 | `music` | Music played from a file as it goes, with a sound effect over it | 6 | ✅ |
 | `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | 11 | ✅ |
 | `saves` | A save written to the memory card and read back | 7 | ✅ |
-| `launches` | A save that counts how often the program was started; how to lay a save out by hand | 6 | ✅ |
+| `launches` | A save that counts how often the program was started: a typed save that still reads the older layout, written by the autosave | 6 | ✅ before this change; not yet since |
+| `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, an autosave with its notice | 21 | not yet |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
 | `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
@@ -380,7 +383,8 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   bit-exact shaded triangles and shared work on meshes at the edge of the view are in;
   next are bit-exact textured triangles, baked lighting, blob shadows, blend modes and
   particles, fog, a build report with budget warnings.
-- **0.11: a complete game.** Saves finished (the console's browser, free space), music
+- **0.11: a complete game.** Saves finished (slots, settings, free space and an autosave
+  are written and await their console run; the console's browser is still to do), music
   on its own thread, starting without a loader, faster bones.
 - **1.0: finish.** An NTSC run of every test, a soak test. (The window on the PC build
   is in.)

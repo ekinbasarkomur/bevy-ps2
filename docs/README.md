@@ -23,7 +23,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [Time, tweens and random numbers](time.md) | The frame's time at 50 and 60 Hz, Bevy's timers and fixed steps, delays, cooldowns, tweens along easing curves, a seeded random number generator |
 | [Input](input.md) | The controllers as Bevy `Gamepad`s; which keys stand in for which buttons in a browser; a second controller, rumble, an action map, recorded input for tests |
 | [Sound and music](audio.md) | Sounds made in code, WAV files, the mixer's voices, music from a file |
-| [Saves](saves.md) | The memory card, the PC's folder, the browser's storage; how to lay a save out |
+| [Saves](saves.md) | The memory card, the PC's folder, the browser's storage; typed saves with versions and a checksum, save slots, settings, free space and errors, an autosave with its notice |
 | [Assets and file names](assets.md) | What goes in `assets/`, what the build makes of it, how a game finds its files |
 
 ## Running, testing, shipping

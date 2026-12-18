@@ -151,10 +151,16 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
   `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
   such a game's console build on a console.
-- **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at
-  the save in the console's browser, try it on OPL's virtual card, report free space,
-  and write without stopping the game. (Saves on the web are kept in the browser's
-  storage since 0.9.0.)
+- **Saves, finished.** Storing and loading works on a console (0.9.0). Written since
+  and **not run on a console yet** (PC and web checks pass, `examples/slots`): saves
+  with a version and a checksum, save slots with a summary, deleting and listing,
+  settings in a save of their own, free space and the errors for no card, a full card
+  and an unformatted one, an autosave with its notice; see [saves.md](saves.md). Still
+  to do: run all of that on a console (the calls for the card's state, for reading a
+  folder and for removing a file are written from PS2SDK's headers and untried), look
+  at the save in the console's browser, try it on OPL's virtual card, a date on a
+  save from the console's clock, an icon of the game's own, the card in slot 2, and
+  writing without stopping the game.
 - **Music on its own thread.** Music plays from its file today (0.9.0), read a frame's
   worth per frame on the game's thread; a reader thread would keep a slow disc from
   costing frame time.

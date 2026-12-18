@@ -31,7 +31,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
-| [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) |
+| [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
 
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
@@ -69,7 +69,8 @@ What it sets up:
 | Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones; drawing, sound, rumble and the wait for the next frame in `Last` |
 
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
-game's ID.
+game's ID. [`AutosavePlugin`](#autosaveplugin) and [`SettingsPlugin`](#settingsplugin)
+are plugins of their own, for the games that want them.
 
 On a PC the plugin also sets up the stand-in for the TV (`bevy_ps2::desktop`): the pause
 between frames, `PS2_DUMP`, and, when the crate is built with its `window` feature
@@ -1248,7 +1249,9 @@ could not be read or written).
 
 ## Saves
 
-Described with more room in [Saves](saves.md).
+Described step by step in [Saves](saves.md). Storing and loading by name has run on a
+console; **everything else here has not been run on a console yet** (it passes on a PC
+and the web, in `examples/slots`).
 
 ### `Saves`
 
@@ -1258,25 +1261,165 @@ shows (up to 32 letters, digits and spaces).
 
 | Method | |
 |---|---|
-| `store(name, &bytes) -> Result<(), SaveError>` | Writes a save, replacing one of the same name. The game stands still meanwhile |
+| `store(name, &bytes) -> Result<(), SaveError>` | Writes a save, replacing one of the same name. Looks at the card first: `NoCard`, `NotFormatted` or `CardFull` come back before anything is written. The game stands still meanwhile |
 | `load(name) -> Result<Vec<u8>, SaveError>` | Reads it back |
 | `exists(name) -> bool` | |
+| `delete(name) -> Result<(), SaveError>` | Removes it; `NotFound` if there is none |
+| `list() -> Vec<String>` | The names of the game's saves, in alphabetical order |
+| `store_data(name, &value)` / `load_data::<T>(name)` | The same for a type that is [`SaveData`](#savedata): with a tag, a version and a checksum. `Damaged` for anything that is not a whole save of that type |
+| `store_slot(slot, summary, stamp, &bytes)` | Writes a numbered slot (from 0), with a line for the list and a number that only grows (seconds played) |
+| `load_slot(slot) -> Result<Vec<u8>, SaveError>` | The bytes given to `store_slot`; `NotFound` for an empty slot, `Damaged` for a broken one |
+| `delete_slot(slot)` | Empties it |
+| `slot(slot) -> Slot`, `slots(count) -> Vec<Slot>` | What is in one slot, or in the first `count`: see [`Slot`](#slot). Reads each slot whole: once per screen, not per frame |
+| `newest_slot(count) -> Option<u8>` | The slot with the highest stamp, for "continue" |
+| `free_space() -> Result<u32, SaveError>` | Bytes free on the card (`NoCard`, `NotFormatted`); always 8 MB on a PC and the web |
+| `pretend_card(state)` | Behave as if the card were in this state: `Some(Err(SaveError::NoCard))`, `Some(Ok(2048))` for 2 KB left, `None` for the real card. For trying out messages on a PC |
 
 ```rust
 app.insert_resource(Saves::new("SLUS_990.21", "Launch Counter"));
 
 fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
-    if saves.store("progress", &progress.to_bytes()) == Err(SaveError::NoCard) {
-        // carry on without saving
+    match saves.store_slot(0, "LEVEL 3", progress.seconds, &progress.to_bytes()) {
+        Ok(()) => {}
+        Err(error) => println!("{error}"),   // "NO MEMORY CARD IN SLOT 1", and carry on
     }
 }
 ```
 
 ### `SaveError`
 
-`NoCard` (the folder could not be made or written: no memory card, a full or
-unformatted one, or a platform without saves), `NotFound` (no save by that name), or
-`BadName` (use up to 31 letters, digits, `-` or `_`).
+| | |
+|---|---|
+| `NoCard` | No memory card in slot 1, or the folder could not be made or written for a reason that is not known |
+| `NotFound` | No save by that name |
+| `BadName` | Use up to 31 letters, digits, `-` or `_` |
+| `NotFormatted` | The card has never been formatted |
+| `CardFull` | The save does not fit in the room that is left; nothing was written |
+| `Damaged` | The bytes are not a whole save of the kind asked for: cut short, changed, another kind, or from a newer version of the game |
+
+It implements `Display` as a short sentence in capitals, which the built-in font can
+show: `format!("{error}")`.
+
+### `SaveData`
+
+A trait for a type that is stored as a save: `TAG` (four letters), `VERSION`, and the
+fields written and read in the same order. `to_bytes()` and `from_bytes(&bytes)` come
+with it.
+
+```rust
+impl SaveData for Progress {
+    const TAG: [u8; 4] = *b"PRGS";
+    const VERSION: u16 = 2;
+
+    fn write(&self, save: &mut SaveWriter) {
+        save.u32(self.level).f32(self.health).u16(self.coins);
+    }
+
+    fn read(save: &mut SaveReader) -> Result<Self, SaveError> {
+        Ok(Progress {
+            level: save.u32()?,
+            health: save.f32()?,
+            coins: if save.version() >= 2 { save.u16()? } else { 0 },   // new in version 2
+        })
+    }
+}
+```
+
+### `SaveWriter`
+
+Builds a save's bytes: `SaveWriter::new(tag, version)`, then `u8`, `u16`, `u32`, `i32`,
+`f32`, `bool`, `str` (up to 65535 bytes) and `bytes`, each of which can be chained, then
+`finish() -> Vec<u8>`. The result starts with 14 bytes of the engine's: the tag, the
+version, the length of the fields and a CRC-32 of all the rest. Numbers are stored low
+byte first.
+
+### `SaveReader`
+
+Reads them back: `SaveReader::new(&bytes, tag)?` checks the tag, the length and the
+checksum; then the same methods in the same order, each a `Result`. `version()` is the
+version the save was written with, `remaining()` the bytes of fields not read yet.
+`str()` and `bytes()` return slices of the save. Every failure is
+`SaveError::Damaged`; nothing here panics.
+
+### `Slot`
+
+What [`Saves::slots`](#saves-1) says about a slot: `Empty`, `Used(SlotInfo)` or
+`Damaged` (there is a file, but it is not a whole save).
+
+### `SlotInfo`
+
+| Field | |
+|---|---|
+| `summary: String` | The line given to `store_slot` |
+| `stamp: u32` | The number given to `store_slot`; the highest is the newest |
+| `size: u32` | Bytes of the game's own data in the slot |
+
+### `SUMMARY_MAX`
+
+A slot's summary is cut to this many bytes: 64.
+
+### `AutosavePlugin`
+
+Adds [`Autosave`](#autosave), [`Autosaved`](#autosaved) and what moves
+[`SaveNotice`](#savenotice). A game that does not add it runs none of it.
+
+### `Autosave`
+
+Resource. Writes saves at moments the game does not choose itself, with the notice on
+screen first, and never more often than an interval.
+
+| Field or method | |
+|---|---|
+| `lead_frames: u32` | Frames the notice is drawn before the write. 2 |
+| `hold_frames: u32` | Frames it stays after the write. 50 |
+| `interval_frames: u32` | The fewest frames between two writes. 1500 |
+| `Autosave::new(lead, hold, interval)` | With other timings |
+| `request(name, bytes)` | Store these bytes under this name when the next write is due. A request replaces one that is still waiting |
+| `request_slot(slot, summary, stamp, bytes)` | The same into a slot |
+| `showing() -> bool` | Whether the notice belongs on screen now |
+| `pending() -> bool` | Whether a request is waiting |
+| `last() -> Option<Result<(), SaveError>>` | How the last write went |
+| `writes() -> u32` | Writes tried so far |
+
+```rust
+app.add_plugins(AutosavePlugin);
+
+fn checkpoint(mut autosave: ResMut<Autosave>, progress: Res<Progress>) {
+    autosave.request("progress", progress.to_bytes());
+}
+```
+
+### `Autosaved`
+
+Message: `Autosaved(Result<(), SaveError>)`, sent when an autosave was written or
+could not be.
+
+### `SaveNotice`
+
+Component beside a [`Text`](#text): `SaveNotice::new("SAVING - DO NOT REMOVE THE MEMORY
+CARD")`. The text is these words while [`Autosave::showing`](#autosave) and empty
+otherwise. `words` can be changed.
+
+### `SettingsPlugin`
+
+`SettingsPlugin::<T>::new("settings")` for a resource `T` that is
+[`SaveData`](#savedata) and `Default`: reads it from that save before `Startup` (the
+defaults stay if there is none), and stores it when it has changed and then stayed the
+same for `settle_frames` (25). Insert [`Saves`](#saves-1) as well.
+
+```rust
+app.add_plugins(SettingsPlugin::<Settings>::new("settings"));
+
+fn louder(mut settings: ResMut<Settings>) {
+    settings.music = (settings.music + 10).min(100);   // stored half a second later
+}
+```
+
+### `SettingsFile`
+
+Resource `SettingsFile<T>`, from the plugin: `loaded` (how reading went at the start;
+`Some(Err(SaveError::NotFound))` on a first run), `stored` (how the last write went)
+and `pending()` (a change is waiting to be written).
 
 ## Time, tweens and random numbers
 
