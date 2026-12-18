@@ -16,6 +16,8 @@
 //! - **Blob shadows.** The ball and the crate each have a [`BlobShadow`]: a soft dark
 //!   patch on whatever floor is under them, the platform and the ramp included, fainter
 //!   the higher they are.
+//! - **A sky.** A [`Sky`] behind it all: night blue overhead, the last orange at the
+//!   horizon.
 //!
 //! Nothing to steer: the ball circles the yard on its own. The checks run 40 and 100
 //! frames in: once with the ball over the paving, once with it over the platform.
@@ -26,7 +28,7 @@ use bevy_ecs::prelude::*;
 use bevy_math::{Quat, Vec3};
 use bevy_ps2::{
     Ambient, BlobShadow, Camera3d, ClearColor, Color, Display, FrameStats, Mesh, Mesh3d, Meshes,
-    Ps2Plugin, SceneId, Scenes, Sun, Text,
+    Ps2Plugin, SceneId, Scenes, Sky, Sun, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::readback::Snapshot;
@@ -36,6 +38,9 @@ use ps2_rt::{println, test::Checks};
 ps2_rt::entry!(main);
 
 const NIGHT: Color = Color(30, 28, 58);
+/// The sky: night overhead, the last light at the horizon, dark land below it.
+const GLOW: Color = Color(230, 120, 70);
+const LAND: Color = Color(24, 20, 30);
 /// Light from all around: dusk blue from the sky, a little warmth back from the ground.
 const SKY: Color = Color(50, 60, 110);
 const GROUND: Color = Color(45, 32, 24);
@@ -90,6 +95,7 @@ fn main() {
     App::new()
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(NIGHT))
+        .insert_resource(Sky::new(NIGHT, GLOW, LAND))
         // This line switches from the one white light to the level's coloured suns.
         .insert_resource(Ambient::new(SKY, GROUND))
         .init_resource::<Story>()
@@ -303,6 +309,31 @@ fn checks(
         t.check(
             "far from the lamp the paving is dusk blue",
             dusk.2 > dusk.0 + 20,
+        );
+
+        // --- The sky: the glow sits on the horizon (the row of the screen where a
+        // point far away at the camera's own height is seen) and fades into night above.
+        let ahead = eye.rotation() * Vec3::NEG_Z;
+        let level = Vec3::new(ahead.x, 0.0, ahead.z).normalize();
+        let (_, horizon) = on_screen(eye.translation() + level * 10_000.0);
+        let (high, low) = (rgb(look((320, 4))), rgb(look((320, horizon - 2))));
+        println!("  the sky at the top {high:?}, at the horizon (row {horizon}) {low:?}");
+        t.check(
+            "the sky glows at the horizon",
+            (low.0 - GLOW.0 as i32).abs() < 12 && (low.2 - GLOW.2 as i32).abs() < 12,
+        );
+        t.check(
+            "and turns to night above it",
+            high.0 < low.0 - 40 && high.2 - high.0 > low.2 - low.0 + 40,
+        );
+        // (To within one step: each band is two triangles, and the graphics chip
+        // rounds a colour a hair differently on either side of the line between them.)
+        let (left, right) = (rgb(look((20, 30))), rgb(look((620, 30))));
+        t.check(
+            "a row of sky is one colour from side to side",
+            (left.0 - right.0).abs() <= 1
+                && (left.1 - right.1).abs() <= 1
+                && (left.2 - right.2).abs() <= 1,
         );
 
         // --- Blob shadows.
