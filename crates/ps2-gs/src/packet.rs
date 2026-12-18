@@ -61,6 +61,21 @@ impl Packet {
         self
     }
 
+    /// Like [`Packet::reg`] for a write that names a texture, which off-console may lie
+    /// past a PS2's 4 MB of video memory: `far` is the part of its address that the
+    /// register has no bits for (see `Texture::far`). It travels in the quadword's top 32
+    /// bits, which a console ignores; there it is always 0 and this is `reg`.
+    pub(crate) fn reg_far(&mut self, reg: u8, value: u64, far: u32) -> &mut Self {
+        self.reg(reg, value);
+        #[cfg(not(target_arch = "mips64"))]
+        if far != 0 {
+            *self.q.last_mut().unwrap() |= (far as u128) << 96;
+        }
+        #[cfg(target_arch = "mips64")]
+        let _ = far;
+        self
+    }
+
     /// Adds raw 32-bit pixels for an upload that the preceding register writes have set up.
     /// The pixel count must be a multiple of 4 (one quadword holds four).
     pub fn image(&mut self, pixels: &[u32]) -> &mut Self {

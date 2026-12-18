@@ -46,7 +46,7 @@ are the subject of [From Blender to the PS2](BLENDER.md).
 | On a console from a disc image | `cdrom0:`, the disc | `./x ps2 … --iso` puts them on the image |
 | On a console from a USB stick | `mass:`, the stick's top folder | copy the contents of `target/assets/<game>/` there yourself (this route is in the code but has not been tried by this project's tests) |
 | On a PC | the folder the game runs in | `./x pc … --run` and `--test` copy them there |
-| On the web | handed over by the page before the game starts | `./x web` writes them beside the `.wasm` with a list, `<game>.files.json` |
+| On the web | handed over by the page before the game starts | `./x web` writes them beside the `.wasm` with a list, `<game>.files.json` (and `<game>.memory.json`, the game's own memory sizes, if it names any) |
 
 Only that one place is tried: asking a device that is not there can stall a console for
 seconds.

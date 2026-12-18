@@ -10,13 +10,16 @@
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input
 // (ps2_set_pad2(...) for a second controller), ps2_pad_rumble(port) for what the game
-// asks of a controller's motors.
+// asks of a controller's motors, ps2_set_ram_mb(n) and ps2_set_vram_mb(n) for more memory
+// than a PS2 has.
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
 // `audio(samples, rate)` receives each frame's sound; leave it out for silence.
 // `storage` keeps what the game writes (its saves): anything with getItem and setItem,
 // such as the browser's localStorage. Without one, saves last until the page is closed.
-export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null, storage = null } = {}) {
+// `memory` is for experiments: megabytes of RAM (`ram_mb`, a PS2 has 32) and of video
+// memory (`vram_mb`, a PS2 has 4) to pretend the machine has; 0 or absent is a PS2's.
+export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null, storage = null, memory = {} } = {}) {
     const kept = new Map();
     const store = storage ?? { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
     const text = (ptr, len) => new TextDecoder().decode(new Uint8Array(game.exports.memory.buffer, ptr, len));
@@ -69,6 +72,11 @@ export async function load(bytes, { print = console.log, now = () => performance
         const encoded = new TextEncoder().encode(name);
         game.exports.ps2_file_add(copyIn(encoded), encoded.length, copyIn(data), data.length);
     }
+
+    // More memory than a PS2 has, if asked for: set before the game starts. (A game that
+    // draws nothing has no video memory to set.)
+    if (memory.ram_mb > 0) game.exports.ps2_set_ram_mb(memory.ram_mb);
+    if (memory.vram_mb > 0) game.exports.ps2_set_vram_mb?.(memory.vram_mb);
 
     // Runs `f`; a program that ends itself does so with a trap after calling ps2_exit.
     const guarded = (f) => {

@@ -199,6 +199,9 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 
 ## Known limits and risks
 
+- More video memory than 4 MB (`PS2_VRAM_MB`, `?vram=`, `vram_mb`) exists on a PC and the
+  web only, as an experiment: a real chip's registers address 4 MB and no more, so
+  nothing that needs it can run on a console. It has not been near one, and cannot be.
 - `bevy_input`'s gamepad support pulls in Bevy's reflection, which adds to program size.
 - Two 640x512 32-bit framebuffers use 2.5 MB of the 4 MB of video memory. A depth buffer and
   textures will need a smaller or 16-bit layout.

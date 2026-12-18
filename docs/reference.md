@@ -98,6 +98,7 @@ Resource. The screen and its textures.
 | `load_font(texture, cell, &widths) -> FontId` | The same from a texture, with the 95 widths given |
 | `measure_text(text, scale, &TextStyle) -> (i32, i32)` | Width and height in pixels a text takes with that style |
 | `free_texture_kb() -> u32` | Kilobytes of video memory still free for textures |
+| `video_memory_kb() -> u32` | Kilobytes of video memory in all: 4096 on a console; more only in a PC or web run started with more for an experiment ([Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments)) |
 | `uses_vu1() -> bool` | Whether 3D vertex work runs on the vector unit (false: on the main CPU) |
 
 ```rust

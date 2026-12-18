@@ -173,6 +173,8 @@ impl Display {
     /// `pixels` holds `width * height` pixels row by row, each `0xAABBGGRR` with alpha
     /// 0x80 = opaque and 0 = transparent. Width and height must be powers of two up to 256.
     /// Video memory is limited (about 1.4 MB for textures); running out panics.
+    /// (A PC or web build started with more, for experiments, has more: see
+    /// [`Display::video_memory_kb`].)
     pub fn load_texture(&mut self, width: u32, height: u32, pixels: &[u32]) -> TextureId {
         self.textures
             .push((self.screen.upload(width, height, pixels), width, height));
@@ -271,6 +273,14 @@ impl Display {
     /// Kilobytes of video memory still free for textures.
     pub fn free_texture_kb(&self) -> u32 {
         self.screen.free_texture_blocks() / 4
+    }
+
+    /// Kilobytes of video memory there are in all, the screen's own buffers included:
+    /// 4096 on a console. More only on a PC or the web, when the program was started with
+    /// more for an experiment (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's
+    /// Cargo.toml); what fits then may not fit on a console.
+    pub fn video_memory_kb(&self) -> u32 {
+        self.screen.video_memory_blocks() / 4
     }
 }
 

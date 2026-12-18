@@ -30,7 +30,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 
 | Page | What is in it |
 |---|---|
-| [Three platforms](PLATFORMS.md) | What is the same on PS2, PC and web, what is not, and the memory limits (`PS2_RAM_MB`, `?ram=`) |
+| [Three platforms](PLATFORMS.md) | What is the same on PS2, PC and web, what is not, and the memory limits (`PS2_RAM_MB`, `?ram=`; `PS2_VRAM_MB`, `?vram=`) |
 | [Testing a game](testing.md) | The `PS2TEST` protocol, writing checks, running them on PC, web and a console, what CI covers |
 | [A game in its own repository](own-repository.md) | A game in a folder of its own, outside the engine's: creating one, how it finds the engine, upgrading |
 | [Disc images and OPL](disc-images.md) | `--iso`, what is on the disc, starting it with a loader |

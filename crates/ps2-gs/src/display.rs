@@ -71,6 +71,9 @@ pub struct Screen {
     pub(crate) texture_blocks_used: u32,
     /// How many of those blocks [`Screen::free_textures`] leaves alone.
     pub(crate) texture_blocks_kept: u32,
+    /// PC and web: video memory past a PS2's 4 MB, if the program was started with more.
+    #[cfg(not(target_arch = "mips64"))]
+    pub(crate) far: crate::texture::Far,
     /// Whether a depth buffer has been set up (see [`Screen::enable_depth`]).
     depth: bool,
 }
@@ -93,6 +96,8 @@ impl Screen {
             drawing: 0,
             texture_blocks_used: 0,
             texture_blocks_kept: 0,
+            #[cfg(not(target_arch = "mips64"))]
+            far: crate::texture::Far::new(),
             depth: false,
         };
 
@@ -179,7 +184,7 @@ impl Screen {
     }
 
     /// Pages of video memory a 16-bit depth buffer for this screen takes (a page is 8 KB).
-    fn depth_pages(&self) -> u32 {
+    pub(crate) fn depth_pages(&self) -> u32 {
         (self.width * self.height * 2).div_ceil(8192)
     }
 
@@ -205,17 +210,20 @@ impl Screen {
 
     /// Sets up a 16-bit depth buffer, needed for 3D ([`Screen::begin_3d`]). It takes the top
     /// 640 KB of video memory (PAL) away from textures, so 2D games should not enable it.
-    /// Panics if textures already occupy that space.
+    /// Panics if textures already occupy that space. (The top of a PS2's 4 MB, also when a
+    /// PC or web build was started with more: the GS's registers reach no further.)
     pub fn enable_depth(&mut self) {
         if self.depth {
             return;
         }
         let needed = self.depth_pages() * 32;
+        // What textures have left at the top of the 4 MB (there is no depth buffer yet).
+        let free = 512 * 32 - self.next_texture_block();
         assert!(
-            needed <= self.free_texture_blocks(),
+            needed <= free,
             "out of video memory: the depth buffer needs {} KB, {} KB free of the PS2's 4 MB",
             needed / 4,
-            self.free_texture_blocks() / 4
+            free / 4
         );
         self.depth = true;
         let mut p = Packet::new();
@@ -251,7 +259,7 @@ impl Screen {
     /// Selects the texture that the textured 3D triangles after this are drawn with.
     /// `repeat`: coordinates outside 0..1 tile the texture (otherwise they stop at its edge).
     pub fn bind_texture(&self, p: &mut Packet, texture: &crate::Texture, repeat: bool) {
-        p.reg(gp::TEX0_1, texture.tex0())
+        p.reg_far(gp::TEX0_1, texture.tex0(), texture.far())
             .reg(gp::CLAMP_1, if repeat { 0 } else { 1 | 1 << 2 });
     }
 

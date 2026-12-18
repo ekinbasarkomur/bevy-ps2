@@ -192,6 +192,7 @@ Where things end up:
 | `PS2_AUDIO_DUMP=file.wav` | PC | Writes the game's sound to that file, with or without a window |
 | `PS2_WINDOW_FRAMES=300` | PC, `--run` | Closes the window after that many frames. Whenever the window closes, one line says how many frames it showed, how many samples went to the sound device and how often the device found none waiting |
 | `PS2_RAM_MB=64` | PC | Pretends the machine has more RAM than a PS2's 32 MB; see [Three platforms](PLATFORMS.md) |
+| `PS2_VRAM_MB=8` | PC | Pretends the machine has more video memory than a PS2's 4 MB (4 to 64), for experiments; see [Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments). Both can be set per game in its `Cargo.toml` instead |
 
 ## The API documentation
 

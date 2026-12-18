@@ -15,8 +15,8 @@
 //! (larger models, say): `PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's
 //! address. The number is the machine's whole RAM in megabytes, of which the heap gets all
 //! but the 6 MiB above. The default is a PS2's 32, and a build run with anything else says
-//! so when it starts: what fits then proves nothing about the console. Video memory stays
-//! at a PS2's 4 MB either way.
+//! so when it starts: what fits then proves nothing about the console. Video memory is not
+//! part of the heap and has a setting of its own (`PS2_VRAM_MB`, see `ps2_gs::host`).
 use core::alloc::{GlobalAlloc, Layout};
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 

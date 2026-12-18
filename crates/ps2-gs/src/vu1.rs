@@ -165,6 +165,13 @@ fn write(register: u8, value: u64) -> u128 {
     value as u128 | (register as u128) << 64
 }
 
+/// [`write`] for the register that names a texture: `far` is what its address has past a
+/// PS2's 4 MB of video memory (always 0 on a console; see `Texture::far`).
+#[inline(always)]
+fn write_far(register: u8, value: u64, far: u32) -> u128 {
+    write(register, value) | (far as u128) << 96
+}
+
 // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y. Guard
 // clip space has depth from -1 (near) to 1 (far): half the range each way.
 const DEPTH: f32 = 65535.0 / 16.0;
@@ -182,7 +189,7 @@ fn to_gs(screen: &Screen, setup: &Setup) -> ([u128; 6], u64) {
     // with its own texture and tests whatever was drawn before it.
     let (first, wrap) = match setup.texture {
         Some((texture, repeat)) => (
-            write(gp::TEX0_1, texture.tex0()),
+            write_far(gp::TEX0_1, texture.tex0(), texture.far()),
             write(gp::CLAMP_1, if repeat { 0 } else { clamped }),
         ),
         None => (write(gp::TEX1_1, 0), write(gp::CLAMP_1, clamped)),
@@ -247,7 +254,7 @@ fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
     // with its own texture and tests whatever was drawn before it.
     let (first, wrap) = match setup.texture {
         Some((texture, repeat)) => (
-            write(gp::TEX0_1, texture.tex0()),
+            write_far(gp::TEX0_1, texture.tex0(), texture.far()),
             write(gp::CLAMP_1, if repeat { 0 } else { clamped }),
         ),
         None => (write(gp::TEX1_1, 0), write(gp::CLAMP_1, clamped)),
