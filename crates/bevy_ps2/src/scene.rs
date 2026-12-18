@@ -723,6 +723,28 @@ impl Scenes {
         self.scenes[level.0].collision.as_ref()
     }
 
+    /// Hands over the collision of a level made in code, so that it can be named as a
+    /// loaded level's can: by a [`FollowCamera`](crate::FollowCamera) that stays out of
+    /// its walls, and by [`BlobShadow`](crate::BlobShadow)s, which then find its floor.
+    /// The scene it returns has nothing else in it.
+    pub fn add_collision(&mut self, collision: Collision) -> SceneId {
+        self.scenes.push(SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects: Vec::new(),
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: Some(collision),
+            props: Vec::new(),
+        });
+        SceneId(self.scenes.len() - 1)
+    }
+
+    /// Puts new collision in the place of a level's: for a door that has opened.
+    pub fn set_collision(&mut self, level: SceneId, collision: Collision) {
+        self.scenes[level.0].collision = Some(collision);
+    }
+
     /// The floor under `point` in any loaded level: its height and the direction it
     /// faces. The highest one, if levels overlap. (For [`BlobShadow`](crate::BlobShadow).)
     pub(crate) fn surface_under(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {

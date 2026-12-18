@@ -540,7 +540,9 @@ impl Mesh3d {
 }
 
 /// The viewpoint. Position and direction come from the entity's `Transform`
-/// (`Transform::from_xyz(..).looking_at(target, Vec3::Y)`). The first camera found is used.
+/// (`Transform::from_xyz(..).looking_at(target, Vec3::Y)`). With several cameras the one
+/// with the highest [`CameraPriority`](crate::CameraPriority) is used; without any, the
+/// one that was made first.
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Camera3d {
@@ -854,7 +856,7 @@ fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
 const GUARD: f32 = 3.0;
 
 /// A TV picture is 4:3 whatever its pixel count (PAL pixels are not square).
-const ASPECT: f32 = 4.0 / 3.0;
+pub(crate) const ASPECT: f32 = 4.0 / 3.0;
 
 /// Draws every mesh. Returns the number of triangles sent to the graphics chip.
 ///
@@ -865,7 +867,7 @@ pub(crate) fn draw_meshes<'a>(
     screen: &Screen,
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
-    camera: (&Camera3d, &Transform),
+    camera: &crate::camera::View,
     meshes: &mut Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
@@ -881,7 +883,7 @@ pub(crate) fn draw_meshes<'a>(
     profile: &mut crate::render::Profile,
 ) -> u32 {
     use ps2_rt::time::{cycles, micros};
-    let (lens, eye) = camera;
+    let (lens, eye) = (&camera.lens(), &camera.eye());
     // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
     // (Distance to the middle of each mesh, not to its origin: a piece of a level
@@ -907,9 +909,7 @@ pub(crate) fn draw_meshes<'a>(
     // `None`: not known (nothing set yet, or the vector unit's batches, which carry their
     // own settings, have run since).
     let mut state: Option<(Option<u8>, bool)> = None;
-    let view = eye.to_matrix().inverse();
-    let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
-    let view_projection = projection * view;
+    let view_projection = camera.to_clip;
     // For the vector unit: the same, squeezed and stretched so that one instruction can
     // test a corner against everything the graphics chip cannot draw (see `vu1::guard`).
     let guard_view_projection =
@@ -917,7 +917,7 @@ pub(crate) fn draw_meshes<'a>(
     let to_light = -light.direction.normalize_or_zero();
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // How much a distance at depth 1 grows on screen, horizontally and vertically.
-    let (zoom_x, zoom_y) = (projection.x_axis.x, projection.y_axis.y);
+    let (zoom_x, zoom_y) = (camera.zoom.x, camera.zoom.y);
     let mut drawn = 0;
 
     // The depth-test settings must be in place before VU1 sends its first triangle.
@@ -1473,7 +1473,7 @@ fn give_up(vu1: &mut Option<Vu1>) {
 
 /// The matrix that turns camera space into clip space: right-handed, looking along −z, with
 /// depth 0 at `near` and 1 at `far`.
-fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
+pub(crate) fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
     // (The maths library's `tan` works in software double precision on a PS2.)
     let half = fov_y / 2.0;
     let f = ps2_rt::float::cos(half) / ps2_rt::float::sin(half);

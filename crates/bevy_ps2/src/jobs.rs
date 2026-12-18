@@ -9,7 +9,11 @@
 //! system here ([`run`]) calls the jobs on the list.
 //!
 //! So a game that never makes a `Tween<Tint>` has no code for one, and a game that uses
-//! none of this pays for one system that looks at an empty list.
+//! none of this pays for two systems that each look at an empty list.
+//!
+//! There are two lists. Most jobs move things, so they run before transforms are passed
+//! down to children ([`run`]). A *late* job runs after that ([`run_late`]), when every
+//! entity's place in the world is known: the cameras' shake and blends are one.
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
@@ -36,15 +40,29 @@ struct Entry {
 #[derive(Resource, Default)]
 pub struct Jobs(Vec<Entry>);
 
+/// The late jobs: the same, for after transforms have been passed down.
+#[derive(Resource, Default)]
+pub struct LateJobs(Vec<Entry>);
+
 /// Puts the job for components of type `T` on the list, unless it is there. Called from
 /// `T`'s `on_add` hook. Without the plugin there is no list, and nothing happens.
 pub fn enlist<T: 'static>(world: &mut DeferredWorld, run: Job) {
-    let Some(mut jobs) = world.get_resource_mut::<Jobs>() else {
-        return;
-    };
+    if let Some(mut jobs) = world.get_resource_mut::<Jobs>() {
+        add::<T>(&mut jobs.0, run);
+    }
+}
+
+/// The same for a late job, which runs once every entity's `GlobalTransform` is set.
+pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    if let Some(mut jobs) = world.get_resource_mut::<LateJobs>() {
+        add::<T>(&mut jobs.0, run);
+    }
+}
+
+fn add<T: 'static>(jobs: &mut Vec<Entry>, run: Job) {
     let kind = TypeId::of::<T>();
-    if jobs.0.iter().all(|entry| entry.kind != kind) {
-        jobs.0.push(Entry {
+    if jobs.iter().all(|entry| entry.kind != kind) {
+        jobs.push(Entry {
             kind,
             run,
             state: None,
@@ -81,6 +99,21 @@ pub fn run(world: &mut World) {
         let (job, mut state) = (entry.run, entry.state.take());
         job(world, &mut state, delta);
         world.resource_mut::<Jobs>().0[next].state = state;
+        next += 1;
+    }
+}
+
+/// The plugin's other system: runs the late jobs, after transforms have been passed down.
+pub fn run_late(world: &mut World) {
+    if world.resource::<LateJobs>().0.is_empty() {
+        return;
+    }
+    let delta = world.resource::<Time>().delta();
+    let mut next = 0;
+    while let Some(entry) = world.resource_mut::<LateJobs>().0.get_mut(next) {
+        let (job, mut state) = (entry.run, entry.state.take());
+        job(world, &mut state, delta);
+        world.resource_mut::<LateJobs>().0[next].state = state;
         next += 1;
     }
 }

@@ -10,7 +10,10 @@
 //!   mirrored ([`Flip`]) and animated from a sheet ([`SpriteAnimation`]), text laid out
 //!   ([`TextStyle`]), and the whole 2D world scrolled ([`Camera2d`], [`Parallax`]);
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
-//!   work runs on the console's vector unit. Levels show lighting baked into their
+//!   work runs on the console's vector unit. Cameras can place themselves
+//!   ([`FollowCamera`], [`FixedCamera`], [`RailCamera`], [`FirstPerson`]), shake
+//!   ([`CameraShake`]) and blend into one another ([`CameraBlend`]); [`View`] turns a
+//!   point of the world into a point of the screen and back into a ray. Levels show lighting baked into their
 //!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
 //!   [`Ambient`], and can have a [`BlobShadow`] on the ground; a [`Sky`] fills the
 //!   background;
@@ -65,6 +68,7 @@ extern crate alloc;
 
 mod actions;
 mod audio;
+mod camera;
 mod collide;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
@@ -91,6 +95,10 @@ pub mod tween;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use audio::Audio;
+pub use camera::{
+    CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RAIL_POINTS,
+    RailCamera, Swing, View,
+};
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
@@ -139,7 +147,14 @@ impl Plugin for Ps2Plugin {
             bevy_input::InputPlugin,
             transform::Ps2TransformPlugin,
         ));
-        app.insert_resource(render::Display::new())
+        let display = render::Display::new();
+        // Until a frame has been drawn: a camera at the origin.
+        app.insert_resource(View::of(
+            Camera3d::default(),
+            bevy_transform::components::Transform::IDENTITY,
+            camera::half_screen(&display),
+        ));
+        app.insert_resource(display)
             .init_resource::<ClearColor>()
             .init_resource::<FrameStats>()
             .init_resource::<Meshes>()
@@ -149,6 +164,7 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Actions>()
             .init_resource::<Rng>()
             .init_resource::<jobs::Jobs>()
+            .init_resource::<jobs::LateJobs>()
             .init_resource::<Overlaps>()
             .add_message::<OverlapStarted>()
             .add_message::<OverlapEnded>()
@@ -185,6 +201,12 @@ impl Plugin for Ps2Plugin {
             .add_systems(
                 bevy_app::PostUpdate,
                 skin::bend.after(bevy_transform::TransformSystems::Propagate),
+            )
+            // Once every camera has its place: which one is in use, blended and shaken
+            // (in a game that has asked for either).
+            .add_systems(
+                bevy_app::PostUpdate,
+                jobs::run_late.after(bevy_transform::TransformSystems::Propagate),
             )
             // And once every collider has its place: what overlaps what.
             .add_systems(

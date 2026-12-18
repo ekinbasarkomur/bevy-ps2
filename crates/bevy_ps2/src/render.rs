@@ -9,6 +9,7 @@
 //! Where an entity is on screen is its `Transform` (or, for an entity with a parent, its
 //! `GlobalTransform`), less the [`Camera2d`]'s position times the entity's [`Parallax`].
 use crate::Color;
+use crate::camera::{CameraPriority, View};
 use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
 use crate::tilemap::TileMap;
@@ -490,7 +491,10 @@ pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
     (quads, sprites, texts, maps, camera_2d): Flat,
-    cameras: Query<(&Camera3d, &GlobalTransform)>,
+    (cameras, mut view): (
+        Query<(Entity, &Camera3d, &GlobalTransform, Option<&CameraPriority>)>,
+        ResMut<View>,
+    ),
     objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
     skins: Query<&crate::skin::Skin>,
     mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
@@ -605,11 +609,19 @@ pub(crate) fn draw(
     // Stable sort: things with the same z keep their order.
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
-    // The first camera, if there is one, turns 3D on; that needs a depth buffer.
-    let camera = cameras
-        .iter()
-        .next()
-        .map(|(lens, at)| (*lens, at.compute_transform()));
+    // A camera, if there is one, turns 3D on; that needs a depth buffer. Which one: what
+    // the cameras' own job has left for this frame (a blend, a shake), or else the one
+    // with the highest priority, which without priorities is the one made first.
+    let camera = view.next.take().or_else(|| {
+        crate::camera::pick(cameras.iter().map(|(entity, lens, at, priority)| {
+            let priority = priority.map_or(0, |priority| priority.0);
+            (priority, entity, (*lens, at.compute_transform()))
+        }))
+    });
+    if let Some((lens, eye)) = camera {
+        *view = View::of(lens, eye, Vec2::new(half_w, half_h));
+    }
+    let camera = camera.map(|_| &*view);
     if camera.is_some() && !screen.has_depth() {
         screen.enable_depth();
     }
@@ -632,9 +644,9 @@ pub(crate) fn draw(
     };
     stats.triangles = match camera {
         Some(camera) => {
-            let camera = &camera;
+            let (lens, eye) = (camera.lens(), camera.eye());
             if let Some(sky) = sky.as_deref() {
-                crate::render3d::draw_sky(screen, packet, sky, &camera.0, &camera.1);
+                crate::render3d::draw_sky(screen, packet, sky, &lens, &eye);
             }
             objects_3d.clear();
             objects_3d.extend(
@@ -685,7 +697,7 @@ pub(crate) fn draw(
                 screen,
                 packet,
                 vu1,
-                (&camera.0, &camera.1),
+                camera,
                 &mut meshes,
                 &texture_of,
                 &light,
