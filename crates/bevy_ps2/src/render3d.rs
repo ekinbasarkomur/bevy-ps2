@@ -821,6 +821,7 @@ fn direct(v: Vec3) -> Vec3 {
 
 /// The lights as a mesh sees them: every direction brought into the mesh's own space
 /// (`back` undoes the mesh's turn and scale).
+#[inline(never)]
 fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
     let there = |v: [f32; 3]| direct(back * Vec3::from(v)).to_array();
     Lights {
@@ -832,6 +833,7 @@ fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
 
 /// The colour of the light that falls on a surface facing `normal`: red, green and blue
 /// as multipliers. The same sum the vector unit works out (see `vu/mesh_lit.vsm`).
+#[inline(never)]
 fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
     let facing = lights
         .towards
@@ -1102,7 +1104,7 @@ pub(crate) fn draw_meshes<'a>(
                 },
                 see_through: blended,
                 skip_outside: true,
-                lights,
+                lights: lights.as_ref(),
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -1197,33 +1199,6 @@ pub(crate) fn draw_meshes<'a>(
             let corner_of = |index: usize| {
                 // Seen from behind (double-sided meshes only), a face is lit from its other side.
                 let facing = |normal: Vec3| if front { normal } else { -normal };
-                let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
-                if let Some(lights) = &lights {
-                    // Coloured lights, with the vector unit's sum: the entity's colour
-                    // times the light, stopped at full brightness, times the mesh's own
-                    // colours.
-                    let normal = if object.smooth {
-                        mesh.corner_normals[index]
-                    } else {
-                        mesh.normals[i]
-                    };
-                    let light = light_on(lights, facing(normal));
-                    // A texture is multiplied by the colour with 128 meaning "unchanged".
-                    let scale = if texture.is_some() { 0.5 } else { 1.0 };
-                    let own = |pick: fn(&Color) -> u8| {
-                        let face = mesh.face_colors.get(i).map_or(255, pick) as f32;
-                        let paint = mesh.corner_colors.get(index).map_or(255, pick) as f32;
-                        face * paint * (1.0 / (255.0 * 255.0))
-                    };
-                    let base = [object.color.0, object.color.1, object.color.2];
-                    let own = [own(|c| c.0), own(|c| c.1), own(|c| c.2)];
-                    let lit =
-                        [0, 1, 2].map(|k| (base[k] as f32 * scale * light[k]).min(255.0) * own[k]);
-                    return Point {
-                        clip: clip_space[index],
-                        extra: [lit[0], lit[1], lit[2], uv.x, uv.y],
-                    };
-                }
                 let color = if object.smooth {
                     lit(base(i), brightness(facing(mesh.corner_normals[index])))
                 } else {
@@ -1246,6 +1221,7 @@ pub(crate) fn draw_meshes<'a>(
                 } else {
                     color
                 };
+                let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
                 Point {
                     clip: clip_space[index],
                     extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
@@ -1253,6 +1229,19 @@ pub(crate) fn draw_meshes<'a>(
             };
             // Cut away what is behind the camera, beyond the far distance, or far off-screen.
             let mut polygon = Polygon::triangle(corner_of(a), corner_of(b), corner_of(c));
+            if let Some(lights) = &lights {
+                // Coloured lights: the three corners get their colours from those
+                // instead (worked out apart, so that the plain case stays as it was).
+                relight(
+                    &mut polygon,
+                    lights,
+                    mesh,
+                    object,
+                    (i, triangle),
+                    front,
+                    texture.is_some(),
+                );
+            }
             // Cut only at the planes some corner is beyond; usually that is none.
             let crossed = (outside[a] | outside[b] | outside[c]) & !UNSAFE;
             for (n, plane) in PLANES.into_iter().enumerate() {
@@ -1261,7 +1250,28 @@ pub(crate) fn draw_meshes<'a>(
                 }
             }
             // What is left is a flat polygon with 3 to 9 corners: draw it as a fan of triangles.
-            let corner = |point: Point| on_screen(point, alpha, half_w, half_h);
+            let corner = |point: Point| {
+                let v = point.clip;
+                let ndc = v.truncate() / v.w;
+                let e = point.extra;
+                // To the screen with the vector unit's own numbers and order of steps
+                // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
+                // centre at 2048, and the band of 1023 pixels at clip ±1.
+                let centre = 2048.0 + 1.0 / 32.0;
+                let depth_half = 65535.0 / 32.0;
+                ps2_gs::Corner {
+                    x: ((centre + ndc.x * 1023.0) * 16.0) as i32
+                        - (2048 * 16 - (half_w * 16.0) as i32),
+                    y: ((centre + ndc.y * -1023.0) * 16.0) as i32
+                        - (2048 * 16 - (half_h * 16.0) as i32),
+                    // Depth 0 is the far plane, 65535 the near plane.
+                    depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
+                    color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
+                    alpha,
+                    st: (e[3], e[4]),
+                    w: v.w,
+                }
+            };
             for i in 1..polygon.len.saturating_sub(1) {
                 let corners = [
                     corner(polygon.corners[0]),
@@ -1301,8 +1311,45 @@ pub(crate) fn draw_meshes<'a>(
     drawn
 }
 
+/// Gives the corners of a triangle on the CPU path their colours under coloured lights,
+/// with the vector unit's sum: the entity's colour times the light, stopped at full
+/// brightness, times the mesh's own colours (its triangle's and its corner's, if it has
+/// them).
+#[inline(never)]
+fn relight(
+    polygon: &mut Polygon,
+    lights: &Lights,
+    mesh: &Mesh,
+    object: &Mesh3d,
+    (number, triangle): (usize, &[u16; 3]),
+    front: bool,
+    textured: bool,
+) {
+    // A texture is multiplied by the colour with 128 meaning "unchanged".
+    let scale = if textured { 0.5 } else { 1.0 };
+    let base = [object.color.0, object.color.1, object.color.2];
+    let face = mesh.face_colors.get(number);
+    for (corner, &index) in polygon.corners.iter_mut().zip(triangle) {
+        let index = index as usize;
+        let normal = if object.smooth {
+            mesh.corner_normals[index]
+        } else {
+            mesh.normals[number]
+        };
+        // Seen from behind (double-sided meshes only), a face is lit from its other side.
+        let light = light_on(lights, if front { normal } else { -normal });
+        let paint = mesh.corner_colors.get(index);
+        let own = |pick: fn(&Color) -> u8| {
+            face.map_or(255, pick) as f32 * paint.map_or(255, pick) as f32 / (255.0 * 255.0)
+        };
+        let own = [own(|c| c.0), own(|c| c.1), own(|c| c.2)];
+        for k in 0..3 {
+            corner.extra[k] = (base[k] as f32 * scale * light[k]).min(255.0) * own[k];
+        }
+    }
+}
+
 /// A corner that has been cut to the view, as the graphics chip wants it.
-#[inline(always)]
 fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
     let v = point.clip;
     let ndc = v.truncate() / v.w;
@@ -1336,6 +1383,7 @@ const SHADOW_NEARER: u32 = 24;
 /// black triangles, solid in the middle and clear at the rim, mixed over the picture.
 /// Returns the number of triangles. Leaves the graphics chip with no alpha test and
 /// depth writing off.
+#[inline(never)]
 fn draw_shadows(
     screen: &Screen,
     packet: &mut Packet,

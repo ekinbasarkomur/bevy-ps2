@@ -151,14 +151,15 @@ fn main() {
     // The second program: coloured lights. A red light shining from the viewer's side,
     // a dim green one from above, a very strong white one from behind the triangles;
     // blue light from the sky and a little green thrown back by the ground.
+    let lights = Lights {
+        towards: [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]],
+        colors: [[1.0, 0.0, 0.0], [0.0, 0.5, 0.0], [2.0, 2.0, 2.0]],
+        up: [0.0, 1.0, 0.0],
+        sky: [0.0, 0.0, 0.5],
+        ground: [0.0, 0.25, 0.0],
+    };
     let lit_setup = Setup {
-        lights: Some(Lights {
-            towards: [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]],
-            colors: [[1.0, 0.0, 0.0], [0.0, 0.5, 0.0], [2.0, 2.0, 2.0]],
-            up: [0.0, 1.0, 0.0],
-            sky: [0.0, 0.0, 0.5],
-            ground: [0.0, 0.25, 0.0],
-        }),
+        lights: Some(&lights),
         ..setup
     };
     let mut lit = Batch::new(&screen, &lit_setup);
