@@ -37,6 +37,34 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   - `ps2_rt::fs::list` and `fs::remove` on all three platforms.
   - `examples/launches` uses `SaveData` and `Autosave`; it still loads the save its
     earlier version wrote by hand.
+- **Levels and loading.** Not run on a console yet: everything here passes on a PC and
+  on the web and compiles for the console. A new page,
+  [Levels and loading](docs/levels.md), and an example, `levels` (20 checks).
+  - Unloading. `Scenes::mark` notes what is loaded and `Scenes::unload_since(mark, ..)`
+    unloads everything loaded after it: scenes with their collision and animations,
+    meshes with what was prepared for the vector unit, textures, fonts, and the video
+    memory they took. `Display` and `Meshes` have `mark` and `unload_since` of their
+    own. It is all-or-nothing since a mark because video memory is a stack
+    (`Screen::texture_mark`, `Screen::free_textures_since` in `ps2-gs`).
+  - Ids that do not dangle. A `SceneId`, `MeshId`, `TextureId` or `FontId` of something
+    unloaded is stale: what uses it is not drawn (text falls back to the built-in font),
+    `Scenes` answers `None`, and the id never names anything loaded later. A game that
+    never unloads does the same single lookup per mesh as before.
+  - `Levels`: `switch_to(name)` despawns and unloads the level in play and loads the
+    next one a part each frame; `progress()` for a loading screen, `scene()`, `root()`,
+    `just_loaded()`, `with_prop(name)`, `unload()`, `error()`.
+  - `Loading`: a scene loaded a part at a time (64 KB of a file, one texture, about 2000
+    triangles, a level's collision), with `step` and `progress`. One slow read still
+    stops the picture: files are read on the main thread.
+  - Entities of an unloaded scene are despawned by the plugin: every entity with the
+    `AnimationPlayer` of a scene that is gone, and its children.
+  - Markers and templates: `Scenes::object_named`, `entity_named`, `marker`, `markers`
+    (by the start of a name: `Crate`, `Crate.001`, ...), `spawn_points`, `spawn_point`
+    (a `SpawnPoint` property's text names it), `load_prop` and `spawn_prop` (one more
+    copy of `PROP_<name>` at a place; copies share meshes and textures). Names are
+    found in a sorted list made at load.
+  - `Display::has_texture`, `Meshes::len`, `Scenes::is_loaded`, `Scenes::len`;
+    `ps2_rt::fs::File::size`.
 - **Time, tweens and random numbers.** Not run on a console yet: everything here
   passes on a PC and on the web and compiles for the console.
   - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with
