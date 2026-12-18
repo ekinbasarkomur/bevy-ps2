@@ -63,7 +63,8 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   meshes at the edge are still the CPU's alone.
 - **Bit-exact textured triangles off-console.** Shaded (Gouraud) triangles are done: the
   console's colour stepping was measured from 52 dumps and the software model reproduces
-  them byte for byte. Texture coordinates, depth and fog across a triangle are next, by
+  them byte for byte. Texture coordinates are done but for the last bit of a gradient in
+  about one triangle in twenty (unreleased). Depth and fog across a triangle are next, by
   the same method.
 - **Cheaper game systems**: transform propagation that skips what did not move (done,
   unreleased), a clock
