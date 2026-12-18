@@ -94,6 +94,9 @@ Resource. The screen and its textures.
 | `load_image_asset(name) -> Result<TextureId, ImageError>` | One of the game's `.qoi` pictures, by its name in `assets/` |
 | `load_image_file(path) -> Result<TextureId, ImageError>` | A `.qoi` file by full path (`host:hero.qoi`, `mass:/art/hero.qoi`) |
 | `texture_size(texture) -> (u32, u32)` | The picture's width and height in pixels |
+| `load_font_image(&Image, cell) -> FontId` | A font from a picture of 16 by 6 cells of `cell` texels, widths measured from it; see [`FontId`](#fontid) |
+| `load_font(texture, cell, &widths) -> FontId` | The same from a texture, with the 95 widths given |
+| `measure_text(text, scale, &TextStyle) -> (i32, i32)` | Width and height in pixels a text takes with that style |
 | `free_texture_kb() -> u32` | Kilobytes of video memory still free for textures |
 | `uses_vu1() -> bool` | Whether 3D vertex work runs on the vector unit (false: on the main CPU) |
 
@@ -138,6 +141,7 @@ Resource. Counts and timings of the previous frame, for on-screen meters and che
 | `work_micros: u32` | Microseconds of work in the last frame (all systems and drawing, not the wait for the next frame). Must stay under 20,000 (PAL) or 16,667 (NTSC) to hold full frame rate. **Only meaningful on the PS2** |
 | `period_micros: u32` | Microseconds between the last two frames: the real frame period |
 | `quads`, `sprites`, `texts: u32` | How many of each were drawn |
+| `tiles: u32` | Tiles of [`TileMap`](#tilemap)s drawn: the ones on screen that are not empty |
 | `triangles: u32` | 3D triangles handed to the graphics hardware: every triangle of each mesh in view (the vector unit drops the ones facing away or outside), plus the pieces the CPU cut from triangles that cross the edge of the view |
 | `draw_3d_micros`, `draw_2d_micros: u32` | The part of `work_micros` spent drawing 3D and 2D |
 | `profile: Profile` | Where the time went, in more detail |
@@ -173,9 +177,15 @@ done. See [Performance](performance.md) for how to read it, and `examples/stress
 ## 2D
 
 In 2D, (0, 0) is the centre of the screen, +x is right, +y is up, and one unit is one
-pixel. Everything is centred on its `Transform`'s translation; a higher `translation.z`
-is drawn on top. All 2D is drawn after, and over, the 3D scene. A 2D entity is placed by
-its own `Transform` (not by a parent's), and `Transform::scale` scales quads and sprites.
+pixel. Quads, sprites and text are centred on their `Transform`'s translation (a tile
+map starts at it); a higher `translation.z` is drawn on top, and that is the whole
+layer rule. All 2D is drawn after, and over, the 3D scene. `Transform::scale` scales
+quads and sprites. An entity with a parent is placed by its `GlobalTransform`, so it
+follows the parent. The [`Camera2d`](#camera2d) scrolls all of it.
+
+The guide to the parts below, step by step, is [2D games](2d.md). `Flip`, `SpriteSheet`,
+`SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are checked
+on PC and web (`examples/tiles`) and **have not been run on a console yet**.
 
 ### `Quad`
 
@@ -221,19 +231,211 @@ commands.spawn((
 `examples/sprites` (sizes, tints, opacity), `examples/forage` (animation frames),
 `examples/pictures` (pictures from files).
 
+### `Flip`
+
+Component. Mirrors the `Sprite` on the same entity inside its rectangle.
+
+| Field | |
+|---|---|
+| `x: bool` | Mirrored left to right |
+| `y: bool` | Mirrored top to bottom |
+
+`Flip::X` and `Flip::Y` are the two alone; `Flip::default()` is not mirrored. Exact to
+the texel at 1 to 8 times the picture's size, in whole multiples.
+
+```rust
+commands.spawn((Sprite::new(hero, Vec2::splat(48.0)), Flip::X, Transform::default()));
+```
+
+### `SpriteSheet`
+
+A value (not a component): how the frames lie in a texture that holds many. Frames are
+counted from 0 at the top left, row by row.
+
+| Field | |
+|---|---|
+| `texture: TextureId` | |
+| `frame: (u32, u32)` | Width and height of one frame, in texels |
+| `columns`, `rows: u32` | The grid |
+| `margin: u32` | Texels between the texture's edge and the first frame |
+| `spacing: u32` | Texels between one frame and the next |
+
+| Method | |
+|---|---|
+| `SpriteSheet::grid(texture, frame_width, frame_height, columns, rows)` | Frames that touch, from the top-left corner |
+| `.with_margin(margin, spacing)` | The same sheet with gaps |
+| `.frames()` | How many frames |
+| `.region(frame)` | The frame's part of the texture, for `Sprite::region` |
+| `.sprite(frame, size)` | A `Sprite` showing that frame |
+
+```rust
+let hero = SpriteSheet::grid(texture, 16, 16, 4, 2);
+commands.spawn((hero.sprite(5, Vec2::splat(48.0)), Transform::default()));
+```
+
+### `SpriteAnimation`
+
+Component, beside a `Sprite`. Shows frames of a sheet one after another: each frame the
+plugin (in `PostUpdate`) sets the sprite's `texture` and `region`. Nothing is allocated.
+
+| Field | |
+|---|---|
+| `sheet: SpriteSheet` | |
+| `frames: Frames` | `Frames::Range { first, last }` (both included) or `Frames::List(&'static [u32])` |
+| `frame_seconds: f32` | Seconds each frame is shown |
+| `repeat: Repeat` | `Loop` (default), `Once` (stops on the last frame and sends a message), `PingPong` (there and back) |
+| `speed: f32` | 1 is as `frame_seconds` says, 2 twice as fast, 0 standing still |
+| `paused: bool` | |
+
+| Method | |
+|---|---|
+| `SpriteAnimation::new(sheet, first, last, frame_seconds)` | A loop over a run of frames |
+| `SpriteAnimation::from_list(sheet, &[..], frame_seconds)` | Frames in any order |
+| `.with_repeat(repeat)` | |
+| `.play(first, last)` | Switches frames; does nothing if they are already playing |
+| `.restart()` | Back to the first frame |
+| `.frame()`, `.finished()` | The sheet frame showing; whether a `Once` animation has ended |
+| `.advance(seconds)` | Moves it on by hand (the plugin does this); true when a `Once` animation ends |
+
+```rust
+commands.spawn((
+    hero.sprite(0, Vec2::splat(48.0)),
+    SpriteAnimation::new(hero, 1, 4, 0.1),
+    Transform::default(),
+));
+```
+
+### `SpriteAnimationFinished`
+
+Message. Sent once when a `Repeat::Once` animation has shown its last frame for its
+time. `entity` is the one it was on. Read it with `MessageReader<SpriteAnimationFinished>`.
+
+### `Frames`
+
+Which frames a [`SpriteAnimation`](#spriteanimation) shows: see its table.
+
+### `TileMap`
+
+Component. A grid of tiles from one texture. The entity's `Transform` is the map's
+**top-left corner**; `translation.z` is its layer; rotation and scale are ignored. Each
+cell holds a number: 0 for nothing, `n` for frame `n - 1` of the sheet. Only the tiles
+on screen are sent to the graphics chip, as one run of sprites.
+
+| Field | |
+|---|---|
+| `sheet: SpriteSheet` | The tile pictures |
+| `tile_size: (u32, u32)` | Width and height of a tile on screen, in pixels |
+| `tint: Color`, `opacity: u8` | As for a `Sprite`, for the whole map |
+
+| Method | |
+|---|---|
+| `TileMap::from_csv(sheet, tile_size, text)` | Reads rows of numbers separated by commas; `Err(TileMapError)` says what is wrong and where |
+| `TileMap::new(sheet, tile_size, columns, rows)` | An empty map |
+| `.with_solid(&[1, 2, 3])`, `.set_solid(tile, bool)`, `.is_solid(tile)` | Which tile numbers block the way |
+| `.columns()`, `.rows()`, `.size()` | Cells, and pixels on screen |
+| `.tile(column, row)`, `.set_tile(column, row, tile)` | One cell; outside the map reads as 0 |
+| `.cell_at(at, point)` | The cell under a point of the world (`at` is the map's `Transform`) |
+| `.tile_at(at, point)`, `.solid_at(at, point)` | The tile there, and whether it is solid |
+| `.blocked(at, centre, size)` | Whether a rectangle centred on `centre` overlaps a solid tile; touching does not count |
+
+Tile numbers go up to 1023 and a map has at most 65536 cells (256 by 256). The numbers are
+allocated once, when the map is made.
+
+```rust
+let map = TileMap::from_csv(tiles, (32, 32), include_str!("level.csv"))
+    .unwrap_or_else(|error| panic!("level.csv: {error:?}"))
+    .with_solid(&[1, 2, 3]);
+commands.spawn((map, Transform::from_xyz(-320.0, 256.0, 1.0)));
+```
+
+### `TileMapError`
+
+Why text could not be read as a map: `Empty`, `Ragged { row }` (a row shorter or longer
+than the first), `BadNumber { row, column }` (not a number from 0 to 1023), `TooLarge`.
+
+### `Camera2d`
+
+Resource. `position: Vec2` is the point of the 2D world at the centre of the screen;
+the default (0, 0) is the plain screen. Moving it scrolls every quad, sprite, tile map
+and text, by whole pixels. It has nothing to do with [`Camera3d`](#camera3d).
+
+```rust
+fn follow(mut camera: ResMut<Camera2d>, heroes: Query<&Transform, With<Hero>>) {
+    if let Ok(hero) = heroes.single() {
+        camera.position.x = hero.translation.x.round();
+    }
+}
+```
+
+### `Parallax`
+
+Component. `Parallax(Vec2)`: how much of the [`Camera2d`](#camera2d)'s movement the
+entity follows, left-right and up-down. Without it an entity moves with the world,
+(1, 1). `Parallax::FIXED`, (0, 0), stays put on the screen: scores and menus.
+`Parallax(Vec2::new(0.5, 1.0))` moves at half speed sideways: far hills.
+
 ### `Text`
 
 Component. Text in the built-in font.
 
 | Field | |
 |---|---|
-| `text: String` | Capitals, digits and punctuation from space to underscore. Small letters are drawn as capitals, anything else as `?`. One line |
+| `text: String` | Capitals, digits and punctuation from space to underscore. Small letters are drawn as capitals, anything else as `?` |
 | `scale: i32` | Each character is `8 * scale` pixels wide and tall |
 | `color: Color` | |
 
 `Text::new("SCORE 100", 2, Color(255, 255, 255))`. To change the words, write to
 `text.text`; do it only when they differ, since writing marks the component as changed
-and `format!` allocates. `examples/menu` builds whole screens from it.
+and `format!` allocates. `examples/menu` builds whole screens from it. `\n` starts a new
+line. Alone, a `Text` is centred on its entity as a block; a [`TextStyle`](#textstyle)
+beside it lines it up, wraps it and changes its font.
+
+### `TextStyle`
+
+Component, beside a `Text`. How the text is laid out and drawn; everything is off by
+default.
+
+| Field | |
+|---|---|
+| `align: Align` | `Left`: every line starts at the entity; `Centre` (default): every line is centred on it; `Right`: every line ends at it |
+| `valign: VAlign` | `Top`, `Centre` (default) or `Bottom`: where the lines together are relative to the entity |
+| `wrap: u32` | Lines longer than this many pixels are broken between words; 0 is never |
+| `shadow: Option<Color>` | A copy one font pixel right and down, behind the text |
+| `outline: Option<Color>` | Copies one font pixel up, down, left and right, behind the text |
+| `font: Option<FontId>` | A font from `Display::load_font`; `None` is the built-in one |
+
+```rust
+commands.spawn((
+    Text::new("Lives 3", 2, Color(255, 255, 255)),
+    TextStyle { align: Align::Left, valign: VAlign::Top, shadow: Some(Color(0, 0, 0)), ..Default::default() },
+    Parallax::FIXED,
+    Transform::from_xyz(-300.0, 240.0, 10.0),
+));
+```
+
+`display.measure_text(text, scale, &style)` gives the width of the widest line and the
+height of all lines, in pixels, as that style would draw them.
+
+### `Align`
+
+`Left`, `Centre`, `Right`: see [`TextStyle`](#textstyle).
+
+### `VAlign`
+
+`Top`, `Centre`, `Bottom`: see [`TextStyle`](#textstyle).
+
+### `FontId`
+
+Names a font made from a picture: the 95 characters from space to `~` in
+a grid of cells, sixteen to a row and six rows, each character at the left of its cell.
+Small and `Copy`. Use it in `TextStyle::font`.
+
+```rust
+// Widths measured from the picture: the drawing plus one texel; the space half a cell.
+let font = display.load_font_image(&picture, (8, 10));
+// Or with widths of your own, in texels, one per character:
+let font = display.load_font(texture, (8, 10), &widths);
+```
 
 ### `TextureId`
 
@@ -1194,7 +1396,8 @@ starts slowly, `Out` ends slowly, `InOut` does both. There is a table in
 
 ### `Repeat`
 
-What a [`Tween`](#tween) does at its end: `Once` (stops, and reports `finished`; the
+What a [`Tween`](#tween) or a [`SpriteAnimation`](#spriteanimation) does at its end (a
+sprite animation loops unless told otherwise; see its table). For a tween: `Once` (stops, and reports `finished`; the
 default), `Loop` (starts again from the beginning, for ever) or `PingPong` (runs back
 the way it came, then forwards again, for ever).
 

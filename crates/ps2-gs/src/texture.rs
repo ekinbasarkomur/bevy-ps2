@@ -232,20 +232,17 @@ impl Screen {
         tint: Rgb,
         alpha: u8,
     ) {
+        self.sprites_begin(p, texture, tint, alpha);
+        self.sprites_add(p, dst, src, (false, false));
+    }
+
+    /// Starts a run of sprites that share a texture, a tint and an alpha: follow it with
+    /// one [`Screen::sprites_add`] for each. A run costs four register writes a sprite
+    /// instead of [`Screen::sprite`]'s seven, which is what makes a screen of tiles cheap.
+    /// Anything else drawn in between ends the run.
+    pub fn sprites_begin(&self, p: &mut Packet, texture: &Texture, tint: Rgb, alpha: u8) {
         let color =
             tint.0 as u64 | (tint.1 as u64) << 8 | (tint.2 as u64) << 16 | (alpha as u64) << 24;
-        // Texture coordinates are in 1/16 texel. The GS reads the texture at each pixel's
-        // top-left corner, with coordinates that come out a hair too small (see `ps2-softgs`),
-        // so a pixel that should start a new texel would still show the previous one. Moving
-        // the coordinates by half a pixel's worth of texels makes every pixel read the texel
-        // under its centre instead, which is exact at any size.
-        let centre = |texels: u32, pixels: i32| (texels * 8) as i32 / pixels.abs().max(1);
-        let (cu, cv) = (
-            centre(src.2 - src.0, dst.2 - dst.0),
-            centre(src.3 - src.1, dst.3 - dst.1),
-        );
-        let uv =
-            |u: u32, v: u32| ((u * 16) as i32 + cu) as u64 | (((v * 16) as i32 + cv) as u64) << 16;
         p.reg(gp::TEX0_1, texture.tex0())
             .reg(
                 gp::PRIM,
@@ -254,10 +251,58 @@ impl Screen {
                     | crate::regs::PRIM_BLEND
                     | crate::regs::PRIM_UV,
             )
-            .reg(gp::RGBAQ, color | (1.0f32.to_bits() as u64) << 32)
-            .reg(gp::UV, uv(src.0, src.1))
+            .reg(gp::RGBAQ, color | (1.0f32.to_bits() as u64) << 32);
+    }
+
+    /// One sprite of a run begun with [`Screen::sprites_begin`]; `dst` and `src` as for
+    /// [`Screen::sprite`]. `flip` mirrors the picture left to right and/or top to bottom
+    /// inside the same rectangle.
+    pub fn sprites_add(
+        &self,
+        p: &mut Packet,
+        dst: (i32, i32, i32, i32),
+        src: (u32, u32, u32, u32),
+        flip: (bool, bool),
+    ) {
+        let (u0, u1) = texture_span(src.0, src.2, dst.2 - dst.0, flip.0);
+        let (v0, v1) = texture_span(src.1, src.3, dst.3 - dst.1, flip.1);
+        p.reg(gp::UV, u0 | v0 << 16)
             .reg(gp::XYZ2, self.xyz(dst.0, dst.1))
-            .reg(gp::UV, uv(src.2, src.3))
+            .reg(gp::UV, u1 | v1 << 16)
             .reg(gp::XYZ2, self.xyz(dst.2, dst.3));
     }
+}
+
+/// Texture coordinates, in 1/16 texel, for the two ends of a sprite that shows texels
+/// `from..to` over `pixels` pixels.
+///
+/// The GS reads the texture at each pixel's top-left corner, with coordinates that come
+/// out a hair too small (see `ps2-softgs`), so a pixel that should start a new texel
+/// would still show the previous one. Moving the coordinates by half a pixel's worth of
+/// texels makes every pixel read the texel under its centre instead, which is exact at
+/// any size.
+///
+/// Mirrored, the coordinates run down from `to`, and the same half pixel is taken off
+/// instead of added (at least 2/16, to stay clear of the texel above whichever way the
+/// chip rounds). A coordinate cannot be negative, so a span that starts at texel 0 ends
+/// at 0 and is a hair less steep. Past 8 times enlargement only the first pixel is
+/// nudged, which keeps the picture inside its texels but can move a texel's edge by one
+/// pixel. In the software model a mirrored sprite is the exact mirror of the plain one
+/// up to 8 times enlargement, at whole multiples of its size.
+fn texture_span(from: u32, to: u32, pixels: i32, mirrored: bool) -> (u64, u64) {
+    let (texels, pixels) = (to - from, pixels.unsigned_abs().max(1));
+    let centre = texels * 8 / pixels;
+    if !mirrored {
+        return (
+            ((from * 16) as i32 + centre as i32) as u64,
+            ((to * 16) as i32 + centre as i32) as u64,
+        );
+    }
+    let (first, last) = if pixels <= texels * 8 {
+        let back = centre.max(2);
+        (back, back.min(from * 16))
+    } else {
+        (1, 0)
+    };
+    ((to * 16 - first) as u64, (from * 16 - last) as u64)
 }

@@ -53,7 +53,9 @@ pub fn ease_at(ease: Ease, t: f32) -> f32 {
 /// How many steps one [`Tween`] can hold.
 pub const STEPS: usize = 4;
 
-/// What a [`Tween`] does when it reaches its end.
+/// What a [`Tween`] or a sprite animation does when it reaches its end. (A sprite
+/// animation loops unless told otherwise; one that plays `Once` stops on its last frame
+/// and sends a message.)
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Repeat {
     /// Stops at the end and reports `finished`.

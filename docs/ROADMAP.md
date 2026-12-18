@@ -141,6 +141,13 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   meshes gain 1.5x, smooth ones up to 2.9x).
 
 ### 0.11.0 — A complete game
+- ~~**2D for whole games.**~~ Written (after 0.10.1), checked on PC and web: mirrored
+  sprites, sprite sheets and animation, tile maps with collision, a 2D camera with
+  parallax, laid-out text and fonts from a picture; see [2d.md](2d.md) and
+  `examples/tiles`. Still to do: run it on a console (whether a mirrored sprite is the
+  exact mirror there is the open question: the chip's rounding of texture coordinates
+  that run backwards has not been measured), and measure a screen of tiles. Not done:
+  rotated sprites, smooth scaling, animated tiles, Tiled's JSON.
 - ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
   `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
   such a game's console build on a console.

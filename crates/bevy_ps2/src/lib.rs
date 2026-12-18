@@ -6,7 +6,9 @@
 //! - **input**: the controllers in ports 1 and 2 as Bevy `Gamepad`s, with rumble; an
 //!   action map ([`Actions`]); recorded input for tests ([`Recording`]);
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
-//!   [`Sprite`] (texture) or [`Text`] are drawn every frame;
+//!   [`Sprite`] (texture), [`TileMap`] or [`Text`] are drawn every frame; sprites can be
+//!   mirrored ([`Flip`]) and animated from a sheet ([`SpriteAnimation`]), text laid out
+//!   ([`TextStyle`]), and the whole 2D world scrolled ([`Camera2d`], [`Parallax`]);
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
 //!   work runs on the console's vector unit. Levels show lighting baked into their
 //!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
@@ -78,7 +80,10 @@ mod render3d;
 mod runner;
 mod saves;
 mod scene;
+mod sheet;
 mod skin;
+mod text;
+mod tilemap;
 mod time;
 mod timers;
 mod transform;
@@ -94,7 +99,8 @@ pub use ps2_image::Image;
 pub use random::Rng;
 pub use record::{Recording, RecordingError};
 pub use render::{
-    ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
+    Camera2d, ClearColor, Display, Flip, FrameStats, ImageError, Parallax, Profile, Quad, Sprite,
+    Text, TextureId,
 };
 pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sky,
@@ -105,7 +111,10 @@ pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
     Scenes, SpawnPoint, Value,
 };
+pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
+pub use text::{Align, FontId, TextStyle, VAlign};
+pub use tilemap::{TileMap, TileMapError};
 pub use timers::{Cooldown, Delay};
 pub use tween::{Ease, Repeat, Tween};
 
@@ -143,6 +152,8 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Overlaps>()
             .add_message::<OverlapStarted>()
             .add_message::<OverlapEnded>()
+            .init_resource::<Camera2d>()
+            .add_message::<SpriteAnimationFinished>()
             .insert_resource(input::Controllers::open())
             .add_systems(First, input::read_controller)
             .add_systems(
@@ -156,6 +167,7 @@ impl Plugin for Ps2Plugin {
                     .before(scene::animate)
                     .before(scene::rotate)
                     .before(jobs::run)
+                    .before(sheet::animate)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
             // After the game's own Update systems, before transforms are passed down to children.
@@ -165,6 +177,8 @@ impl Plugin for Ps2Plugin {
                 (scene::animate, scene::rotate, jobs::run)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
+            // Sprite animations: after the game's Update, so a change made there shows at once.
+            .add_systems(bevy_app::PostUpdate, sheet::animate)
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
             .add_systems(Last, input::rumble)
             // Once every bone has its place for the frame, bend the meshes that follow bones.
