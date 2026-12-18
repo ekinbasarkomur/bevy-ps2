@@ -6,8 +6,10 @@
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
 //!   [`Sprite`] (texture) or [`Text`] are drawn every frame;
-//! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities, lit by a [`Light`], with a
-//!   depth buffer; vertex work runs on the console's vector unit;
+//! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
+//!   work runs on the console's vector unit. Levels show lighting baked into their
+//!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
+//!   [`Ambient`], and can have a [`BlobShadow`] on the ground;
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
@@ -74,7 +76,9 @@ pub use ps2_image::Image;
 pub use render::{
     ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
 };
-pub use render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError};
+pub use render3d::{
+    AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sun,
+};
 pub use saves::{SaveError, Saves};
 pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,

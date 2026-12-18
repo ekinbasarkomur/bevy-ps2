@@ -30,8 +30,13 @@
 //!
 //! Spawning makes one entity per object, with Blender's names ([`Name`]), parents and
 //! transforms; objects with a mesh get a [`Mesh3d`], a camera object gets a [`Camera3d`],
-//! and a sun sets the [`Light`]. The root entity carries an [`AnimationPlayer`] that plays
-//! the scene's animations on those entities.
+//! and a sun gets a [`Sun`] with its colour and strength (the first sun also sets the
+//! direction of the plain white [`Light`]). The root entity carries an
+//! [`AnimationPlayer`] that plays the scene's animations on those entities.
+//!
+//! A material made with an Emission shader, or with a colour plugged straight into the
+//! material's output, is *baked*: its meshes get [`Mesh3d::unlit`] and show their
+//! painted corner colours and texture exactly as they are (see `docs/BLENDER.md`).
 //!
 //! # Behaviour: custom properties
 //!
@@ -65,7 +70,8 @@
 //!            u16 mesh count; u8 kind (0 empty, 1 mesh, 2 camera, 3 sun, 4 point light),
 //!            u8 armature that bends its mesh (number + 1, 0 none);
 //!            3 f32 position, 4 f32 rotation (x, y, z, w), 3 f32 scale, 4 f32 extra
-//!            (camera: vertical field of view in radians, near, far; light: r, g, b, strength);
+//!            (camera: vertical field of view in radians, near, far; light: r, g, b as
+//!            the screen shows them, 0..1, and strength, where 1 is full brightness);
 //!            u8 properties, each: text name, u8 kind (0 number: f32, 1 text: text)
 //! animation: text name; f32 length in seconds; u16 channels; each channel: u16 object,
 //!            u8 what (0 position, 1 rotation, 2 scale), u8 step (1 = jump, 0 = glide),
@@ -75,7 +81,7 @@
 //! ```
 use crate::Color;
 use crate::render::{Display, ImageError, TextureId};
-use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes};
+use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, Sun};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -684,6 +690,15 @@ impl Scenes {
         self.scenes[level.0].collision.as_ref()
     }
 
+    /// The floor under `point` in any loaded level: its height and the direction it
+    /// faces. The highest one, if levels overlap. (For [`BlobShadow`](crate::BlobShadow).)
+    pub(crate) fn surface_under(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
+        self.scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref()?.surface(point, step))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+    }
+
     /// Number of objects in a scene.
     pub fn object_count(&self, scene: SceneId) -> usize {
         self.scenes[scene.0].objects.len()
@@ -730,8 +745,8 @@ impl Scenes {
     ///
     /// Each object becomes an entity with its [`Name`], `Transform` and parent. Mesh
     /// objects get a [`Mesh3d`] (an object with several materials gets one child per
-    /// extra material), the first camera object a [`Camera3d`], and the first sun sets
-    /// the [`Light`]'s direction.
+    /// extra material), the first camera object a [`Camera3d`], and every sun a [`Sun`]
+    /// with its colour and strength; the first sun also sets the [`Light`]'s direction.
     pub fn spawn(&self, scene: SceneId, commands: &mut Commands) -> Entity {
         let root = commands
             .spawn((Transform::IDENTITY, Name::new("scene")))
@@ -786,6 +801,15 @@ impl Scenes {
                 if let Some(armature) = object.armature {
                     bent.push((part, armature));
                 }
+            }
+            if object.kind == 3 {
+                // A sun shines along its own −z axis, in the colour it has in Blender.
+                let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+                let [r, g, b, strength] = object.extra;
+                commands.entity(entity).insert(Sun {
+                    color: Color(byte(r), byte(g), byte(b)),
+                    brightness: strength,
+                });
             }
             match object.kind {
                 2 if !has_camera => {
@@ -941,7 +965,13 @@ impl Collision {
     /// above the point by more than `step` (the height of a step one can climb).
     /// `None` over a hole or outside the level.
     pub fn ground(&self, point: Vec3, step: f32) -> Option<f32> {
-        let mut best: Option<f32> = None;
+        self.surface_raw(point, step).map(|(height, _)| height)
+    }
+
+    /// Like [`Collision::ground`], with the direction the floor faces there (not of
+    /// length 1: the caller scales it if it needs that).
+    fn surface_raw(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
+        let mut best: Option<(f32, Vec3)> = None;
         for [a, b, c] in self.near(point.x, point.z) {
             // Only surfaces that face up, and enough to stand on (not the underside of a
             // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
@@ -961,11 +991,19 @@ impl Collision {
             }
             // The height of the triangle's plane at (x, z).
             let height = a.y - (normal.x * (point.x - a.x) + normal.z * (point.z - a.z)) / normal.y;
-            if height <= point.y + step && best.is_none_or(|known| height > known) {
-                best = Some(height);
+            if height <= point.y + step && best.is_none_or(|(known, _)| height > known) {
+                best = Some((height, normal));
             }
         }
         best
+    }
+
+    /// The floor under `point`: its height and the direction it faces, length 1.
+    pub(crate) fn surface(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
+        self.surface_raw(point, step).map(|(height, normal)| {
+            let length = ps2_rt::float::sqrt(normal.length_squared());
+            (height, normal / length)
+        })
     }
 
     /// Moves a ball of `radius` at `centre` out of any wall it overlaps and returns
@@ -1228,6 +1266,21 @@ mod tests {
         // From below the floor (more than a step under it) there is nothing to stand on.
         assert_eq!(room.ground(Vec3::new(2.0, 0.0, 1.0), 0.5), None);
         assert_eq!(room.ground(Vec3::new(20.0, 3.0, 1.0), 0.5), None);
+    }
+
+    #[test]
+    fn the_floor_says_which_way_it_faces() {
+        // A ramp rising one metre over two along x: it faces up and back along x.
+        let ramp = Collision::new(alloc::vec![[
+            Vec3::new(0.0, 0.0, -1.0),
+            Vec3::new(0.0, 0.0, 1.0),
+            Vec3::new(2.0, 1.0, 1.0),
+        ]]);
+        let (height, normal) = ramp.surface(Vec3::new(1.0, 5.0, 0.5), 0.0).unwrap();
+        assert!((height - 0.5).abs() < 1e-5);
+        assert!((normal.length() - 1.0).abs() < 1e-5);
+        assert!(normal.y > 0.8 && normal.x < -0.4 && normal.z.abs() < 1e-5);
+        assert_eq!(ramp.ground(Vec3::new(1.0, 5.0, 0.5), 0.0), Some(height));
     }
 
     #[test]

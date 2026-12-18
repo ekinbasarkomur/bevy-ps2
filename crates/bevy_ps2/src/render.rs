@@ -5,7 +5,7 @@
 //! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
 //! sends them to the graphics chip. All three are centred on the entity's position.
 use crate::Color;
-use crate::render3d::{Camera3d, Light, Mesh3d, Meshes};
+use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sun};
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
@@ -291,7 +291,16 @@ pub(crate) fn draw(
     skins: Query<&crate::skin::Skin>,
     mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
     mut meshes: ResMut<Meshes>,
-    light: Res<Light>,
+    (light, ambient, suns): (
+        Res<Light>,
+        Option<Res<Ambient>>,
+        Query<(&Sun, &GlobalTransform)>,
+    ),
+    (blobs, scenes, mut shadows): (
+        Query<(&BlobShadow, &GlobalTransform)>,
+        Res<crate::scene::Scenes>,
+        Local<Vec<Shadow>>,
+    ),
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -378,6 +387,43 @@ pub(crate) fn draw(
                     .iter()
                     .map(|(entity, mesh, at)| (*mesh, *at, entity)),
             );
+            // Coloured lights, if the game has asked for them: each sun shines along its
+            // entity's own −z axis.
+            let coloured = ambient.as_deref().map(|ambient| {
+                crate::render3d::coloured_lights(
+                    ambient,
+                    suns.iter()
+                        .map(|(sun, at)| (*sun, at.affine().matrix3 * bevy_math::Vec3A::NEG_Z))
+                        .map(|(sun, direction)| (sun, direction.into())),
+                )
+            });
+            // Shadows: where the ground is under each entity that has one.
+            shadows.clear();
+            for (blob, at) in &blobs {
+                let position = at.translation();
+                let surface = match blob.ground {
+                    Some(height) => Some((height, bevy_math::Vec3::Y)),
+                    // (A floor up to knee height above the entity's origin still counts
+                    // as under it.)
+                    None => scenes.surface_under(position, 0.3),
+                };
+                let Some((height, normal)) = surface else {
+                    continue;
+                };
+                // Fainter the higher the entity is, gone at `reach`.
+                let above = (position.y - height).max(0.0);
+                let share = 1.0 - above / blob.reach.max(1e-3);
+                let alpha = (blob.darkness as f32 * share * 0.5) as i32;
+                if alpha <= 0 || blob.radius <= 0.0 {
+                    continue;
+                }
+                shadows.push(Shadow {
+                    centre: bevy_math::Vec3::new(position.x, height, position.z),
+                    normal,
+                    radius: blob.radius,
+                    alpha: alpha.min(128) as u8,
+                });
+            }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures[id.0].0;
             crate::render3d::draw_meshes(
@@ -388,6 +434,8 @@ pub(crate) fn draw(
                 &mut meshes,
                 &texture_of,
                 &light,
+                coloured.as_ref(),
+                &shadows,
                 &mut objects_3d,
                 &|entity| {
                     skins.get(entity).ok().map(|skin| {

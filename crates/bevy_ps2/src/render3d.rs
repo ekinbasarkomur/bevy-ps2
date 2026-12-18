@@ -1,4 +1,4 @@
-//! 3D rendering on the CPU: meshes of flat-coloured triangles, one camera, one light.
+//! 3D rendering: meshes of triangles, one camera, lights, and round shadows on the ground.
 //!
 //! Spawn a [`Camera3d`] and entities with a [`Mesh3d`], each with a `Transform`. Every frame
 //! each triangle is moved into view, lit, clipped and handed to the graphics chip, which
@@ -10,13 +10,30 @@
 //!
 //! Meshes that are completely in view are transformed by the PS2's vector unit (VU1);
 //! those at the edge of the view are transformed and cut on the main CPU, which is slower.
+//!
+//! # Light
+//!
+//! There are three ways a mesh gets its brightness, from the cheapest to the richest:
+//!
+//! - **Baked**: a mesh with [`Mesh3d::unlit`] set shows its colours exactly as they are:
+//!   the entity's colour times the colours painted on its corners, times its texture.
+//!   Light and shade painted or baked in a 3D program arrive unchanged and cost nothing
+//!   at run time. This is how a level should be lit.
+//! - **One white light** ([`Light`], the default): a direction and an amount of light
+//!   that reaches everything.
+//! - **Coloured lights**: once the [`Ambient`] resource exists, every mesh that is not
+//!   baked is lit by up to three [`Sun`]s, each with its own colour, plus the ambient's
+//!   sky colour from above and ground colour from below. This is for the things that
+//!   move through a baked level, so that they pick up its mood.
+//!
+//! A [`BlobShadow`] puts a soft dark patch on the ground under an entity.
 use crate::Color;
 use crate::render::TextureId;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
-use ps2_gs::vu1::{Setup, Vu1};
+use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
@@ -561,6 +578,173 @@ impl Default for Light {
     }
 }
 
+/// A coloured light that shines in one direction everywhere, like the sun: along the
+/// entity's own −z axis (`Transform::default().looking_to(direction, Vec3::Y)`). A sun
+/// placed in Blender arrives as an entity with this component.
+///
+/// Suns are used once the [`Ambient`] resource exists; until then the one white
+/// [`Light`] is. Up to three shine at once: with more, the three brightest.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[require(Transform)]
+pub struct Sun {
+    /// The light's colour: white lights a surface in its own colour.
+    pub color: Color,
+    /// How strong it is: 1 shows a surface that faces it in its full colour.
+    pub brightness: f32,
+}
+
+impl Sun {
+    /// A sun of this colour at brightness 1.
+    pub fn new(color: Color) -> Self {
+        Sun {
+            color,
+            brightness: 1.0,
+        }
+    }
+}
+
+/// The light that reaches every surface from all around: one colour from above (the
+/// sky) and one from below (light thrown back by the ground). A surface facing straight
+/// up gets `sky`, one facing straight down gets `ground`, a wall gets halfway between.
+///
+/// Inserting this resource switches lighting from the one white [`Light`] to coloured
+/// lights: the [`Sun`]s plus this. Meshes with [`Mesh3d::unlit`] are not affected.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ambient {
+    pub sky: Color,
+    pub ground: Color,
+}
+
+impl Ambient {
+    pub fn new(sky: Color, ground: Color) -> Self {
+        Ambient { sky, ground }
+    }
+
+    /// The same colour from every side.
+    pub fn flat(color: Color) -> Self {
+        Ambient {
+            sky: color,
+            ground: color,
+        }
+    }
+}
+
+/// A soft, round, dark patch on the ground under the entity: the cheapest shadow there
+/// is, and enough to make a moving thing sit in the world instead of floating over it.
+///
+/// The ground is found straight below the entity in the collision of the levels loaded
+/// with [`Scenes::load_level`](crate::Scenes::load_level), and the patch lies flat on
+/// the surface it finds, tilted with it. Without a level, set [`BlobShadow::ground`].
+/// The patch darkens what is drawn under it: draw order and the depth buffer keep it
+/// off things that stand in front.
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[require(Transform)]
+pub struct BlobShadow {
+    /// The patch's radius in metres.
+    pub radius: f32,
+    /// How dark its middle is, from 0 (nothing) to 255 (black). It fades to nothing at
+    /// the rim.
+    pub darkness: u8,
+    /// The height above the ground at which the shadow has faded away entirely.
+    pub reach: f32,
+    /// The height of a flat floor to lie on, for a game without a level's collision.
+    /// `None`: found from the loaded levels.
+    pub ground: Option<f32>,
+}
+
+impl BlobShadow {
+    /// A shadow of this radius, fairly dark, that fades out 4 metres above the ground.
+    pub fn new(radius: f32) -> Self {
+        BlobShadow {
+            radius,
+            darkness: 150,
+            reach: 4.0,
+            ground: None,
+        }
+    }
+}
+
+/// A [`BlobShadow`] worked out for this frame: where it lies and how dark it is.
+#[derive(Clone, Copy)]
+pub(crate) struct Shadow {
+    /// The middle of the patch, on the ground.
+    pub centre: Vec3,
+    /// The direction the ground faces there, length 1.
+    pub normal: Vec3,
+    pub radius: f32,
+    /// The alpha of its middle on the graphics chip's scale (128 is solid black).
+    pub alpha: u8,
+}
+
+/// The coloured lights of a frame, in the world: what [`Ambient`] and the [`Sun`]s say.
+/// `suns` gives each sun with the direction it shines in.
+pub(crate) fn coloured_lights(
+    ambient: &Ambient,
+    suns: impl Iterator<Item = (Sun, Vec3)>,
+) -> Lights {
+    let unit = |c: Color| [c.0 as f32 / 255.0, c.1 as f32 / 255.0, c.2 as f32 / 255.0];
+    let mut lights = Lights {
+        towards: [[0.0; 3]; 3],
+        colors: [[0.0; 3]; 3],
+        up: [0.0, 1.0, 0.0],
+        sky: unit(ambient.sky),
+        ground: unit(ambient.ground),
+    };
+    // How much light each of the three kept so far gives: its brightest channel.
+    let mut strength = [0.0f32; 3];
+    for (sun, direction) in suns {
+        let color = unit(sun.color).map(|v| v * sun.brightness.max(0.0));
+        let power = color[0].max(color[1]).max(color[2]);
+        // Takes the place of the weakest of the three, if it is stronger.
+        let weakest = (0..3)
+            .min_by(|&a, &b| strength[a].total_cmp(&strength[b]))
+            .unwrap_or(0);
+        if power > strength[weakest] {
+            strength[weakest] = power;
+            lights.colors[weakest] = color;
+            lights.towards[weakest] = (-direct(direction)).to_array();
+        }
+    }
+    lights
+}
+
+/// A direction at length 1 (zero stays zero), with the console's fast square root.
+fn direct(v: Vec3) -> Vec3 {
+    let length = ps2_rt::float::sqrt(v.length_squared());
+    if length > 1e-12 {
+        v / length
+    } else {
+        Vec3::ZERO
+    }
+}
+
+/// The lights as a mesh sees them: every direction brought into the mesh's own space
+/// (`back` undoes the mesh's turn and scale).
+fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
+    let there = |v: [f32; 3]| direct(back * Vec3::from(v)).to_array();
+    Lights {
+        towards: lights.towards.map(there),
+        up: there(lights.up),
+        ..*lights
+    }
+}
+
+/// The colour of the light that falls on a surface facing `normal`: red, green and blue
+/// as multipliers. The same sum the vector unit works out (see `vu/mesh_lit.vsm`).
+fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
+    let facing = lights
+        .towards
+        .map(|towards| normal.dot(Vec3::from(towards)).max(0.0));
+    let up = normal.dot(Vec3::from(lights.up));
+    [0, 1, 2].map(|i| {
+        (lights.sky[i] + lights.ground[i]) * 0.5
+            + lights.colors[0][i] * facing[0]
+            + lights.colors[1][i] * facing[1]
+            + lights.colors[2][i] * facing[2]
+            + (lights.sky[i] - lights.ground[i]) * 0.5 * up
+    })
+}
+
 /// How far outside the screen a triangle may reach before it is cut, as a multiple of the
 /// screen's half-size. The graphics chip cannot draw a triangle that spans more than 2047
 /// pixels: with 3, the widest possible is 2 x 3 x 320 = 1920.
@@ -582,6 +766,9 @@ pub(crate) fn draw_meshes<'a>(
     meshes: &mut Meshes,
     textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
     light: &Light,
+    // The coloured lights, in the world, if the game has switched them on.
+    coloured: Option<&Lights>,
+    shadows: &[Shadow],
     objects: &mut [(Mesh3d, GlobalTransform, Entity)],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     // With the ball that holds them this frame (centre and radius, in the mesh's space).
@@ -634,6 +821,9 @@ pub(crate) fn draw_meshes<'a>(
     screen.begin_3d(packet);
     packet.send();
 
+    // Shadows lie on the solid things and under the see-through ones: they are drawn
+    // once, between the two.
+    let mut shadows_waiting = !shadows.is_empty();
     for (object, transform, entity) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
@@ -642,6 +832,11 @@ pub(crate) fn draw_meshes<'a>(
             continue;
         };
         let blended = object.alpha_mode == AlphaMode::Blend;
+        if blended && shadows_waiting {
+            shadows_waiting = false;
+            drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+            state = Some((None, false));
+        }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
         // (Everything here works from the entity's matrix as it is: taking it apart into
@@ -736,6 +931,10 @@ pub(crate) fn draw_meshes<'a>(
         let light_there = back * to_light;
         let light_in_model =
             light_there / ps2_rt::float::sqrt(light_there.length_squared()).max(1e-12);
+        // Coloured lights, for every mesh that is not baked.
+        let lights = coloured
+            .filter(|_| !object.unlit)
+            .map(|lights| lights_in_model(lights, back));
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {
@@ -802,6 +1001,7 @@ pub(crate) fn draw_meshes<'a>(
                 },
                 see_through: blended,
                 skip_outside: true,
+                lights,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -896,6 +1096,33 @@ pub(crate) fn draw_meshes<'a>(
             let corner_of = |index: usize| {
                 // Seen from behind (double-sided meshes only), a face is lit from its other side.
                 let facing = |normal: Vec3| if front { normal } else { -normal };
+                let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
+                if let Some(lights) = &lights {
+                    // Coloured lights, with the vector unit's sum: the entity's colour
+                    // times the light, stopped at full brightness, times the mesh's own
+                    // colours.
+                    let normal = if object.smooth {
+                        mesh.corner_normals[index]
+                    } else {
+                        mesh.normals[i]
+                    };
+                    let light = light_on(lights, facing(normal));
+                    // A texture is multiplied by the colour with 128 meaning "unchanged".
+                    let scale = if texture.is_some() { 0.5 } else { 1.0 };
+                    let own = |pick: fn(&Color) -> u8| {
+                        let face = mesh.face_colors.get(i).map_or(255, pick) as f32;
+                        let paint = mesh.corner_colors.get(index).map_or(255, pick) as f32;
+                        face * paint * (1.0 / (255.0 * 255.0))
+                    };
+                    let base = [object.color.0, object.color.1, object.color.2];
+                    let own = [own(|c| c.0), own(|c| c.1), own(|c| c.2)];
+                    let lit =
+                        [0, 1, 2].map(|k| (base[k] as f32 * scale * light[k]).min(255.0) * own[k]);
+                    return Point {
+                        clip: clip_space[index],
+                        extra: [lit[0], lit[1], lit[2], uv.x, uv.y],
+                    };
+                }
                 let color = if object.smooth {
                     lit(base(i), brightness(facing(mesh.corner_normals[index])))
                 } else {
@@ -918,7 +1145,6 @@ pub(crate) fn draw_meshes<'a>(
                 } else {
                     color
                 };
-                let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
                 Point {
                     clip: clip_space[index],
                     extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
@@ -934,28 +1160,7 @@ pub(crate) fn draw_meshes<'a>(
                 }
             }
             // What is left is a flat polygon with 3 to 9 corners: draw it as a fan of triangles.
-            let corner = |point: Point| {
-                let v = point.clip;
-                let ndc = v.truncate() / v.w;
-                let e = point.extra;
-                // To the screen with the vector unit's own numbers and order of steps
-                // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
-                // centre at 2048, and the band of 1023 pixels at clip ±1.
-                let centre = 2048.0 + 1.0 / 32.0;
-                let depth_half = 65535.0 / 32.0;
-                ps2_gs::Corner {
-                    x: ((centre + ndc.x * 1023.0) * 16.0) as i32
-                        - (2048 * 16 - (half_w * 16.0) as i32),
-                    y: ((centre + ndc.y * -1023.0) * 16.0) as i32
-                        - (2048 * 16 - (half_h * 16.0) as i32),
-                    // Depth 0 is the far plane, 65535 the near plane.
-                    depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
-                    color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
-                    alpha,
-                    st: (e[3], e[4]),
-                    w: v.w,
-                }
-            };
+            let corner = |point: Point| on_screen(point, alpha, half_w, half_h);
             for i in 1..polygon.len.saturating_sub(1) {
                 let corners = [
                     corner(polygon.corners[0]),
@@ -977,6 +1182,9 @@ pub(crate) fn draw_meshes<'a>(
         profile.cpu_meshes += 1;
         profile.cpu_micros += micros(cycles().wrapping_sub(started));
     }
+    if shadows_waiting {
+        drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+    }
     // Everything 3D must have reached the GS before 2D is drawn over it. (2D sets the
     // tests and depth writing it needs itself: see `Screen::begin_2d`.)
     packet.send();
@@ -989,6 +1197,121 @@ pub(crate) fn draw_meshes<'a>(
     }
     profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
     screen.begin_2d(packet);
+    drawn
+}
+
+/// A corner that has been cut to the view, as the graphics chip wants it.
+fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
+    let v = point.clip;
+    let ndc = v.truncate() / v.w;
+    let e = point.extra;
+    // To the screen with the vector unit's own numbers and order of steps
+    // (see `ps2_gs::vu1::reference`): the chip's coordinates put the screen's
+    // centre at 2048, and the band of 1023 pixels at clip ±1.
+    let centre = 2048.0 + 1.0 / 32.0;
+    let depth_half = 65535.0 / 32.0;
+    ps2_gs::Corner {
+        x: ((centre + ndc.x * 1023.0) * 16.0) as i32 - (2048 * 16 - (half_w * 16.0) as i32),
+        y: ((centre + ndc.y * -1023.0) * 16.0) as i32 - (2048 * 16 - (half_h * 16.0) as i32),
+        // Depth 0 is the far plane, 65535 the near plane.
+        depth: ((depth_half + ndc.z * -depth_half) * 16.0).clamp(0.0, 65535.0) as u32,
+        color: ps2_gs::Rgb((e[0] + 0.5) as u8, (e[1] + 0.5) as u8, (e[2] + 0.5) as u8),
+        alpha,
+        st: (e[3], e[4]),
+        w: v.w,
+    }
+}
+
+/// Sides of a shadow's round patch.
+const SHADOW_SIDES: usize = 12;
+/// How far a shadow is lifted off the ground it lies on, in metres, and how much nearer
+/// it then counts as in the depth buffer (out of 65535): together they keep the ground
+/// from showing through it in stripes, near the camera and far from it.
+const SHADOW_LIFT: f32 = 0.02;
+const SHADOW_NEARER: u32 = 24;
+
+/// Draws the frame's [`BlobShadow`]s over everything solid drawn so far: each a fan of
+/// black triangles, solid in the middle and clear at the rim, mixed over the picture.
+/// Returns the number of triangles. Leaves the graphics chip with no alpha test and
+/// depth writing off.
+fn draw_shadows(
+    screen: &Screen,
+    packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
+    shadows: &[Shadow],
+    to_clip: Mat4,
+) -> u32 {
+    // What the shadows fall on must be on screen first: the triangles still waiting in
+    // the packet and in the vector unit's queue.
+    packet.send();
+    if let Some(unit) = vu1 {
+        if !unit.flush() || !unit.wait() {
+            give_up(vu1);
+        }
+    }
+    screen.cutout(packet, None);
+    screen.depth_write(packet, false);
+    let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // A twelfth of a turn: its cosine and sine. Each rim point is the one before, turned.
+    let (cos, sin) = (0.866_025_4, 0.5);
+    let mut drawn = 0;
+    for shadow in shadows {
+        // Two directions along the ground, at right angles to each other.
+        let normal = shadow.normal;
+        let aside = if normal.x.abs() < 0.9 {
+            Vec3::X
+        } else {
+            Vec3::Z
+        };
+        let along = direct(normal.cross(aside)) * shadow.radius;
+        let across = normal.cross(along);
+        let middle = shadow.centre + normal * SHADOW_LIFT;
+        // The corner's alpha travels where a mesh's corner has its red.
+        let point = |at: Vec3, alpha: f32| Point {
+            clip: to_clip * at.extend(1.0),
+            extra: [alpha, 0.0, 0.0, 0.0, 0.0],
+        };
+        let centre = point(middle, shadow.alpha as f32);
+        let (mut x, mut y) = (1.0f32, 0.0f32);
+        let mut rim = point(middle + along, 0.0);
+        for _ in 0..SHADOW_SIDES {
+            (x, y) = (x * cos - y * sin, x * sin + y * cos);
+            let next = point(middle + along * x + across * y, 0.0);
+            let mut polygon = Polygon::triangle(centre, rim, next);
+            rim = next;
+            for plane in PLANES {
+                // (Cutting a polygon that is wholly inside a plane changes nothing.)
+                if polygon.corners[..polygon.len]
+                    .iter()
+                    .any(|corner| plane.dot(corner.clip) < 0.0)
+                {
+                    polygon = polygon.cut(plane);
+                }
+            }
+            let corner = |point: Point| {
+                let mut corner = on_screen(
+                    Point {
+                        extra: [0.0; 5],
+                        ..point
+                    },
+                    (point.extra[0] + 0.5) as u8,
+                    half_w,
+                    half_h,
+                );
+                corner.depth = (corner.depth + SHADOW_NEARER).min(65535);
+                corner
+            };
+            for i in 1..polygon.len.saturating_sub(1) {
+                let corners = [
+                    corner(polygon.corners[0]),
+                    corner(polygon.corners[i]),
+                    corner(polygon.corners[i + 1]),
+                ];
+                screen.triangle_3d_shaded(packet, corners, false, true);
+                drawn += 1;
+            }
+        }
+    }
     drawn
 }
 
@@ -1099,5 +1422,75 @@ impl Polygon {
             self.corners[self.len] = corner;
             self.len += 1;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn near(a: [f32; 3], b: [f32; 3]) -> bool {
+        (0..3).all(|i| (a[i] - b[i]).abs() < 1e-3)
+    }
+
+    #[test]
+    fn sky_from_above_ground_from_below_half_of_each_on_a_wall() {
+        let lights = coloured_lights(
+            &Ambient::new(Color(0, 0, 255), Color(255, 0, 0)),
+            core::iter::empty(),
+        );
+        assert!(near(light_on(&lights, Vec3::Y), [0.0, 0.0, 1.0]));
+        assert!(near(light_on(&lights, Vec3::NEG_Y), [1.0, 0.0, 0.0]));
+        assert!(near(light_on(&lights, Vec3::X), [0.5, 0.0, 0.5]));
+    }
+
+    #[test]
+    fn a_sun_lights_only_the_side_that_faces_it() {
+        // Shining along −x: it comes from +x.
+        let sun = Sun {
+            color: Color(255, 128, 0),
+            brightness: 2.0,
+        };
+        let lights = coloured_lights(
+            &Ambient::flat(Color(0, 0, 0)),
+            [(sun, Vec3::NEG_X * 3.0)].into_iter(),
+        );
+        assert!(near(
+            light_on(&lights, Vec3::X),
+            [2.0, 2.0 * 128.0 / 255.0, 0.0]
+        ));
+        assert!(near(light_on(&lights, Vec3::NEG_X), [0.0; 3]));
+        assert!(near(light_on(&lights, Vec3::Y), [0.0; 3]));
+    }
+
+    #[test]
+    fn the_three_brightest_suns_are_kept() {
+        let sun = |brightness: f32| Sun {
+            color: Color(255, 255, 255),
+            brightness,
+        };
+        let lights = coloured_lights(
+            &Ambient::flat(Color(0, 0, 0)),
+            [0.2, 0.9, 0.1, 0.5, 0.7]
+                .into_iter()
+                .map(|b| (sun(b), Vec3::NEG_Y)),
+        );
+        let mut kept = lights.colors.map(|c| c[0]);
+        kept.sort_by(f32::total_cmp);
+        assert!(near(kept, [0.5, 0.7, 0.9]));
+    }
+
+    #[test]
+    fn lights_follow_a_mesh_into_its_own_space() {
+        // A mesh turned a quarter turn about y and scaled by 2: its +x is the world's −z.
+        let lights = coloured_lights(
+            &Ambient::flat(Color(0, 0, 0)),
+            [(Sun::new(Color(255, 255, 255)), Vec3::Z)].into_iter(),
+        );
+        let turn = Mat3::from_rotation_y(core::f32::consts::FRAC_PI_2) * 2.0;
+        let there = lights_in_model(&lights, turn.inverse());
+        // The light comes from the world's −z, which is the mesh's +x.
+        assert!(near(there.towards[0], [1.0, 0.0, 0.0]));
+        assert!(near(there.up, [0.0, 1.0, 0.0]));
     }
 }
