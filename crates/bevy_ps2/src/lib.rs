@@ -94,8 +94,8 @@ pub use scene::{
 };
 pub use sheet::{Frames, Repeat, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
-pub use text::{Align, FONT_GLYPHS, FontId, TextStyle, VAlign};
-pub use tilemap::{MAX_CELLS, MAX_TILE, TileMap, TileMapError};
+pub use text::{Align, FontId, TextStyle, VAlign};
+pub use tilemap::{TileMap, TileMapError};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;

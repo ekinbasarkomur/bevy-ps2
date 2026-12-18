@@ -7,6 +7,30 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **2D for whole games.** All of it is opt-in (a game that adds none of it draws the
+  same picture as before: `sprites`, `pictures`, `quads` and `cubes` keep their
+  checksums), allocates nothing per frame, and is described step by step on a new page,
+  [2D games](docs/2d.md). **Checked on PC and web only; not run on a console yet.**
+  - `Flip` mirrors a sprite left-right and/or top-bottom, exact to the texel at 1 to 8
+    times its size.
+  - `SpriteSheet` names the frames of a grid in a texture by number; `SpriteAnimation`
+    plays a run or a list of them (loop, once, ping-pong; speed, pause) and sends
+    `SpriteAnimationFinished` when a once-animation ends.
+  - `TileMap`: a level as a grid of tiles from one texture, read from comma-separated
+    text (the layer data of a Tiled `.tmx`) or made in code; solid tiles with
+    `tile_at`, `solid_at` and `blocked` for collision. Only the tiles on screen are
+    sent, as one run of sprites (4 register writes a tile instead of 7).
+  - `Camera2d` (resource) scrolls everything 2D; `Parallax` (component) makes an entity
+    follow it partly or not at all (`Parallax::FIXED` for a HUD).
+  - `TextStyle`: left, centre and right alignment, top, centre and bottom, word wrap in
+    a width, a shadow, an outline; `Display::measure_text`. Fonts from a picture with
+    small letters and widths per character: `Display::load_font_image`, `load_font`,
+    `TextStyle::font`.
+  - A 2D entity with a parent follows it (it is placed by its `GlobalTransform`).
+  - `FrameStats::tiles`; in `ps2-gs`, `Screen::sprites_begin` and `sprites_add`.
+  - A new example, `tiles` (Tile Trot): a side-scrolling scene with 29 checks, among
+    them mirrors compared pixel by pixel. `forage` moves its beetle's legs with a
+    `SpriteAnimation`.
 - **A game in a repository of its own.** `./x new <path>` creates a game in a folder
   anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
   `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
@@ -23,6 +47,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
 ### Changed
+- A 2D entity (quad, sprite, text) that has a parent is drawn where the parent puts it;
+  before, 2D ignored parents. No example had such an entity.
 - CI runs on every branch that is pushed, not only on main and pull requests.
 
 ### Fixed
