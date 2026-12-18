@@ -25,3 +25,13 @@ bevy_input = { version = "0.20", default-features = false, features = ["critical
 bevy_transform = { version = "0.20", default-features = false, features = ["critical-section", "libm", "bevy-support"] }
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
 bevy_platform = { version = "0.20", default-features = false, features = ["critical-section"] }
+
+[features]
+# The PC build in a window, with the keyboard as the controller and sound from the
+# speakers: what `./x pc <game> --run` switches on. Tests run without it. It adds nothing
+# to a console or web build: its crates are dependencies of a PC build only.
+window = ["dep:minifb", "dep:cpal"]
+
+[target.'cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))'.dependencies]
+minifb = { version = "0.29", optional = true }
+cpal = { version = "0.18", optional = true }

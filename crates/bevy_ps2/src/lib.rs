@@ -59,7 +59,7 @@ mod audio;
 extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
-mod desktop;
+pub mod desktop;
 mod input;
 mod render;
 mod render3d;
