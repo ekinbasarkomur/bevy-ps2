@@ -18,8 +18,9 @@
 //! shaded across a triangle (Gouraud) are exact: the console's own way of stepping
 //! colours was worked out from 52 dumps and is reproduced bit for bit (see `Shading`).
 //! The texel a textured triangle shows at each pixel follows the console's arithmetic as
-//! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced but for one
-//! pixel. Not exact yet: depth across a triangle has not been measured.
+//! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced bit for bit.
+//! Not exact yet: the last bit of a texture gradient in about one triangle in twenty, and
+//! depth across a triangle, which has not been measured.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -241,6 +242,7 @@ fn reciprocal(q: i64) -> i64 {
 ///    largest, and are cut to whole numbers of 15 bits at it;
 /// 2. from one corner (the anchor, as for colours) each is stepped with a gradient per
 ///    pixel across and down that has 10 fraction bits and is cut toward zero;
+///    there are no blocks as there are for colours;
 /// 3. at a pixel 2 fraction bits of each are kept, and of S and T at most 15 leading bits;
 /// 4. S and T are multiplied by a 17-bit reciprocal of Q from a table of 128 straight pieces.
 struct Texturing {
@@ -333,8 +335,6 @@ impl Texturing {
         let area = signed.abs();
         let flip = signed.signum();
         let exact = Self::exact_area(area);
-        let toward_zero = |v: i64, bits: u32| v.signum() * (v.abs() >> bits);
-        let from_zero = |v: i64, bits: u32| v.signum() * ((v.abs() + (1 << bits) - 1) >> bits);
         let down = p1.y > anchor.y || p2.y > anchor.y;
         let bx = if right { ax >> 4 } else { (ax + 15) >> 4 };
         let by = if down { ay >> 4 } else { (ay + 15) >> 4 };
@@ -351,9 +351,9 @@ impl Texturing {
             let (d1, d2) = (values[i1][i] - values[at][i], values[i2][i] - values[at][i]);
             let gx = gradient((d1 * e2y - d2 * e1y) * flip);
             let gy = gradient((d2 * e1x - d1 * e2x) * flip);
+            // From the anchor's exact place to pixel (bx, by): one sum, rounded down.
             let base = (values[at][i] << Self::FRACTION)
-                + from_zero(gx * (bx * 16 - ax), 4)
-                + toward_zero(gy * (by * 16 - ay), 4);
+                + ((gx * (bx * 16 - ax) + gy * (by * 16 - ay)) >> 4);
             *slot = [base, gx, gy];
         }
         Texturing { bx, by, plane }
