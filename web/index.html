@@ -24,7 +24,12 @@ const list = await fetch(`${name}.files.json`).then((r) => (r.ok ? r.json() : []
 for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).arrayBuffer());
 
 // Saves go to this site's storage in the browser, under the game's name.
-const storage = { getItem: (key) => localStorage.getItem(`${name}:${key}`), setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value) };
+const storage = {
+    getItem: (key) => localStorage.getItem(`${name}:${key}`),
+    setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value),
+    removeItem: (key) => localStorage.removeItem(`${name}:${key}`),
+    keys: () => Object.keys(localStorage).filter((key) => key.startsWith(`${name}:`)).map((key) => key.slice(name.length + 1)),
+};
 const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage });
 // ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, for trying larger things.
 const ram = Number(new URLSearchParams(location.search).get("ram"));

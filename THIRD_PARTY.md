@@ -20,6 +20,7 @@ game and this engine it contains:
 | Start-up code (`crt0`), `libkernel`, `libcglue`, `libpthreadglue` | [PS2SDK](https://github.com/ps2dev/ps2sdk) | Academic Free License 2.0 | all |
 | `libdebug` (the text screen for panics, framebuffer readback) | PS2SDK | Academic Free License 2.0 | all |
 | `libpad` (controllers) | PS2SDK | Academic Free License 2.0 | those that use controllers (every `Ps2Plugin` game) |
+| `libmc` (asking the memory card for its state and free room) | PS2SDK, `ee/rpc/memorycard` | Academic Free License 2.0 | those that use `Saves` |
 | `libaudsrv` (the client side of the sound driver) | PS2SDK, `ee/rpc/audsrv` | **GNU Library General Public License 2** | those that use sound (every `Ps2Plugin` game) |
 | `libpthread` | [pthread-embedded](https://github.com/ps2dev/pthread-embedded), pulled in by the toolchain's default libraries | **GNU Lesser General Public License 2.1** | all (its symbols are present even in `examples/hello`) |
 | `libc`, `libm` | [newlib](https://sourceware.org/newlib/) as built by ps2dev | a collection of BSD-style and other permissive licences (`COPYING.NEWLIB` in its source) | all |

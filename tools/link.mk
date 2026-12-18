@@ -4,7 +4,7 @@
 T ?= target
 EE_BIN = $(T)/ps2/$(PROFILE)/$(NAME).elf
 EE_OBJS =
-EE_LIBS = -L$(T)/ps2-ee/$(PROFILE) -l$(LIB) -ldebug -lpad -laudsrv
+EE_LIBS = -L$(T)/ps2-ee/$(PROFILE) -l$(LIB) -ldebug -lpad -laudsrv -lmc
 # Drop functions and data nothing refers to. Debug builds have no link-time optimisation,
 # so without this all of Bevy's unused code would be loaded into the PS2's RAM.
 EE_LDFLAGS += -Wl,--gc-sections

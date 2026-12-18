@@ -10,15 +10,23 @@
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
 // ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input
 // (ps2_set_pad2(...) for a second controller), ps2_pad_rumble(port) for what the game
-// asks of a controller's motors.
+// asks of a controller's motors, ps2_stored_name(ptr, len) to be told what is in storage.
+//
+// Deleting and listing saves needed no new import, so a page with an older copy of this
+// file still loads newer games: a save is deleted by storing nothing under its name
+// (ps2_store with a length of 0), and the names in storage are handed over through an
+// export that an older page simply does not call.
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
 // `audio(samples, rate)` receives each frame's sound; leave it out for silence.
 // `storage` keeps what the game writes (its saves): anything with getItem and setItem,
 // such as the browser's localStorage. Without one, saves last until the page is closed.
+// With removeItem, a deleted save frees its room (without, an empty item stays); with
+// keys() (or localStorage's own length and key(i)), saves from earlier visits can be listed.
 export async function load(bytes, { print = console.log, now = () => performance.now(), files = {}, audio = null, storage = null } = {}) {
     const kept = new Map();
-    const store = storage ?? { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+    const store = storage ?? { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value),
+                               removeItem: (key) => kept.delete(key), keys: () => [...kept.keys()] };
     const text = (ptr, len) => new TextDecoder().decode(new Uint8Array(game.exports.memory.buffer, ptr, len));
     // Storage holds text: bytes are kept as two hex digits each.
     const stored = (ptr, len) => {
@@ -47,7 +55,12 @@ export async function load(bytes, { print = console.log, now = () => performance
             ps2_store(name, nameLen, data, dataLen) {
                 const bytes = new Uint8Array(game.exports.memory.buffer, data, dataLen);
                 const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-                try { store.setItem(`ps2:${text(name, nameLen)}`, hex); return 0; } catch { return -1; } // full, or not allowed
+                try {
+                    // Nothing to store: the game deletes the save.
+                    if (dataLen === 0 && store.removeItem) store.removeItem(`ps2:${text(name, nameLen)}`);
+                    else store.setItem(`ps2:${text(name, nameLen)}`, hex);
+                    return 0;
+                } catch { return -1; } // full, or not allowed
             },
             ps2_stored_size(name, nameLen) { return stored(name, nameLen)?.length ?? -1; },
             ps2_stored_read(name, nameLen, into) {
@@ -68,6 +81,17 @@ export async function load(bytes, { print = console.log, now = () => performance
     for (const [name, data] of Object.entries(files)) {
         const encoded = new TextEncoder().encode(name);
         game.exports.ps2_file_add(copyIn(encoded), encoded.length, copyIn(data), data.length);
+    }
+
+    // Tell the game what is in storage from earlier visits, so that it can list its saves.
+    if (game.exports.ps2_stored_name) {
+        const keys = typeof store.keys === "function" ? store.keys()
+            : typeof store.key === "function" ? Array.from({ length: store.length }, (_, i) => store.key(i)) : [];
+        for (const key of keys) {
+            if (!key?.startsWith("ps2:")) continue;
+            const encoded = new TextEncoder().encode(key.slice(4));
+            game.exports.ps2_stored_name(copyIn(encoded), encoded.length);
+        }
     }
 
     // Runs `f`; a program that ends itself does so with a trap after calling ps2_exit.
