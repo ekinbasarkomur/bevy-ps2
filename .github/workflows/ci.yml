@@ -48,7 +48,7 @@ jobs:
         run: cargo clippy --workspace --all-targets
       - name: The scripts parse
         run: |
-          bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix
+          bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix tools/template-own/x
           python3 -m py_compile tools/*.py examples/*/*.py
           node --check tools/web-test.mjs
       - name: No dead links, and the reference covers every type
@@ -99,6 +99,30 @@ jobs:
           ./x new lanterns
           cp docs/first-game/lib.rs games/lanterns/src/lib.rs
           ./x pc lanterns --test
+      # docs/own-repository.md: the same game created outside this checkout, as a package
+      # of its own, and built through the ./x it was given, with the engine found both
+      # ways. So that the step tests this commit and not the published tag, git is told
+      # (in a settings file of the step's own) to take the engine's repository from this
+      # checkout, where the tag the new game asks for is made to point at this commit.
+      - name: A game in a folder of its own passes its checks
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/gitconfig
+          XDG_CACHE_HOME: ${{ runner.temp }}/cache
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          git config --global url."file://$PWD".insteadOf "$(sed -n 's/^repository = "\(.*\)"/\1/p' Cargo.toml)"
+          git tag -f "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          before=$(git status --porcelain; git diff | sha256sum)
+          ./x new "$RUNNER_TEMP/lanterns"
+          cp docs/first-game/lib.rs "$RUNNER_TEMP/lanterns/src/lib.rs"
+          cd "$RUNNER_TEMP/lanterns" && git init -q .
+          # By path: the engine is this checkout.
+          BEVY_PS2_HOME="$GITHUB_WORKSPACE" ./x pc --test
+          # By tag: the game's ./x fetches the engine it asks for.
+          ./x pc --test
+          ls "$XDG_CACHE_HOME/bevy-ps2"
+          # Nothing in the engine's checkout was written to.
+          cd "$GITHUB_WORKSPACE" && [ "$before" = "$(git status --porcelain; git diff | sha256sum)" ]
 
   web:
     name: Examples on the web (Node)
@@ -147,6 +171,14 @@ jobs:
       # (tools/r5900-fixup.py), check the size budget (tools/elf-size.py), build a disc image.
       - name: Build every example for the console
         run: tools/matrix ps2
+      # A game outside the checkout: its own target folder is the only thing the
+      # toolchain's container may write to (see docs/own-repository.md).
+      - name: A game in a folder of its own builds for the console
+        run: |
+          ./x new "$RUNNER_TEMP/outside"
+          ./x ps2 "$RUNNER_TEMP/outside" --release --iso
+          ls -l "$RUNNER_TEMP/outside/target/ps2/release/"
+          test -s "$RUNNER_TEMP/outside/target/ps2/release/outside.iso"
       - name: Collect the programs and disc images
         run: |
           mkdir -p dist
