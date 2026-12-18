@@ -42,15 +42,34 @@ const held = new Set();
 addEventListener("keydown", (e) => { if (KEYS[e.code]) { held.add(KEYS[e.code]); e.preventDefault(); } });
 addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
 
+// The keyboard and the first gamepad are the controller in port 1; a second gamepad is
+// the one in port 2, plugged in for as long as it is there.
+const gamepads = () => navigator.getGamepads().filter((p) => p && p.mapping === "standard");
 function sendInput() {
-    let buttons = 0, sticks = [0, 0, 0, 0];
-    for (const k of held) buttons |= BIT[k];
-    const pad = navigator.getGamepads().find((p) => p && p.mapping === "standard");
-    if (pad) {
-        pad.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) buttons |= BIT[PAD[i]]; });
-        sticks = pad.axes.slice(0, 4).map((v) => Math.max(-128, Math.min(127, Math.round(v * 127))));
-    }
-    game.exports.ps2_set_pad(1, buttons, ...sticks);
+    const ports = [0, 1].map(() => ({ buttons: 0, sticks: [0, 0, 0, 0] }));
+    for (const k of held) ports[0].buttons |= BIT[k];
+    gamepads().slice(0, 2).forEach((pad, port) => {
+        pad.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) ports[port].buttons |= BIT[PAD[i]]; });
+        ports[port].sticks = pad.axes.slice(0, 4).map((v) => Math.max(-128, Math.min(127, Math.round(v * 127))));
+    });
+    game.exports.ps2_set_pad(1, ports[0].buttons, ...ports[0].sticks);
+    game.exports.ps2_set_pad2?.(gamepads().length > 1 ? 1 : 0, ports[1].buttons, ...ports[1].sticks);
+}
+
+// Rumble: what the game asks of each controller's motors (small motor in bit 8, large
+// motor's strength below it) goes to the gamepad, if it can vibrate. An effect has an
+// end, so a rumble that goes on is asked for again every half second. A game that has
+// stopped asks for nothing.
+const shaking = [{ want: 0, renew: 0 }, { want: 0, renew: 0 }];
+function sendRumble(now) {
+    gamepads().slice(0, 2).forEach((pad, port) => {
+        const motor = pad.vibrationActuator, was = shaking[port];
+        const want = game.exited === null ? game.exports.ps2_pad_rumble?.(port) ?? 0 : 0;
+        if (!motor?.playEffect || (want === was.want && (!want || now < was.renew))) return;
+        if (want) motor.playEffect("dual-rumble", { duration: 1000, weakMagnitude: want >> 8, strongMagnitude: (want & 255) / 255 });
+        else motor.reset();
+        shaking[port] = { want, renew: now + 500 };
+    });
 }
 
 // A PS2 runs at the TV's rate (PAL: 50 Hz), not the monitor's: run a frame whenever one is due.
@@ -64,6 +83,7 @@ function tick(now) {
     due = Math.max(due + period, now - period);     // late? skip ahead instead of bursting
     sendInput();
     game.frame();
+    sendRumble(now);
     const picture = game.picture();
     if (canvas.width !== width) { canvas.width = width; canvas.height = height; }
     ctx.putImageData(new ImageData(picture.rgba, width, height), 0, 0);

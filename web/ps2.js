@@ -8,7 +8,9 @@
 //   ps2_audio(ptr, n, hz) one frame of sound
 //   ps2_store / ps2_stored_size / ps2_stored_read   files the game writes (saves)
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
-// ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input.
+// ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input
+// (ps2_set_pad2(...) for a second controller), ps2_pad_rumble(port) for what the game
+// asks of a controller's motors.
 
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
 // `audio(samples, rate)` receives each frame's sound; leave it out for silence.

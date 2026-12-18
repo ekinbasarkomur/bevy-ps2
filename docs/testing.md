@@ -169,6 +169,34 @@ tolerant ("at least two gems"), not exact: float results can differ in the last 
 between a console and a PC, and a bouncing ball turns a last bit into a different game
 within seconds.
 
+### Scripted and recorded input
+
+The other way leaves the game alone and scripts the *controller*: a `Recording` played
+in place of the controller in a port. The game reads its `Gamepad` or its actions as
+always, so the checks also cover the code that reads input.
+
+```rust
+fn setup(mut controllers: ResMut<Controllers>) {
+    controllers.play(Port::ONE, Recording::new()
+        .stick(1.0, 0.0, 40)                   // frames 1-40: steer right
+        .hold(GamepadButton::South, 1)         // frame 41: jump
+        .wait(60));
+}
+```
+
+Run the checks in the recording's last frame or before; after it the real controller
+is back, and a test runner has none. A second port takes a second recording, an
+`unplugged(frames)` step pulls the controller out, and a recording taken from a real
+player (`Controllers::record`, then `Recording::save`) can be loaded from the game's
+assets and played the same way. All of it is in
+[Input](input.md#recorded-input-for-tests); `examples/players` is checked this way.
+
+What is replayed is the controller, not the game. On a PC and on the web the clock
+moves exactly one frame per frame, so a recording gives the same game every time. A
+console's clock is real, so a game that moves by `Time::delta` can end up a little
+elsewhere there: keep such checks tolerant, or move per frame as `examples/players`
+does.
+
 ## The rule about failing tests
 
 Never change a test to make it pass, and never delete one because it fails. A failing

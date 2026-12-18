@@ -1,7 +1,18 @@
 # Input
 
 The controller in port 1 is a Bevy `Gamepad`: `Ps2Plugin` reads it at the start of every
-frame and feeds Bevy's own input systems, so game code is ordinary Bevy.
+frame and feeds Bevy's own input systems, so game code is ordinary Bevy. The one in
+port 2 is a second `Gamepad`.
+
+On this page: [buttons](#buttons) · [the three platforms](#the-three-platforms) ·
+[a second controller](#a-second-controller) · [an action map](#an-action-map) ·
+[rumble](#rumble) · [a dead zone for the sticks](#a-dead-zone-for-the-sticks) ·
+[pressure-sensitive buttons](#pressure-sensitive-buttons) ·
+[recorded input for tests](#recorded-input-for-tests) · [without Bevy](#without-bevy).
+
+**Not run on a console yet:** the second controller, rumble, pressure and the dead zone
+were written and tested on PC and web. Reading one controller's buttons and sticks is
+as it was, and that has run on a console.
 
 ```rust
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
@@ -22,8 +33,8 @@ fn steer(gamepads: Query<&Gamepad>, mut players: Query<&mut Transform, With<Play
   goes down, `just_released` in the frame it comes up.
 - `left_stick()`, `right_stick()` and `dpad()` give a `Vec2`; `get(GamepadAxis::LeftStickX)`
   gives one axis as `Option<f32>`.
-- The entity appears when a controller is plugged in and goes when it is pulled out, so
-  always go through the query; never keep the entity.
+- The `Gamepad` appears when a controller is plugged in and goes when it is pulled out,
+  so always go through the query.
 - On a console the controller is switched to analog mode and locked there when it is
   plugged in, so the sticks work without the player pressing ANALOG.
 
@@ -63,20 +74,267 @@ the snippet above and every example do.
 
 | | Where the input comes from |
 |---|---|
-| PS2 | Controller port 1, through the console's own pad drivers |
+| PS2 | Controller ports 1 and 2, through the console's own pad drivers |
 | Web | `web/index.html` turns the keyboard, and a gamepad with the "standard" layout if one is connected, into the same button bits every frame |
 | PC, in a window (`--run`) | The window turns the keyboard into the same button bits every frame, by the same path as the web page: the controller is always "plugged in", with its sticks at rest. A gamepad is not read yet |
 | PC, in a test or a plain build | Nothing: no controller is ever connected there. That is what the tests rely on |
 
 Because the test runners have no controller, a game's checks must not need one. The examples deal with that in one of two ways: the checks run before anything
 depends on input, or a short script stands in for the player for the first seconds (see
-[Testing a game](testing.md#checks-for-games-that-need-a-player)).
+[Testing a game](testing.md#checks-for-games-that-need-a-player)). A script can also
+be a [recording](#recorded-input-for-tests) played in place of the controller.
+
+## A second controller
+
+Each plugged-in controller is an entity with a `Gamepad`. The entity also has a `Port`,
+which says which socket it is in: `Port::ONE` or `Port::TWO`.
+
+```rust
+use bevy_ps2::Port;
+
+fn steer(gamepads: Query<(&Gamepad, &Port)>, mut players: Query<(&Player, &mut Transform)>) {
+    for (gamepad, port) in &gamepads {
+        // This game's `Player(0)` is steered from port 1, `Player(1)` from port 2.
+        for (player, mut at) in &mut players {
+            if Port(player.0) == *port {
+                at.translation += (gamepad.left_stick() * 3.0).extend(0.0);
+            }
+        }
+    }
+}
+```
+
+- A game for one player that reads `gamepads.iter().next()` takes whichever controller
+  is plugged in. To insist on port 1, look for `Port::ONE`.
+- Plugging in and pulling out arrive as Bevy's `GamepadConnectionEvent`, one for each
+  controller. The entity stays (without its `Gamepad`) while the controller is out, so
+  `Query<&Port>` still knows whose event it is.
+- In a browser the keyboard and the first gamepad are port 1, a second gamepad is
+  port 2. The multitap is not supported.
+
+With an [action map](#an-action-map) none of this is needed: actions are asked for per
+port.
+
+## An action map
+
+A game that asks "is ✕ pressed?" everywhere cannot let the player choose another
+button. With the action map the game names what a player can *do*, binds each of those
+to buttons, sticks or d-pad directions in one place, and from then on reads actions.
+
+**1. Name the actions.** An action is a number from 0 to 15; give each a constant.
+
+```rust
+use bevy_ps2::{Action, Actions, Binding, Port};
+
+const MOVE: Action = Action(0);
+const JUMP: Action = Action(1);
+const STEER: Action = Action(2);
+```
+
+**2. Bind them**, once, in a `Startup` system. `Actions` is a resource the plugin adds.
+`bind` adds to what an action has, for both players; up to four bindings each.
+
+```rust
+fn setup(mut actions: ResMut<Actions>) {
+    actions.bind(MOVE, Binding::LeftStick);
+    actions.bind(MOVE, Binding::Dpad);                          // either moves
+    actions.bind(JUMP, Binding::Button(GamepadButton::South));
+    actions.bind(STEER, Binding::Axis(GamepadAxis::LeftStickX));
+    actions.bind(STEER, Binding::Pair(GamepadButton::DPadLeft, GamepadButton::DPadRight));
+}
+```
+
+**3. Read them**, per player, in any system from `Update` on.
+
+```rust
+fn play(actions: Res<Actions>) {
+    let player = actions.player(Port::ONE);
+    let walk = player.axis(MOVE);              // Vec2, length up to 1, up is +y
+    if player.just_pressed(JUMP) { /* this frame only */ }
+    if player.pressed(JUMP) { /* while held */ }
+    let wheel = player.value(STEER);           // −1 to 1
+}
+```
+
+**4. Change a binding while the game runs**, from an options screen: for one player
+with `player_mut`, without touching the other.
+
+```rust
+actions.player_mut(Port::TWO).rebind(JUMP, Binding::Button(GamepadButton::North));
+```
+
+`rebind` replaces all of an action's bindings by one; `bind`, `unbind` and `clear` do
+the smaller steps, and `bindings(action)` lists them for the screen. To let the player
+press the button they want, look through the `Gamepad`'s `get_just_pressed()` in the
+options screen and bind what turns up.
+
+What each kind of binding gives:
+
+| Binding | `pressed` | `value` | `axis` |
+|---|---|---|---|
+| `Button(b)` | the button is down | 1 (or the [pressure](#pressure-sensitive-buttons)) | (value, 0) |
+| `Pair(negative, positive)` | one of the two is down | −1, 0 or 1 | (value, 0) |
+| `Axis(a)` | pushed at least half way, either way | −1 to 1 | (value, 0) |
+| `Positive(a)`, `Negative(a)` | pushed at least half way that way | 0 to 1 | (value, 0) |
+| `LeftStick`, `RightStick`, `Dpad` | pushed at least half way | how far, 0 to 1 | the direction |
+
+The d-pad's directions are buttons (`Button(GamepadButton::DPadUp)`); a stick's are
+`Positive` and `Negative` of an axis, so "menu down" can be
+`Negative(GamepadAxis::LeftStickY)` beside `Button(GamepadButton::DPadDown)`. When an
+action has several bindings, the one pushed furthest counts. A player without a
+controller has every action let go.
+
+The keyboard of the web and PC builds needs no bindings of its own: it arrives as the
+controller in port 1 (see [Buttons](#buttons)). The map has a fixed size and allocates
+nothing; a game that binds nothing pays nothing for it. `examples/players` uses all of
+this.
+
+## Rumble
+
+A controller has two motors. Bevy's own request drives them: send a
+`GamepadRumbleRequest` for the controller's entity.
+
+```rust
+use bevy_input::gamepad::{GamepadRumbleIntensity, GamepadRumbleRequest};
+use core::time::Duration;
+
+fn bump(mut rumbles: MessageWriter<GamepadRumbleRequest>, gamepads: Query<(Entity, &Port), With<Gamepad>>) {
+    for (gamepad, port) in &gamepads {
+        if *port == Port::ONE {
+            rumbles.write(GamepadRumbleRequest::Add {
+                gamepad,
+                duration: Duration::from_millis(200),
+                intensity: GamepadRumbleIntensity { strong_motor: 0.6, weak_motor: 1.0 },
+            });
+        }
+    }
+}
+```
+
+- `strong_motor` is the large motor, with a strength from 0 to 1 (the controller takes
+  0 to 255). `weak_motor` is the small one, which is only on or off: any value above 0
+  switches it on.
+- A rumble ends by itself when its time is up. Several at once add up (four per
+  controller; a fifth replaces the one that would end first).
+  `GamepadRumbleRequest::Stop { gamepad }` ends them all.
+- The motors stop when the controller is pulled out and when the game ends, whether by
+  `AppExit`, a finished test or a panic.
+- The first rumble after a controller is plugged in starts a few frames late: that is
+  when the controller is told how its motors are driven.
+- In a browser the request goes to the gamepad if it can vibrate; the keyboard and the
+  PC build ignore it. `Controllers::rumble(port)` says what the motors were last asked
+  to do, on every platform, for meters and tests.
+
+## A dead zone for the sticks
+
+A stick that has seen use does not rest at exactly (0, 0), and few reach 1 in every
+direction. Set a dead zone per port, once:
+
+```rust
+use bevy_ps2::{Controllers, DeadZone, Port};
+
+fn setup(mut controllers: ResMut<Controllers>) {
+    controllers.set_dead_zone(Port::ONE, DeadZone::new(0.2, 0.95));
+}
+```
+
+Up to the first number (the stick's distance from its centre) `left_stick()` and
+`right_stick()` read (0, 0); from there the reading grows evenly and has length 1 at
+the second. It is measured on the stick as a whole, so directions are not bent towards
+the axes. The start is `DeadZone::NONE`: sticks are reported as the controller sends
+them, which is what the examples that do their own thresholding expect.
+
+Bevy has a filter of its own, `GamepadSettings`, and it is not the tool for this. Its
+dead zone only changes the values in `GamepadAxisChangedEvent`; `Gamepad::left_stick()`
+and `get(axis)` return what came in. It also drops changes smaller than 0.01, and one
+step of a PS2 stick is 1/127 = 0.008, so a stick moved by one step, back to the centre
+for instance, would not be seen. For those reasons the plugin gives each controller's
+entity settings that pass everything through, and does the dead zone itself. A game can
+still replace the `GamepadSettings` component on the entity; it stays while the
+controller is out.
+
+## Pressure-sensitive buttons
+
+A DualShock 2 measures how hard the d-pad, the four face buttons and L1, R1, L2 and R2
+are pressed. Ask for it once:
+
+```rust
+fn setup(mut controllers: ResMut<Controllers>) {
+    controllers.enable_pressure();
+}
+
+fn drive(gamepads: Query<&Gamepad>) {
+    let Some(gamepad) = gamepads.iter().next() else { return };
+    let throttle = gamepad.get(GamepadButton::South).unwrap_or(0.0);   // 0 to 1
+}
+```
+
+- `Gamepad::get(button)` is 0 for a button that is up and runs from just above 0 to 1
+  for one that is down. `pressed`, `just_pressed` and `just_released` do not change:
+  they follow the controller's own word on whether the button is down.
+- Without `enable_pressure`, for SELECT, START, L3 and R3, for other controllers, on
+  the web and on a PC, a button that is down reads 1. Write the game so that 1 is a
+  sensible value.
+- With pressure on, `Gamepad::dpad()` is no longer made of whole numbers: it is built
+  from the four d-pad values. Use `pressed(GamepadButton::DPadUp)` where a yes or no is
+  wanted.
+- In an [action map](#an-action-map), `value` of a `Button` binding is the pressure.
+- Recordings do not hold pressures: a played-back button reads 1.
+
+## Recorded input for tests
+
+The PC build and the test runners have no controller. A `Recording` is what a
+controller did, frame by frame; `Controllers::play` feeds one to the game in place of
+the controller in a port. The game cannot tell: buttons, sticks, `just_pressed`,
+actions, plugging in and pulling out all happen as if somebody played. It is the same
+on every run and on all three platforms.
+
+**Written in code**, a script is a chain of steps:
+
+```rust
+use bevy_ps2::{Controllers, Port, Recording};
+
+fn setup(mut controllers: ResMut<Controllers>) {
+    let script = Recording::new()
+        .wait(10)                              // nothing for 10 frames
+        .stick(1.0, 0.0, 30)                   // left stick right for 30
+        .hold(GamepadButton::South, 1)         // a tap on ✕
+        .hold_all(&[GamepadButton::DPadUp, GamepadButton::East], 5)
+        .unplugged(3);                         // pulled out for 3
+    controllers.play(Port::ONE, script);
+}
+```
+
+The first step is what the game sees in its first frame. `state(left, right, buttons,
+frames)` sets both sticks and buttons at once. When the recording ends, the real
+controller is back; `playing(port)` says whether it still runs and `stop_playing(port)`
+ends it early.
+
+**Taken from a player**, for a demo that plays itself or a test of a longer run:
+
+```rust
+controllers.record(Port::ONE, 3000);                  // room for 3000 frames, taken now
+// … some frames later …
+if let Some(recording) = controllers.stop_recording(Port::ONE) {
+    recording.save("host:demo.pad").ok();             // demo.pad on the development machine
+}
+```
+
+and on a later run `Recording::load("host:demo.pad")`, or, for a file in the game's
+`assets/`, `Recording::from_bytes(&ps2_rt::fs::asset("demo.pad")?)`. Recording takes no
+memory while it runs (10 bytes are set aside per frame of room); frames that do not
+differ share an entry, so a file is small. A web page cannot write files.
+
+A recording replays the *controller*, not the game: the game does the same only if
+everything else it depends on is the same. Move things per frame, or keep the checks
+tolerant, where a console's clock could differ from a PC's (see
+[Testing a game](testing.md#scripted-and-recorded-input)).
 
 ## Not there yet
 
-Rumble, pressure-sensitive buttons, a second controller, the multitap and a gamepad in
-the PC build's window are on the [roadmap](ROADMAP.md). The lower-level crate `ps2-pad` can open port 2 (`Pad::open(1)`),
-but the plugin only presents port 1.
+The multitap (more than two controllers), and controllers other than the standard pad
+(steering wheels, light guns, the mouse and keyboard). A gamepad in the PC build's
+window is on the [roadmap](ROADMAP.md).
 
 ## Without Bevy
 
@@ -90,3 +348,8 @@ if let Some(input) = pad.read() {
     let (x, y) = input.left;      // −128..127, down and right positive
 }
 ```
+
+`Pad::open(1)` is port 2. `pad.set_rumble(small, large)` sets the two motors (on or
+off, and 0 to 255) until told otherwise; `ps2_pad::stop_rumble()` stops them all.
+`pad.enable_pressure()` and `pad.read_all()` give the pressure on each button, in the
+order of `ps2_pad::PRESSURE_ORDER`.

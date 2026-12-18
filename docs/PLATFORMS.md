@@ -29,7 +29,7 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
 | **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
 | **Sound** | mixed in software, played by the sound chip | the same mixer and samples; played by the browser, or by the PC's sound device when the game runs in a window (and written to a WAV file if asked) |
-| **Controller** | port 1 | keyboard (web and the PC's window) or gamepad (web), presented through the same API with the same button set |
+| **Controller** | ports 1 and 2 | keyboard (web and the PC's window) or gamepad (web; a second gamepad is port 2), presented through the same API with the same button set |
 | **Debug mode** | overflow checks, debug assertions, light optimisation | the same profile |
 | **Tests** | `PS2TEST status=N` over ps2link | the same line on stdout / the browser console |
 

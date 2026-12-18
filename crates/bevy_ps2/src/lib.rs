@@ -3,7 +3,8 @@
 //! Add [`Ps2Plugin`] to a Bevy `App` and you get:
 //! - a **runner** that updates the app once per TV frame (50 Hz PAL, 60 Hz NTSC);
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
-//! - **input**: the controller in port 1 as a Bevy `Gamepad`;
+//! - **input**: the controllers in ports 1 and 2 as Bevy `Gamepad`s, with rumble; an
+//!   action map ([`Actions`]); recorded input for tests ([`Recording`]);
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
 //!   [`Sprite`] (texture) or [`Text`] are drawn every frame;
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
@@ -54,6 +55,7 @@
 #![no_std]
 extern crate alloc;
 
+mod actions;
 mod audio;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
@@ -61,6 +63,7 @@ extern crate std;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
 mod input;
+mod record;
 mod render;
 mod render3d;
 mod runner;
@@ -70,10 +73,13 @@ mod skin;
 mod time;
 mod transform;
 
+pub use actions::{Action, ActionMap, Actions, Binding};
 pub use audio::Audio;
+pub use input::{Controllers, DeadZone, Port};
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
+pub use record::{Recording, RecordingError};
 pub use render::{
     ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
 };
@@ -97,6 +103,8 @@ pub struct Ps2Plugin;
 impl Plugin for Ps2Plugin {
     fn build(&self, app: &mut App) {
         time::install();
+        // However the program ends (a panic too), no controller is left rumbling.
+        ps2_rt::platform::on_exit(ps2_pad::stop_rumble);
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         desktop::install();
         // Every entity gets a GlobalTransform: its place in the world after its parents'
@@ -114,8 +122,13 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Scenes>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
-            .insert_resource(input::Port::open())
+            .init_resource::<Actions>()
+            .insert_resource(input::Controllers::open())
             .add_systems(First, input::read_controller)
+            .add_systems(
+                bevy_app::PreUpdate,
+                actions::update.after(bevy_input::InputSystems),
+            )
             .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
             .add_systems(
                 bevy_app::PostUpdate,
@@ -130,6 +143,7 @@ impl Plugin for Ps2Plugin {
                 (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
             )
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
+            .add_systems(Last, input::rumble)
             // Once every bone has its place for the frame, bend the meshes that follow bones.
             .add_systems(
                 bevy_app::PostUpdate,

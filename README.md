@@ -43,6 +43,7 @@ from Blender.
 |---|:-:|:-:|:-:|---|
 | Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
 | Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard or gamepad in a browser; the keyboard (buttons and d-pad, no sticks) in the PC build's window |
+| A second controller, rumble, pressure-sensitive buttons, a dead zone, an action map, recorded input for tests | ❌ | ✅ | ✅ | written, not run on a console yet; on PC the controllers are recordings, in a browser a second gamepad and its vibration |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
@@ -158,7 +159,7 @@ fn setup(mut commands: Commands) {
 ```
 
 `Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the
-controller in port 1 as a Bevy `Gamepad`, and draws.
+controllers in ports 1 and 2 as Bevy `Gamepad`s, and draws.
 
 <table>
 <tr>
@@ -242,6 +243,7 @@ yet.*
 | `saves` | A save written to the memory card and read back | 7 | ✅ |
 | `launches` | A save that counts how often the program was started; how to lay a save out by hand | 6 | ✅ |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
+| `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 
 ### Measuring and diagnosing
@@ -304,7 +306,7 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
   sprites and colour-shaded triangles are exact.
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
-- **Not there:** a gamepad in the PC build's window, a second controller and rumble, bilinear
+- **Not there:** a gamepad in the PC build's window, the multitap, bilinear
   filtering, fog, blend modes other than source-over, shape keys, point lights that
   light anything, Bevy's own renderer, UI and reflection-based features.
 - **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory

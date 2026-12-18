@@ -156,7 +156,11 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   limit counts requested bytes, and the console's allocator adds overhead on top.
 - **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is
   still C") gets a Rust version when it can pass the same test.
-- **More controllers**: rumble, pressure-sensitive buttons, a second pad, multitap.
+- **More controllers**: a second pad, rumble, pressure-sensitive buttons, a dead zone,
+  an action map and recorded input are written and pass on PC and web
+  (`examples/players`); they have not been run on a console yet, and the order of
+  requests to the pad driver for rumble and pressure is the part to try there. The
+  multitap is not started.
 - **Drop the fixup.** Remove `tools/r5900-fixup.py` once Rust ships an LLVM with the R5900
   float-compare fixes.
 
