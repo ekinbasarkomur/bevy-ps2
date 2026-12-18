@@ -24,7 +24,7 @@ use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::Vec2;
-use bevy_ps2::{ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Text};
+use bevy_ps2::{ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Rng, Text};
 use bevy_time::Time;
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
@@ -61,34 +61,27 @@ struct Spark {
 #[derive(Component)]
 struct Meter;
 
-/// Where the sparks come from, how many there should be, and the dice.
+/// Where the sparks come from and how many there should be.
 #[derive(Resource)]
 struct Fountain {
     nozzle: Vec2,
     wanted: usize,
     /// A burst was asked for: every spark is thrown out again at once, in all directions.
     burst: bool,
-    seed: u32,
 }
 
-impl Fountain {
-    /// The next number from 0 up to, not including, 1: the same sequence in every run.
-    fn chance(&mut self) -> f32 {
-        self.seed ^= self.seed << 13;
-        self.seed ^= self.seed >> 17;
-        self.seed ^= self.seed << 5;
-        (self.seed >> 8) as f32 / (1 << 24) as f32
-    }
-
-    /// A new spark's velocity: upwards in a narrow fan, or any way at all for a burst.
-    fn launch(&mut self, burst: bool) -> Vec2 {
-        if burst {
-            let turn = self.chance() * core::f32::consts::TAU;
-            let speed = 120.0 + self.chance() * 260.0;
-            Vec2::new(ps2_rt::float::cos(turn), ps2_rt::float::sin(turn)) * speed
-        } else {
-            Vec2::new((self.chance() - 0.5) * 220.0, 330.0 + self.chance() * 170.0)
-        }
+/// A new spark's velocity: upwards in a narrow fan, or any way at all for a burst. The
+/// dice are the engine's [`Rng`], seeded in `main`: the same sequence in every run.
+fn launch(rng: &mut Rng, burst: bool) -> Vec2 {
+    if burst {
+        let turn = rng.next_f32() * core::f32::consts::TAU;
+        let speed = 120.0 + rng.next_f32() * 260.0;
+        Vec2::new(ps2_rt::float::cos(turn), ps2_rt::float::sin(turn)) * speed
+    } else {
+        Vec2::new(
+            (rng.next_f32() - 0.5) * 220.0,
+            330.0 + rng.next_f32() * 170.0,
+        )
     }
 }
 
@@ -97,6 +90,7 @@ fn main() {
     App::new()
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(DARK))
+        .insert_resource(Rng::new(0x1234_ABCD))
         .add_systems(Startup, setup)
         .add_systems(Update, (control, resize, fly, meter).chain())
         .add_systems(First, checks)
@@ -109,7 +103,6 @@ fn setup(mut commands: Commands, display: Res<Display>) {
         nozzle: Vec2::new(0.0, -half_height + 60.0),
         wanted: START,
         burst: false,
-        seed: 0x1234_ABCD,
     });
     commands.spawn((
         Meter,
@@ -153,7 +146,8 @@ fn control(
 /// spawned and despawned: when the number changes, not every frame.
 fn resize(
     mut commands: Commands,
-    mut fountain: ResMut<Fountain>,
+    fountain: Res<Fountain>,
+    mut rng: ResMut<Rng>,
     sparks: Query<Entity, With<Spark>>,
 ) {
     let have = sparks.iter().count();
@@ -163,8 +157,8 @@ fn resize(
     for _ in have..fountain.wanted {
         // Ages spread over a whole life, so the fountain flows evenly from the start
         // instead of in one clump.
-        let age = fountain.chance() * LIFE;
-        let velocity = fountain.launch(false);
+        let age = rng.next_f32() * LIFE;
+        let velocity = launch(&mut rng, false);
         commands.spawn((
             Spark { velocity, age },
             Quad {
@@ -179,7 +173,8 @@ fn resize(
 /// Moves every spark, cools it, and starts a burnt-out one again at the nozzle.
 fn fly(
     time: Res<Time>,
-    mut fountain: ResMut<Fountain>,
+    fountain: Res<Fountain>,
+    mut rng: ResMut<Rng>,
     mut sparks: Query<(&mut Spark, &mut Transform, &mut Quad)>,
 ) {
     // A long frame must not fling sparks across the screen.
@@ -193,7 +188,7 @@ fn fly(
             if !burst {
                 spark.age = 0.0;
             }
-            spark.velocity = fountain.launch(burst);
+            spark.velocity = launch(&mut rng, burst);
             at.translation.x = fountain.nozzle.x;
             at.translation.y = fountain.nozzle.y + if burst { 200.0 } else { 0.0 };
         }
