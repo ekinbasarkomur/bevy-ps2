@@ -6,7 +6,7 @@
 //! player chooses a button, changes a value or goes back.
 use super::{Dir, Pressed};
 use crate::Color;
-use crate::render::Text;
+use crate::render::{Parallax, Text};
 use alloc::string::String;
 use bevy_ecs::hierarchy::Children;
 use bevy_ecs::message::{Message, MessageWriter};
@@ -409,10 +409,10 @@ pub(crate) fn navigate(
 /// Places every menu's items and writes the text of those that changed.
 pub(crate) fn show(
     mut commands: Commands,
-    mut menus: Query<(&mut Menu, &Children)>,
+    mut menus: Query<(&mut Menu, &Children, Option<&Parallax>)>,
     mut items: Query<(&mut MenuItem, &mut Transform, Option<&mut Text>)>,
 ) {
-    for (mut menu, children) in &mut menus {
+    for (mut menu, children, parallax) in &mut menus {
         let count = children
             .iter()
             .filter(|child| items.contains(*child))
@@ -456,6 +456,12 @@ pub(crate) fn show(
             index += 1;
             if !stale {
                 continue;
+            }
+            // A new item follows the camera as its menu does (an anchored menu stays put).
+            if item.drawn.is_none()
+                && let Some(parallax) = parallax
+            {
+                commands.entity(child).insert(*parallax);
             }
             item.drawn = Some((focused, visible));
             let color = if focused {
