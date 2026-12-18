@@ -133,6 +133,10 @@ same `target/ps2/release/` folder) next to the program.
 That creates `games/mygame/` from a starter you can walk around in. The next page,
 [Your first game](first-game.md), turns it into a small game.
 
+`games/` is inside the engine's checkout (git ignores what is in it). To keep the game
+in a folder and a repository of its own instead, give a path: `./x new ~/games/mygame`.
+[A game in its own repository](own-repository.md) says how that works.
+
 ## The six modes
 
 ```text
@@ -145,6 +149,8 @@ That creates `games/mygame/` from a starter you can walk around in. The next pag
 | PC | `./x pc game` | `./x pc game --release` |
 | Web | `./x web game` | `./x web game --release` |
 
+`game` is a name in `games/` or `examples/`, or the path of a game
+[outside the repository](own-repository.md), which builds into its own `target/`.
 Without `--test` or `--run` the game is only built; `--iso` (PS2 only) also makes a disc
 image. What is promised to be the same across the six, and what is not, is in
 [Three platforms](PLATFORMS.md).

@@ -7,6 +7,17 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **A game in a repository of its own.** `./x new <path>` creates a game in a folder
+  anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
+  `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
+  builds, runs and tests it on all three platforms. The game names the engine by git
+  tag; the build takes the crates, the tools and the Rust toolchain from one engine
+  checkout (`BEVY_PS2_HOME`, the `./x` that was called, or the tag fetched into
+  `~/.cache/bevy-ps2/`), and writes nothing there. A new page,
+  [A game in its own repository](docs/own-repository.md). Run on PC and web; the console
+  build of such a game is built in CI but has not been started on a console yet.
+- `./x ps2` says in a sentence when Docker or the toolchain image is missing, before
+  it compiles anything.
 - `requirements.txt` for the Python package the asset tools need (Pillow), and a
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
@@ -15,6 +26,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - CI runs on every branch that is pushed, not only on main and pull requests.
 
 ### Fixed
+- `./x new` works on macOS (it used a `sed` option that only GNU sed has).
 - `./x` with a misspelt game name listed `README.md` among the games.
 
 ## [0.10.1] - 2026-12-18

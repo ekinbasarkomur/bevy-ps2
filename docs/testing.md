@@ -184,9 +184,9 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md).
 |---|---|
 | Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets`, syntax checks of the scripts, `tools/check-docs.py` |
 | Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
-| Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks |
+| Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks; the same game created [outside the repository](own-repository.md) passes them through its own `./x`, and the checkout is unchanged afterwards |
 | Examples on the web | `tools/matrix web` |
-| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`; the programs and disc images are kept as an artifact |
+| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the programs and disc images are kept as an artifact |
 
 `docs.yml` builds the API documentation with warnings as errors. `release.yml` builds
 the same things when a version tag is pushed.

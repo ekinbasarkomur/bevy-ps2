@@ -78,11 +78,17 @@ at the output above the line. On a console the log is kept next to the program
 |---|---|
 | A long download at the first build | rustup is fetching the toolchain pinned in `rust-toolchain.toml`, and cargo the crates. It needs a network connection once |
 | `no such game: x (have: …)` | The name is not a folder in `games/` or `examples/` |
+| `… is not a game: there is no such folder` / `… a game is a folder with a Cargo.toml and src/` | A path was given to `./x` (anything with a `/`, or `.`) and it is not a game's folder. A bare name means a folder in `games/` or `examples/` |
+| `engine not found: …` | The `./x` inside a game of its own could not find bevy-ps2: set `BEVY_PS2_HOME` to a checkout. See [A game in its own repository](own-repository.md#how-the-game-finds-the-engine) |
+| `the bevy-ps2 at … is too old to build a game outside its own folder` | The engine that game's `./x` found is 0.10.1 or older: set `BEVY_PS2_HOME` to a newer checkout |
+| `this engine (…) is version X, older than the Y that … asks for in its Cargo.toml` | A game outside the repository names a newer engine tag than this checkout: update the checkout (`git pull`), or point `BEVY_PS2_HOME` at a newer one |
+| `note: … asks for bevy-ps2 X and is built with Y` | Not an error: the checkout is newer than the tag in the game's `Cargo.toml` |
 | `name must be 1-8 of a-z, 0-9, - or _, starting with a letter` | `./x new` wants a short lower-case name: it becomes the package name and file names on a disc |
 | `ModuleNotFoundError: No module named 'PIL'` / `Pillow is not installed` | `pip install -r requirements.txt`, in a virtual environment where the system's Python refuses (macOS, recent Linux): [Getting started](getting-started.md#python-packages). Needed as soon as a game has `.png`/`.jpg` pictures or a textured `.glb` |
 | `assets: could not convert theme.mp3 (is ffmpeg installed?)` | Install `ffmpeg`, or provide the music as a 16-bit mono 24,000 Hz `.wav` yourself |
 | `gltf2scene: …` | A problem in a Blender export: see [what the tools print](BLENDER.md#what-the-tools-print) |
-| `Unable to find image 'ps2dev-local:latest' locally` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |
+| `the Docker image ps2dev-local with the PS2 toolchain is missing` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |
+| `Docker is not installed: …` | `./x ps2` links inside a Docker image: install Docker. A PC or web build does not need it |
 | `docker: permission denied …` | Your user may not use Docker: add it to the `docker` group, or use rootless Docker |
 | `link failed` | The PS2 linker's own message is just above. Most often an undefined symbol: a C function declared in Rust that PS2SDK does not have |
 | `linking abicalls files with non-abicalls files` | Harmless, and hidden by `./x`: see [Architecture](ARCHITECTURE.md#known-harmless-warning) |
@@ -92,7 +98,7 @@ at the output above the line. On a console the log is kept next to the program
 | `error: cannot find macro 'println'` / `format` / `vec` | `use ps2_rt::println;` for printing; `use alloc::{format, vec};` for the others |
 | A Bevy crate fails to build for the console | Depend on the individual `bevy_*` crates with `default-features = false`, as the examples' `Cargo.toml` files do. Features that need `std` cannot be used |
 | `make-iso: a and b get the same disc name; rename one of them` | Two asset paths have the same checksum. Rename either |
-| `Cargo.lock` changes after `./x new` | Expected: your game is a member of the workspace. Do not commit that change to the engine's repository |
+| `Cargo.lock` changes after `./x new` | Expected: your game is a member of the workspace. Do not commit that change to the engine's repository. A game [in a folder of its own](own-repository.md) (`./x new <path>`) has its own `Cargo.lock` and leaves the engine's alone |
 
 ## Running on a console
 

@@ -122,6 +122,10 @@ When it should go on the TV:
 ./x ps2 mygame --release --iso     # or as a disc image
 ```
 
+A game can also live in a folder and a git repository of its own, with the engine
+checked out somewhere else: `./x new ~/games/mygame`, then `./x web --run` in that
+folder. See [A game in its own repository](docs/own-repository.md).
+
 [Your first game](docs/first-game.md) builds a small game on the starter step by step:
 a score, a sound, a reward, the game's own automatic checks, and a change to the level
 in Blender.
@@ -348,7 +352,7 @@ crates/ps2-softgs  a software model of the graphics chip, for PC and web
 crates/ps2-rt      runtime: entry!, println!, heap, panic and fault screens, files, timing, tests
 crates/ps2-pad     controllers          crates/ps2-audio   mixer, sounds, music, output
 crates/ps2-image   QOI images           crates/ps2-sys     declarations of the PS2SDK functions in use
-examples/          one folder per example        games/     your own games (./x new)
+examples/          one folder per example        games/     your own games (./x new), or anywhere else (./x new <path>)
 tools/             asset converters, link step, instruction and size checks, test runners, disc images
 web/               the page and JavaScript glue for the web build
 docs/              the guides

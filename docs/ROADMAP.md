@@ -115,6 +115,9 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   meshes gain 1.5x, smooth ones up to 2.9x).
 
 ### 0.11.0 — A complete game
+- ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
+  `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
+  such a game's console build on a console.
 - **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at
   the save in the console's browser, try it on OPL's virtual card, report free space,
   and write without stopping the game. (Saves on the web are kept in the browser's

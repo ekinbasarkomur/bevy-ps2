@@ -22,6 +22,11 @@ Open <http://localhost:8000/?game=lanterns>. You are standing on a lawn between 
 windmill and a pond; the arrow keys (or W A S D, or a gamepad's left stick) walk. Stop
 the server with Ctrl-C when you have looked around.
 
+(The game can just as well be in a folder of its own outside the engine's checkout:
+`./x new ~/games/lanterns`, and then `./x web --run` in that folder. Everything below is
+the same, with `~/games/lanterns/` for `games/lanterns/` and without the name after
+`./x <platform>`; see [A game in its own repository](own-repository.md).)
+
 What was created:
 
 ```text
