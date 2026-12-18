@@ -96,8 +96,8 @@ pub mod tween;
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use audio::Audio;
 pub use camera::{
-    CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RAIL_POINTS,
-    RailCamera, Swing, View,
+    CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
+    Swing, View,
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};

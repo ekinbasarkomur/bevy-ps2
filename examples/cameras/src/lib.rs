@@ -216,13 +216,11 @@ fn setup(
 
     // 1. The follow camera. It is spawned first, so it is the one in use until
     //    another is given a higher `CameraPriority`.
-    let mut follows = FollowCamera::new(player)
+    let follows = FollowCamera::new(player)
         .at(BACK, UP)
         .swing(Swing::Fixed)
         .stick(Port::ONE)
         .walls(level);
-    // In first person the stick only looks: see `direct`.
-    follows.turn_speed = 2.5;
     let lens = Camera3d {
         fov_degrees: 60.0,
         near: 0.3,
@@ -399,6 +397,7 @@ fn walk(
 
 /// Puts the marker on the hat and the name above it: where the hat was drawn last
 /// frame is where [`View`] says its middle is.
+#[allow(clippy::type_complexity)]
 fn mark(
     view: Res<View>,
     mut story: ResMut<Story>,
@@ -456,7 +455,7 @@ fn checks(
         return;
     };
     let frame = stats.frame;
-    if frame < 2 || frame > CHECK_FRAME {
+    if !(2..=CHECK_FRAME).contains(&frame) {
         return;
     }
     let (Ok(player), Some(collision)) = (players.single(), scenes.collision(level.0)) else {

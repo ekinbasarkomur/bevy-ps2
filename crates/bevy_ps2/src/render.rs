@@ -396,6 +396,21 @@ type Flat<'w, 's> = (
     Res<'w, Camera2d>,
 );
 
+/// The cameras there are to draw from, and the viewpoint that was chosen.
+type Viewpoints<'w, 's> = (
+    Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Camera3d,
+            &'static GlobalTransform,
+            Option<&'static CameraPriority>,
+        ),
+    >,
+    ResMut<'w, View>,
+);
+
 /// The GS treats 128 as "unchanged"; our colours treat 255 as that.
 fn half(v: u8) -> u8 {
     v / 2 + (v & 1)
@@ -491,10 +506,7 @@ pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
     (quads, sprites, texts, maps, camera_2d): Flat,
-    (cameras, mut view): (
-        Query<(Entity, &Camera3d, &GlobalTransform, Option<&CameraPriority>)>,
-        ResMut<View>,
-    ),
+    (cameras, mut view): Viewpoints,
     objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
     skins: Query<&crate::skin::Skin>,
     mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,

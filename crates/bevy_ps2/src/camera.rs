@@ -511,9 +511,6 @@ fn enlist_fixed(mut world: DeferredWorld, _: HookContext) {
     });
 }
 
-/// How many points one [`RailCamera`] can hold.
-pub const RAIL_POINTS: usize = 8;
-
 /// A camera on a rail: it moves along a line through a few points, to the place on the
 /// line that is nearest to `target`, and looks at the target. For a corridor or a
 /// street seen from one side.
@@ -527,7 +524,7 @@ pub const RAIL_POINTS: usize = 8;
 #[require(Transform)]
 pub struct RailCamera {
     pub target: Entity,
-    points: [Vec3; RAIL_POINTS],
+    points: [Vec3; Self::POINTS],
     count: usize,
     /// The camera looks at a point this far above the target's origin.
     pub look_height: f32,
@@ -537,10 +534,13 @@ pub struct RailCamera {
 }
 
 impl RailCamera {
-    /// A rail through these points in order: [`RAIL_POINTS`] at most, more are left out.
+    /// How many points a rail can hold.
+    pub const POINTS: usize = 8;
+
+    /// A rail through these points in order: [`RailCamera::POINTS`] at most, more are left out.
     pub fn new(target: Entity, points: &[Vec3]) -> Self {
-        let count = points.len().min(RAIL_POINTS);
-        let mut rail = [Vec3::ZERO; RAIL_POINTS];
+        let count = points.len().min(Self::POINTS);
+        let mut rail = [Vec3::ZERO; Self::POINTS];
         rail[..count].copy_from_slice(&points[..count]);
         RailCamera {
             target,
@@ -681,7 +681,8 @@ fn enlist_first_person(mut world: DeferredWorld, _: HookContext) {
 // ---------------------------------------------------------------- shake and blends
 
 /// A shake of the picture, on a camera's entity: it is drawn shaken while that camera
-/// is the one in use. The camera's `Transform` is left alone.
+/// is the one in use (it fades whether in use or not). The camera's `Transform` is
+/// left alone.
 ///
 /// `trauma` is how hard it shakes, from 0 to 1, and it fades by itself. The picture
 /// moves by the square of it, so a little trauma is a tremble and a lot is a jolt.
@@ -764,13 +765,12 @@ impl CameraShake {
     /// Moves the shake on by a frame: the wobble goes on and the trauma fades. The
     /// engine calls this once a frame.
     pub fn tick(&mut self, seconds: f32) {
-        if self.trauma <= 0.0 {
-            // At rest it starts from the same place every time.
-            self.seconds = 0.0;
-            return;
-        }
         self.seconds += seconds;
         self.trauma = (self.trauma - self.decay * seconds).max(0.0);
+        if self.trauma <= 0.0 {
+            // At rest: the next shake starts from the same place every time.
+            self.seconds = 0.0;
+        }
     }
 
     /// A camera's place with the shake on top.
@@ -970,10 +970,16 @@ fn rig(world: &mut World, state: &mut State, delta: Duration) {
         }
     }
     rig.last = shown;
-    if let Ok((.., Some(mut shake))) = rig.cameras.get_mut(world, entity)
-        && shake.shaking()
-    {
-        shown.1 = shake.apply(shown.1);
+    // Every shake fades, in use or not: a camera that takes over later does not bring
+    // an old shake with it. Only the one in use shows.
+    for (other, .., shake) in rig.cameras.iter_mut(world) {
+        let Some(mut shake) = shake else { continue };
+        if !shake.shaking() {
+            continue;
+        }
+        if other == entity {
+            shown.1 = shake.apply(shown.1);
+        }
         shake.tick(seconds);
     }
     if let Some(mut view) = world.get_resource_mut::<View>() {
@@ -1194,7 +1200,7 @@ mod tests {
         assert_eq!(camera.nearest(Vec3::new(0.0, 0.0, -20.0)), rail[2]);
         // More points than fit: the first eight.
         let long = RailCamera::new(Entity::PLACEHOLDER, &[Vec3::X; 12]);
-        assert_eq!(long.points().len(), RAIL_POINTS);
+        assert_eq!(long.points().len(), RailCamera::POINTS);
         // None at all: wherever the target is.
         let none = RailCamera::new(Entity::PLACEHOLDER, &[]);
         assert_eq!(none.nearest(Vec3::X), Vec3::X);
