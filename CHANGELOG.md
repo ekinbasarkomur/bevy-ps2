@@ -7,6 +7,21 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **More video memory on a PC and on the web, when asked.** `PS2_VRAM_MB=8 ./x pc game
+  --run`, or `?vram=8` in the page's address, gives the software graphics chip 4 to 64 MB
+  instead of a PS2's 4, for trying textures a PS2 could not hold. The run says so in a
+  line when it starts, `Display::free_texture_kb()` reports the larger space and the new
+  `Display::video_memory_kb()` the size in force; the extra memory does not count
+  against the heap limit. A real chip's registers address exactly 4 MB, so a texture
+  past them is named with bits only the software model reads: an experiment, not a
+  console. With nothing set, packets, pictures and checksums are unchanged, and the
+  console build is untouched. New example `bigvram`. Checked on PC and web; there is
+  nothing of it to run on a console but the default.
+- **A game's own memory sizes.** `ram_mb = 64` and `vram_mb = 8` under
+  `[package.metadata.ps2]` in a game's `Cargo.toml`: `./x pc` starts the game with them
+  (the environment wins), `./x web` hands them to the page (`?ram=` and `?vram=` win)
+  and to the test runner, which now also reads `PS2_RAM_MB` and `PS2_VRAM_MB`. `./x ps2`
+  ignores them and says so.
 - **A game in a repository of its own.** `./x new <path>` creates a game in a folder
   anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
   `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`

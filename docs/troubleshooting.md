@@ -29,7 +29,8 @@ Panics you may meet from the engine:
 |---|---|
 | `could not load the level or the character: Err(File(Error(-…)))` (from the starter's own code) | A file is missing where the game runs. Is it in `assets/`, in the folder its prefix asks for? Was the game started with `./x`, which copies the assets next to it? |
 | `… Err(Format)` | The `.scn` is from another version of the converter. Build again with `./x` |
-| `out of video memory: 256x256 texture needs … KB, … KB free of the PS2's 4 MB` | Too many or too large textures. See [budgets](performance.md#memory-budgets); fewer colours (palette textures) take a quarter of the space |
+| `out of video memory: 256x256 texture needs … KB, … KB free of the PS2's 4 MB` | Too many or too large textures. See [budgets](performance.md#memory-budgets); fewer colours (palette textures) take a quarter of the space. To try them anyway on a PC or the web: `PS2_VRAM_MB=8` or `?vram=8` |
+| `out of video memory: … texture needs … KB, … KB free in one piece of the 8 MB asked for (a PS2 has 4 MB)` | The same in a run that was started with more video memory than a PS2's: that is full too |
 | `out of video memory: the depth buffer needs … KB, …` | Textures were loaded before the first frame with a camera filled video memory. A 3D game has 0.9 MB for textures |
 | `stack overflow: the program used more than its 128 KB of stack …` | Too deep a call chain, or a large array as a local variable. Put large data in a `Vec` or a `static` |
 | `the graphics chip did not finish drawing (it is waiting for data that never came)` | A malformed drawing packet. With `Ps2Plugin` this should not happen: please report it |
@@ -40,7 +41,8 @@ Panics you may meet from the engine:
 The heap limit of 26 MiB was reached; a panic follows. It is the same number on every
 platform, so this shows up on a PC first. `ps2_rt::heap::used()` and `peak()` tell you
 how close you are. To try something a PS2 could not hold, off the console only:
-`PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address.
+`PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address. (Video memory is
+not part of this limit; it has its own, `PS2_VRAM_MB`.)
 
 ### `FAULT: …` (status 102, console only)
 
@@ -128,7 +130,10 @@ at the output above the line. On a console the log is kept next to the program
 | No sound in the browser | Browsers allow sound only after a key press or a click |
 | The keyboard does nothing | Click the page (or the window) once so that it has the keyboard; keys are listed in [Input](input.md#buttons) |
 | A program runs on PC and console but not on the web | It has a frame loop of its own. A web page cannot block: only games built on `Ps2Plugin`, or programs that run to completion, work there |
-| `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB` or `?ram=`). Remove it before trusting a result |
+| `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB`, `?ram=`, or `ram_mb` in the game's `Cargo.toml`). Remove it before trusting a result |
+| `Video memory set to 8 MB (a PS2 has 4): what fits now may not fit on the console` | You asked for it (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's `Cargo.toml`). `PS2_VRAM_MB=4` or `?vram=4` gives a PS2's back for one run; see [Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| `video memory cannot be 2 MB: whole megabytes from 4 (a PS2's) to 64. Staying at 4 MB`, or `PS2_VRAM_MB=… is not a number of megabytes: …` | The size asked for is not one the software chip takes. The program runs with a PS2's 4 MB |
+| `note: ram_mb and vram_mb in …'s Cargo.toml are for the PC and the web; the console build has …` | `./x ps2` saying that the game's own memory sizes do not apply to it. Nothing is wrong |
 | The game is slow on the PC in a debug build | The software model of the graphics chip draws every pixel on the CPU. Use `--release` to play; tests set `PS2_FAST=1` and do not wait for real time |
 
 ## The picture

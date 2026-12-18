@@ -64,6 +64,9 @@ The disc ID of `--iso` comes from the game's own `Cargo.toml`, as for any game:
 id = "SLUS_990.42"
 ```
 
+The same heading takes `ram_mb = 64` and `vram_mb = 8`: more memory than a PS2 has, for
+experiments on a PC and the web ([Three platforms](PLATFORMS.md#a-games-own-sizes)).
+
 ## How the game finds the engine
 
 The game's `Cargo.toml` says which version of the engine it was made for, in the way

@@ -24,7 +24,7 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Game code** | one `no_std` library, no platform-specific code | the same library, unchanged |
 | **Heap** | 26 MiB (`ps2_rt::heap::LIMIT`), enforced by the allocator | the same number, the same allocator check, the same failure |
 | **Stack** | 128 KiB (PS2SDK) | 128 KiB on the web; 256 KiB on a 64-bit PC, where pointers are twice the size |
-| **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures (0.9 MB in a 3D game, whose depth buffer takes 640 KB) | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full |
+| **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures (0.9 MB in a 3D game, whose depth buffer takes 640 KB) | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full (more only when asked for: see below) |
 | **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
 | **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
 | **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
@@ -46,7 +46,63 @@ On a PC and on the web the limit can be raised on purpose, to try things a PS2 c
 hold: `PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address. The number is
 the pretended machine's whole RAM in megabytes; the heap gets all of it but the 6 MiB above.
 The default is a PS2's 32, a run with anything else prints a line saying so, and what fits
-then says nothing about the console. Video memory stays at 4 MB either way.
+then says nothing about the console. Video memory is set on its own (next section).
+
+### More video memory than a PS2 has, for experiments
+
+The same can be done with video memory: `PS2_VRAM_MB=8 ./x pc game --run`, or `?vram=8` in
+the page's address. The number is all of video memory in whole megabytes, from 4 (a PS2's,
+the default) to 64. The program prints
+
+```text
+Video memory set to 8 MB (a PS2 has 4): what fits now may not fit on the console
+```
+
+when it starts, `Display::free_texture_kb()` reports the larger space and
+`Display::video_memory_kb()` the size in force. Anything outside 4 to 64, or not a number,
+is refused with a line that says so, and the program runs with 4 MB. The extra memory is
+not taken from the game's heap.
+
+This is for trying things out while you develop: a level before its textures have been cut
+down, say. **It is not a console, and not one that could exist.** The graphics chip's
+registers name a texture's place in 14 bits of 256-byte blocks, and a screen or depth
+buffer's in 9 bits of 8 KB pages: 4 MB exactly, both, with no bit to spare. 4 MB is
+therefore the most a real chip's registers can address. Past that, the software model
+reads the rest of a texture's address from bits that a console ignores (the unused top of
+a register write in a packet). So:
+
+- with 4 MB, the default, nothing differs from before: the same packets, the same picture;
+- the screen buffers and the depth buffer stay inside the first 4 MB, where they are on a
+  console, and textures fill the rest of it first; only a texture that no longer fits
+  there goes past 4 MB. With more than 4 MB the depth buffer's 640 KB are kept free from
+  the start, also in a 2D game;
+- a texture lies wholly in the first 4 MB or wholly past them, so the last free piece
+  of the first 4 MB can stay unused while a large texture goes past it;
+- the console build ignores all of this: it has the chip's 4 MB.
+
+The 64 MB are no hardware number either: room enough for experiments, and small enough
+for a browser.
+
+### A game's own sizes
+
+So that you need not type them each time, a game can name both sizes in its `Cargo.toml`:
+
+```toml
+[package.metadata.ps2]
+ram_mb = 64     # a PS2 has 32
+vram_mb = 8     # a PS2 has 4
+```
+
+`./x pc game --run` and `--test` then start it with those (as `PS2_RAM_MB` and
+`PS2_VRAM_MB`; a variable already set in the environment wins, so `PS2_VRAM_MB=4 ./x pc
+game --test` is a PS2's again). `./x web` writes them to `<game>.memory.json` beside the
+program: the page starts the game with them unless its address says `?ram=` or `?vram=`,
+and `./x web game --test` uses them too, unless the environment names others. `./x ps2`
+ignores them and says so in one line: the console has 32 MB and 4 MB. `examples/bigvram`
+is set up this way and checks itself with 8 MB and with 4.
+
+None of this has been near a console, by its nature; what was checked on PC and web is that
+a build with nothing set is unchanged.
 
 ## What is not the same, and cannot be promised
 

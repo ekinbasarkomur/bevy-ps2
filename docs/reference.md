@@ -92,6 +92,7 @@ Resource. The screen and its textures.
 | `load_image_file(path) -> Result<TextureId, ImageError>` | A `.qoi` file by full path (`host:hero.qoi`, `mass:/art/hero.qoi`) |
 | `texture_size(texture) -> (u32, u32)` | The picture's width and height in pixels |
 | `free_texture_kb() -> u32` | Kilobytes of video memory still free for textures |
+| `video_memory_kb() -> u32` | Kilobytes of video memory in all: 4096 on a console; more only in a PC or web run started with more for an experiment ([Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments)) |
 | `uses_vu1() -> bool` | Whether 3D vertex work runs on the vector unit (false: on the main CPU) |
 
 ```rust

@@ -59,6 +59,7 @@ from Blender.
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
 | Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
 | Checks that run the same on all platforms, with exact picture comparison | ✅ | ✅ | ✅ | `PS2TEST` protocol |
+| More RAM and video memory than a PS2 has, for experiments while developing | | ✅ | ✅ | `PS2_RAM_MB`, `PS2_VRAM_MB`, `?ram=`, `?vram=`, or per game in its `Cargo.toml`; off by default, and not a console: [docs/PLATFORMS.md](docs/PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
 | A window on the PC build | | ✅ | | `./x pc <game> --run`: the picture at 4:3, the keyboard as the controller, sound; macOS and Linux. Tests run without it |
 
 ✅ works and is tested there · 🔶 partly · ❌ not yet.
@@ -252,6 +253,7 @@ yet.*
 | `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
+| `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | |
 | `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
