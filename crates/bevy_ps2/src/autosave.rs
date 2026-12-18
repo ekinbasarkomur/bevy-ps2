@@ -1,0 +1,366 @@
+//! Saving without being asked: an autosave that shows its notice first, and settings
+//! that are stored when they change.
+//!
+//! Both are plugins a game adds itself; a game without them runs none of this.
+//!
+//! ```ignore
+//! app.insert_resource(Saves::new("SLUS_990.02", "Pebble Rally"))
+//!     .add_plugins(AutosavePlugin)
+//!     .add_plugins(SettingsPlugin::<Settings>::new("settings"));
+//!
+//! // A line of text that is only there while the card is in use:
+//! commands.spawn((
+//!     SaveNotice::new("SAVING - DO NOT REMOVE THE MEMORY CARD"),
+//!     Text::new("", 1, Color(255, 255, 255)),
+//!     Transform::from_xyz(0.0, -200.0, 5.0),
+//! ));
+//!
+//! fn checkpoint(mut autosave: ResMut<Autosave>, progress: Res<Progress>) {
+//!     autosave.request("progress", progress.to_bytes());
+//! }
+//! ```
+use crate::savedata::SaveData;
+use crate::{SaveError, Saves, Text};
+use alloc::string::String;
+use alloc::vec::Vec;
+use bevy_app::{App, Plugin, PostUpdate, PreStartup};
+use bevy_ecs::component::Mutable;
+use bevy_ecs::message::{Message, MessageWriter};
+use bevy_ecs::prelude::*;
+use core::marker::PhantomData;
+
+/// Adds [`Autosave`]: the resource, the system that writes when a save is due, the
+/// [`Autosaved`] message and the [`SaveNotice`] component.
+pub struct AutosavePlugin;
+
+impl Plugin for AutosavePlugin {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<Autosave>()
+            .add_message::<Autosaved>()
+            .add_systems(PostUpdate, (run, show_notice).chain());
+    }
+}
+
+/// Where a requested save goes.
+enum Target {
+    Name(String),
+    Slot {
+        slot: u8,
+        summary: String,
+        stamp: u32,
+    },
+}
+
+enum Stage {
+    /// Nothing is going on.
+    Idle,
+    /// The notice has been drawn this many times; the write comes after `lead_frames`.
+    Lead(u32),
+    /// The write is done; the notice stays for this many more frames.
+    Hold(u32),
+}
+
+/// Writes saves the game asks for, at moments it does not choose itself: the notice is
+/// on screen first, and writes keep a distance from each other.
+///
+/// [`Autosave::request`] only notes what to save. The write happens in a later frame:
+/// once [`Autosave::interval_frames`] have passed since the last one, the notice shows
+/// for [`Autosave::lead_frames`] frames, then the save is written (the game stands
+/// still meanwhile, with the notice on screen), then the notice stays for
+/// [`Autosave::hold_frames`] more. The result arrives as an [`Autosaved`] message and
+/// stays in [`Autosave::last`].
+#[derive(Resource)]
+pub struct Autosave {
+    /// Frames the notice is on screen before the write starts. At least 1 is used.
+    pub lead_frames: u32,
+    /// Frames the notice stays after the write, so that it can be read: a write of a
+    /// small save takes a blink on a PC.
+    pub hold_frames: u32,
+    /// The fewest frames from one write to the next. A request made sooner waits; one
+    /// made while another waits replaces it.
+    pub interval_frames: u32,
+    pending: Option<(Target, Vec<u8>)>,
+    stage: Stage,
+    /// Frames since the last write.
+    since: u32,
+    last: Option<Result<(), SaveError>>,
+    writes: u32,
+}
+
+impl Default for Autosave {
+    /// The notice 2 frames ahead and 50 after; a write every 1500 frames (half a
+    /// minute at 50 Hz) at most.
+    fn default() -> Self {
+        Autosave {
+            lead_frames: 2,
+            hold_frames: 50,
+            interval_frames: 1500,
+            pending: None,
+            stage: Stage::Idle,
+            since: u32::MAX,
+            last: None,
+            writes: 0,
+        }
+    }
+}
+
+impl Autosave {
+    /// An autosave with its own timing, in frames; see the fields of the same names.
+    pub fn new(lead_frames: u32, hold_frames: u32, interval_frames: u32) -> Autosave {
+        Autosave {
+            lead_frames,
+            hold_frames,
+            interval_frames,
+            ..Default::default()
+        }
+    }
+
+    /// Asks for `data` to be stored under `name` (as [`Saves::store`] would) when the
+    /// next write is due.
+    pub fn request(&mut self, name: &str, data: Vec<u8>) {
+        self.pending = Some((Target::Name(name.into()), data));
+    }
+
+    /// Asks for `data` to be stored in a slot (as [`Saves::store_slot`] would) when
+    /// the next write is due.
+    pub fn request_slot(&mut self, slot: u8, summary: &str, stamp: u32, data: Vec<u8>) {
+        let summary = summary.into();
+        self.pending = Some((
+            Target::Slot {
+                slot,
+                summary,
+                stamp,
+            },
+            data,
+        ));
+    }
+
+    /// Whether the notice belongs on screen in this frame: shortly before, during and
+    /// shortly after a write. A [`SaveNotice`] follows this by itself.
+    pub fn showing(&self) -> bool {
+        !matches!(self.stage, Stage::Idle)
+    }
+
+    /// Whether a request is waiting to be written.
+    pub fn pending(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    /// How the last write went; `None` before the first.
+    pub fn last(&self) -> Option<Result<(), SaveError>> {
+        self.last
+    }
+
+    /// How many writes have been tried so far.
+    pub fn writes(&self) -> u32 {
+        self.writes
+    }
+}
+
+/// Sent when an autosave has been written, or could not be.
+#[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Autosaved(pub Result<(), SaveError>);
+
+/// Put this beside a [`Text`]: the text is these words while [`Autosave::showing`],
+/// and empty otherwise. Style and place the `Text` as you like.
+///
+/// A console game says here that the memory card must stay in: "SAVING - DO NOT REMOVE
+/// THE MEMORY CARD".
+#[derive(Component)]
+pub struct SaveNotice {
+    pub words: String,
+    /// Whether the text holds the words now.
+    shown: bool,
+}
+
+impl SaveNotice {
+    pub fn new(words: impl Into<String>) -> SaveNotice {
+        SaveNotice {
+            words: words.into(),
+            shown: false,
+        }
+    }
+}
+
+/// Moves the autosave along by one frame. Runs after the game's `Update`, before the
+/// frame is drawn.
+fn run(
+    mut autosave: ResMut<Autosave>,
+    saves: Option<ResMut<Saves>>,
+    mut done: MessageWriter<Autosaved>,
+) {
+    let autosave = autosave.bypass_change_detection();
+    autosave.since = autosave.since.saturating_add(1);
+    match autosave.stage {
+        Stage::Idle => {
+            if autosave.pending.is_some() && autosave.since >= autosave.interval_frames {
+                // The notice is drawn at the end of this frame for the first time.
+                autosave.stage = Stage::Lead(1);
+            }
+        }
+        Stage::Lead(drawn) if drawn < autosave.lead_frames => {
+            autosave.stage = Stage::Lead(drawn + 1);
+        }
+        Stage::Lead(_) => {
+            // The frame on screen says what is happening: now the game may stand still.
+            let result = match (autosave.pending.take(), saves) {
+                (Some((Target::Name(name), data)), Some(mut saves)) => saves.store(&name, &data),
+                (
+                    Some((
+                        Target::Slot {
+                            slot,
+                            summary,
+                            stamp,
+                        },
+                        data,
+                    )),
+                    Some(mut saves),
+                ) => saves.store_slot(slot, &summary, stamp, &data),
+                // No `Saves` resource: nowhere to write to.
+                _ => Err(SaveError::NoCard),
+            };
+            autosave.last = Some(result);
+            autosave.writes += 1;
+            autosave.since = 0;
+            autosave.stage = match autosave.hold_frames {
+                0 => Stage::Idle,
+                frames => Stage::Hold(frames),
+            };
+            done.write(Autosaved(result));
+        }
+        Stage::Hold(left) => {
+            autosave.stage = if left > 1 {
+                Stage::Hold(left - 1)
+            } else {
+                Stage::Idle
+            };
+        }
+    }
+}
+
+/// Puts the words into every [`SaveNotice`]'s text when the notice comes on, and takes
+/// them out when it goes off. Touches nothing in between.
+fn show_notice(autosave: Res<Autosave>, mut notices: Query<(&mut SaveNotice, &mut Text)>) {
+    let showing = autosave.showing();
+    for (mut notice, mut text) in &mut notices {
+        if notice.shown != showing || (showing && text.text.is_empty()) {
+            notice.shown = showing;
+            text.text.clear();
+            if showing {
+                text.text.push_str(&notice.words);
+            }
+        }
+    }
+}
+
+/// Keeps a resource of settings (volumes, an inverted camera, vibration) in a save of
+/// its own, apart from the player's progress.
+///
+/// `T` is a resource that is [`SaveData`] and has a `Default`. The plugin reads it from
+/// the save `name` before `Startup` (the defaults stay if there is none, or it is
+/// damaged), and stores it again after it has changed and then stayed the same for
+/// [`SettingsPlugin::settle_frames`]: a slider moved ten steps is one write, not ten.
+/// [`SettingsFile`] says how reading and writing went.
+///
+/// Insert [`Saves`] before the app runs.
+pub struct SettingsPlugin<T> {
+    name: &'static str,
+    /// Frames the settings must stay unchanged before they are written. 25 by default.
+    pub settle_frames: u32,
+    marker: PhantomData<fn() -> T>,
+}
+
+impl<T> SettingsPlugin<T> {
+    /// `name` is the save's name in the game's folder (`"settings"`).
+    pub fn new(name: &'static str) -> Self {
+        SettingsPlugin {
+            name,
+            settle_frames: 25,
+            marker: PhantomData,
+        }
+    }
+}
+
+impl<T: Resource<Mutability = Mutable> + SaveData + Default> Plugin for SettingsPlugin<T> {
+    fn build(&self, app: &mut App) {
+        app.init_resource::<T>()
+            .insert_resource(SettingsFile::<T> {
+                name: self.name,
+                settle_frames: self.settle_frames,
+                loaded: None,
+                stored: None,
+                on_card: Vec::new(),
+                quiet: None,
+                marker: PhantomData,
+            })
+            .add_systems(PreStartup, load_settings::<T>)
+            .add_systems(PostUpdate, keep_settings::<T>);
+    }
+}
+
+/// How the settings `T` of a [`SettingsPlugin`] got on with the card.
+#[derive(Resource)]
+pub struct SettingsFile<T> {
+    name: &'static str,
+    settle_frames: u32,
+    /// How reading at the start went: `Err(NotFound)` on a first run (the defaults are
+    /// in use then), `None` before it was tried.
+    pub loaded: Option<Result<(), SaveError>>,
+    /// How the last write went; `None` if there was none yet.
+    pub stored: Option<Result<(), SaveError>>,
+    /// The bytes last read or written, to tell a real change from a touch.
+    on_card: Vec<u8>,
+    /// Frames since the settings last changed, while a write is due.
+    quiet: Option<u32>,
+    marker: PhantomData<fn() -> T>,
+}
+
+impl<T> SettingsFile<T> {
+    /// Whether a change is waiting to be written. Show your notice while this is true:
+    /// the write comes at the end of it.
+    pub fn pending(&self) -> bool {
+        self.quiet.is_some()
+    }
+}
+
+fn load_settings<T: Resource<Mutability = Mutable> + SaveData + Default>(
+    mut settings: ResMut<T>,
+    mut file: ResMut<SettingsFile<T>>,
+    saves: Option<Res<Saves>>,
+) {
+    let loaded = match saves {
+        Some(saves) => saves.load_data::<T>(file.name),
+        None => Err(SaveError::NoCard),
+    };
+    file.loaded = Some(loaded.as_ref().map(|_| ()).map_err(|error| *error));
+    if let Ok(loaded) = loaded {
+        *settings = loaded;
+    }
+    file.on_card = settings.to_bytes();
+}
+
+fn keep_settings<T: Resource<Mutability = Mutable> + SaveData + Default>(
+    settings: Res<T>,
+    mut file: ResMut<SettingsFile<T>>,
+    saves: Option<ResMut<Saves>>,
+) {
+    if settings.is_changed() {
+        // Something wrote to the settings. Only different values are worth a write.
+        let differs = settings.to_bytes() != file.on_card;
+        file.bypass_change_detection().quiet = differs.then_some(0);
+        return;
+    }
+    let Some(quiet) = file.quiet else { return };
+    if quiet + 1 < file.settle_frames {
+        file.bypass_change_detection().quiet = Some(quiet + 1);
+        return;
+    }
+    let bytes = settings.to_bytes();
+    let stored = match saves {
+        Some(mut saves) => saves.store(file.name, &bytes),
+        None => Err(SaveError::NoCard),
+    };
+    file.quiet = None;
+    file.stored = Some(stored);
+    file.on_card = bytes;
+}
