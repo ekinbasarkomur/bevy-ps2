@@ -1,0 +1,424 @@
+Only in upstream/downcast-rs-2.0.2: Cargo.toml.orig
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/downcast-rs-2.0.2/src/lib.rs patched/downcast-rs/src/lib.rs
+--- upstream/downcast-rs-2.0.2/src/lib.rs	2006-07-24 04:21:28
++++ patched/downcast-rs/src/lib.rs	2026-12-18 23:00:25
+@@ -179,8 +179,6 @@
+ use __std::any::Any;
+ use __alloc::{boxed::Box, rc::Rc};
+ 
+-#[cfg(feature = "sync")]
+-use __alloc::sync::Arc;
+ 
+ /// Supports conversion to `Any`. Traits to be extended by `impl_downcast!` must extend `Downcast`.
+ pub trait Downcast: Any {
+@@ -224,15 +222,11 @@
+     /// which can then be `downcast` into `Box<ConcreteType>` where `ConcreteType` implements
+     /// `Trait`.
+     fn into_any_sync(self: Box<Self>) -> Box<dyn Any + Send + Sync>;
+-    /// Converts `Arc<Trait>` (where `Trait: DowncastSync`) to `Arc<Any>`, which can then be
+-    /// `downcast` into `Arc<ConcreteType>` where `ConcreteType` implements `Trait`.
+-    fn into_any_arc(self: Arc<Self>) -> Arc<dyn Any + Send + Sync>;
+ }
+ 
+ #[cfg(feature = "sync")]
+ impl<T: Any + Send + Sync> DowncastSync for T {
+     fn into_any_sync(self: Box<Self>) -> Box<dyn Any + Send + Sync> { self }
+-    fn into_any_arc(self: Arc<Self>) -> Arc<dyn Any + Send + Sync> { self }
+ }
+ 
+ /// Adds downcasting support to traits that extend `Downcast` by defining forwarding
+@@ -319,21 +313,7 @@
+         }
+     };
+ 
+-    (@impl_body_sync $trait_:ident [$($types:tt)*]) => {
+-        /// Returns an `Arc`-ed object from an `Arc`-ed trait object if the underlying object is of
+-        /// type `__T`. Returns the original `Arc`-ed trait if it isn't.
+-        #[inline]
+-        pub fn downcast_arc<__T: $trait_<$($types)*> + $crate::__std::any::Any + $crate::__std::marker::Send + $crate::__std::marker::Sync>(
+-            self: $crate::__alloc::sync::Arc<Self>,
+-        ) -> $crate::__std::result::Result<$crate::__alloc::sync::Arc<__T>, $crate::__alloc::sync::Arc<Self>>
+-        {
+-            if self.is::<__T>() {
+-                Ok($crate::DowncastSync::into_any_arc(self).downcast::<__T>().unwrap())
+-            } else {
+-                Err(self)
+-            }
+-        }
+-    };
++    (@impl_body_sync $trait_:ident [$($types:tt)*]) => {};
+ 
+     (@inject_where [$($before:tt)*] types [] where [] [$($after:tt)*]) => {
+         impl_downcast! { @as_item $($before)* $($after)* }
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rstar-0.13.1/Cargo.toml patched/rstar/Cargo.toml
+--- upstream/rstar-0.13.1/Cargo.toml	2006-07-24 04:21:28
++++ patched/rstar/Cargo.toml	2026-12-18 23:00:01
+@@ -93,3 +93,13 @@
+ 
+ [dev-dependencies.serde_json]
+ version = "1.0"
++
++[dependencies.portable-atomic]
++version = "1"
++default-features = false
++features = ["critical-section"]
++
++[dependencies.portable-atomic-util]
++version = "0.2"
++default-features = false
++features = ["alloc"]
+Only in upstream/rstar-0.13.1: Cargo.toml.orig
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rstar-0.13.1/src/object.rs patched/rstar/src/object.rs
+--- upstream/rstar-0.13.1/src/object.rs	2006-07-24 04:21:28
++++ patched/rstar/src/object.rs	2026-12-18 23:00:01
+@@ -1,5 +1,5 @@
+ use alloc::rc::Rc;
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ 
+ use crate::aabb::AABB;
+ use crate::envelope::Envelope;
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/parry3d-0.31.1/Cargo.toml patched/parry3d/Cargo.toml
+--- upstream/parry3d-0.31.1/Cargo.toml	2006-07-24 04:21:28
++++ patched/parry3d/Cargo.toml	2026-12-18 23:04:51
+@@ -442,6 +442,7 @@
+ version = "2"
+ features = ["serde"]
+ optional = true
++default-features = false
+ 
+ [dependencies.log]
+ version = "0.4"
+@@ -547,3 +548,13 @@
+     'cfg(feature, values("encase"))',
+     'cfg(target_arch, values("spirv"))',
+ ]
++
++[dependencies.portable-atomic]
++version = "1"
++default-features = false
++features = ["critical-section"]
++
++[dependencies.portable-atomic-util]
++version = "0.2"
++default-features = false
++features = ["alloc"]
+Only in upstream/parry3d-0.31.1: Cargo.toml.orig
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/parry3d-0.31.1/src/shape/shared_shape.rs patched/parry3d/src/shape/shared_shape.rs
+--- upstream/parry3d-0.31.1/src/shape/shared_shape.rs	2006-07-24 04:21:28
++++ patched/parry3d/src/shape/shared_shape.rs	2026-12-18 22:59:18
+@@ -16,7 +16,7 @@
+ use crate::transformation::voxelization::{FillMode, VoxelSet};
+ #[cfg(feature = "dim3")]
+ use crate::utils::Array2;
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ use alloc::{vec, vec::Vec};
+ use core::fmt;
+ use core::ops::Deref;
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/parry3d-0.31.1/src/transformation/vhacd/vhacd.rs patched/parry3d/src/transformation/vhacd/vhacd.rs
+--- upstream/parry3d-0.31.1/src/transformation/vhacd/vhacd.rs	2006-07-24 04:21:28
++++ patched/parry3d/src/transformation/vhacd/vhacd.rs	2026-12-18 22:59:18
+@@ -19,7 +19,7 @@
+ use crate::math::{Int, Real, Vector, VectorExt, DIM};
+ use crate::transformation::vhacd::VHACDParameters;
+ use crate::transformation::voxelization::{VoxelSet, VoxelizedVolume};
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ use alloc::vec::Vec;
+ 
+ #[cfg(feature = "dim2")]
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/parry3d-0.31.1/src/transformation/voxelization/voxel_set.rs patched/parry3d/src/transformation/voxelization/voxel_set.rs
+--- upstream/parry3d-0.31.1/src/transformation/voxelization/voxel_set.rs	2006-07-24 04:21:28
++++ patched/parry3d/src/transformation/voxelization/voxel_set.rs	2026-12-18 22:59:18
+@@ -21,7 +21,7 @@
+ use crate::math::{ivect_to_vect, MatExt, VectorExt};
+ use crate::math::{IVector, Matrix, Real, Vector, DIM};
+ use crate::transformation::vhacd::CutPlane;
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ use alloc::{vec, vec::Vec};
+ 
+ #[cfg(feature = "dim2")]
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/parry3d-0.31.1/src/transformation/voxelization/voxelized_volume.rs patched/parry3d/src/transformation/voxelization/voxelized_volume.rs
+--- upstream/parry3d-0.31.1/src/transformation/voxelization/voxelized_volume.rs	2006-07-24 04:21:28
++++ patched/parry3d/src/transformation/voxelization/voxelized_volume.rs	2026-12-18 22:59:18
+@@ -22,7 +22,7 @@
+ use crate::math::{IVector, Int, Real, Vector, DIM};
+ use crate::query;
+ use crate::transformation::voxelization::{Voxel, VoxelSet};
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ use alloc::vec::Vec;
+ 
+ /// Controls how voxelization determines which voxels are filled vs empty.
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/Cargo.toml patched/rapier3d/Cargo.toml
+--- upstream/rapier3d-0.36.1/Cargo.toml	2006-07-24 04:21:28
++++ patched/rapier3d/Cargo.toml	2026-12-18 22:59:18
+@@ -543,3 +543,13 @@
+     'cfg(feature, values("dim2", "f64", "std", "alloc", "bytemuck"))',
+     'cfg(target_arch, values("spirv"))',
+ ]
++
++[dependencies.portable-atomic]
++version = "1"
++default-features = false
++features = ["critical-section"]
++
++[dependencies.portable-atomic-util]
++version = "0.2"
++default-features = false
++features = ["alloc"]
+Only in upstream/rapier3d-0.36.1: Cargo.toml.orig
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/ccd/sweeps.rs patched/rapier3d/src/dynamics/ccd/sweeps.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/ccd/sweeps.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/ccd/sweeps.rs	2026-12-18 22:59:18
+@@ -656,7 +656,7 @@
+ /// This lets us know if another pass is needed when the hooks are non-sync.
+ #[cfg(all(feature = "parallel", feature = "unsync-callbacks"))]
+ #[derive(Default)]
+-struct HookProbe(core::sync::atomic::AtomicBool);
++struct HookProbe(portable_atomic::AtomicBool);
+ 
+ #[cfg(all(feature = "parallel", feature = "unsync-callbacks"))]
+ impl PhysicsHooks for HookProbe {
+@@ -664,7 +664,7 @@
+         &self,
+         _: &crate::pipeline::PairFilterContext,
+     ) -> Option<crate::geometry::SolverFlags> {
+-        self.0.store(true, core::sync::atomic::Ordering::Relaxed);
++        self.0.store(true, portable_atomic::Ordering::Relaxed);
+         // Irrelevant: reaching this discards the whole pass in favour of the serial redo.
+         Some(crate::geometry::SolverFlags::COMPUTE_RIGID_IMPULSES)
+     }
+@@ -698,7 +698,7 @@
+     {
+         let probe = HookProbe::default();
+         let swept = map_with(&probe);
+-        if !probe.0.load(core::sync::atomic::Ordering::Relaxed) {
++        if !probe.0.load(portable_atomic::Ordering::Relaxed) {
+             // No sweep met a hook-flagged pair, so the stand-in answered nothing.
+             return swept;
+         }
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/manifold_store.rs patched/rapier3d/src/dynamics/solver/manifold_store.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/manifold_store.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/manifold_store.rs	2026-12-18 22:59:18
+@@ -17,7 +17,7 @@
+ /// representation is fixed, so a raw pointer can be projected to it without materializing a
+ /// reference to the whole pair (see the aliasing contract of [`ManifoldStore`]).
+ fn rigid_contacts_offset() -> usize {
+-    use core::sync::atomic::{AtomicUsize, Ordering};
++    use portable_atomic::{AtomicUsize, Ordering};
+     static OFFSET: AtomicUsize = AtomicUsize::new(usize::MAX);
+     let cached = OFFSET.load(Ordering::Relaxed);
+     if cached != usize::MAX {
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraint_writeback.rs patched/rapier3d/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraint_writeback.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraint_writeback.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraint_writeback.rs	2026-12-18 22:59:18
+@@ -1,7 +1,7 @@
+ //! Writeback of the solved state to the soft bodies: element impulses and plastic flow, particle poses and velocities, shape-matching, volume and attachment state.
+ 
+ use core::ops::Range;
+-use core::sync::atomic::Ordering;
++use portable_atomic::Ordering;
+ #[cfg(not(feature = "std"))]
+ #[allow(unused_imports)]
+ use simba::scalar::{ComplexField as _, RealField as _};
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraints_set.rs patched/rapier3d/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraints_set.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraints_set.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/soft_constraint/soft_constraints_set/soft_constraints_set.rs	2026-12-18 22:59:18
+@@ -2,7 +2,7 @@
+ 
+ use crate::alloc_prelude::*;
+ use core::ops::Range;
+-use core::sync::atomic::AtomicBool;
++use portable_atomic::AtomicBool;
+ #[cfg(not(feature = "std"))]
+ #[allow(unused_imports)]
+ use simba::scalar::{ComplexField as _, RealField as _};
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_element_constraint_assembly.rs patched/rapier3d/src/dynamics/solver/soft_constraint/soft_element_constraint_assembly.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/soft_constraint/soft_element_constraint_assembly.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/soft_constraint/soft_element_constraint_assembly.rs	2026-12-18 22:59:18
+@@ -8,7 +8,7 @@
+ 
+ use crate::alloc_prelude::*;
+ use core::ops::Range;
+-use core::sync::atomic::AtomicBool;
++use portable_atomic::AtomicBool;
+ 
+ use super::soft_constraints_set::AwakeCluster;
+ use super::soft_constraints_set::{
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/init.rs patched/rapier3d/src/dynamics/solver/staged_island_solver/init.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/init.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/staged_island_solver/init.rs	2026-12-18 22:59:18
+@@ -2,7 +2,7 @@
+ //! over the persistent contact buckets, and the worker spawn/inline run.
+ 
+ use crate::alloc_prelude::*;
+-use core::sync::atomic::Ordering;
++use portable_atomic::Ordering;
+ 
+ use crate::counters::Counters;
+ use crate::dynamics::solver::manifold_store::ManifoldStore;
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/mod.rs patched/rapier3d/src/dynamics/solver/staged_island_solver/mod.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/mod.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/staged_island_solver/mod.rs	2026-12-18 22:59:18
+@@ -12,7 +12,7 @@
+ 
+ use crate::alloc_prelude::*;
+ use core::ops::Range;
+-use core::sync::atomic::AtomicBool;
++use portable_atomic::AtomicBool;
+ 
+ use crate::dynamics::solver::contact_constraint::ContactConstraintsSet;
+ use crate::dynamics::solver::interaction_groups::ParallelInteractionGroups;
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/sync.rs patched/rapier3d/src/dynamics/solver/staged_island_solver/sync.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/sync.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/staged_island_solver/sync.rs	2026-12-18 22:59:18
+@@ -3,7 +3,7 @@
+ 
+ use crate::alloc_prelude::*;
+ use core::ops::Range;
+-use core::sync::atomic::{AtomicUsize, Ordering};
++use portable_atomic::{AtomicUsize, Ordering};
+ 
+ /// The packed cursor's integer type: 64 bits wherever the target has 64-bit atomics, which
+ /// is every target the parallel solver can run on (`parallel` implies `std`). The small
+@@ -12,11 +12,11 @@
+ #[cfg(target_has_atomic = "64")]
+ type CursorInt = u64;
+ #[cfg(target_has_atomic = "64")]
+-type AtomicCursor = core::sync::atomic::AtomicU64;
++type AtomicCursor = portable_atomic::AtomicU64;
+ #[cfg(not(target_has_atomic = "64"))]
+ type CursorInt = u32;
+ #[cfg(not(target_has_atomic = "64"))]
+-type AtomicCursor = core::sync::atomic::AtomicU32;
++type AtomicCursor = portable_atomic::AtomicU32;
+ 
+ /// Bit position of the stage ordinal in a packed cursor; the claim position takes the low half.
+ /// A step builds a fresh [`StageSync`] and every worker restarts at stage 0, so the stage half
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/worker.rs patched/rapier3d/src/dynamics/solver/staged_island_solver/worker.rs
+--- upstream/rapier3d-0.36.1/src/dynamics/solver/staged_island_solver/worker.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/dynamics/solver/staged_island_solver/worker.rs	2026-12-18 22:59:18
+@@ -2,7 +2,7 @@
+ //! generation, the per-group substep loop, and the impulse/rigid-body
+ //! writeback stages.
+ 
+-use core::sync::atomic::Ordering;
++use portable_atomic::Ordering;
+ 
+ #[cfg(feature = "dim3")]
+ use crate::dynamics::rigid_body::gyroscopic_corrected_angvel;
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/geometry/mod.rs patched/rapier3d/src/geometry/mod.rs
+--- upstream/rapier3d-0.36.1/src/geometry/mod.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/geometry/mod.rs	2026-12-18 22:59:18
+@@ -282,8 +282,8 @@
+ 
+ #[cfg(all(feature = "serde-serialize", feature = "alloc"))]
+ pub(crate) fn default_persistent_query_dispatcher()
+--> alloc::sync::Arc<dyn parry::query::PersistentQueryDispatcher<ContactManifoldData, ContactData>> {
+-    alloc::sync::Arc::new(parry::query::DefaultQueryDispatcher)
++-> portable_atomic_util::Arc<dyn parry::query::PersistentQueryDispatcher<ContactManifoldData, ContactData>> {
++    portable_atomic_util::Arc::new(parry::query::DefaultQueryDispatcher)
+ }
+ 
+ #[cfg(feature = "alloc")]
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/geometry/narrow_phase/contacts.rs patched/rapier3d/src/geometry/narrow_phase/contacts.rs
+--- upstream/rapier3d-0.36.1/src/geometry/narrow_phase/contacts.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/geometry/narrow_phase/contacts.rs	2026-12-18 22:59:18
+@@ -241,12 +241,12 @@
+             const BLOCK: usize = 64;
+             #[allow(unused_mut)]
+             let (mut dirty, mut force_full_rebuild) = if update_candidates.len() > BLOCK {
+-                let cursor = core::sync::atomic::AtomicUsize::new(0);
++                let cursor = portable_atomic::AtomicUsize::new(0);
+                 let candidates = &update_candidates[..];
+                 let per_thread = rayon::broadcast(|_| {
+                     let mut stats = (Vec::new(), false);
+                     loop {
+-                        let start = cursor.fetch_add(BLOCK, core::sync::atomic::Ordering::Relaxed);
++                        let start = cursor.fetch_add(BLOCK, portable_atomic::Ordering::Relaxed);
+                         if start >= candidates.len() {
+                             break;
+                         }
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/geometry/narrow_phase/mod.rs patched/rapier3d/src/geometry/narrow_phase/mod.rs
+--- upstream/rapier3d-0.36.1/src/geometry/narrow_phase/mod.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/geometry/narrow_phase/mod.rs	2026-12-18 22:59:18
+@@ -24,7 +24,7 @@
+     ColliderGraphIndex, ColliderHandle, ColliderSet, ContactData, ContactManifoldData, ContactPair,
+     InteractionGraph, IntersectionPair, SolverFlags,
+ };
+-use alloc::sync::Arc;
++use portable_atomic_util::Arc;
+ use parry::query::{DefaultQueryDispatcher, PersistentQueryDispatcher};
+ 
+ #[cfg_attr(feature = "serde-serialize", derive(Serialize, Deserialize))]
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/solve.rs patched/rapier3d/src/pipeline/physics_pipeline/solve.rs
+--- upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/solve.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/pipeline/physics_pipeline/solve.rs	2026-12-18 22:59:18
+@@ -264,7 +264,7 @@
+             let soft_bodies: &SoftBodySet = soft_bodies;
+             self.active_body_handles.clear();
+             self.active_body_handles.extend(islands.active_bodies());
+-            let bodies_ptr = core::sync::atomic::AtomicPtr::new(bodies as *mut RigidBodySet);
++            let bodies_ptr = portable_atomic::AtomicPtr::new(bodies as *mut RigidBodySet);
+             let persistent = &islands.persistent;
+             let chunk_results: Vec<BodyUpdateChunkResult> = self
+                 .active_body_handles
+@@ -272,7 +272,7 @@
+                 .map(|chunk| {
+                     // SAFETY: every body handle is distinct, so the mutated bodies are disjoint.
+                     let bodies =
+-                        unsafe { &mut *bodies_ptr.load(core::sync::atomic::Ordering::Relaxed) };
++                        unsafe { &mut *bodies_ptr.load(portable_atomic::Ordering::Relaxed) };
+                     let mut any_extra = false;
+                     let mut chunk_bid = None;
+                     let mut observations = Vec::new();
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/substep.rs patched/rapier3d/src/pipeline/physics_pipeline/substep.rs
+--- upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/substep.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/pipeline/physics_pipeline/substep.rs	2026-12-18 22:59:18
+@@ -163,8 +163,8 @@
+ 
+             self.active_body_handles.clear();
+             self.active_body_handles.extend(islands.active_bodies());
+-            let bodies_ptr = core::sync::atomic::AtomicPtr::new(bodies as *mut RigidBodySet);
+-            let colliders_ptr = core::sync::atomic::AtomicPtr::new(colliders as *mut ColliderSet);
++            let bodies_ptr = portable_atomic::AtomicPtr::new(bodies as *mut RigidBodySet);
++            let colliders_ptr = portable_atomic::AtomicPtr::new(colliders as *mut ColliderSet);
+ 
+             type ChunkResult = (
+                 Vec<(ColliderHandle, crate::geometry::Aabb)>,
+@@ -179,9 +179,9 @@
+                     //         single parent, so all the mutated bodies and colliders
+                     //         are disjoint across this loop.
+                     let bodies =
+-                        unsafe { &mut *bodies_ptr.load(core::sync::atomic::Ordering::Relaxed) };
++                        unsafe { &mut *bodies_ptr.load(portable_atomic::Ordering::Relaxed) };
+                     let colliders =
+-                        unsafe { &mut *colliders_ptr.load(core::sync::atomic::Ordering::Relaxed) };
++                        unsafe { &mut *colliders_ptr.load(portable_atomic::Ordering::Relaxed) };
+                     let mut moved = Vec::new();
+                     let mut quarantined_bodies = Vec::new();
+                     let mut quarantined_colliders = Vec::new();
+diff -ru -x Cargo.lock -x .cargo_vcs_info.json -x target upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/test.rs patched/rapier3d/src/pipeline/physics_pipeline/test.rs
+--- upstream/rapier3d-0.36.1/src/pipeline/physics_pipeline/test.rs	2006-07-24 04:21:28
++++ patched/rapier3d/src/pipeline/physics_pipeline/test.rs	2026-12-18 22:59:18
+@@ -175,7 +175,7 @@
+ fn ccd_respects_filter_contact_pair_hook() {
+     use crate::pipeline::{ActiveHooks, PairFilterContext, PhysicsHooks};
+     use crate::prelude::{ColliderHandle, SolverFlags};
+-    use core::sync::atomic::{AtomicUsize, Ordering};
++    use portable_atomic::{AtomicUsize, Ordering};
+ 
+     struct RejectAllHooks {
+         calls: AtomicUsize,
+@@ -650,7 +650,7 @@
+ fn contact_force_events_follow_runtime_active_events_flips() {
+     use crate::geometry::ContactPair;
+     use crate::pipeline::{ActiveEvents, EventHandler, PhysicsWorld};
+-    use core::sync::atomic::{AtomicUsize, Ordering};
++    use portable_atomic::{AtomicUsize, Ordering};
+ 
+     #[derive(Default)]
+     struct ForceEventCounter(AtomicUsize);

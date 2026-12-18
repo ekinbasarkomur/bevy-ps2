@@ -1,0 +1,15 @@
+[package]
+name = "trial-rapier"
+description = "The physics trial on Rapier, patched to build for the console: a yard of boxes and balls, and what a step costs."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+physics-trial = { path = "../../crates/physics-trial" }
+# Without `std`. Built from third_party/physics-trial through the workspace's
+# [patch.crates-io]: the published crate does not build for the console.
+rapier3d = { version = "0.36.1", default-features = false, features = ["dim3", "f32", "alloc"] }

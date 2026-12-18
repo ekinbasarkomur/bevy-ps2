@@ -32,3 +32,11 @@ panic = "abort"
 opt-level = 2
 lto = true
 panic = "abort"
+
+# Physics trial, this branch only: Rapier and what it stands on do not build for the
+# console as published (see third_party/physics-trial/README.md).
+[patch.crates-io]
+downcast-rs = { path = "third_party/physics-trial/downcast-rs" }
+parry3d = { path = "third_party/physics-trial/parry3d" }
+rapier3d = { path = "third_party/physics-trial/rapier3d" }
+rstar = { path = "third_party/physics-trial/rstar" }

@@ -2,3 +2,17 @@
 # The PS2 and web builds pass their own target and flags: see ./x.
 [unstable]
 json-target-spec = true
+
+# Physics trial, this branch only. Rapier's shapes are `Arc<dyn Shape>`, and on a CPU
+# without compare-and-swap `Arc` comes from portable-atomic-util, which can turn an
+# `Arc<Ball>` into an `Arc<dyn Shape>` only with this switch (it needs a nightly
+# compiler, which this project uses anyway). A per-package profile flag rather than
+# RUSTFLAGS, so that ./x needs no change and only that crate and what depends on it
+# are compiled differently.
+profile-rustflags = true
+
+[profile.dev.package.portable-atomic-util]
+rustflags = ["--cfg", "portable_atomic_unstable_coerce_unsized"]
+
+[profile.release.package.portable-atomic-util]
+rustflags = ["--cfg", "portable_atomic_unstable_coerce_unsized"]
