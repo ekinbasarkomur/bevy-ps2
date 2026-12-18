@@ -170,11 +170,12 @@ Not affiliated with or endorsed by Sony Interactive Entertainment.
 
 ## Open questions for the maintainers
 
-- The toolchain image is `ps2dev/ps2dev:latest`, so the exact PS2SDK, newlib and
-  pthread-embedded versions in a given build are whatever that image held on the day.
-  Release artifacts should record it (the release workflow writes the image ID and the
-  compiler's version into `toolchain.txt`); pinning the image by digest would make
-  "the source at the version used" exact.
+- The toolchain image is `ps2dev/ps2dev`, named by its digest in `docker/Dockerfile`, so
+  the PS2SDK, newlib and pthread-embedded versions in a build are those of that one
+  image until the digest is changed on purpose. Release artifacts record it as well (the
+  release workflow writes the image ID and the compiler's version into `toolchain.txt`).
+  Open: the image itself does not say which commits of PS2SDK and the other libraries
+  it was built from in a form this project checks.
 - Whether to replace `libaudsrv` with a client written in this project (the RPC protocol
   is small), which would leave no LGPL code statically linked from this side; and
   whether the toolchain's default libraries can be trimmed so that pthread-embedded is

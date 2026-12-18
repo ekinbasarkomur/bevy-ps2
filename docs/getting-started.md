@@ -121,6 +121,9 @@ Build the toolchain image once (about 850 MB):
 docker build -t ps2dev-local docker/
 ```
 
+(The image is built on one fixed version of the ps2dev toolchain, named by its digest in
+`docker/Dockerfile`; [Troubleshooting](troubleshooting.md) says how to move to a newer one.)
+
 Then, with ps2link on the console's screen and its address in `PS2HOSTNAME`:
 
 ```sh
