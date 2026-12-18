@@ -11,3 +11,8 @@ publish = false
 ps2-rt.workspace = true
 ps2-gs.workspace = true
 ps2-pad.workspace = true
+
+# On a PC only: the stand-in for the TV, which Ps2Plugin sets up in a Bevy game and this
+# program's PC `main` sets up by hand. The console and web builds do not have it.
+[target.'cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))'.dependencies]
+bevy_ps2.workspace = true
