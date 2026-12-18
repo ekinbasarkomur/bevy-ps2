@@ -7,6 +7,27 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Time, tweens and random numbers.** Not run on a console yet: everything here
+  passes on a PC and on the web and compiles for the console.
+  - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with
+    `trigger()`): components built on Bevy's `Timer` that the plugin ticks.
+  - `Tween`: a component that takes a `Transform`'s translation, rotation or scale, a
+    colour (`Quad`, `Text`, `Mesh3d`, a `Sprite`'s tint), an opacity (`Sprite`,
+    `Mesh3d`) or a plain `f32` from one state to another. Easing curves are Bevy's
+    (`bevy_curve::EaseFunction`, exported as `Ease`); up to four steps in a sequence
+    (`then`, `wait`); `Repeat::Once`, `Loop` or `PingPong`; `finished()` and
+    `just_finished()`. A tween is a fixed size and nothing is allocated per frame.
+  - `Rng`: a seeded random number generator as a resource (xorshift32), with `below`,
+    `range`, `chance`, `choose` and `shuffle`; the same numbers on every platform.
+  - The code for each of these is only part of a game that uses it: a component's
+    first use puts its work on a list (`jobs`), instead of a system in every game. A
+    game that uses none grew by 22 KB on the web build (`quads`, 2.74 to 2.76 MB) and
+    runs one more system, which finds an empty list.
+  - A new example, `tweens` (21 checks on PC and web), and a new page,
+    [Time, tweens and random numbers](docs/time.md), which also says how Bevy's `Time`,
+    `Timer`, `FixedUpdate` and delayed commands behave here; the example checks them.
+  - A new dependency, `bevy_curve` 0.20 (with `itertools`, `either`, `approx` and
+    `num-traits`), for the easing curves: they moved out of `bevy_math` in Bevy 0.20.
 - **A game in a repository of its own.** `./x new <path>` creates a game in a folder
   anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
   `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
@@ -24,6 +45,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Changed
 - CI runs on every branch that is pushed, not only on main and pull requests.
+- `examples/forage` and `examples/sparks` take their random numbers from the engine's
+  `Rng` instead of a generator of their own. The numbers are the same ones (the same
+  algorithm and seeds), and their checks pass unchanged on a PC; not run on a console.
 
 ### Fixed
 - `./x new` works on macOS (it used a `sed` option that only GNU sed has).
