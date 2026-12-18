@@ -16,7 +16,8 @@
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
-//!   from a file;
+//!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
+//!   sound at a place in the world;
 //! - **saves**: [`Saves`] on the memory card;
 //! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
@@ -74,9 +75,9 @@ mod time;
 mod transform;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
-pub use audio::Audio;
+pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use input::{Controllers, DeadZone, Port};
-pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
+pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use record::{Recording, RecordingError};
@@ -142,7 +143,10 @@ impl Plugin for Ps2Plugin {
                 bevy_app::PostUpdate,
                 (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
             )
-            .add_systems(Last, (render::draw, audio::play, render::present).chain())
+            .add_systems(
+                Last,
+                (render::draw, audio::emit, audio::play, render::present).chain(),
+            )
             .add_systems(Last, input::rumble)
             // Once every bone has its place for the frame, bend the meshes that follow bones.
             .add_systems(
