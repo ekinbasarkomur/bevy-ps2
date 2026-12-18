@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Documentation
+- A guide, [Light, shadows and sky](docs/lighting.md): what to add to a game for baked
+  light, coloured lights, blob shadows and a sky, with a snippet for each.
+
 ### Added (a better picture for free)
 - **Baked light.** A level whose light is painted or baked into vertex colours in
   Blender is shown exactly as painted, with its texture multiplied in and no light

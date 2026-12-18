@@ -32,7 +32,7 @@ from Blender.
 [Getting started](docs/getting-started.md) ·
 [Your first game](docs/first-game.md) ·
 [Blender workflow](docs/BLENDER.md) ·
-[Reference](docs/reference.md) ·
+[Light, shadows and sky](docs/lighting.md) · [Reference](docs/reference.md) ·
 [Examples](#examples) ·
 [Roadmap](docs/ROADMAP.md) ·
 [Changelog](CHANGELOG.md)

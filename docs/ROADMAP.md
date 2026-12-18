@@ -83,8 +83,26 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   a picture as the sky, and scrolling texture coordinates (water, lava). The vector
   unit reads a mesh's texture points from where they lie, so scrolling needs either an
   offset in both of its programs or a copy of the mesh's corners rewritten each frame.
-- Blend modes (additive first) and particles; fog; bilinear filtering for meshes. Each
-  needs its arithmetic measured on a console and built into the software model first.
+- **Put off to the next version**, in this order. Each needs its arithmetic measured on
+  a console and built into the software model first, so that PC and console draw the
+  same pixels:
+  1. Blend modes: additive (light, fire, glows), then subtractive, for rectangles,
+     sprites and meshes. Begun and not finished: the local branch `wip/blend-modes`
+     holds unverified code and two examples (`mixes`, `glow`); check it against a
+     console before using any of it.
+  2. Particles as an engine feature: an emitter of fixed size, no allocation per
+     frame, drawn in one batch (`examples/sparks` does it by hand today).
+  3. Fog by distance, as a variant of the vector-unit programs so that a batch
+     without fog costs what it does now; how the chip steps fog across a triangle is
+     to be measured.
+  4. Scrolling texture coordinates (see above).
+  5. Bilinear filtering for meshes, if its arithmetic can be measured.
+  6. A picture as the sky; point and spot lights; a blob shadow that bends over an edge.
+- Loose ends of what is done: Pebble Rally's frame got about 2.5 % longer with the
+  coloured-light work (6.45 to 6.60 ms) and the cause is not known; `dusk` has
+  different checksums on PC and console (baked colour over a texture differs by a
+  step or two); the last bit of a texture gradient and depth across a triangle are
+  unmeasured, and `models` on a PC still differs from the console.
 - A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
   to fill), 16-colour textures with a better palette maker.
 
