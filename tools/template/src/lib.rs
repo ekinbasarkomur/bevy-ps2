@@ -26,8 +26,8 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    AnimationPlayer, Camera3d, ClearColor, Color, Display, Meshes, PropSpawn, Ps2Plugin, SceneId,
-    Scenes, SpawnPoint, Text,
+    AnimationPlayer, Camera3d, Character, ClearColor, Color, Display, Meshes, PropSpawn, Ps2Plugin,
+    SceneId, Scenes, SpawnPoint, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -39,7 +39,7 @@ const SKY: Color = Color(120, 170, 230);
 /// Walking speed in metres a second, and how quickly the player turns to face its way.
 const SPEED: f32 = 4.0;
 const TURN: f32 = 10.0;
-/// The player's size for collisions: a ball this wide, this far above its feet.
+/// The player's size for collisions: a ball of this radius, this far above its feet.
 const RADIUS: f32 = 0.4;
 const WAIST: f32 = 0.6;
 /// Where the camera sits relative to the player: behind and above.
@@ -53,10 +53,12 @@ struct Game {
     walker: SceneId,
 }
 
-/// The entity the controller moves. Holds which animation it is playing.
+/// The entity the controller moves. Holds which animation it is playing, and where it
+/// started.
 #[derive(Component)]
 struct Player {
     walking: bool,
+    start: Vec3,
 }
 
 /// The camera that follows the player.
@@ -126,7 +128,20 @@ fn place_player(
         commands.entity(camera).remove::<Camera3d>();
     }
     let player = commands
-        .spawn((Player { walking: false }, Transform::from_translation(start)))
+        .spawn((
+            Player {
+                walking: false,
+                start,
+            },
+            // Walls, steps, slopes and gravity are the character's business. Give it a
+            // `jump` flag in `walk` below and it jumps.
+            Character {
+                radius: RADIUS,
+                waist: WAIST,
+                ..Character::default()
+            },
+            Transform::from_translation(start),
+        ))
         .id();
     // The character's objects become the player's children, and the player gets the
     // character's animation player.
@@ -164,9 +179,14 @@ fn walk(
     game: Option<Res<Game>>,
     gamepads: Query<&Gamepad>,
     cameras: Query<&Transform, (With<FollowCamera>, Without<Player>)>,
-    mut players: Query<(&mut Transform, &mut Player, &mut AnimationPlayer)>,
+    mut players: Query<(
+        &mut Transform,
+        &mut Player,
+        &mut Character,
+        &mut AnimationPlayer,
+    )>,
 ) {
-    let (Some(game), Ok(camera), Ok((mut at, mut player, mut animation))) =
+    let (Some(game), Ok(camera), Ok((mut at, mut player, mut character, mut animation))) =
         (game, cameras.single(), players.single_mut())
     else {
         return;
@@ -190,31 +210,40 @@ fn walk(
             animation.play(clip);
         }
     }
-    if !moving {
-        return;
-    }
-    let stick = stick.clamp_length_max(1.0);
+    let stick = if moving {
+        stick.clamp_length_max(1.0)
+    } else {
+        Vec2::ZERO
+    };
     // "Up" on the stick is away from the camera, along the ground.
     let away = (at.translation - camera.translation)
         .with_y(0.0)
         .normalize_or_zero();
     let right = Vec3::new(-away.z, 0.0, away.x);
-    let step = (away * stick.y + right * stick.x) * SPEED * time.delta_secs();
-    let mut wanted = at.translation + step;
+    let velocity = (away * stick.y + right * stick.x) * SPEED;
     if let Some(collision) = scenes.collision(game.level) {
-        // Walls push a ball at waist height back out; the floor sets the height.
-        let waist = collision.push_out(wanted + Vec3::Y * WAIST, RADIUS);
-        wanted = Vec3::new(waist.x, wanted.y, waist.z);
-        if let Some(floor) = collision.ground(wanted + Vec3::Y * WAIST, 0.0) {
-            wanted.y = floor;
+        // Walls push a ball at waist height back out, the floor carries the feet, a
+        // small step is climbed, and off a ledge the player falls.
+        at.translation = character.walk(
+            collision,
+            at.translation,
+            velocity,
+            false,
+            time.delta_secs(),
+        );
+        // Past the edge of the level there is no floor: a fall ends where the walk began.
+        if at.translation.y < -10.0 {
+            at.translation = player.start;
+            character.rising = 0.0;
         }
     }
-    at.translation = wanted;
-    // Turn towards the way it walks (the character faces −z).
-    let facing = Quat::from_rotation_arc(Vec3::NEG_Z, step.normalize_or_zero());
-    at.rotation = at
-        .rotation
-        .slerp(facing, (TURN * time.delta_secs()).min(1.0));
+    if moving {
+        // Turn towards the way it walks (the character faces −z).
+        let facing = Quat::from_rotation_arc(Vec3::NEG_Z, velocity.normalize_or_zero());
+        at.rotation = at
+            .rotation
+            .slerp(facing, (TURN * time.delta_secs()).min(1.0));
+    }
 }
 
 /// Keeps the camera behind and above the player, looking at it.

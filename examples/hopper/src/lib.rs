@@ -18,9 +18,9 @@
 //! - `Rotate` on the beacon's vane, and on the gem inside its prop: they turn by themselves;
 //! - `Goal`, another property of this game's own, on an empty at the far bank.
 //!
-//! How the hopper moves ([`hop`]) is the whole of a platform game's physics in thirty
-//! lines: [`Collision::push_out`] keeps a ball at waist height out of walls,
-//! gravity pulls, and [`Collision::ground`] says how high the floor is under the feet.
+//! How the hopper moves ([`hop`]) is the engine's [`Character`]: a ball at waist height
+//! is kept out of walls, gravity pulls, and the floor under the feet carries it, a small
+//! step up or down included. The game says where it wants to go and whether to jump.
 //! Falling in the water costs nothing but time.
 //!
 //! Left stick or d-pad: move. ✕: jump. START: start again.
@@ -36,8 +36,8 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Audio, Camera3d, ClearColor, Collision, Color, Display, FrameStats, Meshes, PropSpawn,
-    Properties, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, Text,
+    Audio, Camera3d, Character, ClearColor, Collision, Color, Display, FrameStats, Meshes,
+    PropSpawn, Properties, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -82,11 +82,21 @@ struct Run {
     finished: bool,
 }
 
-#[derive(Component, Default)]
-struct Hopper {
-    /// Metres a second upwards.
-    rising: f32,
-    grounded: bool,
+/// The player. How it stands and falls is in its [`Character`].
+#[derive(Component)]
+struct Hopper;
+
+/// The hopper's size and strength, standing still.
+fn character() -> Character {
+    Character {
+        radius: RADIUS,
+        waist: WAIST,
+        height: 1.0,
+        step: STEP,
+        gravity: GRAVITY,
+        jump: JUMP,
+        ..Character::default()
+    }
 }
 
 #[derive(Component)]
@@ -163,7 +173,7 @@ fn setup(
         finished: false,
     });
     let player = commands
-        .spawn((Hopper::default(), Transform::from_translation(start)))
+        .spawn((Hopper, character(), Transform::from_translation(start)))
         .id();
     scenes.spawn_under(hopper, player, &mut commands);
     commands.spawn((
@@ -195,7 +205,7 @@ fn control(
     scenes: Res<Scenes>,
     run: Res<Run>,
     gamepads: Query<&Gamepad>,
-    hoppers: Query<(&Transform, &Hopper)>,
+    hoppers: Query<(&Transform, &Character), With<Hopper>>,
     gems: Query<(&GlobalTransform, &Properties), With<PropSpawn>>,
     level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
     mut commands: Commands,
@@ -246,7 +256,7 @@ fn restart(
     intent: Res<Intent>,
     scenes: Res<Scenes>,
     mut run: ResMut<Run>,
-    mut hoppers: Query<(&mut Transform, &mut Hopper)>,
+    mut hoppers: Query<(&mut Transform, &mut Character), With<Hopper>>,
 ) {
     if !intent.restart {
         return;
@@ -256,7 +266,7 @@ fn restart(
     (run.gems, run.splashes, run.seconds, run.finished) = (0, 0, 0.0, false);
     if let Ok((mut at, mut hopper)) = hoppers.single_mut() {
         at.translation = run.start;
-        *hopper = Hopper::default();
+        *hopper = character();
     }
 }
 
@@ -268,43 +278,27 @@ fn hop(
     mut run: ResMut<Run>,
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
-    mut hoppers: Query<(&mut Transform, &mut Hopper)>,
+    mut hoppers: Query<(&mut Transform, &mut Character), With<Hopper>>,
 ) {
     let (Ok((mut at, mut hopper)), Some(collision)) =
         (hoppers.single_mut(), scenes.collision(run.level))
     else {
         return;
     };
-    // A long frame must not drop the hopper through a stone.
+    // A long frame counts as a twentieth of a second, as it does for the character.
     let dt = time.delta_secs().min(0.05);
     if !run.finished {
         run.seconds += dt;
     }
     // Sideways: the stick's "up" is away from the camera, which looks along −z.
-    let step = Vec3::new(intent.walk.x, 0.0, -intent.walk.y) * SPEED * dt;
-    let mut feet = at.translation + step;
-    let waist = collision.push_out(feet + Vec3::Y * WAIST, RADIUS);
-    (feet.x, feet.z) = (waist.x, waist.z);
-    // Up and down.
+    let velocity = Vec3::new(intent.walk.x, 0.0, -intent.walk.y) * SPEED;
+    let step = velocity * dt;
     if intent.jump && hopper.grounded {
-        hopper.rising = JUMP;
-        hopper.grounded = false;
         audio.play(sounds.jump, 200);
     }
-    hopper.rising -= GRAVITY * dt;
-    feet.y += hopper.rising * dt;
-    hopper.grounded = false;
-    if hopper.rising <= 0.0 {
-        // The floor counts if the feet have come down to it; one that is a small step
-        // above them counts too, so that the rim of a stone is climbed, not bumped.
-        if let Some(floor) = collision.ground(feet, STEP)
-            && feet.y <= floor
-        {
-            feet.y = floor;
-            hopper.rising = 0.0;
-            hopper.grounded = true;
-        }
-    }
+    // Walls, gravity, the jump and the floor (a ledge within a step of the feet counts,
+    // so the rim of a stone is climbed, not bumped) are the character's business.
+    let mut feet = hopper.walk(collision, at.translation, velocity, intent.jump, dt);
     if feet.y < DROWNED {
         audio.play(sounds.splash, 255);
         run.splashes += 1;
@@ -392,7 +386,7 @@ fn checks(
     display: Res<Display>,
     scenes: Res<Scenes>,
     run: Option<Res<Run>>,
-    hoppers: Query<(&Transform, &Hopper)>,
+    hoppers: Query<(&Transform, &Character), With<Hopper>>,
     gems: Query<&Properties, With<PropSpawn>>,
     turning: Query<&Rotate>,
     cameras: Query<&Camera3d>,
