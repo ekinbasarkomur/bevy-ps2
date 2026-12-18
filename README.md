@@ -316,7 +316,8 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 | `quads`: 502 entities, three systems, input, drawing | 2.8 ms per frame |
 | `models`: 900 lit triangles | 2.5 ms per frame |
 | `scene`: the walk-around from Blender | 3.3 ms per frame |
-| `rally`: Pebble Rally | 6.4 ms per frame |
+| `rally`: Pebble Rally | 6.6 ms per frame |
+| `dusk`: a baked level, three coloured-lit things, two shadows, a sky (1108 triangles) | 4.5 ms per frame |
 
 A frame is 20 ms at 50 Hz and 16.7 ms at 60 Hz. How to read and spend that budget:
 [docs/performance.md](docs/performance.md).

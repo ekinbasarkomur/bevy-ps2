@@ -33,10 +33,22 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   one at the horizon and one below it, and keeps them on the horizon as the camera
   pitches. A dozen shaded triangles drawn before everything else.
 - `examples/dusk`: a yard from Blender with all of these, 23 checks. Verified on a console
-  (4.1 ms a frame for 1108 triangles): the painted colours read back exactly, and
-  everything but the textured paving is the same picture, pixel for pixel, as on a PC.
+  (4.5 ms a frame for 1108 triangles): the painted colours read back exactly, and the
+  sky, the walls, the lit balls and the shadow on the platform are the same picture,
+  pixel for pixel, as on a PC. The textured paving differs by one or two steps of
+  colour, as textured meshes did before.
+- Games that do not use any of this draw the same pictures as before (the reference
+  checksums of `quads`, `sprites`, `pictures`, `cubes`, `triangle` and `models` are
+  unchanged on a console) at close to the same speed: Pebble Rally 6.45 to 6.6 ms a
+  frame, the walk-around 3.3 ms as before. The vector unit's first program is
+  untouched; the difference is on the main CPU.
 
 ### Changed
+- `ps2_gs::vu1::Setup` has a new field, `lights` (`None` for the one white light):
+  code that builds a `Setup` by hand needs to add it. `Batch::lit`, `Batch::expected`,
+  `reference_lit` and `LIT_OUTPUT` are new beside it.
+- The converter reads a sun's strength in either of the glTF exporter's lighting modes
+  (lux or Blender's own number).
 - The scene file's light entry now holds the sun's colour as the screen shows it and its
   strength with Blender's 1.0 as full brightness (it held glTF's raw numbers, which
   nothing read).

@@ -61,7 +61,8 @@ Measured on a console:
 | 900 lit triangles on the vector unit (smooth, textured, flat) | 2.5 ms a frame | `models` |
 | Music from a file, mixed with sound effects | 3.9 ms a frame for the whole example | `music` |
 | A walk-around scene from Blender with an animated character and a boned flag | 3.3 ms a frame | `scene` |
-| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.4 ms a frame | `rally` |
+| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.6 ms a frame | `rally` |
+| A baked level of 900 triangles, three things under coloured lights, two blob shadows, a sky | 4.5 ms a frame | `dusk` |
 
 The vector-unit program takes 70 cycles a triangle. The newer examples (`bricks`,
 `forage`, `sparks`, `menu`, `gallery`, `hopper`, `puppet`, `jukebox`, `stress`,
@@ -107,7 +108,7 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   only for the meshes they light. A `BlobShadow` is one floor look-up and twelve
   triangles on the main CPU; the first one in a frame also makes the vector unit finish
   what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
-  shadows, 4.1 ms a frame).
+  shadows, 4.5 ms a frame).
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.
