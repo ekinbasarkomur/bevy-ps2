@@ -131,7 +131,7 @@ at the output above the line. On a console the log is kept next to the program
 | Text shows `?` | The built-in font has capitals, digits and punctuation from space to underscore only |
 | A texture looks blocky | Textures are not smoothed (bilinear filtering is on the roadmap) |
 | Text or a meter is off the bottom of the screen on some consoles | An NTSC picture is 448 lines, a PAL one 512. Place things relative to `display.screen.height`, and keep within ±200 of the middle |
-| A shaded or textured mesh differs slightly between console and PC | Colour-shaded triangles are exact; textured ones can pick a neighbouring texel at an edge: [Three platforms](PLATFORMS.md) |
+| A shaded or textured mesh differs slightly between console and PC | Colour-shaded triangles are exact; textured ones follow the console's arithmetic but a few pixels can still differ: [Three platforms](PLATFORMS.md) |
 
 ## Sound
 

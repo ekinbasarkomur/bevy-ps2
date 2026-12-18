@@ -123,7 +123,7 @@ than from the bottom.
 What can be compared exactly between a console and the software model: rectangles,
 sprites (textured, enlarged, tinted, half-transparent) and colour-shaded triangles are
 bit for bit the same, so `quads`, `sprites`, `pictures`, `cubes` and `triangle` carry a
-reference checksum from a console. Textured triangles are not exact yet, so examples
+reference checksum from a console. Textured meshes are not exact in every pixel yet, so examples
 with textured meshes check a few pixels with a tolerance instead
 ([Three platforms](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
 

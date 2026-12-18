@@ -62,8 +62,10 @@ then says nothing about the console. Video memory stays at 4 MB either way.
 - **Textured triangles.** The software chip draws rectangles and sprites exactly as the console
   does, including textured, enlarged, tinted and half-transparent ones, and colour-shaded
   (Gouraud) triangles too: their checksums are identical. Textured triangles cover exactly
-  the same pixels but can pick the neighbouring texel at a texel's edge, and depth across a
-  triangle has not been measured against a console yet. Examples with textured meshes
+  the same pixels and pick their texels with the console's own arithmetic, measured on a
+  console: the 32 pictures of `examples/texels` come out identical. Two things are left:
+  the last bit of a texture gradient is wrong in about one triangle in twenty, and depth
+  across a triangle has not been measured against a console yet. Examples with textured meshes
   therefore have tolerant checks and no reference checksum.
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the

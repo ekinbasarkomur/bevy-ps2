@@ -287,9 +287,11 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 - **One console.** Everything verified on hardware was verified on one PAL slim model.
 - **Speed can only be measured on the console.** The PC and web builds check
   correctness and memory, not time.
-- **Textured triangles are not bit-exact off the console** yet: they cover the same
-  pixels but can pick a neighbouring texel at a texel's edge. Rectangles, sprites and
-  colour-shaded triangles are exact.
+- **Textured meshes are not proven bit-exact off the console** yet. The texel a textured
+  triangle shows follows the console's measured arithmetic (32 reference pictures are
+  reproduced exactly), but the last bit of a texture gradient is wrong in about one
+  triangle in twenty and depth across a triangle has not been measured. Rectangles,
+  sprites and colour-shaded triangles are exact.
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
 - **Not there:** a window on the PC build, a second controller and rumble, bilinear

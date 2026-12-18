@@ -6,6 +6,18 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Changed
+- **Textured triangles pick their texels the way the console does, on PC and web.** The
+  graphics chip's arithmetic was measured on a console (`examples/texels`, 32 pictures
+  and 14 further probe sets) and is reproduced in the software chip: one exponent for the
+  triangle's coordinates, gradients of 10 fraction bits, and a divider that reads a
+  17-bit reciprocal from a table. The 32 pictures, 73,000 pixels off before, are now
+  identical when the software chip is given the console's inputs. Still open: the last
+  bit of a gradient in about one triangle in twenty, and depth. `models` on a PC changes
+  its checksum (0x39a24622 to 0xc157b564) and still differs from the console's.
+- `examples/texels` can draw probe triangles described by a file (`probes.bin`), for
+  questions put to a console without rebuilding.
+
 ## [0.10.0] - 2026-12-18
 
 ### Fixed
