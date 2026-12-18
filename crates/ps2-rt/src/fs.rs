@@ -158,6 +158,14 @@ mod imp {
             Ok(done)
         }
 
+        /// The file's length in bytes.
+        pub fn size(&mut self) -> Result<u32, Error> {
+            self.0
+                .metadata()
+                .map(|data| data.len() as u32)
+                .map_err(|_| Error(-1))
+        }
+
         /// Continues reading at `position` bytes from the start of the file.
         pub fn seek(&mut self, position: u32) -> Result<(), Error> {
             use std::io::Seek;
@@ -357,6 +365,11 @@ mod imp {
             Ok(count)
         }
 
+        /// The file's length in bytes.
+        pub fn size(&mut self) -> Result<u32, Error> {
+            Ok(self.data.len() as u32)
+        }
+
         /// Continues reading at `position` bytes from the start of the file.
         pub fn seek(&mut self, position: u32) -> Result<(), Error> {
             self.at = (position as usize).min(self.data.len());
@@ -410,6 +423,19 @@ mod imp {
                 }
             }
             Ok(done)
+        }
+
+        /// The file's length in bytes.
+        pub fn size(&mut self) -> Result<u32, Error> {
+            // To the end and back to where reading was (1: from here, 2: from the end).
+            let (at, size) = unsafe {
+                let at = libc::lseek(self.0, 0, 1);
+                (at, libc::lseek(self.0, 0, 2))
+            };
+            if at < 0 || size < 0 || unsafe { libc::lseek(self.0, at, 0) } < 0 {
+                return Err(Error(-1));
+            }
+            Ok(size as u32)
         }
 
         /// Continues reading at `position` bytes from the start of the file.

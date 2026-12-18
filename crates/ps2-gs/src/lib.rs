@@ -38,7 +38,7 @@ pub mod vu1;
 pub use display::{Corner, Region, Screen};
 pub use font::Font;
 pub use packet::Packet;
-pub use texture::Texture;
+pub use texture::{Texture, TextureMark};
 
 /// A colour, 8 bits per channel. Alpha 0x80 means "fully opaque" on the GS.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
