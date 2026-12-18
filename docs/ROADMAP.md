@@ -106,6 +106,17 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
   to fill), 16-colour textures with a better palette maker.
 
+### 0.10.x — Game basics
+- **Time, tweens and random numbers.** Written, and passing on a PC and on the web
+  (`examples/tweens`, 21 checks; [the guide](time.md)): `Delay` and `Cooldown`, timers
+  that tick by themselves; `Tween`, which moves, turns, scales, colours and fades along
+  Bevy's easing curves, in sequences of up to four steps, once, looped or there and
+  back; `Rng`, a seeded xorshift32 that gives the same numbers on every platform; and
+  Bevy's own `Timer`, `FixedUpdate` and delayed commands checked under this runner.
+  **Not run on a console yet**: the example's checks, the look of the curves on a TV
+  and what a frame of it costs are still to be taken there. Still to do after that:
+  quads, sprites and text drawn turned (a tween of a rotation shows on meshes only).
+
 ### 0.10.x — Tools that tell you things
 - A build report: triangles, textures, video memory in real blocks, budget warnings;
   errors for misspelt custom properties and props that do not exist.

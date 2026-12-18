@@ -56,6 +56,7 @@ from Blender.
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
 | Music played from a file as it goes | ✅ | ✅ | ✅ | |
 | Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Time helpers: delays, cooldowns, tweens along Bevy's easing curves, a seeded random number generator; Bevy's `Timer` and fixed steps | 🔶 | ✅ | ✅ | [docs/time.md](docs/time.md); compiles for the console, not run on one yet |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
 | Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
@@ -231,6 +232,7 @@ yet.*
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
 | `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | 6 | ✅ |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
+| `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |

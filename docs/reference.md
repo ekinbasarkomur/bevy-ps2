@@ -31,6 +31,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) |
+| [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
 
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
 `Res`, `Time`, `Transform`, `GlobalTransform`, `Name`, `Gamepad` (see [Input](input.md));
@@ -913,3 +914,157 @@ fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
 `NoCard` (the folder could not be made or written: no memory card, a full or
 unformatted one, or a platform without saves), `NotFound` (no save by that name), or
 `BadName` (use up to 31 letters, digits, `-` or `_`).
+
+## Time, tweens and random numbers
+
+Described step by step in [Time, tweens and random numbers](time.md), which also covers
+what Bevy itself brings (`Time`, `Timer`, the `FixedUpdate` schedule, delayed
+commands). `examples/tweens` uses every type here. **None of them has been run on a
+console yet**; they pass their checks on a PC and on the web.
+
+`Delay`, `Cooldown` and `Tween` components are moved on by the plugin once a frame,
+after the game's `Update` systems, by `Time::delta()`: stop or slow Bevy's clock
+(`Time<Virtual>`) and they stop or slow with it.
+
+### `Delay`
+
+Component. Counts down once. `Delay::new(seconds)`.
+
+| Method | |
+|---|---|
+| `just_finished() -> bool` | True in the one frame in which the time ran out |
+| `finished() -> bool` | True from then on |
+| `remaining() -> f32` | Seconds still to wait |
+| `fraction() -> f32` | 0 (just started) to 1 (finished) |
+| `restart()` | The same wait again |
+| `tick(delta: Duration)` | Only for a `Delay` that is not a component (in a resource, inside a component of yours): the plugin does not see those |
+
+```rust
+commands.spawn((Bomb, Delay::new(3.0)));
+
+fn explode(bombs: Query<(Entity, &Delay), With<Bomb>>, mut commands: Commands) {
+    for (bomb, delay) in &bombs {
+        if delay.just_finished() {
+            commands.entity(bomb).despawn();
+        }
+    }
+}
+```
+
+### `Cooldown`
+
+Component. The wait between two uses of something; ready at first.
+`Cooldown::new(seconds)`.
+
+| Method | |
+|---|---|
+| `trigger() -> bool` | Uses it if it is ready: true, and the wait starts. False, and nothing changes, while it is waiting |
+| `ready() -> bool` | Asks without using it |
+| `remaining() -> f32` | Seconds until it is ready |
+| `fraction() -> f32` | 0 (just used) to 1 (ready): a reload bar |
+| `reset()` | Ready at once |
+| `tick(delta: Duration)` | Only for a `Cooldown` that is not a component |
+
+```rust
+fn shoot(mut players: Query<&mut Cooldown, With<Player>>, gamepads: Query<&Gamepad>) {
+    let held = gamepads.iter().any(|pad| pad.pressed(GamepadButton::South));
+    for mut cooldown in &mut players {
+        if held && cooldown.trigger() {
+            // at most once every `seconds`, however long the button is held
+        }
+    }
+}
+```
+
+### `Tween`
+
+Component, `Tween<K>`: takes a value from one state to another over a time. The kind `K`
+says what it changes; an entity can carry one tween of each kind. The kinds are types in
+`bevy_ps2::tween`, and each has a constructor:
+
+| Constructor | Type | Changes |
+|---|---|---|
+| `Tween::translate(from: Vec3, to: Vec3, seconds)` | `Tween<Translation>` | `Transform::translation` |
+| `Tween::rotate(from: Quat, to: Quat, seconds)` | `Tween<Rotation>` | `Transform::rotation`, the short way round. Shows on 3D meshes only: 2D things are not drawn turned |
+| `Tween::scale(from: Vec3, to: Vec3, seconds)` | `Tween<Scale>` | `Transform::scale` |
+| `Tween::tint(from: Color, to: Color, seconds)` | `Tween<Tint>` | The colour of a `Quad`, `Text` or `Mesh3d`, the tint of a `Sprite` |
+| `Tween::fade(from: u8, to: u8, seconds)` | `Tween<Opacity>` | The opacity of a `Sprite`, or of a `Mesh3d` (which needs `AlphaMode::Blend` to show it) |
+| `Tween::value(from: f32, to: f32, seconds)` | `Tween<f32>` | Nothing: a number the game reads with `get()` |
+
+| Method | |
+|---|---|
+| `.ease(Ease)` | The curve of the step added last; `Ease::Linear` unless set |
+| `.then(to, seconds)` | Another step, from where the last ended. At most four steps (`tween::STEPS`); a fifth panics |
+| `.wait(seconds)` | Another step that stays where the last ended |
+| `.repeat(Repeat)` | What happens at the end |
+| `get()` | The value now |
+| `just_finished() -> bool` | True in the one `Update` after a tween played once reached its end |
+| `finished() -> bool` | True from then on. A tween that repeats never finishes |
+| `seconds() -> f32` | The length of all steps together |
+| `restart()` | Plays it again from the start |
+| `tick(seconds: f32)` | Only for a tween that is not a component: moves it on and returns the value. The first call gives the start |
+
+```rust
+// Slide in with a small overshoot, stay a second, drop out; fade in meanwhile.
+commands.spawn((
+    Sprite::new(logo, Vec2::splat(64.0)),
+    Tween::translate(Vec3::new(-400.0, 0.0, 0.0), Vec3::ZERO, 0.5)
+        .ease(Ease::BackOut)
+        .wait(1.0)
+        .then(Vec3::new(0.0, -300.0, 0.0), 0.4)
+        .ease(Ease::QuadraticIn),
+    Tween::fade(0, 255, 0.5),
+));
+```
+
+A tween is a fixed size (four steps) and allocates nothing. While it runs it writes its
+value every frame, over anything a system of the game wrote to the same field. Also in
+`bevy_ps2::tween`: `ease_at(Ease, t) -> f32`, a curve's height at `t` without a tween,
+and the trait `Tweened`, which the kinds implement.
+
+### `Ease`
+
+The shape of a tween's way from start to end: Bevy's `bevy_curve::EaseFunction` under a
+shorter name. `Linear`; `QuadraticIn`, `QuadraticOut`, `QuadraticInOut`; the same three
+of `Cubic`, `Back` (swings a little outside), `Bounce` and `Elastic`; and Bevy's others
+(`Sine`, `Quartic`, `Quintic`, `Circular`, `Exponential`, `SmoothStep`, `Steps`). `In`
+starts slowly, `Out` ends slowly, `InOut` does both. There is a table in
+[the guide](time.md#6-tweens), and `examples/tweens` shows sixteen of them moving.
+
+### `Repeat`
+
+What a [`Tween`](#tween) does at its end: `Once` (stops, and reports `finished`; the
+default), `Loop` (starts again from the beginning, for ever) or `PingPong` (runs back
+the way it came, then forwards again, for ever).
+
+### `Rng`
+
+Resource, added by the plugin: a seeded random number generator whose numbers are the
+same on the console, on a PC and on the web. It always starts from `Rng::SEED`, so a
+game that never calls `seed` plays out the same way in every run. `Rng::new(seed)`
+makes another one, to keep in a resource or component of your own.
+
+| Method | |
+|---|---|
+| `next_u32() -> u32` | Any `u32` but 0 |
+| `next_f32() -> f32` | 0 up to, not including, 1 |
+| `below(count: u32) -> u32` | 0 up to, not including, `count` |
+| `range(low: f32, high: f32) -> f32` | `low` up to, not including, `high` |
+| `chance(probability: f32) -> bool` | True that often |
+| `choose(&[T]) -> Option<&T>` | One element; `None` from an empty slice |
+| `shuffle(&mut [T])` | A random order |
+| `seed(seed: u32)` | Starts again from that seed (0 counts as `Rng::SEED`) |
+
+```rust
+fn scatter(mut rng: ResMut<Rng>, mut commands: Commands) {
+    for _ in 0..12 {
+        let at = Vec2::new(rng.range(-300.0, 300.0), rng.range(-200.0, 200.0));
+        commands.spawn((Quad { size: Vec2::splat(6.0), color: GOLD }, Transform::from_xyz(at.x, at.y, 0.0)));
+    }
+}
+```
+
+The algorithm is xorshift32 (shifts 13, 17, 5; a period of 2^32 - 1): good enough for
+games, not for secrets. The whole-number methods and `next_f32` give exactly the same
+on every platform; `range` does float arithmetic, which can differ in the last bit on
+the console.

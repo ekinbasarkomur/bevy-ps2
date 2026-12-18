@@ -21,8 +21,8 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::Vec2;
 use bevy_ps2::{
-    Audio, ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Sound, SoundId, Sprite, Text,
-    TextureId,
+    Audio, ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Rng, Sound, SoundId, Sprite,
+    Text, TextureId,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -183,23 +183,15 @@ struct Round {
     score: u32,
     /// Seconds left.
     left: f32,
-    /// A number that changes every time a place is picked: see [`Round::place`].
-    seed: u32,
     /// Drops drunk one right after another make a rising run of notes.
     run: usize,
 }
 
-impl Round {
-    /// A place on the lawn, the same sequence of places in every run.
-    fn place(&mut self) -> Vec2 {
-        let mut next = |range: u32| {
-            self.seed ^= self.seed << 13;
-            self.seed ^= self.seed >> 17;
-            self.seed ^= self.seed << 5;
-            (self.seed % range) as f32
-        };
-        Vec2::new(next(520) - 260.0, next(300) - 150.0)
-    }
+/// A place on the lawn. The engine's [`Rng`], seeded in `main`, gives the same sequence
+/// of places in every run.
+fn place(rng: &mut Rng) -> Vec2 {
+    let mut next = |range: u32| (rng.next_u32() % range) as f32;
+    Vec2::new(next(520) - 260.0, next(300) - 150.0)
 }
 
 /// Where the beetle is asked to go this frame: a direction no longer than 1.
@@ -220,6 +212,7 @@ fn main() {
     App::new()
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(LAWN))
+        .insert_resource(Rng::new(0x9E37_79B9))
         .init_resource::<Intent>()
         .add_systems(Startup, setup)
         .add_systems(Update, (control, walk, gather, glisten, labels).chain())
@@ -227,18 +220,22 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands, mut display: ResMut<Display>, mut audio: ResMut<Audio>) {
+fn setup(
+    mut commands: Commands,
+    mut display: ResMut<Display>,
+    mut audio: ResMut<Audio>,
+    mut rng: ResMut<Rng>,
+) {
     let beetle = display.load_texture(8 * FRAME, FRAME, &beetle_sheet());
     let drop = display.load_texture(2 * FRAME, FRAME, &drop_sheet());
-    let mut round = Round {
+    let round = Round {
         score: 0,
         left: MORNING,
-        seed: 0x9E37_79B9,
         run: 0,
     };
     // Darker patches of grass, behind everything (z below the sprites').
     for _ in 0..14 {
-        let at = round.place();
+        let at = place(&mut rng);
         commands.spawn((
             Quad {
                 size: Vec2::new(60.0, 36.0),
@@ -248,7 +245,7 @@ fn setup(mut commands: Commands, mut display: ResMut<Display>, mut audio: ResMut
         ));
     }
     for _ in 0..DROPS {
-        let at = round.place();
+        let at = place(&mut rng);
         commands.spawn((
             Drop,
             Sprite::new(drop, Vec2::splat(DROP_SIZE)),
@@ -360,10 +357,12 @@ fn walk(
 }
 
 /// Drinks the drops the beetle reaches (each comes back somewhere else) and runs the clock.
+#[allow(clippy::too_many_arguments)]
 fn gather(
     time: Res<Time>,
     intent: Res<Intent>,
     mut round: ResMut<Round>,
+    mut rng: ResMut<Rng>,
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
     beetles: Query<&Transform, (With<Beetle>, Without<Drop>)>,
@@ -382,7 +381,7 @@ fn gather(
         if drop.translation.truncate().distance_squared(here) > REACH * REACH {
             continue;
         }
-        let place = round.place();
+        let place = place(&mut rng);
         drop.translation.x = place.x;
         drop.translation.y = place.y;
         round.score += 1;
