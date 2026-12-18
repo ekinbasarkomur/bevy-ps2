@@ -13,6 +13,14 @@
 //! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
 //! Not yet: other blend modes, texture filtering, other pixel formats.
 //!
+//! More video memory than a console has, for experiments off-console: the model can be
+//! given up to [`MAX_VRAM_WORDS`] ([`SoftGs::with_memory`]). The GS's registers cannot
+//! name a place past 4 MB (a texture's address is 14 bits of 256-byte blocks, a screen
+//! buffer's 9 bits of 8 KB pages: 4 MB exactly, both), so the model reads the rest of a
+//! texture's address from a place no console looks at: the unused top 32 bits of an
+//! "address + data" quadword (see [`SoftGs::write_register_far`]). A packet made for a
+//! console has zeros there, and with 4 MB of memory the model is the console's GS.
+//!
 //! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
 //! including textured, enlarged and blended ones. Triangle coverage is exact. Colours
 //! shaded across a triangle (Gouraud) are exact: the console's own way of stepping
@@ -29,6 +37,9 @@ use alloc::vec;
 
 /// Video memory of a PS2: 4 MB, as 32-bit words.
 pub const VRAM_WORDS: usize = 4 * 1024 * 1024 / 4;
+/// The most video memory the model takes: 64 MB, as 32-bit words. Not a hardware number:
+/// a console has [`VRAM_WORDS`], and its registers reach no further.
+pub const MAX_VRAM_WORDS: usize = 16 * VRAM_WORDS;
 
 /// General-purpose register numbers (the same values `ps2-gs` puts in packets).
 mod gp {
@@ -516,10 +527,15 @@ impl SoftGs {
 
     /// A GS using `vram` as its video memory. On a PS2 video memory is separate from main
     /// RAM, so a game's stand-in for it should not come out of the game's heap either.
+    ///
+    /// A PS2's 4 MB ([`VRAM_WORDS`]), or more for experiments: whole megabytes up to
+    /// [`MAX_VRAM_WORDS`]. The screen and depth buffers stay in the first 4 MB (their
+    /// registers reach no further); textures can be anywhere.
     pub fn with_memory(vram: &'static mut [u32]) -> Self {
         assert!(
-            vram.len() == VRAM_WORDS,
-            "softgs: video memory must be exactly 4 MB"
+            (VRAM_WORDS..=MAX_VRAM_WORDS).contains(&vram.len())
+                && vram.len().is_multiple_of(1024 * 1024 / 4),
+            "softgs: video memory must be 4 MB, or whole megabytes up to 64"
         );
         SoftGs {
             vram,
@@ -574,7 +590,13 @@ impl SoftGs {
                             let slot = |n: u32| (q >> (32 * n)) as u32 as u64;
                             match descriptors >> (4 * r) & 0xF {
                                 // "Address + data": the quadword names its own register.
-                                0xE => self.write_register((q >> 64) as u8, q as u64),
+                                // Its top 32 bits are unused on a console; see
+                                // `write_register_far`.
+                                0xE => self.write_register_far(
+                                    (q >> 64) as u8,
+                                    q as u64,
+                                    (q >> 96) as u32,
+                                ),
                                 // Packed colour: R, G, B, A, one per slot. Q stays what the
                                 // last packed texture point set.
                                 0x1 => {
@@ -640,6 +662,20 @@ impl SoftGs {
 
     /// One general-purpose register write.
     pub fn write_register(&mut self, register: u8, value: u64) {
+        self.write_register_far(register, value, 0);
+    }
+
+    /// One general-purpose register write that can name video memory past 4 MB.
+    ///
+    /// Not a console's: the GS's address fields are 14 bits of 256-byte blocks, which is
+    /// 4 MB and no more. `far` holds the bits above those 14, for the two registers that
+    /// name a texture: its low half continues the texture's address (TBP0 of TEX0, DBP of
+    /// BITBLTBUF), its high half the palette's (CBP of TEX0). In a packet it is the top 32
+    /// bits of the "address + data" quadword, which a console ignores and a program built
+    /// for one leaves at zero.
+    pub fn write_register_far(&mut self, register: u8, value: u64, far: u32) {
+        let far_block = (far as usize & 0xFFFF) << 14;
+        let far_palette = (far as usize >> 16) << 14;
         match register {
             gp::PRIM => {
                 self.prim = value;
@@ -668,7 +704,7 @@ impl SoftGs {
                 );
                 self.texture = Texture {
                     buffer: Buffer {
-                        block: (value & 0x3FFF) as usize,
+                        block: (value & 0x3FFF) as usize | far_block,
                         width: (value >> 14 & 0x3F) as usize,
                         format,
                     },
@@ -691,7 +727,7 @@ impl SoftGs {
                     // The palette is a 16x16 image of 32-bit pixels. Its entries are not in
                     // order: in every group of 32, entries 8-15 and 16-23 are swapped.
                     let palette = Buffer {
-                        block: (value >> 37 & 0x3FFF) as usize,
+                        block: (value >> 37 & 0x3FFF) as usize | far_palette,
                         width: 1,
                         format: PSMCT32,
                     };
@@ -729,7 +765,7 @@ impl SoftGs {
                     "softgs: only 32-bit and 8-bit image uploads are modelled"
                 );
                 self.transfer.buffer = Buffer {
-                    block: (value >> 32 & 0x3FFF) as usize,
+                    block: (value >> 32 & 0x3FFF) as usize | far_block,
                     width: (value >> 48 & 0x3F) as usize,
                     format,
                 };
@@ -1476,5 +1512,114 @@ mod tests {
     fn unmodelled_register_panics() {
         let result = std::panic::catch_unwind(|| gs().write_register(0x0A, 0));
         assert!(result.is_err());
+    }
+
+    /// A GS with `megabytes` of video memory, set up like [`gs`].
+    fn gs_with(megabytes: usize) -> SoftGs {
+        let mut gs = SoftGs::with_memory(vec![0; megabytes * 1024 * 1024 / 4].leak());
+        gs.write_register(gp::FRAME_1, 10 << 16);
+        gs.write_register(gp::SCISSOR_1, 639 << 16 | 511 << 48);
+        gs
+    }
+
+    /// Uploads a 16x16 8-bit texture and its palette to `block` and `palette` (which may
+    /// lie past 4 MB), draws it at (10, 10) and returns the pixel there.
+    fn far_palette_texture(gs: &mut SoftGs, block: u64, palette: u64) -> u32 {
+        // What does not fit a register's 14 bits goes in the quadword's top 32 bits.
+        let write = |register: u8, value: u64, far: u64| {
+            value as u128 | (register as u128) << 64 | (far as u128) << 96
+        };
+        let (low, far) = (|b: u64| b & 0x3FFF, |b: u64| b >> 14);
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            write(
+                gp::BITBLTBUF,
+                low(block) << 32 | 2 << 48 | PSMT8 << 56,
+                far(block)
+            ),
+            write(gp::TRXPOS, 0, 0),
+            write(gp::TRXREG, 16 | 16 << 32, 0),
+            write(gp::TRXDIR, 0, 0),
+            16 | 2 << 58,
+        ];
+        packet.extend([0x0707_0707_0707_0707_0707_0707_0707_0707u128; 16]);
+        packet.extend([
+            4 | 1 << 60 | 0xE << 64,
+            write(gp::BITBLTBUF, low(palette) << 32 | 1 << 48, far(palette)),
+            write(gp::TRXPOS, 0, 0),
+            write(gp::TRXREG, 16 | 16 << 32, 0),
+            write(gp::TRXDIR, 0, 0),
+            64 | 2 << 58,
+        ]);
+        // Colour 7 is the one the texture uses; the others stay black.
+        packet.extend((0..64).map(|q| if q == 1 { 0x80AB_CDEFu128 << 96 } else { 0 }));
+        packet.extend([
+            1 | 1 << 60 | 0xE << 64 | 1 << 15,
+            write(
+                gp::TEX0_1,
+                low(block)
+                    | 2 << 14
+                    | PSMT8 << 20
+                    | 4 << 26
+                    | 4 << 30
+                    | 1 << 34
+                    | low(palette) << 37
+                    | 1 << 61,
+                far(block) | far(palette) << 16,
+            ),
+        ]);
+        gs.run_packet(&packet);
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x8080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, 10 * 16 | (10 * 16) << 16);
+        gs.write_register(gp::UV, 16 * 16 | (16 * 16) << 16);
+        gs.write_register(gp::XYZ2, 26 * 16 | (26 * 16) << 16);
+        gs.displayed(512)[10 * 640 + 10]
+    }
+
+    /// With more video memory than a console's, a texture and its palette past 4 MB work,
+    /// and they do not land in the first 4 MB (where their 14-bit addresses alone point).
+    #[test]
+    fn texture_past_four_megabytes_with_more_memory() {
+        let mut gs = gs_with(8);
+        // Blocks 16384 + 9000 and 16384 * 2 - 4: the last four blocks of the 8 MB.
+        let (block, palette) = (16384 + 9000, 2 * 16384 - 4);
+        assert_eq!(far_palette_texture(&mut gs, block, palette), 0x80AB_CDEF);
+        assert_eq!(gs.vram[(block as usize - 16384) * 64], 0);
+        assert_eq!(gs.vram[block as usize * 64], 0x0707_0707);
+        assert_eq!(gs.vram[palette as usize * 64 + 7], 0x80AB_CDEF);
+    }
+
+    /// The same packet to a GS with a console's 4 MB: there is no memory there, so nothing
+    /// is stored and the texture reads as empty. Nothing wraps around into the first 4 MB.
+    #[test]
+    fn texture_past_four_megabytes_without_the_memory() {
+        let mut gs = gs_with(4);
+        assert_eq!(far_palette_texture(&mut gs, 16384 + 9000, 2 * 16384 - 4), 0);
+        assert!(gs.vram[640 * 512..].iter().all(|word| *word == 0));
+    }
+
+    /// The largest memory: its last block can be named and used.
+    #[test]
+    fn texture_in_the_last_blocks_of_the_largest_memory() {
+        let mut gs = gs_with(MAX_VRAM_WORDS * 4 / 1024 / 1024);
+        let blocks = (MAX_VRAM_WORDS / 64) as u64;
+        assert_eq!(
+            far_palette_texture(&mut gs, blocks - 32, blocks - 36),
+            0x80AB_CDEF
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "video memory must be 4 MB, or whole megabytes up to 64")]
+    fn less_memory_than_a_console_is_refused() {
+        SoftGs::with_memory(vec![0; VRAM_WORDS / 2].leak());
+    }
+
+    #[test]
+    #[should_panic(expected = "video memory must be 4 MB, or whole megabytes up to 64")]
+    fn more_memory_than_the_most_is_refused() {
+        SoftGs::with_memory(vec![0; MAX_VRAM_WORDS + 1024 * 1024 / 4].leak());
     }
 }
