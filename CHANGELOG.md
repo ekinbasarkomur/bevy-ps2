@@ -7,6 +7,39 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Menus and HUDs: `UiPlugin`.** Not run on a console yet: everything here passes on
+  a PC and on the web and compiles for the console. A plugin of its own beside
+  `Ps2Plugin`, so a game that does not add it carries none of it. A new page,
+  [Menus, HUDs and screens](docs/ui.md), and an example, `screens` (19 checks).
+  - `Menu` and `MenuItem`: a menu is an entity and its items are its children: buttons,
+    toggles and sliders, in a list or a grid, with a focus moved by the d-pad or the
+    left stick (it wraps or stops; a held direction repeats after a delay) and lists
+    that scroll when they are longer than their box. The plugin writes the items' text
+    (`VOLUME < 7 >`, `* PLAY *`) only when it changes. `MenuChosen`, `MenuChanged` and
+    `MenuBack` are sent before the game's `Update`.
+  - `UiInput`: ✕ confirms, △ or ○ goes back; other buttons can be set, or three
+    `Actions` named (`UiActions`) so that the player can rebind them.
+  - `NineSlice`: a panel of any size from a small picture, or from a region of a
+    sheet, with corners that keep their size. `Bar`: a meter filled from the left.
+    Both are drawn with ordinary child sprites and quads.
+  - `Anchor` and `SafeArea`: an entity kept at an edge, a corner or the centre of the
+    screen, lined up by its own edge, inside the part of the picture a tube TV shows
+    (32 and 24 pixels kept clear by default), on PAL and NTSC without coordinates
+    worked out by hand.
+  - `Fade`: the screen fades to a colour and back, with `FadeCovered` at the moment
+    the screen behind can be swapped and `FadeFinished` at the end. Rectangles cannot
+    be translucent on the graphics chip, so the fade is a tinted sprite of a small
+    white texture; nothing about how existing pictures are drawn changed.
+  - `TextBox`: text typed out letter by letter at a speed, wrapped by its `TextStyle`,
+    in pages, with a blinking prompt; `TextBoxFinished` when the last page is
+    dismissed.
+  - The pause pattern is documented, not built in: a `bevy_state` state for the game's
+    systems and `Time<Virtual>::pause()` for the clock, while the kit runs on
+    `Time<Real>`. `bevy_state` stays a dependency of the games that use it.
+  - A game without `UiPlugin` grew by 6 KB on the web build (`quads`, 2912 to
+    2918 KB) and runs no new systems; `screens` is 4012 KB there.
+  - `examples/menu` uses the kit's menus in place of its own cursor, highlight and
+    stick handling; its six checks are unchanged.
 - **Time, tweens and random numbers.** Not run on a console yet: everything here
   passes on a PC and on the web and compiles for the console.
   - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with

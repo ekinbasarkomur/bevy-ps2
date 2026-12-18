@@ -19,6 +19,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured suns and ambient for what moves, blob shadows, a sky: what to add to a game, step by step |
 | [Collision and movement](collision.md) | Level collision from Blender, rays, colliders and layers, trigger volumes from Blender, the character controller, what it all costs |
 | [2D games](2d.md) | Sprite sheets and animation, mirrored sprites, tile maps with collision, a scrolling camera with parallax and a HUD, text lined up and wrapped, fonts from a picture: step by step |
+| [Menus, HUDs and screens](ui.md) | Menus for the d-pad (buttons, toggles, sliders, scrolling lists), nine-slice panels, bars, anchors and the TV's safe area, fades between screens, the pause pattern, a text box that types: step by step |
 | [Reference](reference.md) | Every type of the `bevy_ps2` plugin: components, resources, what their fields mean, a snippet each |
 | [Time, tweens and random numbers](time.md) | The frame's time at 50 and 60 Hz, Bevy's timers and fixed steps, delays, cooldowns, tweens along easing curves, a seeded random number generator |
 | [Input](input.md) | The controllers as Bevy `Gamepad`s; which keys stand in for which buttons in a browser; a second controller, rumble, an action map, recorded input for tests |
