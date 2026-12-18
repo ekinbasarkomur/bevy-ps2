@@ -17,8 +17,10 @@
 //! including textured, enlarged and blended ones. Triangle coverage is exact. Colours
 //! shaded across a triangle (Gouraud) are exact: the console's own way of stepping
 //! colours was worked out from 52 dumps and is reproduced bit for bit (see `Shading`).
-//! Not exact yet: a textured triangle can pick the neighbouring texel at a texel's edge,
-//! and depth across a triangle has not been measured.
+//! The texel a textured triangle shows at each pixel follows the console's arithmetic as
+//! well (see `Texturing`): all but a few pixels in ten thousand of the perspective dumps
+//! of `examples/texels` are the console's. Not exact yet: depth across a triangle has not
+//! been measured.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -197,6 +199,197 @@ impl Shading {
             rgba |= ((v >> 10).clamp(0, 255) as u32) << (8 * i);
         }
         rgba
+    }
+}
+
+/// The reciprocal table of the GS's texture divider, measured on a console for all 16384
+/// divisors: for the 7 bits after the leading one of a 15-bit divisor, a start value and
+/// a slope.
+const RECIPROCAL_START: [u32; 128] = [
+    131072, 130055, 129054, 128071, 127099, 126143, 125203, 124274, 123361, 122461, 121574, 120700,
+    119836, 118986, 118150, 117323, 116508, 115704, 114913, 114130, 113358, 112599, 111847, 111107,
+    110375, 109654, 108943, 108239, 107545, 106861, 106184, 105517, 104858, 104206, 103563, 102927,
+    102300, 101680, 101067, 100463, 99865, 99273, 98689, 98113, 97542, 96977, 96421, 95869, 95326,
+    94786, 94255, 93727, 93207, 92691, 92182, 91680, 91180, 90688, 90201, 89717, 89240, 88769,
+    88302, 87838, 87381, 86928, 86481, 86037, 85599, 85164, 84732, 84307, 83885, 83468, 83055,
+    82646, 82241, 81839, 81442, 81049, 80659, 80275, 79892, 79513, 79138, 78766, 78398, 78033,
+    77673, 77315, 76960, 76608, 76260, 75914, 75574, 75234, 74898, 74564, 74236, 73908, 73584,
+    73264, 72944, 72628, 72316, 72005, 71697, 71393, 71090, 70789, 70493, 70197, 69906, 69615,
+    69327, 69042, 68759, 68479, 68200, 67925, 67650, 67378, 67109, 66841, 66577, 66313, 66052,
+    65793,
+];
+const RECIPROCAL_SLOPE: [u8; 128] = [
+    254, 250, 246, 243, 239, 235, 232, 228, 225, 222, 219, 216, 212, 209, 207, 204, 201, 198, 196,
+    193, 190, 188, 185, 183, 180, 178, 176, 173, 171, 169, 167, 165, 163, 161, 159, 157, 155, 153,
+    151, 150, 148, 146, 144, 143, 141, 139, 138, 136, 135, 133, 132, 130, 129, 127, 126, 125, 123,
+    122, 121, 119, 118, 117, 116, 114, 113, 112, 111, 110, 109, 108, 106, 105, 104, 103, 102, 101,
+    100, 99, 98, 97, 96, 96, 95, 94, 93, 92, 91, 90, 90, 89, 88, 87, 86, 85, 85, 84, 83, 82, 82,
+    81, 80, 80, 79, 78, 78, 77, 76, 76, 75, 74, 74, 73, 73, 72, 71, 71, 70, 70, 69, 69, 68, 67, 67,
+    66, 66, 65, 65, 64,
+];
+
+/// About 2^30 / m for a 15-bit `m` with its top bit set: 17 bits, off by -1..+2.
+fn reciprocal(m: i64) -> i64 {
+    let (piece, rest) = ((m >> 7) as usize - 128, m & 127);
+    (((RECIPROCAL_START[piece] as i64) << 5 | 31) - RECIPROCAL_SLOPE[piece] as i64 * rest) >> 6
+}
+
+/// How a real GS finds the texel of each pixel of a textured triangle (S T Q coordinates,
+/// nearest sampling), measured on a console (bevy-ps2-research/14-texture-model.md):
+/// 1. the nine numbers s/w, t/w, 1/w of the three corners get one exponent, that of the
+///    largest, and are cut to whole numbers of 15 bits at it;
+/// 2. from one corner (the anchor, as for colours) each is stepped with a gradient per
+///    pixel across and down that has 10 fraction bits and is cut toward zero;
+/// 3. at a pixel 2 fraction bits and at most 15 leading bits of each are kept;
+/// 4. S and T are multiplied by a 17-bit reciprocal of Q from a table of 128 straight pieces.
+struct Texturing {
+    /// The whole pixel beside the anchor, on the side away from the triangle.
+    bx: i64,
+    by: i64,
+    /// For S, T and Q: value at (bx, by), gradient per pixel across and down (10 fraction bits).
+    plane: [[i64; 3]; 3],
+}
+
+impl Texturing {
+    /// Fraction bits of the gradients, and of those the ones that reach the divider.
+    const FRACTION: u32 = 10;
+    const KEPT: u32 = 2;
+    /// Bits kept of the largest coordinate, and of any value that goes into the divider.
+    const BITS: u32 = 15;
+
+    /// The three numbers of each corner as whole numbers: all nine divided by the same
+    /// power of two, the one that leaves the largest with 15 bits, and rounded down.
+    fn quantize(corners: [Vertex; 3]) -> [[i64; 3]; 3] {
+        // An f32 as sign, a 24-bit whole number and the power of two it is multiplied by.
+        let parts = |f: f32| {
+            let bits = f.to_bits();
+            let (exponent, fraction) = ((bits >> 23 & 0xFF) as i32, (bits & 0x7F_FFFF) as i64);
+            let (whole, power) = if exponent == 0 {
+                (fraction, -149)
+            } else {
+                (fraction | 1 << 23, exponent - 150)
+            };
+            (bits >> 31 == 1, whole, power)
+        };
+        // The position of the highest set bit among all nine.
+        let top = corners
+            .iter()
+            .flat_map(|c| c.stq)
+            .map(parts)
+            .filter(|&(_, whole, _)| whole != 0)
+            .map(|(_, whole, power)| 63 - whole.leading_zeros() as i32 + power)
+            .max();
+        let Some(top) = top else {
+            return [[0; 3]; 3];
+        };
+        corners.map(|c| {
+            c.stq.map(|f| {
+                let (negative, whole, power) = parts(f);
+                // whole * 2^power / 2^(top - 14), rounded down.
+                let drop = (top - (Self::BITS as i32 - 1) - power).clamp(0, 62) as u32;
+                if negative {
+                    -((whole + (1 << drop) - 1) >> drop)
+                } else {
+                    whole >> drop
+                }
+            })
+        })
+    }
+
+    /// Whether the gradients of a triangle of this area are the exact ones, cut; for most
+    /// areas they are short by one part in 2^20 instead. Known from measurements only:
+    /// exact for a power of two, and for 625, 729 or 961 times one.
+    fn exact_area(area: i64) -> bool {
+        let odd = area >> area.trailing_zeros();
+        matches!(odd, 1 | 625 | 729 | 961)
+    }
+
+    /// `corners` in any order; the triangle must have an area.
+    fn new(corners: [Vertex; 3]) -> Texturing {
+        let values = Self::quantize(corners);
+        // The anchor and the scan direction, as for colours (see `Shading::new`).
+        let mut sorted = corners;
+        sorted.sort_unstable_by_key(|v| (v.y, v.x));
+        let [top, mid, bottom] = sorted;
+        let left = top.y < mid.y
+            && mid.y < bottom.y
+            && (bottom.x - top.x) as i64 * (mid.y - top.y) as i64
+                - (bottom.y - top.y) as i64 * (mid.x - top.x) as i64
+                > 0;
+        let right = !left;
+        let at = (0..3)
+            .min_by_key(|&i| {
+                let v = corners[i];
+                (if right { v.x } else { -v.x }, v.y)
+            })
+            .unwrap();
+        let (i1, i2) = ((at + 1) % 3, (at + 2) % 3);
+        let (anchor, p1, p2) = (corners[at], corners[i1], corners[i2]);
+        let (ax, ay) = (anchor.x as i64, anchor.y as i64);
+        let (e1x, e1y) = (p1.x as i64 - ax, p1.y as i64 - ay);
+        let (e2x, e2y) = (p2.x as i64 - ax, p2.y as i64 - ay);
+        let signed = e1x * e2y - e1y * e2x;
+        let area = signed.abs();
+        let flip = signed.signum();
+        let exact = Self::exact_area(area);
+        let toward_zero = |v: i64, bits: u32| v.signum() * (v.abs() >> bits);
+        let from_zero = |v: i64, bits: u32| v.signum() * ((v.abs() + (1 << bits) - 1) >> bits);
+        let down = p1.y > anchor.y || p2.y > anchor.y;
+        let bx = if right { ax >> 4 } else { (ax + 15) >> 4 };
+        let by = if down { ay >> 4 } else { (ay + 15) >> 4 };
+        // The exact gradient, or that less one part in 2^20; cut toward zero.
+        let gradient = |n: i64| {
+            let mut size = (n.unsigned_abs() as u128) << (Self::FRACTION + 4);
+            if !exact {
+                size = (size * ((1 << 20) - 1)) >> 20;
+            }
+            n.signum() * (size / area as u128) as i64
+        };
+        let mut plane = [[0i64; 3]; 3];
+        for (i, slot) in plane.iter_mut().enumerate() {
+            let (d1, d2) = (values[i1][i] - values[at][i], values[i2][i] - values[at][i]);
+            let gx = gradient((d1 * e2y - d2 * e1y) * flip);
+            let gy = gradient((d2 * e1x - d1 * e2x) * flip);
+            let base = (values[at][i] << Self::FRACTION)
+                + from_zero(gx * (bx * 16 - ax), 4)
+                + toward_zero(gy * (by * 16 - ay), 4);
+            *slot = [base, gx, gy];
+        }
+        Texturing { bx, by, plane }
+    }
+
+    /// A positive number cut to its 15 leading bits.
+    fn leading(value: i64) -> i64 {
+        let drop = (64 - value.leading_zeros()).saturating_sub(Self::BITS);
+        value >> drop << drop
+    }
+
+    /// floor(s / q * 2^size_bits) the way the chip finds it: -2048..=2047, before the
+    /// texture's own clamping or wrapping.
+    fn divide(s: i64, q: i64, size_bits: u32) -> i32 {
+        if q <= 0 {
+            return if s >= 0 { 2047 } else { -2048 };
+        }
+        let s = s.signum() * Self::leading(s.abs());
+        let q = Self::leading(q);
+        // Bring q's top bit to the top of 17; its 15 leading bits choose the reciprocal.
+        let shift = Self::BITS + Self::KEPT - (64 - q.leading_zeros());
+        let u =
+            ((s << shift) * reciprocal(q << shift >> Self::KEPT)) >> (30 + Self::KEPT - size_bits);
+        u.clamp(-2048, 2047) as i32
+    }
+
+    /// The texel (u, v) of pixel (x, y) for a texture of 2^width_bits by 2^height_bits.
+    fn at(&self, x: i32, y: i32, width_bits: u32, height_bits: u32) -> (i32, i32) {
+        let value = |[base, gx, gy]: [i64; 3]| {
+            (base + gx * (x as i64 - self.bx) + gy * (y as i64 - self.by))
+                >> (Self::FRACTION - Self::KEPT)
+        };
+        let [s, t, q] = self.plane.map(value);
+        (
+            Self::divide(s, q, width_bits),
+            Self::divide(t, q, height_bits),
+        )
     }
 }
 
@@ -874,6 +1067,8 @@ impl SoftGs {
         let flat = c.rgba;
         // With it, colours follow the console's own interpolation.
         let shading = gouraud.then(|| Shading::new([a, b, c]));
+        // Texture coordinates follow the console's own arithmetic too.
+        let texturing = textured.then(|| Texturing::new([a, b, c]));
         // Make the winding consistent so "inside" is always the positive side.
         let (b, c) = if area < 0 { (c, b) } else { (b, c) };
         area = area.abs();
@@ -912,26 +1107,18 @@ impl SoftGs {
                     Some(shading) => shading.at(x, y),
                     None => flat,
                 };
-                let rgba = if textured {
-                    // s/w, t/w and 1/w are blended across the triangle; dividing the first
-                    // two by the third at each pixel gives the perspective-correct point of
-                    // the texture. (The console's own arithmetic here is not reproduced bit
-                    // for bit: a texel at the very edge of two can differ.)
-                    let blend = |i: usize| {
-                        (wa as f32 * a.stq[i] + wb as f32 * b.stq[i] + wc as f32 * c.stq[i])
-                            / area as f32
-                    };
-                    let (s, t, q) = (blend(0), blend(1), blend(2));
+                let rgba = if let Some(texturing) = &texturing {
+                    // s/w, t/w and 1/w are stepped across the triangle and the first two
+                    // divided by the third at each pixel, which gives the
+                    // perspective-correct point of the texture.
                     let texture = self.texture;
-                    // Round down, also below zero (a repeating texture continues there).
-                    let floor = |v: f32| {
-                        let whole = v as i32;
-                        if whole as f32 > v { whole - 1 } else { whole }
-                    };
-                    let texel = self.texel(
-                        floor(s / q * texture.width as f32),
-                        floor(t / q * texture.height as f32),
+                    let (u, v) = texturing.at(
+                        x,
+                        y,
+                        texture.width.trailing_zeros(),
+                        texture.height.trailing_zeros(),
                     );
+                    let texel = self.texel(u, v);
                     let part = |shift: u32| {
                         (((texel >> shift & 0xFF) * (rgba >> shift & 0xFF)) >> 7).min(255)
                     };
@@ -1037,6 +1224,81 @@ mod tests {
         assert_eq!(fb[101 * 640 + 101], texels[0]);
         assert_eq!(fb[102 * 640 + 102], texels[5]);
         assert_eq!(fb[107 * 640 + 107], texels[15]);
+    }
+
+    /// Texels of textured triangles measured on a real console with `examples/texels`
+    /// (256 x 256 texture): corners as (x, y in sixteenths of a pixel, bits of s/w, t/w, 1/w),
+    /// then pixels as (x, y, texel column, texel row). Several of them are not the texel an
+    /// exact division would give.
+    #[test]
+    fn texels_of_a_textured_triangle_match_the_console() {
+        type Case = (
+            [(i32, i32, u32, u32, u32); 3],
+            &'static [(i32, i32, i32, i32)],
+        );
+        let cases: [Case; 4] = [
+            // C3 one to one, all at distance 3
+            (
+                [
+                    (1600, 1600, 0x00000000, 0x00000000, 0x3eaaaaab),
+                    (5696, 1600, 0x3eaaaaab, 0x00000000, 0x3eaaaaab),
+                    (1600, 5696, 0x00000000, 0x3eaaaaab, 0x3eaaaaab),
+                ],
+                &[
+                    (101, 100, 0, 0),
+                    (149, 100, 49, 0),
+                    (150, 100, 49, 0),
+                    (100, 150, 0, 49),
+                    (200, 200, 99, 99),
+                ],
+            ),
+            // D3 small
+            (
+                [
+                    (4800, 3200, 0x3d200000, 0x3d200000, 0x3f800000),
+                    (4960, 3200, 0x3da00000, 0x3d200000, 0x3f800000),
+                    (4800, 3360, 0x3d200000, 0x3da00000, 0x3f800000),
+                ],
+                &[(300, 200, 10, 10), (305, 203, 14, 12), (301, 208, 10, 17)],
+            ),
+            // C7 big, distances 0.5 3 40
+            (
+                [
+                    (640, 480, 0x3da00000, 0x3e200000, 0x40000000),
+                    (9600, 3200, 0x3ea6aaaa, 0x3d555555, 0x3eaaaaab),
+                    (3200, 7680, 0x3bc00000, 0x3cc00000, 0x3ccccccd),
+                ],
+                &[(110, 76, 15, 20), (300, 150, 42, 23), (539, 228, 211, 38)],
+            ),
+            // B7 three pixels per texture point, off-grid
+            (
+                [
+                    (803, 649, 0x3cec7fff, 0x3d11e000, 0x3f800000),
+                    (9452, 1441, 0x3f3b1400, 0x3d9e4000, 0x3f800000),
+                    (3365, 7534, 0x3e713400, 0x3f150500, 0x3f800000),
+                ],
+                &[(51, 41, 7, 9), (400, 150, 123, 41), (215, 465, 61, 147)],
+            ),
+        ];
+        for (corners, pixels) in cases {
+            let texturing = Texturing::new(corners.map(|(x, y, s, t, q)| Vertex {
+                x,
+                y,
+                z: 0,
+                rgba: 0,
+                u: 0,
+                v: 0,
+                stq: [f32::from_bits(s), f32::from_bits(t), f32::from_bits(q)],
+            }));
+            for &(x, y, u, v) in pixels {
+                let (got_u, got_v) = texturing.at(x, y, 8, 8);
+                assert_eq!(
+                    (got_u.clamp(0, 255), got_v.clamp(0, 255)),
+                    (u, v),
+                    "pixel {x}, {y}"
+                );
+            }
+        }
     }
 
     /// An 8-bit texture: pixels are palette numbers, the palette is a 16x16 image stored in
