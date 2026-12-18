@@ -1,0 +1,123 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "written by hand (no Blender): see examples/bumps/src/lib.rs"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "name": "LVL_Bumps",
+      "nodes": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Start",
+      "translation": [
+        0,
+        0,
+        6
+      ],
+      "extras": {
+        "SpawnPoint": true
+      }
+    },
+    {
+      "name": "Plate",
+      "translation": [
+        0,
+        1,
+        -5
+      ],
+      "scale": [
+        1.5,
+        1,
+        2.5
+      ],
+      "extras": {
+        "Trigger": true,
+        "Layers": 4,
+        "Mask": 0,
+        "Opens": "Door"
+      }
+    },
+    {
+      "name": "Finish",
+      "mesh": 0,
+      "translation": [
+        4,
+        1.5,
+        -17
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ],
+      "extras": {
+        "Trigger": "sphere",
+        "Layers": 4,
+        "Mask": 0
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Box",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0
+          },
+          "indices": 1
+        }
+      ]
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 8,
+      "type": "VEC3",
+      "min": [
+        -1,
+        0,
+        -1
+      ],
+      "max": [
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 36,
+      "type": "SCALAR"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 96
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 96,
+      "byteLength": 72
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 168,
+      "uri": "data:application/octet-stream;base64,AACAvwAAAAAAAIC/AACAPwAAAAAAAIC/AACAvwAAAEAAAIC/AACAPwAAAEAAAIC/AACAvwAAAAAAAIA/AACAPwAAAAAAAIA/AACAvwAAAEAAAIA/AACAPwAAAEAAAIA/AQADAAcAAQAHAAUAAAAEAAYAAAAGAAIAAgAGAAcAAgAHAAMAAAABAAUAAAAFAAQABAAFAAcABAAHAAYAAAACAAMAAAADAAEA"
+    }
+  ]
+}
