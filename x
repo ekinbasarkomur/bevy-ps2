@@ -7,7 +7,7 @@
 # <game> is a folder in games/ (your own) or examples/ (the engine's).
 #
 #   ./x pc quads                 debug build for this machine
-#   ./x pc quads --run           ... and run it (window-less; see PS2_DUMP in bevy_ps2::desktop)
+#   ./x pc quads --run           ... and run it in a window: keyboard, sound; Esc closes it
 #   ./x web quads --release      release build for the browser → target/web/release/
 #   ./x web quads --run          ... and serve it on http://localhost:8000/
 #   ./x ps2 quads --release      release build for the console → target/ps2/release/quads.elf
@@ -99,6 +99,9 @@ ps2)
                tools/make-iso.sh "$ELF" "$ASSETS" "$OUT/$NAME.iso" $ID ;;
     esac ;;
 pc)
+    # --run: in a window, with the keyboard and sound (the `window` feature of bevy_ps2,
+    # for games that use that crate). Tests and plain builds stay without it.
+    [ $ACTION = run ] && grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml" && FLAGS+=(--features bevy_ps2/window)
     cargo build "${FLAGS[@]}"
     BIN=target/$PROFILE/$NAME
     case $ACTION in
