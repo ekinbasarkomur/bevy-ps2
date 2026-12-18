@@ -1,0 +1,20 @@
+[package]
+name = "levels"
+description = "Two levels switched back and forth behind a loading screen: unloading, loading by parts, markers and templates from Blender."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: loading or playing, and `DespawnOnExit` for what belongs to one of them.
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }
