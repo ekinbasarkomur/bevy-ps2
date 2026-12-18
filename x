@@ -39,6 +39,8 @@ usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
+# The same for a whole number, `key = 8` (a comment may follow it).
+tomln() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\([0-9][0-9]*\) *\(#.*\)\{0,1\}$/\1/p" "$1" | head -n 1; }
 # Replaces the template's placeholders in the files named (without `sed -i`, which GNU
 # and BSD sed spell differently).
 #   fill <sed expression> <file>...
@@ -157,6 +159,10 @@ assets_to() {
     [ -n "$(ls -A "$ASSETS")" ] && cp -r "$ASSETS"/. "$1"/ || true
 }
 LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
+# More memory than a PS2 has, for experiments on a PC and the web: `ram_mb = 64` and
+# `vram_mb = 8` under [package.metadata.ps2] in the game's Cargo.toml (docs/PLATFORMS.md).
+RAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' ram_mb)
+VRAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' vram_mb)
 
 case $PLATFORM in
 ps2)
@@ -164,6 +170,7 @@ ps2)
     # 3. Patch float compares, reject instructions the PS2 lacks. 4. Check the size budget.
     # (--crate-type: a static library only, so link-time optimisation can drop unused code.)
     IMAGE=${PS2DEV_IMAGE:-ps2dev-local}
+    [ -z "$RAM_MB$VRAM_MB" ] || echo "note: ram_mb and vram_mb in $NAME's Cargo.toml are for the PC and the web; the console build has a PS2's 32 MB of RAM and 4 MB of video memory"
     command -v docker > /dev/null || { echo "Docker is not installed: the PS2 link step runs in a Docker image (see docs/getting-started.md)"; exit 69; }
     docker image inspect "$IMAGE" > /dev/null 2>&1 ||
         { echo "the Docker image $IMAGE with the PS2 toolchain is missing: build it once with  docker build -t ps2dev-local $ENGINE/docker/"; exit 69; }
@@ -201,6 +208,9 @@ pc)
     [ $ACTION = run ] && grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml" && FLAGS+=(--features bevy_ps2/window)
     cargo build "${FLAGS[@]}"
     BIN=$T/$PROFILE/$NAME
+    # The game's own memory sizes, unless the environment already names some.
+    [ -z "$RAM_MB" ] || export PS2_RAM_MB="${PS2_RAM_MB-$RAM_MB}"
+    [ -z "$VRAM_MB" ] || export PS2_VRAM_MB="${PS2_VRAM_MB-$VRAM_MB}"
     case $ACTION in
         build) echo "built $BIN" ;;
         test)  tools/pc-test "$BIN" "$ASSETS" ;;
@@ -220,6 +230,9 @@ web)
     assets_to "$OUT"
     # The page and the test runner load the files named here before starting the game.
     python3 -I -c 'import json,os,sys; d=sys.argv[1]; print(json.dumps(sorted(os.path.relpath(os.path.join(r,f),d).replace(os.sep,"/") for r,_,fs in os.walk(d) for f in fs)))' "$ASSETS" > "$OUT/$NAME.files.json"
+    # The game's own memory sizes: what the page and the test runner start it with, unless
+    # the page's address (?ram=, ?vram=) or the test's environment says otherwise.
+    echo "{\"ram_mb\": ${RAM_MB:-0}, \"vram_mb\": ${VRAM_MB:-0}}" > "$OUT/$NAME.memory.json"
     case $ACTION in
         build) echo "built $OUT/$NAME.wasm" ;;
         test)  node tools/web-test.mjs "$OUT/$NAME.wasm" ;;

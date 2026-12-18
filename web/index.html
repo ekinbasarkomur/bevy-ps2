@@ -25,10 +25,15 @@ for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).
 
 // Saves go to this site's storage in the browser, under the game's name.
 const storage = { getItem: (key) => localStorage.getItem(`${name}:${key}`), setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value) };
-const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage });
-// ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, for trying larger things.
-const ram = Number(new URLSearchParams(location.search).get("ram"));
-if (ram > 0) game.exports.ps2_set_ram_mb(ram);
+// ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, and ?vram=8 that it has 8 MB
+// of video memory instead of 4, for trying larger things. Without them, the sizes the game
+// names in its Cargo.toml (./x writes them to <game>.memory.json), or else a PS2's.
+const memory = await fetch(`${name}.memory.json`).then((r) => (r.ok ? r.json() : {}), () => ({}));
+for (const [key, asked] of [["ram_mb", "ram"], ["vram_mb", "vram"]]) {
+    const megabytes = new URLSearchParams(location.search).get(asked);
+    if (megabytes !== null) memory[key] = Number(megabytes);
+}
+const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage, memory });
 game.start();
 
 // Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).
