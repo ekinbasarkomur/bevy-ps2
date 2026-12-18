@@ -31,6 +31,10 @@ pub const MAX_TRIANGLES: usize = 110;
 const HEADER: usize = 16;
 /// Address (in quadwords) of the first quadword the program sends to the GS.
 pub const OUTPUT: usize = 10;
+/// The same two for a batch with coloured lights ([`Setup::lights`]), whose settings
+/// take five quadwords more.
+const LIT_HEADER: usize = 21;
+pub const LIT_OUTPUT: usize = 15;
 /// Quadwords per corner, in and out.
 pub const CORNER: usize = 3;
 
@@ -60,6 +64,28 @@ pub struct Setup<'a> {
     /// 1023 pixels around the screen's centre that the graphics chip can address. On for
     /// meshes; off only for pieces that were already cut to fit.
     pub skip_outside: bool,
+    /// Coloured lighting instead of the one white light (`to_light` and `ambient` are
+    /// then not used). Such a batch is run by a second, slightly slower VU1 program.
+    pub lights: Option<Lights>,
+}
+
+/// Coloured lighting for a batch: up to three lights that shine from a direction, and
+/// light from all around that has one colour from above and another from below.
+///
+/// Colours are multipliers, red, green and blue: 1 leaves a surface's own colour as it
+/// is, more makes it brighter (a channel stops at full brightness), 0 is no light.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lights {
+    /// The direction towards each light, in model space, length 1.
+    pub towards: [[f32; 3]; 3],
+    /// Each light's colour; black for a light that is not there.
+    pub colors: [[f32; 3]; 3],
+    /// The way up, in model space, length 1.
+    pub up: [f32; 3],
+    /// The light a surface facing straight up gets from all around, and one facing
+    /// straight down; surfaces in between get a mix of the two.
+    pub sky: [f32; 3],
+    pub ground: [f32; 3],
 }
 
 /// The matrix to put in front of a projection whose depth runs from 0 (near) to w (far):
@@ -122,6 +148,8 @@ pub struct Batch {
     triangles: usize,
     /// PRIM for the triangles: Gouraud-shaded, textured or not.
     prim: u64,
+    /// Quadwords of settings in front of the triangles.
+    header: usize,
 }
 
 fn floats(v: [f32; 4]) -> u128 {
@@ -139,7 +167,7 @@ fn write(register: u8, value: u64) -> u128 {
 
 /// The quadwords of settings in front of a batch's triangles (the count and the GIF tag
 /// for the triangles are filled in later: see [`finish`]), and the PRIM value for them.
-fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
+fn settings(screen: &Screen, setup: &Setup) -> Settings {
     let _ = screen.width;
     // Depth 65535 at the near plane, 0 at the far plane; in 1/16ths like x and y. Guard
     // clip space has depth from -1 (near) to 1 (far): half the range each way.
@@ -166,46 +194,105 @@ fn settings(screen: &Screen, setup: &Setup) -> ([u128; HEADER], u64) {
         0
     };
     let [c0, c1, c2, c3] = setup.matrix.map(floats);
-    (
-        [
-            c0,
-            c1,
-            c2,
-            c3,
-            floats([1023.0, -1023.0, -depth / 2.0, 0.0]), // scale
-            floats([centre, centre, depth / 2.0, 0.0]),   // offset
-            floats([x, y, z, 0.0]),
-            floats([setup.ambient, setup.ambient, setup.ambient, 0.0]),
-            floats(setup.base),
-            // 0.5 for rounding; then two integers: whether to skip triangles that reach
-            // outside, and the mark of a triangle seen from its front (0 for a
-            // double-sided mesh, where none is skipped for facing away).
-            ints([
-                0.5f32.to_bits(),
-                setup.skip_outside as u32,
-                if setup.double_sided { 0 } else { FRONT },
-                0,
-            ]),
-            4 | 1 << 60 | 0xE << 64,
-            first,
-            wrap,
-            write(
-                gp::TEST_1,
-                regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
-            ),
-            // Whether these triangles record their depth.
-            write(gp::ZBUF_1, screen.zbuf(!setup.see_through)),
-            0, // the GIF tag for the triangles
-        ],
-        regs::PRIM_TRIANGLE
-            | regs::PRIM_GOURAUD
-            | textured
-            | if setup.see_through {
-                regs::PRIM_BLEND
-            } else {
-                0
-            },
-    )
+    // 0.5 for rounding; then two integers: whether to skip triangles that reach
+    // outside, and the mark of a triangle seen from its front (0 for a
+    // double-sided mesh, where none is skipped for facing away).
+    let switches = ints([
+        0.5f32.to_bits(),
+        setup.skip_outside as u32,
+        if setup.double_sided { 0 } else { FRONT },
+        0,
+    ]);
+    // What goes to the GS in front of the triangles: a tag for four register writes,
+    // the writes, and room for the triangles' own tag.
+    let to_gs = [
+        4 | 1 << 60 | 0xE << 64,
+        first,
+        wrap,
+        write(
+            gp::TEST_1,
+            regs::TEST_NEARER | setup.cutout.map_or(0, regs::test_alpha_at_least),
+        ),
+        // Whether these triangles record their depth.
+        write(gp::ZBUF_1, screen.zbuf(!setup.see_through)),
+        0, // the GIF tag for the triangles
+    ];
+    let prim = regs::PRIM_TRIANGLE
+        | regs::PRIM_GOURAUD
+        | textured
+        | if setup.see_through {
+            regs::PRIM_BLEND
+        } else {
+            0
+        };
+    let mut data = [0u128; LIT_HEADER];
+    data[..4].copy_from_slice(&[c0, c1, c2, c3]);
+    data[5] = floats([centre, centre, depth / 2.0, 0.0]); // offset
+    data[9] = switches;
+    match &setup.lights {
+        None => {
+            data[4] = floats([1023.0, -1023.0, -depth / 2.0, 0.0]); // scale
+            data[6] = floats([x, y, z, 0.0]);
+            data[7] = floats([setup.ambient, setup.ambient, setup.ambient, 0.0]);
+            data[8] = floats(setup.base);
+            data[OUTPUT..HEADER].copy_from_slice(&to_gs);
+            Settings {
+                data,
+                len: HEADER,
+                prim,
+            }
+        }
+        Some(lights) => {
+            // The scale's spare number: the brightest a colour channel may get.
+            data[4] = floats([1023.0, -1023.0, -depth / 2.0, 255.0]);
+            // The four directions side by side: all their x, all their y, all their z.
+            let [a, b, c] = lights.towards;
+            for i in 0..3 {
+                data[6 + i] = floats([a[i], b[i], c[i], lights.up[i]]);
+            }
+            // The colours arrive already multiplied by the base colour, so that the
+            // program has one multiplication less to do per corner.
+            let [r, g, b, alpha] = setup.base;
+            let tinted = |v: [f32; 3], w: f32| floats([r * v[0], g * v[1], b * v[2], w]);
+            let (sky, ground) = (lights.sky, lights.ground);
+            let between = [0, 1, 2].map(|i| (sky[i] + ground[i]) * 0.5);
+            let towards_sky = [0, 1, 2].map(|i| (sky[i] - ground[i]) * 0.5);
+            // (The fourth number of the first is the alpha, which no light changes.)
+            data[10] = tinted(between, alpha);
+            for i in 0..3 {
+                data[11 + i] = tinted(lights.colors[i], 0.0);
+            }
+            data[14] = tinted(towards_sky, 0.0);
+            data[LIT_OUTPUT..LIT_HEADER].copy_from_slice(&to_gs);
+            Settings {
+                data,
+                len: LIT_HEADER,
+                prim,
+            }
+        }
+    }
+}
+
+/// A batch's settings as VU1's memory will hold them in front of the triangles: `len`
+/// quadwords of `data` (16 for the plain program, 21 with coloured lights).
+struct Settings {
+    data: [u128; LIT_HEADER],
+    len: usize,
+    /// PRIM for the triangles.
+    prim: u64,
+}
+
+#[cfg_attr(not(target_arch = "mips64"), allow(dead_code))]
+impl Settings {
+    fn lit(&self) -> bool {
+        self.len == LIT_HEADER
+    }
+
+    /// The settings with the triangles' GIF tag filled in (see [`finish`]).
+    fn finished(&mut self, triangles: usize) -> &[u128] {
+        finish(&mut self.data[..self.len], triangles, self.prim);
+        &self.data[..self.len]
+    }
 }
 
 /// The mark of a triangle seen from its front: the vector unit's flag for "the last
@@ -217,20 +304,37 @@ const FRONT: u32 = 0x20;
 /// per corner, end of packet, set PRIM, packed format, three registers per loop: ST (2),
 /// RGBAQ (1), XYZ2 (5).
 fn finish(settings: &mut [u128], triangles: usize, prim: u64) {
-    settings[HEADER - 1] =
+    let last = settings.len() - 1;
+    settings[last] =
         (triangles * 3) as u128 | 1 << 15 | 1 << 46 | (prim as u128) << 47 | 3 << 60 | 0x512 << 64;
 }
 
 impl Batch {
     /// Starts a batch.
     pub fn new(screen: &Screen, setup: &Setup) -> Batch {
-        let (settings, prim) = settings(screen, setup);
-        let mut data = Vec::with_capacity(HEADER);
-        data.extend_from_slice(&settings);
+        let settings = settings(screen, setup);
+        let mut data = Vec::with_capacity(settings.len);
+        data.extend_from_slice(&settings.data[..settings.len]);
         Batch {
             data,
             triangles: 0,
-            prim,
+            prim: settings.prim,
+            header: settings.len,
+        }
+    }
+
+    /// Whether the batch has coloured lights: then the second program runs it, its
+    /// output starts at [`LIT_OUTPUT`] and [`reference_lit`] says what comes out.
+    pub fn lit(&self) -> bool {
+        self.header == LIT_HEADER
+    }
+
+    /// What the program would send to the GS for this batch (after [`Batch::finish`]).
+    pub fn expected(&self) -> Vec<u128> {
+        if self.lit() {
+            reference_lit(&self.data, self.triangles)
+        } else {
+            reference(&self.data, self.triangles)
         }
     }
 
@@ -266,7 +370,7 @@ impl Batch {
 
     /// Fills in the two entries that depend on the triangle count. [`Vu1::draw`] calls it.
     pub fn finish(&mut self) {
-        finish(&mut self.data, self.triangles, self.prim);
+        finish(&mut self.data[..self.header], self.triangles, self.prim);
     }
 }
 
@@ -274,6 +378,22 @@ impl Batch {
 /// Takes VU1's input memory and the number of triangles in it, and returns the GIF packet
 /// the program would send.
 pub fn reference(memory: &[u128], count: usize) -> Vec<u128> {
+    run(memory, count, false)
+}
+
+/// What the second VU1 program (`vu/mesh_lit.vsm`, coloured lights) computes, step for
+/// step, from its input memory and the number of triangles in it.
+pub fn reference_lit(memory: &[u128], count: usize) -> Vec<u128> {
+    run(memory, count, true)
+}
+
+/// Both programs: they differ in where the settings lie and in how a corner is lit.
+fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
+    let (header, output) = if lit {
+        (LIT_HEADER, LIT_OUTPUT)
+    } else {
+        (HEADER, OUTPUT)
+    };
     let vector = |q: u128| [0, 32, 64, 96].map(|shift| f32::from_bits((q >> shift) as u32));
     let word = |q: u128, lane: u32| (q >> (32 * lane)) as u32;
     let columns = [
@@ -286,9 +406,14 @@ pub fn reference(memory: &[u128], count: usize) -> Vec<u128> {
     let (light, ambient, base) = (vector(memory[6]), vector(memory[7]), vector(memory[8]));
     let half = vector(memory[9])[0];
     let (skip_outside, front) = (word(memory[9], 1), word(memory[9], 2));
-    let mut out = Vec::with_capacity(HEADER - OUTPUT + count * 3 * CORNER);
-    out.extend_from_slice(&memory[OUTPUT..HEADER]);
-    for triangle in memory[HEADER..HEADER + count * 3 * CORNER].chunks(3 * CORNER) {
+    // Coloured lights: the brightest a channel may be, the four directions side by
+    // side, and the five colours (see `settings`).
+    let brightest = scale[3];
+    let directions = [light, ambient, base];
+    let colours = [10, 11, 12, 13, 14].map(|at| if lit { vector(memory[at]) } else { [0.0; 4] });
+    let mut out = Vec::with_capacity(header - output + count * 3 * CORNER);
+    out.extend_from_slice(&memory[output..header]);
+    for triangle in memory[header..header + count * 3 * CORNER].chunks(3 * CORNER) {
         let mut screen = [[0.0f32; 3]; 3];
         let mut stq = [[0.0f32; 3]; 3];
         let mut rgba = [[0u32; 4]; 3];
@@ -321,6 +446,33 @@ pub fn reference(memory: &[u128], count: usize) -> Vec<u128> {
                 screen[k][i] = offset[i] + (clip[i] * q) * scale[i];
             }
             stq[k] = [(0.0 + position[3]) * q, (0.0 + normal[3]) * q, 1.0 * q];
+            if lit {
+                // How squarely the surface faces each of the three lights, and how far
+                // it points up. A light only shines on the side that faces it; "up" may
+                // be negative (pointing down).
+                let mut facing = [0.0f32; 4];
+                for (i, value) in facing.iter_mut().enumerate() {
+                    let acc = directions[0][i] * normal[0] + directions[1][i] * normal[1];
+                    *value = acc + directions[2][i] * normal[2];
+                    if i < 3 {
+                        *value = value.max(0.0);
+                    }
+                }
+                for i in 0..4 {
+                    // The light from all around, plus each light, plus more sky or more
+                    // ground; each already multiplied by the base colour.
+                    let mut acc = colours[0][i] * 1.0;
+                    acc += colours[1][i] * facing[0];
+                    acc += colours[2][i] * facing[1];
+                    acc += colours[3][i] * facing[2];
+                    let mut light = acc + colours[4][i] * facing[3];
+                    if i < 3 {
+                        light = light.min(brightest);
+                    }
+                    rgba[k][i] = (color[i] * light + half) as i32 as u32;
+                }
+                continue;
+            }
             // Brightness: how squarely the surface faces the light, plus what reaches
             // everything.
             let towards = (light[0] * normal[0] + light[1] * normal[1]) + light[2] * normal[2];
@@ -408,8 +560,7 @@ mod imp {
         pub fn draw(&mut self, batch: &mut Batch) -> bool {
             if !batch.is_empty() {
                 batch.finish();
-                self.queued
-                    .push(super::reference(&batch.data, batch.triangles));
+                self.queued.push(batch.expected());
             }
             true
         }
@@ -462,6 +613,10 @@ mod imp {
 
     /// The assembled program: one 64-bit instruction per 8 bytes.
     static PROGRAM: &[u8] = include_bytes!("../vu/mesh.bin");
+    /// The program for batches with coloured lights. It is loaded right behind the first.
+    static LIT_PROGRAM: &[u8] = include_bytes!("../vu/mesh_lit.bin");
+    /// Where it starts in VU1's program memory, in instructions.
+    const LIT_AT: u32 = (PROGRAM.len() / 8) as u32;
 
     // DMA channel 1 (memory → VIF1): the same three registers as the GIF's channel 2.
     const D1_CHCR: Reg<u32> = Reg::at(0x1000_9000);
@@ -501,14 +656,14 @@ mod imp {
     const STCYCL: u32 = 0x0100_0101;
     /// Wait until the program has finished and its output has gone to the GS.
     const FLUSH: u32 = 0x1100_0000;
-    /// Run the program at address 0.
+    /// Run the program at the address in the low bits (0: the plain program).
     const MSCAL: u32 = 0x1400_0000;
     /// The number the program reads with `xitop`: here, how many triangles the batch has.
     const ITOP: u32 = 0x0400_0000;
     /// Where batches are unpacked (`xtop`): address 0, with no second buffer.
     const BASE: u32 = 0x0300_0000;
     const OFFSET: u32 = 0x0200_0000;
-    /// Load a program: `num` instructions (bits 16-23) at address 0.
+    /// Load a program: `num` instructions (bits 16-23) at the address in the low bits.
     const MPG: u32 = 0x4A00_0000;
     /// Copy `num` quadwords (bits 16-23) of four 32-bit values each to an address (bits 0-9).
     const UNPACK_V4_32: u32 = 0x6C00_0000;
@@ -549,12 +704,15 @@ mod imp {
                 queued: Vec::new(),
             };
             // MPG's data must start on an 8-byte boundary: a NOP in front puts it there.
-            let mut words = alloc::vec![NOP, MPG | ((PROGRAM.len() / 8) as u32) << 16];
-            words.extend(
-                PROGRAM
-                    .chunks_exact(4)
-                    .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
-            );
+            let mut words = Vec::new();
+            for (program, at) in [(PROGRAM, 0), (LIT_PROGRAM, LIT_AT)] {
+                words.extend([NOP, MPG | ((program.len() / 8) as u32) << 16 | at]);
+                words.extend(
+                    program
+                        .chunks_exact(4)
+                        .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
+                );
+            }
             // How unpacked data is spread over memory, and where the program finds a
             // batch: set once, they stay.
             words.extend([STCYCL, BASE, OFFSET]);
@@ -601,8 +759,13 @@ mod imp {
                 self.queued.push(tag(CNT, part.len(), 0, [first, unpack]));
                 self.queued.extend_from_slice(part);
             }
-            self.queued
-                .push(tag(CNT, 0, 0, [ITOP | batch.triangles as u32, MSCAL]));
+            let program = if batch.lit() { LIT_AT } else { 0 };
+            self.queued.push(tag(
+                CNT,
+                0,
+                0,
+                [ITOP | batch.triangles as u32, MSCAL | program],
+            ));
             true
         }
 
@@ -636,9 +799,10 @@ mod imp {
                 return self.draw(&mut batch);
             }
             // The settings go straight into the queue: nothing is allocated per batch.
-            let (mut settings, prim) = super::settings(screen, setup);
+            let mut settings = super::settings(screen, setup);
             let triangles = corners.len() / (3 * super::CORNER);
-            super::finish(&mut settings, triangles, prim);
+            let program = if settings.lit() { LIT_AT } else { 0 };
+            let settings = settings.finished(triangles);
             let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
             self.queued.push(tag(
                 CNT,
@@ -646,7 +810,7 @@ mod imp {
                 0,
                 [FLUSH, unpack(settings.len(), 0)],
             ));
-            self.queued.extend_from_slice(&settings);
+            self.queued.extend_from_slice(settings);
             if changed {
                 super::settle(corners);
             }
@@ -659,7 +823,7 @@ mod imp {
                 ));
             }
             self.queued
-                .push(tag(CNT, 0, 0, [ITOP | triangles as u32, MSCAL]));
+                .push(tag(CNT, 0, 0, [ITOP | triangles as u32, MSCAL | program]));
             true
         }
 

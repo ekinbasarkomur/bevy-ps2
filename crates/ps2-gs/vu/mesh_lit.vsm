@@ -1,0 +1,160 @@
+; VU1 program: the same work as mesh.vsm (transform, project, drop what cannot or need
+; not be drawn, hand the rest to the GS), with coloured lighting: up to three lights from
+; a direction, each with its own colour, and light from all around that is one colour
+; from above (the sky) and another from below (the ground).
+;
+; It is a second program, loaded after mesh.vsm and run only for batches that ask for
+; coloured light: mesh.vsm does one white light in 70 cycles a triangle, this one takes
+; 82. Assembled by tools/build-vu.sh into mesh_lit.bin. The same steps, in the same
+; order, are written in Rust in src/vu1.rs (`reference_lit`) for PC and web.
+;
+; As in mesh.vsm, a float result can be read four instructions after the one that
+; computes it, and the loop is ordered so that nothing waits.
+;
+; VU1 memory on entry (addresses in quadwords from `xtop`; the triangle count comes from
+; `xitop`, at least 1):
+;   0..3   the matrix from model space to "guard" clip space (see mesh.vsm)
+;   4      scale:  (1023, -1023, -depth range / 2, 255): the last is the brightest a
+;          colour channel can be
+;   5      offset: (screen centre x, screen centre y, depth range / 2, 0)
+;   6..8   the directions, in model space: 6 holds the x of (light 1, light 2, light 3,
+;          the way up), 7 their y, 8 their z. One multiply-and-add per line then gives
+;          how squarely a normal faces each light, and how far it points up, at once.
+;   9      (0.5 as a float, test, mask, unused) as in mesh.vsm
+;   10     the light that reaches everything, halfway between sky and ground:
+;          base colour x (sky + ground) / 2; its fourth number is the base alpha
+;   11..13 base colour x the colour of light 1, 2, 3 (0 for a light that is not there)
+;   14     base colour x (sky - ground) / 2
+;          colour = min(255, [10] + [11] max(0, n.l1) + [12] max(0, n.l2)
+;                             + [13] max(0, n.l3) + [14] (n.up)) x the corner's colour
+;   15     GIF tag for four register writes, 16..19 those writes
+;   20     GIF tag for the triangles
+;   21..   per corner, three quadwords, in and out, as in mesh.vsm
+; The whole of 15.. goes to the GS.
+
+.vu
+.align 4
+.global vu1_lit_start
+.global vu1_lit_end
+vu1_lit_start:
+    nop                             xtop    vi12                ; base of this batch
+    nop                             xitop   vi04                ; triangle count
+    nop                             lq      vf01, 0(vi12)
+    nop                             lq      vf02, 1(vi12)
+    nop                             lq      vf03, 2(vi12)
+    nop                             lq      vf04, 3(vi12)
+    nop                             lq      vf05, 4(vi12)       ; scale; w = 255
+    nop                             lq      vf06, 5(vi12)       ; offset
+    nop                             lq      vf07, 6(vi12)       ; directions' x
+    nop                             lq      vf08, 7(vi12)       ; directions' y
+    nop                             lq      vf09, 8(vi12)       ; directions' z
+    nop                             lq      vf11, 9(vi12)       ; x = 0.5 (for the next lines only)
+    nop                             ilw.y   vi05, 9(vi12)       ; clip-test switch
+    nop                             ilw.z   vi07, 9(vi12)       ; facing mask
+    nop                             lq      vf10, 10(vi12)      ; light from all around
+    nop                             iaddiu  vi03, vi12, 21      ; first triangle
+    mulx.w      vf26, vf00, vf11x   iaddiu  vi06, vi00, 0x4000  ; V.w = 0.5 (1 * 0.5)
+    addw.z      vf26, vf00, vf00w   iadd    vi06, vi06, vi06    ; V.z = 1             | 0x8000
+    sub.w       vf25, vf00, vf00    lq      vf11, 11(vi12)      ; XYZ.w = 0           | light 1's colour
+    nop                             lq      vf12, 12(vi12)      ; light 2's colour
+    nop                             lq      vf30, 13(vi12)      ; light 3's colour
+    nop                             lq      vf31, 14(vi12)      ; sky minus ground
+    nop                             lq      vf13, 0(vi03)       ; first P_a
+    nop                             lq      vf16, 1(vi03)       ; first N_a
+    nop                             lq      vf14, 3(vi03)       ; first P_b
+    nop                             nop
+    nop                             nop
+    addw.x      vf26, vf00, vf13w   nop                         ; V.x = s_a
+    addw.y      vf26, vf00, vf16w   nop                         ; V.y = t_a
+    mulax       ACC, vf01, vf13x    nop                         ; clip_a ...
+    madday      ACC, vf02, vf13y    nop
+    maddaz      ACC, vf03, vf13z    nop
+    maddw       vf22, vf04, vf00w   nop                         ; ... into vf22
+lit_triangle:
+    mulax       ACC, vf01, vf14x    lq      vf15, 6(vi03)       ; 01 clip_b = M * P_b ...          | P_c
+    madday      ACC, vf02, vf14y    lq      vf17, 4(vi03)       ; 02                               | N_b
+    maddaz      ACC, vf03, vf14z    lq      vf18, 7(vi03)       ; 03                               | N_c
+    maddw       vf23, vf04, vf00w   div     Q, vf00w, vf22w     ; 04 ... into vf23                 | Q = 1 / w_a
+    mulax       ACC, vf01, vf15x    lq      vf19, 2(vi03)       ; 05 clip_c = M * P_c ...          | K_a
+    madday      ACC, vf02, vf15y    lq      vf20, 5(vi03)       ; 06                               | K_b
+    maddaz      ACC, vf03, vf15z    lq      vf21, 8(vi03)       ; 07                               | K_c
+    maddw       vf24, vf04, vf00w   iaddi   vi04, vi04, -1      ; 08 ... into vf24                 | one triangle fewer
+    mulax       ACC, vf07, vf16x    nop                         ; 09 d_a = (n.l1, n.l2, n.l3, n.up) of corner a ...
+    madday      ACC, vf08, vf16y    nop                         ; 10
+    maddz       vf27, vf09, vf16z   nop                         ; 11 ... into vf27
+    clipw.xyz   vf22, vf22w         waitq                       ; 12 outside-tests for corner a    | 1/w_a is ready
+    mulq.xyz    vf22, vf22, Q       nop                         ; 13 ndc_a = clip_a / w_a
+    mulq.xyz    vf13, vf26, Q       div     Q, vf00w, vf23w     ; 14 (s/w, t/w, 1/w)_a             | Q = 1 / w_b
+    clipw.xyz   vf23, vf23w         nop                         ; 15 outside-tests for corner b
+    addw.x      vf26, vf00, vf14w   nop                         ; 16 V.x = s_b
+    addw.y      vf26, vf00, vf17w   nop                         ; 17 V.y = t_b
+    mulaw.xyz   ACC, vf06, vf00w    sq      vf13, 0(vi03)       ; 18 ACC = offset                  | store STQ_a
+    madd.xyz    vf22, vf22, vf05    lq      vf13, 9(vi03)       ; 19 screen_a = offset + ndc*scale | next triangle's P_a
+    max.xyz     vf27, vf27, vf00    lq      vf16, 10(vi03)      ; 20 lights only shine on the side they face | next triangle's N_a
+    clipw.xyz   vf24, vf24w         waitq                       ; 21 outside-tests for corner c    | 1/w_b is ready
+    mulq.xyz    vf23, vf23, Q       nop                         ; 22 ndc_b
+    mulq.xyz    vf14, vf26, Q       div     Q, vf00w, vf24w     ; 23 (s/w, t/w, 1/w)_b             | Q = 1 / w_c
+    mulax       ACC, vf07, vf17x    nop                         ; 24 d_b ...
+    madday      ACC, vf08, vf17y    nop                         ; 25
+    maddz       vf28, vf09, vf17z   nop                         ; 26 ... into vf28
+    mulaw.xyz   ACC, vf06, vf00w    sq      vf14, 3(vi03)       ; 27                               | store STQ_b
+    madd.xyz    vf23, vf23, vf05    lq      vf14, 12(vi03)      ; 28 screen_b                      | next triangle's P_b
+    addw.x      vf26, vf00, vf15w   nop                         ; 29 V.x = s_c
+    addw.y      vf26, vf00, vf18w   waitq                       ; 30 V.y = t_c                     | 1/w_c is ready
+    mulq.xyz    vf24, vf24, Q       nop                         ; 31 ndc_c
+    mulax       ACC, vf07, vf18x    nop                         ; 32 d_c ...
+    madday      ACC, vf08, vf18y    nop                         ; 33
+    maddz       vf29, vf09, vf18z   nop                         ; 34 ... into vf29
+    mulq.xyz    vf15, vf26, Q       nop                         ; 35 (s/w, t/w, 1/w)_c
+    max.xyz     vf28, vf28, vf00    nop                         ; 36 d_b: lights only from their side
+    mulaw.xyz   ACC, vf06, vf00w    nop                         ; 37
+    madd.xyz    vf24, vf24, vf05    nop                         ; 38 screen_c
+    max.xyz     vf29, vf29, vf00    sq      vf15, 6(vi03)       ; 39 d_c: lights only from their side | store STQ_c
+    mulaw       ACC, vf10, vf00w    nop                         ; 40 light_a = all around ...
+    maddax      ACC, vf11, vf27x    nop                         ; 41 + light 1
+    madday      ACC, vf12, vf27y    nop                         ; 42 + light 2
+    maddaz      ACC, vf30, vf27z    nop                         ; 43 + light 3
+    maddw       vf27, vf31, vf27w   nop                         ; 44 + more sky or more ground, into vf27
+    mulaw       ACC, vf10, vf00w    nop                         ; 45 light_b ...
+    maddax      ACC, vf11, vf28x    nop                         ; 46
+    madday      ACC, vf12, vf28y    nop                         ; 47
+    maddaz      ACC, vf30, vf28z    nop                         ; 48
+    maddw       vf28, vf31, vf28w   nop                         ; 49 ... into vf28
+    mulaw       ACC, vf10, vf00w    nop                         ; 50 light_c ...
+    maddax      ACC, vf11, vf29x    nop                         ; 51
+    madday      ACC, vf12, vf29y    nop                         ; 52
+    maddaz      ACC, vf30, vf29z    nop                         ; 53
+    maddw       vf29, vf31, vf29w   nop                         ; 54 ... into vf29
+    sub.xyz     vf17, vf23, vf22    fcand   vi01, 0x2FBEF       ; 55 e1 = screen_b - screen_a      | any corner beyond near or guard?
+    sub.xyz     vf18, vf24, vf22    iand    vi08, vi01, vi05    ; 56 e2 = screen_c - screen_a      | (vi05 = 0 switches the test off)
+    miniw.xyz   vf27, vf27, vf05w   fcor    vi01, 0xFEFBEF      ; 57 light_a <= 255                | all three beyond far?
+    miniw.xyz   vf28, vf28, vf05w   iadd    vi08, vi08, vi01    ; 58 light_b <= 255
+    maxx.z      vf23, vf23, vf00x   iadd    vi09, vi08, vi07    ; 59 depth_b >= 0 (far clamp)      | vi09 = 0x20 + (0..2)
+    opmula.xyz  ACC, vf17, vf18     nop                         ; 60 area ...
+    opmsub.xyz  vf17, vf18, vf17    nop                         ; 61 ... vf17.z = e1.x*e2.y - e2.x*e1.y; its sign is readable from 65
+    maxx.z      vf24, vf24, vf00x   nop                         ; 62 depth_c >= 0                  (sets no flags)
+    maxx.z      vf22, vf22, vf00x   nop                         ; 63 depth_a >= 0                  (sets no flags)
+    miniw.xyz   vf29, vf29, vf05w   nop                         ; 64 light_c <= 255                (sets no flags)
+    mul         vf19, vf19, vf27    nop                         ; 65 colour_a = K_a * light_a
+    mul         vf20, vf20, vf28    fmand   vi02, vi07          ; 66 colour_b                      | vi02 = 0x20 if area < 0 (front)
+    ftoi4.xyz   vf25, vf23          nop                         ; 67 XYZ_b
+    mul         vf21, vf21, vf29    nop                         ; 68 colour_c
+    addw        vf19, vf19, vf26w   isub    vi02, vi02, vi09    ; 69 out_a = colour_a + 0.5        | negative if hidden or outside
+    addw        vf20, vf20, vf26w   iand    vi02, vi02, vi06    ; 70 out_b                         | 0x8000 or 0
+    ftoi4.xyz   vf24, vf24          sq      vf25, 5(vi03)       ; 71 XYZ_c, in place               | store XYZ_b
+    addw        vf21, vf21, vf26w   nop                         ; 72 out_c
+    ftoi0       vf19, vf19          nop                         ; 73 RGBA_a
+    ftoi0       vf20, vf20          nop                         ; 74 RGBA_b
+    ftoi4.xyz   vf25, vf22          sq      vf24, 8(vi03)       ; 75 XYZ_a                         | store XYZ_c (its fourth word is w, replaced next)
+    ftoi0       vf21, vf21          isw.w   vi02, 8(vi03)       ; 76 RGBA_c                        | the "do not draw" bit of corner c
+    mulax       ACC, vf01, vf13x    sq      vf19, 1(vi03)       ; 77 next triangle: clip_a ...     | store RGBA_a
+    madday      ACC, vf02, vf13y    sq      vf20, 4(vi03)       ; 78                               | store RGBA_b
+    maddaz      ACC, vf03, vf13z    sq      vf25, 2(vi03)       ; 79                               | store XYZ_a
+    maddw       vf22, vf04, vf00w   sq      vf21, 7(vi03)       ; 80 ... into vf22                 | store RGBA_c
+    addw.x      vf26, vf00, vf13w   ibne    vi04, vi00, lit_triangle ; 81 next triangle: V.x = s_a
+    addw.y      vf26, vf00, vf16w   iaddiu  vi03, vi03, 9       ; 82 next triangle: V.y = t_a      | (runs before the branch takes effect)
+    nop                             iaddiu  vi01, vi12, 15
+    nop                             xgkick  vi01                ; header tag and triangles to the GS
+    nop[e]                          nop
+    nop                             nop
+vu1_lit_end:

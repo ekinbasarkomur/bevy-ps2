@@ -1,12 +1,13 @@
 //! The vector unit, step by step: loads the VU1 program, runs it on eight triangles (two
 //! plain ones, one lit at an angle, one facing away, three that reach outside what can be
 //! drawn, one that crosses the far distance), compares what it wrote into its memory with
-//! the Rust reference, and checks the picture.
+//! the Rust reference, and checks the picture. Then the same for the second program,
+//! the one with coloured lights, on five triangles of its own.
 //!
 //! Each step prints before it starts, so a problem shows where it happened.
 #![no_std]
 extern crate alloc;
-use ps2_gs::vu1::{Batch, Setup, Vu1, corner, reference};
+use ps2_gs::vu1::{Batch, Lights, Setup, Vu1, corner, reference, reference_lit};
 use ps2_gs::{Packet, Rgb, Screen, readback::Snapshot};
 use ps2_rt::{println, test::Checks};
 
@@ -47,6 +48,7 @@ fn main() {
         cutout: None,
         see_through: false,
         skip_outside: true,
+        lights: None,
     };
     let mut batch = Batch::new(&screen, &setup);
     // A triangle from three positions, one normal and one colour (0..1 per channel).
@@ -146,6 +148,83 @@ fn main() {
     }
     let _ = &expected;
 
+    // The second program: coloured lights. A red light shining from the viewer's side,
+    // a dim green one from above, a very strong white one from behind the triangles;
+    // blue light from the sky and a little green thrown back by the ground.
+    let lit_setup = Setup {
+        lights: Some(Lights {
+            towards: [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]],
+            colors: [[1.0, 0.0, 0.0], [0.0, 0.5, 0.0], [2.0, 2.0, 2.0]],
+            up: [0.0, 1.0, 0.0],
+            sky: [0.0, 0.0, 0.5],
+            ground: [0.0, 0.25, 0.0],
+        }),
+        ..setup
+    };
+    let mut lit = Batch::new(&screen, &lit_setup);
+    t.check("a batch with coloured lights knows it", lit.lit());
+    // White, left of the middle, facing the red light squarely.
+    lit.triangles(&triangle(
+        [[-0.9, -0.15, 0.5], [-0.6, -0.15, 0.5], [-0.75, 0.15, 0.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 1.0],
+    ));
+    // White, right of the middle, tilted 60 degrees up: half the red light, most of the
+    // green one, more sky than ground.
+    lit.triangles(&triangle(
+        [[0.78, -0.4, 0.5], [0.98, -0.4, 0.5], [0.88, -0.15, 0.5]],
+        [0.0, 0.8660254, 0.5],
+        [1.0, 1.0, 1.0],
+    ));
+    // Orange, below the middle to the left, its surface towards the strong white light:
+    // twice full brightness stops at full, and the corner's own colour still applies.
+    lit.triangles(&triangle(
+        [[-0.5, -0.9, 0.5], [-0.2, -0.9, 0.5], [-0.35, -0.6, 0.5]],
+        [0.0, 0.0, -1.0],
+        [1.0, 0.5, 0.25],
+    ));
+    // White, bottom middle, listed clockwise: faces away, not drawn.
+    lit.triangles(&triangle(
+        [[-0.15, -0.9, 0.5], [0.0, -0.6, 0.5], [0.15, -0.9, 0.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 1.0],
+    ));
+    // White, right of that, one corner far off to the side: skipped.
+    lit.triangles(&triangle(
+        [[0.25, -0.9, 0.5], [9.0, -0.9, 0.5], [0.4, -0.6, 0.5]],
+        [0.0, 0.0, 1.0],
+        [1.0, 1.0, 1.0],
+    ));
+    lit.finish();
+    let expected_lit = reference_lit(lit.memory(), lit.len());
+    t.check(
+        "the batch says what its program will send",
+        lit.expected() == expected_lit,
+    );
+    println!("running the lit program on {} triangles", lit.len());
+    let ran = vu1.draw(&mut lit) && vu1.flush();
+    t.check("VU1 ran the lit batch", ran);
+    let idle = vu1.wait();
+    t.check("VU1 and the GS are idle after the lit batch", idle);
+    #[cfg(target_arch = "mips64")]
+    {
+        let settings = vu1.memory(0, ps2_gs::vu1::LIT_OUTPUT);
+        t.check(
+            "VU1 memory holds the lit batch's settings",
+            settings == lit.memory()[..ps2_gs::vu1::LIT_OUTPUT],
+        );
+        let output = vu1.memory(ps2_gs::vu1::LIT_OUTPUT, expected_lit.len());
+        let same = output == expected_lit;
+        t.check("the lit program's output equals the reference", same);
+        if !same {
+            for (i, (got, want)) in output.iter().zip(&expected_lit).enumerate() {
+                if got != want {
+                    println!("  lit output[{i}] = {got:#034x}, reference {want:#034x}");
+                }
+            }
+        }
+    }
+
     p.send_and_finish();
     println!("drawing finished");
     let snap = Snapshot::take(&screen);
@@ -180,6 +259,37 @@ fn main() {
     t.check(
         "a triangle crossing the far distance is still drawn",
         snap.pixel(cx, cy - up) & 0xFF_FFFF == 0x0080FF,
+    );
+    // The lit triangles. Each channel within one step of what the sums say.
+    let close = |pixel: u32, want: (u32, u32, u32)| {
+        let near = |got: u32, want: u32| got.abs_diff(want) <= 1;
+        near(pixel & 0xFF, want.0)
+            && near(pixel >> 8 & 0xFF, want.1)
+            && near(pixel >> 16 & 0xFF, want.2)
+    };
+    let at = |x: f32, y: f32| {
+        snap.pixel(
+            (cx as f32 + x * cx as f32) as u32,
+            (cy as f32 - y * cy as f32) as u32,
+        )
+    };
+    // Red light in full, an eighth of green and a quarter of blue from all around.
+    t.check(
+        "a lit surface adds its lights' colours to the sky's and the ground's",
+        close(at(-0.75, -0.05), (255, 32, 64)),
+    );
+    // 0.5 red; 0.866 x 0.5 green plus a little; nearly all of the sky's blue.
+    t.check(
+        "a tilted surface gets each light by how it faces it, and more sky than ground",
+        close(at(0.88, -0.3), (128, 115, 119)),
+    );
+    t.check(
+        "light stronger than full stops at full, times the corner's own colour",
+        close(at(-0.35, -0.8), (255, 128, 64)),
+    );
+    t.check(
+        "the lit program skips what faces away or reaches outside",
+        at(0.0, -0.8) & 0xFF_FFFF == background && at(0.35, -0.8) & 0xFF_FFFF == background,
     );
     t.check(
         "background elsewhere",
