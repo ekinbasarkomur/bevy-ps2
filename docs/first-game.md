@@ -52,16 +52,17 @@ fn main() {
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .add_systems(Startup, setup)
-        .add_systems(Update, (place_player, start_props, walk, follow).chain())
+        .add_systems(Update, (place_player, start_props, walk).chain())
         .run();
 }
 ```
 
 `Ps2Plugin` is the engine: it runs the app once per TV frame, keeps Bevy's `Time`,
 presents the controller as a Bevy `Gamepad`, and draws. `setup` loads the level and the
-character; the four `Update` systems put the player on the level's spawn point, start
-the props' animations, move the player and move the camera. Read them once: they are
-commented, and everything below builds on them.
+character; the three `Update` systems put the player on the level's spawn point, start
+the props' animations and move the player. The camera moves itself: it has the engine's
+[`FollowCamera`](camera.md), which keeps it behind and above the player. Read the
+systems once: they are commented, and everything below builds on them.
 
 Two things about the file as a whole:
 
@@ -228,7 +229,7 @@ Add both systems to the chain in `main`, after the ones that move the player:
 ```rust
         .add_systems(
             Update,
-            (place_player, start_props, walk, follow, hunt, count).chain(),
+            (place_player, start_props, walk, hunt, count).chain(),
         )
 ```
 

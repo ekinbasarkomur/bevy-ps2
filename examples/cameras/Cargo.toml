@@ -1,0 +1,18 @@
+[package]
+name = "cameras"
+description = "Cameras: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail and one in first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen into the world."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

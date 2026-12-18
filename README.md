@@ -54,6 +54,7 @@ from Blender.
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
 | Rays against a level; colliders (ball, box) with layers, overlap messages; trigger volumes from Blender; a character controller | 🔶 | ✅ | ✅ | `examples/bumps`, [docs/collision.md](docs/collision.md); compiles for the console, **not run on one yet** |
+| Cameras: follow (out of walls, right stick), fixed, rail, first person; shake; priorities and blends between cameras; world to screen and screen to ray | 🔶 | ✅ | ✅ | `examples/cameras`, [docs/camera.md](docs/camera.md); compiles for the console, **not run on one yet**. No split screen |
 | Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, `Trigger`, and your own |
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
 | Music played from a file as it goes | ✅ | ✅ | ✅ | |
@@ -243,6 +244,7 @@ yet.*
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
+| `cameras` | Cameras: one that follows a character and comes forward rather than look through a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker and a name over the character's head, a ray from the screen onto the ground | 20 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |

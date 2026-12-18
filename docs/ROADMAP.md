@@ -131,6 +131,30 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   **Not run on a console yet**: the example's checks, the look of the curves on a TV
   and what a frame of it costs are still to be taken there. Still to do after that:
   quads, sprites and text drawn turned (a tween of a rotation shows on meshes only).
+- **Cameras.** Written, and passing on a PC and on the web (`examples/cameras`, 20
+  checks; [the guide](camera.md)): a follow camera that eases, can be swung by the right
+  stick and comes forward rather than look through a wall; a fixed camera that watches,
+  a camera on a rail of up to eight points, first person; a shake that fades; several
+  cameras with a priority, and a glide from one to another along an easing curve; and
+  `View`, which turns a point of the world into a point of the screen (a name over a
+  head) and a point of the screen into a ray (picking), from the renderer's own matrix.
+  `examples/scene`, `examples/hopper` and the starter from `./x new` use the follow
+  camera now. **Not run on a console yet**: the example's checks, how the shake and the
+  glide look on a TV and what a frame costs are still to be taken there.
+- **Split screen** is not built. Today a frame is one clear of the whole screen, one
+  pass over the meshes from one camera and one pass over 2D, and the graphics chip's
+  scissor and origin (`SCISSOR_1`, `XYOFFSET_1`) are set once, when the screen is
+  opened. A second viewport needs: (1) a list of views, each a camera with a rectangle
+  of the screen, in place of the one camera the renderer picks; (2) per view, the
+  scissor set to the rectangle and the origin moved so that the chip's centre (2048)
+  is the rectangle's centre, then the sky and the mesh pass, and both registers put
+  back before 2D; (3) the projection's aspect and the vector unit's guard matrix taken
+  from the rectangle instead of the screen (the vector-unit program itself need not
+  change: it gets its scale per batch); (4) the depth buffer cleared once for all
+  views, since they do not overlap; (5) `FrameStats` summed over the views. The mesh
+  pass culls, queues and waits for the vector unit once per view, so two views cost
+  about twice the 3D time of one: that has to be measured on a console before it is
+  offered, which is why it waits. Single-view games must stay byte for byte as they are.
 
 ### 0.10.x — Tools that tell you things
 - A build report: triangles, textures, video memory in real blocks, budget warnings;

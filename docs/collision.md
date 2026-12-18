@@ -92,6 +92,9 @@ if let Some(hit) = collision.segment(head, camera_at) {
 }
 ```
 
+(The engine's [`FollowCamera`](camera.md#2-keeping-it-out-of-walls) does that last one
+for you when it is given the level.)
+
 Rays see the level only. They do not see `Collider`s: for "did the shot hit an enemy",
 compare the hit's distance with the enemies along the line yourself, or move a small
 collider along the shot and let it overlap.
