@@ -195,4 +195,24 @@ pub use imp::home;
 pub use imp::run;
 #[cfg(target_arch = "mips64")]
 pub use imp::start;
-pub use imp::{exit, park, write};
+pub use imp::{park, write};
+
+/// What [`on_exit`] registered. Only touched from the main thread.
+static mut ON_EXIT: Option<fn()> = None;
+
+/// Registers something to do when the program ends through [`exit`], which is also how
+/// a finished test and a panic end: for hardware that would otherwise carry on by
+/// itself, such as a controller's motors. One hook; a later call replaces it.
+pub fn on_exit(hook: fn()) {
+    unsafe { ON_EXIT = Some(hook) };
+}
+
+/// Ends the program with `status` (see [`crate::test`]).
+pub fn exit(status: u32) -> ! {
+    // Taken out first: a hook that fails must not be run again by the panic it causes.
+    #[allow(static_mut_refs)]
+    if let Some(hook) = unsafe { ON_EXIT.take() } {
+        hook();
+    }
+    imp::exit(status)
+}
