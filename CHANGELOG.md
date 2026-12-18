@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Fixed
 - `Collision::ground` took the underside of a roof or a bridge for a floor: only
   surfaces that face up count now.
@@ -429,7 +431,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.6.0...v0.7.0
