@@ -46,6 +46,7 @@ from Blender.
 | A second controller, rumble, pressure-sensitive buttons, a dead zone, an action map, recorded input for tests | ❌ | ✅ | ✅ | written, not run on a console yet; on PC the controllers are recordings, in a browser a second gamepad and its vibration |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
+| Menus and HUDs (`UiPlugin`): d-pad menus with toggles, sliders and scrolling lists, nine-slice panels, bars, anchors inside the TV's safe area, fades between screens, a text box that types | 🔶 | ✅ | ✅ | `examples/screens`, [docs/ui.md](docs/ui.md); the console build compiles but has not been run on a console yet |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
@@ -238,7 +239,8 @@ yet.*
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
-| `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | 6 | ✅ |
+| `menu` | Screens as Bevy states (`bevy_state`): title, options, game, pause, with the menus of `UiPlugin` | 6 | not since its menus moved to `UiPlugin` |
+| `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |

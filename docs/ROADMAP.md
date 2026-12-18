@@ -172,6 +172,14 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   exact mirror there is the open question: the chip's rounding of texture coordinates
   that run backwards has not been measured), and measure a screen of tiles. Not done:
   rotated sprites, smooth scaling, animated tiles, Tiled's JSON.
+- ~~**Menus and HUDs.**~~ Written (after 0.10.1), checked on PC and web: `UiPlugin`
+  with d-pad menus (buttons, toggles, sliders, scrolling lists), nine-slice panels,
+  bars, anchors inside the TV's safe area, a fade between screens and a text box that
+  types; see [ui.md](ui.md) and `examples/screens`. Still to do: run it on a console
+  (what a full-screen blended sprite costs there, whether the default safe area suits
+  real tube TVs, and whether a stretched nine-slice edge shows a seam). Not done:
+  vertical bars, a nine-slice filled part of the way, lists of things other than text,
+  wipes and cross-fades.
 - ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
   `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
   such a game's console build on a console.
@@ -210,7 +218,9 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - **Faster bones.** Meshes with an armature work (after 0.9.0), bent on the main CPU once
   per position; bending on the vector unit would allow larger characters.
 - `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list. (`bevy_state` already
-  builds and runs off-console in `examples/menu`; it has not been on a console.)
+  builds and runs off-console in `examples/menu` and `examples/screens`; it has not been
+  on a console. It stays a dependency of the games that want it: see the pause pattern
+  in [ui.md](ui.md#5-pause).)
 
 ### 1.0.0 — Finish
 - ~~A window on the PC build.~~ Done (after 0.10.1): `./x pc <game> --run` shows the

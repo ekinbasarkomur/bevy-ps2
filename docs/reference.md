@@ -34,6 +34,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
+| [Menus and HUDs](#menus-and-huds) | [`UiPlugin`](#uiplugin) · [`UiInput`](#uiinput) · [`UiActions`](#uiactions) · [`Menu`](#menu) · [`MenuItem`](#menuitem) · [`Widget`](#widget) · [`MenuStyle`](#menustyle) · [`MenuChosen`](#menuchosen) · [`MenuChanged`](#menuchanged) · [`MenuBack`](#menuback) · [`NineSlice`](#nineslice) · [`Bar`](#bar) · [`Anchor`](#anchor) · [`SafeArea`](#safearea) · [`Fade`](#fade) · [`FadeCovered`](#fadecovered) · [`FadeFinished`](#fadefinished) · [`TextBox`](#textbox) · [`TextBoxFinished`](#textboxfinished) |
 
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
 `Res`, `Time`, `Transform`, `GlobalTransform`, `Name`, `Gamepad` (see [Input](input.md));
@@ -1839,3 +1840,249 @@ The algorithm is xorshift32 (shifts 13, 17, 5; a period of 2^32 - 1): good enoug
 games, not for secrets. The whole-number methods and `next_f32` give exactly the same
 on every platform; `range` does float arithmetic, which can differ in the last bit on
 the console.
+
+## Menus and HUDs
+
+Described step by step in [Menus, HUDs and screens](ui.md). `examples/screens` uses
+every type here. **None of them has been run on a console yet**; they pass their checks
+on a PC and on the web.
+
+### `UiPlugin`
+
+The plugin for everything in this group; `Ps2Plugin` does not include it, so that a
+game without menus does not carry the code.
+
+```rust
+App::new().add_plugins((Ps2Plugin, UiPlugin))
+```
+
+It adds the resources [`UiInput`](#uiinput), [`SafeArea`](#safearea) and
+[`Fade`](#fade), the messages below, and its systems: the controller is read and menus,
+text boxes and the fade move on in `PreUpdate` (so their messages are there for the
+game's `Update`); text, panels, bars and anchors are set in `PostUpdate`, before
+transforms are passed down. Menus, text boxes and the fade run on `Time<Real>`: they
+work while `Time<Virtual>` is paused.
+
+### `UiInput`
+
+Resource. Which buttons work menus and text boxes.
+
+| Field | |
+|---|---|
+| `port: Port` | Whose controller; `Port::ONE` |
+| `confirm: GamepadButton` | `South` (✕) |
+| `back: GamepadButton` | `North` (△) |
+| `also_back: Option<GamepadButton>` | A second button for back; `Some(East)` (○) |
+| `actions: Option<UiActions>` | Read these actions instead of the three fields above, the d-pad and the stick |
+| `repeat_delay: f32` | Seconds a direction is held before it repeats; 0.4. 0 = never |
+| `repeat_every: f32` | Seconds between repeats; 0.12 |
+
+Directions come from the d-pad and the left stick (pushed at least half way).
+
+### `UiActions`
+
+`UiActions { navigate, confirm, back }`: three [`Action`](#action)s for
+[`UiInput::actions`](#uiinput). Bind `navigate` to `Binding::Dpad` and
+`Binding::LeftStick`; the game can rebind all three like its other actions.
+
+```rust
+input.actions = Some(UiActions { navigate: Action(10), confirm: Action(11), back: Action(12) });
+```
+
+### `Menu`
+
+Component. A menu; its children with a [`MenuItem`](#menuitem) are its items, in the
+order they were added. The plugin places them: the first at the menu's own place, the
+others `spacing` apart below (and beside) it. `Menu::list(row_height)`,
+`Menu::grid(columns, spacing)`; then `.rows(n)`, `.style(style)`, `.no_wrap()`.
+
+| Field | |
+|---|---|
+| `focus: usize` | Which item the focus is on, from 0. Set it to move the focus |
+| `columns: usize` | Items in a row; 1 = a list |
+| `rows: usize` | Rows shown at once; 0 = all. With more rows than this the menu scrolls |
+| `scroll: usize` | The first row shown; set by the plugin |
+| `wrap: bool` | Past the last item the focus goes round (true) or stops |
+| `active: bool` | Whether it listens to the controller |
+| `spacing: Vec2` | Pixels from column to column and from row to row |
+| `style: MenuStyle` | Colours, marks, text size |
+
+```rust
+commands.spawn((Menu::list(40.0), Anchor::CENTRE)).with_children(|menu| {
+    menu.spawn(MenuItem::button("PLAY"));
+    menu.spawn(MenuItem::toggle("MUSIC", true));
+    menu.spawn(MenuItem::slider("VOLUME", 7, 0, 10));
+});
+```
+
+### `MenuItem`
+
+Component, on a child of a [`Menu`](#menu). `MenuItem::button(label)`,
+`MenuItem::toggle(label, on)`, `MenuItem::slider(label, value, min, max)` (and
+`.step(n)`). The plugin gives the entity a `Text` in the menu's style if it has none,
+and rewrites it when the label, the value or the focus changes.
+
+| | |
+|---|---|
+| `label: String` | Its words |
+| `widget: Widget` | What kind it is, with its value |
+| `value() -> i32` | A slider's number; 1 or 0 for a toggle; 0 for a button |
+| `is_on() -> bool` | Whether a toggle is on |
+| `index() -> usize` | Its place in the menu |
+
+### `Widget`
+
+What a [`MenuItem`](#menuitem) is: `Button`, `Toggle(bool)` or
+`Slider { value, min, max, step }` (all `i32`).
+
+### `MenuStyle`
+
+How a menu's items look: `scale` (the text size given to an item without a `Text`; 2),
+`plain` and `focused` (colours), and `marks`: what is written before and after the item
+with the focus (`("* ", " *")`; `("", "")` for nothing).
+
+### `MenuChosen`
+
+Message: confirm was pressed on a button. `menu`, `item` (entities) and `index` (the
+item's place in the menu).
+
+```rust
+fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
+    for message in chosen.read() {
+        if let Ok(item) = items.get(message.item) { /* … */ }
+    }
+}
+```
+
+### `MenuChanged`
+
+Message: a toggle was switched or a slider moved. `menu`, `item`, `index`, and `value`:
+the slider's new number, or 1 or 0 for a toggle.
+
+### `MenuBack`
+
+Message: back was pressed while `menu` was active.
+
+### `NineSlice`
+
+Component. A panel of any size from one small picture: corners keep their size, edges
+stretch along their side, the middle both ways. Centred on its entity. Drawn as nine
+child sprites, set again only when the component changes.
+`NineSlice::new(texture, border, size)`, then `.region(..)`, `.scale(n)`.
+
+| Field | |
+|---|---|
+| `texture: TextureId` | |
+| `region: Option<(u32, u32, u32, u32)>` | The picture's part of the texture, (left, top, right, bottom) in texels; `None` = all |
+| `border: u32` | Texels from each side that are corner and edge |
+| `scale: u32` | Screen pixels a texel of the corners and edges; 1 |
+| `size: Vec2` | The panel on screen, in pixels |
+| `tint`, `opacity` | As for a [`Sprite`](#sprite) |
+
+```rust
+commands.spawn((NineSlice::new(panel, 4, Vec2::new(300.0, 120.0)).scale(2), Anchor::BOTTOM));
+```
+
+### `Bar`
+
+Component. A meter: a rectangle of which the left `value` part (0 to 1) is filled, in
+whole pixels. Centred on its entity. Drawn as two child quads. `Bar::new(size, fill,
+back)`, `.value(v)`; `filled()` is the filled width in pixels.
+
+| Field | |
+|---|---|
+| `size: Vec2` | Pixels |
+| `value: f32` | 0 to 1. Write it only when it differs: a write redraws the bar |
+| `fill: Color` | |
+| `back: Option<Color>` | The empty part; `None` = not drawn |
+
+### `Anchor`
+
+Component. Keeps its entity at an edge, a corner or the centre of the screen, inside
+the [`SafeArea`](#safearea), on PAL and NTSC: the plugin sets the `Transform`'s x and y
+each frame. The entity's own edge is lined up (for a quad, sprite, panel, bar or text);
+anything else is a point. Adds [`Parallax::FIXED`](#parallax). For entities without a
+parent.
+
+`Anchor::TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTRE`, `RIGHT`, `BOTTOM_LEFT`,
+`BOTTOM`, `BOTTOM_RIGHT`, or `Anchor::new(Align, VAlign)`.
+
+| | |
+|---|---|
+| `x: Align`, `y: VAlign` | Which side and which height |
+| `offset: Vec2` / `.offset(x, y)` | Pixels from there, +x right, +y up |
+| `safe: bool` / `.edge()` | `false`: measured from the very edge of the picture |
+| `position(screen, safe, low, high) -> Vec2` | Where an entity belongs whose drawing reaches from `low` to `high` around it |
+
+```rust
+commands.spawn((Text::new("0", 2, WHITE), Anchor::TOP_RIGHT.offset(-8.0, 0.0)));
+```
+
+### `SafeArea`
+
+Resource. `SafeArea { x, y }`: pixels kept clear at the left and right, and at the top
+and bottom, for the part of the picture a tube TV hides. Default 32 and 24 (a twentieth
+of the picture on each side). Changing it moves everything anchored.
+
+### `Fade`
+
+Resource. Fades the whole screen to a colour and back, on real time.
+
+| Method | |
+|---|---|
+| `start(color, seconds)` | Out in `seconds`, [`FadeCovered`](#fadecovered), back in `seconds`, [`FadeFinished`](#fadefinished) |
+| `cover(color, seconds)` | Out, and stay covered |
+| `uncover(seconds)` | Clear the screen after `cover` |
+| `active() -> bool` | From the start of a fade to its end |
+| `covered() -> bool` | While nothing of the game can be seen |
+| `opacity() -> u8` | 0 to 255 |
+| `Fade::Z` | The fade's `translation.z`: 1000 |
+
+Drawn as a screen-sized sprite of an 8 by 8 white texture, loaded at the first fade;
+the sprite exists only while a fade runs.
+
+```rust
+fade.start(Color(0, 0, 0), 0.5);
+```
+
+### `FadeCovered`
+
+Message: the frame on the TV shows only the fade's colour. Change the state or the
+level now; the screen stays covered for this frame and the next.
+
+### `FadeFinished`
+
+Message: the screen is clear again.
+
+### `TextBox`
+
+Component, beside a [`Text`](#text) and a [`TextStyle`](#textstyle) whose `wrap` is the
+box's width. Types its text out letter by letter, in pages. `TextBox::new(text,
+letters_per_second, lines_per_page)`, `.prompt("PRESS X")`.
+
+| | |
+|---|---|
+| `text: String` | Everything it has to say; change it with `say(text)`, which starts again |
+| `speed: f32` | Letters a second; 0 = a page at once |
+| `lines: usize` | Lines to a page |
+| `prompt: &'static str` | Blinks under the bottom right corner while a page waits; empty = none |
+| `active: bool` | Whether confirm is listened to |
+| `page()`, `pages()` | The page shown, and how many there are |
+| `waiting() -> bool` | The page is complete and waits for confirm |
+| `finished() -> bool` | The last page has been dismissed |
+
+Confirm completes a page being typed, turns a complete one, and after the last page
+sends [`TextBoxFinished`](#textboxfinished).
+
+```rust
+commands.spawn((
+    TextBox::new("Welcome, traveller.", 30.0, 3).prompt("PRESS X"),
+    Text::new("", 2, WHITE),
+    TextStyle { align: Align::Left, valign: VAlign::Top, wrap: 528, ..Default::default() },
+    Transform::from_xyz(-264.0, -140.0, 6.0),
+));
+```
+
+### `TextBoxFinished`
+
+Message: the player dismissed the last page of the text box `entity`.
