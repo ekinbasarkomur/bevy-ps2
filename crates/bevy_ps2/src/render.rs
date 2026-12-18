@@ -263,6 +263,11 @@ impl Display {
         Metrics::of(font, scale).measure(text, style.wrap)
     }
 
+    /// What laying text out needs to know about a font at a size.
+    pub(crate) fn metrics(&self, font: Option<FontId>, scale: i32) -> Metrics<'_> {
+        Metrics::of(font.map(|font| &self.fonts[font.0]), scale)
+    }
+
     /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
     pub fn uses_vu1(&self) -> bool {
         self.vu1.is_some()

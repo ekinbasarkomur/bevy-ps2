@@ -26,6 +26,9 @@
 //! - **time helpers**: a [`Delay`] and a [`Cooldown`] that tick by themselves, [`Tween`]s
 //!   that move, turn, scale, colour and fade things along easing curves, and [`Rng`],
 //!   random numbers that are the same on every platform;
+//! - **menus and HUDs**, with [`UiPlugin`] added: [`Menu`]s worked with the d-pad,
+//!   [`NineSlice`] panels, [`Bar`]s, [`Anchor`]s that keep clear of the TV's edges, a
+//!   [`Fade`] between screens and a [`TextBox`] that types text out;
 //! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
 //! ```ignore
@@ -88,6 +91,7 @@ mod time;
 mod timers;
 mod transform;
 pub mod tween;
+mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use audio::Audio;
@@ -117,6 +121,11 @@ pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};
 pub use timers::{Cooldown, Delay};
 pub use tween::{Ease, Repeat, Tween};
+pub use ui::{
+    Anchor, Bar, Fade, FadeCovered, FadeFinished, Menu, MenuBack, MenuChanged, MenuChosen,
+    MenuItem, MenuStyle, NineSlice, SafeArea, TextBox, TextBoxFinished, UiActions, UiInput,
+    UiPlugin, Widget,
+};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
