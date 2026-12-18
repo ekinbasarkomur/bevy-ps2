@@ -7,6 +7,37 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Cameras** (not run on a console yet: PC and web checks pass, and it compiles for
+  the console). A new page, [Cameras](docs/camera.md), and an example, `cameras` (20
+  checks).
+  - `FollowCamera`: third person, behind and above a target; eases to its place, can be
+    swung round by a controller's right stick, stands on the side it is on, behind the
+    target's back or on a fixed side (`Swing`), looks ahead of the target, and with a
+    level's collision comes forward to this side of a wall (`Collision::segment`) and
+    eases back out.
+  - `FixedCamera` (stays put, turns to a target), `RailCamera` (slides along up to
+    eight points to the place nearest the target) and `FirstPerson` (yaw and pitch
+    from the right stick, with limits).
+  - `CameraShake`: trauma that fades; the picture moves by its square. Worked out from
+    the time with integer arithmetic, the same on every platform. It changes what is
+    drawn, not the camera's `Transform`.
+  - `CameraPriority`: with several cameras, the highest number is drawn from.
+    `CameraBlend`: the view glides to a camera that takes over (place, direction,
+    field of view) along an `Ease`.
+  - `View`, a resource: the viewpoint the last frame was drawn from.
+    `world_to_screen(point) -> Option<Vec2>` gives a point of the world in the 2D
+    coordinates of `Quad`, `Sprite` and `Text`; `screen_to_ray(point)` gives the line
+    into the world behind a point of the screen. The renderer draws from the same
+    matrix; the example reads the picture back to check that a marker lands on its mesh.
+  - `Scenes::add_collision` and `Scenes::set_collision`: collision built in code gets a
+    `SceneId`, so a follow camera (and blob shadows) can use it.
+  - The code for each camera kind is only part of a game that uses it (`jobs`, with a
+    second list that runs after transforms have been passed down).
+  - `examples/scene`, `examples/hopper`, the starter from `./x new` and the tutorial's
+    game use `FollowCamera` instead of a system of their own; their checks are
+    unchanged. `rally` keeps its own (it glides by a share per frame and reads the
+    car's heading from the game's state) and so does `bumps` (its checks count what
+    its own camera does).
 - **Time, tweens and random numbers.** Not run on a console yet: everything here
   passes on a PC and on the web and compiles for the console.
   - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with
@@ -133,6 +164,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
 ### Changed
+- With several `Camera3d`s and no `CameraPriority`, the camera that was made first is
+  the one drawn from. It used to be "the first one found", which for cameras made in
+  the same frame was not the same camera on every platform.
 - A 2D entity (quad, sprite, text) that has a parent is drawn where the parent puts it;
   before, 2D ignored parents. No example had such an entity.
 - CI runs on every branch that is pushed, not only on main and pull requests.

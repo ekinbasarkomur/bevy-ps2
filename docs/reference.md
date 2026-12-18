@@ -26,6 +26,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
@@ -468,7 +469,9 @@ examples. Spawning a [`Camera3d`](#camera3d) turns 3D on (and with it the depth 
 ### `Camera3d`
 
 Component. The viewpoint; position and direction come from the entity's `Transform`.
-The first camera found is used.
+With several cameras, the one with the highest [`CameraPriority`](#camerapriority) is
+used, and among equals the one that was made first. The components under
+[Cameras](#cameras) move a camera for you.
 
 | Field | Default | |
 |---|---|---|
@@ -484,7 +487,8 @@ commands.spawn((
 ```
 
 A level from Blender brings its own camera. To use yours instead, remove the
-`Camera3d` component from the level's (`examples/hopper`, `examples/scene`).
+`Camera3d` component from the level's (`examples/hopper`, `examples/scene`) or give
+yours a [`CameraPriority`](#camerapriority) above 0.
 
 ### `Light`
 
@@ -703,6 +707,184 @@ Why a model file could not be read: `BadNumber`, `BadIndex` (a face names a corn
 does not exist), `TooLarge` (more than 65,536 corners), `Empty` (no faces) or
 `File(ps2_rt::fs::Error)`.
 
+## Cameras
+
+Components that place a [`Camera3d`](#camera3d), shake it and choose between several,
+and the resource that says where a point of the world is on screen. The guide is
+[Cameras](camera.md); `examples/cameras` uses every type here. Cameras are moved once a
+frame, after `Update` and before transforms are passed down to children. **None of this
+has been run on a console yet.**
+
+### `FollowCamera`
+
+Component, on the camera's entity: third person, behind and above `target`, looking at
+it. The entity's `Transform` is all the state it has: set it to put the camera
+somewhere at once.
+
+| Field | Default (`new`) | |
+|---|---|---|
+| `target: Entity` | | Whom it follows |
+| `distance` | 7 | Metres from the target, along the ground |
+| `height` | 3.5 | Metres above the target's origin |
+| `look_height` | 1 | It looks at a point this far above the target's origin |
+| `look_ahead` | 0 | ... and this far in front of the target, the way it faces (its −z) |
+| `speed` | 5 | Each frame it closes `speed` times the frame's length of the gap to its place. 0: no easing |
+| `swing: Swing` | `Free` | Which side of the target it stands on; see [`Swing`](#swing) |
+| `yaw` | 0 | Radians about the upright axis: the side for `Swing::Fixed` (0 is the +z side), an angle off straight behind for `Swing::Behind`. The stick changes it |
+| `stick: Option<Port>` | `None` | The controller whose right stick swings the camera round |
+| `turn_speed` | 2.5 | Radians a second at full stick |
+| `walls: Option<SceneId>` | `None` | The level whose collision it stays out of: with something between target and camera, it comes forward to this side of it, and eases back out |
+| `margin` | 0.3 | Metres it stops in front of a wall; also the nearest it comes to the target |
+
+Builders: `new(target)`, `.at(distance, height)`, `.swing(swing)`, `.stick(port)`,
+`.walls(level)`. `step(&mut transform, (target, facing), stick, walls, seconds)` is one
+frame of it, for a game that drives a camera by hand.
+
+```rust
+commands.spawn((
+    Camera3d::default(),
+    FollowCamera::new(player).at(6.5, 3.4).stick(Port::ONE).walls(level),
+    Transform::from_xyz(0.0, 3.4, 6.5),
+));
+```
+
+### `Swing`
+
+Where a [`FollowCamera`](#followcamera) stands around its target.
+
+| | |
+|---|---|
+| `Free` | On the side it is already on; it swings round gently when the target walks sideways. For characters on foot |
+| `Behind` | Behind the target's back (the target faces its own −z), turning as it turns. For cars |
+| `Fixed` | Always on the side `yaw` says |
+
+### `FixedCamera`
+
+Component: the camera stays where its `Transform` puts it and turns to look at
+`target`, at a point `look_height` (1) above its origin.
+
+```rust
+commands.spawn((Camera3d::default(), FixedCamera::new(player), Transform::from_xyz(-8.0, 5.0, -8.0)));
+```
+
+### `RailCamera`
+
+Component: the camera moves along a line through a few points, to the place on the line
+nearest to `target`, and looks at the target.
+
+| | |
+|---|---|
+| `RailCamera::new(target, &points)` | A rail through these points in order; `RailCamera::POINTS` (8) at most, more are left out |
+| `look_height` | 1: it looks at a point this far above the target's origin |
+| `speed` | 5: how quickly it goes to its place, as `FollowCamera::speed`; 0: no easing |
+| `points() -> &[Vec3]` | The rail |
+| `nearest(point) -> Vec3` | The place on the rail nearest to a point |
+
+```rust
+let rail = [Vec3::new(-10.0, 5.0, -9.0), Vec3::new(0.0, 6.0, -11.0), Vec3::new(10.0, 5.0, -9.0)];
+commands.spawn((Camera3d::default(), RailCamera::new(player, &rail), Transform::from_translation(rail[0])));
+```
+
+### `FirstPerson`
+
+Component: turns the entity's `Transform` to `yaw` and `pitch`, which a controller's
+right stick changes. Where the entity is stays yours (make the camera a child of the
+player, at its eyes).
+
+| Field | Default (`new`) | |
+|---|---|---|
+| `yaw` | 0 | Radians about the upright axis: 0 looks along −z, more turns left |
+| `pitch` | 0 | Radians above the horizon |
+| `stick: Option<Port>` | the port given | The controller whose right stick looks around; `None`: you set `yaw` and `pitch` |
+| `turn_speed` | 2.5 | Radians a second at full stick |
+| `pitch_limit` | 1.4 | The furthest it looks up and down, in radians |
+| `invert` | false | Stick up looks down |
+
+`turn(stick, seconds)` does what the stick does; `rotation()` is the way it looks;
+`forward()` and `right()` are that along the ground, length 1, for walking.
+
+```rust
+commands.spawn((Player, Transform::default())).with_child((
+    Camera3d::default(),
+    FirstPerson::new(Port::ONE),
+    Transform::from_xyz(0.0, 1.6, 0.0),
+));
+```
+
+### `CameraShake`
+
+Component, on a camera's entity: the picture is drawn shaken while that camera is in
+use. The camera's `Transform` is not changed.
+
+| Field | Default | |
+|---|---|---|
+| `trauma` | 0 | How hard it shakes now, 0 to 1; the picture moves by its square. Fades by itself |
+| `decay` | 0.8 | Trauma lost each second |
+| `offset` | 0.3 | Metres it moves sideways and up at full trauma |
+| `turn` | 0.05 | Radians it turns at full trauma |
+| `speed` | 15 | Wobbles a second |
+
+`add(amount)` shakes harder; `shaking()` says whether it shakes; `now()` is the
+movement and turn at this moment. The wobble comes from the time alone and is the same
+on every platform.
+
+```rust
+fn crash(mut shakes: Query<&mut CameraShake>) {
+    for mut shake in &mut shakes {
+        shake.add(0.6);
+    }
+}
+```
+
+### `CameraPriority`
+
+Component, `CameraPriority(pub i32)`: with several cameras the picture is drawn from
+the one with the highest number. A camera without it counts as 0; among equals, the
+camera made first wins.
+
+```rust
+commands.entity(door_camera).insert(CameraPriority(1)); // cut to it
+```
+
+### `CameraBlend`
+
+Component, on a camera: when it becomes the camera in use, the view glides to it from
+where it was (place, direction, field of view, near and far) instead of cutting.
+
+| | |
+|---|---|
+| `CameraBlend::new(seconds)` | Over this long, slow at both ends (`Ease::QuadraticInOut`) |
+| `.ease(ease)` | Along another [`Ease`](#ease) |
+| `seconds`, `ease` | The same as fields |
+
+```rust
+commands.spawn((Camera3d::default(), FixedCamera::new(player), CameraBlend::new(1.5),
+                Transform::from_xyz(-8.0, 5.0, -8.0)));
+```
+
+### `View`
+
+Resource: the viewpoint the last frame was drawn from, shake and blend included.
+
+| Method | |
+|---|---|
+| `world_to_screen(point) -> Option<Vec2>` | Where a point of the world is on screen, in the coordinates of [`Quad`](#quad), [`Sprite`](#sprite) and [`Text`](#text): (0, 0) the centre, +y up, pixels. `None` behind the camera or nearer than `near`; a point off to the side has a place outside the screen |
+| `screen_to_ray(point) -> (Vec3, Vec3)` | The line into the world seen at a point of the screen: where it starts (the camera) and its direction, length 1. For [`Collision::ray`](#collision) |
+| `eye() -> Transform` | Where the camera is and how it is turned |
+| `lens() -> Camera3d` | Its field of view and distances |
+| `half_size() -> Vec2` | Half the screen in pixels: the 2D coordinates of its top right corner |
+| `View::new(&camera3d, &global_transform, &display)` | The view from any camera, for this frame's place of one you move yourself |
+
+```rust
+fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,
+            mut tags: Query<&mut Transform, (With<NameTag>, Without<Hero>)>) {
+    let (Ok(hero), Ok(mut tag)) = (heroes.single(), tags.single_mut()) else { return };
+    if let Some(at) = view.world_to_screen(hero.translation + Vec3::Y * 2.0) {
+        tag.translation = at.extend(tag.translation.z);
+    }
+}
+```
+
 ## Scenes from Blender
 
 How the files are made is in [From Blender to the PS2](BLENDER.md); this is the code
@@ -720,6 +902,8 @@ Resource. Every scene loaded so far.
 | `spawn(scene, &mut commands) -> Entity` | Makes the scene's entities. Returns the root, which every top-level object is a child of: move it to move everything, despawn it to remove everything. The root carries the scene's [`AnimationPlayer`](#animationplayer) |
 | `spawn_under(scene, root, &mut commands)` | The same under an entity of your own (which needs a `Transform`) |
 | `collision(level) -> Option<&Collision>` | What to collide with in a level loaded by `load_level` |
+| `add_collision(collision) -> SceneId` | Hands over the [`Collision`](#collision) of a level made in code, so that it has a `SceneId` like a loaded one: for [`FollowCamera::walls`](#followcamera), and for [`BlobShadow`](#blobshadow)s, which then find its floor |
+| `set_collision(level, collision)` | Puts new collision in the place of a level's (a door that opened) |
 | `objects(scene)` | The scene's objects as they are in the file: name, `Transform` relative to the parent, [`Properties`](#properties). For reading what a level says without spawning it |
 | `object_count(scene) -> usize` | |
 | `animations(scene)` | The names of its animations, in file order |
