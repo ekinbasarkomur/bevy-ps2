@@ -51,7 +51,8 @@ from Blender.
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
-| Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, and your own |
+| Rays against a level; colliders (ball, box) with layers, overlap messages; trigger volumes from Blender; a character controller | 🔶 | ✅ | ✅ | `examples/bumps`, [docs/collision.md](docs/collision.md); compiles for the console, **not run on one yet** |
+| Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, `Trigger`, and your own |
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | file | ✅ | on a PC the mix can be written to a WAV file |
 | Music played from a file as it goes | ✅ | file | ✅ | |
 | Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
@@ -230,6 +231,7 @@ yet.*
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
+| `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
@@ -257,6 +259,10 @@ yet.*
 
 "Checks" is the number of checks in the example's PC run (a console run can have one
 more, for timing).
+
+`hopper`, `scene` and the starter from `./x new` now move their player with the
+engine's `Character` instead of code of their own. Their checks pass unchanged on PC
+and web; they have not been run on a console again since.
 
 ## Requirements
 

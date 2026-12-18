@@ -7,6 +7,24 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Collision and movement** (not run on a console yet: PC and web checks pass, and
+  it compiles for the console). A new page,
+  [Collision and movement](docs/collision.md), and an example, `bumps` (19 checks).
+  - `Collision::ray` and `Collision::segment`: the first surface a line meets in a
+    level, as a `Hit` (distance, point, direction). Only the lookup cells the line
+    crosses are searched.
+  - `Collision::from_triangles`: collision for a level built in code.
+  - `Collider`: a ball or a box on an entity, with `layers` and `mask`. Once a frame
+    the pairs that overlap are listed in the `Overlaps` resource (256 pairs, fixed;
+    `dropped()` says when that was too few), and `OverlapStarted` / `OverlapEnded`
+    messages say when a pair begins and ends. Colliders are sorted along x and swept:
+    200 spread over a level take 11 µs on a PC, expected 0.2 to 0.5 ms on a console.
+  - Trigger volumes from Blender: an object with a `Trigger` custom property arrives
+    as a `Collider` that is a trigger, as large as the object (an empty: one metre
+    each way times its scale; a mesh: the box around it) and is not drawn. `Layers`
+    and `Mask` properties set its layers. No change to the scene file format.
+  - `Character`: a controller that walks an entity over a `Collision` with wall
+    sliding, a step height, a slope limit, gravity, jumping and "on the ground".
 - **A game in a repository of its own.** `./x new <path>` creates a game in a folder
   anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
   `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
@@ -24,6 +42,14 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Changed
 - CI runs on every branch that is pushed, not only on main and pull requests.
+- `examples/hopper`, `examples/scene` and the starter from `./x new` move their player
+  with `Character` instead of code of their own. Their checks are unchanged and pass
+  (12 and 18). What differs in play: in `scene` and the starter the player now falls
+  off a ledge instead of walking on at the same height, steps onto ledges up to 0.3 m,
+  and is put back at the start after a fall off the level; in `hopper` a step down of
+  up to 0.3 m no longer leaves the ground. Not run on a console again yet.
+- `Collision::push_out` looks at every lookup cell the ball reaches, not only the one
+  its middle is in: a wall just across a cell's edge is felt as soon as it is touched.
 
 ### Fixed
 - `./x new` works on macOS (it used a `sed` option that only GNU sed has).

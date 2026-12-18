@@ -27,6 +27,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) |
@@ -588,15 +589,18 @@ checks and for curiosity. See [Bones](BLENDER.md#bones) for the modelling rules.
 ### `Collision`
 
 What to collide with in a level: the triangles of its `COL_` collection and of its
-`ColliderMarker` objects. Get it from `Scenes::collision`.
+`ColliderMarker` objects. Get it from `Scenes::collision`, or build one in code.
 
 | Method | |
 |---|---|
+| `Collision::from_triangles(Vec<[Vec3; 3]>) -> Collision` | Collision from triangles of your own (corners anticlockwise seen from the front), for a level built in code. At most 65 535 triangles. Allocates: build it when a level starts or changes, not every frame |
+| `ray(from, direction, reach) -> Option<Hit>` | The first surface a ray meets, no further than `reach` metres. `direction` can have any length but zero. Surfaces count from both sides |
+| `segment(from, to) -> Option<Hit>` | The first surface the straight line between two points meets; `None` means they see each other |
 | `ground(point, step) -> Option<f32>` | The height of the floor under `point`: the highest walkable surface that is not above the point by more than `step` (the height of a ledge one can step onto). `None` over a hole or outside the level |
 | `push_out(centre, radius) -> Vec3` | Moves a ball out of any wall it overlaps and returns where it ends up. Call it with where the player wants to be: sliding along walls comes for free |
 | `len()`, `is_empty()` | The number of collision triangles |
 
-Walking, as the starter does it:
+Walking with only these two, by hand:
 
 ```rust
 let mut wanted = at.translation + step;
@@ -611,10 +615,167 @@ if let Some(collision) = scenes.collision(game.level) {
 at.translation = wanted;
 ```
 
-Jumping and falling are in `examples/hopper`. A surface counts as floor when it is
+A [`Character`](#character) does this and more (steps, slopes, gravity, jumping): use
+it rather than these two unless you want something else. Rays are described under
+[`Hit`](#hit). A surface counts as floor when it is
 within 60° of level and as wall otherwise. A surface is floor whichever way it faces,
 so the underside of a slab is "ground" for a point below it: give `ground` a point at
 or above the feet, never far below.
+
+## Collision and movement
+
+Rays, shapes that overlap, triggers, and a character that walks. The guide is
+[Collision and movement](collision.md); `examples/bumps` uses all of it. None of this
+has been run on a console yet.
+
+### `Hit`
+
+Where a ray or a segment first meets a level's [`Collision`](#collision).
+
+| Field | |
+|---|---|
+| `distance` | Metres from the start of the line |
+| `point` | Where it meets the surface |
+| `normal` | The direction the surface faces there, length 1, on the side the line came from |
+
+```rust
+// Line of sight: nothing between the two points.
+let sees = collision.segment(eye, target).is_none();
+// A shot, 60 m at most.
+if let Some(hit) = collision.ray(muzzle, aim, 60.0) { /* hit.point, hit.normal */ }
+```
+
+Rays see the level's triangles only, not [`Collider`](#collider)s.
+
+### `Collider`
+
+Component: a ball or a box on an entity with a `Transform`, for asking what touches
+what. Colliders stop nothing: they are listed in [`Overlaps`](#overlaps) when they
+overlap.
+
+| Field | Default | |
+|---|---|---|
+| `shape` | | A [`Shape`](#shape) |
+| `offset` | zero | The shape's middle, from the entity's own place, in the entity's own space |
+| `layers` | 1 | What this is: one bit per kind of thing, the game decides which |
+| `mask` | 1 | What this notices: the layers whose colliders it makes pairs with |
+| `trigger` | false | A volume to be in, not a thing: two triggers never make a pair, and in a message about a pair with one trigger the trigger is `a` |
+
+| Method | |
+|---|---|
+| `Collider::sphere(radius)`, `Collider::cuboid(half)` | A ball; a box reaching `half` (a `Vec3`) each way from its middle |
+| `with_offset(offset)`, `with_layers(layers, mask)`, `as_trigger()` | The same collider with that changed |
+| `touches(&at, &other, &other_at) -> bool` | Whether two colliders at two `GlobalTransform`s overlap right now, whatever their layers |
+
+Two colliders are a pair when either one's `mask` has a bit of the other's `layers`.
+The shape grows with the entity's scale (a ball with the largest of the three). A box
+stays in line with the world's axes: on a turned entity it is the box around the turned
+one.
+
+```rust
+const PLAYER: u16 = 1;
+const COIN: u16 = 2;
+commands.spawn((
+    Collider::sphere(0.35).with_offset(Vec3::Y * 0.65).with_layers(PLAYER, COIN),
+    Transform::from_xyz(0.0, 0.0, 6.0),
+));
+commands.spawn((Collider::sphere(0.4).with_layers(COIN, 0), Transform::from_xyz(0.0, 0.7, 4.0)));
+```
+
+An object with a `Trigger` custom property in Blender arrives with a `Collider` whose
+`trigger` is set: a box as large as the object (an empty: one metre each way from its
+middle; a mesh: the box around the mesh, which is not drawn), times the object's scale.
+`Trigger` = `sphere` makes a ball; `Layers` and `Mask` properties set the layers.
+
+### `Shape`
+
+The shape of a [`Collider`](#collider), before the entity's scale:
+`Shape::Sphere { radius }` or `Shape::Cuboid { half }` (half the box's size along x, y
+and z).
+
+### `Overlaps`
+
+Resource: every pair of [`Collider`](#collider)s that overlapped at the end of the last
+frame (after `Update`, once transforms have been passed down).
+
+| Method | |
+|---|---|
+| `touching(entity) -> impl Iterator<Item = Entity>` | Everything that overlaps that entity's collider |
+| `touch(a, b) -> bool` | Whether these two overlap |
+| `pairs() -> &[(Entity, Entity)]` | All the pairs, each once; a trigger comes first in its pair |
+| `capacity()`, `set_capacity(pairs)` | How many pairs the list holds: 256 unless changed (at startup) |
+| `dropped() -> usize` | How many overlapping pairs did not fit last frame |
+
+```rust
+fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
+           players: Query<Entity, With<Player>>, coins: Query<(), With<Coin>>) {
+    let Ok(player) = players.single() else { return };
+    for other in overlaps.touching(player) {
+        if coins.contains(other) {
+            commands.entity(other).despawn();
+        }
+    }
+}
+```
+
+The list never grows during play. When more pairs overlap than fit, the rest are left
+out for that frame (which ones is not defined, and a pair left out and back again looks
+as if it ended and started): use layers so that fewer things make pairs.
+
+### `OverlapStarted`
+
+Message: `OverlapStarted { a, b }`, two colliders have begun to overlap. Written at the
+end of a frame; a system in `Update` reads it the frame after. If one of the two is a
+trigger it is `a`; otherwise the order has no meaning.
+
+```rust
+fn plates(mut started: MessageReader<OverlapStarted>, players: Query<(), With<Player>>) {
+    for &OverlapStarted { a: trigger, b: who } in started.read() {
+        if players.contains(who) { /* the player walked into `trigger` */ }
+    }
+}
+```
+
+### `OverlapEnded`
+
+Message: `OverlapEnded { a, b }`, the two overlap no longer. It also comes when one of
+them is despawned or loses its `Collider`, so an entity it names may be gone.
+
+### `Character`
+
+Component: walks an entity over a [`Collision`](#collision). The entity's `Transform`
+is where its feet are.
+
+| Field | Default | |
+|---|---|---|
+| `radius` | 0.35 | Half its width: a ball of this radius at waist height is what walls feel |
+| `waist` | 0.65 | How far above the feet the middle of that ball is |
+| `height` | 1.7 | A ceiling this far above the feet stops a jump |
+| `step` | 0.3 | A ledge this far above the feet is stepped onto; one this far below is walked down without leaving the ground. Keep it at least `waist - radius` |
+| `max_slope` | 60 | The steepest slope that is floor, in degrees from level; steeper is a wall |
+| `gravity` | 20 | Metres a second lost each second |
+| `jump` | 7.5 | Metres a second upwards when a jump starts |
+| `rising` | 0 | Metres a second upwards right now; set it to throw the character up or stop a fall |
+| `grounded` | false | Whether the feet were on a floor after the last `walk` |
+
+`walk(&collision, feet, velocity, jump, seconds) -> Vec3` moves it for one frame and
+returns where the feet end up. `velocity` is where the game wants to go, in metres a
+second (x and z; up and down belong to gravity); `jump` starts a jump if it stands;
+`seconds` is `time.delta_secs()`.
+
+```rust
+fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
+        mut players: Query<(&mut Transform, &mut Character)>) {
+    let (Ok((mut at, mut character)), Some(collision)) =
+        (players.single_mut(), scenes.collision(level.0)) else { return };
+    let velocity = Vec3::new(stick.x, 0.0, -stick.y) * 4.5;
+    at.translation =
+        character.walk(collision, at.translation, velocity, jump_pressed, time.delta_secs());
+}
+```
+
+Over a hole it falls for ever: the game decides what a fall means. It does not see
+`Collider`s or other characters.
 
 ## Behaviour from custom properties
 
@@ -623,7 +784,7 @@ Custom properties set on objects in Blender arrive on their entities.
 ### `Properties`
 
 Component: `Properties(pub Vec<(String, Value)>)`. All of an object's custom
-properties, the four the engine understands and any of your own.
+properties, the five the engine understands and any of your own.
 
 | Method | |
 |---|---|
