@@ -1391,6 +1391,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "physics-trial"
+version = "0.10.1"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "pictures"
 version = "0.10.1"
 dependencies = [
@@ -2004,6 +2018,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
 dependencies = [
  "winnow",
+]
+
+[[package]]
+name = "trial-own"
+version = "0.10.1"
+dependencies = [
+ "bevy_ps2",
+ "physics-trial",
+ "ps2-rt",
 ]
 
 [[package]]
