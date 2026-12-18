@@ -26,7 +26,8 @@
 //!   sky colour from above and ground colour from below. This is for the things that
 //!   move through a baked level, so that they pick up its mood.
 //!
-//! A [`BlobShadow`] puts a soft dark patch on the ground under an entity.
+//! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
+//! fills what is behind everything with colours that follow the horizon.
 use crate::Color;
 use crate::render::TextureId;
 use alloc::vec::Vec;
@@ -661,6 +662,106 @@ impl BlobShadow {
             reach: 4.0,
             ground: None,
         }
+    }
+}
+
+/// The sky behind everything 3D: one colour overhead, one at the horizon, and one below
+/// it (what shows where the level ends). The colours stay with the horizon as the camera
+/// looks up and down. Without this resource the background is the [`ClearColor`](crate::ClearColor).
+///
+/// It is drawn first, as a few shaded bands across the screen, and costs next to
+/// nothing. The horizon is drawn level: a camera that rolls keeps a level sky.
+#[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sky {
+    /// Straight overhead, and everything higher than 30 degrees above the horizon.
+    pub top: Color,
+    /// At the horizon.
+    pub horizon: Color,
+    /// From a little under the horizon downwards.
+    pub below: Color,
+}
+
+impl Sky {
+    pub fn new(top: Color, horizon: Color, below: Color) -> Self {
+        Sky {
+            top,
+            horizon,
+            below,
+        }
+    }
+}
+
+/// Draws the [`Sky`] over the whole screen, before anything 3D.
+pub(crate) fn draw_sky(
+    screen: &Screen,
+    packet: &mut Packet,
+    sky: &Sky,
+    lens: &Camera3d,
+    eye: &Transform,
+) {
+    use ps2_rt::float::{atan2, cos, sin, sqrt};
+    // How far above the horizon the camera looks, and how much of the sky it sees.
+    let forward = eye.rotation * Vec3::NEG_Z;
+    let pitch = atan2(
+        forward.y,
+        sqrt(forward.x * forward.x + forward.z * forward.z),
+    );
+    let half = lens.fov_degrees.to_radians() / 2.0;
+    let spread = sin(half) / cos(half);
+    let (width, height) = (screen.width as i32, screen.height as f32);
+    // The sky's colours at a few heights, given as the sine of the angle above the
+    // horizon, from straight up to straight down.
+    let mix = |a: Color, b: Color, share: f32| {
+        let channel = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * share + 0.5) as u8;
+        ps2_gs::Rgb(channel(a.0, b.0), channel(a.1, b.1), channel(a.2, b.2))
+    };
+    let stops = [
+        (1.0, sky.top),
+        (0.5, sky.top),
+        (0.2, mix(sky.horizon, sky.top, 0.4)),
+        (0.0, sky.horizon),
+        (-0.12, sky.below),
+        (-1.0, sky.below),
+    ];
+    // The row of the screen where each of those heights is seen (it can be far off
+    // screen: a camera looking down has straight-up behind it).
+    let row = |sine: f32| {
+        let angle = atan2(sine, sqrt((1.0 - sine * sine).max(0.0))) - pitch;
+        let angle = angle.clamp(-1.55, 1.55);
+        height / 2.0 - sin(angle) / cos(angle) / spread * (height / 2.0)
+    };
+    // The same colour, part of the way from one stop to the next.
+    let between = |a: Color, b: Color, from: f32, to: f32, at: f32| {
+        mix(a, b, ((at - from) / (to - from).max(1e-3)).clamp(0.0, 1.0))
+    };
+    for pair in stops.windows(2) {
+        let ((upper, upper_colour), (lower, lower_colour)) = (pair[0], pair[1]);
+        let (from, to) = (row(upper), row(lower));
+        // Only the part of the band that is on screen.
+        let (top, bottom) = (from.max(0.0), to.min(height));
+        if bottom <= top {
+            continue;
+        }
+        let top_colour = between(upper_colour, lower_colour, from, to, top);
+        let bottom_colour = between(upper_colour, lower_colour, from, to, bottom);
+        let (y0, y1) = (top as i32, (bottom + 0.999) as i32);
+        let corner = |x: i32, y: i32, color: Color| ps2_gs::Vertex { x, y, color };
+        screen.triangle(
+            packet,
+            [
+                corner(0, y0, top_colour),
+                corner(width, y0, top_colour),
+                corner(0, y1, bottom_colour),
+            ],
+        );
+        screen.triangle(
+            packet,
+            [
+                corner(width, y0, top_colour),
+                corner(width, y1, bottom_colour),
+                corner(0, y1, bottom_colour),
+            ],
+        );
     }
 }
 

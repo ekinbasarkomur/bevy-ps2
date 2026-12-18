@@ -9,7 +9,8 @@
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
 //!   work runs on the console's vector unit. Levels show lighting baked into their
 //!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
-//!   [`Ambient`], and can have a [`BlobShadow`] on the ground;
+//!   [`Ambient`], and can have a [`BlobShadow`] on the ground; a [`Sky`] fills the
+//!   background;
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
@@ -77,7 +78,8 @@ pub use render::{
     ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
 };
 pub use render3d::{
-    AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sun,
+    AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sky,
+    Sun,
 };
 pub use saves::{SaveError, Saves};
 pub use scene::{

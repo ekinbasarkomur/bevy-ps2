@@ -5,7 +5,7 @@
 //! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
 //! sends them to the graphics chip. All three are centred on the entity's position.
 use crate::Color;
-use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sun};
+use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
@@ -291,10 +291,11 @@ pub(crate) fn draw(
     skins: Query<&crate::skin::Skin>,
     mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
     mut meshes: ResMut<Meshes>,
-    (light, ambient, suns): (
+    (light, ambient, suns, sky): (
         Res<Light>,
         Option<Res<Ambient>>,
         Query<(&Sun, &GlobalTransform)>,
+        Option<Res<Sky>>,
     ),
     (blobs, scenes, mut shadows): (
         Query<(&BlobShadow, &GlobalTransform)>,
@@ -381,6 +382,9 @@ pub(crate) fn draw(
     stats.triangles = match camera {
         Some(camera) => {
             let camera = &camera;
+            if let Some(sky) = sky.as_deref() {
+                crate::render3d::draw_sky(screen, packet, sky, &camera.0, &camera.1);
+            }
             objects_3d.clear();
             objects_3d.extend(
                 objects
