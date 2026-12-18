@@ -94,7 +94,9 @@ ps2)
         build) echo "built $ELF" ;;
         test)  tools/ps2-test "$ELF" ;;
         run)   tools/ps2-test -t 5 "$ELF" || true ;;   # start it and leave it running
-        iso)   tools/make-iso.sh "$ELF" "$ASSETS" "$OUT/$NAME.iso" ;;
+        iso)   # The game's ID: `id = "SLUS_990.42"` under [package.metadata.ps2] in its Cargo.toml.
+               ID=$(sed -n '/^\[package\.metadata\.ps2\]/,/^\[/s/^id *= *"\(.*\)"/\1/p' "$HOME_DIR/Cargo.toml")
+               tools/make-iso.sh "$ELF" "$ASSETS" "$OUT/$NAME.iso" $ID ;;
     esac ;;
 pc)
     cargo build "${FLAGS[@]}"

@@ -13,3 +13,7 @@ bevy_app = { version = "0.20", default-features = false }
 bevy_ecs = { version = "0.20", default-features = false }
 bevy_input = { version = "0.20", default-features = false }
 bevy_transform = { version = "0.20", default-features = false }
+
+# The ID of its disc image (`./x ps2 launches --release --iso`).
+[package.metadata.ps2]
+id = "SLUS_990.21"

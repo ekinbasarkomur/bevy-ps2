@@ -6,6 +6,14 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Fixed
+- `Collision::ground` took the underside of a roof or a bridge for a floor: only
+  surfaces that face up count now.
+- On a PC, memory counted from several threads at once (as `cargo test` does) could go
+  wrong and stop the program.
+- `./x … --iso` gave every game the ID `SLUS_990.10`: a game now names its own under
+  `[package.metadata.ps2]` in its `Cargo.toml`.
+
 ### Added (the repository as a product)
 - **Ten new examples**, each with its own checks. All ten pass on a PC and under Node
   (WebAssembly) and on a real PlayStation 2 (PAL), where their frames take 2.2 to
@@ -211,7 +219,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - A WAV file with an absurd chunk length could loop or panic on 32-bit platforms.
 - Pebble Rally's on-screen text was off-screen on NTSC consoles.
 
-## [0.8.0] - 2026-12-18
+## [0.8.0] - 2026-12-17
 
 ### Added
 - **Pebble Rally** (`examples/rally`): a small 3D racing game built only with this project.

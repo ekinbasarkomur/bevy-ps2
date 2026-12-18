@@ -16,3 +16,7 @@ bevy_input = { version = "0.20", default-features = false }
 bevy_time = { version = "0.20", default-features = false }
 bevy_transform = { version = "0.20", default-features = false }
 bevy_math = { version = "0.20", default-features = false }
+
+# The ID of its disc image (`./x ps2 rally --release --iso`).
+[package.metadata.ps2]
+id = "SLUS_990.02"

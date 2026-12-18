@@ -943,9 +943,10 @@ impl Collision {
     pub fn ground(&self, point: Vec3, step: f32) -> Option<f32> {
         let mut best: Option<f32> = None;
         for [a, b, c] in self.near(point.x, point.z) {
-            // Only surfaces that face up enough to stand on.
+            // Only surfaces that face up, and enough to stand on (not the underside of a
+            // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
             let normal = (*b - *a).cross(*c - *a);
-            if normal.y * normal.y < 0.25 * normal.length_squared() {
+            if normal.y <= 0.0 || normal.y * normal.y < 0.25 * normal.length_squared() {
                 continue;
             }
             // Is (x, z) inside the triangle seen from above? Then the three "which side

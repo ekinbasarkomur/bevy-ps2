@@ -7,7 +7,7 @@ What it does with each file in the assets folder and the folders inside it (a ga
 Blender exports go by kind into assets/levels/, collision/, props/ and characters/):
   - `.glb` / `.gltf` (a scene exported from Blender): converted to a `.scn` scene file plus
     one `.qoi` picture per texture (see tools/gltf2scene.py)
-  - `.png`, `.jpg`, `.bmp` (pictures): converted to `.qoi`, reduced to 256 colours so they
+  - `.png`, `.jpg`, `.bmp` (pictures): converted to `.qoi`, reduced to 255 colours so they
     are stored as palette textures. A name ending in `.full.png` keeps all its colours.
   - `.mp3`, `.ogg`, `.flac`, `.m4a` (music): converted with ffmpeg to a `.wav` with 16-bit
     mono samples at 24,000 a second, the format `Audio::play_music` plays from a file

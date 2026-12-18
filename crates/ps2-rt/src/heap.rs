@@ -67,6 +67,28 @@ pub fn peak() -> usize {
     PEAK.load(Ordering::Relaxed)
 }
 
+/// Records that a block of `before` bytes became one of `after` bytes.
+///
+/// A PS2 program allocates from one thread, and its CPU has no instruction to add to a
+/// shared number in one step; a PC program (the test harness, for one) may allocate from
+/// several threads at once, and there the count must not lose an update.
+fn count(before: usize, after: usize) {
+    #[cfg(target_has_atomic = "ptr")]
+    {
+        let used = USED.fetch_add(after, Ordering::Relaxed) + after;
+        USED.fetch_sub(before, Ordering::Relaxed);
+        PEAK.fetch_max(used.saturating_sub(before), Ordering::Relaxed);
+    }
+    #[cfg(not(target_has_atomic = "ptr"))]
+    {
+        let used = used() - before + after;
+        USED.store(used, Ordering::Relaxed);
+        if used > peak() {
+            PEAK.store(used, Ordering::Relaxed);
+        }
+    }
+}
+
 struct Heap;
 
 unsafe impl GlobalAlloc for Heap {
@@ -91,17 +113,14 @@ unsafe impl GlobalAlloc for Heap {
         }
         let ptr = unsafe { raw::alloc(layout) };
         if !ptr.is_null() {
-            USED.store(used, Ordering::Relaxed);
-            if used > peak() {
-                PEAK.store(used, Ordering::Relaxed);
-            }
+            count(0, layout.size());
         }
         ptr
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         unsafe { raw::dealloc(ptr, layout) };
-        USED.store(used() - layout.size(), Ordering::Relaxed);
+        count(layout.size(), 0);
     }
 
     /// Growing a `Vec` asks for this. The default would allocate a new block, copy and
@@ -113,10 +132,7 @@ unsafe impl GlobalAlloc for Heap {
         }
         let moved = unsafe { raw::realloc(ptr, layout, new_size) };
         if !moved.is_null() {
-            USED.store(used, Ordering::Relaxed);
-            if used > peak() {
-                PEAK.store(used, Ordering::Relaxed);
-            }
+            count(layout.size(), new_size);
         }
         moved
     }

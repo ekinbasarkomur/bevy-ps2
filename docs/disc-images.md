@@ -28,15 +28,15 @@ with a `cdrom0:` path; nothing in the game's code changes.
 ## The game ID
 
 Every PlayStation 2 game has an ID of the form `SLUS_990.10`; the program on the disc is
-named after it, and so is the folder of its saves on a memory card. `./x … --iso` uses
-`SLUS_990.10` for every game. To give yours its own, run the image builder yourself
-after a build:
+named after it, and so is the folder of its saves on a memory card. To give your game its own, say so in
+its `Cargo.toml`:
 
-```sh
-./x ps2 mygame --release
-tools/make-iso.sh target/ps2/release/mygame.elf target/assets/mygame mygame.iso SLUS_990.42
+```toml
+[package.metadata.ps2]
+id = "SLUS_990.42"
 ```
 
+`./x … --iso` names the program on the disc after it (without it, `SLUS_990.10`),
 and use the same ID in the game's code if it saves: `Saves::new("SLUS_990.42", "My Game")`.
 Homebrew made with this project uses the range `SLUS_990.xx`.
 
