@@ -4,6 +4,9 @@
 //!   made in code ([`Sound::tone`], [`Sound::noise`]) or read from a WAV file ([`Sound::from_wav`]).
 //! - [`Mixer`]: plays up to [`VOICES`] sounds at once, each with its own volume and pitch,
 //!   and adds them into one stream. Plain integer code, the same on every platform.
+//!   Sounds belong to a [`Group`] with its own volume control ([`Volumes`]), can fade in
+//!   and out, and can be placed between two speakers ([`Playback`]); a mix in which
+//!   nothing is off the middle is made for one speaker, as it always was.
 //! - [`Output`]: where the stream goes: the console's sound chip (through PS2SDK's `audsrv`
 //!   driver), the browser's audio, or on a PC a WAV file and whoever owns a sound device
 //!   (`set_device`: the window of `bevy_ps2`).
@@ -35,7 +38,7 @@ mod music;
 mod output;
 mod sound;
 
-pub use mixer::{Mixer, SoundId, VOICES, Voice};
+pub use mixer::{Group, Mixer, Playback, SoundId, VOICES, Voice, Volumes};
 pub use music::{Music, MusicError};
 pub use output::Output;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]

@@ -1,7 +1,9 @@
 //! Where the mixed sound goes.
 //!
 //! [`Output::queue`] takes the next samples; call it once per frame with one frame's worth
-//! (`SAMPLE_RATE / 50` on a PAL console).
+//! (`SAMPLE_RATE / 50` on a PAL console). [`Output::queue_stereo`] takes a frame mixed for
+//! two speakers instead: pairs of samples, left then right. A game may hand over either
+//! from one frame to the next.
 use alloc::vec::Vec;
 
 /// The console: PS2SDK's `audsrv` driver, which runs on the I/O processor and feeds the
@@ -31,10 +33,23 @@ mod imp {
     }
 
     pub struct Output {
-        /// How many times each mixed sample is written: 1 for our own format, 2 for stereo,
-        /// 4 for stereo at twice the rate.
-        repeat: usize,
+        /// The driver's format: how many of its samples last as long as one of ours (1, or
+        /// 2 at twice our rate), and whether it takes one channel or two.
+        faster: usize,
+        channels: usize,
+        /// Whether the driver has been asked for two channels (it is asked once).
+        asked_for_stereo: bool,
         converted: Vec<i16>,
+    }
+
+    /// Asks the driver for a format; true if it accepts.
+    fn set_format(freq: c_int, channels: c_int) -> bool {
+        let mut format = Format {
+            freq,
+            bits: 16,
+            channels,
+        };
+        unsafe { audsrv_set_format(&mut format) == 0 }
     }
 
     impl Output {
@@ -73,15 +88,12 @@ mod imp {
                 // sound chip's own rate; `queue` converts to whichever was accepted.
                 let rate = crate::SAMPLE_RATE as c_int;
                 for (freq, channels) in [(rate, 1), (rate, 2), (rate * 2, 2)] {
-                    let mut format = Format {
-                        freq,
-                        bits: 16,
-                        channels,
-                    };
-                    if audsrv_set_format(&mut format) == 0 {
+                    if set_format(freq, channels) {
                         audsrv_set_volume(100); // the driver's maximum
                         return Some(Output {
-                            repeat: (freq / rate * channels) as usize,
+                            faster: (freq / rate) as usize,
+                            channels: channels as usize,
+                            asked_for_stereo: channels == 2,
                             converted: Vec::new(),
                         });
                     }
@@ -100,7 +112,8 @@ mod imp {
         /// holds and top it up to three frames' worth: a late frame is covered by what
         /// is queued, and the next one makes up for it.
         pub fn wanted(&self, nominal: usize) -> usize {
-            let queued = unsafe { audsrv_queued() }.max(0) as usize / (2 * self.repeat);
+            let queued =
+                unsafe { audsrv_queued() }.max(0) as usize / (2 * self.faster * self.channels);
             (nominal * 3).saturating_sub(queued).min(nominal * 2)
         }
 
@@ -109,8 +122,46 @@ mod imp {
             self.converted.clear();
             for &sample in samples {
                 self.converted
-                    .extend(core::iter::repeat_n(sample, self.repeat));
+                    .extend(core::iter::repeat_n(sample, self.faster * self.channels));
             }
+            self.play();
+        }
+
+        /// A frame mixed for two speakers: pairs of samples, left then right.
+        ///
+        /// The driver was opened with one channel if it took that (half the bytes to send
+        /// for a game that never pans a sound). The first time a frame for two speakers
+        /// arrives it is asked for two, and keeps them from then on. What was still
+        /// waiting in its buffer in the old format (a few frames) is then played in the
+        /// new one: a blip, once. If it refuses, both speakers get the mean.
+        pub fn queue_stereo(&mut self, pairs: &[i16]) {
+            if !self.asked_for_stereo {
+                self.asked_for_stereo = true;
+                let rate = crate::SAMPLE_RATE as c_int;
+                if set_format(rate, 2) {
+                    (self.faster, self.channels) = (1, 2);
+                } else if set_format(rate * 2, 2) {
+                    (self.faster, self.channels) = (2, 2);
+                } else {
+                    // As it was (a refused format should have changed nothing; make sure).
+                    set_format(rate * self.faster as c_int, 1);
+                }
+            }
+            self.converted.clear();
+            for pair in pairs.as_chunks::<2>().0 {
+                for _ in 0..self.faster {
+                    if self.channels == 2 {
+                        self.converted.extend_from_slice(pair);
+                    } else {
+                        self.converted
+                            .push(((pair[0] as i32 + pair[1] as i32) / 2) as i16);
+                    }
+                }
+            }
+            self.play();
+        }
+
+        fn play(&mut self) {
             unsafe {
                 audsrv_play_audio(
                     self.converted.as_ptr().cast(),
@@ -124,16 +175,38 @@ mod imp {
 /// The web: the page's JavaScript plays the samples (see `web/ps2.js`).
 #[cfg(target_arch = "wasm32")]
 mod imp {
+    use alloc::vec::Vec;
+    use core::sync::atomic::{AtomicPtr, Ordering::Relaxed};
+
     #[link(wasm_import_module = "ps2")]
     unsafe extern "C" {
         fn ps2_audio(samples: *const i16, count: usize, rate: u32);
     }
 
-    pub struct Output;
+    /// The frame being handed over, as mixed for two speakers; null when it was mixed
+    /// for one, and between frames.
+    static PAIRS: AtomicPtr<i16> = AtomicPtr::new(core::ptr::null_mut());
+
+    /// For the page to call from inside `ps2_audio`: where that frame's samples are as
+    /// pairs (left, right), `count` of them, or 0 if the frame is for one speaker.
+    ///
+    /// A frame for two speakers is not a new import, which a page written before there
+    /// was one would not have, and without which no game would load there. `ps2_audio`
+    /// always gets what it always got, one sample per moment (for such a frame the mean
+    /// of the two sides), and a page that knows of this function asks it for more.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn ps2_audio_pairs() -> *const i16 {
+        PAIRS.load(Relaxed)
+    }
+
+    pub struct Output {
+        /// A frame for two speakers, mixed down for a page that plays one.
+        mean: Vec<i16>,
+    }
 
     impl Output {
         pub fn open() -> Option<Output> {
-            Some(Output)
+            Some(Output { mean: Vec::new() })
         }
 
         /// How many samples to mix this frame: off-console, exactly one frame's worth.
@@ -144,25 +217,44 @@ mod imp {
         pub fn queue(&mut self, samples: &[i16]) {
             unsafe { ps2_audio(samples.as_ptr(), samples.len(), crate::SAMPLE_RATE) };
         }
+
+        /// A frame mixed for two speakers: pairs of samples, left then right.
+        pub fn queue_stereo(&mut self, pairs: &[i16]) {
+            self.mean.clear();
+            let means = pairs.as_chunks::<2>().0.iter();
+            self.mean
+                .extend(means.map(|pair| ((pair[0] as i32 + pair[1] as i32) / 2) as i16));
+            PAIRS.store(pairs.as_ptr().cast_mut(), Relaxed);
+            self.queue_mean();
+            PAIRS.store(core::ptr::null_mut(), Relaxed);
+        }
+
+        fn queue_mean(&self) {
+            unsafe { ps2_audio(self.mean.as_ptr(), self.mean.len(), crate::SAMPLE_RATE) };
+        }
     }
 }
 
 /// A PC: this crate uses no sound device itself. With `PS2_AUDIO_DUMP=<file.wav>`
 /// everything queued is written to that file, which is how to listen to (or test) a game's
-/// sound without one. Whoever does own a sound device (the window of `bevy_ps2`) takes the
+/// sound without one. The file has one channel for as long as every frame was mixed for
+/// one speaker (so a game that pans nothing writes the file it always wrote); at the
+/// first frame for two it is rewritten with two channels and stays so. Whoever does own a sound device (the window of `bevy_ps2`) takes the
 /// samples as well, through [`set_device`].
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 mod imp {
-    use std::io::{Seek, SeekFrom, Write};
+    use std::io::{Read, Seek, SeekFrom, Write};
     use std::sync::OnceLock;
 
-    /// A sound device on a PC, as two functions.
+    /// A sound device on a PC, as three functions.
     pub struct Device {
         /// How many samples it wants this frame, given that a frame nominally lasts
         /// `nominal` samples: what keeps its buffer topped up, as on the console.
         pub wanted: fn(nominal: usize) -> usize,
         /// Takes the frame's samples.
         pub queue: fn(samples: &[i16]),
+        /// Takes a frame mixed for two speakers: pairs of samples, left then right.
+        pub queue_stereo: fn(pairs: &[i16]),
     }
 
     static DEVICE: OnceLock<Device> = OnceLock::new();
@@ -174,14 +266,24 @@ mod imp {
 
     pub struct Output {
         file: Option<std::fs::File>,
+        /// Bytes of samples in the file, and how many channels it has (1 or 2).
         written: u32,
+        channels: u32,
     }
 
     impl Output {
         pub fn open() -> Option<Output> {
-            let file = std::env::var_os("PS2_AUDIO_DUMP")
-                .and_then(|path| std::fs::File::create(path).ok());
-            Some(Output { file, written: 0 })
+            // Read as well as written: going over to two channels reads it back.
+            let file = std::env::var_os("PS2_AUDIO_DUMP").and_then(|path| {
+                let mut options = std::fs::OpenOptions::new();
+                options.read(true).write(true).create(true).truncate(true);
+                options.open(path).ok()
+            });
+            Some(Output {
+                file,
+                written: 0,
+                channels: 1,
+            })
         }
 
         /// How many samples to mix this frame: exactly one frame's worth, unless a sound
@@ -197,9 +299,46 @@ mod imp {
             if let Some(device) = DEVICE.get() {
                 (device.queue)(samples);
             }
+            if self.file.is_none() {
+                return;
+            }
+            if self.channels == 2 {
+                // The file has two channels by now: the same in both.
+                let pairs: super::Vec<i16> = samples.iter().flat_map(|s| [*s, *s]).collect();
+                self.write(&pairs);
+            } else {
+                self.write(samples);
+            }
+        }
+
+        /// A frame mixed for two speakers: pairs of samples, left then right.
+        pub fn queue_stereo(&mut self, pairs: &[i16]) {
+            if let Some(device) = DEVICE.get() {
+                (device.queue_stereo)(pairs);
+            }
+            let Some(file) = &mut self.file else { return };
+            if self.channels == 1 {
+                // Everything so far was written once; write it again for both channels.
+                let mut old = super::Vec::new();
+                let _ = file
+                    .seek(SeekFrom::Start(44))
+                    .and_then(|_| file.read_to_end(&mut old));
+                let samples = old.as_chunks::<2>().0.iter();
+                let both: super::Vec<u8> = samples.flat_map(|s| [s[0], s[1], s[0], s[1]]).collect();
+                let _ = file
+                    .seek(SeekFrom::Start(44))
+                    .and_then(|_| file.write_all(&both));
+                (self.channels, self.written) = (2, both.len() as u32);
+            }
+            self.write(pairs);
+        }
+
+        /// Adds samples to the end of the file and brings its header up to date.
+        fn write(&mut self, samples: &[i16]) {
             let Some(file) = &mut self.file else { return };
             self.written += samples.len() as u32 * 2;
             let rate = crate::SAMPLE_RATE;
+            let channels = self.channels;
             // Rewrite the 44-byte header with the new length each time, so the file is a
             // valid WAV whenever the program stops.
             let mut header = super::Vec::with_capacity(44);
@@ -207,10 +346,10 @@ mod imp {
             header.extend_from_slice(&(36 + self.written).to_le_bytes());
             header.extend_from_slice(b"WAVEfmt ");
             header.extend_from_slice(&16u32.to_le_bytes());
-            header.extend_from_slice(&[1, 0, 1, 0]); // PCM, mono
+            header.extend_from_slice(&[1, 0, channels as u8, 0]); // PCM, one or two channels
             header.extend_from_slice(&rate.to_le_bytes());
-            header.extend_from_slice(&(rate * 2).to_le_bytes());
-            header.extend_from_slice(&[2, 0, 16, 0]); // 2 bytes per sample, 16 bits
+            header.extend_from_slice(&(rate * 2 * channels).to_le_bytes());
+            header.extend_from_slice(&[2 * channels as u8, 0, 16, 0]); // bytes per frame, 16 bits
             header.extend_from_slice(b"data");
             header.extend_from_slice(&self.written.to_le_bytes());
             let bytes: super::Vec<u8> = samples.iter().flat_map(|s| s.to_le_bytes()).collect();
@@ -228,6 +367,6 @@ pub use imp::Output;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub use imp::{Device, set_device};
 
-// `Vec` is only used by the PC backend.
+// `Vec` is named here for the PC backend (`super::Vec`); the others bring their own.
 #[allow(unused_imports)]
 use Vec as _;
