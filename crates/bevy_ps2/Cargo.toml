@@ -24,4 +24,6 @@ bevy_time = { version = "0.20", default-features = false, features = ["critical-
 bevy_input = { version = "0.20", default-features = false, features = ["critical-section", "gamepad", "libm", "bevy_reflect"] }
 bevy_transform = { version = "0.20", default-features = false, features = ["critical-section", "libm", "bevy-support"] }
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
+# The easing curves of tweens: Bevy's own, which moved out of bevy_math in 0.20.
+bevy_curve = { version = "0.20", default-features = false }
 bevy_platform = { version = "0.20", default-features = false, features = ["critical-section"] }

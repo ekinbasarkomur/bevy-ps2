@@ -17,6 +17,9 @@
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file;
 //! - **saves**: [`Saves`] on the memory card;
+//! - **time helpers**: a [`Delay`] and a [`Cooldown`] that tick by themselves, [`Tween`]s
+//!   that move, turn, scale, colour and fade things along easing curves, and [`Rng`],
+//!   random numbers that are the same on every platform;
 //! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
 //! ```ignore
@@ -61,6 +64,8 @@ extern crate std;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 mod desktop;
 mod input;
+mod jobs;
+mod random;
 mod render;
 mod render3d;
 mod runner;
@@ -68,12 +73,15 @@ mod saves;
 mod scene;
 mod skin;
 mod time;
+mod timers;
 mod transform;
+pub mod tween;
 
 pub use audio::Audio;
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
+pub use random::Rng;
 pub use render::{
     ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
 };
@@ -87,6 +95,8 @@ pub use scene::{
     Scenes, SpawnPoint, Value,
 };
 pub use skin::Skin;
+pub use timers::{Cooldown, Delay};
+pub use tween::{Ease, Repeat, Tween};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -114,6 +124,8 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Scenes>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
+            .init_resource::<Rng>()
+            .init_resource::<jobs::Jobs>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
             .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
@@ -122,12 +134,15 @@ impl Plugin for Ps2Plugin {
                 render::stamp_post_update
                     .before(scene::animate)
                     .before(scene::rotate)
+                    .before(jobs::run)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
             // After the game's own Update systems, before transforms are passed down to children.
+            // `jobs::run` moves tweens, delays and cooldowns, in a game that has any.
             .add_systems(
                 bevy_app::PostUpdate,
-                (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
+                (scene::animate, scene::rotate, jobs::run)
+                    .before(bevy_transform::TransformSystems::Propagate),
             )
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
             // Once every bone has its place for the frame, bend the meshes that follow bones.
