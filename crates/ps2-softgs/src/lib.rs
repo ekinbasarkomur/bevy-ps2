@@ -18,9 +18,8 @@
 //! shaded across a triangle (Gouraud) are exact: the console's own way of stepping
 //! colours was worked out from 52 dumps and is reproduced bit for bit (see `Shading`).
 //! The texel a textured triangle shows at each pixel follows the console's arithmetic as
-//! well (see `Texturing`): all but a few pixels in ten thousand of the perspective dumps
-//! of `examples/texels` are the console's. Not exact yet: depth across a triangle has not
-//! been measured.
+//! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced but for one
+//! pixel. Not exact yet: depth across a triangle has not been measured.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -204,7 +203,8 @@ impl Shading {
 
 /// The reciprocal table of the GS's texture divider, measured on a console for all 16384
 /// divisors: for the 7 bits after the leading one of a 15-bit divisor, a start value and
-/// a slope.
+/// a slope. (Measured with divisors of 15 bits; that two more bits of the divisor move
+/// along the slope as well was found from the perspective dumps of `examples/texels`.)
 const RECIPROCAL_START: [u32; 128] = [
     131072, 130055, 129054, 128071, 127099, 126143, 125203, 124274, 123361, 122461, 121574, 120700,
     119836, 118986, 118150, 117323, 116508, 115704, 114913, 114130, 113358, 112599, 111847, 111107,
@@ -228,10 +228,11 @@ const RECIPROCAL_SLOPE: [u8; 128] = [
     66, 66, 65, 65, 64,
 ];
 
-/// About 2^30 / m for a 15-bit `m` with its top bit set: 17 bits, off by -1..+2.
-fn reciprocal(m: i64) -> i64 {
-    let (piece, rest) = ((m >> 7) as usize - 128, m & 127);
-    (((RECIPROCAL_START[piece] as i64) << 5 | 31) - RECIPROCAL_SLOPE[piece] as i64 * rest) >> 6
+/// About 2^32 / q for a 17-bit `q` with its top bit set: 17 bits, off by -1..+2. The 7
+/// bits after the top one choose the straight piece, the other 9 the place along it.
+fn reciprocal(q: i64) -> i64 {
+    let (piece, rest) = ((q >> 9) as usize - 128, q & 511);
+    (((RECIPROCAL_START[piece] as i64) << 7 | 127) - RECIPROCAL_SLOPE[piece] as i64 * rest) >> 8
 }
 
 /// How a real GS finds the texel of each pixel of a textured triangle (S T Q coordinates,
@@ -240,7 +241,7 @@ fn reciprocal(m: i64) -> i64 {
 ///    largest, and are cut to whole numbers of 15 bits at it;
 /// 2. from one corner (the anchor, as for colours) each is stepped with a gradient per
 ///    pixel across and down that has 10 fraction bits and is cut toward zero;
-/// 3. at a pixel 2 fraction bits and at most 15 leading bits of each are kept;
+/// 3. at a pixel 2 fraction bits of each are kept, and of S and T at most 15 leading bits;
 /// 4. S and T are multiplied by a 17-bit reciprocal of Q from a table of 128 straight pieces.
 struct Texturing {
     /// The whole pixel beside the anchor, on the side away from the triangle.
@@ -254,7 +255,7 @@ impl Texturing {
     /// Fraction bits of the gradients, and of those the ones that reach the divider.
     const FRACTION: u32 = 10;
     const KEPT: u32 = 2;
-    /// Bits kept of the largest coordinate, and of any value that goes into the divider.
+    /// Bits kept of the largest coordinate, and of the S and T that go into the divider.
     const BITS: u32 = 15;
 
     /// The three numbers of each corner as whole numbers: all nine divided by the same
@@ -371,11 +372,9 @@ impl Texturing {
             return if s >= 0 { 2047 } else { -2048 };
         }
         let s = s.signum() * Self::leading(s.abs());
-        let q = Self::leading(q);
-        // Bring q's top bit to the top of 17; its 15 leading bits choose the reciprocal.
+        // Bring q's top bit to the top of 17 bits.
         let shift = Self::BITS + Self::KEPT - (64 - q.leading_zeros());
-        let u =
-            ((s << shift) * reciprocal(q << shift >> Self::KEPT)) >> (30 + Self::KEPT - size_bits);
+        let u = ((s << shift) * reciprocal(q << shift)) >> (30 + Self::KEPT - size_bits);
         u.clamp(-2048, 2047) as i32
     }
 
