@@ -1204,6 +1204,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "texels"
+version = "0.10.0"
+dependencies = [
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "thiserror"
 version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"

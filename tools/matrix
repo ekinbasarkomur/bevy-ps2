@@ -21,12 +21,14 @@ cd "$(dirname "$0")/.."
 declare -A SKIP_PC=(
     [oops]="fails on purpose (it shows the panic and fault screens)"
     [shades]="a measuring program for a console: it writes pictures, it has no checks"
+    [texels]="a measuring program for a console: it writes pictures, it has no checks"
 )
 # The web cannot block: programs with a frame loop of their own (not Ps2Plugin's) cannot
 # run there. See docs/PLATFORMS.md.
 declare -A SKIP_WEB=(
     [oops]="fails on purpose (it shows the panic and fault screens)"
     [shades]="a measuring program for a console: it writes pictures, it has no checks"
+    [texels]="a measuring program for a console: it writes pictures, it has no checks"
     [gamepad]="has a frame loop of its own, which a web page cannot run (it reports, then never returns)"
 )
 declare -A SKIP_PS2=()
