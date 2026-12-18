@@ -128,11 +128,20 @@ struct Faults {
     huge: Option<u32>,
 }
 
+/// An engine's world, kept where Bevy wants `Send` and `Sync`. Not every engine's world is
+/// either (one holds `Rc`s), and none needs to be: this game's systems all run on the
+/// one thread that calls `App::run`, on every platform.
+struct OneThread<B>(B);
+// SAFETY: `bevy_ecs` is built without its multi-threaded executor here, so every system
+// that reaches the world runs on the thread that built it; nothing else holds a `Trial`.
+unsafe impl<B> Send for OneThread<B> {}
+unsafe impl<B> Sync for OneThread<B> {}
+
 #[derive(Resource)]
 struct Trial<B: Backend> {
     ground: Ground,
     /// `None` only while one world is dropped before the next is built.
-    world: Option<B>,
+    world: Option<OneThread<B>>,
     specs: Vec<BodySpec>,
     /// Which of [`COUNTS`] is in the yard.
     level: usize,
@@ -165,7 +174,7 @@ struct Trial<B: Backend> {
 
 impl<B: Backend> Trial<B> {
     fn world(&self) -> &B {
-        self.world.as_ref().expect("a world is built")
+        &self.world.as_ref().expect("a world is built").0
     }
 
     fn player(&self) -> usize {
@@ -178,7 +187,7 @@ impl<B: Backend> Trial<B> {
         self.level = level;
         self.specs = bodies(COUNTS[level]);
         let before = heap::used();
-        self.world = Some(B::build(&self.ground, &self.specs));
+        self.world = Some(OneThread(B::build(&self.ground, &self.specs)));
         self.world_bytes = heap::used() as isize - before as isize;
         self.frame = 0;
         self.figures = Figures::new();
@@ -544,7 +553,7 @@ fn simulate<B: Backend>(mut trial: ResMut<Trial<B>>, intent: Res<Intent>) {
     }
 
     let (dt, player) = (trial.dt, trial.player());
-    let world = trial.world.as_mut().expect("a world is built");
+    let world = &mut trial.world.as_mut().expect("a world is built").0;
 
     // The engines are not asked for velocities: the ball's is how far it came last step.
     let at = Vec3::from(world.position(player));

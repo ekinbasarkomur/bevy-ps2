@@ -25,7 +25,7 @@ pub use game::run;
 /// What an engine must do to run the game.
 ///
 /// Bodies are known by their place in the list given to [`Backend::build`].
-pub trait Backend: Send + Sync + 'static {
+pub trait Backend: 'static {
     /// Shown on screen and in the log.
     const NAME: &'static str;
 
