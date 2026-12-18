@@ -17,10 +17,15 @@
 #   ./x ps2 quads --test         build, run on the console, exit with the test's status
 #   ./x ps2 quads --release --iso  also build a bootable disc image → target/ps2/release/quads.iso
 #   ./x web ~/games/mygame --run a game in a folder of its own; it builds into its own target/
+#   ./x pc rally --report        also list the meshes, textures and sizes against a PS2's budgets
 #
 # Asset files: everything in <game>/assets/ is what the game reads by name.
 # ./x prepares them (Blender scenes .glb become .scn, pictures become .qoi; see
 # tools/assets.py) and puts the results where each platform looks for them.
+#
+# Every build ends with one line on what the assets hold (triangles, textures and the
+# video memory they take, sound, bytes), and a warning where a PS2's budget is exceeded or
+# close; --report prints the lists behind it (tools/build-report.py, docs/performance.md).
 #
 # --test works the same on all three: the program prints "PS2TEST status=N" and that N is
 # the exit code. Debug builds keep overflow checks and debug assertions; release builds do not.
@@ -35,7 +40,7 @@ set -e
 CALLED_FROM=$PWD
 cd "$(dirname "$0")"
 PATH=$HOME/.cargo/bin:$PATH
-usage() { sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
@@ -89,13 +94,14 @@ if [ "$PLATFORM" = new ]; then
     echo "created $DEST (art/, assets/, src/, its own Cargo.toml and ./x): cd $DEST && ./x web --run"
     exit 0
 fi
-PROFILE=debug; ACTION=build
+PROFILE=debug; ACTION=build; REPORT=
 for arg in "$@"; do
     case $arg in
         --release) PROFILE=release ;;
         --test) ACTION=test ;;
         --run) ACTION=run ;;
         --iso) ACTION=iso ;;
+        --report) REPORT=--full ;;
         *) usage ;;
     esac
 done
@@ -163,6 +169,9 @@ LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
 # `vram_mb = 8` under [package.metadata.ps2] in the game's Cargo.toml (docs/PLATFORMS.md).
 RAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' ram_mb)
 VRAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' vram_mb)
+# What the build holds, against a PS2's budgets. It only informs: it never fails a build.
+#   report [--elf=<file> | --wasm=<file>]
+report() { python3 -I tools/build-report.py "$ASSETS" --name="$NAME" $REPORT "$@" || true; }
 
 case $PLATFORM in
 ps2)
@@ -191,6 +200,7 @@ ps2)
     [ -f "$ELF" ] || { echo "link failed"; exit 1; }
     python3 -I tools/r5900-fixup.py "$ELF"
     python3 -I tools/elf-size.py "$ELF"
+    report --elf="$ELF"
     assets_to "$OUT"                    # ps2client serves host: from the ELF's folder
     # The console's sound driver, loaded by games that use sound (part of PS2SDK, LGPL).
     [ -f "$OUT/audsrv.irx" ] || docker run --rm "$IMAGE" cat /usr/local/ps2dev/ps2sdk/iop/irx/audsrv.irx > "$OUT/audsrv.irx"
@@ -208,6 +218,7 @@ pc)
     [ $ACTION = run ] && grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml" && FLAGS+=(--features bevy_ps2/window)
     cargo build "${FLAGS[@]}"
     BIN=$T/$PROFILE/$NAME
+    report
     # The game's own memory sizes, unless the environment already names some.
     [ -z "$RAM_MB" ] || export PS2_RAM_MB="${PS2_RAM_MB-$RAM_MB}"
     [ -z "$VRAM_MB" ] || export PS2_VRAM_MB="${PS2_VRAM_MB-$VRAM_MB}"
@@ -228,6 +239,7 @@ web)
     cp "$T/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
     cp web/index.html web/ps2.js "$OUT/"
     assets_to "$OUT"
+    report --wasm="$OUT/$NAME.wasm"
     # The page and the test runner load the files named here before starting the game.
     python3 -I -c 'import json,os,sys; d=sys.argv[1]; print(json.dumps(sorted(os.path.relpath(os.path.join(r,f),d).replace(os.sep,"/") for r,_,fs in os.walk(d) for f in fs)))' "$ASSETS" > "$OUT/$NAME.files.json"
     # The game's own memory sizes: what the page and the test runner start it with, unless
