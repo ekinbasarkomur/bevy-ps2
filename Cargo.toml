@@ -5,7 +5,7 @@ exclude = ["tools/template"]
 
 [workspace.package]
 edition = "2024"
-version = "0.10.0"
+version = "0.10.1"
 license = "MIT"
 repository = "https://github.com/ekinbasarkomur/bevy-ps2"
 keywords = ["ps2", "playstation", "bevy", "gamedev", "no_std"]

@@ -44,11 +44,11 @@ as estimates. Where a frame stands today (Pebble Rally, about 1,060 triangles in
 meshes): 8.4 ms, of which 2.2 ms game systems, 1.8 ms for 20 meshes cut on the main CPU
 (11 of them only because they reach the far plane), 1.4 ms waiting for the vector unit
 and the graphics chip, 0.8 ms queueing. (That was before the new vector-unit program and
-the cheaper transform pass listed in the changelog under Unreleased; with them the same
+the cheaper transform pass of 0.10.0; with them the same
 frame takes 6.4 ms. The breakdown has not been taken again.)
 
 ### 0.10.0 — The vector unit does it all
-- **A program without waiting.** *Done (unreleased):* the VU1 program now takes 70
+- **A program without waiting.** *Done (0.10.1):* the VU1 program now takes 70
   cycles a triangle instead of about 300, and its output matches the reference bit for
   bit on a console (`vu1test`).
 - **No more cutting on the main CPU.** The new program tests every triangle against the
@@ -56,7 +56,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   far and the edges of what the graphics chip can draw) and skips the ones that cross.
   Every visible mesh goes to VU1; only the few crossing triangles are cut on the CPU, and
   the pieces go back through the same program. Depth is clamped at the far distance.
-  *Largely done (unreleased):* the program tests every triangle with `clipw`; a mesh that
+  *Largely done (0.10.1):* the program tests every triangle with `clipw`; a mesh that
   reaches the far distance stays on the vector unit; and a solid mesh that reaches the
   near distance or the sides is drawn there too, with the CPU cutting only the triangles
   that cross. The cut pieces do not go back through the vector unit yet, and see-through
@@ -64,10 +64,10 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - **Bit-exact textured triangles off-console.** Shaded (Gouraud) triangles are done: the
   console's colour stepping was measured from 52 dumps and the software model reproduces
   them byte for byte. Texture coordinates are done but for the last bit of a gradient in
-  about one triangle in twenty (unreleased). Depth and fog across a triangle are next, by
+  about one triangle in twenty (0.10.1). Depth and fog across a triangle are next, by
   the same method.
 - **Cheaper game systems**: transform propagation that skips what did not move (done,
-  unreleased), a clock
+  0.10.0), a clock
   driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
   and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
@@ -75,10 +75,10 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 
 ### 0.10.x — A better picture for free
 - ~~Baked lighting: vertex colours from Blender used as they are, three coloured
-  directional lights with a sky and ground ambient for what moves.~~ Done (unreleased):
+  directional lights with a sky and ground ambient for what moves.~~ Done (0.10.1):
   an Emission material in Blender is baked (`Mesh3d::unlit`); `Sun`, `Ambient`, and a
   second vector-unit program for them (`examples/dusk`, `vu1test`).
-- ~~Blob shadows, a sky backdrop~~ Done (unreleased): `BlobShadow`, on the floor
+- ~~Blob shadows, a sky backdrop~~ Done (0.10.1): `BlobShadow`, on the floor
   `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
   a picture as the sky, and scrolling texture coordinates (water, lava). The vector
   unit reads a mesh's texture points from where they lie, so scrolling needs either an
@@ -132,7 +132,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 
 ### 1.0.0 — Finish
 - A window on the PC build; an NTSC run of every test; a ten-minute soak test.
-- ~~A screen for hardware faults.~~ Done (unreleased): a CPU fault is caught and reported
+- ~~A screen for hardware faults.~~ Done (0.10.1): a CPU fault is caught and reported
   on the TV like a panic, with the address and where in the program (`examples/oops`).
 - CI that builds every example on each push. The workflows are in the repository
   (`.github/workflows/`): every example's checks on PC and web, and a build of every PS2
