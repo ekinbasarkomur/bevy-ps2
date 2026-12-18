@@ -14,10 +14,13 @@ the result with `Scenes::load("levels/LVL_Island.scn", ..)`.
 What is carried over:
   - objects with their names, parents, positions, rotations and scales
   - meshes: positions, normals, texture coordinates, vertex colours, triangles
-  - materials: base colour, base colour texture, unlit, double-sided, alpha mode
+  - materials: base colour, base colour texture, unlit, double-sided, alpha mode.
+    A material made with an Emission shader (or with a colour plugged straight into the
+    material's output) is "baked": it is shown exactly as painted, with no light on it
   - textures: resized to powers of two (at most 256 pixels a side by default, see --max-size)
     and reduced to 256 colours, which is what fits a PS2's video memory
-  - cameras (field of view, near, far) and lights (sun and point lights, colour)
+  - cameras (field of view, near, far) and sun lights (direction, colour, strength:
+    1.0 in Blender is full brightness)
   - animations of objects moving, turning and scaling
   - custom properties of objects (numbers, on/off, text): the game reads them to give
     objects behaviour
@@ -49,6 +52,20 @@ def screen_value(linear):
     linear = min(1.0, max(0.0, linear))
     encoded = 12.92 * linear if linear <= 0.0031308 else 1.055 * linear ** (1 / 2.4) - 0.055
     return min(255, max(0, int(encoded * 255 + 0.5)))
+
+
+def light_value(linear):
+    """A light's colour channel times its strength, as the number colours on screen are
+    multiplied by. Up to 1 it follows the screen's encoding, like every other colour;
+    above 1 (a light stronger than full) it carries on along the same kind of curve."""
+    if linear <= 1.0:
+        return screen_value(linear) / 255.0
+    return linear ** (1 / 2.4)
+
+
+# Blender writes a sun's strength in lux: its own number times this (the exporter's
+# "Lighting Mode: Standard").
+LUX_PER_STRENGTH = 683.0
 
 
 def fail(message):
@@ -173,9 +190,21 @@ def convert(path, out_folder, max_size=256, prefix=""):
     for material in doc.get("materials", []):
         pbr = material.get("pbrMetallicRoughness", {})
         color = pbr.get("baseColorFactor", [1, 1, 1, 1])
+        picture = pbr.get("baseColorTexture")
+        unlit = "KHR_materials_unlit" in material.get("extensions", {})
+        # An Emission shader in Blender arrives as a black surface that gives off light
+        # of its own: the colour and texture are in the "emissive" entries. That is a
+        # baked material: shown as it is, whatever the lights do.
+        glow = material.get("emissiveFactor", [0, 0, 0])
+        if max(glow) > 0 and max(color[:3]) == 0 and picture is None:
+            strength = material.get("extensions", {}).get("KHR_materials_emissive_strength", {})
+            strength = strength.get("emissiveStrength", 1.0)
+            color = [min(1.0, c * strength) for c in glow] + [color[3]]
+            picture = material.get("emissiveTexture")
+            unlit = True
         texture = -1
-        if "baseColorTexture" in pbr:
-            entry = doc["textures"][pbr["baseColorTexture"]["index"]]
+        if picture is not None:
+            entry = doc["textures"][picture["index"]]
             source = entry.get("source")
             if source is None:
                 notes.append(f"material '{material.get('name')}': texture has no plain image, skipped")
@@ -191,11 +220,11 @@ def convert(path, out_folder, max_size=256, prefix=""):
                     texture_wrap.append(repeat)
                 texture = texture_of_image[key]
         for unused in ("normalTexture", "occlusionTexture", "emissiveTexture"):
-            if unused in material:
+            if unused in material and not (unlit and unused == "emissiveTexture"):
                 notes.append(f"material '{material.get('name')}': {unused} left out")
         mode = {"OPAQUE": 0, "MASK": 1, "BLEND": 2}[material.get("alphaMode", "OPAQUE")]
         flags = (
-            (1 if "KHR_materials_unlit" in material.get("extensions", {}) else 0)
+            (1 if unlit else 0)
             | (2 if material.get("doubleSided") else 0)
             | mode << 2
         )
@@ -300,7 +329,14 @@ def convert(path, out_folder, max_size=256, prefix=""):
         if light is not None:
             entry = lights[light]
             kind = 3 if entry["type"] == "directional" else 4
-            extra = (*entry.get("color", [1, 1, 1]), entry.get("intensity", 1.0))
+            if kind == 3:
+                # Colour as the screen needs it, and strength with 1.0 as full brightness.
+                colour = entry.get("color", [1, 1, 1])
+                strength = entry.get("intensity", LUX_PER_STRENGTH) / LUX_PER_STRENGTH
+                extra = (*(light_value(c) for c in colour), light_value(strength))
+            else:
+                extra = (*entry.get("color", [1, 1, 1]), entry.get("intensity", 1.0))
+                notes.append(f"light '{node.get('name')}': only sun lights are used; this one is carried over as an empty")
         # Which armature bends this object's mesh: its number plus one, 0 for none.
         skin = node["skin"] + 1 if "skin" in node and "mesh" in node else 0
         if skin > 255:
