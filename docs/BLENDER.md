@@ -104,8 +104,11 @@ fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 Spawning makes one entity per object, with Blender's name (Bevy's `Name` component),
 its parent and its transform. `scenes.collision(island)` answers the two questions
 walking needs: `ground(point, step)` (how high is the floor here?) and
-`push_out(centre, radius)` (where can a ball this wide stand?). `examples/hopper` shows
-both with jumping; the types are described in the [Reference](reference.md#scenes).
+`push_out(centre, radius)` (where can a ball this wide stand?). A
+[`Character`](reference.md#character) asks both for you, with jumping, as in
+`examples/hopper`. Rays, colliders and triggers are in
+[Collision and movement](collision.md); the types are described in the
+[Reference](reference.md#scenes).
 
 **Axes and units.** One Blender unit is one metre is one unit in the game. Blender's up
 is Z and the engine's is Y: a point at Blender (x, y, z) is at (x, z, −y) in the game.
@@ -115,7 +118,7 @@ the way a Bevy camera looks), and their code turns them from there.
 ## Behaviour: custom properties
 
 A custom property on an **object** (Object properties tab → Custom Properties → New)
-arrives with it. Four are understood by the engine and become components:
+arrives with it. Five are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
@@ -123,12 +126,32 @@ arrives with it. Four are understood by the engine and become components:
 | `Rotate` | speed in radians a second | `Rotate`: the object turns about its own up axis |
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
+| `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
 its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
 `examples/hopper`, `Stand` in `examples/gallery`.
+
+**Triggers.** A trigger is a place that does something when it is walked into. The
+rule: one object per trigger, with a `Trigger` property, and the object's size is the
+trigger's size.
+
+- An **empty** (Add → Empty → Cube, the display size left at 1 m) is a box reaching
+  one metre each way from its middle. Scale the empty to the size you want: what the
+  cube-shaped empty shows in the viewport is the trigger.
+- A **mesh** object is the box around its mesh, times the object's scale. The mesh is
+  not drawn in the game.
+- The box does not turn: a rotated object gives the upright box around the turned one.
+  Keep triggers square to the world.
+- `Trigger` = `sphere` (text) makes a ball instead: its radius is the largest of the
+  box's three half sizes.
+- `Layers` and `Mask` (whole numbers, 1 if left out) say what it is and what it
+  notices; see [Collision and movement](collision.md#3-colliders-and-layers).
+- What the trigger *does* is your game's: give it properties of your own (`Opens` =
+  `Door`) and read them when the message arrives
+  ([Triggers from Blender](collision.md#4-triggers-from-blender)).
 
 Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
 spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*

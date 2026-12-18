@@ -1,0 +1,296 @@
+# Collision and movement
+
+What touches what: a level to walk on, rays, shapes that overlap, trigger volumes made
+in Blender, and a character that walks, climbs and jumps. Each part is independent; add
+the ones you want. `examples/bumps` uses all of them and is the place to copy from:
+
+```sh
+./x pc bumps --test      # or: ./x web bumps --run, ./x ps2 bumps --release --run
+```
+
+This is not a physics engine. Nothing is pushed about, stacked or joined: you ask
+questions (what is under here? what does this line hit? what overlaps this?) and your
+game decides what the answers mean.
+
+**Not run on a console yet.** Everything on this page passes its checks on a PC and in
+a browser, and compiles for the console; the times below marked "expected" are worked
+out from PC measurements, not measured.
+
+| Want | Use | Cost |
+|---|---|---|
+| A floor and walls from Blender | a `COL_` collection, [`Collision`](reference.md#collision) | none until asked |
+| Line of sight, shots, a camera that stays out of walls | `Collision::ray`, `Collision::segment` | the triangles in the lookup cells the line crosses |
+| Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
+| A place that does something when walked into | a `Trigger` property in Blender | one more collider |
+| A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
+
+## 1. Level collision from Blender
+
+A level is two collections with the same name: `LVL_Yard` is what you see, `COL_Yard`
+what you bump into. Keep `COL_` plain: boxes and ramps, a few hundred triangles (see
+[From Blender to the PS2](BLENDER.md#the-layout)). An object of the level
+with a `ColliderMarker` custom property counts as collision too and is not drawn.
+
+```rust
+#[derive(Resource)]
+struct Level(SceneId);
+
+fn setup(
+    mut commands: Commands,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+) {
+    let level = scenes
+        .load_level("Yard", &mut display, &mut meshes)
+        .unwrap_or_else(|error| panic!("could not load the yard: {error:?}"));
+    scenes.spawn(level, &mut commands);
+    commands.insert_resource(Level(level));
+}
+
+fn somewhere(scenes: Res<Scenes>, level: Res<Level>) {
+    let Some(collision) = scenes.collision(level.0) else { return };
+    let floor = collision.ground(Vec3::new(2.0, 1.0, -3.0), 0.3); // Option<f32>
+}
+```
+
+A level made in code has no scene file: build its collision from triangles yourself.
+Corners go anticlockwise seen from the front.
+
+```rust
+let collision = Collision::from_triangles(vec![
+    [Vec3::new(-5.0, 0.0, 5.0), Vec3::new(5.0, 0.0, 5.0), Vec3::new(5.0, 0.0, -5.0)],
+    [Vec3::new(-5.0, 0.0, 5.0), Vec3::new(5.0, 0.0, -5.0), Vec3::new(-5.0, 0.0, -5.0)],
+]);
+```
+
+`Collision` is not edited in place. When a door opens, build it again from the
+triangles without the door (`examples/bumps` does, in `Yard::rebuild`). Building
+allocates and takes a moment: do it when something changes, not every frame.
+
+## 2. Rays
+
+`segment(from, to)` says what the straight line between two points hits first;
+`ray(from, direction, reach)` is the same from a point along a direction. Both return a
+[`Hit`](reference.md#hit) (distance, point, and the direction the surface faces) or
+`None`. Surfaces count from both sides.
+
+```rust
+// Can the guard see the player? Nothing in the way means yes.
+let sees = collision.segment(guard_eye, player_head).is_none();
+
+// Where does a shot land?
+if let Some(hit) = collision.ray(muzzle, aim, 60.0) {
+    spawn_spark(hit.point, hit.normal);
+}
+
+// A camera that does not look through walls: come forward to just this side of
+// whatever is between the player's head and where the camera wants to be.
+let mut camera_at = head + offset;
+if let Some(hit) = collision.segment(head, camera_at) {
+    camera_at = head + offset * ((hit.distance - 0.3).max(0.5) / offset.length());
+}
+```
+
+Rays see the level only. They do not see `Collider`s: for "did the shot hit an enemy",
+compare the hit's distance with the enemies along the line yourself, or move a small
+collider along the shot and let it overlap.
+
+## 3. Colliders and layers
+
+A [`Collider`](reference.md#collider) is a ball or a box on an entity with a
+`Transform`. Once a frame, after `Update` and after transforms have been passed down to
+children, the engine finds every pair that overlaps.
+
+```rust
+const PLAYER: u16 = 1; // one bit per kind of thing: you decide which
+const COIN: u16 = 2;
+
+// What it is (layers), and what it notices (mask).
+commands.spawn((
+    Player,
+    Collider::sphere(0.35)
+        .with_offset(Vec3::Y * 0.65) // the ball is at the waist, the entity at the feet
+        .with_layers(PLAYER, COIN),
+    Transform::from_xyz(0.0, 0.0, 6.0),
+));
+commands.spawn((
+    Coin,
+    Collider::sphere(0.4).with_layers(COIN, 0), // a coin notices nothing itself
+    Transform::from_xyz(0.0, 0.7, 4.0),
+));
+```
+
+Two colliders make a pair when either one's `mask` has a bit of the other's `layers`.
+Left alone both are 1: everything notices everything, which is fine for a handful.
+Give things layers as soon as there are many of them: twenty coins that all notice each
+other are 190 pairs to look at, and none of them matters.
+
+Ask for what touches something now, in any system:
+
+```rust
+fn pick_up(
+    mut commands: Commands,
+    overlaps: Res<Overlaps>,
+    players: Query<Entity, With<Player>>,
+    coins: Query<(), With<Coin>>,
+) {
+    let Ok(player) = players.single() else { return };
+    for other in overlaps.touching(player) {
+        if coins.contains(other) {
+            commands.entity(other).despawn();
+        }
+    }
+}
+```
+
+Or hear about the moment it begins and ends. These are Bevy messages:
+
+```rust
+fn hits(mut started: MessageReader<OverlapStarted>, mut ended: MessageReader<OverlapEnded>) {
+    for &OverlapStarted { a, b } in started.read() { /* a and b began to touch */ }
+    for &OverlapEnded { a, b } in ended.read() { /* ... and stopped */ }
+}
+```
+
+Things to know:
+
+- The list is made at the end of a frame. A system in `Update` sees where things were
+  when the last frame ended: one frame late, which nobody notices.
+- A box stays in line with the world's axes. On a turned entity it is the box around
+  the turned one. The entity's scale grows the shape; a ball grows with the largest of
+  the three scales.
+- `OverlapEnded` also comes when one of the two is despawned or loses its `Collider`,
+  so an entity it names may be gone.
+- Colliders do not stop anything. To keep the player out of a crate, make the crate
+  part of the level's collision; to take a hit, read the message.
+
+## 4. Triggers from Blender
+
+A trigger is a place: walk in and something happens. In Blender:
+
+1. Add an **Empty** (Add → Empty → Cube) where the place is and scale it to size. An
+   empty is a box reaching **one metre each way** from its middle before scaling, which
+   is exactly what the cube-shaped empty shows. Or use any mesh object: the trigger is
+   the box around the mesh, and the mesh is not drawn in the game.
+2. Give the object a custom property called **`Trigger`** (Object properties → Custom
+   Properties → New). Any value makes a box; the text `sphere` makes a ball instead.
+3. Optionally `Layers` and `Mask`, whole numbers, to set what it is and what it
+   notices (both 1 if left out). And any properties of your own to say what it does:
+   `Opens` = `Door`.
+4. Export the level as always.
+
+The object arrives as an entity with a `Collider` whose `trigger` is set. Two triggers
+never make a pair, and in the messages about a trigger the trigger is always `a`:
+
+```rust
+fn plates(
+    mut started: MessageReader<OverlapStarted>,
+    triggers: Query<&Properties>,
+    players: Query<(), With<Player>>,
+) {
+    for &OverlapStarted { a: trigger, b: who } in started.read() {
+        let Ok(properties) = triggers.get(trigger) else { continue };
+        if players.contains(who) && properties.text("Opens") == Some("Door") {
+            // open the door
+        }
+    }
+}
+```
+
+In code, any collider becomes a trigger with `.as_trigger()`.
+
+## 5. The character controller
+
+[`Character`](reference.md#character) is a component that walks an entity over a
+`Collision`. The entity's `Transform` is where its feet are. Each frame you say where
+it wants to go and whether it jumps:
+
+```rust
+commands.spawn((Player, Character::default(), Transform::from_translation(start)));
+
+fn walk(
+    time: Res<Time>,
+    scenes: Res<Scenes>,
+    level: Res<Level>,
+    gamepads: Query<&Gamepad>,
+    mut players: Query<(&mut Transform, &mut Character), With<Player>>,
+) {
+    let (Ok((mut at, mut character)), Some(collision), Some(gamepad)) =
+        (players.single_mut(), scenes.collision(level.0), gamepads.iter().next())
+    else {
+        return;
+    };
+    let stick = gamepad.left_stick();
+    let velocity = Vec3::new(stick.x, 0.0, -stick.y) * 4.5; // metres a second
+    let jump = gamepad.just_pressed(GamepadButton::South);
+    at.translation = character.walk(collision, at.translation, velocity, jump, time.delta_secs());
+    if at.translation.y < -10.0 {
+        // Over a hole it falls for ever: what a fall means is the game's business.
+        at.translation = start;
+        character.rising = 0.0;
+    }
+}
+```
+
+What it does, in this order: moves sideways and is pushed back out of walls (so it
+slides along them); starts a jump if asked and standing; falls; and lands on the floor
+under its feet. `character.grounded` says whether it stands, `character.rising` how
+fast it is going up.
+
+| Field | Default | |
+|---|---|---|
+| `radius` | 0.35 | Half its width: a ball at waist height is what walls feel |
+| `waist` | 0.65 | How far above the feet that ball's middle is |
+| `height` | 1.7 | A ceiling this far above the feet stops a jump |
+| `step` | 0.3 | A ledge this high is stepped onto, and one this far down is walked off without a hop |
+| `max_slope` | 60 | Degrees from level. Steeper ground is a wall: it cannot be walked up, and a character that lands on it slides off |
+| `gravity` | 20 | Metres a second lost each second |
+| `jump` | 7.5 | Metres a second upwards when a jump starts: `jump² / (2 × gravity)` is how high it goes |
+
+Its limits, so you can build levels around them:
+
+- Walls are felt by the one ball. A wall lower than `waist − radius` is not felt (keep
+  `step` at least that high, or the character walks into a ledge it cannot climb), and
+  neither is a beam above `waist + radius`: it walks under it whatever its `height`.
+- It does not see `Collider`s, moving platforms or other characters.
+- A frame longer than a twentieth of a second counts as a twentieth, and a slope must
+  not rise more than `step` in one frame's walk: at 4.5 m/s and 50 frames a second
+  that is any slope up to 73°.
+
+`examples/hopper` (jumping across a pond), `examples/scene` and the starter from
+`./x new` all move this way.
+
+## 6. Costs and limits
+
+**Collision** keeps its triangles in a grid of 4 m squares seen from above, at most 64
+squares a side (larger levels still work; their far ends share the last squares) and at
+most 65 535 triangles. `ground`, `push_out` and a character look only at the squares
+they stand on; a ray looks at the squares it crosses and stops at the first hit. A tall
+level with many floors above each other has all of them in the same squares.
+
+**Colliders** are sorted from left to right (along x) each frame and each is compared
+only with those that begin before it ends. Measured on a PC (an Apple M-series
+laptop, the `what_a_crowd_costs` test), with half balls and half boxes one metre across:
+
+| Colliders | Spread over the ground | All in one line front to back (the worst case) |
+|---|---|---|
+| 50 | 2 µs | 7 µs |
+| 200 | 11 µs | 125 µs |
+| 500 | 105 µs | 1.2 ms |
+
+A console is some 20 to 50 times slower than that machine. **Expected, not measured:**
+200 colliders spread over a level cost 0.2 to 0.5 ms of the 20 ms frame, 500 cost 2 to
+5 ms, and 200 in the worst case 3 to 6 ms. So: up to a couple of hundred colliders is
+comfortable, and a game that lines everything up along z (a corridor running straight
+away from x) should turn its level a quarter turn or keep the count down.
+
+**Fixed sizes.** [`Overlaps`](reference.md#overlaps) holds 256 pairs and never grows
+during play. If more pairs overlap, the rest are left out for that frame (a pair that
+is left out and comes back looks like it ended and started again) and
+`Overlaps::dropped()` says how many. Layers are the cure; `set_capacity` at startup is
+the other. The list of colliders itself grows to the largest number there has been at
+once and is kept. Nothing is allocated per frame; a message that is written takes its
+place in Bevy's own queue.
+
+A game with no `Collider` pays for one empty query a frame.

@@ -73,6 +73,21 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
 
+### Collision and movement (unreleased, not run on a console yet)
+- Done on PC and web: rays and segments against a level (`Collision::ray`,
+  `Collision::segment`), collision from triangles in code, `Collider`s (ball, box) with
+  layers, the `Overlaps` list and its start and end messages, trigger volumes from a
+  `Trigger` property in Blender, and a `Character` controller that `hopper`, `scene`
+  and the starter now use. Guide: [Collision and movement](collision.md); example:
+  `bumps`.
+- To do on a console: run `bumps`, `hopper` and `scene`, and measure what 200 colliders
+  cost (expected 0.2 to 0.5 ms a frame).
+- Known limits: a box collider does not turn with its entity; rays do not see
+  colliders; the character feels walls with one ball (it walks under a low beam), and
+  does not stand on colliders or moving platforms; no capsule shape; the trigger route
+  was tested with a scene file written by hand as glTF, not with one exported from
+  Blender.
+
 ### 0.10.x — A better picture for free
 - ~~Baked lighting: vertex colours from Blender used as they are, three coloured
   directional lights with a sky and ground ambient for what moves.~~ Done (0.10.1):
