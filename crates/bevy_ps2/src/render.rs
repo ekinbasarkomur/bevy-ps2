@@ -1,15 +1,22 @@
 //! Rendering: 3D meshes first (see [`crate::render3d`]), then 2D on top: quads (filled
-//! rectangles), sprites (textures) and text.
+//! rectangles), sprites (textures), tile maps and text.
 //!
 //! Every frame the [`draw`] system collects all entities that have a `Transform` and one of
-//! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
-//! sends them to the graphics chip. All three are centred on the entity's position.
+//! [`Quad`], [`Sprite`], [`TileMap`] or [`Text`], sorts them by `translation.z` (higher is
+//! on top) and sends them to the graphics chip. Quads, sprites and text are centred on the
+//! entity's position; a tile map starts at it.
+//!
+//! Where an entity is on screen is its `Transform` (or, for an entity with a parent, its
+//! `GlobalTransform`), less the [`Camera2d`]'s position times the entity's [`Parallax`].
 use crate::Color;
 use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
+use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
+use crate::tilemap::TileMap;
 use alloc::string::String;
 use alloc::vec::Vec;
+use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::*;
-use bevy_math::Vec2;
+use bevy_math::{Vec2, Vec3};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::{Font, Packet, Screen, Texture};
 use ps2_rt::time;
@@ -26,6 +33,49 @@ pub struct Quad {
 /// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct TextureId(usize);
+
+impl TextureId {
+    /// A handle that names no texture, for tests of code that only passes handles on.
+    #[cfg(test)]
+    pub(crate) fn for_tests(number: usize) -> Self {
+        TextureId(number)
+    }
+}
+
+/// Mirrors the [`Sprite`] on the same entity inside its rectangle: `x` left to right,
+/// `y` top to bottom. One picture of a character facing right is then enough for both ways.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Flip {
+    pub x: bool,
+    pub y: bool,
+}
+
+impl Flip {
+    /// Mirrored left to right.
+    pub const X: Flip = Flip { x: true, y: false };
+    /// Mirrored top to bottom.
+    pub const Y: Flip = Flip { x: false, y: true };
+}
+
+/// The point of the 2D world that is at the centre of the screen. Moving it scrolls
+/// everything 2D: quads, sprites, tile maps and text. The default, (0, 0), is the plain
+/// screen. Keep it on whole pixels, or what is drawn is moved by the nearest whole pixel.
+#[derive(Resource, Clone, Copy, PartialEq, Debug, Default)]
+pub struct Camera2d {
+    pub position: Vec2,
+}
+
+/// How much of the [`Camera2d`]'s movement an entity follows, left-right and up-down.
+/// Without this component an entity is part of the world: it moves across the screen as
+/// fast as the camera moves (1, 1). With (0, 0) it stays where it is on the screen, as a
+/// score does; with something in between it moves more slowly, as far-off hills do.
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+pub struct Parallax(pub Vec2);
+
+impl Parallax {
+    /// Stays put on the screen whatever the camera does: for scores, meters and menus.
+    pub const FIXED: Parallax = Parallax(Vec2::ZERO);
+}
 
 /// A textured rectangle, blended over what is behind it by the texture's alpha.
 #[derive(Component, Clone, Copy)]
@@ -98,6 +148,8 @@ pub struct Display {
     /// Each texture with the size of the picture in it (which can be smaller than the
     /// texture, whose sides must be powers of two).
     textures: Vec<(Texture, u32, u32)>,
+    /// Fonts made from pictures; see [`Display::load_font`].
+    fonts: Vec<PictureFont>,
 }
 
 impl Display {
@@ -112,6 +164,7 @@ impl Display {
             vu1: None,
             vu1_tried: false,
             textures: Vec::new(),
+            fonts: Vec::new(),
         }
     }
 
@@ -169,6 +222,47 @@ impl Display {
         (width, height)
     }
 
+    /// Makes a font from a texture that holds the characters from space to `~` (ASCII
+    /// 32 to 126) in a grid: sixteen to a row, six rows, row by row, each in a cell of
+    /// `cell` texels (width, height) with the character at the left of its cell.
+    /// `widths` says how far each character moves the pen, in texels, in the same order.
+    /// Use it with [`TextStyle::font`]. White characters take the text's colour.
+    pub fn load_font(
+        &mut self,
+        texture: TextureId,
+        cell: (u32, u32),
+        widths: &[u8; crate::text::FONT_GLYPHS],
+    ) -> FontId {
+        let (width, height) = self.texture_size(texture);
+        assert!(
+            cell.0 * crate::text::FONT_COLUMNS <= width && cell.1 * 6 <= height,
+            "a font's picture holds 16 by 6 cells"
+        );
+        self.fonts.push(PictureFont {
+            texture,
+            cell,
+            widths: *widths,
+        });
+        FontId(self.fonts.len() - 1)
+    }
+
+    /// Loads a picture as a texture and makes a font from it as [`Display::load_font`]
+    /// does, measuring the widths from the picture: each character is as wide as its
+    /// drawing plus one texel, and the space half a cell.
+    pub fn load_font_image(&mut self, image: &ps2_image::Image, cell: (u32, u32)) -> FontId {
+        let widths = crate::text::measure_glyphs(&image.pixels, image.width, cell);
+        let texture = self.load_image(image);
+        self.load_font(texture, cell, &widths)
+    }
+
+    /// Width and height in pixels that `text` takes at `scale` when drawn with `style`:
+    /// the widest line, and all lines together. (For plain text pass
+    /// `&TextStyle::default()`.)
+    pub fn measure_text(&self, text: &str, scale: i32, style: &TextStyle) -> (i32, i32) {
+        let font = style.font.map(|font| &self.fonts[font.0]);
+        Metrics::of(font, scale).measure(text, style.wrap)
+    }
+
     /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
     pub fn uses_vu1(&self) -> bool {
         self.vu1.is_some()
@@ -206,6 +300,8 @@ pub struct FrameStats {
     pub sprites: u32,
     /// Text entities drawn in the last frame.
     pub texts: u32,
+    /// Tiles of tile maps drawn in the last frame: the ones on screen that are not empty.
+    pub tiles: u32,
     /// 3D triangles handed to the graphics hardware in the last frame: every triangle
     /// of each mesh in view (the vector unit drops the ones facing away or outside), plus
     /// the pieces the CPU cut from triangles that cross the edge of the view.
@@ -271,9 +367,119 @@ pub(crate) enum Item {
     Sprite {
         rect: (i32, i32, i32, i32),
         sprite: Sprite,
+        flip: (bool, bool),
     },
-    /// The text itself is looked up again when drawing, to avoid copying strings every frame.
+    /// The text itself is looked up again when drawing, to avoid copying strings every
+    /// frame. (x, y) is its top-left corner.
     Text { entity: Entity, x: i32, y: i32 },
+    /// Text with a [`TextStyle`]: (x, y) is where its entity is, in screen pixels.
+    StyledText { entity: Entity, x: f32, y: f32 },
+    /// The map is looked up again when drawing; (x, y) is its top-left corner.
+    TileMap { entity: Entity, x: i32, y: i32 },
+}
+
+/// What says where a 2D entity is: its own `Transform`, how much of the camera's
+/// movement it follows, and, if it has a parent, its place in the world.
+type Place = (
+    &'static Transform,
+    Option<&'static Parallax>,
+    Option<(&'static ChildOf, &'static GlobalTransform)>,
+);
+
+/// Everything 2D there is to draw, and the camera that scrolls it.
+type Flat<'w, 's> = (
+    Query<'w, 's, (&'static Quad, Place)>,
+    Query<'w, 's, (&'static Sprite, Option<&'static Flip>, Place)>,
+    Query<'w, 's, (Entity, &'static Text, Option<&'static TextStyle>, Place)>,
+    Query<'w, 's, (Entity, &'static TileMap, Place)>,
+    Res<'w, Camera2d>,
+);
+
+/// The GS treats 128 as "unchanged"; our colours treat 255 as that.
+fn half(v: u8) -> u8 {
+    v / 2 + (v & 1)
+}
+
+fn half_color(color: Color) -> Color {
+    ps2_gs::Rgb(half(color.0), half(color.1), half(color.2))
+}
+
+/// Draws a [`Text`] that has a [`TextStyle`]. (x, y) is where its entity is on screen.
+#[allow(clippy::too_many_arguments)]
+fn draw_styled_text(
+    screen: &Screen,
+    packet: &mut Packet,
+    built_in: &Font,
+    textures: &[(Texture, u32, u32)],
+    fonts: &[PictureFont],
+    text: &Text,
+    style: &TextStyle,
+    (x, y): (f32, f32),
+) {
+    let picture = style.font.map(|font| &fonts[font.0]);
+    let metrics = Metrics::of(picture, text.scale);
+    let (_, height) = metrics.measure(&text.text, style.wrap);
+    let top = match style.valign {
+        VAlign::Top => y as i32,
+        VAlign::Centre => (y - height as f32 / 2.0) as i32,
+        VAlign::Bottom => (y - height as f32) as i32,
+    };
+    // The whole text once, moved by (dx, dy) pixels, in one colour.
+    let mut pass = |dx: i32, dy: i32, color: Color| {
+        let mut line_y = top + dy;
+        for (line, width) in metrics.lines(&text.text, style.wrap) {
+            let line_x = dx
+                + match style.align {
+                    Align::Left => x as i32,
+                    Align::Centre => (x - width as f32 / 2.0) as i32,
+                    Align::Right => (x - width as f32) as i32,
+                };
+            match picture {
+                None => built_in.draw(screen, packet, line, line_x, line_y, text.scale, color),
+                Some(font) => {
+                    let (texture, ..) = &textures[font.texture.0];
+                    screen.sprites_begin(packet, texture, half_color(color), 128);
+                    let mut pen = line_x;
+                    for c in line.chars() {
+                        let glyph = PictureFont::glyph(c);
+                        let advance = font.widths[glyph as usize] as u32;
+                        // No wider than its cell, or the next character would show.
+                        let wide = advance.min(font.cell.0);
+                        if c != ' ' && wide > 0 {
+                            let (u, v) = (
+                                glyph % crate::text::FONT_COLUMNS * font.cell.0,
+                                glyph / crate::text::FONT_COLUMNS * font.cell.1,
+                            );
+                            screen.sprites_add(
+                                packet,
+                                (
+                                    pen,
+                                    line_y,
+                                    pen + wide as i32 * text.scale,
+                                    line_y + metrics.line_height(),
+                                ),
+                                (u, v, u + wide, v + font.cell.1),
+                                (false, false),
+                            );
+                        }
+                        pen += advance as i32 * text.scale;
+                    }
+                }
+            }
+            line_y += metrics.line_height();
+        }
+    };
+    // One font pixel is `scale` screen pixels.
+    let unit = text.scale;
+    if let Some(color) = style.shadow {
+        pass(unit, unit, color);
+    }
+    if let Some(color) = style.outline {
+        for (dx, dy) in [(0, -1), (-1, 0), (1, 0), (0, 1)] {
+            pass(dx * unit, dy * unit, color);
+        }
+    }
+    pass(0, 0, text.color);
 }
 
 /// Send the packet before it grows past this many quadwords (it is sent whole each time).
@@ -283,9 +489,7 @@ pub(crate) const PACKET_LIMIT: usize = 30_000;
 pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
-    quads: Query<(&Quad, &Transform)>,
-    sprites: Query<(&Sprite, &Transform)>,
-    texts: Query<(Entity, &Text, &Transform)>,
+    (quads, sprites, texts, maps, camera_2d): Flat,
     cameras: Query<(&Camera3d, &GlobalTransform)>,
     objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
     skins: Query<&crate::skin::Skin>,
@@ -312,45 +516,92 @@ pub(crate) fn draw(
         packet,
         font,
         textures,
+        fonts,
         vu1,
         vu1_tried,
     } = &mut *display;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
+    // with a parent its place after the parent's. Then the camera moves it, by whole pixels.
+    let scroll = camera_2d.position;
+    let place = |(own, parallax, parent): (
+        &Transform,
+        Option<&Parallax>,
+        Option<(&ChildOf, &GlobalTransform)>,
+    )| {
+        let (mut at, scale) = match parent {
+            Some((_, world)) => {
+                let world = world.compute_transform();
+                (world.translation, world.scale)
+            }
+            None => (own.translation, own.scale),
+        };
+        if scroll != Vec2::ZERO {
+            let follows = parallax.map_or(Vec2::ONE, |parallax| parallax.0);
+            at.x -= bevy_math::ops::round(scroll.x * follows.x);
+            at.y -= bevy_math::ops::round(scroll.y * follows.y);
+        }
+        (at, scale)
+    };
     // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
-    let rect = |t: &Transform, size: Vec2| {
-        let (w, h) = (size.x * t.scale.x, size.y * t.scale.y);
-        let x0 = (half_w + t.translation.x - w / 2.0) as i32;
-        let y0 = (half_h - t.translation.y - h / 2.0) as i32;
+    let rect = |(at, scale): (Vec3, Vec3), size: Vec2| {
+        let (w, h) = (size.x * scale.x, size.y * scale.y);
+        let x0 = (half_w + at.x - w / 2.0) as i32;
+        let y0 = (half_h - at.y - h / 2.0) as i32;
         (x0, y0, x0 + w as i32, y0 + h as i32)
     };
 
     order.clear();
-    for (quad, t) in &quads {
+    for (quad, at) in &quads {
+        let at = place(at);
         order.push((
-            t.translation.z,
+            at.0.z,
             Item::Quad {
-                rect: rect(t, quad.size),
+                rect: rect(at, quad.size),
                 color: quad.color,
             },
         ));
     }
-    for (sprite, t) in &sprites {
+    for (sprite, flip, at) in &sprites {
+        let at = place(at);
         order.push((
-            t.translation.z,
+            at.0.z,
             Item::Sprite {
-                rect: rect(t, sprite.size),
+                rect: rect(at, sprite.size),
                 sprite: *sprite,
+                flip: flip.map_or((false, false), |flip| (flip.x, flip.y)),
             },
         ));
     }
-    for (entity, text, t) in &texts {
-        let (w, h) = Font::measure(&text.text, text.scale);
-        let (x, y, _, _) = rect(t, Vec2::new(w as f32, h as f32));
-        order.push((t.translation.z, Item::Text { entity, x, y }));
+    for (entity, text, style, at) in &texts {
+        let at = place(at);
+        let item = match style {
+            // Laid out when it is drawn, around the point its entity is at.
+            Some(_) => Item::StyledText {
+                entity,
+                x: half_w + at.0.x,
+                y: half_h - at.0.y,
+            },
+            None => {
+                let (w, h) = Font::measure(&text.text, text.scale);
+                let (x, y, _, _) = rect(at, Vec2::new(w as f32, h as f32));
+                Item::Text { entity, x, y }
+            }
+        };
+        order.push((at.0.z, item));
+    }
+    for (entity, _, at) in &maps {
+        let (at, _) = place(at);
+        let (x, y) = (
+            bevy_math::ops::floor(half_w + at.x) as i32,
+            bevy_math::ops::floor(half_h - at.y) as i32,
+        );
+        order.push((at.z, Item::TileMap { entity, x, y }));
     }
     stats.quads = quads.iter().len() as u32;
     stats.sprites = sprites.iter().len() as u32;
     stats.texts = texts.iter().len() as u32;
+    stats.tiles = 0;
     // Stable sort: things with the same z keep their order.
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
@@ -462,21 +713,59 @@ pub(crate) fn draw(
             Item::Quad { rect, color } => {
                 screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
             }
-            Item::Sprite { rect, sprite } => {
+            Item::Sprite { rect, sprite, flip } => {
                 let (texture, width, height) = &textures[sprite.texture.0];
                 let region = sprite.region.unwrap_or((0, 0, *width, *height));
-                // The GS treats 128 as "unchanged"; our colours treat 255 as that.
-                let half = |v: u8| v / 2 + (v & 1);
-                let tint = ps2_gs::Rgb(
-                    half(sprite.tint.0),
-                    half(sprite.tint.1),
-                    half(sprite.tint.2),
-                );
-                screen.sprite(packet, texture, *rect, region, tint, half(sprite.opacity));
+                let (tint, alpha) = (half_color(sprite.tint), half(sprite.opacity));
+                screen.sprites_begin(packet, texture, tint, alpha);
+                screen.sprites_add(packet, *rect, region, *flip);
             }
             Item::Text { entity, x, y } => {
-                if let Ok((_, text, _)) = texts.get(*entity) {
+                if let Ok((_, text, ..)) = texts.get(*entity) {
                     font.draw(screen, packet, &text.text, *x, *y, text.scale, text.color);
+                }
+            }
+            Item::StyledText { entity, x, y } => {
+                if let Ok((_, text, Some(style), _)) = texts.get(*entity) {
+                    draw_styled_text(screen, packet, font, textures, fonts, text, style, (*x, *y));
+                }
+            }
+            Item::TileMap { entity, x, y } => {
+                let Ok((_, map, _)) = maps.get(*entity) else {
+                    continue;
+                };
+                let (texture, ..) = &textures[map.sheet.texture.0];
+                let (tint, alpha) = (half_color(map.tint), half(map.opacity));
+                let (width, height) = (map.tile_size.0 as i32, map.tile_size.1 as i32);
+                let on_screen = (screen.width as i32, screen.height as i32);
+                let (first_column, first_row, columns, rows) = map.visible((*x, *y), on_screen);
+                // One run of sprites for the whole map: the texture and colour are sent
+                // once (again after the packet has been sent off, to be safe).
+                let mut begun = false;
+                for row in first_row..rows {
+                    let top = y + row as i32 * height;
+                    for column in first_column..columns {
+                        let tile = map.tile(column, row);
+                        if tile == 0 {
+                            continue;
+                        }
+                        if !begun {
+                            screen.sprites_begin(packet, texture, tint, alpha);
+                            begun = true;
+                        }
+                        let left = x + column as i32 * width;
+                        screen.sprites_add(
+                            packet,
+                            (left, top, left + width, top + height),
+                            map.sheet.region(tile as u32 - 1),
+                            (false, false),
+                        );
+                        stats.tiles += 1;
+                        if packet.quadwords() > PACKET_LIMIT {
+                            packet.send();
+                            begun = false;
+                        }
+                    }
                 }
             }
         }

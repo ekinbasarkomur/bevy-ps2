@@ -5,7 +5,9 @@
 //! - **time**: Bevy's `Time` resource, driven by the CPU's cycle counter;
 //! - **input**: the controller in port 1 as a Bevy `Gamepad`;
 //! - **2D rendering**: entities with a `Transform` and a [`Quad`] (filled rectangle),
-//!   [`Sprite`] (texture) or [`Text`] are drawn every frame;
+//!   [`Sprite`] (texture), [`TileMap`] or [`Text`] are drawn every frame; sprites can be
+//!   mirrored ([`Flip`]) and animated from a sheet ([`SpriteAnimation`]), text laid out
+//!   ([`TextStyle`]), and the whole 2D world scrolled ([`Camera2d`], [`Parallax`]);
 //! - **3D rendering**: a [`Camera3d`] and [`Mesh3d`] entities with a depth buffer; vertex
 //!   work runs on the console's vector unit. Levels show lighting baked into their
 //!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
@@ -66,7 +68,10 @@ mod render3d;
 mod runner;
 mod saves;
 mod scene;
+mod sheet;
 mod skin;
+mod text;
+mod tilemap;
 mod time;
 mod transform;
 
@@ -75,7 +80,8 @@ pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use render::{
-    ClearColor, Display, FrameStats, ImageError, Profile, Quad, Sprite, Text, TextureId,
+    Camera2d, ClearColor, Display, Flip, FrameStats, ImageError, Parallax, Profile, Quad, Sprite,
+    Text, TextureId,
 };
 pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sky,
@@ -86,7 +92,10 @@ pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
     Scenes, SpawnPoint, Value,
 };
+pub use sheet::{Frames, Repeat, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
+pub use text::{Align, FONT_GLYPHS, FontId, TextStyle, VAlign};
+pub use tilemap::{MAX_CELLS, MAX_TILE, TileMap, TileMapError};
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
@@ -114,6 +123,8 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Scenes>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
+            .init_resource::<Camera2d>()
+            .add_message::<SpriteAnimationFinished>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
             .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
@@ -122,6 +133,7 @@ impl Plugin for Ps2Plugin {
                 render::stamp_post_update
                     .before(scene::animate)
                     .before(scene::rotate)
+                    .before(sheet::animate)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
             // After the game's own Update systems, before transforms are passed down to children.
@@ -129,6 +141,8 @@ impl Plugin for Ps2Plugin {
                 bevy_app::PostUpdate,
                 (scene::animate, scene::rotate).before(bevy_transform::TransformSystems::Propagate),
             )
+            // Sprite animations: after the game's Update, so a change made there shows at once.
+            .add_systems(bevy_app::PostUpdate, sheet::animate)
             .add_systems(Last, (render::draw, audio::play, render::present).chain())
             // Once every bone has its place for the frame, bend the meshes that follow bones.
             .add_systems(
