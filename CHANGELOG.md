@@ -18,12 +18,49 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   build of such a game is built in CI but has not been started on a console yet.
 - `./x ps2` says in a sentence when Docker or the toolchain image is missing, before
   it compiles anything.
+- **More of the controller.** None of this has been run on a console yet; it passes
+  on PC and web. Guide: [Input](docs/input.md).
+  - **A second controller**: port 2 is a second Bevy `Gamepad`, with its own
+    connection events. Every gamepad entity has a `Port` (`Port::ONE`, `Port::TWO`).
+    In a browser a second gamepad is port 2.
+  - **Rumble** through Bevy's `GamepadRumbleRequest`: the large motor by strength, the
+    small one on or off. It ends when its time is up, when the controller is pulled
+    out, and when the game ends in any way. In a browser it goes to a gamepad that
+    can vibrate.
+  - **Pressure-sensitive buttons** of a DualShock 2, on request
+    (`Controllers::enable_pressure`), as `Gamepad::get(button)` from 0 to 1.
+  - **A dead zone** for the sticks, per port: `Controllers::set_dead_zone` with a
+    `DeadZone`. Off at the start.
+  - **An action map**: `Actions`, `Action`, `Binding`, `ActionMap`. A game binds named
+    actions to buttons, sticks and d-pad directions, reads `pressed`, `just_pressed`,
+    `value` and `axis` per player, and can change bindings while it runs. Fixed size,
+    no allocation.
+  - **Recorded input**: a `Recording` is written in code (`hold`, `stick`, `wait`,
+    `unplugged`), taken from a controller (`Controllers::record`) or read from a file,
+    and played in place of a controller (`Controllers::play`), per port, the same on
+    every run. For tests, in place of a script written into the game.
+  - Example `players` (15 checks): two squares on two controllers through an action
+    map, with rumble and a button swapped while playing, driven by two recordings.
+  - `ps2-pad`: `Pad::set_rumble`, `Pad::rumble`, `stop_rumble`, `Pad::enable_pressure`,
+    `Pad::read_all`, `PRESSURE_ORDER`, `Buttons | Buttons`; on PC and web
+    `host::set_port`, `host::rumble` and the page's `ps2_set_pad2` and
+    `ps2_pad_rumble`. `ps2-sys`: the pad library's motor and pressure functions.
+  - `ps2_rt::platform::on_exit`: something to do when the program ends, also by a
+    panic.
 - `requirements.txt` for the Python package the asset tools need (Pillow), and a
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
 ### Changed
 - CI runs on every branch that is pushed, not only on main and pull requests.
+- The plugin opens both controller ports, and gives each gamepad entity settings that
+  pass Bevy's own input filter: every step of a stick arrives (Bevy dropped changes
+  under 0.01, more than one step of a PS2 stick), and a button is pressed when the
+  controller says so. A gamepad's entity now stays, without its `Gamepad`, while the
+  controller is out, and is used again when it comes back.
+- On the console a controller that is busy with a request (a change of mode) keeps
+  reporting its last state instead of looking unplugged for those frames. Not yet run
+  on a console.
 
 ### Fixed
 - `./x new` works on macOS (it used a `sed` option that only GNU sed has).

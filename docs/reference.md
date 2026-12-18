@@ -29,6 +29,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
+| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) |
 
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
@@ -60,10 +61,10 @@ What it sets up:
 |---|---|
 | Runner | One `App::update()` per TV frame (50 Hz PAL, 60 Hz NTSC); ends when a system sends `AppExit` |
 | Time | Bevy's `TimePlugin`, driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame |
-| Input | Bevy's `InputPlugin`; the controller in port 1 as a `Gamepad` entity |
+| Input | Bevy's `InputPlugin`; the controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port); Bevy's `GamepadRumbleRequest` drives their motors |
 | Transforms | `GlobalTransform` for every entity, passed down from parents each frame (skipping trees in which nothing moved) |
-| Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light) |
-| Systems | Controller reading in `First`; animation and `Rotate` in `PostUpdate`, then transforms, then bones; drawing, sound and the wait for the next frame in `Last` |
+| Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
+| Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones; drawing, sound, rumble and the wait for the next frame in `Last` |
 
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
 game's ID.
@@ -725,6 +726,155 @@ stop that playback. `Copy`. Once the sound has ended the voice does nothing.
 
 Why music did not start: `File` (the file could not be opened) or `Format` (not a WAV
 with 16-bit mono samples at 24,000 a second).
+
+## Input
+
+Described with more room, step by step, in [Input](input.md). Buttons and sticks are
+read from Bevy's own `Gamepad`; the types here are what goes beyond one controller.
+None of it has been run on a console yet.
+
+### `Port`
+
+Component on every `Gamepad` entity the plugin makes: which socket the controller is
+in. `Port::ONE` and `Port::TWO`, as the console numbers them; the number inside
+(`Port(0)`, `Port(1)`) counts from 0. Also how a player is named to
+[`Controllers`](#controllers) and [`Actions`](#actions).
+
+```rust
+fn read(gamepads: Query<(&Gamepad, &Port)>) {
+    for (gamepad, port) in &gamepads {
+        if *port == Port::TWO && gamepad.just_pressed(GamepadButton::Start) { /* player 2 joins */ }
+    }
+}
+```
+
+### `Controllers`
+
+Resource: settings for the two ports, and recordings.
+
+| Method | |
+|---|---|
+| `set_dead_zone(port, zone)`, `dead_zone(port)` | The [`DeadZone`](#deadzone) of that port's sticks; kept while the controller is out |
+| `enable_pressure()` | Asks both controllers for button pressures (a DualShock 2 has them): `Gamepad::get(button)` then runs from just above 0 to 1 for a button that is down. Otherwise it is 1 |
+| `play(port, recording)` | Plays a [`Recording`](#recording) in place of that port's controller, from the next frame until it ends |
+| `playing(port) -> bool`, `stop_playing(port)` | |
+| `record(port, frames)` | Starts recording that port's controller, with room for `frames` frames (10 bytes each, taken now) |
+| `stop_recording(port) -> Option<Recording>` | Ends it and hands it over |
+| `rumble(port) -> (bool, u8)` | What the motors were last asked to do: small motor on, large motor's strength (0 to 255) |
+
+```rust
+fn setup(mut controllers: ResMut<Controllers>) {
+    controllers.set_dead_zone(Port::ONE, DeadZone::new(0.2, 0.95));
+    controllers.play(Port::ONE, Recording::new().stick(1.0, 0.0, 30).hold(GamepadButton::South, 1));
+}
+```
+
+Rumble itself is Bevy's `GamepadRumbleRequest` (see [Input](input.md#rumble)):
+`strong_motor` is the large motor, `weak_motor` above 0 switches the small one on.
+
+### `DeadZone`
+
+How much of a stick's travel counts as "not touched" and as "all the way".
+
+| Field | |
+|---|---|
+| `inner` | Up to this distance from the centre (0 to 1) the stick reads (0, 0) |
+| `outer` | From this distance on it reads as pushed all the way (length 1) |
+
+`DeadZone::new(inner, outer)`; `DeadZone::NONE` (the start) reports sticks as the
+controller sends them. `apply(stick) -> Vec2` is the calculation, for a game that wants
+it for something else. Measured on the stick as a whole, not per axis.
+
+### `Actions`
+
+Resource: the action map of both players. A game binds its [`Action`](#action)s to
+[`Binding`](#binding)s once and reads actions instead of buttons.
+
+| Method | |
+|---|---|
+| `bind(action, binding) -> bool` | Adds a binding for both players. False if the action is full for one of them |
+| `player(port) -> &ActionMap` | That player's actions and bindings, see [`ActionMap`](#actionmap) |
+| `player_mut(port) -> &mut ActionMap` | For changing one player's bindings |
+| `Actions::MAX_ACTIONS` (16), `Actions::MAX_BINDINGS` (4) | Actions a game can have; bindings per action and player |
+
+```rust
+const JUMP: Action = Action(0);
+const MOVE: Action = Action(1);
+
+fn setup(mut actions: ResMut<Actions>) {
+    actions.bind(JUMP, Binding::Button(GamepadButton::South));
+    actions.bind(MOVE, Binding::LeftStick);
+    actions.bind(MOVE, Binding::Dpad);
+}
+
+fn play(actions: Res<Actions>) {
+    let player = actions.player(Port::ONE);
+    if player.just_pressed(JUMP) { /* … */ }
+    let walk = player.axis(MOVE);
+}
+```
+
+### `ActionMap`
+
+One player's bindings and what they say this frame; from `Actions::player`.
+
+| Method | |
+|---|---|
+| `pressed(action)`, `just_pressed(action)`, `just_released(action)` | Held; went down this frame; came up this frame |
+| `value(action) -> f32` | The action as one number; of several bindings the one furthest from 0 |
+| `axis(action) -> Vec2` | The action as a direction, length up to 1, up and right positive; of several bindings the one pushed furthest |
+| `bind(action, binding) -> bool` | Adds a binding beside the ones there. False if the action already has four |
+| `unbind(action, binding)`, `clear(action)` | Takes one away; takes all away |
+| `rebind(action, binding)` | Makes this the action's only binding: what an options screen does |
+| `bindings(action)` | Iterates over the action's bindings |
+| `update(Option<&Gamepad>)` | Works the actions out from a controller. The plugin calls it once a frame; a program without the plugin can call it itself |
+
+### `Action`
+
+One thing a player can do, by number: `const JUMP: Action = Action(0);`. 0 to 15.
+
+### `Binding`
+
+What on a controller an action is bound to.
+
+| Variant | `pressed` | `value` | `axis` |
+|---|---|---|---|
+| `Button(GamepadButton)` | the button is down | 1, or the pressure on it | (value, 0) |
+| `Pair(negative, positive)` | one of the two buttons is down | −1, 0 or 1 | (value, 0) |
+| `Axis(GamepadAxis)` | pushed at least half way, either way | −1 to 1 | (value, 0) |
+| `Positive(GamepadAxis)`, `Negative(GamepadAxis)` | pushed at least half way that way | 0 to 1 | (value, 0) |
+| `LeftStick`, `RightStick`, `Dpad` | pushed at least half way | how far, 0 to 1 | the direction |
+
+### `Recording`
+
+What one controller did, frame by frame: written in code, taken from a controller
+(`Controllers::record`) or read from a file, and played with `Controllers::play`.
+
+| Method | |
+|---|---|
+| `Recording::new()` | Empty; grows as steps are added |
+| `wait(frames)` | Then: nothing touched |
+| `hold(button, frames)`, `hold_all(&[buttons], frames)` | Then: these buttons down |
+| `stick(x, y, frames)` | Then: the left stick there (−1 to 1, up and right positive) |
+| `state(left, right, &[buttons], frames)` | Then: both sticks and buttons at once |
+| `unplugged(frames)` | Then: no controller in the port |
+| `frames() -> u32`, `is_empty()` | How long it is |
+| `to_bytes() -> Vec<u8>`, `Recording::from_bytes(&bytes)` | For a file: 8 bytes, then 9 for every change of state |
+| `save(path)`, `Recording::load(path)` | Through `ps2_rt::fs` (`host:demo.pad`). A web page cannot write |
+| `Recording::with_capacity(entries)` | Empty, with room for that many changes of state and never more |
+
+```rust
+let script = Recording::new().wait(10).stick(0.0, 1.0, 25).hold(GamepadButton::South, 1);
+controllers.play(Port::ONE, script);
+```
+
+Button pressures are not recorded: a played-back button reads 1.
+
+### `RecordingError`
+
+`NotARecording` (the bytes are something else, or from a version this engine does not
+know), `Truncated` (they stop in the middle of an entry), or `File(code)` (the file
+could not be read or written).
 
 ## Saves
 
