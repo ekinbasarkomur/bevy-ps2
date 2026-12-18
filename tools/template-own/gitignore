@@ -1,0 +1,21 @@
+# Build output: cargo's, and what ./x makes of the assets
+/target
+
+# Console test logs written next to the .elf
+*.elf.log
+
+# What a PC run leaves where it was started: saves, pictures and sound it was asked to dump
+/saves/
+*.ppm
+
+# Blender's backup copies
+*.blend1
+*.blend2
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
+.vscode/

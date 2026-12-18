@@ -1,0 +1,27 @@
+[package]
+name = "GAME_NAME"
+description = "A game made with bevy-ps2."
+edition = "ENGINE_EDITION"
+version = "0.1.0"
+publish = false
+
+# The engine, by the version this game was made with. `./x` builds with the crates of the
+# engine checkout it uses (BEVY_PS2_HOME, or this tag fetched for you), which must be this
+# version or newer. To move to a newer engine, change the tag on both lines.
+[dependencies]
+ps2-rt = { git = "ENGINE_URL", tag = "vENGINE_VERSION" }
+bevy_ps2 = { git = "ENGINE_URL", tag = "vENGINE_VERSION" }
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+# The game's ID on a disc image (`./x ps2 --release --iso`); homebrew uses SLUS_990.xx.
+# [package.metadata.ps2]
+# id = "SLUS_990.42"
+
+# This package is a workspace of its own, wherever its folder is put. The build profiles
+# (optimisation, panics) are the engine's: ./x hands them to cargo.
+[workspace]
