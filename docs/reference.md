@@ -695,10 +695,18 @@ Resource. Plays sounds through a mixer with 8 voices, and music from a file.
 | `load_wav(name) -> Option<SoundId>` | Loads one of the game's `.wav` files whole |
 | `play(sound, volume) -> Option<Voice>` | Plays it once at `volume` (0..=255) |
 | `play_looped(sound, volume) -> Option<Voice>` | Plays it over and over until stopped |
+| `play_with(sound, Playback) -> Option<Voice>` | Plays it with everything said: group, pan, priority, fade in, looped |
 | `set_volume(voice, volume)`, `set_pitch(voice, per_mille)`, `stop(voice)`, `is_playing(voice)` | Change or stop one playback. Pitch 1000 is as recorded, 2000 an octave higher, 500 one lower (50 to 8000) |
+| `set_pan(voice, pan)` | −127 left speaker only, 0 the middle, 127 right only |
+| `fade_out(voice, millis)`, `fade_in(voice, millis)` | Dies away, then stops and frees its voice; rises from silence |
+| `stop_all()`, `playing() -> usize` | Stops every voice (not the music); how many voices are busy |
+| `volumes() -> Volumes`, `set_volumes(Volumes)` | The volume controls: master, music, effects, voice |
 | `play_music(name, repeat) -> Result<(), MusicError>` | Starts music from a file, replacing any already playing |
+| `crossfade_music(name, repeat, millis) -> Result<(), MusicError>` | Starts music fading in while the music playing fades out (two files are read meanwhile) |
+| `fade_out_music(millis)`, `music_fading() -> bool` | Lets the music die away; true while music is still on its way out |
 | `stop_music()`, `set_music_volume(volume)`, `music_seconds() -> Option<f32>` | |
 | `peak() -> i16` | The loudest sample of the last frame's mix, 0 to 32767 |
+| `levels() -> (i16, i16)` | The same for the left and the right speaker (equal unless a sound is panned) |
 | `available() -> bool` | False if the console's sound driver could not be loaded: the game then runs silent |
 
 ```rust
@@ -732,6 +740,77 @@ stop that playback. `Copy`. Once the sound has ended the voice does nothing.
 
 Why music did not start: `File` (the file could not be opened) or `Format` (not a WAV
 with 16-bit mono samples at 24,000 a second).
+
+### `Group`
+
+Which volume control a sound obeys: `Group::Effects` (the default), `Group::Music`
+(the music stream is in it) or `Group::Voice` (speech).
+
+### `Volumes`
+
+The volume controls, each 0 (silent) to 255 (full): four plain numbers for an options
+menu and a save. `Volumes::FULL` (the default) is everything at 255.
+
+| Field | |
+|---|---|
+| `master` | Applies to everything |
+| `music`, `effects`, `voice` | One per [`Group`](#group) |
+
+```rust
+let mut volumes = audio.volumes();
+volumes.effects = 180;
+audio.set_volumes(volumes);
+```
+
+`of(group)` and `set(group, volume)` reach a control by its group;
+`apply(group, volume)` is what is left of a volume after the group's control and the
+master.
+
+### `Playback`
+
+How to start a sound, for `Audio::play_with`. `Playback::default()` is a plain `play`
+at full volume; name what differs.
+
+| Field | | Default |
+|---|---|---|
+| `volume` | 0 to 255 | 255 |
+| `looped` | Repeats until stopped | `false` |
+| `group` | Its [`Group`](#group) | `Effects` |
+| `pan` | −127 (left only) to 127 (right only) | 0 |
+| `priority` | With all voices busy, a new sound only replaces one whose priority is not higher | 0 |
+| `fade_in` | Milliseconds to rise from silence | 0 |
+
+```rust
+audio.play_with(sounds.line, Playback { group: Group::Voice, priority: 1, ..Default::default() });
+```
+
+### `SoundEmitter`
+
+Component, on an entity with a `Transform`: a sound that comes from that place, louder
+the nearer the listener is and from the side it is on. See
+[Sounds in the world](audio.md#sounds-in-the-world).
+
+| Field | |
+|---|---|
+| `sound` | The `SoundId` |
+| `volume` | How loud right at the listener, 0 to 255 |
+| `range` | The distance at which it is no longer heard; loudness falls in a straight line to there |
+| `looped` | Repeats while the entity has the component and is in range |
+| `group` | Its [`Group`](#group) |
+
+`SoundEmitter::new(sound, range)` plays once, `SoundEmitter::looped(sound, range)`
+repeats; `.with_volume(v)` and `.with_group(g)` set the rest. `voice()` is the voice it
+plays on now, `finished()` is true once a sound that is not looped has played.
+
+```rust
+commands.spawn((SoundEmitter::looped(sounds.fire, 25.0), Transform::from_xyz(3.0, 0.0, -8.0)));
+```
+
+### `SoundListener`
+
+Component: marks the entity that hears the emitters (its place, and its +x as the
+right speaker). Without one the first `Camera3d` listens, and in a game with neither,
+the middle of the screen.
 
 ## Input
 

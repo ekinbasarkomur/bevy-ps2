@@ -55,6 +55,7 @@ from Blender.
 | Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, and your own |
 | Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
 | Music played from a file as it goes | ✅ | ✅ | ✅ | |
+| Volume controls (master, music, effects, voice), fades and music crossfades, sounds placed in the world with left/right panning | ❌ | ✅ | ✅ | written, not run on a console yet; a game that pans nothing is mixed for one speaker as before |
 | Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
@@ -243,6 +244,7 @@ yet.*
 | `saves` | A save written to the memory card and read back | 7 | ✅ |
 | `launches` | A save that counts how often the program was started; how to lay a save out by hand | 6 | ✅ |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
+| `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | ❌ |
 | `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 

@@ -122,6 +122,22 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   the save in the console's browser, try it on OPL's virtual card, report free space,
   and write without stopping the game. (Saves on the web are kept in the browser's
   storage since 0.9.0.)
+- **More of sound** (after 0.10.1, **not run on a console yet**): volume controls for
+  master, music, effects and voice; fades and music crossfades; sounds placed in the
+  world, heard by distance and from their side (`examples/echoes`, 18 checks on PC and
+  web). The mixer makes a second stream for frames with a panned sound and is unchanged
+  for the others. To do on a console: run `echoes`, time a mono and a stereo frame and
+  a crossfade (two files read per frame), and listen for the moment the driver goes
+  from one channel to two.
+- **Compressed sounds: to decide after that measurement.** Sounds in memory take
+  48,000 bytes a second (16 bits at 24,000 samples a second); the examples keep between
+  4 KB (`music`) and 260 KB (`jukebox`) of them. The sound chip's own format (ADPCM,
+  4 bits a sample, about 3.5 to 1) would make that 260 KB into 74 KB, and a minute of
+  speech 0.8 MB instead of 2.9 MB. It needs either the chip's own voices (no mixing on
+  the CPU, but a second path beside the mixer, on the console only, without the
+  mixer's fades, groups and level meter) or a decoder in the software mixer (the same
+  everywhere, more work per sample). Not started; see
+  [audio.md](audio.md#what-sounds-weigh-and-compressed-sounds).
 - **Music on its own thread.** Music plays from its file today (0.9.0), read a frame's
   worth per frame on the game's thread; a reader thread would keep a slow disc from
   costing frame time.
