@@ -5,7 +5,8 @@
 //! - [`Mixer`]: plays up to [`VOICES`] sounds at once, each with its own volume and pitch,
 //!   and adds them into one stream. Plain integer code, the same on every platform.
 //! - [`Output`]: where the stream goes: the console's sound chip (through PS2SDK's `audsrv`
-//!   driver), the browser's audio, or a WAV file on a PC.
+//!   driver), the browser's audio, or on a PC a WAV file and whoever owns a sound device
+//!   (`set_device`: the window of `bevy_ps2`).
 //!
 //! - [`Music`]: a long recording played from its file a little at a time, added to the mix.
 //!
@@ -37,6 +38,8 @@ mod sound;
 pub use mixer::{Mixer, SoundId, VOICES, Voice};
 pub use music::{Music, MusicError};
 pub use output::Output;
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+pub use output::{Device, set_device};
 pub use sound::{Sound, WavError};
 
 /// Samples per second of everything in this crate. Half the sound chip's own rate: plenty
