@@ -2,13 +2,39 @@
 <meta charset="utf-8">
 <title>bevy-ps2</title>
 <style>
-  body { margin: 0; background: #111; color: #ccc; font: 14px system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; }
-  /* A PS2 picture is 640 pixels wide whatever its height, shown on a 4:3 TV. */
-  canvas { width: min(96vw, 128vh); aspect-ratio: 4 / 3; image-rendering: pixelated; background: #000; margin-top: 2vh; }
-  pre { width: min(96vw, 128vh); max-height: 20vh; overflow: auto; margin: 8px 0; }
+  /* The picture and the game's output are both in view without scrolling: side by side
+     in a wide window, the output below the picture in a narrow or tall one. The output
+     has what room is left and scrolls by itself. */
+  body { margin: 0; background: #111; color: #ccc; font: 14px system-ui, sans-serif; }
+  #page { box-sizing: border-box; height: 100vh; padding: 12px; display: flex; gap: 12px; justify-content: center; }
+  #stage { flex: none; }
+  /* A PS2 picture is 640 pixels wide whatever its height, shown on a 4:3 TV. As large as
+     the window allows, less the output's column (320px) and the line under the picture. */
+  canvas { display: block; width: min(100vw - 356px, (100vh - 24px - 2.5em) * 4 / 3); aspect-ratio: 4 / 3; image-rendering: pixelated; background: #000; }
+  /* What became of the program, once it has ended. */
+  /* What became of the program, once it has ended: one line, no wider than the picture
+     (the whole text is in the output beside it). */
+  #state { margin: 0; padding-top: 0.5em; height: 2em; width: 0; min-width: 100%; box-sizing: border-box; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #state.error { color: #f88; }
+  #side { flex: 1 1 320px; min-width: 0; max-width: 640px; min-height: 0; display: flex; flex-direction: column; }
+  #keys { margin: 0 0 8px; }
+  #log { flex: 1; min-height: 0; overflow: auto; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-aspect-ratio: 3/2), (max-width: 900px) {
+    #page { flex-direction: column; align-items: center; }
+    canvas { width: min(100vw - 24px, (70vh - 24px - 2.5em) * 4 / 3); }
+    #side { flex: 1 1 0; width: 100%; max-width: none; }
+  }
 </style>
-<canvas id="screen"></canvas>
-<pre id="log">loading…</pre>
+<div id="page">
+  <div id="stage">
+    <canvas id="screen"></canvas>
+    <p id="state"></p>
+  </div>
+  <div id="side">
+    <p id="keys"></p>
+    <pre id="log">loading…</pre>
+  </div>
+</div>
 <script type="module">
 import { load, webAudio } from "./ps2.js";
 
@@ -16,7 +42,8 @@ const name = new URLSearchParams(location.search).get("game") || "quads";
 const log = document.getElementById("log");
 const canvas = document.getElementById("screen");
 const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
-log.textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad · sound starts after the first key press\n`;
+log.textContent = "";
+document.getElementById("keys").textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad · sound starts after the first key press`;
 
 // Asset files: ./x writes their names to <game>.files.json next to the game.
 const files = {};
@@ -39,7 +66,6 @@ for (const [key, asked] of [["ram_mb", "ram"], ["vram_mb", "vram"]]) {
     if (megabytes !== null) memory[key] = Number(megabytes);
 }
 const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage, memory });
-game.start();
 
 // Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).
 const BIT = { select: 0x1, l3: 0x2, r3: 0x4, start: 0x8, up: 0x10, right: 0x20, down: 0x40, left: 0x80,
@@ -82,21 +108,46 @@ function sendRumble(now) {
     });
 }
 
-// A PS2 runs at the TV's rate (PAL: 50 Hz), not the monitor's: run a frame whenever one is due.
+// The picture the game shows, onto the canvas. (A program that draws nothing has none.)
 const ctx = canvas.getContext("2d");
-let due = performance.now();
-function tick(now) {
-    requestAnimationFrame(tick);
-    const { width, height } = { width: game.exports.ps2_frame_width(), height: game.exports.ps2_frame_height() };
-    const period = height === 512 ? 20 : 1000 / 60;
-    if (now < due) return;
-    due = Math.max(due + period, now - period);     // late? skip ahead instead of bursting
-    sendInput();
-    game.frame();
-    sendRumble(now);
+function show() {
+    const width = game.exports.ps2_frame_width?.() ?? 0, height = game.exports.ps2_frame_height?.() ?? 0;
+    if (!width || !height) return;
     const picture = game.picture();
-    if (canvas.width !== width) { canvas.width = width; canvas.height = height; }
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     ctx.putImageData(new ImageData(picture.rgba, width, height), 0, 0);
 }
-requestAnimationFrame(tick);
+
+// The program has ended (it said so with a status, it panicked or crashed, or its frame
+// loop stopped): say so under the picture, which stays as the last frame left it.
+function ended() {
+    try { sendRumble(performance.now()); show(); } catch { /* a crashed program may have no picture left to give */ }
+    const state = document.getElementById("state");
+    if (game.error !== null) {
+        state.textContent = `The program stopped with an error: ${game.error}`;
+        state.title = game.error;
+        state.className = "error";
+    } else {
+        state.textContent = game.exited === null ? "The program ended." : `The program ended (status ${game.exited}).`;
+    }
+}
+
+// A PS2 runs at the TV's rate (PAL: 50 Hz), not the monitor's: run a frame whenever one is due.
+let due = performance.now();
+function tick(now) {
+    const period = game.exports.ps2_frame_height?.() === 512 ? 20 : 1000 / 60;
+    if (now >= due) {
+        due = Math.max(due + period, now - period);     // late? skip ahead instead of bursting
+        sendInput();
+        const more = game.frame();
+        if (!more) return ended();
+        sendRumble(now);
+        show();
+    }
+    requestAnimationFrame(tick);
+}
+// A program without a frame loop does all it does in start().
+game.start();
+if (game.exited === null && game.exports.ps2_frame) requestAnimationFrame(tick);
+else ended();
 </script>
