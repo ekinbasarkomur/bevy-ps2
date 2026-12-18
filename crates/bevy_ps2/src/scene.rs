@@ -40,7 +40,7 @@
 //!
 //! # Behaviour: custom properties
 //!
-//! A custom property on an object in Blender arrives with it. Four are understood here
+//! A custom property on an object in Blender arrives with it. Five are understood here
 //! and become components (a property's value is its one parameter):
 //!
 //! | Property | Value | Component |
@@ -49,6 +49,7 @@
 //! | `Rotate` | speed, radians a second | [`Rotate`]: turns about its own up axis |
 //! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
+//! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
@@ -80,6 +81,7 @@
 //!            into the bone's space, column by column)
 //! ```
 use crate::Color;
+use crate::collide::{Collider, Shape};
 use crate::render::{Display, ImageError, TextureId};
 use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, Sun};
 use alloc::format;
@@ -126,6 +128,9 @@ struct Object {
     properties: Vec<(String, Value)>,
     /// The armature that bends this object's mesh, if one does.
     armature: Option<usize>,
+    /// For an object with a `Trigger` property and a mesh: the middle and half the size
+    /// of the box around the mesh, in the object's own space.
+    bounds: Option<(Vec3, Vec3)>,
 }
 
 /// The value of a custom property.
@@ -432,6 +437,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             extra,
             properties,
             armature,
+            bounds: None,
         });
     }
 
@@ -559,6 +565,16 @@ fn is_collider(object: &Object) -> bool {
         .any(|(name, _)| name == "ColliderMarker")
 }
 
+fn is_trigger(object: &Object) -> bool {
+    object.properties.iter().any(|(name, _)| name == "Trigger")
+}
+
+/// Whether an object's meshes are left out of the picture: collision surfaces and
+/// trigger volumes are.
+fn is_unseen(object: &Object) -> bool {
+    is_collider(object) || is_trigger(object)
+}
+
 impl Scenes {
     /// Loads a scene file with its textures and meshes. `path` is the file's place in
     /// the game's `assets/` folder (`props/PROP_Barrel.scn`); see `ps2_rt::fs::asset`.
@@ -598,7 +614,7 @@ impl Scenes {
             let file =
                 ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
             parse(&file)?.triangles(is_collider, &mut triangles);
-            self.scenes[scene.0].collision = Some(Collision::new(triangles));
+            self.scenes[scene.0].collision = Some(Collision::from_triangles(triangles));
         }
         Ok(scene)
     }
@@ -612,7 +628,23 @@ impl Scenes {
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        let parsed = parse(file)?;
+        let mut parsed = parse(file)?;
+        // A trigger with a mesh is as large as the box around that mesh.
+        for object in &mut parsed.objects {
+            if !is_trigger(object) {
+                continue;
+            }
+            let (mut low, mut high) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            for corner in parsed.meshes[object.meshes.clone()]
+                .iter()
+                .flat_map(|mesh| &mesh.positions)
+            {
+                (low, high) = (low.min(*corner), high.max(*corner));
+            }
+            if low.x <= high.x {
+                object.bounds = Some(((low + high) * 0.5, (high - low) * 0.5));
+            }
+        }
         let mut textures = Vec::with_capacity(parsed.textures.len());
         for (path, repeat) in &parsed.textures {
             let texture = display
@@ -636,9 +668,10 @@ impl Scenes {
                 },
             })
             .collect();
-        // Meshes of collision-only objects are never drawn: they are not handed over.
+        // Meshes of collision-only objects and of triggers are never drawn: they are not
+        // handed over.
         let mut drawn = alloc::vec![false; parsed.meshes.len()];
-        for object in parsed.objects.iter().filter(|object| !is_collider(object)) {
+        for object in parsed.objects.iter().filter(|object| !is_unseen(object)) {
             drawn[object.meshes.clone()].fill(true);
         }
         let mut scene_meshes = Vec::with_capacity(parsed.meshes.len());
@@ -774,8 +807,8 @@ impl Scenes {
                 ))
                 .id();
             let collider = is_collider(object);
-            // A collision surface is not drawn.
-            let parts = if collider {
+            // A collision surface is not drawn, and neither is a trigger.
+            let parts = if is_unseen(object) {
                 &[][..]
             } else {
                 &data.meshes[object.meshes.clone()]
@@ -831,7 +864,7 @@ impl Scenes {
                 }
                 _ => {}
             }
-            // Custom properties: all of them for the game to read, and the four the
+            // Custom properties: all of them for the game to read, and the five the
             // engine knows as components.
             if !object.properties.is_empty() {
                 let properties = Properties(object.properties.clone());
@@ -844,6 +877,30 @@ impl Scenes {
                 }
                 if collider {
                     entity.insert(ColliderMarker);
+                }
+                if properties.has("Trigger") {
+                    // A box as large as the object's mesh, or for an empty one metre
+                    // each way from its middle; the object's scale stretches either.
+                    let (offset, half) = object.bounds.unwrap_or((Vec3::ZERO, Vec3::ONE));
+                    let shape = if properties.text("Trigger") == Some("sphere") {
+                        Shape::Sphere {
+                            radius: half.max_element(),
+                        }
+                    } else {
+                        Shape::Cuboid { half }
+                    };
+                    let bits = |name: &str, otherwise: u16| {
+                        properties
+                            .number(name)
+                            .map_or(otherwise, |number| number as u16)
+                    };
+                    entity.insert(Collider {
+                        shape,
+                        offset,
+                        layers: bits("Layers", 1),
+                        mask: bits("Mask", 1),
+                        trigger: true,
+                    });
                 }
                 if let Some(prop) = properties.text("PropSpawn") {
                     entity.insert(PropSpawn {
@@ -892,21 +949,30 @@ pub(crate) fn rotate(time: Res<Time>, mut turning: Query<(&Rotate, &mut Transfor
 /// `ColliderMarker` objects.
 ///
 /// Two questions cover walking around: [`Collision::ground`] (how high is the floor
-/// here?) and [`Collision::push_out`] (I am this wide: where can I stand?).
+/// here?) and [`Collision::push_out`] (I am this wide: where can I stand?);
+/// [`Character`](crate::Character) asks both for you. [`Collision::ray`] and
+/// [`Collision::segment`] say what a line hits first.
 pub struct Collision {
-    triangles: Vec<[Vec3; 3]>,
+    pub(crate) triangles: Vec<[Vec3; 3]>,
     /// The triangles' numbers by square of the ground they are over, for quick lookup.
-    cells: Vec<Vec<u16>>,
+    pub(crate) cells: Vec<Vec<u16>>,
     /// The corner of the first cell, and how many cells there are across and deep.
-    origin: Vec2,
-    size: (usize, usize),
+    pub(crate) origin: Vec2,
+    pub(crate) size: (usize, usize),
 }
 
 /// Side of a lookup cell in metres.
-const CELL: f32 = 4.0;
+pub(crate) const CELL: f32 = 4.0;
+
+/// A surface counts as floor when it is within 60° of level: the square of the least
+/// upward part of a floor's direction of length 1.
+pub(crate) const FLOOR: f32 = 0.25;
 
 impl Collision {
-    fn new(mut triangles: Vec<[Vec3; 3]>) -> Collision {
+    /// Collision made of triangles of your own (corners anticlockwise seen from the
+    /// front), for a level built in code. At most 65 535 triangles are kept. Building
+    /// allocates: do it when a level starts or changes, not every frame.
+    pub fn from_triangles(mut triangles: Vec<[Vec3; 3]>) -> Collision {
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -949,7 +1015,7 @@ impl Collision {
     }
 
     /// The triangles over the ground square that holds (x, z).
-    fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
+    pub(crate) fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
         let (cx, cz) = ((x - self.origin.x) / CELL, (z - self.origin.y) / CELL);
         let inside =
             cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
@@ -965,18 +1031,23 @@ impl Collision {
     /// above the point by more than `step` (the height of a step one can climb).
     /// `None` over a hole or outside the level.
     pub fn ground(&self, point: Vec3, step: f32) -> Option<f32> {
-        self.surface_raw(point, step).map(|(height, _)| height)
+        self.surface_raw(point, step, FLOOR)
+            .map(|(height, _)| height)
     }
 
     /// Like [`Collision::ground`], with the direction the floor faces there (not of
     /// length 1: the caller scales it if it needs that).
-    fn surface_raw(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
+    ///
+    /// `floor` is how level a surface must be to count: the square of the least upward
+    /// part of its direction ([`FLOOR`] everywhere but for a [`Character`](crate::Character)
+    /// with its own steepest slope).
+    pub(crate) fn surface_raw(&self, point: Vec3, step: f32, floor: f32) -> Option<(f32, Vec3)> {
         let mut best: Option<(f32, Vec3)> = None;
         for [a, b, c] in self.near(point.x, point.z) {
             // Only surfaces that face up, and enough to stand on (not the underside of a
             // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
             let normal = (*b - *a).cross(*c - *a);
-            if normal.y <= 0.0 || normal.y * normal.y < 0.25 * normal.length_squared() {
+            if normal.y <= 0.0 || normal.y * normal.y < floor * normal.length_squared() {
                 continue;
             }
             // Is (x, z) inside the triangle seen from above? Then the three "which side
@@ -1000,34 +1071,52 @@ impl Collision {
 
     /// The floor under `point`: its height and the direction it faces, length 1.
     pub(crate) fn surface(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
-        self.surface_raw(point, step).map(|(height, normal)| {
-            let length = ps2_rt::float::sqrt(normal.length_squared());
-            (height, normal / length)
-        })
+        self.surface_raw(point, step, FLOOR)
+            .map(|(height, normal)| {
+                let length = ps2_rt::float::sqrt(normal.length_squared());
+                (height, normal / length)
+            })
     }
 
     /// Moves a ball of `radius` at `centre` out of any wall it overlaps and returns
     /// where it ends up. Call it with where the player wants to be: sliding along walls
     /// comes for free.
     pub fn push_out(&self, centre: Vec3, radius: f32) -> Vec3 {
+        self.push_out_of(centre, radius, FLOOR)
+    }
+
+    /// [`Collision::push_out`] with what counts as a wall: every surface less level
+    /// than `floor` (see [`Collision::surface_raw`]).
+    pub(crate) fn push_out_of(&self, centre: Vec3, radius: f32, floor: f32) -> Vec3 {
         let mut centre = centre;
         // Twice, so that a corner between two walls settles.
         for _ in 0..2 {
-            for triangle in self.near(centre.x, centre.z) {
-                let [a, b, c] = *triangle;
-                // Walls only: floors are handled by `ground`.
-                let normal = (b - a).cross(c - a);
-                if normal.y * normal.y >= 0.25 * normal.length_squared() {
-                    continue;
-                }
-                let nearest = closest_point(centre, a, b, c);
-                let away = centre - nearest;
-                let distance_squared = away.length_squared();
-                if distance_squared < radius * radius && distance_squared > 1e-8 {
-                    let distance = bevy_math::ops::sqrt(distance_squared);
-                    // Push sideways only: walls do not lift or sink the player.
-                    let push = Vec3::new(away.x, 0.0, away.z) * ((radius - distance) / distance);
-                    centre += push;
+            // Every ground square the ball reaches: a wall just across the edge of the
+            // ball's own square counts too. (A triangle met twice pushes once.)
+            let (xs, zs) = (
+                cells(centre.x - self.origin.x, radius, self.size.0),
+                cells(centre.z - self.origin.y, radius, self.size.1),
+            );
+            for z in zs {
+                for x in xs.clone() {
+                    for &number in &self.cells[z * self.size.0 + x] {
+                        let [a, b, c] = self.triangles[number as usize];
+                        // Walls only: floors are handled by `ground`.
+                        let normal = (b - a).cross(c - a);
+                        if normal.y * normal.y >= floor * normal.length_squared() {
+                            continue;
+                        }
+                        let nearest = closest_point(centre, a, b, c);
+                        let away = centre - nearest;
+                        let distance_squared = away.length_squared();
+                        if distance_squared < radius * radius && distance_squared > 1e-8 {
+                            let distance = bevy_math::ops::sqrt(distance_squared);
+                            // Push sideways only: walls do not lift or sink the player.
+                            let push =
+                                Vec3::new(away.x, 0.0, away.z) * ((radius - distance) / distance);
+                            centre += push;
+                        }
+                    }
                 }
             }
         }
@@ -1035,8 +1124,18 @@ impl Collision {
     }
 }
 
+/// The lookup cells along one axis that `at` ± `radius` reaches, where `at` is measured
+/// from the first cell's edge and there are `count` cells. Empty outside the level.
+fn cells(at: f32, radius: f32, count: usize) -> core::ops::Range<usize> {
+    let (low, high) = ((at - radius) / CELL, (at + radius) / CELL);
+    if high < 0.0 || low >= count as f32 {
+        return 0..0;
+    }
+    low.max(0.0) as usize..(high as usize).min(count - 1) + 1
+}
+
 /// The point of triangle `abc` nearest to `p`.
-fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
+pub(crate) fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
     let (ab, ac, ap) = (b - a, c - a, p - a);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
     if d1 <= 0.0 && d2 <= 0.0 {
@@ -1243,7 +1342,7 @@ mod tests {
     fn room() -> Collision {
         let floor =
             |a: [f32; 2], b: [f32; 2], c: [f32; 2]| [a, b, c].map(|p| Vec3::new(p[0], 1.0, p[1]));
-        Collision::new(alloc::vec![
+        Collision::from_triangles(alloc::vec![
             floor([-5.0, 5.0], [5.0, 5.0], [5.0, -5.0]),
             floor([-5.0, 5.0], [5.0, -5.0], [-5.0, -5.0]),
             [
@@ -1271,7 +1370,7 @@ mod tests {
     #[test]
     fn the_floor_says_which_way_it_faces() {
         // A ramp rising one metre over two along x: it faces up and back along x.
-        let ramp = Collision::new(alloc::vec![[
+        let ramp = Collision::from_triangles(alloc::vec![[
             Vec3::new(0.0, 0.0, -1.0),
             Vec3::new(0.0, 0.0, 1.0),
             Vec3::new(2.0, 1.0, 1.0),

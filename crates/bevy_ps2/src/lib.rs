@@ -14,6 +14,9 @@
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
+//! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
+//!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
+//!   walks, climbs steps and jumps;
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file;
 //! - **saves**: [`Saves`] on the memory card;
@@ -55,6 +58,7 @@
 extern crate alloc;
 
 mod audio;
+mod collide;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
@@ -71,6 +75,7 @@ mod time;
 mod transform;
 
 pub use audio::Audio;
+pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use ps2_audio::{MusicError, Sound, SoundId, Voice};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
@@ -114,6 +119,9 @@ impl Plugin for Ps2Plugin {
             .init_resource::<Scenes>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
+            .init_resource::<Overlaps>()
+            .add_message::<OverlapStarted>()
+            .add_message::<OverlapEnded>()
             .insert_resource(input::Port::open())
             .add_systems(First, input::read_controller)
             .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
@@ -134,6 +142,11 @@ impl Plugin for Ps2Plugin {
             .add_systems(
                 bevy_app::PostUpdate,
                 skin::bend.after(bevy_transform::TransformSystems::Propagate),
+            )
+            // And once every collider has its place: what overlaps what.
+            .add_systems(
+                bevy_app::PostUpdate,
+                collide::overlaps.after(bevy_transform::TransformSystems::Propagate),
             )
             .set_runner(runner::run);
     }
