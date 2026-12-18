@@ -58,7 +58,7 @@ pub struct TextStyle {
 
 /// A font made from a picture, loaded with `Display::load_font` or `Display::load_font_image`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct FontId(pub(crate) usize);
+pub struct FontId(pub(crate) u32);
 
 /// A font made from a picture: the characters from space to `~` in a grid of cells,
 /// sixteen to a row, each character at the left of its cell.
