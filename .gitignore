@@ -28,3 +28,7 @@ Thumbs.db
 *~
 .idea/
 .vscode/
+
+# Python virtual environments
+.venv/
+venv/

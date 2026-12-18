@@ -16,7 +16,7 @@ if len(sys.argv) not in (2, 3):
 try:
     from PIL import Image
 except ImportError:
-    sys.exit("img2qoi: Pillow is not installed (pip install pillow)")
+    sys.exit("img2qoi: Pillow is not installed (pip install -r requirements.txt)")
 
 source = sys.argv[1]
 target = sys.argv[2] if len(sys.argv) == 3 else os.path.splitext(source)[0] + ".qoi"

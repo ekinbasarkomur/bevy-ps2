@@ -158,7 +158,7 @@ def convert_texture(gltf, image_index, max_size, out_folder, name):
     try:
         from PIL import Image
     except ImportError:
-        fail("Pillow is not installed (pip install pillow); it is needed to convert textures")
+        fail("Pillow is not installed (pip install -r requirements.txt); it is needed to convert textures")
     image = gltf.doc["images"][image_index]
     if "bufferView" in image:
         raw = gltf.view(image["bufferView"])[0]

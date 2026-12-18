@@ -51,7 +51,7 @@ for arg in "$@"; do
     esac
 done
 if [ -d "games/$NAME" ]; then HOME_DIR=games/$NAME; else HOME_DIR=examples/$NAME; fi
-[ -d "$HOME_DIR" ] || { echo "no such game: $NAME (have: $(ls games examples | tr '\n' ' '))"; exit 64; }
+[ -d "$HOME_DIR" ] || { echo "no such game: $NAME (have: $(ls -d games/*/ examples/*/ 2>/dev/null | xargs -n1 basename | tr '\n' ' '))"; exit 64; }
 FLAGS=(-p "$NAME"); [ $PROFILE = release ] && FLAGS+=(--release)
 # The example's asset files, converted for the console, land in target/assets/<example>/.
 ASSETS=target/assets/$NAME

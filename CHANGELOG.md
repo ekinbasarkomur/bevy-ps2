@@ -6,6 +6,17 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- `requirements.txt` for the Python package the asset tools need (Pillow), and a
+  section in Getting started on installing it in a virtual environment, which macOS
+  and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
+
+### Changed
+- CI runs on every branch that is pushed, not only on main and pull requests.
+
+### Fixed
+- `./x` with a misspelt game name listed `README.md` among the games.
+
 ## [0.10.1] - 2026-12-18
 
 ### Documentation

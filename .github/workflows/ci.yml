@@ -9,7 +9,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 
@@ -83,8 +83,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: host
-      - name: Pillow, for the asset converter
-        run: python3 -m pip install --user --break-system-packages pillow
+      - name: Python packages, for the asset converter
+        run: python3 -m pip install --user --break-system-packages -r requirements.txt
       - name: Build every example
         run: cargo build --workspace --bins
       - name: Run every example's checks
@@ -114,8 +114,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: web
-      - name: Pillow, for the asset converter
-        run: python3 -m pip install --user --break-system-packages pillow
+      - name: Python packages, for the asset converter
+        run: python3 -m pip install --user --break-system-packages -r requirements.txt
       - name: Build and run every example's checks
         run: tools/matrix web
 
@@ -130,8 +130,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: ps2
-      - name: Pillow, for the asset converter
-        run: python3 -m pip install --user --break-system-packages pillow
+      - name: Python packages, for the asset converter
+        run: python3 -m pip install --user --break-system-packages -r requirements.txt
       # The PS2 toolchain: docker/Dockerfile (the ps2dev image plus make and xorriso),
       # built once and kept in the Actions cache.
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0

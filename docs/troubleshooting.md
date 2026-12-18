@@ -79,7 +79,7 @@ at the output above the line. On a console the log is kept next to the program
 | A long download at the first build | rustup is fetching the toolchain pinned in `rust-toolchain.toml`, and cargo the crates. It needs a network connection once |
 | `no such game: x (have: …)` | The name is not a folder in `games/` or `examples/` |
 | `name must be 1-8 of a-z, 0-9, - or _, starting with a letter` | `./x new` wants a short lower-case name: it becomes the package name and file names on a disc |
-| `ModuleNotFoundError: No module named 'PIL'` / `Pillow is not installed` | `pip install pillow`. Needed as soon as a game has `.png`/`.jpg` pictures or a textured `.glb` |
+| `ModuleNotFoundError: No module named 'PIL'` / `Pillow is not installed` | `pip install -r requirements.txt`, in a virtual environment where the system's Python refuses (macOS, recent Linux): [Getting started](getting-started.md#python-packages). Needed as soon as a game has `.png`/`.jpg` pictures or a textured `.glb` |
 | `assets: could not convert theme.mp3 (is ffmpeg installed?)` | Install `ffmpeg`, or provide the music as a 16-bit mono 24,000 Hz `.wav` yourself |
 | `gltf2scene: …` | A problem in a Blender export: see [what the tools print](BLENDER.md#what-the-tools-print) |
 | `Unable to find image 'ps2dev-local:latest' locally` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |

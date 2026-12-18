@@ -340,7 +340,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | `gltf2scene: object 'X' uses a raw matrix; export from Blender with TRS transforms` | Stops the build. The file did not come from Blender's exporter with default settings |
 | `gltf2scene: armature 'X': a bone is outside the exported scene` | Stops the build. The armature is not in the exported collection: move it there |
 | `gltf2scene: mesh 'X': more than 256 bones in one armature` | Stops the build |
-| `gltf2scene: Pillow is not installed (pip install pillow); it is needed to convert textures` | Stops the build. Install Pillow |
+| `gltf2scene: Pillow is not installed (pip install -r requirements.txt); it is needed to convert textures` | Stops the build. Install Pillow: see [Getting started](getting-started.md#python-packages) |
 
 In the game, a scene that cannot be loaded is a `SceneError` (see the
 [Reference](reference.md#sceneerror)); the examples turn it into a panic, whose message

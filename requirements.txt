@@ -1,0 +1,3 @@
+# Python packages the build tools need (tools/assets.py, tools/gltf2scene.py, tools/img2qoi.py).
+# python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+pillow>=10

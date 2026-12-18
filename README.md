@@ -67,7 +67,8 @@ emulator. See [Status and limits](#status-and-limits) for what is not covered.
 
 ## Quick start
 
-You need [rustup](https://rustup.rs), Python 3 with [Pillow](https://pypi.org/project/pillow/),
+You need [rustup](https://rustup.rs), Python 3 with [Pillow](https://pypi.org/project/pillow/)
+(`pip install -r requirements.txt`, [in a virtual environment](docs/getting-started.md#python-packages) on macOS),
 and a C linker; [Node.js](https://nodejs.org) for the web tests. Nothing else for a PC
 or a browser ([full requirements](#requirements)).
 

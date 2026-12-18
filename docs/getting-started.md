@@ -8,7 +8,7 @@ PlayStation 2. You need a console only for the last part.
 | To do this | You need |
 |---|---|
 | Build and test on a **PC** | Linux (or WSL, or another Unix with bash), [rustup](https://rustup.rs), a C linker (`gcc` or `clang`, for Rust's host builds), Python 3 |
-| ... with pictures (`.png`, `.jpg`) or textured Blender scenes among the assets | [Pillow](https://pypi.org/project/pillow/) (`pip install pillow`) |
+| ... with pictures (`.png`, `.jpg`) or textured Blender scenes among the assets | [Pillow](https://pypi.org/project/pillow/): `pip install -r requirements.txt`, see [Python packages](#python-packages) |
 | ... with music as `.mp3`, `.ogg`, `.flac` or `.m4a` | `ffmpeg` |
 | Play in a **browser** | The above and any current browser; nothing else (`./x web <game> --run` serves the page with Python) |
 | Run the **web tests** | [Node.js](https://nodejs.org) (20 is what is used here) |
@@ -31,6 +31,22 @@ Nothing needs a PlayStation 2 development kit, a BIOS file or an emulator.
 git clone https://github.com/ekinbasarkomur/bevy-ps2
 cd bevy-ps2
 ```
+
+## Python packages
+
+The asset tools need one Python package, Pillow, as soon as a game has pictures or
+textured Blender scenes (most examples do; `rally` and `quads` do not). It is listed in
+`requirements.txt`. On macOS and on recent Linux systems the system's Python refuses
+`pip install`, so use a virtual environment, once:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate              # fish: source .venv/bin/activate.fish
+pip install -r requirements.txt
+```
+
+and switch it on (the second line) in every new terminal before using `./x`. `.venv/`
+is ignored by git. Without Pillow the build stops with `Pillow is not installed`.
 
 ## First run: a PC
 
