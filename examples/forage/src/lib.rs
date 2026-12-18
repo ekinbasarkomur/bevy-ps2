@@ -357,6 +357,7 @@ fn walk(
 }
 
 /// Drinks the drops the beetle reaches (each comes back somewhere else) and runs the clock.
+#[allow(clippy::too_many_arguments)]
 fn gather(
     time: Res<Time>,
     intent: Res<Intent>,
