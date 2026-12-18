@@ -72,7 +72,11 @@ use ps2_rt::fs;
 let bytes = fs::read("host:settings.txt")?;      // a file on the development machine
 fs::write("host:dump.raw", &bytes)?;             // tests write pictures this way
 let mut file = fs::File::open("host:big.dat")?;  // piece by piece: read(&mut buffer), seek(position)
+let entries = fs::list("host:dumps")?;           // the files in a folder: name and size
+fs::remove("host:dump.raw")?;                    // delete one
 ```
+
+`list` and `remove` have not been run on a console yet.
 
 | Path | Console | PC | Web |
 |---|---|---|---|

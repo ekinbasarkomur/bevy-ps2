@@ -23,7 +23,10 @@
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;
-//! - **saves**: [`Saves`] on the memory card;
+//! - **saves**: [`Saves`] on the memory card, by name or in numbered slots; a save's
+//!   fields with a version and a checksum ([`SaveWriter`], [`SaveReader`], [`SaveData`]);
+//!   an [`Autosave`] with its notice and settings that store themselves
+//!   ([`SettingsPlugin`]), for games that add those plugins;
 //! - **time helpers**: a [`Delay`] and a [`Cooldown`] that tick by themselves, [`Tween`]s
 //!   that move, turn, scale, colour and fade things along easing curves, and [`Rng`],
 //!   random numbers that are the same on every platform;
@@ -66,6 +69,7 @@ extern crate alloc;
 
 mod actions;
 mod audio;
+mod autosave;
 mod collide;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
@@ -79,6 +83,7 @@ mod record;
 mod render;
 mod render3d;
 mod runner;
+mod savedata;
 mod saves;
 mod scene;
 mod sheet;
@@ -92,6 +97,7 @@ pub mod tween;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use audio::{Audio, SoundEmitter, SoundListener};
+pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
@@ -107,7 +113,8 @@ pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sky,
     Sun,
 };
-pub use saves::{SaveError, Saves};
+pub use savedata::{SaveData, SaveReader, SaveWriter};
+pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
 pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
     Scenes, SpawnPoint, Value,

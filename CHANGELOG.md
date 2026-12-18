@@ -7,6 +7,36 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Saves and settings.** Not run on a console yet: everything here passes on a PC and
+  on the web and compiles for the console. A new example, `slots` (21 checks), and
+  [Saves](docs/saves.md) rewritten as five steps.
+  - `SaveWriter` and `SaveReader`: a save's fields (`u8`, `u16`, `u32`, `i32`, `f32`,
+    `bool`, `str`, `bytes`) written and read in order behind a tag, a version and a
+    CRC-32. A short, changed or foreign save is `SaveError::Damaged`, never a panic.
+    The reader says which version wrote the save, so a game can still read older ones.
+    `SaveData` is the trait for a type that does both; `Saves::store_data` and
+    `load_data` take and return the type. No `serde`: measured, it would cost 7 KB on
+    the web build, but it brings no tag, version or checksum.
+  - Save slots: `Saves::store_slot`, `load_slot`, `delete_slot`, `slot`, `slots` (a
+    list of `Slot::Empty`, `Used(SlotInfo)` or `Damaged`) and `newest_slot`. A slot
+    carries a summary the game words and a stamp the game supplies (seconds played);
+    there is no date yet.
+  - `Saves::delete` and `Saves::list`.
+  - `Saves::free_space`, and three new errors that `store` reports before it writes
+    anything: `SaveError::NoCard` now means just that, `NotFormatted` and `CardFull`
+    are new, as is `Damaged`. `SaveError` implements `Display`.
+    `Saves::pretend_card` makes any platform behave as if the card were missing,
+    unformatted or nearly full.
+  - `AutosavePlugin` with `Autosave`: a requested save is written a few frames after
+    its notice came on, the notice stays a moment afterwards, and writes keep an
+    interval. `SaveNotice` beside a `Text` shows the words by itself; the `Autosaved`
+    message carries each result.
+  - `SettingsPlugin::<T>`: a resource of settings read from its own save before
+    `Startup` and stored again once it has stopped changing; `SettingsFile<T>` says
+    how that went.
+  - `ps2_rt::fs::list` and `fs::remove` on all three platforms.
+  - `examples/launches` uses `SaveData` and `Autosave`; it still loads the save its
+    earlier version wrote by hand.
 - **Time, tweens and random numbers.** Not run on a console yet: everything here
   passes on a PC and on the web and compiles for the console.
   - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with
@@ -173,6 +203,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
 ### Changed
+- **`SaveError` has three more variants** (`NotFormatted`, `CardFull`, `Damaged`): a
+  `match` on it that names every variant needs them. `Saves::store` asks the memory
+  card for its state before writing (one more round trip to the card's driver), and a
+  console program that uses `Saves` now links PS2SDK's `libmc`. Not run on a console
+  yet: `examples/saves` passed there before this change and has to be run again.
+- **The web page deletes and lists saves** (`web/ps2.js`, `web/index.html`): storing
+  nothing under a name removes the item, and the page tells the game at the start what
+  is in storage. No function was added that a game imports, so a page with the older
+  `ps2.js` still loads newer games (there a deleted save leaves an empty item, which
+  reads as missing). The web can no longer hold an empty save.
 - A 2D entity (quad, sprite, text) that has a parent is drawn where the parent puts it;
   before, 2D ignored parents. No example had such an entity.
 - `ps2_audio::Device` (PC only) has a third function, `queue_stereo`, for frames mixed

@@ -24,7 +24,12 @@ const list = await fetch(`${name}.files.json`).then((r) => (r.ok ? r.json() : []
 for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).arrayBuffer());
 
 // Saves go to this site's storage in the browser, under the game's name.
-const storage = { getItem: (key) => localStorage.getItem(`${name}:${key}`), setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value) };
+const storage = {
+    getItem: (key) => localStorage.getItem(`${name}:${key}`),
+    setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value),
+    removeItem: (key) => localStorage.removeItem(`${name}:${key}`),
+    keys: () => Object.keys(localStorage).filter((key) => key.startsWith(`${name}:`)).map((key) => key.slice(name.length + 1)),
+};
 // ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, and ?vram=8 that it has 8 MB
 // of video memory instead of 4, for trying larger things. Without them, the sizes the game
 // names in its Cargo.toml (./x writes them to <game>.memory.json), or else a PS2's.
