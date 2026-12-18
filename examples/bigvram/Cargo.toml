@@ -1,0 +1,23 @@
+[package]
+name = "bigvram"
+description = "More video memory than a PS2 has, on a PC and in a browser: textures past 4 MB, for experiments."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+# The size this example is for: twice a PS2's video memory, on a PC and the web
+# (docs/PLATFORMS.md). `PS2_VRAM_MB=4` or `?vram=4` runs it as a PS2 would; the console
+# build is a PS2 whatever this says.
+[package.metadata.ps2]
+vram_mb = 8
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+ps2-image.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
