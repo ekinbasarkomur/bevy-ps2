@@ -111,6 +111,11 @@ WebAssembly, with the same keys as the window: arrow keys or W A S D are the d-p
 Z X C V are ✕ ○ □ △, Enter is START, and a gamepad works if you plug one in (the full
 table is in [Input](input.md)). Sound starts after the first key press, because browsers insist.
 
+The page shows the picture and, beside it (below it in a narrow window), what the game
+prints. When a program ends, a line under the picture says so: `The program ended
+(status 0).`, or `The program stopped with an error: …` after a panic or a crash, with
+the last picture left standing.
+
 `./x web <game> --test` runs a game's checks under Node instead of serving it.
 
 ## First run: a PlayStation 2
@@ -159,7 +164,7 @@ in a folder and a repository of its own instead, give a path: `./x new ~/games/m
 ## The six modes
 
 ```text
-./x <ps2|pc|web> <game> [--release] [--test | --run | --iso]
+./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report]
 ```
 
 | | Debug (overflow checks, assertions) | Release (optimised) |
@@ -171,7 +176,9 @@ in a folder and a repository of its own instead, give a path: `./x new ~/games/m
 `game` is a name in `games/` or `examples/`, or the path of a game
 [outside the repository](own-repository.md), which builds into its own `target/`.
 Without `--test` or `--run` the game is only built; `--iso` (PS2 only) also makes a disc
-image. What is promised to be the same across the six, and what is not, is in
+image. Every build says in one line what the game's assets hold, and warns where a PS2's
+budget is exceeded or close; `--report` prints the lists behind that line
+([Performance](performance.md#the-build-report)). What is promised to be the same across the six, and what is not, is in
 [Three platforms](PLATFORMS.md).
 
 Where things end up:

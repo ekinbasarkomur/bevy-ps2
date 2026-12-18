@@ -109,4 +109,5 @@ every build and fails over it.
 | `tools/assets.py <assets> <out>` | What `./x` runs: prepares a whole folder |
 | `tools/gltf2scene.py scene.glb [out-folder [prefix]]` | One Blender export to `.scn` and textures. `--max-size=512` allows larger textures |
 | `tools/img2qoi.py picture.png [picture.qoi]` | One picture to QOI |
+| `tools/build-report.py <prepared-assets> [--full]` | What `./x` prints after a build: triangles, textures and their video memory, sound, sizes, and warnings against a PS2's budgets; see [Performance](performance.md#the-build-report). The prepared assets are in `target/assets/<game>/` |
 | `tools/make-iso.sh <program.elf> <assets> <out.iso> [game-id]` | A disc image; see [Disc images](disc-images.md) |
