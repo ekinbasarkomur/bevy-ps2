@@ -168,8 +168,6 @@ struct Trial<B: Backend> {
     settled: Vec<[f32; 3]>,
     /// The bodies on screen are not the world's: spawn them again.
     undressed: bool,
-    /// A file name to save the picture under (PC and web only), when one is wanted.
-    picture: Option<alloc::string::String>,
 }
 
 impl<B: Backend> Trial<B> {
@@ -370,15 +368,7 @@ pub fn run<B: Backend>() {
         .add_systems(Startup, setup::<B>)
         .add_systems(
             Update,
-            (
-                control::<B>,
-                simulate::<B>,
-                dress::<B>,
-                show::<B>,
-                hud::<B>,
-                picture::<B>,
-            )
-                .chain(),
+            (control::<B>, simulate::<B>, dress::<B>, show::<B>, hud::<B>).chain(),
         )
         .run();
 }
@@ -471,7 +461,6 @@ fn setup<B: Backend>(mut commands: Commands, mut meshes: ResMut<Meshes>, display
         highest: 0.0,
         settled: Vec::new(),
         undressed: true,
-        picture: None,
     };
     trial.build(TEST_LEVELS[0]);
     println!(
@@ -607,7 +596,6 @@ fn simulate<B: Backend>(mut trial: ResMut<Trial<B>>, intent: Res<Intent>) {
                     if let Some(checks) = trial.checks.take() {
                         checks.report();
                     }
-                    trial.picture = Some(format!("host:trial-{}-test.raw", B::NAME));
                     trial.mode = Mode::Demo { leg: 0, since: 0 };
                     trial.build(0);
                     println!(
@@ -619,13 +607,6 @@ fn simulate<B: Backend>(mut trial: ResMut<Trial<B>>, intent: Res<Intent>) {
             }
         }
         Mode::Demo { .. } => {
-            if trial.frame == DEMO_SECONDS * trial.hz / 2 {
-                trial.picture = Some(format!(
-                    "host:trial-{}-{}.raw",
-                    B::NAME,
-                    COUNTS[trial.level]
-                ));
-            }
             if trial.frame == DEMO_SECONDS * trial.hz {
                 trial.demo_summary();
                 let next = (trial.level + 1) % COUNTS.len();
@@ -720,23 +701,4 @@ fn hud<B: Backend>(
             },
         };
     }
-}
-
-/// PC and web: saves the picture on screen when [`Trial::picture`] asks, so that what the
-/// game looked like can be checked without a person watching. Not on the console, where
-/// sending a picture to the development machine takes seconds.
-fn picture<B: Backend>(mut trial: ResMut<Trial<B>>, display: Res<Display>) {
-    // The picture on screen is the frame before the one that asked: wait for the next.
-    if trial.frame < 2 {
-        return;
-    }
-    let Some(name) = trial.picture.take() else {
-        return;
-    };
-    if cfg!(target_arch = "mips64") {
-        return;
-    }
-    let snap = ps2_gs::readback::Snapshot::take(&display.screen);
-    let bytes: Vec<u8> = snap.pixels.iter().flat_map(|p| p.to_le_bytes()).collect();
-    let _ = ps2_rt::fs::write(&name, &bytes);
 }

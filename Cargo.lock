@@ -1450,7 +1450,6 @@ dependencies = [
  "bevy_math",
  "bevy_ps2",
  "bevy_transform",
- "ps2-gs",
  "ps2-rt",
 ]
 
