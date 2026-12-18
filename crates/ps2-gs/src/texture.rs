@@ -14,6 +14,12 @@
 //! Video memory is 4 MB in total. The screen buffers come first; textures are placed after
 //! them, one after another. [`Screen::free_textures`] gives all of it back at once (between
 //! levels, say). Running out is a panic, the same on every platform.
+//!
+//! A PC or web build can be started with more video memory than a PS2 has, for experiments
+//! (`PS2_VRAM_MB`, `?vram=`; see [`crate::host`]). The first 4 MB are then used exactly as
+//! above, and a texture that no longer fits there goes into the memory past them ([`Far`]).
+//! The GS's registers cannot name a place past 4 MB, so such a texture's address is
+//! completed outside them ([`Texture::far`]): only the software GS understands that.
 use crate::regs::gp;
 use crate::{Packet, Rgb, Screen};
 
@@ -28,8 +34,31 @@ pub struct Texture {
     pub height: u32,
 }
 
-/// Video memory in blocks of 256 bytes.
+/// A PS2's video memory in blocks of 256 bytes: all that the 14 bits of an address in a GS
+/// register can name.
 const VRAM_BLOCKS: u32 = 16384;
+
+/// PC and web: the video memory past a PS2's 4 MB, when the program was started with more.
+/// Textures are placed in it one after another, like in the first 4 MB.
+#[cfg(not(target_arch = "mips64"))]
+pub(crate) struct Far {
+    /// Its size in blocks: 0 unless more video memory was asked for.
+    blocks: u32,
+    used: u32,
+    /// How many of the used blocks [`Screen::free_textures`] leaves alone.
+    kept: u32,
+}
+
+#[cfg(not(target_arch = "mips64"))]
+impl Far {
+    pub(crate) fn new() -> Far {
+        Far {
+            blocks: crate::host::vram_megabytes() * 4096 - VRAM_BLOCKS,
+            used: 0,
+            kept: 0,
+        }
+    }
+}
 /// A page is 32 blocks. In 32-bit pixels a page is 64x32 and a block 8x8; in 8-bit pixels
 /// a page is 128x64 and a block 16x16.
 const PAGE_BLOCKS: u32 = 32;
@@ -56,6 +85,15 @@ fn blocks_for(width: u32, height: u32, page: (u32, u32)) -> u32 {
     }
 }
 
+/// The 14 bits of a block's number that fit a GS register. On a console that is all of it.
+#[inline(always)]
+fn near(block: u32) -> u64 {
+    #[cfg(not(target_arch = "mips64"))]
+    return (block % VRAM_BLOCKS) as u64;
+    #[cfg(target_arch = "mips64")]
+    return block as u64;
+}
+
 impl Texture {
     /// Buffer width in units of 64 pixels (the GS's TBW field). An 8-bit texture's must be
     /// a multiple of two, because its pages are 128 pixels wide.
@@ -68,15 +106,28 @@ impl Texture {
         }
     }
 
+    /// What this texture's addresses have above the 14 bits that fit a GS register: the
+    /// texture's own in the low half, its palette's in the high half. Always 0 on a console
+    /// and with a console's 4 MB; see [`Packet::reg_far`].
+    #[inline(always)]
+    pub(crate) fn far(&self) -> u32 {
+        #[cfg(not(target_arch = "mips64"))]
+        return self.block >> 14 | (self.palette.unwrap_or(0) >> 14) << 16;
+        #[cfg(target_arch = "mips64")]
+        0
+    }
+
     /// The TEX0 register value that selects this texture: address, buffer width, format,
     /// size as powers of two, "texture has alpha", "multiply by the vertex colour"
     /// (0x80 = unchanged), and for an 8-bit texture where its palette is and "load it".
+    /// (Of an address past 4 MB only the 14 bits a register holds; the rest is in
+    /// [`Texture::far`].)
     pub(crate) fn tex0(&self) -> u64 {
         let palette = match self.palette {
-            Some(block) => PSMT8 << 20 | (block as u64) << 37 | 1 << 61,
+            Some(block) => PSMT8 << 20 | near(block) << 37 | 1 << 61,
             None => 0,
         };
-        self.block as u64
+        near(self.block)
             | (self.buffer_width() as u64) << 14
             | (self.width.trailing_zeros() as u64) << 26
             | (self.height.trailing_zeros() as u64) << 30
@@ -88,10 +139,34 @@ impl Texture {
 impl Screen {
     /// Blocks of video memory (256 bytes each) not yet used by the screen buffers and textures.
     pub fn free_texture_blocks(&self) -> u32 {
+        #[cfg(not(target_arch = "mips64"))]
+        return self.near_free_blocks() + self.far.blocks - self.far.used;
+        #[cfg(target_arch = "mips64")]
+        self.near_free_blocks()
+    }
+
+    /// The free blocks of a PS2's 4 MB: on a console, all there is.
+    fn near_free_blocks(&self) -> u32 {
+        // With more video memory than a PS2's, the depth buffer's place at the top of the
+        // 4 MB is kept free from the start: a 3D game loads its textures before its first
+        // camera turns the depth buffer on, and textures have the room past 4 MB to go to.
+        #[cfg(not(target_arch = "mips64"))]
+        if self.far.blocks > 0 {
+            return VRAM_BLOCKS - self.depth_pages() * PAGE_BLOCKS - self.next_texture_block();
+        }
         VRAM_BLOCKS - self.depth_blocks() - self.next_texture_block()
     }
 
-    fn next_texture_block(&self) -> u32 {
+    /// All of video memory in blocks of 256 bytes: 16384 (4 MB) on a console, and on a PC
+    /// and the web unless the program was started with more.
+    pub fn video_memory_blocks(&self) -> u32 {
+        #[cfg(not(target_arch = "mips64"))]
+        return VRAM_BLOCKS + self.far.blocks;
+        #[cfg(target_arch = "mips64")]
+        VRAM_BLOCKS
+    }
+
+    pub(crate) fn next_texture_block(&self) -> u32 {
         // Textures start after the two screen buffers (a page is 2048 pixels = 32 blocks).
         self.texture_blocks_used + self.buffer_page(2) * PAGE_BLOCKS
     }
@@ -100,6 +175,10 @@ impl Screen {
     /// them. (The built-in font is uploaded first and kept this way.)
     pub fn keep_textures(&mut self) {
         self.texture_blocks_kept = self.texture_blocks_used;
+        #[cfg(not(target_arch = "mips64"))]
+        {
+            self.far.kept = self.far.used;
+        }
     }
 
     /// Gives back the video memory of every texture uploaded since the last
@@ -107,11 +186,31 @@ impl Screen {
     /// they would show whatever is uploaded next.
     pub fn free_textures(&mut self) {
         self.texture_blocks_used = self.texture_blocks_kept;
+        #[cfg(not(target_arch = "mips64"))]
+        {
+            self.far.used = self.far.kept;
+        }
     }
 
     /// Takes `blocks` of video memory for a `width` x `height` image, or panics if the
     /// PS2's 4 MB cannot hold it.
     fn take_blocks(&mut self, blocks: u32, width: u32, height: u32) -> u32 {
+        // PC and web, started with more video memory than a PS2 has: what does not fit the
+        // first 4 MB goes past them. (The two parts are not one piece: the depth buffer
+        // lies between, so a texture is wholly in one or the other.)
+        #[cfg(not(target_arch = "mips64"))]
+        if self.far.blocks > 0 && blocks > self.near_free_blocks() {
+            let megabytes = (VRAM_BLOCKS + self.far.blocks) / 4096;
+            assert!(
+                blocks <= self.far.blocks - self.far.used,
+                "out of video memory: {width}x{height} texture needs {} KB, {} KB free in one piece of the {megabytes} MB asked for (a PS2 has 4 MB)",
+                blocks.div_ceil(4),
+                self.near_free_blocks().max(self.far.blocks - self.far.used) / 4
+            );
+            let start = VRAM_BLOCKS + self.far.used;
+            self.far.used += blocks;
+            return start;
+        }
         assert!(
             blocks <= self.free_texture_blocks(),
             "out of video memory: {width}x{height} texture needs {} KB, {} KB free of the PS2's 4 MB",
@@ -150,9 +249,10 @@ impl Screen {
         };
         let mut p = Packet::new();
         // Destination: address, buffer width, 32-bit format (bits 32.., 48.., 56..).
-        p.reg(
+        p.reg_far(
             gp::BITBLTBUF,
-            (texture.block as u64) << 32 | (texture.buffer_width() as u64) << 48,
+            near(texture.block) << 32 | (texture.buffer_width() as u64) << 48,
+            texture.block >> 14,
         )
         .reg(gp::TRXPOS, 0) // from (0, 0) to (0, 0)
         .reg(gp::TRXREG, width as u64 | (height as u64) << 32)
@@ -197,16 +297,21 @@ impl Screen {
             shuffled[place] = *colour;
         }
         let mut p = Packet::new();
-        p.reg(
+        p.reg_far(
             gp::BITBLTBUF,
-            (block as u64) << 32 | (texture.buffer_width() as u64) << 48 | PSMT8 << 56,
+            near(block) << 32 | (texture.buffer_width() as u64) << 48 | PSMT8 << 56,
+            block >> 14,
         )
         .reg(gp::TRXPOS, 0)
         .reg(gp::TRXREG, width as u64 | (height as u64) << 32)
         .reg(gp::TRXDIR, 0)
         .image_bytes(indices)
         // The palette: a 16x16 image of 32-bit pixels.
-        .reg(gp::BITBLTBUF, (palette_block as u64) << 32 | 1 << 48)
+        .reg_far(
+            gp::BITBLTBUF,
+            near(palette_block) << 32 | 1 << 48,
+            palette_block >> 14,
+        )
         .reg(gp::TRXPOS, 0)
         .reg(gp::TRXREG, 16 | 16 << 32)
         .reg(gp::TRXDIR, 0)
@@ -246,7 +351,7 @@ impl Screen {
         );
         let uv =
             |u: u32, v: u32| ((u * 16) as i32 + cu) as u64 | (((v * 16) as i32 + cv) as u64) << 16;
-        p.reg(gp::TEX0_1, texture.tex0())
+        p.reg_far(gp::TEX0_1, texture.tex0(), texture.far())
             .reg(
                 gp::PRIM,
                 crate::regs::PRIM_SPRITE
