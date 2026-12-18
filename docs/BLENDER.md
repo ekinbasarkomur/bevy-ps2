@@ -226,8 +226,8 @@ app.insert_resource(Ambient::new(Color(50, 60, 110), Color(45, 32, 24)));
 Pick the suns to match the baked light: a strong one where the level's main light comes
 from, a weaker one of another colour from the other side, and things will look as if
 they belong. Without that line the game keeps its one white light, which takes only its
-direction from the first sun. In the exporter, leave Data → Lighting → **Lighting Mode**
-on Standard.
+direction from the first sun. (The exporter's Data → Lighting → Lighting Mode can be
+Standard or Unitless: the converter reads either.)
 
 A `BlobShadow` on the moving things (see the [reference](reference.md#blobshadow))
 finishes the picture: it lies on the level's `COL_` floor. Blender's world background is

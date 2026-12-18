@@ -63,9 +63,16 @@ def light_value(linear):
     return linear ** (1 / 2.4)
 
 
-# Blender writes a sun's strength in lux: its own number times this (the exporter's
-# "Lighting Mode: Standard").
+# Blender writes a sun's strength either in lux, which is its own number times this
+# (the exporter's "Lighting Mode: Standard"), or as its own number ("Unitless", "Raw").
 LUX_PER_STRENGTH = 683.0
+
+
+def sun_strength(intensity):
+    """A sun's strength as Blender shows it, whichever way the exporter wrote it. No
+    sun in a game is 30 times full brightness, and one of 30 lux would be a twentieth
+    of full: a number above 30 is taken as lux."""
+    return intensity / LUX_PER_STRENGTH if intensity > 30.0 else intensity
 
 
 def fail(message):
@@ -332,7 +339,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
             if kind == 3:
                 # Colour as the screen needs it, and strength with 1.0 as full brightness.
                 colour = entry.get("color", [1, 1, 1])
-                strength = entry.get("intensity", LUX_PER_STRENGTH) / LUX_PER_STRENGTH
+                strength = sun_strength(entry.get("intensity", LUX_PER_STRENGTH))
                 extra = (*(light_value(c) for c in colour), light_value(strength))
             else:
                 extra = (*entry.get("color", [1, 1, 1]), entry.get("intensity", 1.0))
