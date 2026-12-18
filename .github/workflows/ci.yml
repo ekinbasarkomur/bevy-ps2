@@ -100,6 +100,30 @@ jobs:
           cp docs/first-game/lib.rs games/lanterns/src/lib.rs
           ./x pc lanterns --test
 
+  window:
+    name: The PC window builds (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: window
+      # Only this job needs them: what the window (X11, Wayland) and the sound output
+      # (ALSA) link against. The list is the one in docs/getting-started.md.
+      - name: System packages for the window and sound
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libx11-dev libxkbcommon-dev libwayland-dev libasound2-dev
+      # Built, not run: a runner has no display and no sound card. `./x pc <game> --run`
+      # builds a game this way; the tests of the feature need no window.
+      - name: Build a game with the window feature
+        run: cargo build -p rally --features bevy_ps2/window
+      - name: The feature's unit tests
+        run: cargo test -p bevy_ps2 --features window desktop -- --test-threads=1
+
   web:
     name: Examples on the web (Node)
     runs-on: ubuntu-24.04
