@@ -1044,15 +1044,22 @@ pub(crate) fn draw_meshes<'a>(
         let middle = meshes.get(o.0.mesh).map_or(Vec3::ZERO, |mesh| mesh.centre);
         (o.1.transform_point(middle) - eye.translation).length_squared()
     };
-    objects.sort_unstable_by(|a, b| {
-        let blended = |o: &Object| see_through(&o.0, o.3);
-        blended(a).cmp(&blended(b)).then_with(|| {
-            if blended(a) {
-                distance(b).total_cmp(&distance(a))
-            } else {
-                core::cmp::Ordering::Equal
-            }
-        })
+    // The solid ones keep the order they came in. (Two solid surfaces at exactly the
+    // same depth: the one drawn later shows. A sort that is free to swap equal things
+    // would make that depend on its own workings, and so on the size of an `Object`.)
+    // Nothing is moved, and nothing compared, in a frame without see-through meshes.
+    let mut solid = 0;
+    for i in 0..objects.len() {
+        if !see_through(&objects[i].0, objects[i].3) {
+            objects[solid..=i].rotate_right(1);
+            solid += 1;
+        }
+    }
+    // (Two at the same distance: by entity, so that the order is the same every time.)
+    objects[solid..].sort_unstable_by(|a, b| {
+        distance(b)
+            .total_cmp(&distance(a))
+            .then_with(|| a.2.cmp(&b.2))
     });
     // The alpha test and depth writing currently set on the graphics chip.
     // `None`: not known (nothing set yet, or the vector unit's batches, which carry their
