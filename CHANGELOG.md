@@ -8,6 +8,39 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 Work for 0.12.0.
 
+### Added
+
+- **Collision questions for things that move** (`docs/collision.md`, sections 2b and
+  2c; `examples/sweeps`). Beside `ground`, `push_out`, `ray` and `segment`, which are
+  unchanged:
+  - `Collision::sweep_ball(from, to, radius)` and `sweep_capsule(from, to, radius,
+    half_height)` (an upright capsule): where a moving shape first touches the level,
+    as a `SweepHit` (time 0 to 1, distance, centre, point, normal, triangle). Exact
+    against each triangle's face, edges and corners, so nothing passes through a thin
+    wall at any speed; checked against trying every triangle on 400 random moves, and
+    on walls, edges, corners, steps and a beam. A shape already in a surface is held
+    only if it moves further in.
+  - `closest_point(point, max_distance) -> Option<Nearest>`, `overlap_ball`,
+    `overlap_capsule` ("room to stand up?"), `overlap_ball_into` (the triangles, into a
+    list you keep), `triangle(index)`.
+  - `CollisionStats`: running totals of questions, lookup cells and triangles they
+    looked at, for every collision question (the old ones too); the frame log prints a
+    frame's share as `collision_queries`, `collision_cells`, `collision_triangles`.
+  - `DebugDraw::collision_near`, `capsule` and `sweep_hit` (with the `debug` feature).
+  - **The lookup cell can be other than 4 m**: `Collision::from_triangles_with_cell`,
+    `Collision::suggested_cell`, `cell_size`. The asset converter chooses a cell for
+    each `COL_` file (the middle of its triangles' sizes seen from above, 1 to 8 m),
+    writes it at the end of the file where older engines stop reading, and prints it;
+    `./x <platform> <game> --report` lists it. The engine uses it only after
+    `Scenes::use_converter_cells(true)`; otherwise 4 m as before. Measured on a PC (the
+    `cell_sizes` test): a level of even 1.2 m triangles (the Pond) tries 30 to 60 %
+    fewer triangles per question with its 1.5 m cell; FFNano's island, whose triangles
+    are of very different sizes, gets 6.5 m and tries 20 to 60 % more, so 4 m stays the
+    default. Console: expected, not measured.
+- `examples/sweeps`: a ball that bounces round a small level and a capsule that walks
+  into a step and along a beam, both by sweeps, never ending a frame inside anything;
+  12 checks.
+
 ## [0.11.0] - not released yet
 
 Frozen on the branch `release/0.11.0`, which is released after its console run; only
