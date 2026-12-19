@@ -143,7 +143,9 @@ pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
 };
-pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
+pub use collide::{
+    Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
+};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,

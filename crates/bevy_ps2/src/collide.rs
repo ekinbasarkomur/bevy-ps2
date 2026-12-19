@@ -590,11 +590,47 @@ pub struct Character {
     pub rising: f32,
     /// Whether the feet were on a floor after the last [`Character::walk`].
     pub grounded: bool,
+    /// How it feels the level: [`CharacterShape::Ball`] (the first way, and the default)
+    /// or [`CharacterShape::Capsule`].
+    pub shape: CharacterShape,
+    /// The ledge guard. `None` (the default): the character walks off any ledge.
+    /// `Some(metres)`: a step that would drop the feet more than that, or over nothing,
+    /// is refused; the part of the move that goes along the edge is kept, so the
+    /// character slides along it instead of sticking. Jumping is not limited, nor is
+    /// a character already in the air.
+    pub max_drop: Option<f32>,
+    /// Crouched: `crouch_height` is then how tall it is. Set it with
+    /// [`Character::crouch`], which stands up only where there is room.
+    pub crouching: bool,
+    /// How tall the character is while crouching. 1.0 unless set.
+    pub crouch_height: f32,
+    /// Whether the ledge guard held the character back in the last walk.
+    pub held_at_ledge: bool,
+}
+
+/// How a [`Character`] feels the level.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CharacterShape {
+    /// A ball at the waist pushed out of walls, a point at the feet for floors and one at
+    /// the top of the head for ceilings. The first way, and the cheapest; a wall lower
+    /// than the ball or a beam above it is not felt while walking.
+    #[default]
+    Ball,
+    /// An upright capsule from the feet to the top of the head, moved by sweeps
+    /// ([`Collision::sweep_capsule`]) in three stages: up by `step`, forward with
+    /// sliding along what it touches (up to four passes), then down to the floor. It
+    /// feels a low wall and a beam at head height, and never passes through a thin wall.
+    /// Its round bottom rests on the edge of a ledge until its middle is well past it.
+    Capsule,
 }
 
 /// How level the steepest surface is that can be under a character's feet at all (about
 /// 89°), as [`Collision::surface_raw`] wants it. Steeper is a wall for the ball only.
 const STEEP: f32 = 1.0e-4;
+
+/// A capsule's move stops this far short of what it touches, so that the next sweep
+/// starts outside it.
+const SKIN: f32 = 0.002;
 
 impl Default for Character {
     fn default() -> Character {
@@ -608,11 +644,49 @@ impl Default for Character {
             jump: 7.5,
             rising: 0.0,
             grounded: false,
+            shape: CharacterShape::Ball,
+            max_drop: None,
+            crouching: false,
+            crouch_height: 1.0,
+            held_at_ledge: false,
         }
     }
 }
 
 impl Character {
+    /// How tall the character is now: `crouch_height` while crouching, else `height`.
+    pub fn current_height(&self) -> f32 {
+        if self.crouching {
+            self.crouch_height
+        } else {
+            self.height
+        }
+    }
+
+    /// Crouches (`down` true), or stands up (`down` false) if there is room above the
+    /// feet for the whole `height`; under a low roof it stays crouched. Returns whether
+    /// it is crouching now.
+    pub fn crouch(&mut self, collision: &Collision, feet: Vec3, down: bool) -> bool {
+        if down {
+            self.crouching = true;
+        } else if self.crouching && self.room_to_stand(collision, feet) {
+            self.crouching = false;
+        }
+        self.crouching
+    }
+
+    /// Whether a character standing at `feet` would fit at its full `height`: nothing
+    /// overlaps a capsule a little narrower than it, from above its steps to the top of
+    /// its head ([`Collision::overlap_capsule`]).
+    pub fn room_to_stand(&self, collision: &Collision, feet: Vec3) -> bool {
+        // A little narrower, so that a wall it leans on does not count.
+        let radius = self.radius * 0.9;
+        let low = (self.crouch_height * 0.5).max(radius + self.step);
+        let high = (self.height - radius).max(low);
+        let middle = feet + Vec3::Y * ((low + high) * 0.5);
+        !collision.overlap_capsule(middle, radius, (high - low) * 0.5)
+    }
+
     /// Moves the character for one frame and returns where its feet end up.
     ///
     /// `feet` is where they are, `velocity` where the game wants to go in metres a
@@ -621,8 +695,175 @@ impl Character {
     /// frame's length (`time.delta_secs()`; more than a twentieth of a second counts
     /// as a twentieth, so a long frame does not drop the character through a floor).
     ///
-    /// Over a hole the character falls for ever: the game decides what a fall means.
+    /// Over a hole the character falls for ever: the game decides what a fall means
+    /// (or sets `max_drop`, and it does not walk off).
+    ///
+    /// A jump while crouching stands the character up first if there is room, and is
+    /// not made if there is not.
     pub fn walk(
+        &mut self,
+        collision: &Collision,
+        feet: Vec3,
+        velocity: Vec3,
+        jump: bool,
+        seconds: f32,
+    ) -> Vec3 {
+        let mut jump = jump;
+        if jump && self.crouching && self.grounded {
+            if self.room_to_stand(collision, feet) {
+                self.crouching = false;
+            } else {
+                jump = false;
+            }
+        }
+        let Some(limit) = self.max_drop else {
+            // Without a ledge guard: one move, as it always was.
+            return self.walk_once(collision, feet, velocity, jump, seconds);
+        };
+        let before = *self;
+        let to = self.walk_once(collision, feet, velocity, jump, seconds);
+        self.held_at_ledge = false;
+        if !before.grounded || jump || !too_deep(collision, feet, to, limit, self.step) {
+            return to;
+        }
+        // Refused. Try the larger part of the move along one of the level's axes, then
+        // the other: along an edge, one of them keeps to the ledge.
+        let (along_x, along_z) = (
+            velocity.with_y(0.0).with_z(0.0),
+            velocity.with_y(0.0).with_x(0.0),
+        );
+        let parts = if velocity.x.abs() >= velocity.z.abs() {
+            [along_x, along_z]
+        } else {
+            [along_z, along_x]
+        };
+        for part in parts {
+            if part.length_squared() < 1e-4 {
+                continue;
+            }
+            let mut tried = before;
+            let there = tried.walk_once(collision, feet, part, false, seconds);
+            if !too_deep(collision, feet, there, limit, tried.step) {
+                *self = tried;
+                self.held_at_ledge = true;
+                return there;
+            }
+        }
+        *self = before;
+        self.held_at_ledge = true;
+        feet
+    }
+
+    /// One move, by the character's [`CharacterShape`].
+    fn walk_once(
+        &mut self,
+        collision: &Collision,
+        feet: Vec3,
+        velocity: Vec3,
+        jump: bool,
+        seconds: f32,
+    ) -> Vec3 {
+        match self.shape {
+            CharacterShape::Ball => self.walk_ball(collision, feet, velocity, jump, seconds),
+            CharacterShape::Capsule => self.walk_capsule(collision, feet, velocity, jump, seconds),
+        }
+    }
+
+    /// The capsule's move: up by a step, forward and slide, down.
+    fn walk_capsule(
+        &mut self,
+        collision: &Collision,
+        feet: Vec3,
+        velocity: Vec3,
+        jump: bool,
+        seconds: f32,
+    ) -> Vec3 {
+        let seconds = seconds.min(0.05);
+        let level = ps2_rt::float::cos(self.max_slope.to_radians());
+        let radius = self.radius.max(0.01);
+        // The capsule: from the feet to the top of the head.
+        let tall = self.current_height().max(2.0 * radius);
+        let half = tall * 0.5 - radius;
+        let mut centre = feet + Vec3::Y * (tall * 0.5);
+        let stood = self.grounded && !jump;
+        if jump && self.grounded {
+            self.rising = self.jump;
+        }
+        self.rising -= self.gravity * seconds;
+        let rise = self.rising * seconds;
+        // 1. Up by a step, if on the ground (a ceiling stops it sooner).
+        let lifted = if self.grounded && self.step > 0.0 {
+            let from = centre.y;
+            capsule_move(collision, &mut centre, Vec3::Y * self.step, radius, half);
+            centre.y - from
+        } else {
+            0.0
+        };
+        // 2. Forward, sliding along what it touches.
+        let mut motion = Vec3::new(velocity.x, 0.0, velocity.z) * seconds;
+        for _ in 0..4 {
+            let Some(hit) = capsule_move(collision, &mut centre, motion, radius, half) else {
+                break;
+            };
+            let rest = motion * (1.0 - hit.time);
+            // Up a slope that can be walked on; along a wall, on the level.
+            let normal = if hit.normal.y >= level {
+                hit.normal
+            } else {
+                hit.normal.with_y(0.0).normalize_or_zero()
+            };
+            motion = rest - normal * rest.dot(normal).min(0.0);
+        }
+        // What the capsule can stand on: a floor that is not too steep, or the edge of
+        // one (the round bottom then touches the edge, and leans on it).
+        let floor = level * level;
+        let standable = |hit: &crate::SweepHit| {
+            hit.normal.y >= level
+                || (hit.normal.y >= 0.25
+                    && collision
+                        .surface_raw(hit.point + Vec3::Y * 0.01, 0.0, floor)
+                        .is_some_and(|(height, _)| (hit.point.y - height).abs() < 0.02))
+        };
+        // 3. Down: back by what was gone up, by the fall, and by a step more if it was
+        // standing (so that it walks down a slope or a kerb without a hop).
+        self.grounded = false;
+        let down = lifted - rise;
+        if stood && down > 0.0 {
+            let reach = down + self.step;
+            if let Some(hit) =
+                collision.sweep_capsule(centre, centre - Vec3::Y * reach, radius, half)
+                && standable(&hit)
+            {
+                centre.y -= (hit.distance - SKIN).max(0.0);
+                self.grounded = true;
+                self.rising = 0.0;
+                return centre - Vec3::Y * (tall * 0.5);
+            }
+        }
+        // Not on a floor within reach: the move itself, sliding down what is too steep
+        // to stand on; a floor met on the way is landed on, a ceiling ends a rise.
+        let mut motion = Vec3::NEG_Y * down;
+        for _ in 0..3 {
+            let Some(hit) = capsule_move(collision, &mut centre, motion, radius, half) else {
+                break;
+            };
+            if motion.y < 0.0 && standable(&hit) {
+                self.grounded = true;
+                self.rising = 0.0;
+                break;
+            }
+            if hit.normal.y < 0.0 && motion.y > 0.0 {
+                self.rising = 0.0;
+                break;
+            }
+            let rest = motion * (1.0 - hit.time);
+            motion = rest - hit.normal * rest.dot(hit.normal).min(0.0);
+        }
+        centre - Vec3::Y * (tall * 0.5)
+    }
+
+    /// The ball's move.
+    fn walk_ball(
         &mut self,
         collision: &Collision,
         feet: Vec3,
@@ -659,11 +900,12 @@ impl Character {
         self.grounded = false;
         if self.rising > 0.0 {
             // Anything between the waist and the top of the head ends the rise.
-            let (waist, head) = (feet + Vec3::Y * self.waist, feet + Vec3::Y * self.height);
-            if self.height > self.waist
+            let height = self.current_height();
+            let (waist, head) = (feet + Vec3::Y * self.waist, feet + Vec3::Y * height);
+            if height > self.waist
                 && let Some(hit) = collision.segment(waist, head)
             {
-                feet.y = hit.point.y - self.height;
+                feet.y = hit.point.y - height;
                 self.rising = 0.0;
             }
         } else {
@@ -697,6 +939,37 @@ impl Character {
         }
         feet
     }
+}
+
+/// For the ledge guard: whether feet moved from `from` to `to` would be over a drop
+/// deeper than `limit`, or over nothing. The floor is looked for from a step above the
+/// old feet, so a kerb ahead counts as floor.
+fn too_deep(collision: &Collision, from: Vec3, to: Vec3, limit: f32, step: f32) -> bool {
+    let probe = Vec3::new(to.x, from.y + step.max(0.0) + 0.01, to.z);
+    collision
+        .ground(probe, 0.0)
+        .is_none_or(|floor| from.y - floor > limit)
+}
+
+/// Sweeps an upright capsule from `centre` by `motion` and moves it there, or to just
+/// short of the first thing it touches, which is returned.
+fn capsule_move(
+    collision: &Collision,
+    centre: &mut Vec3,
+    motion: Vec3,
+    radius: f32,
+    half: f32,
+) -> Option<crate::SweepHit> {
+    let length_squared = motion.length_squared();
+    if length_squared < 1e-12 {
+        return None;
+    }
+    let Some(hit) = collision.sweep_capsule(*centre, *centre + motion, radius, half) else {
+        *centre += motion;
+        return None;
+    };
+    *centre += motion * ((hit.distance - SKIN).max(0.0) / sqrt(length_squared));
+    Some(hit)
 }
 
 #[cfg(test)]
@@ -1156,6 +1429,244 @@ mod tests {
         // Past the edge of the floor there is nothing to stand on.
         frames(&mut character, &room, &mut feet, Vec3::X * 4.0, 100);
         assert!(!character.grounded && feet.y < -5.0, "{feet:?}");
+    }
+
+    fn capsule() -> Character {
+        Character {
+            shape: CharacterShape::Capsule,
+            ..Character::default()
+        }
+    }
+
+    #[test]
+    fn a_capsule_climbs_a_step_and_stops_at_a_wall() {
+        let level = steps();
+        let mut character = capsule();
+        let mut feet = Vec3::new(0.0, 0.5, 0.0);
+        frames(&mut character, &level, &mut feet, Vec3::ZERO, 30);
+        assert!(character.grounded && feet.y.abs() < 0.01, "{feet:?}");
+        frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 4.0, 75);
+        assert!(
+            character.grounded && (feet.y - 0.25).abs() < 0.01,
+            "{feet:?}"
+        );
+        assert!((feet.z + 6.0).abs() < 0.05, "{feet:?}");
+        // The 0.8 m riser stops it a radius away.
+        frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 4.0, 75);
+        assert!(
+            (feet.z - (-8.0 + character.radius)).abs() < 0.01,
+            "{feet:?}"
+        );
+        assert!((feet.y - 0.25).abs() < 0.01);
+        // At an angle it slides along it.
+        let before = feet.x;
+        frames(
+            &mut character,
+            &level,
+            &mut feet,
+            Vec3::new(3.0, 0.0, -3.0),
+            50,
+        );
+        assert!(
+            feet.x - before > 2.5 && (feet.z - (-8.0 + character.radius)).abs() < 0.01,
+            "{feet:?}"
+        );
+        // A jump clears it.
+        feet = character.walk(&level, feet, Vec3::NEG_Z * 4.0, true, 0.02);
+        assert!(!character.grounded && character.rising > 0.0);
+        frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 4.0, 40);
+        assert!(
+            character.grounded && (feet.y - 1.05).abs() < 0.01,
+            "{feet:?}"
+        );
+        // Down the kerb without leaving the ground.
+        frames(&mut character, &level, &mut feet, Vec3::Z * 4.0, 60);
+        assert!(
+            character.grounded && (feet.y - 0.25).abs() < 0.01,
+            "{feet:?}"
+        );
+        let mut airborne = 0;
+        while feet.z < -2.0 {
+            feet = character.walk(&level, feet, Vec3::Z * 4.0, false, 0.02);
+            airborne += !character.grounded as u32;
+        }
+        assert!(feet.y.abs() < 0.01 && airborne == 0, "{feet:?} {airborne}");
+    }
+
+    #[test]
+    fn a_capsule_walks_up_a_slope_but_not_too_steep_a_one() {
+        let gentle = ramp(0.577);
+        let mut character = capsule();
+        let mut feet = Vec3::new(0.0, 0.0, 2.0);
+        frames(&mut character, &gentle, &mut feet, Vec3::NEG_Z * 4.0, 75);
+        assert!(character.grounded && feet.z < -3.0, "{feet:?}");
+        // The round bottom stands on the slope a little below where a point would.
+        assert!((feet.y - (-feet.z) * 0.577).abs() < 0.1, "{feet:?}");
+        let mut airborne = 0;
+        for _ in 0..60 {
+            feet = character.walk(&gentle, feet, Vec3::Z * 4.0, false, 0.02);
+            airborne += !character.grounded as u32;
+        }
+        assert!(airborne == 0 && feet.y.abs() < 0.01, "{feet:?}");
+        let steep = ramp(2.75);
+        let mut character = capsule();
+        let mut feet = Vec3::new(0.0, 0.0, 2.0);
+        frames(&mut character, &steep, &mut feet, Vec3::NEG_Z * 4.0, 75);
+        assert!(feet.y < 0.3 && feet.z > -0.2, "{feet:?}");
+    }
+
+    /// A floor, and over z < -2 a roof `high` metres up, facing down.
+    fn low_roof(high: f32) -> Collision {
+        let mut triangles = Vec::new();
+        triangles.extend(face(
+            [-6.0, 0.0, 6.0],
+            [6.0, 0.0, 6.0],
+            [6.0, 0.0, -8.0],
+            [-6.0, 0.0, -8.0],
+        ));
+        triangles.extend(face(
+            [-6.0, high, -8.0],
+            [6.0, high, -8.0],
+            [6.0, high, -2.0],
+            [-6.0, high, -2.0],
+        ));
+        Collision::from_triangles(triangles)
+    }
+
+    #[test]
+    fn a_crouched_character_stands_up_only_where_there_is_room() {
+        for shape in [CharacterShape::Ball, CharacterShape::Capsule] {
+            let level = low_roof(1.4);
+            let mut character = Character {
+                shape,
+                ..Character::default()
+            };
+            let mut feet = Vec3::ZERO;
+            frames(&mut character, &level, &mut feet, Vec3::ZERO, 5);
+            assert!(character.room_to_stand(&level, feet));
+            assert!(character.crouch(&level, feet, true));
+            assert_eq!(character.current_height(), character.crouch_height);
+            frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 3.0, 70);
+            assert!(feet.z < -4.0 && character.grounded, "{shape:?} {feet:?}");
+            // Under the roof: it stays down, and a jump is not made.
+            assert!(!character.room_to_stand(&level, feet));
+            assert!(character.crouch(&level, feet, false), "{shape:?}");
+            feet = character.walk(&level, feet, Vec3::ZERO, true, 0.02);
+            assert!(character.grounded && character.crouching, "{shape:?}");
+            // Out in the open it stands.
+            frames(&mut character, &level, &mut feet, Vec3::Z * 3.0, 70);
+            assert!(!character.crouch(&level, feet, false), "{shape:?} {feet:?}");
+            assert_eq!(character.current_height(), character.height);
+        }
+        // Standing, a capsule cannot walk under the roof; the ball (which only feels
+        // walls at its waist) can.
+        let level = low_roof(1.4);
+        let mut character = capsule();
+        let mut feet = Vec3::ZERO;
+        frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 3.0, 70);
+        assert!(
+            (feet.z - (-2.0 + character.radius)).abs() < 0.02,
+            "{feet:?}"
+        );
+        let mut character = Character::default();
+        let mut feet = Vec3::ZERO;
+        frames(&mut character, &level, &mut feet, Vec3::NEG_Z * 3.0, 70);
+        assert!(feet.z < -4.0, "{feet:?}");
+    }
+
+    /// A floor 2 m up, 8 m square, over a wide floor at 0.
+    fn platform() -> Collision {
+        let mut triangles = Vec::new();
+        triangles.extend(face(
+            [-20.0, 0.0, 20.0],
+            [20.0, 0.0, 20.0],
+            [20.0, 0.0, -20.0],
+            [-20.0, 0.0, -20.0],
+        ));
+        triangles.extend(face(
+            [-4.0, 2.0, 4.0],
+            [4.0, 2.0, 4.0],
+            [4.0, 2.0, -4.0],
+            [-4.0, 2.0, -4.0],
+        ));
+        Collision::from_triangles(triangles)
+    }
+
+    #[test]
+    fn the_ledge_guard_keeps_a_character_on_a_high_floor() {
+        for shape in [CharacterShape::Ball, CharacterShape::Capsule] {
+            let level = platform();
+            let mut character = Character {
+                shape,
+                max_drop: Some(1.0),
+                ..Character::default()
+            };
+            let mut feet = Vec3::new(0.0, 2.0, 0.0);
+            frames(&mut character, &level, &mut feet, Vec3::ZERO, 3);
+            // Straight at the edge: it stops there.
+            frames(&mut character, &level, &mut feet, Vec3::X * 4.0, 100);
+            assert!(
+                character.grounded && (feet.y - 2.0).abs() < 0.01 && feet.x > 3.6 && feet.x <= 4.4,
+                "{shape:?} {feet:?}"
+            );
+            assert!(character.held_at_ledge);
+            // At an angle: it slides along the edge.
+            frames(
+                &mut character,
+                &level,
+                &mut feet,
+                Vec3::new(3.0, 0.0, 3.0),
+                40,
+            );
+            assert!(
+                character.grounded && (feet.y - 2.0).abs() < 0.01 && feet.z > 2.0,
+                "{shape:?} {feet:?}"
+            );
+            // A jump is not held back.
+            feet = character.walk(&level, feet, Vec3::X * 4.0, true, 0.02);
+            frames(&mut character, &level, &mut feet, Vec3::X * 4.0, 100);
+            assert!(
+                character.grounded && feet.y.abs() < 0.01,
+                "{shape:?} {feet:?}"
+            );
+            // A drop within the limit is walked off.
+            let mut bold = Character {
+                shape,
+                max_drop: Some(2.5),
+                ..Character::default()
+            };
+            let mut feet = Vec3::new(0.0, 2.0, 0.0);
+            frames(&mut bold, &level, &mut feet, Vec3::X * 4.0, 100);
+            assert!(bold.grounded && feet.y.abs() < 0.01, "{shape:?} {feet:?}");
+        }
+    }
+
+    /// Not a check: prints what a walk costs on this machine, by shape.
+    /// `cargo test -p bevy_ps2 --release -- --ignored --nocapture walk_costs`
+    #[test]
+    #[ignore]
+    fn what_a_walk_costs() {
+        let level = steps();
+        for shape in [CharacterShape::Ball, CharacterShape::Capsule] {
+            for guard in [None, Some(1.0)] {
+                let mut character = Character {
+                    shape,
+                    max_drop: guard,
+                    ..Character::default()
+                };
+                let rounds = 300_000u32;
+                let start = std::time::Instant::now();
+                let mut feet = Vec3::new(0.0, 0.0, 0.0);
+                for round in 0..rounds {
+                    // Back and forth over the kerb and against the high step.
+                    let way = if (round / 150) % 2 == 0 { -4.0 } else { 4.0 };
+                    feet =
+                        character.walk(&level, feet, Vec3::new(way * 0.25, 0.0, way), false, 0.02);
+                }
+                let micros = start.elapsed().as_secs_f64() * 1e6 / rounds as f64;
+                std::println!("{shape:?}, ledge guard {guard:?}: {micros:.2} us a walk");
+            }
+        }
     }
 
     /// Not a check: prints what the once-a-frame pass costs for a crowd.
