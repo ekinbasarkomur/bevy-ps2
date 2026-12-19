@@ -161,6 +161,72 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
 | Stack | 128 KiB | A panic that says "stack overflow" (checked once a frame on the console) |
 | Video memory | 4 MB in all; about 1.5 MB for textures in 2D, 0.9 MB in 3D | `out of video memory: …` and a panic |
 
+### What a game pays for what it does not use
+
+Nothing, is the rule: a game that never spawns a `TileMap` has no tile map code in its
+program and spends no time on tile maps. It holds because of how the plugin is built,
+and it is easy to break, so this is how it works.
+
+The linker keeps a function only if something it keeps names it. `Ps2Plugin::build`
+and the drawing system are in every game, so whatever they name is in every game too:
+and a Bevy system, with its queries, is 5 to 30 KB of program wherever it is named.
+So the plugin registers only what every game needs (controller reading, drawing,
+sound, rumble). Everything else is a *job*
+([`jobs.rs`](../crates/bevy_ps2/src/jobs.rs)): a function the plugin runs each frame
+from a list, put on the list the first time the game uses the feature. The component
+itself does that when it is first added to an entity (`#[component(on_add = ...)]`),
+or the method does (`Levels::switch_to`, `Actions::bind`, `Scenes::unload_since`). A
+game that never names the type never names the job. The renderer does not query the
+optional components either: the jobs hand it plain lists (styled texts, tile maps,
+shadows, lamps, bent skins) and the functions that draw them.
+
+Program sizes, in bytes of code (`.text`) of a release build for the console (as
+linked programs: `quads` takes 2349 KiB of RAM where it took 2922, `rally` 2825 where
+it took 3099):
+
+| Example | v0.10.1 | With every new feature registered up front | Now |
+|---|---|---|---|
+| `quads` (the smallest game with the plugin) | 2,063,628 | 2,660,020 | 2,080,788 |
+| `cubes` | 2,061,708 | 2,651,828 | 2,075,948 |
+| `rally` (a 3D game, a level from Blender) | 2,395,612 | 2,837,876 | 2,560,532 |
+
+The middle column is what twenty features cost every game when each one added its
+systems to the plugin: 600 KB. What `quads` still carries over v0.10.1, about 17 KB,
+is what cannot be told from the types a game uses: four kinds of message and eleven
+resources a game's own systems may ask for at any time (a system that asks for one
+that is not there stops the game), a second controller, sound groups, and the list of
+jobs itself. `rally`'s growth is its own: its level is read by the scene loader, which
+now also builds colliders, props, moving textures and levels of detail from what the
+file says, and what a file says is not known when the program is linked.
+
+What it costs in time: three tests a frame of "is anything on this list" and three of
+"has a method asked for its job", one test for each `Text` when no `TextStyle` exists,
+and a call through a pointer where a feature draws (once per tile map, per sky, per
+fitted shadow, per mesh under point lights). Not timed on a console yet: see
+[console-todo/program-size.md](../console-todo/program-size.md).
+
+When adding a feature: no `add_systems` in `Ps2Plugin::build` for it, no query for its
+component in `render::draw`; a job, enlisted by the component. `tools/size-guard.py`
+fails in CI when `quads` grows ([Testing](testing.md#what-ci-runs)).
+
+**Bevy's own share.** About 2 MB of every game is Bevy and what it is built on. 400 KB
+of that is one thing: `App::new()` makes Bevy's list of reflected types and enters the
+number types and `String` in it, with the code that reads, writes and compares each.
+Nothing in a `no_std` game calls it. [`bevy_ps2::small_app()`](reference.md#small_app)
+is the same `App` with the list empty: `quads` built with it has 1,675,132 bytes of
+code instead of 2,088,748. `gleamway`, the largest example, uses it (4,324 KiB before,
+over the budget; 3,709 KiB with both changes). `App::new()` stays the default in
+the other examples and the template: what the tutorial says is what Bevy's own
+documentation says.
+
+To see what a program is made of, ask the linker for a map and sum it by crate or by
+symbol:
+
+```sh
+RUSTFLAGS="-C link-arg=-Map=quads.map" cargo rustc -p quads --release --lib \
+    --crate-type cdylib --target wasm32-unknown-unknown
+```
+
 `ps2_rt::heap::used()` and `peak()` report the heap; `Display::free_texture_kb()` the
 video memory left; `./x ps2` prints the program's size at every build, and every build
 prints [what the assets take](#the-build-report). The same limits
