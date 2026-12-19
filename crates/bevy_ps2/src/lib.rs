@@ -38,6 +38,8 @@
 //! - **menus and HUDs**, with [`UiPlugin`] added: [`Menu`]s worked with the d-pad,
 //!   [`NineSlice`] panels, [`Bar`]s, [`Anchor`]s that keep clear of the TV's edges, a
 //!   [`Fade`] between screens and a [`TextBox`] that types text out;
+//! - **particles**: an [`Emitter`] holds a fixed number of small squares that are born,
+//!   fly and die (sparks, fire, dust), in 2D or in 3D, drawn in one run;
 //! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
 //! ```ignore
@@ -88,6 +90,7 @@ pub mod desktop;
 mod input;
 mod jobs;
 mod levels;
+mod particles;
 mod random;
 mod record;
 mod render;
@@ -117,6 +120,7 @@ pub use camera::{
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
 pub use levels::Levels;
+pub use particles::{Emitter, Particle, Spread};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;

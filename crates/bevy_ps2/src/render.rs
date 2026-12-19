@@ -192,6 +192,10 @@ pub struct Display {
     textures: Store<(Texture, u32, u32)>,
     /// Fonts made from pictures; see [`Display::load_font`].
     fonts: Store<PictureFont>,
+    /// What the emitters have listed for this frame; empty in a game without one.
+    /// (Here, and not a resource of its own: one more parameter of the drawing system
+    /// makes every game larger.)
+    pub(crate) particles: crate::particles::Queue,
 }
 
 /// The textures and fonts a [`Display`] held at some moment, and the video memory they
@@ -216,6 +220,7 @@ impl Display {
             vu1_tried: false,
             textures: Store::default(),
             fonts: Store::default(),
+            particles: Default::default(),
         }
     }
 
@@ -396,6 +401,8 @@ pub struct FrameStats {
     pub texts: u32,
     /// Tiles of tile maps drawn in the last frame: the ones on screen that are not empty.
     pub tiles: u32,
+    /// Particles sent to the graphics chip in the last frame (see `Emitter`).
+    pub particles: u32,
     /// 3D triangles handed to the graphics hardware in the last frame: every triangle
     /// of each mesh in view (the vector unit drops the ones facing away or outside), plus
     /// the pieces the CPU cut from triangles that cross the edge of the view.
@@ -440,6 +447,11 @@ pub struct Profile {
     pub vu1_wait_micros: u32,
     /// Meshes skipped because they were out of view.
     pub culled_meshes: u32,
+    /// Particles: moving every emitter's particles on and listing them (part of
+    /// `late_micros`), and sending them to the graphics chip (part of
+    /// `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones).
+    pub particle_step_micros: u32,
+    pub particle_draw_micros: u32,
 }
 
 /// Notes when `PreUpdate` starts, for [`Profile`].
@@ -472,6 +484,8 @@ pub(crate) enum Item {
     StyledText { entity: Entity, x: f32, y: f32 },
     /// The map is looked up again when drawing; (x, y) is its top-left corner.
     TileMap { entity: Entity, x: i32, y: i32 },
+    /// The particles of a 2D emitter: a batch of this frame's `particles::Queue`.
+    Particles { batch: usize },
 }
 
 /// What says where a 2D entity is: its own `Transform`, how much of the camera's
@@ -643,6 +657,7 @@ pub(crate) fn draw(
         fonts,
         vu1,
         vu1_tried,
+        particles,
     } = &mut *display;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
@@ -724,6 +739,13 @@ pub(crate) fn draw(
         );
         order.push((at.z, Item::TileMap { entity, x, y }));
     }
+    // What the emitters' job has listed for this frame, in a game that has emitters.
+    for (batch, listed) in particles.batches.iter().enumerate() {
+        if !listed.three_d {
+            order.push((listed.origin.z, Item::Particles { batch }));
+        }
+    }
+    stats.particles = 0;
     stats.quads = quads.iter().len() as u32;
     stats.sprites = sprites.iter().len() as u32;
     stats.texts = texts.iter().len() as u32;
@@ -754,6 +776,15 @@ pub(crate) fn draw(
             ps2_rt::println!("VU1 did not respond: 3D runs on the main CPU");
         }
     }
+    // The 3D emitters, the farthest from the camera first. (Through a pointer, like
+    // their drawing: the sorting is then part of a game only if it has an emitter.)
+    particles.far_first.clear();
+    if let (Some(camera), Some(order)) = (camera, particles.order) {
+        order(particles, camera.eye().translation);
+    }
+    let particles = &*particles;
+    // Particles drawn in 3D, and the time that took, in cycles.
+    let mut particles_3d = (0u32, 0u32);
     screen.clear(packet, clear.0);
     let started_3d = time::cycles();
     let (frame, pre, post) = (stats.presented_at, stats.stamps[0], stats.stamps[1]);
@@ -833,10 +864,28 @@ pub(crate) fn draw(
                 &mut clip_space,
                 &mut outside,
                 &mut profile,
+                &mut crate::render3d::Others {
+                    far_first: &particles.far_first,
+                    draw: &mut |batch, packet, mixing| {
+                        let Some(draw) = particles.draw else { return };
+                        let started = time::cycles();
+                        let wanted = particles.batches[batch].blend;
+                        if wanted != *mixing {
+                            screen.blending(packet, wanted.register());
+                            *mixing = wanted;
+                        }
+                        let space = crate::particles::Space::World(camera);
+                        particles_3d.0 += draw(particles, batch, &space, screen, packet, textures);
+                        particles_3d.1 += time::cycles().wrapping_sub(started);
+                    },
+                },
             )
         }
         None => 0,
     };
+    stats.particles = particles_3d.0;
+    profile.particle_step_micros = particles.step_micros;
+    profile.particle_draw_micros = time::micros(particles_3d.1);
     let started_2d = time::cycles();
     stats.draw_3d_micros = time::micros(started_2d.wrapping_sub(started_3d));
     stats.profile = profile;
@@ -852,6 +901,7 @@ pub(crate) fn draw(
                 blend: Blend::Over, ..
             } => mixing,
             Item::Quad { blend, .. } | Item::Sprite { blend, .. } => *blend,
+            Item::Particles { batch } => particles.batches[*batch].blend,
             _ => Blend::Over,
         };
         if wanted != mixing {
@@ -888,6 +938,15 @@ pub(crate) fn draw(
             Item::StyledText { entity, x, y } => {
                 if let Ok((_, text, Some(style), _)) = texts.get(*entity) {
                     draw_styled_text(screen, packet, font, textures, fonts, text, style, (*x, *y));
+                }
+            }
+            Item::Particles { batch } => {
+                if let Some(draw) = particles.draw {
+                    let started = time::cycles();
+                    let space = crate::particles::Space::Flat { scroll };
+                    stats.particles += draw(particles, *batch, &space, screen, packet, textures);
+                    stats.profile.particle_draw_micros +=
+                        time::micros(time::cycles().wrapping_sub(started));
                 }
             }
             Item::TileMap { entity, x, y } => {

@@ -922,6 +922,7 @@ pub(crate) fn draw_meshes<'a>(
     clip_space: &mut Vec<Vec4>,
     outside: &mut Vec<u8>,
     profile: &mut crate::render::Profile,
+    others: &mut Others,
 ) -> u32 {
     use ps2_rt::time::{cycles, micros};
     let (lens, eye) = (&camera.lens(), &camera.eye());
@@ -968,6 +969,8 @@ pub(crate) fn draw_meshes<'a>(
     // Shadows lie on the solid things and under the see-through ones: they are drawn
     // once, between the two.
     let mut shadows_waiting = !shadows.is_empty();
+    // How many of `others` have been drawn.
+    let mut others_drawn = 0;
     for (object, transform, entity, blend) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
@@ -980,6 +983,22 @@ pub(crate) fn draw_meshes<'a>(
             shadows_waiting = false;
             drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
             state = Some((None, false));
+        }
+        if blended && others_drawn < others.far_first.len() {
+            // Whatever else is see-through and farther away than this mesh comes first.
+            let nearer =
+                (transform.transform_point(mesh.centre) - eye.translation).length_squared();
+            if draw_others(
+                screen,
+                packet,
+                vu1,
+                others,
+                &mut others_drawn,
+                nearer,
+                &mut mixing,
+            ) {
+                state = Some((None, false));
+            }
         }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
@@ -1353,6 +1372,15 @@ pub(crate) fn draw_meshes<'a>(
     if shadows_waiting {
         drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
     }
+    draw_others(
+        screen,
+        packet,
+        vu1,
+        others,
+        &mut others_drawn,
+        -1.0,
+        &mut mixing,
+    );
     // Everything 3D must have reached the GS before 2D is drawn over it. (2D sets the
     // tests and depth writing it needs itself: see `Screen::begin_2d`.)
     packet.send();
@@ -1369,6 +1397,52 @@ pub(crate) fn draw_meshes<'a>(
     }
     screen.begin_2d(packet);
     drawn
+}
+
+/// See-through things that are not meshes (particles), to be drawn among the see-through
+/// meshes in order of distance.
+pub(crate) struct Others<'a> {
+    /// The squared distance from the eye of each and its number, the farthest first.
+    pub far_first: &'a [(f32, usize)],
+    /// Draws the one with this number into the packet. It finds the depth test on,
+    /// depth writing and the alpha test off, and the graphics chip mixing by the mode
+    /// given, which it changes (in the packet, and in place) if it needs another.
+    pub draw: &'a mut dyn FnMut(usize, &mut Packet, &mut Blend),
+}
+
+/// Draws those of `others` not yet drawn that are at least `nearer` (a squared
+/// distance) away. Returns whether there were any; if so the graphics chip is left with
+/// no alpha test and depth writing off.
+#[inline(never)]
+fn draw_others(
+    screen: &Screen,
+    packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
+    others: &mut Others,
+    next: &mut usize,
+    nearer: f32,
+    mixing: &mut Blend,
+) -> bool {
+    let first = *next;
+    while let Some(&(distance, number)) = others.far_first.get(*next)
+        && distance >= nearer
+    {
+        if *next == first {
+            // What is behind them must be on screen first: the triangles still waiting
+            // in the packet and in the vector unit's queue.
+            packet.send();
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
+            }
+            screen.cutout(packet, None);
+            screen.depth_write(packet, false);
+        }
+        (others.draw)(number, packet, mixing);
+        *next += 1;
+    }
+    *next != first
 }
 
 /// Gives the corners of a triangle on the CPU path their colours under coloured lights,
