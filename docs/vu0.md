@@ -5,10 +5,12 @@ once: **vector unit 0**, or VU0. This page explains what it is, where this engin
 it, why Bevy's `Vec3` and `Vec3A` matter for it, and how a game can use it for its own
 maths. You need no knowledge of the PS2 or of assembly to read it.
 
-**Status:** not run on a console yet. Everything here passes on a PC and on the web,
-builds for the console and passes the console build's instruction check; whether VU0
-gives exactly the FPU's results, and how much time it saves, is measured by the console
-run listed in `console-todo/vu0.md`.
+**Status:** run once on a console. Six of the seven functions gave the FPU's result
+exactly or within one unit in the last place, and puppet and rally ran faster (puppet's
+frame work 14 % less, rally's 4 %); skinning differed by 16 units and failed the
+selftest. The cause was found and fixed (see
+[Why the same sum can come out different](#why-the-same-sum-can-come-out-different));
+the console's rerun is listed in `console-todo/vu0.md`.
 
 ## What VU0 is
 
@@ -192,20 +194,187 @@ treat very small numbers (denormals) as zero, and have no infinity or NaN (sourc
 ps2tek's "IEEE 754 differences"; PCSX2 sets both to round towards zero,
 `pcsx2/Pcsx2Config.cpp`).
 
-Every function here does its multiplications and additions **in the same order as glam
-does on the FPU**, each one rounded before the next: `(a·x + b·y) + c·z`, never `a·x +
-(b·y + c·z)`. VU0's multiply-add instructions are avoided where a separate multiply and
-add would round the same way, so nothing depends on how VU0 rounds inside one
-instruction. If VU0's adder and multiplier round exactly as the FPU's do, the results
-are the same bit for bit. PCSX2 models them that way, but no open source says what the
-hardware does in every case.
+Every function here does its multiplications and additions **in the same order as the
+compiler's FPU code for glam's maths**, each one rounded before the next: `(a·x + b·y) +
+c·z`, never `a·x + (b·y + c·z)`, and with the two sides of each multiplication the same
+way round (the next section says why that matters on the PS2). VU0's multiply-add
+instructions are not used.
 
 `examples/selftest` compares every function with glam on the FPU over the same 64
 made-up inputs and prints the largest difference in *units in the last place* (1 means
-the two floats are neighbours). On PC and web both sides are glam, so it prints 0; the
-console run will say. If it is not 0, pictures still look the same (the difference is a
-millionth of a pixel), but the console's own checksums of a frame (where a test has one)
-can change.
+the two floats are neighbours); more than 4 fails. On PC and web both sides are glam, so
+it prints 0. The first console run:
+
+| Function | Largest difference | FPU cycles (64) | VU0 cycles (64) |
+|---|---|---|---|
+| mat4·mat4, mat4·vec4, affine·affine, affine point, cross | 0 | 8 169 (mat4·mat4) | 4 888 |
+| parent·transform | 1 | not comparable (see below) | |
+| skin (two bones) | **16: failed** | 24 622 | 12 904 |
+| points into clip space | within 4 | 21 293 | 4 103 |
+
+Frame work on the console, three runs each: puppet 3 970 → 3 443 µs, rally 7 173 →
+6 862 µs. The checksums of quads, sprites, pictures, cubes, triangle, models and dusk did
+not change.
+
+The parent·transform timing was not fair: the FPU side's result was never used, so the
+compiler left most of its work out of the timed part (626 cycles for 64 is too little).
+Each timing now passes every input and every whole result through `black_box`, the
+same loop on both sides, and also prints how long the rotation matrix alone takes (made
+on the FPU on both sides). Skinning's 16 units are explained in the next section; after
+the fix the console's numbers are **to be measured**.
+
+## Two comparisons that are easy to mix up
+
+There are two different questions about floats in this engine. They have different
+answers.
+
+**1. Inside the console: the FPU against VU0.** Both are parts of the same PS2 chip and
+both follow the PS2's float rules. The question is only whether moving a piece of maths
+from the FPU to VU0 changes anything *on the console*. `examples/selftest` measures
+exactly that, and this is where the 16 units of skinning showed up. PC and web are not
+part of it: they have no VU0, and every `ps2_rt::vu0` function there is the plain glam
+expression the engine used before (`cfg(not(target_arch = "mips64"))` in
+`crates/ps2-rt/src/vu0.rs`), so nothing about PC or web changed with this work.
+
+**2. Between platforms: PC and web against the PS2.** A PC rounds to the nearest float;
+the PS2 cuts towards zero and has no denormals, infinity or NaN. So the same sum can
+end in another last digit on the two machines, and nothing in this engine hides that:
+**the PC does not imitate PS2 floats**. Its maths is ordinary IEEE `f32`, including the
+PC's stand-in for the VU1 drawing programs (`crates/ps2-gs/src/vu1.rs`, `run`). Yet the
+reference examples (`triangle`, `quads`, `sprites`, `pictures`, `cubes`) draw the very
+same picture on all three, checksum for checksum. Why:
+
+- **Floats stop before the picture.** What reaches the graphics chip (the GS) is
+  integers: positions in sixteenths of a pixel ("12.4 fixed point",
+  `crates/ps2-gs/src/display.rs`, `xyz`), colours as bytes. A last-digit difference
+  survives only if the number sits right on a boundary. Example: a corner at x =
+  `100.2000` pixels on the console and `100.1999` on a PC is 1603.2 and 1603.198
+  sixteenths: `1603` on both. Only a value within a last digit of a sixteenth's edge
+  can land on the other side.
+- **The 3D programs round in the middle on purpose.** VU1's programs add 1/32 of a pixel
+  before they cut to sixteenths (`CENTRE` in `crates/ps2-gs/src/vu1.rs`: "the extra 1/32
+  rounds to the nearest 1/16 pixel"), so a position is never near the cut unless its
+  float is almost exactly halfway.
+- **The drawing itself is integers, measured on a console.** The software GS on PC and
+  web (`crates/ps2-softgs/src/lib.rs`) fills pixels with the chip's own integer
+  arithmetic, measured from pictures read back from a console: shading from 52 pictures,
+  texels from the 32 of `examples/texels`, both bit for bit.
+- **The same time and the same random numbers.** A test checks at a fixed frame with the
+  clock moved by one TV frame (`Clock::Frame`); `bevy_ps2::Rng` makes its numbers with
+  integers only (`crates/bevy_ps2/src/random.rs`). The `fix/determinism` work was about
+  this clock, not about floats: `scene` printed a different checksum in each run because
+  Bevy's `Time` read the machine's clock.
+
+What is **not** promised: a 3D scene can still differ by a pixel along an edge between a
+PC and a console when a corner's float lands on the boundary on one and not on the
+other ([Three platforms](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
+`cubes` happens to be identical everywhere; `models` and `dusk` print a checksum that is
+compared from one console run to the next, while their checks on PC and web look at
+pixels with a tolerance. Game logic that compares floats for exact equality can also take
+another branch on a PC.
+
+## Why the same sum can come out different
+
+This section is for anyone who has never had to think about how a computer stores a
+number with a fractional part.
+
+### A float has a fixed number of digits
+
+An `f32` keeps 24 binary digits of a number and where the point goes. Think of it as a
+calculator that shows four digits: it can show `1.234` or `1234` or `0.001234`, but
+never `1.2345`. Whatever does not fit is cut off.
+
+The step from one number to the next one the calculator can show is called *one unit in
+the last place* (ulp). With four digits, next to `1.234` is `1.235`: one ulp is `0.001`.
+Next to `1234` is `1235`: one ulp is `1`. For an `f32`, one ulp near 1.0 is 2⁻²³, about
+`0.00000012`; near 1000 it is about `0.00006`. "16 ulp" means the two answers are 16
+steps apart.
+
+### Order matters
+
+Each step is cut to four digits before the next one. So the same maths done in another
+order can end in another last digit.
+
+- `(a + b) + c` against `a + (b + c)`, with `a = 1000`, `b = 0.6`, `c = 0.6`:
+  `1000 + 0.6 = 1000.6`, cut to `1000`; plus `0.6` is `1000` again. The other way:
+  `0.6 + 0.6 = 1.2`, and `1000 + 1.2 = 1001.2`, cut to `1001`. One last digit apart.
+- `(a × b) + c` against a *fused* multiply-add (one instruction that adds before it
+  cuts), with `a = b = 1.234`, `c = −1.522`: `1.234 × 1.234 = 1.522756`, cut to `1.522`;
+  plus `c` gives `0`. Fused: `1.522756 − 1.522 = 0.000756`. That is why this engine
+  never uses VU0's multiply-add instructions where the FPU does a multiply and then an
+  add.
+
+### How the PS2 cuts
+
+A PC rounds to the *nearest* number it can show; the PS2's FPU and VU0 *cut towards
+zero*: `2 ÷ 3` with four digits is `0.6667` on a PC and `0.6666` on a PS2. The PS2 also
+treats numbers too small to hold in full (denormals) as 0 and has no infinity and no
+"not a number" (sources: ps2tek's EE floating-point page; PCSX2). So a PS2 and a PC
+disagree in the last digit all the time, which is fine. What matters here is the FPU
+against VU0 *on the same console*: both cut the same way, so the same operations in the
+same order give the same bits. The console showed that: 0 for every matrix function.
+
+### Which side of a multiplication is which
+
+On a PC, `a × b` and `b × a` are always the same. On the PS2 they are not quite.
+Its multiplier (both the FPU's and VU0's) does not form the whole product before it
+cuts: it drops some low bits of the partial sums on the way, and which bits depends on
+the second number (the `ft` operand of `mul.s` or `vmul`). Most of the time it does not
+show; sometimes the result is one step lower. An example from PCSX2's model of the
+multiplier (the research behind its "soft float" work, PCSX2 pull request 12001):
+
+```
+fs = 1.0, ft = 1.2049308   →   1.2049307   (one step low)
+fs = 1.2049308, ft = 1.0   →   1.2049308
+fs = 0.015625, ft = 5.123  →   0.08004687  (one step low)
+fs = 5.123, ft = 0.015625  →   0.08004688
+```
+
+For two numbers with all their digits in use, the two orders differ about once in 1 300
+products. When one of them is a short number such as `5/64` (few digits in use), much
+more often: about once in three, in the model. (A real skinned mesh's shares are
+`n/255`, which use all their digits: about once in 1 100.) The Rust compiler treats `a * b` and
+`b * a` as the same thing and picks either order when it builds the FPU code, so the
+only way to match the FPU is to read which way round the compiler put each product, and
+do the same on VU0.
+
+### A difference near zero looks large
+
+Ulps are counted in the size of the *answer*. When two big numbers nearly cancel, the
+answer is small and its steps are small: one step of the parts becomes many steps of
+the answer. Skinning mixes two bones: `5.1 × 0.5 + (−4.9) × 0.5`. Each part is about
+2.5, where one step is 2⁻²² (about `0.00000024`); the answer, `0.1`, has steps of
+2⁻²⁷ (about `0.0000000075`). One step's difference in one part is 32 steps of the
+answer. The picture does not change (it is a millionth of a pixel), but the count is
+large.
+
+### What the console found, and the fix
+
+The selftest mixes two bones with shares of `i/64` (short numbers), which is where the
+order of a product shows most. Reading the selftest's console build (`objdump` of
+`selftest.elf`):
+
+- the FPU code multiplies **share × position** (`mul.s $f0, $f12, $f13` with the share
+  in `$f12`), VU0 did **position × share** (`vmulx $vf12, $vf12, $vf11x`);
+- the FPU code multiplies **point × matrix** for positions; VU0 did matrix × point;
+- for directions (normals) both did matrix × direction.
+
+A model of both sequences on a PC with PCSX2's multiplier and adder
+(`PS2Float.cpp` of pull request 12001) gives, for the selftest's inputs: skin 8 ulp
+with the old order (16 on the console, whose inputs differ in their last digits),
+0 with the share and point turned round. The other functions come out 0, as on the
+console. If the multiplier worked the other way round (the first operand deciding), the
+model gives 0 for the *old* skinning code, which the console contradicts.
+
+The fix: VU0 now multiplies in the compiler's order. The shares are handed to VU0 in all
+four lanes (`vmul` of a share vector by the position), and the point's x, y and z are
+copied into all lanes first (`vaddx $vf25, $vf0, $vf9x`: adding 0 changes nothing).
+`transform_compose` does the same for scale × rotation, which explains its 1 ulp. That
+is 3 more VU0 instructions per vertex (about 3 cycles).
+
+One thing stays true: "the same as the FPU" means the same as *this* build's FPU code.
+Another compiler version may put a product the other way round; the selftest is what
+catches that. The pictures do not depend on it.
 
 ## What is not on VU0
 
@@ -229,7 +398,9 @@ to the numbers the PS2 toolchain's GNU assembler gives for the same instructions
 | `lqc2` | load 16 bytes into a VU0 register | `lqc2 $vf1, 0($a0)` | `0xd8810000` |
 | `sqc2` | store a VU0 register | `sqc2 $vf1, 0($a2)` | `0xf8c10000` |
 | `vmulx` (`y`, `z`, `w`) | four lanes times one lane of another register | `vmulx.xyzw $vf3, $vf1, $vf2x` | `0x4be208d8` |
+| `vmul` | four lanes times four lanes | `vmul.xyz $vf12, $vf11, $vf12` | `0x4bcc5b2a` |
 | `vadd` | four lanes plus four lanes | `vadd.xyzw $vf3, $vf1, $vf2` | `0x4be208e8` |
+| `vaddx` (`y`, `z`, `w`) | four lanes plus one lane of another; with `$vf0` (0, 0, 0, 1), copies one lane into the others | `vaddx.xyz $vf25, $vf0, $vf9x` | `0x4bc90640` |
 | `vopmula`, `vopmsub` | the two halves of a cross product | `vopmula.xyz $ACC, $vf1, $vf2` | `0x4bc20afe` |
 
 Sources: the encodings of GNU binutils' R5900 assembler (`opcodes/mips-opc.c`, run as

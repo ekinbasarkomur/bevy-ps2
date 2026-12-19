@@ -218,10 +218,14 @@ mod enc {
     pub const fn vsub(dest: u32, fd: u32, fs: u32, ft: u32) -> u32 {
         special1(0x2C, dest, fd, fs, ft)
     }
-    /// `vmul.dest fd, fs, ft`: fd = fs × ft, lane by lane (only for the encoding test).
-    #[cfg(test)]
+    /// `vmul.dest fd, fs, ft`: fd = fs × ft, lane by lane.
     pub const fn vmul(dest: u32, fd: u32, fs: u32, ft: u32) -> u32 {
         special1(0x2A, dest, fd, fs, ft)
+    }
+    /// `vadd<lane>.dest fd, fs, ft<lane>`: fd = fs + one lane of ft. With fs = vf0
+    /// (0, 0, 0, 1), one lane of ft copied into the others.
+    pub const fn vadd_bc(dest: u32, fd: u32, fs: u32, ft: u32, lane: u32) -> u32 {
+        special1(lane, dest, fd, fs, ft)
     }
     /// `vmul<lane>.dest fd, fs, ft<lane>`: fd = fs × one lane of ft.
     pub const fn vmul_bc(dest: u32, fd: u32, fs: u32, ft: u32, lane: u32) -> u32 {
@@ -367,14 +371,17 @@ mod hardware {
     ) -> Affine3A {
         let mut out = MaybeUninit::<Affine3A>::uninit();
         // vf1..4: the parent; vf5..7: the rotation's columns; vf8: the child's translation,
-        // vf21: its scale. Columns scaled first (rotation.x_axis * scale.x, ...), then as
-        // in `affine_mul_affine`.
+        // vf21: its scale, and vf22..24 its x, y and z each in three lanes. Columns scaled
+        // first (scale.x · rotation.x_axis, ...: the scale is the first operand, as in the
+        // compiler's FPU code for glam; see `skin_point_normal` on why it matters), then
+        // as in `affine_mul_affine`.
         unsafe {
             vu0!([in("$4") core::ptr::from_ref(parent), in("$5") core::ptr::from_ref(rotation), in("$6") core::ptr::from_ref(child), in("$7") out.as_mut_ptr(),]
                 lqc2(1, 0, A), lqc2(2, 16, A), lqc2(3, 32, A), lqc2(4, 48, A),
                 lqc2(5, 0, B), lqc2(6, 16, B), lqc2(7, 32, B),
                 lqc2(8, 0, C), lqc2(21, 32, C),
-                vmul_bc(XYZ, 5, 5, 21, X), vmul_bc(XYZ, 6, 6, 21, Y), vmul_bc(XYZ, 7, 7, 21, Z),
+                vadd_bc(XYZ, 22, 0, 21, X), vadd_bc(XYZ, 23, 0, 21, Y), vadd_bc(XYZ, 24, 0, 21, Z),
+                vmul(XYZ, 5, 22, 5), vmul(XYZ, 6, 23, 6), vmul(XYZ, 7, 24, 7),
                 vmul_bc(XYZ, 18, 1, 8, X), vmul_bc(XYZ, 19, 2, 8, Y), vmul_bc(XYZ, 20, 3, 8, Z),
                 vmul_bc(XYZ, 9, 1, 5, X), vmul_bc(XYZ, 12, 1, 6, X), vmul_bc(XYZ, 15, 1, 7, X),
                 vmul_bc(XYZ, 10, 2, 5, Y), vmul_bc(XYZ, 13, 2, 6, Y), vmul_bc(XYZ, 16, 2, 7, Y),
@@ -403,9 +410,10 @@ mod hardware {
         }
     }
 
-    /// What `skin_point_normal` hands VU0: position, normal, and the two shares.
+    /// What `skin_point_normal` hands VU0: position, normal, and each bone's share in
+    /// all four lanes.
     #[repr(C)]
-    struct SkinIn([Vec4; 3]);
+    struct SkinIn([Vec4; 4]);
 
     pub fn skin_point_normal(
         first: &Mat4,
@@ -414,48 +422,69 @@ mod hardware {
         normal: Vec3,
     ) -> (Vec3, Vec3) {
         let mut out = MaybeUninit::<[Vec4; 2]>::uninit();
-        // vf1..4: the first bone's columns. vf9: position, vf10: normal.
-        // Point: ((a0·p.x + a1·p.y) + a2·p.z) + a3 (glam adds each product to the sum so far);
-        // direction: (a0·n.x + a1·n.y) + a2·n.z. The two chains are interleaved.
+        // vf1..4: the first bone's columns. vf9: position, vf10: normal; vf25..27: the
+        // position's x, y and z each in three lanes (vf0 is (0, 0, 0, 1), and adding 0
+        // changes nothing).
+        // Point: ((p.x·a0 + p.y·a1) + p.z·a2) + a3 (glam adds each product to the sum so
+        // far); direction: (a0·n.x + a1·n.y) + a2·n.z. The two chains are interleaved.
+        //
+        // Which side of each product is which matters on the PS2: its multiplier's last
+        // bit depends on which operand is the second (`ft`, the one it recodes), for the
+        // FPU's `mul.s` and VU0's `vmul` alike. The order here is the one the compiler
+        // gives glam's maths on the FPU: point times matrix, matrix times direction, share
+        // times position (see docs/vu0.md, "Why the same sum can come out different").
         unsafe {
             match second {
                 None => {
-                    let input = SkinIn([position.extend(0.0), normal.extend(0.0), Vec4::ZERO]);
+                    let input = SkinIn([
+                        position.extend(0.0),
+                        normal.extend(0.0),
+                        Vec4::ZERO,
+                        Vec4::ZERO,
+                    ]);
                     vu0!([in("$4") core::ptr::from_ref(first), in("$6") core::ptr::from_ref(&input), in("$7") out.as_mut_ptr(),]
                         lqc2(1, 0, A), lqc2(2, 16, A), lqc2(3, 32, A), lqc2(4, 48, A),
                         lqc2(9, 0, C), lqc2(10, 16, C),
-                        vmul_bc(XYZ, 12, 1, 9, X), vmul_bc(XYZ, 14, 1, 10, X),
-                        vmul_bc(XYZ, 13, 2, 9, Y), vmul_bc(XYZ, 15, 2, 10, Y),
-                        vmul_bc(XYZ, 16, 3, 9, Z), vmul_bc(XYZ, 17, 3, 10, Z),
-                        vadd(XYZ, 12, 13, 12), vadd(XYZ, 14, 15, 14),
-                        vadd(XYZ, 12, 16, 12), vadd(XYZ, 14, 17, 14),
-                        vadd(XYZ, 12, 4, 12),
+                        vadd_bc(XYZ, 25, 0, 9, X), vadd_bc(XYZ, 26, 0, 9, Y),
+                        vadd_bc(XYZ, 27, 0, 9, Z),
+                        vmul(XYZ, 12, 25, 1), vmul_bc(XYZ, 14, 1, 10, X),
+                        vmul(XYZ, 13, 26, 2), vmul_bc(XYZ, 15, 2, 10, Y),
+                        vmul(XYZ, 16, 27, 3), vmul_bc(XYZ, 17, 3, 10, Z),
+                        vadd(XYZ, 12, 12, 13), vadd(XYZ, 14, 14, 15),
+                        vadd(XYZ, 12, 12, 16), vadd(XYZ, 14, 14, 17),
+                        vadd(XYZ, 12, 12, 4),
                         sqc2(12, 0, D), sqc2(14, 16, D),
                     );
                 }
                 Some((b, mix)) => {
-                    let shares = Vec4::new(mix, 1.0 - mix, 0.0, 0.0);
-                    let input = SkinIn([position.extend(0.0), normal.extend(0.0), shares]);
-                    // vf5..8: the second bone; vf11: (mix, 1 − mix). Both bones as above
-                    // (first into vf12/vf14, second into vf18/vf20), then
-                    // p = p1·mix + p2·(1 − mix), and the same for the direction.
+                    let input = SkinIn([
+                        position.extend(0.0),
+                        normal.extend(0.0),
+                        Vec4::splat(mix),
+                        Vec4::splat(1.0 - mix),
+                    ]);
+                    // vf5..8: the second bone; vf11: mix, vf24: 1 − mix, in every lane.
+                    // Both bones as above (first into vf12/vf14, second into vf18/vf20),
+                    // then p = mix·p1 + (1 − mix)·p2, and the same for the direction.
                     vu0!([in("$4") core::ptr::from_ref(first), in("$5") core::ptr::from_ref(b), in("$6") core::ptr::from_ref(&input), in("$7") out.as_mut_ptr(),]
                         lqc2(1, 0, A), lqc2(2, 16, A), lqc2(3, 32, A), lqc2(4, 48, A),
                         lqc2(5, 0, B), lqc2(6, 16, B), lqc2(7, 32, B), lqc2(8, 48, B),
-                        lqc2(9, 0, C), lqc2(10, 16, C), lqc2(11, 32, C),
-                        vmul_bc(XYZ, 12, 1, 9, X), vmul_bc(XYZ, 14, 1, 10, X),
-                        vmul_bc(XYZ, 18, 5, 9, X), vmul_bc(XYZ, 20, 5, 10, X),
-                        vmul_bc(XYZ, 13, 2, 9, Y), vmul_bc(XYZ, 15, 2, 10, Y),
-                        vmul_bc(XYZ, 19, 6, 9, Y), vmul_bc(XYZ, 21, 6, 10, Y),
-                        vmul_bc(XYZ, 16, 3, 9, Z), vmul_bc(XYZ, 17, 3, 10, Z),
-                        vmul_bc(XYZ, 22, 7, 9, Z), vmul_bc(XYZ, 23, 7, 10, Z),
-                        vadd(XYZ, 12, 13, 12), vadd(XYZ, 14, 15, 14),
-                        vadd(XYZ, 18, 19, 18), vadd(XYZ, 20, 21, 20),
-                        vadd(XYZ, 12, 16, 12), vadd(XYZ, 14, 17, 14),
-                        vadd(XYZ, 18, 22, 18), vadd(XYZ, 20, 23, 20),
-                        vadd(XYZ, 12, 4, 12), vadd(XYZ, 18, 8, 18),
-                        vmul_bc(XYZ, 14, 14, 11, X), vmul_bc(XYZ, 20, 20, 11, Y),
-                        vmul_bc(XYZ, 12, 12, 11, X), vmul_bc(XYZ, 18, 18, 11, Y),
+                        lqc2(9, 0, C), lqc2(10, 16, C), lqc2(11, 32, C), lqc2(24, 48, C),
+                        vadd_bc(XYZ, 25, 0, 9, X), vadd_bc(XYZ, 26, 0, 9, Y),
+                        vadd_bc(XYZ, 27, 0, 9, Z),
+                        vmul_bc(XYZ, 14, 1, 10, X), vmul_bc(XYZ, 20, 5, 10, X),
+                        vmul(XYZ, 12, 25, 1), vmul(XYZ, 18, 25, 5),
+                        vmul_bc(XYZ, 15, 2, 10, Y), vmul_bc(XYZ, 21, 6, 10, Y),
+                        vmul(XYZ, 13, 26, 2), vmul(XYZ, 19, 26, 6),
+                        vmul_bc(XYZ, 17, 3, 10, Z), vmul_bc(XYZ, 23, 7, 10, Z),
+                        vmul(XYZ, 16, 27, 3), vmul(XYZ, 22, 27, 7),
+                        vadd(XYZ, 12, 12, 13), vadd(XYZ, 14, 14, 15),
+                        vadd(XYZ, 18, 18, 19), vadd(XYZ, 20, 20, 21),
+                        vadd(XYZ, 12, 12, 16), vadd(XYZ, 14, 14, 17),
+                        vadd(XYZ, 18, 18, 22), vadd(XYZ, 20, 20, 23),
+                        vadd(XYZ, 12, 12, 4), vadd(XYZ, 18, 18, 8),
+                        vmul(XYZ, 14, 11, 14), vmul(XYZ, 20, 24, 20),
+                        vmul(XYZ, 12, 11, 12), vmul(XYZ, 18, 24, 18),
                         vadd(XYZ, 14, 14, 20), vadd(XYZ, 12, 12, 18),
                         sqc2(12, 0, D), sqc2(14, 16, D),
                     );
@@ -485,6 +514,11 @@ mod tests {
         assert_eq!(vmul(XYZW, 3, 1, 2), 0x4be2_08ea); // vmul.xyzw $vf3, $vf1, $vf2
         assert_eq!(vmul(XYZ, 3, 1, 2), 0x4bc2_08ea); // vmul.xyz $vf3, $vf1, $vf2
         assert_eq!(vadd(XYZW, 3, 1, 2), 0x4be2_08e8); // vadd.xyzw $vf3, $vf1, $vf2
+        assert_eq!(vadd_bc(XYZ, 25, 0, 9, X), 0x4bc9_0640); // vaddx.xyz $vf25, $vf0, $vf9x
+        assert_eq!(vadd_bc(XYZ, 26, 0, 9, Y), 0x4bc9_0681); // vaddy.xyz $vf26, $vf0, $vf9y
+        assert_eq!(vadd_bc(XYZ, 27, 0, 9, Z), 0x4bc9_06c2); // vaddz.xyz $vf27, $vf0, $vf9z
+        assert_eq!(vadd_bc(XYZW, 3, 1, 2, W), 0x4be2_08c3); // vaddw.xyzw $vf3, $vf1, $vf2w
+        assert_eq!(vmul(XYZ, 12, 11, 12), 0x4bcc_5b2a); // vmul.xyz $vf12, $vf11, $vf12
         assert_eq!(vsub(XYZW, 3, 1, 2), 0x4be2_08ec); // vsub.xyzw $vf3, $vf1, $vf2
         assert_eq!(vopmula(1, 2), 0x4bc2_0afe); // vopmula.xyz $ACC, $vf1, $vf2
         assert_eq!(vopmsub(3, 1, 2), 0x4bc2_08ee); // vopmsub.xyz $vf3, $vf1, $vf2

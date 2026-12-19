@@ -277,77 +277,84 @@ fn vu0_against_fpu(t: &mut Checks) {
     );
 
     // How long the same work takes on each (console only: a PC says nothing about it).
+    // Both sides of a pair run the same loop: each input goes through `bb` (the compiler
+    // cannot know it, so it cannot move the work out of the loop or out of the timed
+    // part) and each whole result goes through `bb` (so no part of it can be left out).
     if vu0::ON_VU0 {
-        let time = |work: &mut dyn FnMut() -> f32| {
+        let time = |work: &mut dyn FnMut(usize)| {
             let start = ps2_rt::time::cycles();
-            let sum = work();
-            (ps2_rt::time::cycles().wrapping_sub(start), sum)
+            for i in 0..64 {
+                work(bb(i));
+            }
+            ps2_rt::time::cycles().wrapping_sub(start)
         };
-        let (fpu, _) = time(&mut || {
-            (0..64)
-                .map(|i| (matrices[i] * matrices[63 - i]).x_axis.x)
-                .sum()
+        let fpu = time(&mut |i| {
+            bb(*bb(&matrices[i]) * *bb(&matrices[63 - i]));
         });
-        let (vu, _) = time(&mut || {
-            (0..64)
-                .map(|i| vu0::mat4_mul_mat4(&matrices[i], &matrices[63 - i]).x_axis.x)
-                .sum()
+        let vu = time(&mut |i| {
+            bb(vu0::mat4_mul_mat4(bb(&matrices[i]), bb(&matrices[63 - i])));
         });
         println!("64 mat4*mat4: FPU {fpu} cycles, VU0 {vu} cycles");
-        let (fpu, _) = time(&mut || {
-            (0..64)
-                .map(|i| {
-                    (affines[i]
-                        * Affine3A::from_scale_rotation_translation(
-                            parts[i].scale,
-                            parts[i].rotation,
-                            parts[i].translation,
-                        ))
-                    .translation
-                    .x
-                })
-                .sum()
+        let fpu = time(&mut |i| {
+            let (parent, child) = (bb(&affines[i]), bb(&parts[i]));
+            bb(*parent
+                * Affine3A::from_scale_rotation_translation(
+                    child.scale,
+                    child.rotation,
+                    child.translation,
+                ));
         });
-        let (vu, _) = time(&mut || {
-            (0..64)
-                .map(|i| vu0::transform_compose(&affines[i], &parts[i]).translation.x)
-                .sum()
+        let vu = time(&mut |i| {
+            bb(vu0::transform_compose(bb(&affines[i]), bb(&parts[i])));
         });
-        println!("64 parent*transform: FPU {fpu} cycles, VU0 {vu} cycles");
-        let (fpu, _) = time(&mut || {
-            (0..64)
-                .map(|i| {
-                    let (a, b, p, n, mix) =
-                        (&matrices[i], &matrices[63 - i], points[i], normals[i], 0.5);
-                    (a.transform_point3(p) * mix + b.transform_point3(p) * (1.0 - mix)).x
-                        + (a.transform_vector3(n) * mix + b.transform_vector3(n) * (1.0 - mix)).x
-                })
-                .sum()
+        // The rotation matrix alone (made on the FPU on both sides), to tell its share.
+        let rotation = time(&mut |i| {
+            bb(glam::Mat3A::from_quat(bb(&parts[i]).rotation));
         });
-        let (vu, _) = time(&mut || {
-            (0..64)
-                .map(|i| {
-                    let (p, n) = vu0::skin_point_normal(
-                        &matrices[i],
-                        Some((&matrices[63 - i], 0.5)),
-                        points[i],
-                        normals[i],
-                    );
-                    p.x + n.x
-                })
-                .sum()
+        println!(
+            "64 parent*transform: FPU {fpu} cycles, VU0 {vu} cycles (of which the rotation matrix on the FPU {rotation})"
+        );
+        let fpu = time(&mut |i| {
+            let (a, b, p, n, mix) = (
+                bb(&matrices[i]),
+                bb(&matrices[63 - i]),
+                bb(points[i]),
+                bb(normals[i]),
+                bb(0.5),
+            );
+            bb((
+                a.transform_point3(p) * mix + b.transform_point3(p) * (1.0 - mix),
+                a.transform_vector3(n) * mix + b.transform_vector3(n) * (1.0 - mix),
+            ));
+        });
+        let vu = time(&mut |i| {
+            bb(vu0::skin_point_normal(
+                bb(&matrices[i]),
+                Some((bb(&matrices[63 - i]), bb(0.5))),
+                bb(points[i]),
+                bb(normals[i]),
+            ));
         });
         println!("64 two-bone skin vertices: FPU {fpu} cycles, VU0 {vu} cycles");
         let mut out = Vec::with_capacity(64);
-        let (fpu, _) = time(&mut || {
+        let clip = |work: &mut dyn FnMut()| {
+            let start = ps2_rt::time::cycles();
+            work();
+            ps2_rt::time::cycles().wrapping_sub(start)
+        };
+        let fpu = clip(&mut || {
             out.clear();
-            out.extend(points.iter().map(|p| matrices[0] * p.extend(1.0)));
-            out[0].x
+            out.extend(
+                bb(&points)
+                    .iter()
+                    .map(|p| *bb(&matrices[0]) * p.extend(1.0)),
+            );
+            bb(&out);
         });
-        let (vu, _) = time(&mut || {
+        let vu = clip(&mut || {
             out.clear();
-            vu0::mat4_mul_points(&matrices[0], &points, &mut out);
-            out[0].x
+            vu0::mat4_mul_points(bb(&matrices[0]), bb(&points), &mut out);
+            bb(&out);
         });
         println!("64 points into clip space: FPU {fpu} cycles, VU0 {vu} cycles");
     }
