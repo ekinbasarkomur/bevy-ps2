@@ -1435,7 +1435,7 @@ fn draw_shadows(
                     .iter()
                     .any(|corner| plane.dot(corner.clip) < 0.0)
                 {
-                    polygon = polygon.cut(plane);
+                    polygon.cut_apart(plane);
                 }
             }
             let corner = |point: Point| {
@@ -1457,12 +1457,19 @@ fn draw_shadows(
                     corner(polygon.corners[i]),
                     corner(polygon.corners[i + 1]),
                 ];
-                screen.triangle_3d_shaded(packet, corners, false, true);
+                shadow_triangle(screen, packet, corners);
                 drawn += 1;
             }
         }
     }
     drawn
+}
+
+/// One triangle of a shadow. A function of its own, so that the mesh loop's call to
+/// `triangle_3d_shaded` stays the only one and is built into that loop.
+#[inline(never)]
+fn shadow_triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
+    screen.triangle_3d_shaded(packet, corners, false, true);
 }
 
 /// VU1 is stuck: say so once and draw on the CPU from now on.
@@ -1540,7 +1547,14 @@ impl Polygon {
     }
 
     /// Keeps the part of the polygon on the positive side of `plane`.
-    fn cut(self, plane: Plane) -> Polygon {
+    ///
+    /// Always built into its caller. As a function that is called, the mesh loop sets up
+    /// the call (a copy of the plane and of part of the polygon) for each of the six
+    /// planes of every triangle, crossed or not, and copies the polygon's 448 bytes back
+    /// after every cut: that made the CPU path of a console build slower when shadows
+    /// became a second caller.
+    #[inline(always)]
+    fn cut(&self, plane: Plane) -> Polygon {
         let mut out = Polygon {
             corners: [NOWHERE; 9],
             len: 0,
@@ -1565,6 +1579,13 @@ impl Polygon {
             }
         }
         out
+    }
+
+    /// [`Polygon::cut`] as a function that is called, for code that runs a few times a
+    /// frame (shadows): one copy of the cutting code instead of one per caller.
+    #[inline(never)]
+    fn cut_apart(&mut self, plane: Plane) {
+        *self = self.cut(plane);
     }
 
     fn push(&mut self, corner: Point) {
