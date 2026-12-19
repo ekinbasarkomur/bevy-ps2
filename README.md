@@ -219,6 +219,11 @@ Each example is one folder in `examples/`, shows one thing, and checks itself: r
 of them with `./x pc <name> --test`, `./x web <name> --run` or
 `./x ps2 <name> --release --test`.
 
+To look at all of them at once, `./x gallery --run` builds every example for the browser
+and serves one site: a page of cards, and a page for each example with the game
+running, its code, its files and its 3D models to turn round
+([The examples' gallery](docs/gallery.md)).
+
 Every example with a ✅ under "Console" has passed its checks on a real PlayStation 2
 (PAL, SCPH-70004), run by hand over the network.
 
@@ -397,8 +402,9 @@ crates/ps2-rt      runtime: entry!, println!, heap, panic and fault screens, fil
 crates/ps2-pad     controllers          crates/ps2-audio   mixer, sounds, music, output
 crates/ps2-image   QOI images           crates/ps2-sys     declarations of the PS2SDK functions in use
 examples/          one folder per example        games/     your own games (./x new), or anywhere else (./x new <path>)
-tools/             asset converters, link step, instruction and size checks, test runners, disc images
-web/               the page and JavaScript glue for the web build
+tools/             asset converters, link step, instruction and size checks, test runners, disc images,
+                   the examples' gallery and its model viewer
+web/               the page and JavaScript glue for the web build, and the gallery's pages
 docs/              the guides
 ```
 

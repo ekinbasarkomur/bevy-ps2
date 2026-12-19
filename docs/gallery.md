@@ -1,0 +1,215 @@
+# The examples' gallery
+
+One web site with every example in it: a page of cards with a picture each, and a page
+per example where the game runs, with its code, its files and its 3D models beside it.
+It is for looking round the engine without building each example by hand, and for
+reading how an example works while it is running in front of you.
+
+```sh
+./x gallery --run          # build everything, then serve it on http://localhost:8000/
+```
+
+The site is made on your machine and written to `target/gallery/`. Nothing is published
+anywhere, and its pages ask no other site for anything: no fonts, no libraries, no
+network once the folder is served.
+
+## Building and serving it
+
+| Command | What it does |
+|---|---|
+| `./x gallery` | Builds every example for the web (release) and writes the site |
+| `./x gallery --run` | ... and serves it on `http://localhost:8000/` until Ctrl-C (`--port=8080` for another port) |
+| `./x gallery quads scene` | Only these examples again; the other pages stay as they were |
+| `./x gallery --no-build` | Writes the pages again from what the last build left in `target/`, without cargo: for work on the pages themselves |
+| `python3 tools/gallery.py --self-test` | Builds the site for two examples into `target/gallery-test/` and checks it (see [Checks](#checks)) |
+
+It needs what `./x web` needs (see [Getting started](getting-started.md)), and Node
+for the thumbnails.
+
+The first run compiles every example, one after another: 8 minutes on the machine it
+was measured on (an Apple M-series laptop, five build jobs, with Bevy itself already
+compiled; from nothing it is longer by that). A second run with nothing changed takes
+about 20 seconds, because cargo has nothing to do and a thumbnail is only taken again
+when its program or its files changed. The folder is about 150 MB, nearly all of it the
+programs themselves (about 3 MB each).
+
+The site is a folder of files, but a browser will not load a program from a `file:`
+address: serve it, with `--run` or any static web server
+(`python3 -m http.server --directory target/gallery`).
+
+An example that fails to build does not stop the others. It still gets its page, with
+its code and a line saying it did not build; the failures are listed at the end with
+the log to read (`target/gallery-logs/<example>.log`), and the command's exit status
+is 1.
+
+## What is on a page
+
+**The gallery** (`index.html`): a card for each example with its name, its one-line
+description, a few tags and a picture. The box at the top filters by any word of the
+name, the description or a tag; the tags beside it filter by one tag.
+
+- The description is the `description` in the example's `Cargo.toml`.
+- The tags are worked out from what the code uses: `3D` (a `Mesh3d`, a `Camera3d` or
+  `Scenes`), else `2D`, else `no picture`; `sound`, `input`, `saves`; `Blender` if it
+  has a `.glb`; `measuring program`. They are a help for finding things, not a
+  statement about the example.
+- The picture is the example's own, taken while the site is built: the program is run
+  under Node for 150 frames and its frame buffer written as a PNG. If the picture is
+  one colour then, it is taken later (every 30 frames, up to 900). The run then goes on
+  to the example's `PS2TEST` line, which is how the site knows that an example stops by
+  itself.
+
+**An example's page** (`example.html?example=<name>`):
+
+- The game, running, with the same keys, gamepads, sound, picture shape and output
+  panel as the page of `./x web <game> --run`: both pages run the game with the same
+  module, `web/player.js`. Under the picture: **Restart**, **Pause** and **Full
+  size**. The game has the keyboard while its picture has the orange frame; click
+  anywhere else and the arrow keys scroll the page again.
+- **What this example shows**: the `//!` header of the example's `src/lib.rs`, as
+  readable text, and a link to the guide in this book that covers it. The guide is the
+  one the header names, or the one README's feature table names in the example's row,
+  or else the guide that mentions the example most.
+- **Code and files**: a tree of the example's folder on the left and the open file on
+  the right. The code files are also tabs across the top. Under the example's own
+  folder the tree has `built/`: what the build made of `assets/`, which are the files
+  the game loads (see [Assets and file names](assets.md)).
+
+What opens a file depends on what it is:
+
+| File | Shown as |
+|---|---|
+| Rust, TOML, Python and other text | Code with line numbers and colours |
+| `.qoi` (the engine's picture format), `.png` | The picture, enlarged without smoothing, on squares that show where it is see-through; its size, its colours, how the console stores it and the video memory it takes |
+| `.wav` | A player, with its length and format |
+| `.scn` (a scene the game loads) and the `.glb` it was made from | The model in 3D, with its figures beside it |
+| `.blend` | Its name and size only: it is not copied into the site |
+| anything else | Its size and its first 256 bytes |
+
+The address keeps the open file (`&file=src/car.rs`, `&file=built:levels/LVL_Circuit.scn`),
+so a page with a file open can be linked to.
+
+**Guides** (`doc.html?page=<name>`): the pages of this book, turned from Markdown into
+HTML while the site is built, so that a link from an example leads somewhere inside
+the site.
+
+## The model viewer
+
+A model is shown by a small program made with the engine itself, `tools/viewer`,
+compiled for the web like any game. It loads the scene file with `Scenes::load`,
+spawns it, and moves a camera round it. So the model is drawn by the same code and the
+same model of the graphics chip as in a game: its textures as the console stores them
+(256 colours), its vertex colours, its baked light, see-through and cut-out materials,
+objects with a `Rotate` property turning, and its animations playing.
+
+- Drag: turn it round. Wheel: nearer and farther.
+- **Next animation** goes through the scene's animations, and after the last one to
+  none. **Turn** switches the slow turn on and off. **First view** puts the camera
+  back.
+- With the keyboard (click the picture first): arrows turn, Q and E move in and out,
+  Z is the next animation, X the slow turn, Enter the first view.
+
+Beside it are the scene's figures, read from the scene file while the site is built:
+triangles, meshes, objects by kind, materials, textures with the video memory each
+takes, animations with their lengths, bones, and the custom properties its objects
+carry.
+
+A `.glb` in `assets/` is shown as the `.scn` the build made of it, since that is what
+a game loads. A collision scene (`COL_...`) is shown too, in plain grey: a game never
+draws it, but here its surfaces can be looked at.
+
+The page hands the viewer the example's files, as it does for the game, and one more,
+`viewer.txt`, which names the scene and says where its middle is and how large it is
+(`tools/gallery.py` works that out). The mouse reaches the program as the controller's
+sticks: how far it was dragged since the last frame is the left stick, the wheel is
+the right one. While a model is open the game is paused, and the other way round.
+
+## How it is put together
+
+| Part | What it is |
+|---|---|
+| `tools/gallery.py` | The generator: Python's standard library only. Builds each example with `./x web <name> --release`, copies what a page needs, writes the lists the pages read |
+| `tools/gallery-shot.mjs` | Runs a program under Node with `web/ps2.js` and writes its picture as a PNG: the thumbnails |
+| `tools/viewer/` | The model viewer, a workspace member of its own |
+| `web/gallery/` | The pages: `index.html`, `example.html` with `example.js`, `doc.html`, `gallery.css`, and `highlight.js`, the code colouring, written for this site |
+| `web/player.js` | Runs a game on a page. Shared with `web/index.html`, the page of `./x web --run` |
+
+What `target/gallery/` holds:
+
+```text
+index.html  example.html  doc.html  gallery.css  example.js  highlight.js  ps2.js  player.js
+gallery.json                 a line for each example: name, description, tags, picture
+viewer/viewer.wasm           the model viewer
+docs/<page>.html             the guides
+examples/<name>/
+    info.json                the header, the guide, and every file with what is known of it
+    thumb.png                the card's picture
+    run/                     what a page needs to run it, laid out as ./x web lays it out:
+                             <name>.wasm, <name>.files.json, the converted assets
+    files/                   a copy of the example's folder (without .blend files)
+    preview/                 each .qoi picture as a PNG, for the browser
+```
+
+Everything is copied or made when the site is built. Nothing of it is kept in git.
+
+### A new example gets in by itself
+
+The generator takes every folder in `examples/` that has a `Cargo.toml`. A new example
+needs nothing more to appear; what makes its page good is what makes the example good:
+
+- a `description` in its `Cargo.toml` (the card's line);
+- a `//!` header in `src/lib.rs` that says what it shows and which keys do what;
+- a picture on screen within its first few seconds.
+
+An example that a web page cannot run is listed in `tools/matrix` (`SKIP_WEB`) with the
+reason. The gallery reads that list: such an example is not built, and its page shows
+its code and files and the reason in place of the game. (`oops` is in that list
+because it fails, which is the thing it shows; the gallery runs it.)
+
+## Checks
+
+`python3 tools/gallery.py --self-test` builds the site for `quads` and `scene` into
+`target/gallery-test/` and checks, among other things, that
+
+- the pages, the viewer and the guides are there, and no page asks another site for
+  anything;
+- each example's sources, its Blender exports and the files the game loads are in its
+  list, and every file a page is given an address for exists;
+- a level's figures are right, and a `.glb` is shown as the scene made of it;
+- a texture's preview is the picture in the `.qoi` file, pixel for pixel;
+- each thumbnail is a picture and not one colour;
+- each game, loaded from the site's files with the module the page uses, reaches
+  `PS2TEST status=0`;
+- the viewer shows a level, the picture changes when the stick turns the camera, a
+  character's first animation plays, and a scene that is not there is an error with a
+  message;
+- the code colouring gives back every character of every source file
+  (`tools/gallery-check.mjs`), and handles Rust's awkward corners: lifetimes against
+  characters, raw strings, nested comments;
+- the Markdown renderer makes the pieces the guides use.
+
+CI runs it in the web job, after the examples' own checks, where both examples are
+already built.
+
+## What it does not do
+
+- **It is not published.** No workflow deploys it. The site is static and has no
+  links out, so a next step could be to publish it beside the API documentation with
+  the existing docs workflow (`.github/workflows/docs.yml`); that has not been done,
+  and at about 150 MB it wants a thought about size first.
+- **Some examples stop by themselves.** An example is its own test. Most report their
+  checks and go on running, but eleven end the program when their checks have run, or
+  have no frame loop at all (`scene`, `music`, `saves`, `triangle`, `vu1test`, `oops`
+  and the ones that only print). On their pages the last picture stays and a line
+  says so; Restart runs them again.
+- **A thumbnail is the picture 150 frames in**, whatever the example was doing then:
+  often its scripted checks, not its best moment.
+- **No sound in a thumbnail, and none checked.** Sound on a page is what
+  `./x web --run` gives; it has been listened to by nobody in CI.
+- **The viewer shows a scene, not a material editor.** No wireframe, no list of
+  objects to switch on and off, no light to move. An `.obj` file is shown as text.
+- **Blender files are not opened.** A `.blend` is listed with its size.
+- **Code is coloured, not understood.** The colouring knows what a token is; there
+  are no links from a name to where it is defined.
+- **Not run on a console**, and nothing to run there: the gallery is for the browser.
+  It changes nothing in what a console build compiles.

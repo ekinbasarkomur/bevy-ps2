@@ -11,6 +11,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [Your first game](first-game.md) | A small game built step by step from `./x new`, with its own checks |
 | [A whole small game](showcase.md) | `examples/gleamway`, a complete game of two levels: which of its functions uses which part of the engine |
 | [The examples](../README.md#examples) | One program per feature, and a few small complete games |
+| [The examples' gallery](gallery.md) | `./x gallery --run`: every example on one web site, running, with its code, its files and its models in 3D |
 
 ## Making a game
 
