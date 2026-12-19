@@ -11,7 +11,7 @@
 //! - [`Character`]: walking with walls, steps, slopes, gravity and jumping.
 //!
 //! `docs/collision.md` is the guide.
-use crate::scene::{CELL, Collision};
+use crate::scene::Collision;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::message::{Message, MessageWriter};
@@ -72,10 +72,10 @@ impl Collision {
         }
         // Seen from above, in cells: where the line starts and how far it goes.
         let at = [
-            (from.x - self.origin.x) / CELL,
-            (from.z - self.origin.y) / CELL,
+            (from.x - self.origin.x) / self.cell,
+            (from.z - self.origin.y) / self.cell,
         ];
-        let go = [along.x / CELL, along.z / CELL];
+        let go = [along.x / self.cell, along.z / self.cell];
         let size = [self.size.0 as i32, self.size.1 as i32];
         // The part of the line that is over the grid.
         let (mut enter, mut leave) = (0.0f32, 1.0f32);
@@ -122,11 +122,14 @@ impl Collision {
         }
         let mut best: Option<(f32, Vec3)> = None;
         let mut searched = usize::MAX;
+        let (mut looked, mut found) = (0u32, 0u32);
         loop {
             let index =
                 cell[1].min(size[1] - 1) as usize * self.size.0 + cell[0].min(size[0] - 1) as usize;
             if index != searched {
                 searched = index;
+                looked += 1;
+                found += self.cells[index].len() as u32;
                 for &number in &self.cells[index] {
                     let found = meets(&self.triangles[number as usize], from, along);
                     if let Some((part, normal)) = found
@@ -147,6 +150,7 @@ impl Collision {
             }
             next[axis] += pace[axis];
         }
+        crate::sweep::count(1, looked, found);
         best
     }
 }

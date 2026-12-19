@@ -1923,9 +1923,12 @@ pub struct Collision {
     /// The corner of the first cell, and how many cells there are across and deep.
     pub(crate) origin: Vec2,
     pub(crate) size: (usize, usize),
+    /// Side of a lookup cell in metres: [`CELL`] unless chosen otherwise.
+    pub(crate) cell: f32,
 }
 
-/// Side of a lookup cell in metres.
+/// Side of a lookup cell in metres, unless a level asks for another
+/// ([`Collision::from_triangles_with_cell`]).
 pub(crate) const CELL: f32 = 4.0;
 
 /// A surface counts as floor when it is within 60° of level: the square of the least
@@ -1936,7 +1939,17 @@ impl Collision {
     /// Collision made of triangles of your own (corners anticlockwise seen from the
     /// front), for a level built in code. At most 65 535 triangles are kept. Building
     /// allocates: do it when a level starts or changes, not every frame.
-    pub fn from_triangles(mut triangles: Vec<[Vec3; 3]>) -> Collision {
+    pub fn from_triangles(triangles: Vec<[Vec3; 3]>) -> Collision {
+        Collision::from_triangles_with_cell(triangles, CELL)
+    }
+
+    /// [`Collision::from_triangles`] with lookup cells of `cell` metres a side instead of
+    /// 4 (kept between 0.5 and 32). Cells about the size of the level's triangles make
+    /// rays and sweeps look at fewer triangles; [`Collision::suggested_cell`] picks one
+    /// the way the asset converter does. A grid still has at most 64 cells a side.
+    pub fn from_triangles_with_cell(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
+        // (Also catches a cell that is not a number.)
+        let cell_size = if cell >= 0.5 { cell.min(32.0) } else { CELL };
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -1947,7 +1960,7 @@ impl Collision {
             (low, high) = (Vec2::ZERO, Vec2::ZERO);
         }
         // At most 64 cells a side, however large the level is.
-        let cell = |v: f32| ((v / CELL) as usize).min(63);
+        let cell = |v: f32| ((v / cell_size) as usize).min(63);
         let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
         let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
         for (number, triangle) in triangles.iter().enumerate() {
@@ -1966,7 +1979,13 @@ impl Collision {
             cells,
             origin: low,
             size,
+            cell: cell_size,
         }
+    }
+
+    /// The side of this collision's lookup cells, in metres.
+    pub fn cell_size(&self) -> f32 {
+        self.cell
     }
 
     /// Number of collision triangles.
@@ -1979,8 +1998,11 @@ impl Collision {
     }
 
     /// The triangles over the ground square that holds (x, z).
-    pub(crate) fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
-        let (cx, cz) = ((x - self.origin.x) / CELL, (z - self.origin.y) / CELL);
+    pub(crate) fn near(&self, x: f32, z: f32) -> impl ExactSizeIterator<Item = &[Vec3; 3]> {
+        let (cx, cz) = (
+            (x - self.origin.x) / self.cell,
+            (z - self.origin.y) / self.cell,
+        );
         let inside =
             cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
         let cell = if inside {
@@ -2007,7 +2029,9 @@ impl Collision {
     /// with its own steepest slope).
     pub(crate) fn surface_raw(&self, point: Vec3, step: f32, floor: f32) -> Option<(f32, Vec3)> {
         let mut best: Option<(f32, Vec3)> = None;
-        for [a, b, c] in self.near(point.x, point.z) {
+        let near = self.near(point.x, point.z);
+        crate::sweep::count(1, 1, near.len() as u32);
+        for [a, b, c] in near {
             // Only surfaces that face up, and enough to stand on (not the underside of a
             // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
             let normal = (*b - *a).cross(*c - *a);
@@ -2058,12 +2082,15 @@ impl Collision {
             // Every ground square the ball reaches: a wall just across the edge of the
             // ball's own square counts too. (A triangle met twice pushes once.)
             let (xs, zs) = (
-                cells(centre.x - self.origin.x, radius, self.size.0),
-                cells(centre.z - self.origin.y, radius, self.size.1),
+                cells(centre.x - self.origin.x, radius, self.size.0, self.cell),
+                cells(centre.z - self.origin.y, radius, self.size.1, self.cell),
             );
+            crate::sweep::count(1, 0, 0);
             for z in zs {
                 for x in xs.clone() {
-                    for &number in &self.cells[z * self.size.0 + x] {
+                    let cell = &self.cells[z * self.size.0 + x];
+                    crate::sweep::count(0, 1, cell.len() as u32);
+                    for &number in cell {
                         let [a, b, c] = self.triangles[number as usize];
                         // Walls only: floors are handled by `ground`.
                         let normal = (b - a).cross(c - a);
@@ -2089,9 +2116,10 @@ impl Collision {
 }
 
 /// The lookup cells along one axis that `at` ± `radius` reaches, where `at` is measured
-/// from the first cell's edge and there are `count` cells. Empty outside the level.
-fn cells(at: f32, radius: f32, count: usize) -> core::ops::Range<usize> {
-    let (low, high) = ((at - radius) / CELL, (at + radius) / CELL);
+/// from the first cell's edge and there are `count` cells of `side` metres. Empty
+/// outside the level.
+pub(crate) fn cells(at: f32, radius: f32, count: usize, side: f32) -> core::ops::Range<usize> {
+    let (low, high) = ((at - radius) / side, (at + radius) / side);
     if high < 0.0 || low >= count as f32 {
         return 0..0;
     }
