@@ -71,10 +71,9 @@ name, the description or a tag; the tags beside it filter by one tag.
   one the header names, or the one README's feature table names in the example's row,
   or else the guide that mentions the example most.
 - **Code and files**: a tree of the example's folder on the left and the open file on
-  the right. The code files are also tabs across the top. The tree shows what can be
-  looked at: code, pictures, sounds and models. What the build makes of `assets/` (see
-  [Assets and file names](assets.md)) is not listed on its own; a model is shown as the
-  scene file built from it.
+  the right. The code files are also tabs across the top. Under the example's own
+  folder the tree has `built/`: what the build made of `assets/`, which are the files
+  the game loads (see [Assets and file names](assets.md)).
 
 What opens a file depends on what it is:
 
