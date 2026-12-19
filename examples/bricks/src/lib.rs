@@ -6,11 +6,14 @@
 //! one that keeps the on-screen text up to date.
 //!
 //! Left stick or d-pad: move the bat. ✕: serve the ball. START: play again.
-//! (Web: arrows or A/D, Z, Enter.)
+//! (Keyboard, on the web and in the PC's window: A D or left and right arrows, Space,
+//! Enter.)
 //!
-//! For the first [`CHECK_FRAME`] frames the controller is ignored and a script plays, so
-//! that the automatic checks see a game in progress whichever machine runs them. Then the
-//! bat is yours.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames the controller
+//! is ignored and a script plays, so that the automatic checks see a game in progress
+//! whichever machine runs them. Then the bat is yours. In the PC's window and on the web
+//! page the game waits for the player instead; F1 (or "Play by itself" on the page)
+//! starts it again with the script playing.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -236,7 +239,7 @@ fn control(
     mut intent: ResMut<Intent>,
 ) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: serve at once, and keep the bat under the ball. A little to one
         // side, changing every second, so that the ball leaves at different angles.
         let (Ok(bat), Ok(ball)) = (bats.single(), balls.single()) else {
@@ -404,7 +407,7 @@ fn checks(
     balls: Query<(&Transform, &Ball)>,
 ) {
     let Some(game) = game else { return };
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

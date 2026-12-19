@@ -16,13 +16,17 @@ It passes its 33 checks on a PC and on the web, and compiles for the console. It
 ./x pc gleamway --test              # watch it play itself: 33 checks
 ```
 
-| | Controller | Keyboard (web, and the PC's window) |
+| | Controller | Keyboard and mouse (web, and the PC's window) |
 |---|---|---|
-| Walk | left stick or d-pad | arrow keys, or W A S D |
-| Jump | ✕ | Z |
-| Swing the camera | right stick, or L1 and R1 | Q and E |
+| Walk | left stick or d-pad | W A S D, or the arrow keys |
+| Jump | ✕ | Space |
+| Swing the camera | right stick, or L1 and R1 | the mouse, or Q and E |
 | Pause | START | Enter |
-| Menus | d-pad, ✕ to choose, △ or ○ to go back | arrows, Z, V or X |
+| Menus | d-pad, ✕ to choose, △ or ○ to go back | arrows, Space, F or V |
+
+The keys are the engine's fixed layout ([Input](input.md#keyboard-and-mouse)). In the
+window and on the page the game is yours from the start; F1 (or **Play by itself**)
+starts it again playing its script.
 
 Find the glints in the hamlet. Four of the five open the gate in the wall; the plate
 behind it leads on to the pond, where stepping stones cross to a humming beacon.
@@ -154,7 +158,9 @@ keeps them inside the `SafeArea`. The checks measure that.
 
 [Testing a game](testing.md). `demo::attract` waits 50 frames on the title for a
 controller. If there is one, the game is the player's. If there is none (which is
-always so in `--test` on a PC and on the web) it plays `demo::script()`, a `Recording`
+always so in `--test` on a PC and on the web), or the player asked for it with F1 or
+**Play by itself** (`bevy_ps2::self_play_asked()`: in the window and on the page the
+keyboard is always plugged in), it plays `demo::script()`, a `Recording`
 of about 1500 frames, with `Controllers::play`: through the options, a new game, the
 story, five glints, the gate, the plate, the pond, the pause menu, the options again,
 the stones, the beacon, the title, `CONTINUE`, and back.

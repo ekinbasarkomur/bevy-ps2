@@ -24,10 +24,13 @@
 //! Falling in the water costs nothing but time.
 //!
 //! Left stick or d-pad: move. ✕: jump. START: start again.
-//! (Web: arrows or W A S D, Z, Enter.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows, Space, Enter.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and a script walks and
 //! jumps towards the next gem, so that the automatic checks see a crossing in progress.
+//! In the PC's window and on the web page there is no script: the hopper is the player's
+//! from the first frame. F1 (or "Play by itself" on the page) starts the game again with
+//! the script.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -216,7 +219,7 @@ fn control(
         commands.entity(camera).remove::<Camera3d>();
     }
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: head for the gem with the lowest `Pickup` number, or the goal when
         // none is left, and jump wherever the floor ahead is not the floor underfoot.
         let (Ok((at, hopper)), Some(collision)) = (hoppers.single(), scenes.collision(run.level))
@@ -379,7 +382,7 @@ fn checks(
     if let Some((at, _)) = hopper {
         *highest = highest.max(at.translation.y);
     }
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

@@ -17,12 +17,14 @@
 //!
 //! The levels and props are the ones of `examples/scene` and `examples/hopper`.
 //!
-//! ✕: the other level. (Web: Z.)
+//! ✕: the other level. (Keyboard, on the web and in the PC's window: Space.)
 //!
 //! Before the first frame, [`setup`] loads and unloads a level five times by hand and
 //! notes the memory in use. Then, for twelve visits, a script switches by itself, and
 //! the automatic checks compare the memory in use each time round; after that the
-//! button is yours.
+//! button is yours. In the PC's window and on the web page there is no script: the
+//! button is yours from the first level, and the checks do not run. F1 (or "Play by
+//! itself" on the page) starts the game again with the script.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec::Vec};
@@ -445,7 +447,7 @@ fn play(
             figures.video_kb
         );
     }
-    let scripted = tour.visit < VISITS;
+    let scripted = tour.visit < VISITS && bevy_ps2::self_play();
     let pressed = gamepads
         .iter()
         .any(|pad| pad.just_pressed(GamepadButton::South));
@@ -469,6 +471,9 @@ fn checks(
     parts: Query<&Mesh3d>,
 ) {
     let Some(kept) = kept else { return };
+    if !bevy_ps2::self_play() {
+        return;
+    }
     // The pixel under the stale picture, late in the first, third and fifth visit
     // (all to the hamlet).
     if tour.frames_here == MEASURE + 2 && tour.visit % 2 == 1 && tour.ghost_pixels.len() < 3 {

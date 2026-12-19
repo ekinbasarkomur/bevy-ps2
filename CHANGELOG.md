@@ -28,6 +28,30 @@ run.
   surfaces shared a depth the picture depended on it.
 
 ### Added
+- **The mouse, and one fixed layout for every game.** In the PC's window and in a
+  browser the keyboard and mouse imitate the whole controller in port 1: W A S D are
+  the left stick (full tilt; two keys are the stick's corner), the mouse is the right
+  stick, Space ✕, C □, V ○, F △ (placed like the controller's diamond), the left mouse
+  button R2, the right one L2, Q and E L1 and R1, left Shift L3, the middle mouse button
+  R3, Enter START, Tab SELECT, and the arrow keys the d-pad. The mouse's stick springs
+  back to the centre when the mouse stops (half of it is left each frame), and 16 pixels
+  a frame is full tilt; the numbers are the same in the window and the page, and a test
+  keeps `crates/bevy_ps2/src/desktop/keys.rs` and `web/player.js` equal. On the page a
+  click on the picture takes the mouse (pointer lock) and Escape gives it back; while
+  the game has the keyboard, Space, the arrows, Tab, F and the right click no longer
+  scroll, move focus, search or open a menu. In the window a click takes the mouse and
+  hides the cursor, and Escape gives it back. A gamepad in the browser adds to the
+  keyboard and mouse in port 1. [Input](docs/input.md#keyboard-and-mouse).
+- **Games do not play themselves when a person plays.** `bevy_ps2::self_play()` is
+  true on the console and under every test runner, and false in the PC's window and on
+  the web page and the gallery's player; the examples that drive themselves (a
+  recording or a script, for their checks) now start their script only when it is true.
+  So a person who opens a game gets the controller from the first frame, while tests and
+  the console run as before, with every check and checksum unchanged. F1 (window and
+  page) or **Play by itself** (page and gallery) starts the game again playing by itself
+  exactly as its test does, and F1 again gives it back to the player.
+  `bevy_ps2::self_play_asked()` says the player asked for that.
+  [Input](docs/input.md#games-that-play-by-themselves).
 - **The examples' gallery.** `./x gallery --run` builds every example for the web and
   serves one static site from `target/gallery/`: a page of cards with a picture of each
   example (taken under Node while the site is built), and a page per example with the
@@ -570,6 +594,11 @@ run.
     it on, and every picture a game draws is what it was.
 
 ### Changed
+- **The keys are new** (see Added): before, the arrows or W A S D were the d-pad,
+  Z X C V were ✕ ○ □ △, right Shift was SELECT, there were no sticks, no L2, R2, L3 or
+  R3, and the mouse did nothing. Now Space is ✕ and W A S D are the left stick. In the
+  PC's window Escape first gives the mouse back and closes the window only when the
+  mouse is free.
 - The web page shows the picture and the game's output together without scrolling: side
   by side in a wide window, the output below the picture in a narrow one, scrolling by
   itself. The line with the keys has its own place above the output.

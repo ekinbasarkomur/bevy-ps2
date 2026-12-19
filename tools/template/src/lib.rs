@@ -18,7 +18,7 @@
 //!     ./x web GAME_NAME --run             in a browser: http://localhost:8000/?game=GAME_NAME
 //!     ./x ps2 GAME_NAME --release --run   on the console
 //!
-//! Left stick or d-pad (arrows or W A S D in a browser): walk.
+//! Left stick or d-pad (W A S D or arrows on a PC or in a browser): walk.
 #![no_std]
 extern crate alloc;
 use bevy_app::prelude::*;

@@ -3,18 +3,20 @@
 //! Find the glints in the hamlet. Four of them open the gate in the wall; the plate
 //! behind it leads on to the pond, where stepping stones cross to a humming beacon.
 //!
-//! | | Controller | Keyboard (web, and the PC's window) |
+//! | | Controller | Keyboard and mouse (web, and the PC's window) |
 //! |---|---|---|
-//! | Walk | left stick or d-pad | arrow keys, or W A S D |
-//! | Jump | ✕ | Z |
-//! | Swing the camera | right stick, or L1 and R1 | Q and E |
+//! | Walk | left stick or d-pad | W A S D, or arrow keys |
+//! | Jump | ✕ | Space |
+//! | Swing the camera | right stick, or L1 and R1 | the mouse, or Q and E |
 //! | Pause | START | Enter |
-//! | Menus | d-pad, ✕ to choose, △ or ○ to go back | arrows, Z, V or X |
+//! | Menus | d-pad, ✕ to choose, △ or ○ to go back | arrows, Space, F or V |
 //!
 //! How its parts use the engine is told feature by feature in `docs/showcase.md`. In
 //! short: this file is the screens (a Bevy state), the menus, the settings and the save;
 //! [`world`] is what happens in a level; [`demo`] is the script that plays the whole
-//! game when there is no controller, and the checks that watch it.
+//! game when there is no controller, and the checks that watch it. In the PC's window
+//! and on the web page the game waits for the player; F1 (or "Play by itself" on the
+//! page) starts it again playing by itself.
 //!
 //! The levels, the character and the props are this project's own, from
 //! `examples/scene` and `examples/hopper`. The wall, the gate, the humming stone, the
@@ -417,7 +419,8 @@ fn setup(
     actions.bind(MOVE, Binding::Dpad);
     actions.bind(JUMP, Binding::Button(GamepadButton::South));
     actions.bind(PAUSE, Binding::Button(GamepadButton::Start));
-    // L1 and R1 swing the camera for a keyboard, which has no right stick.
+    // L1 and R1 swing the camera too, at a steady speed: on a keyboard they are Q and E,
+    // beside the mouse that is the right stick.
     actions.bind(
         SWING,
         Binding::Pair(GamepadButton::LeftTrigger, GamepadButton::RightTrigger),

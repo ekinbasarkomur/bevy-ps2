@@ -18,9 +18,16 @@
 //! SELECT + START: pause. SELECT + d-pad right: one frame. SELECT + d-pad down: slow
 //! motion.
 //!
-//! For the first frames a recording presses those for you, so that the automatic checks
-//! see the same thing on every machine (`script.rs`). After it, a yellow cross moves
-//! across the level by the game's clock: something to pause, step and slow.
+//! (Keyboard, on the web and in the PC's window: Tab is SELECT, Enter START, Q and E
+//! L1 and R1, the right and left mouse buttons L2 and R2, C □, the arrows the d-pad;
+//! W A S D move the fly camera and the mouse turns it.)
+//!
+//! On the console and in the tests, for the first frames a recording presses those for
+//! you, so that the automatic checks see the same thing on every machine (`script.rs`).
+//! In the PC's window and on the web page the tools are the player's from the start; F1
+//! (or "Play by itself" on the page) starts it again with the recording. After the
+//! recording, or from the start without it, a yellow cross moves across the level by the
+//! game's clock: something to pause, step and slow.
 #![no_std]
 extern crate alloc;
 use alloc::vec::Vec;
@@ -175,7 +182,7 @@ fn tick(time: Res<Time>, mut clock: ResMut<Clock>, mut movers: Query<&mut Transf
 /// Without the tools: the checksum of the level's picture, and nothing else.
 #[cfg(not(feature = "debug"))]
 fn bare(stats: Res<bevy_ps2::FrameStats>, display: Res<bevy_ps2::Display>) {
-    if stats.frame != BARE_FRAME + 1 {
+    if stats.frame != BARE_FRAME + 1 || !bevy_ps2::self_play() {
         return;
     }
     let crc = ps2_gs::readback::Snapshot::take(&display.screen).crc32();

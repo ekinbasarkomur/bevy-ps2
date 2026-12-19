@@ -60,10 +60,15 @@ const audio = webAudio();
 const fetched = new Map();      // the game's files, kept for a restart and for the viewer
 const run = `${folder}run/`;
 let game = null, starts = 0;
+// Whether the game may play by itself (bevy_ps2::self_play): not until the player asks,
+// with F1 or the button, which start it again that way.
+let selfPlay = false;
 const log = $("log");
 const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
 
 async function startGame(asked = false) {
+    $("self-play").textContent = selfPlay ? "Play it yourself" : "Play by itself";
+    $("self-play").classList.toggle("on", selfPlay);
     const mine = ++starts;
     game?.stop();
     game = null;
@@ -73,7 +78,8 @@ async function startGame(asked = false) {
     let started;
     try {
         started = await play({ name, base: run, canvas: $("screen"), state: $("state"), print, audio, fetched,
-                               sizes: { ram: address.get("ram"), vram: address.get("vram") }, keys: () => keyboard === "game" });
+                               sizes: { ram: address.get("ram"), vram: address.get("vram") }, keys: () => keyboard === "game",
+                               selfPlay, onSelfPlay: (on) => { selfPlay = on; startGame(true); } });
     } catch (error) {
         $("state").textContent = `The program could not be started: ${error}`; $("state").className = "state error";
         return;
@@ -88,11 +94,13 @@ async function startGame(asked = false) {
 function pauseGame() { if (game && !game.paused) { game.pause(); $("pause").textContent = "Resume"; } }
 
 if (info.runs) {
-    $("keys").textContent = `${KEYS_HELP} · click the picture to give it the keyboard`;
+    $("keys").textContent = `${KEYS_HELP} · click the picture to give it the keyboard and the mouse`;
+    $("keys").append(element("br"), "The game waits for you: games that drive themselves for their checks do so only after Play by itself (or F1).");
     if (!info.picture) document.body.classList.add("text-only");
     if (info.ends !== null) $("keys").append(element("br"), info.ends === 0 ? "This program does all it does at once and then ends. Restart runs it again."
         : `This example stops by itself when its checks have run, ${info.ends} frames in; its last picture stays. Restart runs it again.`);
     $("restart").onclick = () => { giveKeyboard("game"); startGame(true); };
+    $("self-play").onclick = () => { $("self-play").blur(); selfPlay = !selfPlay; giveKeyboard("game"); startGame(true); };
     $("pause").onclick = () => {
         if (!game) return;
         if (game.paused) { game.resume(); $("pause").textContent = "Pause"; pauseModel(); } else pauseGame();

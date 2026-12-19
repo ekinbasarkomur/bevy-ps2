@@ -12,7 +12,8 @@
 //!
 //! Nothing to steer. The checks first look at the scene without fog, then with it, and
 //! then move the pond's texture by hand, a sixteenth of a turn at a time, and read the
-//! texel under one pixel.
+//! texel under one pixel. In the PC's window and on the web page the show is the same,
+//! and the checks do not look.
 //!
 //! Fog and moving textures have NOT been run on a console yet. The fog's arithmetic is
 //! taken from the open documentation of the graphics chip, and the checksum this program
@@ -277,6 +278,9 @@ fn checks(
     mut story: ResMut<Story>,
     ponds: Query<&UvScroll, With<Pond>>,
 ) {
+    if !bevy_ps2::self_play() {
+        return;
+    }
     // The picture on screen was drawn from this step.
     let Some(shown) = story.shown else {
         return;

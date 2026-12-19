@@ -1,7 +1,8 @@
 //! What the example does with the debugging tools, and the checks of it.
 //!
 //! Until [`END`] a script draws things and a recording holds the controller; after
-//! that the tools are yours.
+//! that the tools are yours. Where a person plays (`bevy_ps2::self_play` is false) the
+//! script does not run and the tools are theirs from the start.
 use super::*;
 use bevy_input::gamepad::GamepadButton::{
     self, DPadDown, DPadRight, LeftTrigger, LeftTrigger2, RightTrigger, RightTrigger2, Select,
@@ -177,8 +178,8 @@ fn direct(
     movers: Query<&Transform, With<Mover>>,
 ) {
     let frame = stats.frame;
-    if frame > END {
-        // The script is over. Something to watch the clock by: a marker that crosses
+    if frame > END || !bevy_ps2::self_play() {
+        // The script is over (or, where a person plays, never started). Something to watch the clock by: a marker that crosses
         // the level by the game's clock, with that clock's seconds over it.
         if let Ok(mover) = movers.single() {
             let at = Vec3::new(mover.translation.x % 12.0 - 6.0, 1.0, 5.0);
@@ -249,7 +250,7 @@ fn checks(
     everything: Query<Entity, Without<bevy_ecs::resource::IsResource>>,
 ) {
     let frame = stats.frame;
-    if frame > END {
+    if frame > END || !bevy_ps2::self_play() {
         return;
     }
     let work_before = core::mem::replace(&mut story.work_before, stats.work_micros);

@@ -15,7 +15,8 @@
 //! Nothing to steer. The checks look five times, 20 frames apart: twice with the
 //! camera turned (for the sky), then with the ball parked, at the ledge and on the
 //! stairs. After that the ball walks the stairs, the lantern circles its crate and the
-//! camera sways, for as long as you watch.
+//! camera sways, for as long as you watch. In the PC's window and on the web page the
+//! show is the same, and the checks do not look.
 #![no_std]
 // The script's `match`es are read from the top: each arm is "up to this step".
 #![allow(clippy::match_overlapping_arm)]
@@ -414,6 +415,9 @@ fn checks(
     mut story: ResMut<Story>,
     mut looked: Local<u32>,
 ) {
+    if !bevy_ps2::self_play() {
+        return;
+    }
     let step = story.step;
     let looks = [
         LOOK_TURNED,

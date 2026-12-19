@@ -15,10 +15,14 @@
 //! [`Scenes::add_collision`], so the follow camera can be told about it.
 //!
 //! Left stick: walk. Right stick: look round. △: the next camera. ✕: shake.
-//! (Web: arrows or W A S D; I J K L; the keys for △ and ✕.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows walk, the mouse
+//! looks round, F is △, Space is ✕.)
 //!
-//! For the first [`CHECK_FRAME`] frames a script walks, turns the stick, changes camera
-//! and shakes, so that the automatic checks see the same thing on every machine.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames a script walks,
+//! turns the stick, changes camera and shakes, so that the automatic checks see the same
+//! thing on every machine. In the PC's window and on the web page the controller is the
+//! player's from the start; F1 (or "Play by itself" on the page) starts it again with
+//! the script.
 #![no_std]
 extern crate alloc;
 use alloc::vec::Vec;
@@ -306,7 +310,7 @@ fn direct(
     mut shakes: Query<&mut CameraShake>,
 ) {
     let (mut next, mut shake) = (false, 0.0);
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         if stats.frame == STICK_FRAME {
             // Nobody holds a controller in a test: a recording does.
             let script = Recording::new().state(Vec2::ZERO, Vec2::X, &[], STICK_FRAMES);
@@ -359,7 +363,7 @@ fn walk(
         return;
     };
     let mut velocity = Vec3::ZERO;
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         if let Some(corner) = PATH.get(story.corner) {
             let way = Vec3::new(
                 corner.x - at.translation.x,
@@ -455,7 +459,7 @@ fn checks(
         return;
     };
     let frame = stats.frame;
-    if !(2..=CHECK_FRAME).contains(&frame) {
+    if !(2..=CHECK_FRAME).contains(&frame) || !bevy_ps2::self_play() {
         return;
     }
     let (Ok(player), Some(collision)) = (players.single(), scenes.collision(level.0)) else {

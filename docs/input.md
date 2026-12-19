@@ -4,7 +4,9 @@ The controller in port 1 is a Bevy `Gamepad`: `Ps2Plugin` reads it at the start 
 frame and feeds Bevy's own input systems, so game code is ordinary Bevy. The one in
 port 2 is a second `Gamepad`.
 
-On this page: [buttons](#buttons) · [the three platforms](#the-three-platforms) ·
+On this page: [buttons](#buttons) · [keyboard and mouse](#keyboard-and-mouse) ·
+[the three platforms](#the-three-platforms) ·
+[games that play by themselves](#games-that-play-by-themselves) ·
 [a second controller](#a-second-controller) · [an action map](#an-action-map) ·
 [rumble](#rumble) · [a dead zone for the sticks](#a-dead-zone-for-the-sticks) ·
 [pressure-sensitive buttons](#pressure-sensitive-buttons) ·
@@ -40,49 +42,128 @@ fn steer(gamepads: Query<&Gamepad>, mut players: Query<&mut Transform, With<Play
 
 ## Buttons
 
-| PS2 controller | Bevy `GamepadButton` | Keyboard, in a browser and in the PC's window | Standard gamepad in a browser |
+| PS2 controller | Bevy `GamepadButton` | Keyboard and mouse, in a browser and in the PC's window | Standard gamepad in a browser |
 |---|---|---|---|
-| ✕ | `South` | Z | button 0 (A / ✕) |
-| ○ | `East` | X | button 1 (B / ○) |
+| ✕ | `South` | Space | button 0 (A / ✕) |
+| ○ | `East` | V | button 1 (B / ○) |
 | □ | `West` | C | button 2 (X / □) |
-| △ | `North` | V | button 3 (Y / △) |
+| △ | `North` | F | button 3 (Y / △) |
 | L1 | `LeftTrigger` | Q | button 4 |
 | R1 | `RightTrigger` | E | button 5 |
-| L2 | `LeftTrigger2` | | button 6 |
-| R2 | `RightTrigger2` | | button 7 |
-| SELECT | `Select` | right Shift | button 8 |
+| L2 | `LeftTrigger2` | right mouse button | button 6 |
+| R2 | `RightTrigger2` | left mouse button | button 7 |
+| SELECT | `Select` | Tab | button 8 |
 | START | `Start` | Enter | button 9 |
-| L3 (left stick pressed) | `LeftThumb` | | button 10 |
-| R3 (right stick pressed) | `RightThumb` | | button 11 |
-| D-pad up, down, left, right | `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` | arrow keys, or W S A D | buttons 12 to 15 |
-| Left stick | `GamepadAxis::LeftStickX`, `LeftStickY` | | axes 0 and 1 |
-| Right stick | `GamepadAxis::RightStickX`, `RightStickY` | | axes 2 and 3 |
+| L3 (left stick pressed) | `LeftThumb` | left Shift | button 10 |
+| R3 (right stick pressed) | `RightThumb` | middle mouse button | button 11 |
+| D-pad up, down, left, right | `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` | arrow keys | buttons 12 to 15 |
+| Left stick | `GamepadAxis::LeftStickX`, `LeftStickY` | W A S D | axes 0 and 1 |
+| Right stick | `GamepadAxis::RightStickX`, `RightStickY` | mouse movement | axes 2 and 3 |
 
 Stick axes run from −1 to 1 with up and right positive (the console reports down as
 positive; the plugin turns it over).
 
-The keys are the same in a browser and in the window of the PC build
-(`./x pc <game> --run`); a test keeps the two tables equal. They are named by where they
-are on the keyboard, not by what is printed on them, so W A S D is that block of keys
-on any layout. In the window, Escape ends the game.
+## Keyboard and mouse
 
-The keyboard has no sticks, and L2, R2, L3 and R3 have no key. A game that should be
-playable without a gamepad must accept the d-pad wherever it accepts the left stick, as
-the snippet above and every example do.
+Games read only the controller. In a browser (the page of `./x web <game> --run`, and
+the gallery) and in the window of the PC build (`./x pc <game> --run`), the keyboard
+and the mouse imitate the controller in port 1: pressing Space is exactly pressing ✕.
+The layout is fixed and the same for every game, as in the table above. Keys are named
+by where they are on the keyboard, not by what is printed on them, so W A S D is that
+block of keys on any layout. F, C, V and Space sit like the controller's diamond: △ on
+top, □ on the left, ○ on the right, ✕ below.
+
+- **W A S D are the left stick**, at full tilt: one key pushes that axis all the way,
+  two together are the stick's corner, with both axes all the way.
+- **The mouse is the right stick.** Every frame, for each axis, the stick becomes its
+  last value times 0.5 plus the pixels the mouse moved this frame divided by 32, kept
+  between −1 and 1. So the stick springs back to the centre when the mouse stops (half
+  of it is left each frame: from full tilt to the centre in about 7 frames), and a
+  steady 16 pixels a frame (800 pixels a second at 50 frames a second) is full tilt.
+  Moving the mouse up is the stick up (positive y in `right_stick()`), as on a pad. No
+  dead zone is added; the game's [dead zone](#a-dead-zone-for-the-sticks) applies as for
+  a pad.
+- The table and these numbers live in `crates/bevy_ps2/src/desktop/keys.rs` and
+  `web/player.js`; a test keeps the two equal, so the window and the page behave alike.
+  `node tools/page-keys.mjs <game>` (after `./x web <game>`) runs the page's part under
+  Node with a stand-in for the browser: it presses keys and mouse buttons, moves the
+  mouse, and checks what the game is sent and what the page keeps from the browser.
+
+**On the web page**, clicking the game's picture takes the mouse (the browser's
+pointer lock): the cursor hides and the mouse moves without limit. Escape gives it
+back. Mouse buttons count only while the page has the mouse, so the click that takes it
+presses nothing. While the game has the keyboard, the page stops the browser's own use
+of the game's keys: Space and the arrows scroll nothing, Tab does not move to the next
+field, F does not start a search as you type, and a right click opens no menu over the
+picture. Keys held with Ctrl, Cmd or Alt are left to the browser. In the gallery the game
+has the keyboard while its picture has the orange frame.
+
+A real gamepad in the browser is port 1 too, together with the keyboard and mouse: the
+buttons of both count, and for each stick axis the one pushed further counts. A second
+gamepad is port 2.
+
+**In the PC's window**, a click in the window takes the mouse: the cursor is hidden
+while it is over the window. Escape gives the mouse back; Escape while the mouse is free
+closes the window. The window cannot hold the pointer inside it, so at the edge of the
+screen the mouse stops turning the stick; move it back. A gamepad is not read in the
+window yet.
+
+F1, in both, starts the game again playing by itself (see
+[Games that play by themselves](#games-that-play-by-themselves)).
 
 ## The three platforms
 
 | | Where the input comes from |
 |---|---|
 | PS2 | Controller ports 1 and 2, through the console's own pad drivers |
-| Web | The page (`web/player.js`) turns the keyboard, and a gamepad with the "standard" layout if one is connected, into the same button bits every frame |
-| PC, in a window (`--run`) | The window turns the keyboard into the same button bits every frame, by the same path as the web page: the controller is always "plugged in", with its sticks at rest. A gamepad is not read yet |
+| Web | The page (`web/player.js`) turns the keyboard and mouse, and a gamepad with the "standard" layout if one is connected, into the same buttons and sticks every frame |
+| PC, in a window (`--run`) | The window turns the keyboard and mouse into the same buttons and sticks every frame, by the same path as the web page: the controller is always "plugged in". A gamepad is not read yet |
 | PC, in a test or a plain build | Nothing: no controller is ever connected there. That is what the tests rely on |
 
-Because the test runners have no controller, a game's checks must not need one. The examples deal with that in one of two ways: the checks run before anything
-depends on input, or a short script stands in for the player for the first seconds (see
+Because the test runners have no controller, a game's checks must not need one. The
+examples deal with that in one of two ways: the checks run before anything depends on
+input, or a short script stands in for the player for the first seconds (see
 [Testing a game](testing.md#checks-for-games-that-need-a-player)). A script can also
-be a [recording](#recorded-input-for-tests) played in place of the controller.
+be a [recording](#recorded-input-for-tests) played in place of the controller. Such a
+script runs only where nobody plays: see the next section.
+
+## Games that play by themselves
+
+About 25 examples drive themselves at the start, with a `Recording` played in place of
+the controller or a script that steers, so that their checks see the same game on every
+machine. That is right for a test and wrong for a person who has just opened the game to
+play it. One switch, `bevy_ps2::self_play()`, says which it is:
+
+| Where the game runs | `self_play()` | `self_play_asked()` |
+|---|---|---|
+| The console, every test (`./x pc <game> --test`, `./x web <game> --test`, the console's test runs), the gallery's pictures | true | false |
+| The PC's window (`./x pc <game> --run`), the web page, the gallery's player | false | false |
+| The same, after F1 or "Play by itself" | true | true |
+
+- Under test and on the console nothing changed: every script runs, and every check and
+  checksum is as before.
+- In the window and on the page the game waits for the player: the controller is the
+  player's from the first frame, and no script and no checks run.
+- **F1** (in the window and on the page), or the **Play by itself** button (on the web
+  page and in the gallery's player), starts the game again from its beginning, playing by
+  itself exactly as its test does. F1 again starts it again for the player. The window
+  does this by starting the program again with `PS2_SELF_PLAY=1` in its environment;
+  the page calls the program's `ps2_set_self_play` before starting it.
+- The switch does not change while a game runs, so a game may read it at start-up or
+  every frame.
+- `self_play_asked()` is true only after F1 or the button. It is for a game that hands
+  the controller to a player it sees plugged in, as `examples/gleamway` does: in the
+  window and on the page the keyboard always counts as plugged in, and a player who
+  asked to watch should still get the show.
+
+A game of your own that drives itself for its test should ask before starting its
+script. It is one line:
+
+```rust
+app.add_systems(Startup, start_demo.run_if(bevy_ps2::self_play));
+```
+
+or `if bevy_ps2::self_play() { controllers.play(Port::ONE, script); }`.
 
 ## A second controller
 
@@ -109,8 +190,8 @@ fn steer(gamepads: Query<(&Gamepad, &Port)>, mut players: Query<(&Player, &mut T
 - Plugging in and pulling out arrive as Bevy's `GamepadConnectionEvent`, one for each
   controller. The entity stays (without its `Gamepad`) while the controller is out, so
   `Query<&Port>` still knows whose event it is.
-- In a browser the keyboard and the first gamepad are port 1, a second gamepad is
-  port 2. The multitap is not supported.
+- In a browser the keyboard, the mouse and the first gamepad are port 1, a second
+  gamepad is port 2. The multitap is not supported.
 
 With an [action map](#an-action-map) none of this is needed: actions are asked for per
 port.
@@ -184,8 +265,8 @@ The d-pad's directions are buttons (`Button(GamepadButton::DPadUp)`); a stick's 
 action has several bindings, the one pushed furthest counts. A player without a
 controller has every action let go.
 
-The keyboard of the web and PC builds needs no bindings of its own: it arrives as the
-controller in port 1 (see [Buttons](#buttons)). The map has a fixed size and allocates
+The keyboard and mouse of the web and PC builds need no bindings of their own: they
+arrive as the controller in port 1 (see [Keyboard and mouse](#keyboard-and-mouse)). The map has a fixed size and allocates
 nothing; a game that binds nothing pays nothing for it. `examples/players` uses all of
 this.
 
@@ -221,8 +302,8 @@ fn bump(mut rumbles: MessageWriter<GamepadRumbleRequest>, gamepads: Query<(Entit
   `AppExit`, a finished test or a panic.
 - The first rumble after a controller is plugged in starts a few frames late: that is
   when the controller is told how its motors are driven.
-- In a browser the request goes to the gamepad if it can vibrate; the keyboard and the
-  PC build ignore it. `Controllers::rumble(port)` says what the motors were last asked
+- In a browser the request goes to the gamepad if it can vibrate; the keyboard, the mouse
+  and the PC build ignore it. `Controllers::rumble(port)` says what the motors were last asked
   to do, on every platform, for meters and tests.
 
 ## A dead zone for the sticks
@@ -325,6 +406,10 @@ and on a later run `Recording::load("host:demo.pad")`, or, for a file in the gam
 memory while it runs (10 bytes are set aside per frame of room); frames that do not
 differ share an entry, so a file is small. A web page cannot write files.
 
+A game that plays a recording (or any script) for its test should start it only when
+`bevy_ps2::self_play()` is true, so that a person who opens the game gets the controller
+(see [Games that play by themselves](#games-that-play-by-themselves)).
+
 A recording replays the *controller*, not the game: the game does the same only if
 everything else it depends on is the same. Move things per frame, or keep the checks
 tolerant, where a console's clock could differ from a PC's (see
@@ -333,7 +418,8 @@ tolerant, where a console's clock could differ from a PC's (see
 ## Not there yet
 
 The multitap (more than two controllers), and controllers other than the standard pad
-(steering wheels, light guns, the mouse and keyboard). A gamepad in the PC build's
+(steering wheels, light guns, a mouse or keyboard read as such: they only imitate the
+controller). A gamepad in the PC build's
 window is on the [roadmap](ROADMAP.md).
 
 ## Without Bevy

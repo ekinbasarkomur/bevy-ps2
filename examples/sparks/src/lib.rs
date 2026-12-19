@@ -14,10 +14,13 @@
 //! (only meaningful on a PS2: a PC is far faster).
 //!
 //! Left stick or d-pad left/right: move the nozzle. ✕: a burst. D-pad up/down: more or
-//! fewer sparks (40 to 400). (Web: arrows, Z.)
+//! fewer sparks (40 to 400). (Keyboard, on the web and in the PC's window: arrows,
+//! A and D, Space.)
 //!
 //! The controller is ignored for the first [`CHECK_FRAME`] frames, while the nozzle sways
-//! by itself and the automatic checks run.
+//! by itself and the automatic checks run. In the PC's window and on the web page it
+//! waits for the player instead; F1 (or "Play by itself" on the page) starts it again,
+//! playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -119,7 +122,7 @@ fn control(
     gamepads: Query<&Gamepad>,
     mut fountain: ResMut<Fountain>,
 ) {
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: sway left and right, and one burst a second in.
         fountain.nozzle.x = 180.0 * ps2_rt::float::sin(stats.frame as f32 * 0.05);
         fountain.burst = stats.frame == 50;
@@ -230,7 +233,7 @@ fn checks(
     sparks: Query<(&Spark, &Transform, &Quad)>,
 ) {
     let Some(fountain) = fountain else { return };
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();
