@@ -7,6 +7,33 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Fog by distance, and textures that move.** Not run on a console yet: everything
+  here passes on a PC and on the web and compiles for the console. A new example,
+  `mist` (17 checks), and a new page, [Effects](docs/effects.md).
+  - `Fog` (resource): a colour, a start and an end distance. Every mesh fades into the
+    colour with its depth in front of the camera, lit and baked ones alike; `NoFog`
+    beside a `Mesh3d` leaves it out. The `Sky` is not fogged: with the fog in the sky's
+    horizon colour, the far end of a level joins the horizon. A `BlobShadow` fades
+    with the ground under it.
+  - `UvScroll` (component): a mesh's texture slides across it by a speed in turns a
+    second, or is placed by an offset the game writes; the offset is kept within one
+    turn. From Blender: the custom properties `ScrollU`, `ScrollV` and `NoFog`.
+  - The software model of the graphics chip draws fogged triangles (PRIM's FGE bit,
+    XYZF2, FOGCOL). **Its fog arithmetic is from open documentation, not measured**:
+    the mix is `(colour * F + fog colour * (256 - F)) >> 8`, and F is stepped across a
+    triangle the way a colour channel is, which is an assumption. `mist` prints a
+    checksum that is the model's; a console's may differ until fog has been measured.
+  - Two new vector-unit programs, `mesh_fog.vsm` and `mesh_lit_fog.vsm`, with their
+    Rust references (`ps2_gs::vu1::reference_fog`, `reference_lit_fog`), which is what
+    PC and web run. **The programs are sources only**: written without an assembler,
+    not assembled, not loaded. Counted by hand they take 73 and 85 cycles a triangle
+    (70 and 82 without fog). Until they are assembled and found equal to their
+    references in `vu1test` on a console, a console draws fogged and scrolling meshes
+    on the main CPU, which works with today's programs but is several times slower.
+    `console-todo/fog.md` lists the steps.
+  - A game without `Fog` and `UvScroll` runs the code it ran before: the five
+    reference checksums and the existing programs (`mesh.bin`, `mesh_lit.bin`) are
+    unchanged.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.

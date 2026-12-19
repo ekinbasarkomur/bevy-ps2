@@ -85,6 +85,14 @@ mesh, runs only the first. Both have a step-for-step twin in Rust
 (`ps2_gs::vu1::reference`, `reference_lit`) that PC and web use, and `examples/vu1test`
 compares the two with it bit for bit on a console.
 
+Two more sources lie beside them, `vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`: the same
+two programs with a fog value per corner and an offset added to the texture points (73
+and 85 cycles a triangle, counted by hand). They have **not been assembled or run**:
+there is no `.bin` for them, the console build does not load them, and a console draws
+fogged and scrolling meshes on the main CPU. Their Rust twins (`reference_fog`,
+`reference_lit_fog`) are what PC and web run. `FOG_PROGRAMS` in `ps2-gs/src/vu1.rs` is
+the one switch that loads them once they have passed `vu1test` on a console.
+
 A triangle gets the chip's "do not draw" flag if it faces away (the sign of its area on
 screen), lies wholly beyond the far distance, or has a corner in front of the near
 distance or more than 1023 pixels from the screen's centre, which is all the chip can

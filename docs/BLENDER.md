@@ -118,7 +118,7 @@ the way a Bevy camera looks), and their code turns them from there.
 ## Behaviour: custom properties
 
 A custom property on an **object** (Object properties tab → Custom Properties → New)
-arrives with it. Five are understood by the engine and become components:
+arrives with it. These are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
@@ -127,12 +127,22 @@ arrives with it. Five are understood by the engine and become components:
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
 | `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
+| `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
+| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
 its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
 `examples/hopper`, `Stand` in `examples/gallery`.
+
+**A texture that moves.** For water, give the object a material with a texture that
+tiles (Image Texture, extension **Repeat**, which is Blender's default) and add the
+custom property `ScrollU` or `ScrollV` (or both) with a speed: `ScrollU` = 0.25 slides
+the picture a quarter of its width a second. The two travel as plain numbers, like any
+other property, and each drawn part of the object gets a `UvScroll`. Fog is not a
+property of anything in Blender: the game switches it on with the `Fog` resource, and
+`NoFog` on an object keeps it clear. Neither has been run on a console yet.
 
 ### Markers and templates
 
@@ -205,7 +215,7 @@ is not carried over: put it on the object.
 | Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](#coloured-lights) |
 | Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
-| Custom properties on objects | `Properties`, and the four components above |
+| Custom properties on objects | `Properties`, and the components above |
 
 Not carried over: shape keys, modifiers other than Armature unless you apply them,
 roughness, metal, normal maps, point and spot lights (a point light arrives as

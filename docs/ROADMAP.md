@@ -65,7 +65,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   console's colour stepping was measured from 52 dumps and the software model reproduces
   them byte for byte. Texture coordinates are done but for the last bit of a gradient in
   about one triangle in twenty (0.10.1). Depth and fog across a triangle are next, by
-  the same method.
+  the same method. (Fog is drawn already, from documentation: see below.)
 - **Cheaper game systems**: transform propagation that skips what did not move (done,
   0.10.0), a clock
   driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
@@ -122,10 +122,18 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      console before using any of it.
   2. Particles as an engine feature: an emitter of fixed size, no allocation per
      frame, drawn in one batch (`examples/sparks` does it by hand today).
-  3. Fog by distance, as a variant of the vector-unit programs so that a batch
-     without fog costs what it does now; how the chip steps fog across a triangle is
-     to be measured.
-  4. Scrolling texture coordinates (see above).
+  3. Fog by distance. **Written, not run on a console** (unreleased): the `Fog`
+     resource, `NoFog`, fog in the software model and on the CPU's triangles, and two
+     more vector-unit programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) so that a batch
+     without fog costs what it does now. Still to do, all on a console
+     (`console-todo/fog.md`): measure how the chip steps fog across a triangle and how
+     it rounds the mix, and correct the software model; assemble the two programs and
+     compare them with their references in `vu1test`; then let the console's fogged
+     meshes go to the vector unit (until then the main CPU draws them); measure the
+     frame time with and without fog.
+  4. Scrolling texture coordinates. **Written, not run on a console** (unreleased):
+     `UvScroll`, an offset in the setup block of the same two new programs, added by
+     instructions that used to add zero. The same console steps as for fog.
   5. Bilinear filtering for meshes, if its arithmetic can be measured.
   6. A picture as the sky; point and spot lights; a blob shadow that bends over an edge.
 - Loose ends of what is done: Pebble Rally's frame got about 2.5 % longer with the

@@ -137,6 +137,9 @@ The colours follow the horizon as the camera looks up and down. Blender's world
 background is not exported; pick the three colours to match yours. The sky is a
 gradient only (no picture yet) and stays level when the camera rolls.
 
+With [fog](effects.md#fog) in the horizon's colour, the far end of a level fades into
+the sky instead of ending at an edge.
+
 ## Checking it
 
 A lit game can check its light like anything else ([Testing a game](testing.md)):
@@ -153,3 +156,6 @@ channel ([Three platforms](PLATFORMS.md)).
 Additive and subtractive blending, particles as an engine feature, fog, scrolling
 textures (water, lava), smooth (bilinear) textures on meshes, point and spot lights, a
 picture as the sky. See the [roadmap](ROADMAP.md).
+
+(Fog and scrolling textures are written and work on a PC and on the web, but have not
+been run on a console: see [Effects](effects.md).)
