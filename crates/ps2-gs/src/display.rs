@@ -304,6 +304,9 @@ impl Screen {
     /// unchanged. Texturing is perspective-correct: `w` is the corner's clip-space w (its
     /// distance from the camera), which the graphics chip uses to avoid the "swimming"
     /// textures of simpler consoles.
+    ///
+    /// Built into its caller: it is the last step of a loop over triangles.
+    #[inline(always)]
     pub fn triangle_3d_shaded(
         &self,
         p: &mut Packet,

@@ -155,6 +155,11 @@ A game that keeps the real clock for playing can still use Bevy's
 `TimeUpdateStrategy::ManualDuration` for its scripted part and hand time back
 afterwards, as `examples/tiles` and `examples/screens` do.
 
+The sound that `jukebox` and `rally` write with `PS2_AUDIO_DUMP` differs from run to run
+for the same reason, and is the same with the frame clock. A sound dump also has no fixed
+length: a game that goes on after its checks writes sound until it is stopped. Compare
+the samples up to the shorter file's end.
+
 ### Checks that should only run on a console
 
 Time is only meaningful on the PS2:
