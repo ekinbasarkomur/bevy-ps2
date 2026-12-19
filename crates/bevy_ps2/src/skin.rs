@@ -79,6 +79,8 @@ impl Skin {
 
     /// The box around the bent mesh this frame, in the mesh's own space: its lowest and
     /// highest x, y and z. `None` before the first frame.
+    // The loop as it was timed on a console.
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     pub fn bounds(&self) -> Option<(Vec3, Vec3)> {
         let mut corners = self
             .corners
@@ -90,6 +92,8 @@ impl Skin {
 }
 
 /// Bends every skinned mesh to where its bones are this frame.
+// The loop as it was timed on a console.
+#[allow(clippy::chunks_exact_to_as_chunks)]
 pub(crate) fn bend(
     meshes: Res<Meshes>,
     mut skins: Query<(&mut Skin, &Mesh3d, &GlobalTransform)>,

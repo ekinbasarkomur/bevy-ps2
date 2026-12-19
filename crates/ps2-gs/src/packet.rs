@@ -88,7 +88,7 @@ impl Packet {
             // An image tag: FLG = 2, NLOOP = quadwords of data.
             self.q.push((chunk.len() / 4) as u128 | 2 << 58);
             self.last_tag = self.q.len() - 1;
-            for px in chunk.chunks_exact(4) {
+            for px in chunk.as_chunks::<4>().0 {
                 self.q.push(
                     px[0] as u128
                         | (px[1] as u128) << 32

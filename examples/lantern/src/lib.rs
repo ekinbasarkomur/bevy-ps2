@@ -17,6 +17,8 @@
 //! stairs. After that the ball walks the stairs, the lantern circles its crate and the
 //! camera sways, for as long as you watch.
 #![no_std]
+// The script's `match`es are read from the top: each arm is "up to this step".
+#![allow(clippy::match_overlapping_arm)]
 extern crate alloc;
 use alloc::vec::Vec;
 use bevy_app::prelude::*;
@@ -362,6 +364,8 @@ fn lantern_at(step: u32) -> Vec3 {
 }
 
 /// Moves everything to where the next frame shows it.
+// A Bevy system.
+#[allow(clippy::type_complexity)]
 fn script(
     time: Res<Time>,
     mut story: ResMut<Story>,

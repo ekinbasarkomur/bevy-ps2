@@ -122,7 +122,7 @@ impl Fog {
     /// the CPU's triangles get the same values as the vector unit's.
     pub fn at(&self, w: f32) -> u8 {
         let (offset, scale) = self.line();
-        (offset + w * scale).max(0.0).min(255.0) as u8
+        (offset + w * scale).clamp(0.0, 255.0) as u8
     }
 }
 
@@ -592,7 +592,7 @@ impl Batch {
     /// Corners run counter-clockwise seen from the front.
     pub fn triangles(&mut self, corners: &[u128]) {
         assert!(
-            corners.len() % (3 * CORNER) == 0,
+            corners.len().is_multiple_of(3 * CORNER),
             "nine quadwords per triangle"
         );
         self.triangles += corners.len() / (3 * CORNER);

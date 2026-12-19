@@ -686,6 +686,8 @@ fn draw_styled_text(
 pub(crate) const PACKET_LIMIT: usize = 30_000;
 
 /// Builds and sends the frame: clear, then everything from back to front.
+// A Bevy system: its parameters are what it reads.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,

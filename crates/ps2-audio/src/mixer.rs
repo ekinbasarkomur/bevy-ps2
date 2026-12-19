@@ -573,6 +573,7 @@ mod tests {
 
     /// Plays a fixed script through the calls that have always existed and sums up every
     /// sample that comes out (FNV-1a over the bytes).
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     fn old_script(stereo: bool) -> u64 {
         let mut mixer = Mixer::new();
         let tone = mixer.add(Sound::tone(440, 300, 200));

@@ -82,6 +82,7 @@ fn main() {
         format!("{} {:.2}", bb(-17), bb(3.14159f32)) == "-17 3.14",
     );
     #[repr(align(64))]
+    #[allow(dead_code)] // Only its address is looked at.
     struct Aligned([u8; 64]);
     let al = Box::new(Aligned([0; 64]));
     t.check(

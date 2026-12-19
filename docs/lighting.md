@@ -202,7 +202,8 @@ triangles), finding the ground for all shadows took, per frame (`FrameStats::pro
 | 10 | 1 µs | 10 µs |
 | 50 | 3 µs | 28 µs |
 
-A console is some fifty to a hundred times slower at this, and a look-up costs more in
+A console is some fifty to a hundred times slower at this (an estimate, not a
+measurement), and a look-up costs more in
 a level with more collision triangles to a 4 m square; the console's own numbers are
 still to be measured. Give it to the player and a few things near the camera, and
 leave the plain shadow on the rest.

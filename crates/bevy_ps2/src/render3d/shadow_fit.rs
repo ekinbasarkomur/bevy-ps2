@@ -409,7 +409,7 @@ mod tests {
         // Nothing hangs over the drop, and the shadow comes within a quarter of its
         // radius of the edge.
         assert!(
-            farthest <= 0.25 && farthest >= 0.25 - RADIUS / 4.0,
+            (0.25 - RADIUS / 4.0..=0.25).contains(&farthest),
             "{farthest}"
         );
         // Behind the entity it is whole.

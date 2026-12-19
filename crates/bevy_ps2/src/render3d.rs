@@ -175,6 +175,8 @@ impl Mesh {
     /// A mesh from triangles in the vector unit's layout (see `ps2_gs::vu1::corner`):
     /// for drawing a bent mesh on the CPU when it reaches past the edge of the view.
     /// Nothing is worked out again: every corner keeps the direction it came with.
+    // The loop as it was timed on a console.
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     fn from_corners(corners: &[u128]) -> Mesh {
         let count = corners.len() / 3;
         let (mut positions, mut directions) =
@@ -1425,7 +1427,7 @@ pub(crate) fn draw_meshes<'a>(
                 scroll,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
-            let corners = corners.as_deref().unwrap_or(&[]);
+            let corners = corners.unwrap_or(&[]);
             for part in corners.chunks(ps2_gs::vu1::MAX_TRIANGLES * 9) {
                 if let Some(unit) = vu1 {
                     // SAFETY: `part` belongs to a mesh in `meshes`, which is borrowed for
@@ -1451,10 +1453,10 @@ pub(crate) fn draw_meshes<'a>(
             // goes: what was queued for the vector unit before this one must be on screen
             // first (and so must what is still waiting in the packet before that).
             packet.send();
-            if let Some(unit) = vu1 {
-                if !unit.flush() || !unit.wait() {
-                    give_up(vu1);
-                }
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
             }
             state = None;
         }
@@ -1785,10 +1787,10 @@ fn draw_shadows(
     // What the shadows fall on must be on screen first: the triangles still waiting in
     // the packet and in the vector unit's queue.
     packet.send();
-    if let Some(unit) = vu1 {
-        if !unit.flush() || !unit.wait() {
-            give_up(vu1);
-        }
+    if let Some(unit) = vu1
+        && (!unit.flush() || !unit.wait())
+    {
+        give_up(vu1);
     }
     screen.cutout(packet, None);
     screen.depth_write(packet, false);

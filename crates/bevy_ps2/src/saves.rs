@@ -472,7 +472,8 @@ fn icon_sys(title: &str) -> Vec<u8> {
         [10, 14, 40, 0],
     ] {
         for value in corner {
-            out.extend_from_slice(&(value as i32).to_le_bytes());
+            let value: i32 = value;
+            out.extend_from_slice(&value.to_le_bytes());
         }
     }
     let floats = |out: &mut Vec<u8>, values: [f32; 4]| {

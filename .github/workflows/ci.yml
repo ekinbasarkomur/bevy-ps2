@@ -45,7 +45,7 @@ jobs:
       # Clippy's errors fail the job; its warnings are shown but not fatal yet, because
       # the engine's crates still have some. Make this `-- -D warnings` once they are gone.
       - name: Clippy
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: The scripts parse
         run: |
           bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix tools/template-own/x

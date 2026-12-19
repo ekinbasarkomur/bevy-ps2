@@ -149,6 +149,8 @@ fn place_player(
 
 /// Starts the animation of every prop that has one (the lanterns bob), and the player's
 /// "Idle".
+// A Bevy system.
+#[allow(clippy::type_complexity)]
 fn start_props(
     scenes: Res<Scenes>,
     mut fresh: Query<(&mut AnimationPlayer, Has<PropSpawn>, Has<Player>), Added<AnimationPlayer>>,
@@ -158,10 +160,8 @@ fn start_props(
         if is_prop && scenes.animations(scene).next().is_some() {
             player.play(0);
         }
-        if is_player {
-            if let Some(idle) = scenes.animation(scene, "Idle") {
-                player.play(idle);
-            }
+        if is_player && let Some(idle) = scenes.animation(scene, "Idle") {
+            player.play(idle);
         }
     }
 }

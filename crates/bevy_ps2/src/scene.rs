@@ -2317,6 +2317,7 @@ mod tests {
     }
 
     /// A scene of objects with these names, parents, places along x and properties.
+    #[allow(clippy::type_complexity)]
     fn scene_of(objects: &[(&str, Option<usize>, f32, &[(&str, Value)])]) -> SceneData {
         let objects: Vec<Object> = objects
             .iter()

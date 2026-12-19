@@ -115,6 +115,7 @@ impl Font {
 
     /// Draws `text` with its top-left corner at (x, y). Each character is `8 * scale` pixels
     /// wide and tall. `\n` starts a new line.
+    #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &self,
         screen: &Screen,

@@ -6,6 +6,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Housekeeping
+
+- Clippy is clean across the workspace, with and without the `window` and `debug`
+  features, and CI now fails on a clippy warning (`-D warnings`). Where a finding is
+  the design (a Bevy system's many parameters, loops kept as they were timed on a
+  console) it is allowed at that one place, with the reason beside it.
+- Solid meshes are drawn in the order they come in; only see-through ones are sorted.
+  Before, an unstable sort was free to reorder solid meshes, and where two solid
+  surfaces shared a depth the picture depended on it.
+
 ### Added
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,

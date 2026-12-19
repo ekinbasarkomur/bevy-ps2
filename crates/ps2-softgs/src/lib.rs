@@ -214,7 +214,7 @@ impl Shading {
         for (i, slot) in channel.iter_mut().enumerate() {
             let value = |v: Vertex| (v.rgba >> (8 * i) & 0xFF) as i64;
             let (d1, d2) = (value(p1) - value(anchor), value(p2) - value(anchor));
-            let gradient = |n: i64| n.signum() * ((n.abs() * m << 14) >> s);
+            let gradient = |n: i64| n.signum() * (((n.abs() * m) << 14) >> s);
             let gx = gradient((d1 * e2y - d2 * e1y) * flip);
             let gy = gradient((d2 * e1x - d1 * e2x) * flip);
             // From the anchor's exact position to pixel (bx, by).
@@ -1390,8 +1390,8 @@ mod tests {
         let mut gs = gs();
         gs.write_register(gp::PRIM, 6);
         gs.write_register(gp::RGBAQ, 0x8000_80FF);
-        gs.write_register(gp::XYZ2, 40 * 16 | (40 * 16) << 16);
-        gs.write_register(gp::XYZ2, 104 * 16 | (72 * 16) << 16);
+        gs.write_register(gp::XYZ2, (40 * 16) | ((40 * 16) << 16));
+        gs.write_register(gp::XYZ2, (104 * 16) | ((72 * 16) << 16));
         let fb = gs.displayed(512);
         assert_eq!(fb[40 * 640 + 40], 0x8000_80FF);
         assert_eq!(fb[71 * 640 + 103], 0x8000_80FF);
@@ -1407,7 +1407,7 @@ mod tests {
         gs.write_register(gp::PRIM, 3 | 1 << 3);
         for (x, y) in [(320u64, 60u64), (120, 432), (520, 432)] {
             gs.write_register(gp::RGBAQ, 0x80FF_FFFF);
-            gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
+            gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
         }
         let fb = gs.displayed(512);
         let row = |y: usize| {
@@ -1426,7 +1426,7 @@ mod tests {
     #[test]
     fn textured_sprite_copies_and_scales_texels() {
         let mut gs = gs();
-        let texels: std::vec::Vec<u32> = (0..16).map(|i| 0x8000_0000 | i * 16).collect();
+        let texels: std::vec::Vec<u32> = (0..16).map(|i| 0x8000_0000 | (i * 16)).collect();
         let block = 12_000u64;
         let quad = |px: &[u32]| {
             px[0] as u128 | (px[1] as u128) << 32 | (px[2] as u128) << 64 | (px[3] as u128) << 96
@@ -1447,9 +1447,9 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
             gs.write_register(gp::RGBAQ, 0x8080_8080);
             gs.write_register(gp::UV, 0);
-            gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
-            gs.write_register(gp::UV, 4 * 16 | (4 * 16) << 16);
-            gs.write_register(gp::XYZ2, (x + size) * 16 | ((y + size) * 16) << 16);
+            gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
+            gs.write_register(gp::UV, (4 * 16) | ((4 * 16) << 16));
+            gs.write_register(gp::XYZ2, ((x + size) * 16) | (((y + size) * 16) << 16));
         };
         draw(&mut gs, 10, 10, 4);
         draw(&mut gs, 100, 100, 8);
@@ -1503,9 +1503,9 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
             gs.write_register(gp::RGBAQ, 0x8080_8080);
             gs.write_register(gp::UV, 0);
-            gs.write_register(gp::XYZ2, 100 * 16 | (100 * 16) << 16);
-            gs.write_register(gp::UV, 4 * 16 | (4 * 16) << 16);
-            gs.write_register(gp::XYZ2, 164 * 16 | (164 * 16) << 16);
+            gs.write_register(gp::XYZ2, (100 * 16) | ((100 * 16) << 16));
+            gs.write_register(gp::UV, (4 * 16) | ((4 * 16) << 16));
+            gs.write_register(gp::XYZ2, (164 * 16) | ((164 * 16) << 16));
         };
         let red = |gs: &SoftGs, x: usize, y: usize| {
             let pixel = gs.displayed(512)[(100 + y) * 640 + 100 + x];
@@ -1565,7 +1565,7 @@ mod tests {
             ] {
                 gs.write_register(gp::ST, s.to_bits() as u64 | (t.to_bits() as u64) << 32);
                 gs.write_register(gp::RGBAQ, 0x8080_8080 | (1.0f32.to_bits() as u64) << 32);
-                gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
+                gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
             }
         };
         let red = |gs: &SoftGs, x: usize, y: usize| gs.displayed(512)[(100 + y) * 640 + 100 + x];
@@ -1732,9 +1732,9 @@ mod tests {
         gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
         gs.write_register(gp::RGBAQ, 0x8080_8080);
         gs.write_register(gp::UV, 0);
-        gs.write_register(gp::XYZ2, 10 * 16 | (10 * 16) << 16);
-        gs.write_register(gp::UV, 8 * 16 | (8 * 16) << 16);
-        gs.write_register(gp::XYZ2, 18 * 16 | (18 * 16) << 16);
+        gs.write_register(gp::XYZ2, (10 * 16) | ((10 * 16) << 16));
+        gs.write_register(gp::UV, (8 * 16) | ((8 * 16) << 16));
+        gs.write_register(gp::XYZ2, (18 * 16) | ((18 * 16) << 16));
         let fb = gs.displayed(512);
         for (x, y) in [(0, 0), (7, 0), (3, 1), (0, 2), (7, 7)] {
             assert_eq!(
@@ -1769,8 +1769,8 @@ mod tests {
         gs.write_register(gp::RGBAQ, 0x8080_8080);
         gs.write_register(gp::UV, 0);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::UV, 16 * 16 | (4 * 16) << 16);
-        gs.write_register(gp::XYZ2, 96 * 16 | (4 * 16) << 16);
+        gs.write_register(gp::UV, (16 * 16) | ((4 * 16) << 16));
+        gs.write_register(gp::XYZ2, (96 * 16) | ((4 * 16) << 16));
         let fb = gs.displayed(512);
         // Texels 0-3, 4-7, ... form four groups; find where the group changes.
         let changes: std::vec::Vec<usize> = (1..96)
@@ -1788,7 +1788,7 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | blend << 6);
             gs.write_register(gp::RGBAQ, rgba);
             gs.write_register(gp::XYZ2, 0);
-            gs.write_register(gp::XYZ2, 8 * 16 | (8 * 16) << 16);
+            gs.write_register(gp::XYZ2, (8 * 16) | ((8 * 16) << 16));
         };
         rect(&mut gs, 0x8000_0000, 0);
         rect(&mut gs, 0x40FF_FFFF, 1);
@@ -1807,7 +1807,7 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | blend << 6);
             gs.write_register(gp::RGBAQ, rgba);
             gs.write_register(gp::XYZ2, 0);
-            gs.write_register(gp::XYZ2, 8 * 16 | (8 * 16) << 16);
+            gs.write_register(gp::XYZ2, (8 * 16) | ((8 * 16) << 16));
         }
         gs.displayed(512)[0]
     }
@@ -1892,10 +1892,10 @@ mod tests {
             16 + 50
         );
         // A = Cd, B = Cs, C = As, D = Cs: destination over source, (Cd - Cs) * As + Cs.
-        let under_over = 1 | 0 << 2 | 0 << 4 | 0 << 6;
+        let under_over = 1;
         assert_eq!(
             blended(under_over, 1, 0x8000_00C8, 0x4000_0064) & 0xFF,
-            ((200 - 100) * 0x40 >> 7) + 100
+            (((200 - 100) * 0x40) >> 7) + 100
         );
         // A = B: the product is nothing and the result is D alone, here zero.
         assert_eq!(blended(2 << 6, 1, 0x80FF_FFFF, 0x80FF_FFFF), 0x8000_0000);
@@ -1923,20 +1923,20 @@ mod tests {
                 | (texels[3] as u128) << 96,
         );
         gs.run_packet(&packet);
-        gs.write_register(gp::TEX0_1, block | 1 << 14 | 2 << 26 | 0 << 30 | 1 << 34);
+        gs.write_register(gp::TEX0_1, (block | 1 << 14 | 2 << 26) | 1 << 34);
         gs.write_register(gp::ALPHA_1, ADD);
         // A background of 16, then the texture with the corner colour "unchanged" and
         // the corner alpha at a half (0x40).
         gs.write_register(gp::PRIM, 6);
         gs.write_register(gp::RGBAQ, 0x8000_0010);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::XYZ2, 4 * 16 | 16 << 16);
+        gs.write_register(gp::XYZ2, (4 * 16) | (16 << 16));
         gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 6 | 1 << 8);
         gs.write_register(gp::RGBAQ, 0x4080_8080);
         gs.write_register(gp::UV, 0);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::UV, 4 * 16 | 16 << 16);
-        gs.write_register(gp::XYZ2, 4 * 16 | 16 << 16);
+        gs.write_register(gp::UV, (4 * 16) | (16 << 16));
+        gs.write_register(gp::XYZ2, (4 * 16) | (16 << 16));
         let fb = gs.displayed(512);
         // Alpha 0x80 * 0x40 >> 7 = 0x40: half of 100 is added. Then 0x40 * 0x40 >> 7 =
         // 0x20: a quarter. A texel with alpha 0 adds nothing.
@@ -1960,7 +1960,7 @@ mod tests {
             gs.write_register(gp::PRIM, 3);
             gs.write_register(gp::RGBAQ, rgba);
             for (x, y) in [(0u64, 0u64), (64, 0), (0, 64)] {
-                gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16 | z << 32);
+                gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16) | z << 32);
             }
         };
         // Clear depth to "far" with a sprite, as `Screen::clear` does.
@@ -1969,7 +1969,7 @@ mod tests {
         gs.write_register(gp::PRIM, 6);
         gs.write_register(gp::RGBAQ, 0x8000_0000);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::XYZ2, 640 * 16 | (512 * 16) << 16);
+        gs.write_register(gp::XYZ2, (640 * 16) | ((512 * 16) << 16));
         // 3D: near (red), then far (green) over the same pixels.
         gs.write_register(gp::TEST_1, 1 << 16 | 2 << 17);
         triangle(&mut gs, 40_000, 0x8000_00FF);
@@ -1996,7 +1996,7 @@ mod tests {
             gs.write_register(gp::PRIM, prim);
             gs.write_register(gp::RGBAQ, 0x8000_00FF);
             for (i, (x, dy)) in [(0u64, 0u64), (256, 0), (0, 64)].into_iter().enumerate() {
-                gs.write_register(gp::XYZF2, x * 16 | ((y + dy) * 16) << 16 | f[i] << 56);
+                gs.write_register(gp::XYZF2, (x * 16) | (((y + dy) * 16) << 16) | f[i] << 56);
             }
         };
         // No fog left at all, all of it, and from none to all across 256 pixels.
@@ -2021,7 +2021,7 @@ mod tests {
     fn packed_position_with_fog() {
         let mut gs = gs();
         gs.write_register(gp::FOGCOL, 0x00_FF_00);
-        let corner = |x: u128, y: u128, f: u128| x * 16 | (y * 16) << 32 | (f << 4) << 96;
+        let corner = |x: u128, y: u128, f: u128| (x * 16) | ((y * 16) << 32) | (f << 4) << 96;
         gs.run_packet(&[
             3 | 1 << 15 | 1 << 46 | (3 | 1 << 5) << 47 | 1 << 60 | 0x4 << 64,
             corner(0, 0, 128),
@@ -2110,9 +2110,9 @@ mod tests {
         gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
         gs.write_register(gp::RGBAQ, 0x8080_8080);
         gs.write_register(gp::UV, 0);
-        gs.write_register(gp::XYZ2, 10 * 16 | (10 * 16) << 16);
-        gs.write_register(gp::UV, 16 * 16 | (16 * 16) << 16);
-        gs.write_register(gp::XYZ2, 26 * 16 | (26 * 16) << 16);
+        gs.write_register(gp::XYZ2, (10 * 16) | ((10 * 16) << 16));
+        gs.write_register(gp::UV, (16 * 16) | ((16 * 16) << 16));
+        gs.write_register(gp::XYZ2, (26 * 16) | ((26 * 16) << 16));
         gs.displayed(512)[10 * 640 + 10]
     }
 

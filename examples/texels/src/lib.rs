@@ -29,6 +29,7 @@ const SIZE: u32 = 256;
 
 /// A corner: position in pixels plus sixteenths, texture point in texture points (not
 /// 0..1) plus 256ths of one, and its distance.
+#[allow(clippy::too_many_arguments)]
 fn at(x: i32, fx: i32, y: i32, fy: i32, u: i32, fu: i32, v: i32, fv: i32, w: f32) -> Corner {
     Corner {
         x: x * 16 + fx,
@@ -308,7 +309,9 @@ fn probes(screen: &Screen, texture: &ps2_gs::Texture, file: &[u8]) -> bool {
         return true;
     }
     let mut words = file
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
     let magic = words.next().unwrap_or(0).to_le_bytes();
     if &magic != b"PRB1" && &magic != b"PRBO" {

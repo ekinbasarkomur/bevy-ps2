@@ -66,7 +66,7 @@ impl Rgba {
 
     /// The graphics chip's pixel: alpha 0..=255 becomes 0..=128.
     fn to_gs(self) -> u32 {
-        let alpha = (self.3 as u32 + 1) / 2;
+        let alpha = (self.3 as u32).div_ceil(2);
         self.0 as u32 | (self.1 as u32) << 8 | (self.2 as u32) << 16 | alpha << 24
     }
 
@@ -307,7 +307,7 @@ mod tests {
         let mut file = std::vec![b'q', b'o', b'i', b'f', 0, 0, 0, 2, 0, 0, 0, 2, 4, 0];
         file.extend_from_slice(&[0xFE, 100, 150, 200]); // (100, 150, 200), opaque
         file.push(0xC0); // the same pixel once more
-        file.push(0x40 | 3 << 4 | 2 << 2 | 0); // red +1, green 0, blue −2
+        file.push(0x40 | (3 << 4) | (2 << 2)); // red +1, green 0, blue −2
         file.extend_from_slice(&[0xFF, 1, 2, 3, 0]); // (1, 2, 3), transparent
         file.extend_from_slice(&END);
         let image = Image::from_qoi(&file).unwrap();

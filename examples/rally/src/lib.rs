@@ -406,10 +406,10 @@ fn paint_cars(
     mut bodies: Query<(&Name, &ChildOf, &mut Mesh3d), Added<Mesh3d>>,
 ) {
     for (name, parent, mut body) in &mut bodies {
-        if name.as_str() == "Body" {
-            if let Ok(paint) = paints.get(parent.parent()) {
-                body.color = paint.0;
-            }
+        if name.as_str() == "Body"
+            && let Ok(paint) = paints.get(parent.parent())
+        {
+            body.color = paint.0;
         }
     }
 }
