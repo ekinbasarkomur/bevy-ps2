@@ -10,6 +10,7 @@
 //! `GlobalTransform`), less the [`Camera2d`]'s position times the entity's [`Parallax`].
 use crate::Color;
 use crate::camera::{CameraPriority, View};
+use crate::options::{Aspect, Clock, DisplaySettings};
 use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
 use crate::store::{Store, StoreMark};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
@@ -192,6 +193,10 @@ pub struct Display {
     textures: Store<(Texture, u32, u32)>,
     /// Fonts made from pictures; see [`Display::load_font`].
     fonts: Store<PictureFont>,
+    /// The shape of the TV the picture is drawn for.
+    aspect: Aspect,
+    /// What the game's `Time` follows.
+    clock: Clock,
 }
 
 /// The textures and fonts a [`Display`] held at some moment, and the video memory they
@@ -204,11 +209,18 @@ pub struct DisplayMark {
 }
 
 impl Display {
-    pub(crate) fn new() -> Self {
-        let mut screen = Screen::init();
+    pub(crate) fn new(settings: DisplaySettings) -> Self {
+        let mut screen = match settings.region {
+            Some(region) => Screen::init_in(region),
+            None => Screen::init(),
+        };
+        #[cfg(not(target_arch = "mips64"))]
+        ps2_gs::host::set_wide(settings.aspect == Aspect::Wide);
         let font = Font::load(&mut screen);
         screen.keep_textures();
         Display {
+            aspect: settings.aspect,
+            clock: settings.clock,
             screen,
             packet: Packet::new(),
             font,
@@ -217,6 +229,32 @@ impl Display {
             textures: Store::default(),
             fonts: Store::default(),
         }
+    }
+
+    /// Pictures a second, which is also updates of the game a second: 50 on a PAL
+    /// screen, 60 on an NTSC one.
+    pub fn hz(&self) -> u32 {
+        self.screen.region.hz()
+    }
+
+    /// What the game's `Time` follows, as chosen in [`DisplaySettings`].
+    pub fn clock(&self) -> Clock {
+        self.clock
+    }
+
+    /// The shape of the TV the picture is drawn for.
+    pub fn aspect(&self) -> Aspect {
+        self.aspect
+    }
+
+    /// Draws for a TV of another shape from the next frame on: what a "wide screen"
+    /// line in a game's options does. The 3D camera sees more or less to the sides; the
+    /// window of a PC and the web page change shape as a TV's setting would. Nothing 2D
+    /// moves: see [`Aspect::squeeze`].
+    pub fn set_aspect(&mut self, aspect: Aspect) {
+        self.aspect = aspect;
+        #[cfg(not(target_arch = "mips64"))]
+        ps2_gs::host::set_wide(aspect == Aspect::Wide);
     }
 
     /// Copies an image into video memory for use by [`Sprite`]s.
@@ -643,6 +681,8 @@ pub(crate) fn draw(
         fonts,
         vu1,
         vu1_tried,
+        aspect,
+        ..
     } = &mut *display;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
@@ -741,7 +781,7 @@ pub(crate) fn draw(
         }))
     });
     if let Some((lens, eye)) = camera {
-        *view = View::of(lens, eye, Vec2::new(half_w, half_h));
+        *view = View::of(lens, eye, Vec2::new(half_w, half_h), aspect.ratio());
     }
     let camera = camera.map(|_| &*view);
     if camera.is_some() && !screen.has_depth() {

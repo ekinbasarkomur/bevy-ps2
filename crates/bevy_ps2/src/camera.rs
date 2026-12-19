@@ -24,7 +24,7 @@
 use crate::input::Port;
 use crate::jobs::{self, State};
 use crate::render::Display;
-use crate::render3d::{ASPECT, Camera3d, perspective};
+use crate::render3d::{Camera3d, perspective};
 use crate::scene::{Collision, SceneId, Scenes};
 use crate::tween::{Ease, ease_at};
 use alloc::boxed::Box;
@@ -78,12 +78,20 @@ pub struct View {
 impl View {
     /// The view from a camera at its place in the world.
     pub fn new(lens: &Camera3d, eye: &GlobalTransform, display: &Display) -> View {
-        View::of(*lens, eye.compute_transform(), half_screen(display))
+        View::of(
+            *lens,
+            eye.compute_transform(),
+            half_screen(display),
+            display.aspect().ratio(),
+        )
     }
 
-    /// The same from plain values; `half` is half the screen's size in pixels.
-    pub(crate) fn of(lens: Camera3d, eye: Transform, half: Vec2) -> View {
-        let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
+    /// The same from plain values; `half` is half the screen's size in pixels and
+    /// `aspect` the width over the height of the TV's picture (not of its pixels: a
+    /// TV shows 640 by 512 and 640 by 448 at the same shape). This is the one place
+    /// that shape enters the 3D maths.
+    pub(crate) fn of(lens: Camera3d, eye: Transform, half: Vec2, aspect: f32) -> View {
+        let projection = perspective(lens.fov_degrees.to_radians(), aspect, lens.near, lens.far);
         View {
             lens,
             eye,
@@ -1003,7 +1011,7 @@ mod tests {
 
     fn view() -> View {
         let eye = Transform::from_xyz(3.0, 4.0, 9.0).looking_at(Vec3::new(0.0, 1.0, 0.0), Vec3::Y);
-        View::of(Camera3d::default(), eye, HALF)
+        View::of(Camera3d::default(), eye, HALF, 4.0 / 3.0)
     }
 
     #[test]
@@ -1015,7 +1023,7 @@ mod tests {
     #[test]
     fn up_is_up_and_right_is_right() {
         let eye = Transform::from_xyz(0.0, 0.0, 10.0);
-        let view = View::of(Camera3d::default(), eye, HALF);
+        let view = View::of(Camera3d::default(), eye, HALF, 4.0 / 3.0);
         let right = view.world_to_screen(Vec3::new(1.0, 0.0, 0.0)).unwrap();
         let up = view.world_to_screen(Vec3::new(0.0, 1.0, 0.0)).unwrap();
         assert!(right.x > 1.0 && right.y.abs() < 1e-3);
@@ -1033,9 +1041,34 @@ mod tests {
     }
 
     #[test]
+    fn a_wide_screen_shows_more_to_the_sides_and_the_same_up_and_down() {
+        let eye = Transform::from_xyz(0.0, 0.0, 10.0);
+        let standard = View::of(Camera3d::default(), eye, HALF, 4.0 / 3.0);
+        let wide = View::of(Camera3d::default(), eye, HALF, 16.0 / 9.0);
+        let point = Vec3::new(2.0, 2.0, 0.0);
+        let (a, b) = (
+            standard.world_to_screen(point).unwrap(),
+            wide.world_to_screen(point).unwrap(),
+        );
+        // In the frame buffer the point is at three quarters of the way sideways (the
+        // TV stretches it back), and no higher or lower.
+        assert!((b.x - a.x * 0.75).abs() < 1e-3, "{a} {b}");
+        assert!((b.y - a.y).abs() < 1e-3, "{a} {b}");
+        // The right edge of the screen is 16/9 of the top's height away.
+        let edge = wide
+            .world_to_screen(Vec3::new(10.0 * 0.577_350_3 * 16.0 / 9.0, 0.0, 0.0))
+            .unwrap();
+        assert!((edge.x - HALF.x).abs() < 0.01, "{edge}");
+        // And a point of the screen still names the line it is seen along.
+        let (from, along) = wide.screen_to_ray(b);
+        let reached = from + along * (point - from).length();
+        assert!((reached - point).length() < 1e-3, "{reached}");
+    }
+
+    #[test]
     fn behind_the_camera_is_nowhere() {
         let eye = Transform::from_xyz(0.0, 0.0, 10.0);
-        let view = View::of(Camera3d::default(), eye, HALF);
+        let view = View::of(Camera3d::default(), eye, HALF, 4.0 / 3.0);
         assert!(view.world_to_screen(Vec3::new(0.0, 0.0, 11.0)).is_none());
         // Nearer than `near` (1 m) is not drawn either.
         assert!(view.world_to_screen(Vec3::new(0.0, 0.0, 9.5)).is_none());

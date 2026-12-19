@@ -180,6 +180,21 @@ pub fn frame() -> (&'static [u32], usize, usize) {
     )
 }
 
+/// Whether the game draws its picture for a 16:9 TV. The picture has the same pixels
+/// either way; a TV set to wide stretches them, and so must whoever shows the picture here.
+static WIDE: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+/// Says that the picture is meant for a 16:9 screen (`true`) or a 4:3 one, from now on.
+pub fn set_wide(wide: bool) {
+    WIDE.store(wide, core::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether the picture is to be shown at 16:9 instead of 4:3 (see [`set_wide`]). Unlike
+/// the rest of this module it can be asked from any thread.
+pub fn wide() -> bool {
+    WIDE.load(core::sync::atomic::Ordering::Relaxed)
+}
+
 /// Web: the page's JavaScript reads the picture through these to copy it to its canvas.
 #[cfg(target_arch = "wasm32")]
 mod web {
@@ -203,5 +218,12 @@ mod web {
     #[unsafe(no_mangle)]
     pub extern "C" fn ps2_frame_height() -> u32 {
         super::frame().2 as u32
+    }
+
+    /// 1 when the picture is to be shown at 16:9, 0 for 4:3. A page that does not know
+    /// this export shows 4:3, as every page did before there was a choice.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn ps2_frame_wide() -> u32 {
+        super::wide() as u32
     }
 }

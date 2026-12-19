@@ -8,7 +8,8 @@
 //   ps2_audio(ptr, n, hz) one frame of sound: n samples, for one speaker
 //   ps2_store / ps2_stored_size / ps2_stored_read   files the game writes (saves)
 // and exports: ps2_main() to start, ps2_frame() to run one TV frame (Bevy apps),
-// ps2_frame_pixels/width/height() for the picture, ps2_set_pad(...) for input
+// ps2_frame_pixels/width/height() for the picture (ps2_frame_wide() for its shape, in
+// games that can draw for a 16:9 TV), ps2_set_pad(...) for input
 // (ps2_set_pad2(...) for a second controller), ps2_pad_rumble(port) for what the game
 // asks of a controller's motors, ps2_set_ram_mb(n) and ps2_set_vram_mb(n) for more memory
 // than a PS2 has, ps2_audio_pairs() for a frame of sound mixed for two speakers (games
@@ -125,7 +126,8 @@ export async function load(bytes, { print = console.log, now = () => performance
         const src = new Uint8Array(game.exports.memory.buffer, game.exports.ps2_frame_pixels(), w * h * 4);
         const rgba = new Uint8ClampedArray(src);
         for (let i = 3; i < rgba.length; i += 4) rgba[i] = 255;
-        return { width: w, height: h, rgba };
+        // Whether a TV would show it at 16:9 (a game built before there was a choice: 4:3).
+        return { width: w, height: h, rgba, wide: (game.exports.ps2_frame_wide?.() ?? 0) === 1 };
     };
     return game;
 }

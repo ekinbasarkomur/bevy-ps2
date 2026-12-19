@@ -63,8 +63,11 @@ Three things to know on every platform:
   (loading a level) the game sees 0.25 s, not 3 s. That is still a large step for
   something that bounces off walls; the examples that do so cut it down further:
   `let dt = time.delta_secs().min(0.05);`
-- The frame rate is the TV's: `display.screen.height == 512` means PAL and 50 Hz,
-  otherwise NTSC and 60 Hz (see [`Display`](reference.md#display)).
+- The frame rate is the TV's: `display.hz()` is 50 on a PAL screen and 60 on an NTSC
+  one (see [`Display`](reference.md#display)).
+- A game can ask for a clock that steps exactly one TV frame per update instead
+  (`Clock::Frame`): the same numbers in every run, and a game that slows down rather
+  than jumps when a frame is late. See [Display options](display.md#3-the-clock).
 
 `Time` can be stopped and slowed, which stops and slows everything else on this page
 with it. `Res<Time<Virtual>>` is the clock to tell:

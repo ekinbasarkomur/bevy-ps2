@@ -68,8 +68,10 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   the same method.
 - **Cheaper game systems**: transform propagation that skips what did not move (done,
   0.10.0), a clock
-  driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
-  and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
+  driven by the vertical blank (written as a choice, `Clock::Frame`: one fixed step per
+  TV frame, the same game speed on PAL and NTSC, the same run every time; passes on a
+  PC and the web, not run on a console yet; see [Display options](display.md)),
+  `bevy_input` without reflection (about 0.5 MB of program, estimated).
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
 
@@ -141,9 +143,32 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   step or two); the last bit of a texture gradient and depth across a triangle are
   unmeasured, and `models` on a PC still differs from the console.
 - A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
-  to fill), 16-colour textures with a better palette maker.
+  to fill). Looked at with the display options and left out, because it is not a
+  contained change. What it takes: `Screen::width` 512 with the display's magnification
+  set to match (MAGH 4 instead of 3) and the buffer and depth-buffer places worked out
+  from it; the software model showing a 512-wide buffer at a TV's shape (the window and
+  the page already scale whatever width they get); every place that takes 640 for
+  granted (the 3D guard band, the built-in font's sizes, the examples' checks and all
+  five reference checksums, which would need a second set); and a rule for 2D, whose
+  pixels become a quarter wider on the TV (the same idea as `Aspect::squeeze`). It needs
+  a console to check the picture's place on the TV.
+- Progressive scan (480p). Not built. What it takes: a third video mode beside PAL and
+  NTSC (`SetGsCrt` non-interlaced, 640x480 at 60 Hz, with its own picture position and
+  without the half-line offset between fields), which only component cables carry, so
+  the game must ask the player and fall back; everything that reads "512 lines means
+  50 Hz" moved to `Display::hz()` (the engine's own places still do); the software model
+  told the height. Small in code, but it cannot be tried without a console, a component
+  cable and a TV that takes 480p.
+- 16-colour textures with a better palette maker.
 
 ### 0.10.x — Game basics
+- **Display options.** Written, and passing on a PC and on the web (`examples/display`,
+  16 checks; [the guide](display.md)); **not run on a console yet.** `DisplaySettings`,
+  inserted before the plugin: PAL or NTSC chosen by the game instead of read from the
+  console; `Clock::Frame`, a clock that steps one TV frame per update; `Aspect::Wide`, a
+  picture for a TV set to 16:9, which can also be switched while the game runs. The
+  defaults are what they were. Left to do: the run on a console (a PAL console put into
+  60 Hz and back, a wide TV), 480p and the 512-wide frame buffer (below).
 - **Time, tweens and random numbers.** Written, and passing on a PC and on the web
   (`examples/tweens`, 21 checks; [the guide](time.md)): `Delay` and `Cooldown`, timers
   that tick by themselves; `Tween`, which moves, turns, scales, colours and fades along

@@ -31,6 +31,14 @@ pub enum Region {
 }
 
 impl Region {
+    /// Pictures a second: 50 on a PAL TV, 60 on an NTSC one.
+    pub const fn hz(self) -> u32 {
+        match self {
+            Region::Ntsc => 60,
+            Region::Pal => 50,
+        }
+    }
+
     /// Reads the region from the console's ROM version string ('E' = Europe = PAL).
     #[cfg(target_arch = "mips64")]
     pub fn detect() -> Self {
@@ -81,7 +89,14 @@ pub struct Screen {
 impl Screen {
     /// Resets the GS, sets the TV mode for the console's region and shows the framebuffer.
     pub fn init() -> Self {
-        let region = Region::detect();
+        Screen::init_in(Region::detect())
+    }
+
+    /// The same with the TV standard chosen by the program instead of read from the
+    /// console: a PAL console can put out an NTSC picture (60 Hz, 448 lines) and the other
+    /// way round. The TV has to be able to show it: most PAL TVs show 60 Hz, few NTSC
+    /// TVs show 50 Hz.
+    pub fn init_in(region: Region) -> Self {
         // (BIOS mode number, picture height, x/y position of the picture on the TV signal).
         // Positions are the PS2SDK `graph` defaults for interlaced field mode.
         let (mode, height, dx, dy) = match region {

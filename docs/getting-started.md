@@ -187,6 +187,8 @@ Where things end up:
 | `PS2HOSTNAME` | `./x ps2 … --test/--run` | The console's address |
 | `PS2DEV_IMAGE` | `./x ps2`, `--iso` | The Docker image with the PS2 toolchain (default `ps2dev-local`) |
 | `PS2_REGION=ntsc` | PC | A 640x448 picture at 60 Hz instead of PAL's 640x512 at 50 Hz |
+| `PS2_CLOCK=frame` | PC | The game's time steps exactly one TV frame per update, so a run repeats to the bit ([Display options](display.md#3-the-clock)) |
+| `PS2_ASPECT=wide` | PC | The picture is drawn for a 16:9 TV and the window takes that shape |
 | `PS2_DUMP=file.ppm` | PC | Writes each frame's picture to that file (the last frame stays); with `PS2_DUMP_FRAME=120` as well, only that frame |
 | `PS2_FAST=1` | PC | Does not wait for real time between frames (tests set it) |
 | `PS2_AUDIO_DUMP=file.wav` | PC | Writes the game's sound to that file, with or without a window |

@@ -65,7 +65,7 @@ What it sets up:
 | | |
 |---|---|
 | Runner | One `App::update()` per TV frame (50 Hz PAL, 60 Hz NTSC); ends when a system sends `AppExit` |
-| Time | Bevy's `TimePlugin`, driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame |
+| Time | Bevy's `TimePlugin`, driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame. With [`Clock::Frame`](#clock) it steps one TV frame per update everywhere |
 | Input | Bevy's `InputPlugin`; the controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port); Bevy's `GamepadRumbleRequest` drives their motors |
 | Transforms | `GlobalTransform` for every entity, passed down from parents each frame (skipping trees in which nothing moved) |
 | Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
@@ -81,6 +81,9 @@ between frames, `PS2_DUMP`, and, when the crate is built with its `window` featu
 plugin gets the same by calling `bevy_ps2::desktop::install()` from its `main`, before
 the game starts; the module does not exist on the console or the web.
 
+The TV standard, the clock and the shape of the picture are the console's own, real time
+and 4:3 unless a [`DisplaySettings`](#displaysettings) was inserted before the plugin.
+
 Your systems go in `Startup` and `Update` as in any Bevy app. A system that looks at
 the *finished* previous frame (the checks in the examples) goes in `First`.
 
@@ -92,7 +95,11 @@ Resource. The screen and its textures.
 
 | Member | |
 |---|---|
-| `screen: ps2_gs::Screen` | `screen.width` (always 640), `screen.height` (512 PAL, 448 NTSC), `screen.region` |
+| `screen: ps2_gs::Screen` | `screen.width` (always 640), `screen.height` (512 PAL, 448 NTSC), `screen.region` (a [`Region`](#region)) |
+| `hz() -> u32` | Pictures, and updates of the game, a second: 50 on a PAL screen, 60 on an NTSC one |
+| `clock() -> Clock` | What `Time` follows, as chosen in [`DisplaySettings`](#displaysettings) |
+| `aspect() -> Aspect` | The shape of the TV the picture is drawn for |
+| `set_aspect(Aspect)` | Draws for a TV of another shape from the next frame on; see [`Aspect`](#aspect) |
 | `load_texture(width, height, &pixels) -> TextureId` | A texture from pixels made in code. Sides must be powers of two up to 256; each pixel is `0xAABBGGRR` with alpha `0x80` opaque and 0 transparent |
 | `load_image(&Image) -> TextureId` | A decoded image of any size up to 512x512; one with at most 256 colours becomes a palette texture, a quarter of the size |
 | `load_image_asset(name) -> Result<TextureId, ImageError>` | One of the game's `.qoi` pictures, by its name in `assets/` |
@@ -123,6 +130,58 @@ for textures in a 2D game and 0.9 MB in a 3D one (the depth buffer takes 640 KB)
 Running out panics with `out of video memory: …`, on every platform alike. Textures
 cannot be freed one by one, only all that were loaded since a mark
 (`Display::unload_since`, or a whole level's with [`Levels`](#levels)).
+
+### `DisplaySettings`
+
+Resource the game inserts **before** `Ps2Plugin`, which opens the screen with it.
+Without one, everything is as it always was. Inserted later it does nothing, and the
+program says so. The guide is [Display options](display.md). **Not run on a console
+yet.**
+
+| Field | |
+|---|---|
+| `region: Option<Region>` | The TV standard. `None`: the console's own (PC and web: PAL, or `PS2_REGION`). `Some`: that one on any console |
+| `clock: Clock` | What `Time` follows |
+| `aspect: Aspect` | The shape of the TV the picture is drawn for at the start |
+
+```rust
+App::new()
+    .insert_resource(DisplaySettings {
+        clock: Clock::Frame,
+        aspect: Aspect::Wide,
+        ..Default::default()
+    })
+    .add_plugins(Ps2Plugin)
+```
+
+### `Region`
+
+`ps2_gs::Region`, also exported from `bevy_ps2`. `Region::Pal`: 640x512 at 50 Hz.
+`Region::Ntsc`: 640x448 at 60 Hz. `hz()` gives the 50 or 60.
+
+### `Clock`
+
+| | |
+|---|---|
+| `Clock::Real` | Real time (the default): a late frame counts for as long as it took |
+| `Clock::Frame` | Every update moves `Time` by exactly one TV frame (1/50 s or 1/60 s) and `FixedUpdate` runs once per update. The same run gives the same numbers every time; a late frame slows the game down instead of making it jump. It is Bevy's `TimeUpdateStrategy::ManualDuration` with a fixed step of the same length |
+
+### `Aspect`
+
+| | |
+|---|---|
+| `Aspect::Standard` | A 4:3 TV (the default) |
+| `Aspect::Wide` | A TV set to 16:9: the same frame buffer, stretched sideways by the TV. The 3D camera sees a third more to the sides; 2D is unchanged and so looks a third wider |
+| `ratio() -> f32` | Width over height of the TV's picture: 4/3 or 16/9 |
+| `squeeze() -> f32` | What to multiply a 2D width by to keep its shape on the TV: 1, or 0.75 at `Wide` |
+
+```rust
+fn round_on_any_tv(display: Res<Display>, mut dials: Query<&mut Quad, With<Dial>>) {
+    for mut dial in &mut dials {
+        dial.size.x = 64.0 * display.aspect().squeeze();
+    }
+}
+```
 
 ### `ClearColor`
 
@@ -932,7 +991,7 @@ Resource: the viewpoint the last frame was drawn from, shake and blend included.
 | `eye() -> Transform` | Where the camera is and how it is turned |
 | `lens() -> Camera3d` | Its field of view and distances |
 | `half_size() -> Vec2` | Half the screen in pixels: the 2D coordinates of its top right corner |
-| `View::new(&camera3d, &global_transform, &display)` | The view from any camera, for this frame's place of one you move yourself |
+| `View::new(&camera3d, &global_transform, &display)` | The view from any camera, for this frame's place of one you move yourself. The picture's shape ([`Aspect`](#aspect)) comes from the display, so on a wide screen every method here stays exact |
 
 ```rust
 fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,

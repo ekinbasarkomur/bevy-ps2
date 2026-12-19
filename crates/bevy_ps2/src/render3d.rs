@@ -895,9 +895,6 @@ fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
 /// pixels: with 3, the widest possible is 2 x 3 x 320 = 1920.
 const GUARD: f32 = 3.0;
 
-/// A TV picture is 4:3 whatever its pixel count (PAL pixels are not square).
-pub(crate) const ASPECT: f32 = 4.0 / 3.0;
-
 /// Draws every mesh. Returns the number of triangles sent to the graphics chip.
 ///
 /// A mesh that is completely inside the view goes to the vector unit ([`Vu1`]), which does
