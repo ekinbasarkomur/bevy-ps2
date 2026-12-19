@@ -28,21 +28,47 @@ run.
   surfaces shared a depth the picture depended on it.
 
 ### Changed
-- **Bevy's reflection is off**, and about 430 KiB less of every console program
-  (`rally` 2,824 KiB to 2,397 KiB, `quads` 2,348 KiB to 1,919 KiB). bevy_input 0.20.1
-  did not build its gamepad module without reflection, because of one import without a
-  `cfg`; `patches/bevy_input` fixes that line. A game that uses `App::register_type` or
-  `#[derive(Reflect)]` turns on the new `reflect` feature of bevy_ps2. Without it,
-  `small_app()` is the same as `App::new()`.
+- **Four parts of Bevy left out: programs a quarter smaller, a frame slightly
+  faster.** Measured on a console: `rally` 2,823 KiB to 2,111 KiB and 7.15 ms to
+  6.96 ms of work a frame (the mean over frames 100 to 700 of the same race), `quads`
+  2,350 KiB to 1,633 KiB, `gleamway` 3,708 KiB to 3,400 KiB; every check passed. What
+  each gives up:
+  - **Bevy's reflection is off**: about 430 KiB. bevy_input 0.20.1 did not build its
+    gamepad module without reflection, because of one import without a `cfg`;
+    `patches/bevy_input` fixes that line. A game that uses `App::register_type` or
+    `#[derive(Reflect)]` turns on the new `reflect` feature of bevy_ps2. Without it,
+    `small_app()` is the same as `App::new()`.
+  - **The time plugin's work is done in place**: `Ps2Plugin` sets up the clocks, the
+    fixed-step loop and delayed commands itself instead of adding Bevy's `TimePlugin`,
+    and leaves out the system that silences delayed commands when the app exits. 75 KiB.
+  - **The controllers fill in `Gamepad` themselves**, without Bevy's `InputPlugin`:
+    `GamepadSettings` no longer changes anything (the plugin's `DeadZone` does that
+    job), and of Bevy's gamepad messages only `GamepadConnectionEvent` and
+    `GamepadRumbleRequest` remain. 132 KiB.
+  - **No parent check for `GlobalTransform`**: Bevy's warning when a child's parent has
+    no `GlobalTransform` is gone. It could only be printed through a logger, and no
+    build has one. 96 KiB.
 
 ### Added
+- **Build settings for the console.** `./x ps2 <game> --release --opt=<setting>`
+  builds the console program optimised for speed (`default`, as before) or for size:
+  `size`, `size-one-unit`, `size-fast-frame` (size, except the code a frame spends its
+  time in) and `size-fast-engine`, each a cargo file in `tools/build-settings/`.
+  `--opt=all` builds a game in every setting, keeps each program as
+  `<game>-<setting>.elf`, prints a table of their sizes, and with `--test` runs each on
+  the console in turn. Measured on a console, `rally` in `size-fast-frame` is 1,288 KiB
+  for 7.60 ms of work a frame (2,111 KiB, 6.96 ms in `default`). 22 functions of
+  bevy_ps2 that a frame spends its time in are marked `#[optimize(speed)]` for it; in
+  `default` they change nothing. PC and web builds refuse `--opt`. A game in its own
+  repository takes it through its own `./x`. See
+  [Build settings for the console](docs/build-settings.md).
 - **Tools for measuring program size and frame time.** The `frame-log` feature of
   bevy_ps2 sums every timing counter of `FrameStats` over the frames named by
   `PS2_FRAME_LOG=FROM..TO` (default `100..700`), prints them as one block and ends the
   program; off (the default), nothing of it is compiled in. `./x` passes cargo features
   on with `--features=<list>`. `tools/size-by-crate.py` lists a console program's size
   by crate, or the difference between two programs. See docs/performance.md. The frame
-  log has not been run on a console yet.
+  log timed the build settings above on a console.
 - **The examples' gallery.** `./x gallery --run` builds every example for the web and
   serves one static site from `target/gallery/`: a page of cards with a picture of each
   example (taken under Node while the site is built), and a page per example with the

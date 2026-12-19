@@ -74,6 +74,12 @@ for e in $(tools/matrix ps2 --list); do ./x ps2 "$e" --release --test || echo "F
 
 The log of each console run is kept next to the program, `target/ps2/release/<name>.elf.log`.
 
+A game built for the console in another [build setting](build-settings.md) (optimised
+for size rather than speed) is another program, and worth testing as one:
+`./x ps2 <game> --release --opt=all --test` builds it in every setting and runs each on
+the console in turn, with a table of sizes and verdicts at the end. CI builds and tests
+the default setting only.
+
 ## Writing checks
 
 `ps2_rt::test::Checks` counts checks and prints the verdict:

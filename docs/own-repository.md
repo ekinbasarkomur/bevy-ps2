@@ -37,6 +37,7 @@ export BEVY_PS2_HOME=~/src/bevy-ps2      # where the engine is; see below
 ./x web --run                            # http://localhost:8000/?game=mygame
 ./x pc --test
 ./x ps2 --release --iso                  # on a machine with Docker
+./x ps2 --release --opt=all              # in every build setting (docs/build-settings.md)
 ```
 
 Or from anywhere, with the engine's `./x` and the game's path:
