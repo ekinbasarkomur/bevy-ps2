@@ -128,6 +128,11 @@ arrives with it. Five are understood by the engine and become components:
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
 | `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
 
+Two more are read when the game asks for them: `LodDistance` on an object named
+`<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
+(see [Animation events](#animation-events)), which becomes an event and is not kept as a
+property.
+
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
@@ -324,7 +329,57 @@ Good to know:
   Blender leaves channels that never change out of an export, so an "Idle" need not key
   the arms for them to come down after a "Walk".
 - One player plays one animation at a time. For two at once on different objects see
-  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer).
+  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer);
+  for two mixed on the same objects (a cross-fade from walk to run) see
+  [`AnimationBlend`](reference.md#animationblend).
+
+### Animation events
+
+An event is a named moment in an animation that the game is told about: the frame a
+foot lands, for the footstep sound. Write it as a custom property on an object of the
+collection; the armature is the natural place:
+
+| Property | Value | Means |
+|---|---|---|
+| `Event.Walk.Step` | a list of floats: `[0.25, 0.75]` | "Step" 0.25 s and 0.75 s into the animation "Walk" |
+| `Event.Attack.Hit` | a float: `0.4` | "Hit" 0.4 s into "Attack" |
+
+The name is `Event.`, the animation's name (the NLA track's), a dot, the event's name.
+Times are in seconds: the frame divided by the scene's frame rate. For a list, make the
+property a float array (in the property's settings, Type **Float Array**). The build
+says how many events a file has, and warns about one that names an animation the file
+does not have. In the game: [`AnimationEvents`](reference.md#animationevents).
+
+Why not pose markers, which is what Blender has for this: its glTF exporter does not
+write them (tried with Blender 5.1). Custom properties on an *action* are written only
+in the exporter's "Actions" mode, not in the "NLA Tracks" mode this page uses; where
+they are written (a file from another tool with `extras` on an animation), each
+number or list of numbers there is an event of that name.
+
+## Level of detail
+
+A coarser version of an object is another object in the same collection with the same
+name and `_LOD1`, `_LOD2` or `_LOD3` after it:
+
+| Object | Custom property | Shown |
+|---|---|---|
+| `Rock` | | up close |
+| `Rock_LOD1` | `LodDistance` = 12.0 | from 12 m |
+| `Rock_LOD2` | `LodDistance` = 24.0 | from 24 m |
+
+Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
+unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for
+this draws all of them. A game asks with one line,
+`app.add_systems(Update, bevy_ps2::lods_from_names)`; see
+[More for models](models.md#2-level-of-detail).
+
+- Put the coarser objects at the same place as the fine one, with the same parent.
+- One material per object, and the same one on all of them: the coarser meshes are
+  drawn with the fine object's material and texture.
+- A Decimate modifier on a copy is a quick way to make one (the exporter applies
+  modifiers). Halving the triangles each step is too little to matter: a quarter is a
+  good step.
+- Not for boned meshes.
 
 ## Bones
 
@@ -342,7 +397,10 @@ Set it up the ordinary way:
 What to keep in mind:
 
 - **Two bones per corner.** Blender allows four; the converter keeps the two strongest
-  and scales them to add up to one. Paint weights so that no corner needs more.
+  and scales them to add up to one. Paint weights so that no corner needs more. (What
+  four would take is in [More for models](models.md#3-mixing-two-animations).)
+- **Hanging something on a bone** (a sword in a hand) is done in the game by the bone's
+  name: [`BoneAttachment`](reference.md#boneattachment).
 - **Bending costs CPU time**, once per position of the mesh per frame, so keep a boned
   mesh to a few hundred triangles. `CH_Lumen` in `examples/puppet` is 200 triangles on
   5 bones; the flag in `examples/scene` 24 triangles on 4.

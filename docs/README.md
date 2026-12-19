@@ -20,6 +20,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [Collision and movement](collision.md) | Level collision from Blender, rays, colliders and layers, trigger volumes from Blender, the character controller, what it all costs |
 | [Cameras](camera.md) | A camera that follows and stays out of walls, a fixed one, one on a rail, first person; a shake; several cameras and a glide between them; a name over a character's head and a ray from the screen into the world: step by step |
 | [Levels and loading](levels.md) | Several levels one at a time: unloading and what the rule for it is, switching with one call, a loading screen that keeps moving, spawn points, markers and templates from Blender, cleaning up what the game spawned |
+| [More for models](models.md) | Billboards, level of detail, animation blending and events, attaching to bones, many copies: step by step |
 | [2D games](2d.md) | Sprite sheets and animation, mirrored sprites, tile maps with collision, a scrolling camera with parallax and a HUD, text lined up and wrapped, fonts from a picture: step by step |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad (buttons, toggles, sliders, scrolling lists), nine-slice panels, bars, anchors and the TV's safe area, fades between screens, the pause pattern, a text box that types: step by step |
 | [Reference](reference.md) | Every type of the `bevy_ps2` plugin: components, resources, what their fields mean, a snippet each |

@@ -1,0 +1,327 @@
+# More for models
+
+Billboards, level of detail, animation blending and events, attaching to bones, many
+copies. Each is a component of its own; add the ones you want. A game that adds none of
+them has no code for them and pays nothing. `examples/extras` uses all of them and is
+the place to copy from:
+
+```sh
+./x pc extras --run        # or: ./x web extras --run, ./x ps2 extras --run
+```
+
+**None of this has run on a console yet.** It passes its checks on a PC and in a
+browser and compiles for the console; every cost below that is not marked as measured
+is worked out, not measured.
+
+| Want | Add | Cost on a console (worked out) |
+|---|---|---|
+| A picture that faces the camera: a far tree, a pickup, smoke | `Billboard` | one sprite each: five register writes, no vector-unit work |
+| Fewer triangles far away | `Lod`, or `_LOD1` names in Blender | one distance per entity per frame; saves 70 cycles per triangle dropped |
+| Walk that becomes run without a jump | `AnimationBlend` | both animations sampled while they are mixed, then one again |
+| A footstep sound on the right frame | `AnimationEvents` | a comparison per event per frame |
+| A sword in a hand | `BoneAttachment` | nothing after the first frame: it becomes a child of the bone |
+| Hundreds of the same thing | `Instances`, or `Mesh::repeated` | see [step 6](#6-many-copies) |
+
+## 1. Billboards
+
+A `Billboard` is a picture with a place in the world. Its size is in metres, it shrinks
+with distance, and what stands in front of it hides it.
+
+```rust
+fn setup(mut commands: Commands, mut display: ResMut<Display>) {
+    let tree = display.load_image_asset("tree.qoi").unwrap();
+    commands.spawn((
+        // Two metres wide, three high, standing on its entity's place.
+        Billboard::new(tree, Vec2::new(2.0, 3.0)).standing(),
+        Transform::from_xyz(4.0, 0.0, -12.0),
+    ));
+}
+```
+
+- `Billboard::new` centres the picture on the entity and turns it to the camera fully:
+  it looks the same from every side, as a spark or a pickup should.
+- `.standing()` keeps it upright in the world with its bottom edge on the entity's
+  place, as a tree should: seen from above it gets shorter instead of tipping back.
+- The picture is cut out where the texture is less than half opaque (`cutout:
+  Some(128)`), and such billboards hide each other correctly in any order. For smoke or
+  a glow use `.soft()`: every pixel is mixed over what is behind it, and the soft ones
+  are drawn last, from the farthest to the nearest.
+- `.region((left, top, right, bottom))` shows part of a texture. With a
+  [`SpriteAnimation`](reference.md#spriteanimation) on the same entity (and no
+  `Sprite`), the billboard shows that animation's frames:
+
+```rust
+let sheet = SpriteSheet::grid(flame_texture, 16, 16, 4, 1);
+commands.spawn((
+    Billboard::new(sheet.texture, Vec2::splat(0.5)).soft(),
+    SpriteAnimation::new(sheet, 0, 3, 0.1),
+    Transform::from_xyz(0.0, 1.5, 0.0),
+));
+```
+
+**How it is drawn, and why.** As one sprite of the graphics chip: the CPU works out
+where the billboard's middle is on screen and how large a metre is there, and writes
+five registers. The other way, two triangles through the mesh path, would mean eighteen
+quadwords of corners rewritten every frame and the vector unit working out six corners
+where one point is enough. A picture that faces the camera has one depth all over and
+no perspective across it, which is exactly what a sprite is. Billboards with the same
+texture that follow each other share their set-up.
+
+What follows from that choice:
+
+- A billboard stays upright on the screen when the camera rolls.
+- Billboards are drawn after all the meshes, see-through meshes included: a billboard
+  behind a window is drawn over the glass's tint, not under it.
+- A billboard has one depth. Where a large one stands in sloping ground, the ground
+  cuts it along a straight line.
+- No light falls on billboards; use `tint`.
+
+`FrameStats::billboards` counts the ones drawn.
+
+## 2. Level of detail
+
+A thing far away covers few pixels. A `Lod` beside a `Mesh3d` names up to three coarser
+meshes and the distance from which each is shown:
+
+```rust
+commands.spawn((
+    Mesh3d::new(tree, Color(255, 255, 255)),
+    // From 15 m on the 60-triangle tree, from 40 m on the 12-triangle one.
+    Lod::new(tree).then(tree_coarse, 15.0).then(tree_coarsest, 40.0),
+    Transform::from_xyz(4.0, 0.0, -30.0),
+));
+```
+
+From Blender it needs no code beyond one line. Name the coarser objects after the fine
+one, in the same collection:
+
+| Object | Is |
+|---|---|
+| `Rock` | the mesh seen up close |
+| `Rock_LOD1` | shown from its custom property `LodDistance` on (metres); without one, from 20 m |
+| `Rock_LOD2`, `Rock_LOD3` | the same, defaults 40 m and 60 m |
+
+```rust
+App::new()
+    .add_plugins(Ps2Plugin)
+    // Every scene that is spawned gets its Lods from its objects' names.
+    .add_systems(Update, bevy_ps2::lods_from_names)
+```
+
+`Rock`'s entity gets the `Lod`; the `_LOD` objects' entities stay (they have a name and
+a `Transform`) but are no longer drawn. Without the system the three objects are simply
+three meshes drawn on top of each other, so add it, or call `Scenes::apply_lods`
+yourself after spawning.
+
+Good to know:
+
+- **No flicker at the edge.** A switch to a coarser mesh happens 10% beyond the
+  distance and the switch back 10% inside it (`Lod::hysteresis`): with 20 m, coarser
+  from 22 m on, finer again inside 18 m.
+- Only the mesh is swapped. Colour, texture and material stay the fine object's, so
+  unwrap the coarser meshes onto the same texture. By name it works for objects with
+  one material each; others are left as they are (three meshes, all drawn).
+- The distance is from the camera of the frame before to the entity's origin.
+- `FrameStats::lod_reduced` counts the entities showing a coarser mesh.
+- It does not combine with `Instances`.
+- The coarsest step can be a `Billboard` instead of a mesh, but that swap is yours to
+  write: there is no automatic one.
+
+## 3. Mixing two animations
+
+An `AnimationPlayer` plays one animation. Put an `AnimationBlend` on the same entity:
+the entity the character was spawned under.
+
+```rust
+let hero = commands
+    .spawn((Hero, AnimationBlend::new(), Transform::default()))
+    .id();
+scenes.spawn_under(character, hero, &mut commands);
+```
+
+**A cross-fade** goes from what plays to another animation over a time. When it is
+done, the player plays the new animation alone:
+
+```rust
+fn start_running(scenes: Res<Scenes>, mut heroes: Query<(&AnimationPlayer, &mut AnimationBlend)>) {
+    for (player, mut blend) in &mut heroes {
+        if let Some(run) = scenes.animation(player.scene(), "Run") {
+            blend.cross_fade(run, 0.25);    // a quarter of a second
+        }
+    }
+}
+```
+
+**A held blend** keeps two animations mixed by a weight you set, every frame if you
+like: half walk and half run at half speed.
+
+```rust
+// 0 = all "Walk" (the player's animation), 1 = all "Run".
+blend.in_step = true;
+blend.hold(run, speed_share);
+```
+
+`in_step` keeps the second animation as far through its length as the first is through
+its own, whatever their lengths, so that both put the same foot down at the same moment.
+Author the two so that they start on the same foot. `blend.clear()` stops mixing at once.
+
+Good to know:
+
+- Positions and scales are mixed along a straight line, rotations the shorter way round.
+- An object that only one of the two animations moves is mixed with its rest pose.
+- Two animations, not more: a fade started during a fade starts from the player's
+  animation, not from the mix on screen, so let a fade end (`blend.fading()`) or accept
+  the small jump.
+- While two are mixed, both are sampled: twice the animation work of one, for that
+  character, for that time.
+- **Two bones per corner still.** Four were looked at and left out, because they cannot
+  be had without slowing down every boned mesh: the file would need a new version with
+  four bone numbers and three shares per corner (now two and one), the converter would
+  keep four, and the bending loop, which runs on the main CPU for every corner every
+  frame, would do up to twice the matrix work per corner or take a branch per corner to
+  avoid it. If a game needs it, that is the list.
+
+## 4. Animation events
+
+An event is a named moment in an animation: the frame a foot lands. Put
+`AnimationEvents` on the player's entity and read the messages:
+
+```rust
+commands.entity(hero).insert(AnimationEvents::default());
+
+fn footsteps(scenes: Res<Scenes>, mut audio: ResMut<Audio>, sounds: Res<Sounds>,
+             mut events: MessageReader<AnimationEvent>) {
+    for event in events.read() {
+        if scenes.event_name(event) == "Step" {
+            audio.play(sounds.step, 200);
+        }
+    }
+}
+```
+
+**From Blender**: a custom property on any object of the collection (the armature is
+the natural place), named `Event.<animation>.<name>`, whose value is the time in
+seconds, or a list of times:
+
+| Property (on the armature) | Value | Means |
+|---|---|---|
+| `Event.Walk.Step` | `[0.25, 0.75]` | "Step" a quarter and three quarters of a second into "Walk" |
+| `Event.Attack.Hit` | `0.4` | "Hit" 0.4 s into "Attack" |
+
+Seconds are frames divided by the scene's frame rate. Why not Blender's pose markers:
+its glTF exporter does not write them. See
+[From Blender to the PS2](BLENDER.md#animation-events).
+
+**From code**, for files you cannot change or events that depend on the game:
+
+```rust
+let walk = scenes.animation(character, "Walk").unwrap();
+scenes.add_animation_event(character, walk, 0.25, "Step");
+```
+
+Good to know:
+
+- An event is sent each time the animation's time passes it, backwards too, and every
+  time round a repeating animation. One at time 0 is sent when the animation starts.
+- They arrive at most a frame after the pose that passed them was shown.
+- With an `AnimationBlend`, the events are those of whichever animation has more than
+  half the weight: a walk fading into a run does not step twice.
+- `event.entity` says whose event it is; `scenes.animation_events(scene, animation)`
+  lists an animation's events.
+
+## 5. Attaching to a bone
+
+Every bone is an entity that the animations move. A `BoneAttachment` makes its entity a
+child of one, found by its Blender name:
+
+```rust
+commands.spawn((
+    Mesh3d::new(sword, Color(200, 200, 210)),
+    // `hero` is the entity the character was spawned under.
+    BoneAttachment::new(hero, "Hand.R"),
+    // Where the sword is in the hand: relative to the bone.
+    Transform::from_xyz(0.0, 0.1, 0.0),
+));
+```
+
+- The `Transform` is relative to the bone. A bone's own y axis runs along it, from its
+  head to its tail.
+- It can be spawned before the character: it attaches in the first frame the bone is
+  there. If the scene has no object of that name, a line is printed once and the entity
+  stays where it is.
+- `.in_metres()` keeps the `Transform` in metres when the armature is scaled in
+  Blender; without it, what hangs on a scaled armature is scaled too.
+- To let go, remove the `ChildOf` (and the `BoneAttachment`); to move it to the other
+  hand, insert a new `BoneAttachment`.
+- It works for any named object of a scene, not only bones.
+- It costs nothing per frame beyond being a child. The world position is ready in
+  `GlobalTransform` after `PostUpdate`, like any child's.
+
+## 6. Many copies
+
+First, what copies cost today. A thousand entities with the same `Mesh3d` already share
+the mesh's triangles; each copy that is in view costs a fixed hand-off to the vector
+unit (sixteen quadwords of settings and three tags, however small the mesh), and each
+is an entity: about 170 ns a frame for Bevy to keep (measured on a console), plus a
+`Transform` passed down.
+
+There are two ways to do better, for two cases.
+
+**Scenery that never moves: one mesh.** `Mesh::repeated` makes one mesh of a copy at
+each place. The triangles are laid out once and the fixed cost is paid per 110
+triangles instead of per copy:
+
+```rust
+let places: Vec<Transform> = tuft_places();
+let patch = meshes.get(tuft).unwrap().repeated(&places);
+commands.spawn((Mesh3d::new(meshes.add(patch), Color(255, 255, 255)), Transform::default()));
+```
+
+It costs memory (144 bytes a triangle for every copy), and the copies are in view or
+out of it together: make one such mesh per patch of ground, not one for the level.
+
+**Copies that move, come and go: `Instances`.** One entity that holds the places of all
+its copies, relative to its own `Transform`:
+
+```rust
+let crate_mesh = scenes.mesh_named(crates, "Crate").unwrap();  // or Mesh3d::new(..)
+let mut field = Instances::new(crate_mesh, 200);               // room for 200, fixed
+for n in 0..120 {
+    field.push(Transform::from_xyz(n as f32 * 2.0, 0.0, 0.0));
+}
+commands.spawn((field, Transform::default()));
+```
+
+`push` answers `None` when it is full; `set(index, place)` moves a copy,
+`swap_remove(index)` takes one out. Each copy is checked against the view on its own
+and is drawn as any mesh is: same picture, same lighting. What it saves is the entity:
+no `Transform` passed down per copy, no row in Bevy's tables, and the places in the
+world are worked out only when something changed. What it does **not** save is the
+hand-off to the vector unit, which stays one per copy in view: the vector-unit program
+takes one matrix per batch, and it was not changed for this.
+
+Measured on a PC (a release build; 500 copies of a 12-triangle crate, all in view, mean
+of 50 frames; the scene around them is the same in all three):
+
+| 500 crates as | Listing | Queueing for the vector unit | Meshes handed over | The frame's work |
+|---|---|---|---|---|
+| 500 entities | 6 µs | 417 µs | 593 | 13.2 ms |
+| one `Instances` | 3 µs | 397 µs | 593 | 13.3 ms |
+| one mesh (`Mesh::repeated`) | 0 µs | 105 µs | 94 | 12.6 ms |
+
+Read it with care: a PC is not a console, most of the frame's work on a PC is the
+software model of the graphics chip filling pixels, and the timings move by a few
+percent from run to run. What it does show is where the cost is: in the per-copy
+hand-off, which only the one mesh removes. **On a console none of the three has been
+measured.** Expect `Instances` to save the entity's share (the 170 ns each, and the
+transform pass) and the one mesh to save most of the queueing.
+
+`FrameStats::instances` counts the copies handed to the renderer (before the view
+check).
+
+## The example
+
+`examples/extras` shows all six in one scene, runs a nine-second script and then checks
+what was on screen: the cards' pixels on the camera's way round, the rock's mesh at each
+distance, the fish's events counted, the box on its fin. Its Blender file is
+`examples/extras/art/Extras.blend`.
