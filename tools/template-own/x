@@ -1,17 +1,18 @@
 #!/bin/bash
 # Builds, runs and tests this game with bevy-ps2's own ./x, from this folder:
 #
-#   ./x <ps2|pc|web> [--release] [--test | --run | --iso] [--report]
+#   ./x <ps2|pc|web> [--release] [--test | --run | --iso] [--report] [--opt=<setting>]
 #
 #   ./x web --run                in a browser: http://localhost:8000/?game=GAME_NAME
 #   ./x pc --test                the game's checks, on this machine
 #   ./x ps2 --release --iso      a disc image (on a machine with Docker)
+#   ./x ps2 --release --opt=all  the console program in every build setting, sizes compared
 #
 # The engine is a checkout of bevy-ps2. BEVY_PS2_HOME names one to use; without it, the
 # version this game's Cargo.toml asks for (the `tag` of its bevy_ps2 line) is fetched
 # once into ~/.cache/bevy-ps2/<tag> and used from there.
 set -e
-[ $# -gt 0 ] || { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+[ $# -gt 0 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 GAME=$(cd "$(dirname "$0")" && pwd)
 ENGINE=${BEVY_PS2_HOME:-}
 if [ -z "$ENGINE" ]; then

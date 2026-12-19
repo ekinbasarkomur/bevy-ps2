@@ -1,7 +1,7 @@
 #!/bin/bash
 # One command for every platform and mode.
 #
-#   ./x <ps2|pc|web> <game> [--release] [--test | --run] [--features=<list>]
+#   ./x <ps2|pc|web> <game> [--release] [--test | --run] [--features=<list>] [--opt=<setting>]
 #   ./x new <name>               start your own game in games/<name>/ from a template
 #   ./x new <path>               ... or in a folder of its own anywhere, e.g. ~/games/mygame
 #   ./x gallery [--run]          every example on one web site, with its code → target/gallery/
@@ -20,6 +20,13 @@
 #   ./x web ~/games/mygame --run a game in a folder of its own; it builds into its own target/
 #   ./x pc rally --report        also list the meshes, textures and sizes against a PS2's budgets
 #   ./x ps2 rally --release --features=bevy_ps2/frame-log   cargo features, on every platform
+#   ./x ps2 rally --release --opt=size-fast-frame   the console build in another compiler setting
+#   ./x ps2 rally --release --opt=all --test   in every setting, one after another; a table of sizes
+#
+# --opt=<setting> (console release builds only; PC and web builds refuse it): default
+# (what a build without --opt is: opt-level 2), size, size-one-unit, size-fast-frame,
+# size-fast-engine (tools/build-settings/, docs/build-settings.md). With --opt=all each
+# program is kept as target/ps2/release/<game>-<setting>.elf and <game>.elf is the default.
 #
 # Asset files: everything in <game>/assets/ is what the game reads by name.
 # ./x prepares them (Blender scenes .glb become .scn, pictures become .qoi; see
@@ -42,7 +49,7 @@ set -e
 CALLED_FROM=$PWD
 cd "$(dirname "$0")"
 PATH=$HOME/.cargo/bin:$PATH
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
@@ -98,10 +105,11 @@ if [ "$PLATFORM" = new ]; then
     echo "created $DEST (art/, assets/, src/, its own Cargo.toml and ./x): cd $DEST && ./x web --run"
     exit 0
 fi
-PROFILE=debug; ACTION=build; REPORT=; FEATURES=
+PROFILE=debug; ACTION=build; REPORT=; FEATURES=; OPT=default
 for arg in "$@"; do
     case $arg in
         --features=*) FEATURES=${arg#--features=} ;;
+        --opt=*) OPT=${arg#--opt=} ;;
         --release) PROFILE=release ;;
         --test) ACTION=test ;;
         --run) ACTION=run ;;
@@ -110,6 +118,21 @@ for arg in "$@"; do
         *) usage ;;
     esac
 done
+# The console's compiler settings, in the order --opt=all builds them: each but default
+# is a cargo config file in tools/build-settings/ (README.md there).
+SETTINGS="default size size-one-unit size-fast-frame size-fast-engine"
+case " $SETTINGS all " in
+    *" $OPT "*) ;;
+    *) echo "no build setting \"$OPT\": --opt= takes one of: $SETTINGS all"; exit 64 ;;
+esac
+if [ "$OPT" != default ]; then
+    [ "$PLATFORM" = ps2 ] || { echo "--opt is for console builds: PC and web builds always use the workspace's opt-level 2 (docs/build-settings.md)"; exit 64; }
+    [ $PROFILE = release ] || { echo "--opt needs --release: the settings change the console's release build, not the debug one"; exit 64; }
+    [ "$OPT" != all ] || [ $ACTION = build ] || [ $ACTION = test ] ||
+        { echo "--opt=all builds (and with --test runs) each setting in turn; --run and --iso take one setting"; exit 64; }
+    [ "$OPT" != all ] || [ $ACTION != test ] || [ -n "${PS2HOSTNAME:-}" ] ||
+        { echo "--opt=all --test runs each program on the console: set PS2HOSTNAME to its address first"; exit 64; }
+fi
 # Where the game is, what cargo is told to build, and where the build goes (T).
 ENGINE=$(pwd -P); T=target; OWN=
 if [[ $NAME == */* || $NAME == . || $NAME == .. ]]; then
@@ -214,29 +237,83 @@ ps2)
     docker image inspect "$IMAGE" > /dev/null 2>&1 ||
         { echo "the Docker image $IMAGE with the PS2 toolchain is missing: build it once with  docker build -t ps2dev-local $ENGINE/docker/"; exit 69; }
     rustflags --cfg crossbeam_no_atomic
-    cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
-        -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
     OUT=$T/ps2/$PROFILE; mkdir -p "$OUT"
-    # Remove the last build's program first: if linking fails, there must be nothing to
-    # mistake for the new one.
-    rm -f "${OUT:?}/${NAME:?}.elf"
-    # The toolchain sees this checkout as /src. A game outside it builds into a target/
-    # of its own, which the toolchain sees as /out; the checkout is then only read.
-    if [ -z "$OWN" ]; then MOUNT=(-v "$PWD":/src -w /src); LINK_T=target
-    else MOUNT=(-v "$PWD":/src:ro -v "$T":/out -w /out); LINK_T=/out; fi
-    docker run --rm -u "$(id -u):$(id -g)" "${MOUNT[@]}" "$IMAGE" \
-        make -s -f /src/tools/link.mk T="$LINK_T" NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" 2>&1 |
-        grep -v "linking abicalls files with non-abicalls" || true
     ELF=$OUT/$NAME.elf
-    [ -f "$ELF" ] || { echo "link failed"; exit 1; }
-    python3 -I tools/r5900-fixup.py "$ELF"
-    python3 -I tools/elf-size.py "$ELF"
+    # Builds the game in one compiler setting into $ELF. The setting's file goes to cargo
+    # after any other --config, so it has the last word on [profile.release].
+    #   build_ps2 <setting>
+    build_ps2() {
+        local setting=()
+        [ "$1" = default ] || setting=(--config "$ENGINE/tools/build-settings/$1.toml")
+        cargo rustc "${FLAGS[@]}" "${setting[@]}" --lib --crate-type staticlib --target ps2-ee.json \
+            -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
+        # Remove the last build's program first: if linking fails, there must be nothing to
+        # mistake for the new one.
+        rm -f "${ELF:?}"
+        # The toolchain sees this checkout as /src. A game outside it builds into a target/
+        # of its own, which the toolchain sees as /out; the checkout is then only read.
+        if [ -z "$OWN" ]; then MOUNT=(-v "$PWD":/src -w /src); LINK_T=target
+        else MOUNT=(-v "$PWD":/src:ro -v "$T":/out -w /out); LINK_T=/out; fi
+        docker run --rm -u "$(id -u):$(id -g)" "${MOUNT[@]}" "$IMAGE" \
+            make -s -f /src/tools/link.mk T="$LINK_T" NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" 2>&1 |
+            grep -v "linking abicalls files with non-abicalls" || true
+        [ -f "$ELF" ] || { echo "link failed"; exit 1; }
+        python3 -I tools/r5900-fixup.py "$ELF"
+    }
+    if [ "$OPT" = all ]; then
+        # Every setting in turn, each program kept under its setting's name; the sizes and
+        # (with --test) the results as a table at the end. One over the budget is noted in
+        # the table, and the others are still built.
+        ROWS=(); FAILED=
+        for setting in $SETTINGS; do
+            echo "== $NAME, build setting $setting"
+            build_ps2 $setting
+            over=; line=$(python3 -I tools/elf-size.py "$ELF" 2>&1) || { over=1; FAILED=1; }
+            echo "$line"
+            cp "$ELF" "$OUT/$NAME-$setting.elf"
+            ROWS+=("$setting $(echo "$line" | sed -n 's/.* uses \([0-9]*\) KiB.*/\1/p') ${over:-0}")
+        done
+        cp "$OUT/$NAME-default.elf" "$ELF"
+    else
+        build_ps2 $OPT
+        python3 -I tools/elf-size.py "$ELF"
+    fi
     report --elf="$ELF"
     assets_to "$OUT"                    # ps2client serves host: from the ELF's folder
     # The console's sound driver, loaded by games that use sound (part of PS2SDK, LGPL).
     [ -f "$OUT/audsrv.irx" ] || docker run --rm "$IMAGE" cat /usr/local/ps2dev/ps2sdk/iop/irx/audsrv.irx > "$OUT/audsrv.irx"
+    if [ "$OPT" = all ]; then
+        # With --test, each program on the console in turn (its log beside it, as
+        # <game>-<setting>.elf.log); then the table.
+        RESULTS=()
+        for row in "${ROWS[@]}"; do
+            set -- $row
+            result=
+            if [ $ACTION = test ]; then
+                echo "== $NAME-$1.elf on the console (build setting $1)"
+                tools/ps2-test "$OUT/$NAME-$1.elf" && result=PASS || { result="FAIL status=$?"; FAILED=1; }
+            fi
+            RESULTS+=("$result")
+        done
+        echo
+        echo "$NAME in every build setting (programs in $OUT/; $NAME.elf is the default one):"
+        {
+            printf '  %-18s %-28s %6s  %-11s %s\n' setting program KiB "vs default" "$([ $ACTION = test ] && echo test)"
+            i=0
+            for row in "${ROWS[@]}"; do
+                set -- $row
+                if [ $1 = default ]; then base=$2; change=
+                else change=$(awk -v a=$2 -v b=$base 'BEGIN { printf "%+.0f %%", (a - b) * 100 / b }'); fi
+                [ $3 = 0 ] || change="$change, over the budget"
+                printf '  %-18s %-28s %6s  %-11s %s\n' $1 "$NAME-$1.elf" $2 "$change" "${RESULTS[$i]}"
+                i=$((i + 1))
+            done
+        } | sed 's/ *$//'
+        [ -z "$FAILED" ] || exit 1
+        exit 0
+    fi
     case $ACTION in
-        build) echo "built $ELF" ;;
+        build) [ "$OPT" = default ] && echo "built $ELF" || echo "built $ELF (build setting $OPT)" ;;
         test)  tools/ps2-test "$ELF" ;;
         run)   tools/ps2-test -t 5 "$ELF" || true ;;   # start it and leave it running
         iso)   # The game's ID: `id = "SLUS_990.42"` under [package.metadata.ps2] in its Cargo.toml.

@@ -1,0 +1,8 @@
+# --opt=size-one-unit: as --opt=size, and each crate compiled as one code-generation
+# unit, which lets the optimiser see more at once: a little smaller again, and a slower
+# build. Measured on a console (without Bevy-side changes now in the engine): Pebble Rally
+# 2823 -> 1483 KiB, a frame's work 7.15 -> 9.57 ms. See README.md here.
+
+[profile.release]
+opt-level = "z"
+codegen-units = 1

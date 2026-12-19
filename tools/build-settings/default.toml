@@ -1,0 +1,3 @@
+# The console's usual release build: nothing over the workspace's [profile.release]
+# (opt-level 2, link-time optimisation). `./x ps2 --release` without --opt, or with
+# --opt=default, builds so; ./x does not pass this file to cargo. See README.md here.

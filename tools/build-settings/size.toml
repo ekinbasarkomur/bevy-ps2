@@ -1,0 +1,6 @@
+# --opt=size: every crate optimised for size (opt-level "z") in the console's release
+# build. Measured on a console (without Bevy-side changes now in the engine): Pebble
+# Rally 2823 -> 1585 KiB, a frame's work 7.15 -> 9.68 ms. See README.md here.
+
+[profile.release]
+opt-level = "z"
