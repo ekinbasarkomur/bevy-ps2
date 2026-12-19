@@ -30,6 +30,12 @@ Nothing here has run on a console. Delete this file after the run.
   is given (worked out on the CPU) against the depth the vector unit gives meshes. If
   it fails, or billboards show through near things or vanish behind far ones, the two
   do not agree on the console: say at what distance.
+- "an upright billboard is as much shorter seen from above as the camera's slope"
+  counts the rows of each card's colour and compares the upright card's height per
+  metre with the facing card's, against the camera's slope (0.868), allowing two rows
+  of rounding on each card. The `frame` line prints the measured leans and, per look,
+  (expected, least, most). On PC and web: 0.820, 0.886, 0.872. If it fails on the
+  console, note the leans: a sprite's height rounded differently shows here.
 - The checks are timed in seconds, not frames, so 50 and 60 Hz take the same script;
   it was run at 50 Hz only (PAL is the PC's default).
 - The framebuffer crc on PC and web is 0x45d6fbfa. On a console it will differ if
