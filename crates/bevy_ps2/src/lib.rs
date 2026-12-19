@@ -36,7 +36,11 @@
 //! - **menus and HUDs**, with [`UiPlugin`] added: [`Menu`]s worked with the d-pad,
 //!   [`NineSlice`] panels, [`Bar`]s, [`Anchor`]s that keep clear of the TV's edges, a
 //!   [`Fade`] between screens and a [`TextBox`] that types text out;
-//! - **measurements**: [`FrameStats`] says what the last frame cost.
+//! - **measurements**: [`FrameStats`] says what the last frame cost;
+//! - **debugging**, with the crate's `debug` feature and `DebugPlugin` added: lines,
+//!   shapes and labels drawn over the picture (`DebugDraw`), an overlay of frame time
+//!   bars (`DebugOverlay`), a camera to fly round with (`FlyCamera`) and a clock that
+//!   stops, steps and slows (`DebugTime`).
 //!
 //! ```ignore
 //! #![no_std]
@@ -78,6 +82,8 @@ mod audio;
 mod autosave;
 mod camera;
 mod collide;
+#[cfg(any(feature = "debug", test))]
+mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
@@ -111,6 +117,10 @@ pub use camera::{
     Swing, View,
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
+#[cfg(feature = "debug")]
+pub use debug::{
+    DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
+};
 pub use input::{Controllers, DeadZone, Port};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Rgb as Color;

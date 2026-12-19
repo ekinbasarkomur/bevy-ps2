@@ -33,6 +33,10 @@ bevy_platform = { version = "0.20", default-features = false, features = ["criti
 # speakers: what `./x pc <game> --run` switches on. Tests run without it. It adds nothing
 # to a console or web build: its crates are dependencies of a PC build only.
 window = ["dep:minifb", "dep:cpal"]
+# The debugging tools (`DebugPlugin`: lines and labels over the picture, the frame time
+# overlay, the fly camera, pause and single frames). Off unless a game asks for it: a
+# game that does not has none of that code compiled in.
+debug = []
 
 [target.'cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))'.dependencies]
 minifb = { version = "0.29", optional = true }

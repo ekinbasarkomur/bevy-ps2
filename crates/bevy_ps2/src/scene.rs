@@ -723,6 +723,14 @@ impl Scenes {
         self.scenes[level.0].collision.as_ref()
     }
 
+    /// The collision of every level there is.
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn collisions(&self) -> impl Iterator<Item = &Collision> {
+        self.scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref())
+    }
+
     /// Hands over the collision of a level made in code, so that it can be named as a
     /// loaded level's can: by a [`FollowCamera`](crate::FollowCamera) that stays out of
     /// its walls, and by [`BlobShadow`](crate::BlobShadow)s, which then find its floor.
