@@ -214,6 +214,7 @@ Resource. Counts and timings of the previous frame, for on-screen meters and che
 | `billboards: u32` | [`Billboard`](#billboard)s drawn: the ones in view |
 | `instances: u32` | Copies handed to the renderer by [`Instances`](#instances), before the view check |
 | `lod_reduced: u32` | Entities with a [`Lod`](#lod) that show a coarser mesh than their finest |
+| `particles: u32` | Particles of [`Emitter`](#emitter)s sent to the graphics chip |
 | `triangles: u32` | 3D triangles handed to the graphics hardware: every triangle of each mesh in view (the vector unit drops the ones facing away or outside), plus the pieces the CPU cut from triangles that cross the edge of the view |
 | `draw_3d_micros`, `draw_2d_micros: u32` | The part of `work_micros` spent drawing 3D and 2D |
 | `profile: Profile` | Where the time went, in more detail |
@@ -245,6 +246,8 @@ done. See [Performance](performance.md) for how to read it, and `examples/stress
 | `vu1_queue_micros`, `vu1_meshes` | Handing meshes to the vector unit: the time, and how many |
 | `vu1_wait_micros` | Sending the queue and waiting for the vector unit and the graphics chip to finish |
 | `culled_meshes` | Meshes skipped because they were out of view |
+| `particle_step_micros` | [`Emitter`](#emitter)s: moving their particles on and listing them (part of `late_micros`) |
+| `particle_draw_micros` | Sending the particles to the graphics chip (part of `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones) |
 
 ## 2D
 
@@ -346,6 +349,81 @@ meshes the engine first waits for the vector unit to finish what is queued.
 software graphics chip is from the chip's documentation, **not measured on a
 console**: see [what is not confirmed](effects.md#what-is-not-confirmed).
 `examples/mixes` checks all three modes on PC and web.
+
+### `Emitter`
+
+Component: a source of particles (sparks, fire, dust), in 2D or in 3D. It holds all of
+its particles itself, in an array made once; a particle is not an entity. The entity's
+`Transform` is where particles start. The guide, with every setting, is
+[Effects](effects.md#particles).
+
+| | |
+|---|---|
+| `Emitter::new_2d(capacity)` | For the 2D world: pixels, drawn among quads and sprites by `translation.z` |
+| `Emitter::new_3d(capacity)` | For the 3D world: metres, drawn through the camera, hidden by solid things in front |
+| `Emitter::burst_once(emitter, count)` | `count` particles at once, and the entity despawned when the last has died |
+| `Emitter::MOST` | 4096: the most one emitter holds, and the most drawn in a frame from all together |
+
+| Field | |
+|---|---|
+| `rate: f32`, `emitting: bool` | New particles a second, and whether that is running |
+| `lifetime: (f32, f32)` | Seconds a particle lives: between the two |
+| `velocity: Vec3`, `spread: Spread`, `speed: (f32, f32)` | The start velocity, how it differs between particles ([`Spread`](#spread)), and a factor between the two on its length |
+| `area: Vec3` | Particles start in a box this far each way around the emitter |
+| `gravity: Vec3`, `drag: f32` | Added to the velocity every second; the share of its speed lost every second |
+| `size: (f32, f32)` | Width and height at the start and the end of a particle's life (pixels or metres) |
+| `colors: [Color; 4]`, `opacity: (u8, u8)` | Colour through its life in four even steps; how strongly it is drawn at the start and the end |
+| `texture: Option<(SpriteSheet, u32)>` | A frame of a sheet as the particle's picture; `None`: a square |
+| `local: bool` | Particles move with the emitter (`false`: they stay behind) |
+| `once: bool` | Despawn the entity when the emitter has `finished()` |
+
+| Method | |
+|---|---|
+| `burst(count)` | Starts so many particles at the next step; what does not fit is left out |
+| `color(start, end)` | Fills `colors` evenly from one to the other |
+| `seed(seed)` | Chooses the seed of its random numbers (otherwise: from a counter of emitters) |
+| `live()`, `capacity()`, `particles()` | How many are alive, how many fit, and the living ones ([`Particle`](#particle)) |
+| `finished()` | Nothing alive, no burst waiting, no rate running |
+| `clear()` | Removes every particle at once |
+| `step(seconds, &transform)` | What the plugin does each frame; call it yourself to let a fire burn before it is first seen |
+| `size_at(age)`, `color_at(age)` | A particle's size, and colour and opacity, at an age from 0 to 1 |
+| `is_3d()` | Which kind it is |
+
+```rust
+let mut sparks = Emitter::new_2d(128);
+sparks.rate = 100.0;
+sparks.velocity = Vec3::new(0.0, 400.0, 0.0);
+sparks.spread = Spread::Cone(15.0);
+sparks.gravity = Vec3::new(0.0, -500.0, 0.0);
+sparks.color(Color(255, 220, 110), Color(110, 36, 44));
+commands.spawn((sparks, Transform::from_xyz(0.0, -150.0, 5.0)));
+```
+
+Particles are added to the picture ([`Blend::Add`](#blend)) unless the entity has a
+`Blend` of its own. In 2D a [`Parallax`](#parallax) beside the emitter works as for a
+sprite. A game without an `Emitter` has none of its code and does none of its work.
+
+**Not run on a console yet.** `examples/embers` checks it on PC and web.
+
+### `Spread`
+
+How the start velocities of an [`Emitter`](#emitter)'s particles differ.
+
+| Variant | |
+|---|---|
+| `None` | Every particle starts with `velocity` |
+| `Cone(degrees)` | The direction is turned up to so many degrees off `velocity`, any way round (180: every direction). For a 2D emitter: left or right in the plane of the screen |
+| `Box(Vec3)` | Each of x, y and z gets up to that much more or less |
+
+### `Particle`
+
+One living particle of an [`Emitter`](#emitter), as `emitter.particles()` gives them.
+
+| Field | |
+|---|---|
+| `position: Vec3` | Where it is, in pixels or metres: in the world, or from the emitter if the emitter is `local` |
+| `velocity: Vec3` | Units a second |
+| `age: f32` | 0 when it starts, 1 when it ends |
 
 ### `Flip`
 

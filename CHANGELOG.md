@@ -7,6 +7,36 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Particles.** Not run on a console yet: everything here passes on a PC and on the
+  web and compiles for the console, and its times there are not known. A new example,
+  `embers` (34 checks on PC and web), and a new section,
+  [Particles](docs/effects.md#particles).
+  - `Emitter`, a component that holds a fixed number of particles in an array made
+    once: no entity per particle, nothing allocated while it runs. A rate (so many a
+    second) and bursts (`emitter.burst(n)`), a lifetime, a start velocity with a
+    `Spread` (a cone or a box), gravity, drag, size, colour (four steps) and opacity
+    over a particle's life, an optional picture (a `SpriteSheet` frame), particles
+    that stay behind or move with the emitter (`local`), and `Emitter::burst_once`,
+    whose entity despawns itself when its last particle has died.
+  - 2D emitters (`Emitter::new_2d`: pixels, among quads and sprites by
+    `translation.z`) and 3D ones (`Emitter::new_3d`: metres, sized by distance,
+    hidden by solid things in front, drawn among the see-through meshes by the
+    emitter's distance). Added to the picture (`Blend::Add`) unless the entity has a
+    `Blend` of its own.
+  - Each emitter is one run of rectangles of the graphics chip: 3 register writes a
+    particle, 5 with a picture. At most 4096 particles (`Emitter::MOST`) are drawn in
+    a frame; more are left out, never an error.
+  - Every emitter has its own seeded random numbers (`emitter.seed(n)`, or a seed
+    from a counter), so with a fixed clock the same particles come out on a PC and on
+    the web, in debug and release builds.
+  - `FrameStats::particles`, and `Profile::particle_step_micros` and
+    `particle_draw_micros`.
+  - `ps2-gs`: `Screen::points_begin` and `Screen::points_add`, a run of rectangles
+    with a colour, an alpha and a depth each, positioned to a sixteenth of a pixel.
+  - A game without an `Emitter` has none of this in its program: the emitters' job
+    and their drawing are put in place by the first emitter that is made.
+  - `examples/sparks` stays as it is, particles made by hand from quads: its checks
+    count one entity and one `Quad` for each spark, which an emitter does not have.
 - **Blend modes.** Not run on a console yet, and one part of it is not measured
   either: see the last point. A new example, `mixes` (41 checks on PC and web), and a
   new page, [Effects](docs/effects.md).

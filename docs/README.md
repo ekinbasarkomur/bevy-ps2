@@ -18,7 +18,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 |---|---|
 | [From Blender to the PS2](BLENDER.md) | The `art/` and `assets/` layout, collection prefixes, exporters, custom properties, animations, bones, budgets, common mistakes |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured suns and ambient for what moves, blob shadows, a sky: what to add to a game, step by step |
-| [Effects](effects.md) | Glows, fire and shade (additive and subtractive blending), fog by distance, water and other moving textures: what to add to a game, step by step (the new ones not run on a console yet) |
+| [Effects](effects.md) | Glows, fire and shade (additive and subtractive blending), particles, fog by distance, water and other moving textures: what to add to a game, step by step (the new ones not run on a console yet) |
 | [Collision and movement](collision.md) | Level collision from Blender, rays, colliders and layers, trigger volumes from Blender, the character controller, what it all costs |
 | [Cameras](camera.md) | A camera that follows and stays out of walls, a fixed one, one on a rail, first person; a shake; several cameras and a glide between them; a name over a character's head and a ray from the screen into the world: step by step |
 | [Levels and loading](levels.md) | Several levels one at a time: unloading and what the rule for it is, switching with one call, a loading screen that keeps moving, spawn points, markers and templates from Blender, cleaning up what the game spawned |

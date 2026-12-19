@@ -51,6 +51,7 @@ from Blender.
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
 | Blend modes: rectangles, sprites and meshes added to what is behind them (glows, fire) or taken away from it (shade) | 🔶 | ✅ | ✅ | `examples/mixes`, [docs/effects.md](docs/effects.md); compiles for the console, **not run on one yet**, and the PC's arithmetic for these two modes is from the chip's documentation, not measured on a console |
+| Particles: emitters of a fixed size in 2D and 3D (a rate, bursts, one-shots), one run of rectangles each, no entity per particle | 🔶 | ✅ | ✅ | `examples/embers`, [docs/effects.md](docs/effects.md#particles); compiles for the console, **not run on one yet**, so its times there are not known |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
 | Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
 | Fog by distance (`Fog`, `NoFog`); textures that move, for water and the like (`UvScroll`) | ❌ | ✅ | ✅ | `examples/mist`, [docs/effects.md](docs/effects.md); written and compiled for the console, **not run on one yet**: the chip's fog arithmetic is from documentation, not measured, and a console draws these meshes on the main CPU until two new vector-unit programs are assembled and checked |
@@ -252,6 +253,7 @@ yet.*
 | `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
 | `mixes` | Blend modes: rectangles, sprites and meshes mixed over, added to and taken away from what is behind them, every one checked against the graphics chip's blend formula | 41 | not yet |
 | `display` | Display options: the frame clock (a bar that is at the same place, to the bit, in every run, and as fast at 50 Hz as at 60), and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | 16 | not yet |
+| `embers` | Particles from the engine's `Emitter`: a fountain, a burst on demand, a one-shot, with and without a picture, in 2D and 3D behind and in front of a wall and a pane of glass; pixels read back, and the cost of 200, 500 and 1000 particles printed | 34 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |

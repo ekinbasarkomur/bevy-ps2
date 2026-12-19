@@ -45,6 +45,8 @@
 //!   [`Fade`] between screens and a [`TextBox`] that types text out;
 //! - **display options**: [`DisplaySettings`] chooses PAL or NTSC, a clock that steps
 //!   one TV frame per update ([`Clock::Frame`]) and a 16:9 picture ([`Aspect::Wide`]);
+//! - **particles**: an [`Emitter`] holds a fixed number of small squares that are born,
+//!   fly and die (sparks, fire, dust), in 2D or in 3D, drawn in one run;
 //! - **measurements**: [`FrameStats`] says what the last frame cost;
 //! - **debugging**, with the crate's `debug` feature and `DebugPlugin` added: lines,
 //!   shapes and labels drawn over the picture (`DebugDraw`), an overlay of frame time
@@ -107,6 +109,7 @@ mod jobs;
 mod levels;
 mod lod;
 mod options;
+mod particles;
 mod random;
 mod record;
 mod render;
@@ -146,6 +149,7 @@ pub use instances::Instances;
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use options::{Aspect, Clock, DisplaySettings};
+pub use particles::{Emitter, Particle, Spread};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;

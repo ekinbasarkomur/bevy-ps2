@@ -89,6 +89,9 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   `format!` allocates, and writing to a component marks it as changed.
 - **Do not spawn and despawn every frame.** Keep a pool and reuse it, as
   `examples/sparks` does with its particles.
+- **Particles: use an `Emitter`**, which has no entity per particle and sends 3
+  register writes for each (5 with a picture). What it costs on a console has not been
+  measured yet: see [Effects](effects.md#what-particles-cost).
 
 ## 3D
 

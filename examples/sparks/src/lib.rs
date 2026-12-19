@@ -1,6 +1,7 @@
 //! A fountain of sparks: a particle effect made of small [`Quad`]s.
 //!
-//! The engine has no particle system (see the roadmap); this is how far plain quads go.
+//! This is how far plain quads go, one entity for each spark. (The engine has a particle
+//! system now, `Emitter`, with no entity per particle: see `examples/embers`.)
 //! Each spark is an entity with a `Quad`, a `Transform` and a [`Spark`] (its velocity and
 //! age). One system moves them all, pulls them down, cools their colour from white
 //! through orange to a dull red, and sends a burnt-out spark back to the nozzle as a new

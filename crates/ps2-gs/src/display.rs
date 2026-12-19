@@ -60,7 +60,7 @@ impl Region {
 
 /// Vertex coordinates are 12.4 fixed point with an offset; the usual convention puts the
 /// screen centre at (2048, 2048) so there is room to draw partly off-screen.
-const CENTER: i32 = 2048;
+pub(crate) const CENTER: i32 = 2048;
 
 /// The screen: interlaced, 32-bit colour, with two framebuffers in video memory.
 ///

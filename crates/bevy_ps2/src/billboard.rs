@@ -375,6 +375,7 @@ mod tests {
             Camera3d::default(),
             Transform::IDENTITY,
             Vec2::new(320.0, 224.0),
+            4.0 / 3.0,
         )
     }
 
@@ -444,7 +445,7 @@ mod tests {
     fn upright_it_is_shorter_seen_from_above() {
         // A camera 10 m up and 10 m back, looking down at 45 degrees.
         let eye = Transform::from_xyz(0.0, 10.0, 10.0).looking_at(Vec3::ZERO, Vec3::Y);
-        let view = View::of(Camera3d::default(), eye, Vec2::new(320.0, 224.0));
+        let view = View::of(Camera3d::default(), eye, Vec2::new(320.0, 224.0), 4.0 / 3.0);
         let mut tree = picture();
         let (full, ..) = place(&view, &tree, Vec3::ZERO, Vec2::ONE).unwrap();
         tree.upright = true;
