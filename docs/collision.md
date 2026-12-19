@@ -257,6 +257,13 @@ Its limits, so you can build levels around them:
   `step` at least that high, or the character walks into a ledge it cannot climb), and
   neither is a beam above `waist + radius`: it walks under it whatever its `height`.
 - It does not see `Collider`s, moving platforms or other characters.
+- It walks on one `Collision`. A level from a file cannot have triangles added to it,
+  so walls a game makes in code beside such a level are a second `Collision`: after
+  `walk`, push the character's waist out of that one too
+  (`second.push_out(feet + Vec3::Y * character.waist, character.radius)`, and take its
+  `x` and `z`). That gives walls, not floors to stand on, and the follow camera's
+  `walls` minds only the collision it was given. `examples/gleamway` does this for
+  its gate.
 - A frame longer than a twentieth of a second counts as a twentieth, and a slope must
   not rise more than `step` in one frame's walk: at 4.5 m/s and 50 frames a second
   that is any slope up to 73°.

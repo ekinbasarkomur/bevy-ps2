@@ -284,7 +284,8 @@ fn checkpoint(mut autosave: ResMut<Autosave>, progress: Res<Progress>) {
 `request` only notes what to save. Then, by itself:
 
 1. once 1500 frames (`interval_frames`; half a minute at 50 Hz) have passed since the
-   last write, the notice comes on;
+   last write, the notice comes on. The first request of a run does not wait: there
+   has been no write yet;
 2. it is drawn for 2 frames (`lead_frames`);
 3. the save is written. The game stands still, with the notice on screen;
 4. the notice stays for 50 more frames (`hold_frames`), so that it can be read even
