@@ -75,7 +75,7 @@ the snippet above and every example do.
 | | Where the input comes from |
 |---|---|
 | PS2 | Controller ports 1 and 2, through the console's own pad drivers |
-| Web | `web/index.html` turns the keyboard, and a gamepad with the "standard" layout if one is connected, into the same button bits every frame |
+| Web | The page (`web/player.js`) turns the keyboard, and a gamepad with the "standard" layout if one is connected, into the same button bits every frame |
 | PC, in a window (`--run`) | The window turns the keyboard into the same button bits every frame, by the same path as the web page: the controller is always "plugged in", with its sticks at rest. A gamepad is not read yet |
 | PC, in a test or a plain build | Nothing: no controller is ever connected there. That is what the tests rely on |
 
