@@ -40,7 +40,7 @@
 //!
 //! # Behaviour: custom properties
 //!
-//! A custom property on an object in Blender arrives with it. Five are understood here
+//! A custom property on an object in Blender arrives with it. Six are understood here
 //! and become components (a property's value is its one parameter):
 //!
 //! | Property | Value | Component |
@@ -50,6 +50,7 @@
 //! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
 //! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
+//! | `Blend` | `"add"` or `"subtract"` | [`Blend`] on the object's meshes: added to, or taken away from, what is behind them |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
@@ -82,7 +83,7 @@
 //! ```
 use crate::Color;
 use crate::collide::{Collider, Shape};
-use crate::render::{Display, ImageError, TextureId};
+use crate::render::{Blend, Display, ImageError, TextureId};
 use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, Sun};
 use alloc::format;
 use alloc::string::String;
@@ -558,6 +559,20 @@ impl Parsed {
     }
 }
 
+/// What an object's `Blend` property asks for: a glow (the text `add`) or shade
+/// (`subtract`). Anything else, or no such property, leaves the object as it is.
+fn blend_of(properties: &[(String, Value)]) -> Option<Blend> {
+    properties
+        .iter()
+        .find_map(|(name, value)| match (name.as_str(), value) {
+            ("Blend", Value::Text(mode)) if mode.eq_ignore_ascii_case("add") => Some(Blend::Add),
+            ("Blend", Value::Text(mode)) if mode.eq_ignore_ascii_case("subtract") => {
+                Some(Blend::Subtract)
+            }
+            _ => None,
+        })
+}
+
 fn is_collider(object: &Object) -> bool {
     object
         .properties
@@ -813,6 +828,7 @@ impl Scenes {
             } else {
                 &data.meshes[object.meshes.clone()]
             };
+            let blend = blend_of(&object.properties);
             for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
                 let material = &data.materials[material];
                 let mut part = Mesh3d::new(mesh, material.color);
@@ -831,6 +847,9 @@ impl Scenes {
                         .spawn((part, Transform::IDENTITY, ChildOf(entity)))
                         .id()
                 };
+                if let Some(blend) = blend {
+                    commands.entity(part).insert(blend);
+                }
                 if let Some(armature) = object.armature {
                     bent.push((part, armature));
                 }
@@ -864,8 +883,8 @@ impl Scenes {
                 }
                 _ => {}
             }
-            // Custom properties: all of them for the game to read, and the five the
-            // engine knows as components.
+            // Custom properties: all of them for the game to read, and the ones the
+            // engine knows as components (`Blend` was given to the meshes above).
             if !object.properties.is_empty() {
                 let properties = Properties(object.properties.clone());
                 let mut entity = commands.entity(entity);
@@ -1356,6 +1375,20 @@ mod tests {
                 Vec3::new(-5.0, 4.0, -5.0)
             ],
         ])
+    }
+
+    #[test]
+    fn the_blend_property_names_a_mode() {
+        let with = |value: Value| alloc::vec![(String::from("Blend"), value)];
+        let text = |mode: &str| Value::Text(String::from(mode));
+        assert_eq!(blend_of(&with(text("add"))), Some(Blend::Add));
+        assert_eq!(blend_of(&with(text("Subtract"))), Some(Blend::Subtract));
+        // Ordinary mixing needs no component, and a number or a misspelling is not a mode.
+        assert_eq!(blend_of(&with(text("over"))), None);
+        assert_eq!(blend_of(&with(Value::Number(1.0))), None);
+        assert_eq!(blend_of(&with(text("glow"))), None);
+        assert_eq!(blend_of(&[(String::from("blend"), text("add"))]), None);
+        assert_eq!(blend_of(&[]), None);
     }
 
     #[test]

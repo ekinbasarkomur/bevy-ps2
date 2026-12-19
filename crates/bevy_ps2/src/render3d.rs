@@ -29,7 +29,7 @@
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
 //! fills what is behind everything with colours that follow the horizon.
 use crate::Color;
-use crate::render::TextureId;
+use crate::render::{Blend, TextureId};
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
@@ -487,7 +487,9 @@ pub struct Mesh3d {
     pub smooth: bool,
     /// What the alpha of the texture and colour does; see [`AlphaMode`].
     pub alpha_mode: AlphaMode,
-    /// How solid the mesh is, from 0 (invisible) to 255; only matters with [`AlphaMode::Blend`].
+    /// How solid the mesh is, from 0 (invisible) to 255; only matters with
+    /// [`AlphaMode::Blend`], or with a [`Blend`] of adding or taking away beside the
+    /// mesh (then: how much of its colour is added or taken away).
     pub opacity: u8,
     /// Texture coordinates outside 0..1 tile the texture (true, what 3D programs expect)
     /// or stop at its edge.
@@ -510,6 +512,16 @@ pub enum AlphaMode {
     /// Pixels are mixed over what is behind them. For glass, water, smoke. Such meshes are
     /// drawn last, farthest first.
     Blend,
+}
+
+/// A mesh to draw this frame: what it is, where, whose, and how it is mixed with what
+/// is behind it ([`Blend::Over`] unless the entity says otherwise).
+pub(crate) type Object = (Mesh3d, GlobalTransform, Entity, Blend);
+
+/// Whether a mesh is see-through: mixed with what is behind it instead of covering it.
+/// Its alpha mode can say so, and a [`Blend`] of adding or taking away always does.
+fn see_through(object: &Mesh3d, blend: Blend) -> bool {
+    object.alpha_mode == AlphaMode::Blend || blend != Blend::Over
 }
 
 impl Mesh3d {
@@ -872,7 +884,7 @@ pub(crate) fn draw_meshes<'a>(
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
     shadows: &[Shadow],
-    objects: &mut [(Mesh3d, GlobalTransform, Entity)],
+    objects: &mut [Object],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     // With the ball that holds them this frame (centre and radius, in the mesh's space).
     bent: &dyn Fn(Entity) -> Option<(&'a [u128], Vec3, f32)>,
@@ -886,7 +898,7 @@ pub(crate) fn draw_meshes<'a>(
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
     // (Distance to the middle of each mesh, not to its origin: a piece of a level
     // modelled in place has its origin wherever the level's is.)
-    let distance = |o: &(Mesh3d, GlobalTransform, Entity)| {
+    let distance = |o: &Object| {
         let middle = meshes
             .0
             .get(o.0.mesh.0)
@@ -894,7 +906,7 @@ pub(crate) fn draw_meshes<'a>(
         (o.1.transform_point(middle) - eye.translation).length_squared()
     };
     objects.sort_unstable_by(|a, b| {
-        let blended = |o: &(Mesh3d, GlobalTransform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
+        let blended = |o: &Object| see_through(&o.0, o.3);
         blended(a).cmp(&blended(b)).then_with(|| {
             if blended(a) {
                 distance(b).total_cmp(&distance(a))
@@ -924,17 +936,20 @@ pub(crate) fn draw_meshes<'a>(
     screen.begin_3d(packet);
     packet.send();
 
+    // How the graphics chip mixes see-through triangles right now: source-over, unless
+    // a mesh with another `Blend` has changed it (it is put back at the end).
+    let mut mixing = Blend::Over;
     // Shadows lie on the solid things and under the see-through ones: they are drawn
     // once, between the two.
     let mut shadows_waiting = !shadows.is_empty();
-    for (object, transform, entity) in objects.iter() {
+    for (object, transform, entity, blend) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
         let bent = bent_now.map(|(corners, ..)| corners);
         let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
             continue;
         };
-        let blended = object.alpha_mode == AlphaMode::Blend;
+        let blended = see_through(object, *blend);
         if blended && shadows_waiting {
             shadows_waiting = false;
             drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
@@ -974,6 +989,23 @@ pub(crate) fn draw_meshes<'a>(
             continue;
         }
         let started = cycles();
+        if blended && *blend != mixing {
+            // The mode is one register of the graphics chip, and it must change between
+            // the triangles before this mesh and its own. The vector unit's batches
+            // carry no such setting: what is queued for it is drawn first (and so is
+            // what waits in the packet), then the register is written. Meshes with the
+            // same `Blend` that follow each other pay this once.
+            packet.send();
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
+            }
+            screen.blending(packet, blend.register());
+            packet.send();
+            mixing = *blend;
+            state = None;
+        }
         // Which of the six cutting planes can the sphere reach? (Same order as `PLANES`:
         // near, far, then the four sides of the guard band.) Usually none, or only "near".
         // (Moving a point by `radius` changes both its clip x and its w, so the sphere's
@@ -1072,8 +1104,16 @@ pub(crate) fn draw_meshes<'a>(
             && texture.is_none()
             && mesh.corner_colors.is_empty()
             && object.alpha_mode == AlphaMode::Opaque
+            && !blended
             && !object.double_sided;
         let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
+        // The alpha test: pixels below this are left out.
+        let cutout = match object.alpha_mode {
+            AlphaMode::Cutout(least) => Some(least / 2),
+            // Fully transparent pixels of a see-through mesh need not be drawn at all.
+            _ if blended => Some(1),
+            _ => None,
+        };
         // The corner alpha the graphics chip gets: 128 is solid.
         let alpha = if blended {
             object.opacity / 2 + (object.opacity & 1)
@@ -1096,12 +1136,7 @@ pub(crate) fn draw_meshes<'a>(
                     alpha as f32,
                 ],
                 texture: texture.as_ref().map(|texture| (texture, object.repeat)),
-                cutout: match object.alpha_mode {
-                    AlphaMode::Cutout(least) => Some(least / 2),
-                    // Fully transparent pixels of a see-through mesh need not be drawn.
-                    AlphaMode::Blend => Some(1),
-                    AlphaMode::Opaque => None,
-                },
+                cutout,
                 see_through: blended,
                 skip_outside: true,
                 lights: lights.as_ref(),
@@ -1143,15 +1178,7 @@ pub(crate) fn draw_meshes<'a>(
         if let Some(texture) = &texture {
             screen.bind_texture(packet, texture, object.repeat);
         }
-        let wanted = (
-            match object.alpha_mode {
-                AlphaMode::Cutout(least) => Some(least / 2),
-                // Fully transparent pixels of a see-through mesh need not be drawn at all.
-                AlphaMode::Blend => Some(1),
-                AlphaMode::Opaque => None,
-            },
-            !blended,
-        );
+        let wanted = (cutout, !blended);
         if state.map(|known| known.0) != Some(wanted.0) {
             screen.cutout(packet, wanted.0);
         }
@@ -1307,6 +1334,9 @@ pub(crate) fn draw_meshes<'a>(
         }
     }
     profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
+    if mixing != Blend::Over {
+        screen.blending(packet, Blend::Over.register());
+    }
     screen.begin_2d(packet);
     drawn
 }

@@ -21,13 +21,49 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::{Font, Packet, Screen, Texture};
 use ps2_rt::time;
 
-/// A filled rectangle.
+/// A filled rectangle. Solid; with a [`Blend`] beside it, its colour is added to or
+/// taken away from what is behind it instead.
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Quad {
     /// Width and height in pixels.
     pub size: Vec2,
     pub color: Color,
+}
+
+/// How something is mixed with what is already drawn behind it. Put it on an entity
+/// next to its [`Quad`], [`Sprite`] or [`Mesh3d`]; an entity without it is drawn as it
+/// always was ([`Blend::Over`]).
+///
+/// "Source" below is what is being drawn: a quad's colour, a sprite's texel times its
+/// tint, a mesh's lit and textured colour. Its alpha is 1 for a quad, the texture's
+/// alpha times the opacity for a sprite or a mesh.
+///
+/// The arithmetic of `Add` and `Subtract` on the graphics chip is taken from its public
+/// documentation and has not been measured on a console yet (see `docs/effects.md`).
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Blend {
+    /// The usual: the source covers what is behind it, by its alpha.
+    #[default]
+    Over,
+    /// The source, times its alpha, is added to what is behind it: light on top of
+    /// light. Black adds nothing; a channel stops at full brightness. For glows, fire,
+    /// sparks, beams.
+    Add,
+    /// The source, times its alpha, is taken away from what is behind it. Black takes
+    /// nothing; a channel stops at zero. For dark smoke, shade, ink.
+    Subtract,
+}
+
+impl Blend {
+    /// The graphics chip's ALPHA register for this mode.
+    pub(crate) fn register(self) -> u64 {
+        match self {
+            Blend::Over => ps2_gs::regs::ALPHA_SOURCE_OVER,
+            Blend::Add => ps2_gs::regs::ALPHA_ADD,
+            Blend::Subtract => ps2_gs::regs::ALPHA_SUBTRACT,
+        }
+    }
 }
 
 /// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
@@ -77,7 +113,8 @@ impl Parallax {
     pub const FIXED: Parallax = Parallax(Vec2::ZERO);
 }
 
-/// A textured rectangle, blended over what is behind it by the texture's alpha.
+/// A textured rectangle, blended over what is behind it by the texture's alpha (or, with
+/// a [`Blend`] beside it, added to it or taken away from it).
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Sprite {
@@ -373,11 +410,13 @@ pub(crate) enum Item {
     Quad {
         rect: (i32, i32, i32, i32),
         color: Color,
+        blend: Blend,
     },
     Sprite {
         rect: (i32, i32, i32, i32),
         sprite: Sprite,
         flip: (bool, bool),
+        blend: Blend,
     },
     /// The text itself is looked up again when drawing, to avoid copying strings every
     /// frame. (x, y) is its top-left corner.
@@ -398,8 +437,17 @@ type Place = (
 
 /// Everything 2D there is to draw, and the camera that scrolls it.
 type Flat<'w, 's> = (
-    Query<'w, 's, (&'static Quad, Place)>,
-    Query<'w, 's, (&'static Sprite, Option<&'static Flip>, Place)>,
+    Query<'w, 's, (&'static Quad, Option<&'static Blend>, Place)>,
+    Query<
+        'w,
+        's,
+        (
+            &'static Sprite,
+            Option<&'static Flip>,
+            Option<&'static Blend>,
+            Place,
+        ),
+    >,
     Query<'w, 's, (Entity, &'static Text, Option<&'static TextStyle>, Place)>,
     Query<'w, 's, (Entity, &'static TileMap, Place)>,
     Res<'w, Camera2d>,
@@ -501,9 +549,9 @@ pub(crate) fn draw(
     clear: Res<ClearColor>,
     (quads, sprites, texts, maps, camera_2d): Flat,
     cameras: Query<(&Camera3d, &GlobalTransform)>,
-    objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
+    objects: Query<(Entity, &Mesh3d, &GlobalTransform, Option<&Blend>)>,
     skins: Query<&crate::skin::Skin>,
-    mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
+    mut objects_3d: Local<Vec<crate::render3d::Object>>,
     mut meshes: ResMut<Meshes>,
     (light, ambient, suns, sky): (
         Res<Light>,
@@ -562,17 +610,18 @@ pub(crate) fn draw(
     };
 
     order.clear();
-    for (quad, at) in &quads {
+    for (quad, blend, at) in &quads {
         let at = place(at);
         order.push((
             at.0.z,
             Item::Quad {
                 rect: rect(at, quad.size),
                 color: quad.color,
+                blend: blend.copied().unwrap_or_default(),
             },
         ));
     }
-    for (sprite, flip, at) in &sprites {
+    for (sprite, flip, blend, at) in &sprites {
         let at = place(at);
         order.push((
             at.0.z,
@@ -580,6 +629,7 @@ pub(crate) fn draw(
                 rect: rect(at, sprite.size),
                 sprite: *sprite,
                 flip: flip.map_or((false, false), |flip| (flip.x, flip.y)),
+                blend: blend.copied().unwrap_or_default(),
             },
         ));
     }
@@ -647,11 +697,9 @@ pub(crate) fn draw(
                 crate::render3d::draw_sky(screen, packet, sky, &camera.0, &camera.1);
             }
             objects_3d.clear();
-            objects_3d.extend(
-                objects
-                    .iter()
-                    .map(|(entity, mesh, at)| (*mesh, *at, entity)),
-            );
+            objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
+                (*mesh, *at, entity, blend.copied().unwrap_or_default())
+            }));
             // Coloured lights, if the game has asked for them: each sun shines along its
             // entity's own −z axis.
             let coloured = ambient.as_deref().map(|ambient| {
@@ -718,12 +766,37 @@ pub(crate) fn draw(
     let started_2d = time::cycles();
     stats.draw_3d_micros = time::micros(started_2d.wrapping_sub(started_3d));
     stats.profile = profile;
+    // How the graphics chip mixes blended things right now. Everything expects
+    // source-over; a `Blend` on a quad or sprite changes it for as long as needed, and
+    // it is put back before anything else is drawn. (Without any `Blend` nothing is
+    // ever sent for this.)
+    let mut mixing = Blend::Over;
     for (_, item) in order.iter() {
+        let wanted = match item {
+            // A plain quad is solid: it is not mixed at all, whatever the mode.
+            Item::Quad {
+                blend: Blend::Over, ..
+            } => mixing,
+            Item::Quad { blend, .. } | Item::Sprite { blend, .. } => *blend,
+            _ => Blend::Over,
+        };
+        if wanted != mixing {
+            screen.blending(packet, wanted.register());
+            mixing = wanted;
+        }
         match item {
-            Item::Quad { rect, color } => {
-                screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
+            Item::Quad {
+                rect,
+                color,
+                blend: Blend::Over,
+            } => screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color),
+            // Added to or taken away from the picture, in full (alpha 128).
+            Item::Quad { rect, color, .. } => {
+                screen.rect_blended(packet, rect.0, rect.1, rect.2, rect.3, *color, 128)
             }
-            Item::Sprite { rect, sprite, flip } => {
+            Item::Sprite {
+                rect, sprite, flip, ..
+            } => {
                 let (texture, width, height) = &textures[sprite.texture.0];
                 let region = sprite.region.unwrap_or((0, 0, *width, *height));
                 let (tint, alpha) = (half_color(sprite.tint), half(sprite.opacity));
@@ -782,6 +855,9 @@ pub(crate) fn draw(
         if packet.quadwords() > PACKET_LIMIT {
             packet.send();
         }
+    }
+    if mixing != Blend::Over {
+        screen.blending(packet, Blend::Over.register());
     }
     packet.send_and_finish();
     stats.draw_2d_micros = time::micros(time::cycles().wrapping_sub(started_2d));
