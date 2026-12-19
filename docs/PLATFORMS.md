@@ -164,7 +164,8 @@ guide. None of it has been run on a console yet. In short:
 - **A PC's window.** The window is a TV and a controller, not a console. The game in it
   is the same one the tests run, frame for frame and pixel for pixel, but: it is as fast
   as the PC, not the console; the keyboard and mouse stand in for the controller (the
-  mouse stops turning the right stick at the screen's edge), and a gamepad is not read
+  cursor is put back at the window's centre so the mouse turns the right stick without end
+  on macOS and Windows; on Linux it stops at the screen's edge), and a gamepad is not read
   there; a game that plays by itself in its test waits for the player (F1 lets it play); there is no memory card, saves go to a folder; and a second or two of sound may
   stutter if the machine is busy, where a console would drop a frame instead. What the
   window and the sound device need of the PC's memory is not counted as the game's.

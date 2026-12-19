@@ -12,15 +12,18 @@
 //!
 //! The mouse: a click in the window takes it (the cursor hides over the window), and Esc
 //! gives it back; Esc with the mouse free closes the window. The window library cannot
-//! keep the pointer inside the window, so at the screen's edge the mouse stops turning
-//! the stick. F1 starts the game again playing by itself, or again for the player (see
+//! keep the pointer inside the window, so while the game has the mouse the cursor is put
+//! back at the window's centre whenever it wanders far from it, with the operating
+//! system's own call (macOS and Windows; see [`recentre`]), and only the movement counts:
+//! turning never stops at the screen's edge. On Linux the cursor is not moved, and at the
+//! screen's edge the mouse stops turning the stick. F1 starts the game again playing by itself, or again for the player (see
 //! [`crate::self_play`]): the program runs itself anew with `PS2_SELF_PLAY` set or not.
 //!
 //! For checking without eyes: `PS2_WINDOW_FRAMES=<n>` closes the window after n frames,
 //! and whenever the window closes one line says how many frames it showed and how much
 //! sound went out.
 #![cfg_attr(test, allow(dead_code))]
-use super::{keys, picture, sound};
+use super::{keys, picture, recentre, sound};
 use minifb::{Key, KeyRepeat, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
 use ps2_pad::{Buttons, Input};
 use std::sync::atomic::{AtomicU8, AtomicU16, Ordering::Relaxed};
@@ -174,7 +177,8 @@ struct Mouse {
     taken: bool,
     /// The click that took it is still held: it presses nothing.
     taking: bool,
-    at: Option<(f32, f32)>,
+    /// Where it was, and putting the cursor back at the centre (see [`recentre`]).
+    track: recentre::Track,
 }
 
 const MOUSE_BUTTONS: [MouseButton; 3] =
@@ -197,21 +201,28 @@ impl Mouse {
         } else if !self.taken && any_down && over && window.is_active() {
             self.taken = true;
             self.taking = true;
-            self.at = None;
+            self.track.forget();
             window.set_cursor_visibility(false);
         }
         if !any_down {
             self.taking = false;
         }
         let at = window.get_unscaled_mouse_pos(MouseMode::Pass);
-        if self.taken
-            && let (Some(was), Some(now)) = (self.at, at)
-        {
+        let (width, height) = window.get_size();
+        // Only while the game has the mouse and its window is in front: never pull the
+        // pointer away from another program.
+        let recentre = self.taken && window.is_active();
+        let step = self.track.look(at, (width as f32, height as f32), recentre);
+        if self.taken {
             let mut moved = MOVED.lock().unwrap();
-            moved.0 += now.0 - was.0;
-            moved.1 += now.1 - was.1;
+            moved.0 += step.moved.0;
+            moved.1 += step.moved.1;
         }
-        self.at = at;
+        if let (Some(to), Some(now)) = (step.warp_to, at)
+            && recentre::warp(now, to)
+        {
+            self.track.warped(to);
+        }
         true
     }
 

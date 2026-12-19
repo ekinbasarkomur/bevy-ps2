@@ -215,6 +215,21 @@ Work for 0.12.0.
   into a step and along a beam, both by sweeps, never ending a frame inside anything;
   12 checks.
 
+### Fixed
+- **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
+  The window library cannot hold the pointer, so at the screen's edge the mouse used to
+  stop turning the right stick. Now, while the game has the mouse (after a click, until
+  Escape) and its window is in front, the cursor is put back at the window's centre
+  whenever it is more than an eighth of the window from it, with the system's own call
+  (CoreGraphics `CGWarpMouseCursorPosition` on macOS, `SetCursorPos` on Windows, through
+  `extern "C"`, no new crate), and only the player's movement counts, never the jump
+  (`desktop/recentre.rs`, six unit tests of the arithmetic). Linux is as before. Desktop
+  code only: console and web builds, the tests' runs (no window, the mouse never taken)
+  and the reference pictures are untouched (quads 0x3d83e41d on PC). Checked on this Mac:
+  the tests, a 90-frame window run, and the system calls themselves (a warp to where the
+  cursor already was succeeds); Windows only type-checked; the real mouse not yet moved
+  by a person.
+
 ## [0.11.0] - not released yet
 
 Frozen on the branch `release/0.11.0`, which is released after its console run; only

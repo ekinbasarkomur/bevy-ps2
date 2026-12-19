@@ -129,7 +129,7 @@ at the output above the line. On a console the log is kept next to the program
 | The page stays at "loading…" | Open the browser's developer console. Usually the `?game=` name is wrong, or the page was opened as a file instead of through `./x web … --run` |
 | No sound in the browser | Browsers allow sound only after a key press or a click |
 | The keyboard does nothing | Click the page (or the window) once so that it has the keyboard; keys are listed in [Input](input.md#keyboard-and-mouse) |
-| The mouse does nothing | Click the game's picture (or the window) first: that gives the game the mouse, for the right stick and the triggers. Escape gives it back. In the window the mouse stops turning the stick at the screen's edge; move it back |
+| The mouse does nothing | Click the game's picture (or the window) first: that gives the game the mouse, for the right stick and the triggers. Escape gives it back. On Linux, in the window, the mouse stops turning the stick at the screen's edge; move it back (on macOS and Windows the cursor is put back at the window's centre, so it never stops) |
 | The game starts playing by itself, or ignores the controller for a while | F1 or **Play by itself** was pressed: the game runs as its test does. Press F1 again to play ([Input](input.md#games-that-play-by-themselves)) |
 | A game that plays itself in its test just waits in the window or the browser | That is on purpose: there a person plays. F1, or **Play by itself** on the page, lets it play by itself ([Input](input.md#games-that-play-by-themselves)) |
 | Escape does not close the window | The first Escape gives the mouse back; the next one closes the window |
