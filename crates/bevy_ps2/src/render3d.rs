@@ -27,7 +27,8 @@
 //!   move through a baked level, so that they pick up its mood.
 //!
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
-//! fills what is behind everything with colours that follow the horizon.
+//! fills what is behind everything with colours that follow the horizon; a
+//! [`SkyPicture`] lays a wide picture over those colours.
 use crate::Color;
 use crate::render::{Blend, TextureId};
 use crate::store::{Store, StoreMark};
@@ -37,6 +38,10 @@ use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
+
+mod sky_picture;
+pub use sky_picture::SkyPicture;
+pub(crate) use sky_picture::draw as draw_sky_picture;
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
 pub struct Mesh {

@@ -630,6 +630,7 @@ pub(crate) fn draw(
         Res<crate::scene::Scenes>,
         Local<Vec<Shadow>>,
     ),
+    sky_picture: Option<Res<crate::render3d::SkyPicture>>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -769,6 +770,13 @@ pub(crate) fn draw(
             let (lens, eye) = (camera.lens(), camera.eye());
             if let Some(sky) = sky.as_deref() {
                 crate::render3d::draw_sky(screen, packet, sky, &lens, &eye);
+            }
+            // A picture over the sky's colours (not one whose texture has been unloaded).
+            if let Some(picture) = sky_picture.as_deref()
+                && let Some((texture, width, height)) = textures.get(picture.texture.0)
+            {
+                let texture = (texture, *width, *height);
+                crate::render3d::draw_sky_picture(screen, packet, picture, texture, &lens, &eye);
             }
             objects_3d.clear();
             objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
