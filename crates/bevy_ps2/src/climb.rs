@@ -49,7 +49,8 @@ pub struct ClimbInput {
     /// −1 to 1: along the ledge, to the character's left (−) or right (+). With a camera
     /// behind the climber, the left stick's x.
     pub side: f32,
-    /// −1 to 1: up (+) or down. With ✕, up reaches for a ledge above.
+    /// −1 to 1: up (+) or down. With ✕, up reaches for a ledge above (with `side`, up
+    /// and across).
     pub up: f32,
     /// ✕ pressed this frame: reach up (with `up`), or pull up onto the top.
     pub jump: bool,
@@ -129,9 +130,12 @@ pub struct Climb {
     hang: Vec3,
     /// Where the feet stand after climbing up from the hold, if there is room.
     up_to: Option<Vec3>,
-    /// The hands' midpoint and the feet, each moving on its spring.
-    hands: Vec3,
-    hands_velocity: Vec3,
+    /// Where the hands hold, left and right: on the ledge, `grip` either side of `held`
+    /// (or at its end).
+    grips: [Vec3; 2],
+    /// The hands and the feet, each moving on its spring.
+    hands: [Vec3; 2],
+    hands_velocity: [Vec3; 2],
     feet: Vec3,
     velocity: Vec3,
     /// Pulling up: past the edge's height yet.
@@ -151,7 +155,7 @@ impl Climb {
     ) -> Option<Climb> {
         let point = ledges.nearest(grab.hands, 0.02)?;
         let hang = hang_from(collision, point.point, point.normal, &rules.body)?;
-        Some(Climb {
+        let mut climb = Climb {
             state: ClimbState::Hanging,
             ledge: point.ledge,
             held: point.point,
@@ -159,13 +163,17 @@ impl Climb {
             along: point.along,
             hang,
             up_to: landing(collision, point.point, point.normal, &rules.body).map(|(to, _)| to),
-            // The hands go straight to the ledge; the body is pulled up from where it is.
-            hands: point.point,
-            hands_velocity: Vec3::ZERO,
+            grips: [point.point; 2],
+            hands: [point.point; 2],
+            hands_velocity: [Vec3::ZERO; 2],
             feet,
             velocity: Vec3::ZERO,
             over: false,
-        })
+        };
+        // The hands go straight to the ledge; the body is pulled up from where it is.
+        climb.grip(ledges, rules);
+        climb.hands = climb.grips;
+        Some(climb)
     }
 
     /// One frame of climbing: reads the controls, moves the hold, and moves the body on
@@ -194,12 +202,13 @@ impl Climb {
             self.state = ClimbState::Hanging;
             if input.jump {
                 if input.up > 0.5
-                    && let Some(next) = self.above(collision, ledges, rules)
+                    && let Some(next) = self.above(collision, ledges, input.side, rules)
                 {
                     *self = Climb {
                         state: ClimbState::ReachingUp,
                         ..next
                     };
+                    self.grip(ledges, rules);
                 } else if self.up_to.is_some() {
                     self.state = ClimbState::PullingUp;
                     self.over = false;
@@ -210,18 +219,14 @@ impl Climb {
                 && self.shuffle(collision, ledges, input.side, rules, seconds)
             {
                 self.state = ClimbState::Shuffling;
+                self.grip(ledges, rules);
             }
         }
-        rules.hands.step(
-            &mut self.hands,
-            &mut self.hands_velocity,
-            self.held,
-            seconds,
-        );
+        self.move_hands(rules, seconds);
         let to = self.spring_body(collision, rules.hang, self.hang, seconds, rules);
         if self.state == ClimbState::ReachingUp
             && (to - self.hang).length_squared() < 0.03 * 0.03
-            && (self.hands - self.held).length_squared() < 0.02 * 0.02
+            && (0..2).all(|i| (self.hands[i] - self.grips[i]).length_squared() < 0.02 * 0.02)
         {
             self.state = ClimbState::Hanging;
         }
@@ -253,11 +258,11 @@ impl Climb {
         self.hang
     }
 
-    /// Where the hands are, left and right (each moving to the hold on its spring): the
-    /// targets for the arms' IK.
-    pub fn hands(&self, rules: &ClimbRules) -> [Vec3; 2] {
-        let right = self.right() * rules.grip;
-        [self.hands - right, self.hands + right]
+    /// Where the hands are, left and right: the targets for the arms' IK. Each holds the
+    /// ledge `grip` to its side of [`held`](Self::held) (no further than the ledge's
+    /// end), and moves to a new hold on its spring.
+    pub fn hands(&self) -> [Vec3; 2] {
+        self.hands
     }
 
     /// Out of the wall at the hold (level, length 1): the character's back is this way.
@@ -295,33 +300,11 @@ impl Climb {
         rules: &ClimbRules,
         seconds: f32,
     ) -> bool {
-        let Some(ledge) = ledges.get(self.ledge) else {
+        let wanted =
+            self.held + self.right() * (side.clamp(-1.0, 1.0) * rules.shuffle_speed * seconds);
+        let Some((point, number, normal, along)) = self.on_ledge(ledges, wanted, rules) else {
             return false;
         };
-        let way = if self.along.dot(self.right()) >= 0.0 {
-            side
-        } else {
-            -side
-        };
-        let wanted =
-            self.held + self.along * (way.clamp(-1.0, 1.0) * rules.shuffle_speed * seconds);
-        let (point, _) = ledge.closest(wanted.into());
-        let (mut point, mut number) = (Vec3::from(point), self.ledge);
-        let (mut normal, mut along) = (self.normal, self.along);
-        if (point - wanted).length_squared() > 1e-6 {
-            // Past the end of this piece: on to one that carries on from it.
-            let next = ledges
-                .near(wanted, rules.join)
-                .filter(|p| {
-                    p.ledge != self.ledge
-                        && p.normal.dot(self.normal) > 0.7
-                        && (p.height - self.held.y).abs() < 0.15
-                })
-                .min_by(|a, b| a.distance.total_cmp(&b.distance));
-            if let Some(next) = next {
-                (point, number, normal, along) = (next.point, next.ledge, next.normal, next.along);
-            }
-        }
         if (point - self.held).length_squared() < 1e-8 {
             return false;
         }
@@ -337,11 +320,71 @@ impl Climb {
         true
     }
 
+    /// The point of the ledge held nearest `wanted`, or, past the end of its piece, of a
+    /// piece that carries on from it (facing the same way, at the same height): the
+    /// point, its piece, out of the wall and along it there.
+    fn on_ledge(
+        &self,
+        ledges: &Ledges,
+        wanted: Vec3,
+        rules: &ClimbRules,
+    ) -> Option<(Vec3, usize, Vec3, Vec3)> {
+        let (point, _) = ledges.get(self.ledge)?.closest(wanted.into());
+        let point = Vec3::from(point);
+        if (point - wanted).length_squared() > 1e-6
+            && let Some(next) = ledges
+                .near(wanted, rules.join)
+                .filter(|p| {
+                    p.ledge != self.ledge
+                        && p.normal.dot(self.normal) > 0.7
+                        && (p.height - self.held.y).abs() < 0.15
+                })
+                .min_by(|a, b| a.distance.total_cmp(&b.distance))
+        {
+            return Some((next.point, next.ledge, next.normal, next.along));
+        }
+        Some((point, self.ledge, self.normal, self.along))
+    }
+
+    /// Where the hands are to hold, from where the hold is.
+    fn grip(&mut self, ledges: &Ledges, rules: &ClimbRules) {
+        let right = self.right() * rules.grip;
+        let place = |wanted: Vec3| {
+            self.on_ledge(ledges, wanted, rules)
+                .map_or(self.held, |(point, ..)| point)
+        };
+        self.grips = [place(self.held - right), place(self.held + right)];
+    }
+
+    fn move_hands(&mut self, rules: &ClimbRules, seconds: f32) {
+        for i in 0..2 {
+            rules.hands.step(
+                &mut self.hands[i],
+                &mut self.hands_velocity[i],
+                self.grips[i],
+                seconds,
+            );
+        }
+    }
+
     /// The nearest ledge above within reach, facing the same way, with room to hang from
-    /// it: this climb, holding it.
-    fn above(&self, collision: &Collision, ledges: &Ledges, rules: &ClimbRules) -> Option<Climb> {
-        let middle = self.held + Vec3::Y * (rules.reach_up * 0.5);
-        let search = Vec2::new(rules.reach_side.max(rules.reach_in), rules.reach_up * 0.5).length();
+    /// it: this climb, holding it. With `side` (the stick), the point aimed at is that
+    /// far to the side, up to `reach_side`: a reach up and across.
+    fn above(
+        &self,
+        collision: &Collision,
+        ledges: &Ledges,
+        side: f32,
+        rules: &ClimbRules,
+    ) -> Option<Climb> {
+        let middle = self.held
+            + Vec3::Y * (rules.reach_up * 0.5)
+            + self.right() * (side.clamp(-1.0, 1.0) * rules.reach_side);
+        let search = Vec2::new(
+            rules.reach_side.max(rules.reach_in) * 2.0,
+            rules.reach_up * 0.5,
+        )
+        .length();
         let mut best: Option<(f32, Climb)> = None;
         for p in ledges.near(middle, search + 0.01) {
             let off = p.point - self.held;
@@ -349,7 +392,7 @@ impl Climb {
             if off.y < 0.25
                 || off.y > rules.reach_up
                 || p.normal.dot(self.normal) < 0.7
-                || off.dot(self.along).abs() > rules.reach_side
+                || off.dot(self.along).abs() > rules.reach_side + 0.01
                 || !(-0.2..=rules.reach_in).contains(&inward)
                 || best.is_some_and(|(d, _)| p.distance >= d)
             {
@@ -392,12 +435,7 @@ impl Climb {
                 ..self.hang
             }
         };
-        rules.hands.step(
-            &mut self.hands,
-            &mut self.hands_velocity,
-            self.held,
-            seconds,
-        );
+        self.move_hands(rules, seconds);
         let feet = self.spring_body(collision, rules.pull, target, seconds, rules);
         if !self.over && feet.y >= up_to.y {
             self.over = true;
@@ -409,8 +447,8 @@ impl Climb {
         }
     }
 
-    /// Moves the body on `spring` towards `target`, swept through the level: it stops
-    /// where it would touch. Returns where the feet are now.
+    /// Moves the body on `spring` towards `target`, swept through the level: it slides
+    /// along what it touches. Returns where the feet are now.
     fn spring_body(
         &mut self,
         collision: &Collision,
@@ -422,12 +460,22 @@ impl Climb {
         let mut to = self.feet;
         spring.step(&mut to, &mut self.velocity, target, seconds);
         let (lift, radius, half) = capsule(&rules.body);
-        let from = self.feet + lift;
-        if let Some(hit) = collision.sweep_capsule(from, to + lift, radius, half) {
-            self.feet = hit.centre - lift;
-            self.velocity = Vec3::ZERO;
-        } else {
-            self.feet = to;
+        // Up to three passes: to what it touches, then along it.
+        let mut motion = to - self.feet;
+        for _ in 0..3 {
+            let length = motion.length();
+            if length < 1e-6 {
+                break;
+            }
+            let from = self.feet + lift;
+            let Some(hit) = collision.sweep_capsule(from, from + motion, radius, half) else {
+                self.feet += motion;
+                break;
+            };
+            self.feet += motion * ((hit.distance - 0.002).max(0.0) / length);
+            let rest = motion * (1.0 - hit.time);
+            motion = rest - hit.normal * rest.dot(hit.normal).min(0.0);
+            self.velocity -= hit.normal * self.velocity.dot(hit.normal).min(0.0);
         }
         self.feet
     }
