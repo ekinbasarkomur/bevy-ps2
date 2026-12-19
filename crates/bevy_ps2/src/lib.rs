@@ -190,6 +190,41 @@ use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_ecs::world::World;
 
+/// What Bevy's `TimePlugin` does: the clocks, the system that steps them, the system
+/// that runs `commands.delayed()` when their time comes, the `FixedMain` loop, and
+/// messages kept until `FixedUpdate` has seen them. Left out: the plugin's system that,
+/// when the program exits, keeps delayed commands that never ran from warning as they
+/// are dropped.
+fn time_plugin(app: &mut App) {
+    use bevy_ecs::message::{
+        MessageRegistry, ShouldUpdateMessages, message_update_system, signal_message_update_system,
+    };
+    use bevy_time::{Fixed, Real, Time, TimeSystems, TimeUpdateStrategy, Virtual};
+    // (`insert_resource` and not `init_resource`: the same values, less program.)
+    app.insert_resource(Time::<()>::default())
+        .insert_resource(Time::<Real>::default())
+        .insert_resource(Time::<Virtual>::default())
+        .insert_resource(Time::<Fixed>::default())
+        .insert_resource(TimeUpdateStrategy::default())
+        .add_systems(
+            First,
+            bevy_time::time_system
+                .in_set(TimeSystems)
+                .ambiguous_with(message_update_system),
+        )
+        .add_systems(bevy_app::PreUpdate, bevy_time::check_delayed_command_queues)
+        .add_systems(
+            bevy_app::RunFixedMainLoop,
+            bevy_time::run_fixed_main_schedule
+                .in_set(bevy_app::RunFixedMainLoopSystems::FixedMainLoop),
+        )
+        .add_systems(bevy_app::FixedPostUpdate, signal_message_update_system);
+    // Messages wait for the first fixed update before they are cleared, as with the plugin.
+    app.world_mut()
+        .resource_mut::<MessageRegistry>()
+        .should_update = ShouldUpdateMessages::Waiting;
+}
+
 /// Everything needed to run a Bevy app on the PS2. See the crate documentation.
 ///
 /// The TV standard, the clock and the shape of the picture are the console's own, real
@@ -203,14 +238,11 @@ impl Plugin for Ps2Plugin {
         ps2_rt::platform::on_exit(ps2_pad::stop_rumble);
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         desktop::install();
+        time_plugin(app);
         // Every entity gets a GlobalTransform: its place in the world after its parents'
         // transforms, which is what the renderer draws from. (Bevy's TransformPlugin with
         // a propagation system that skips what did not move: see `transform`.)
-        app.add_plugins((
-            bevy_time::TimePlugin,
-            bevy_input::InputPlugin,
-            transform::Ps2TransformPlugin,
-        ));
+        app.add_plugins((bevy_input::InputPlugin, transform::Ps2TransformPlugin));
         // What the game has decided about the screen, if anything.
         let asked = app.world().get_resource::<DisplaySettings>().copied();
         let settings = asked.unwrap_or_default();
