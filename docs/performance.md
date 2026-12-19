@@ -44,6 +44,9 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 | `vu1_wait_micros` | Many triangles, or many large ones: the vector unit and the graphics chip are the limit | Fewer triangles; less overdraw |
 | `culled_meshes` | (A count, not a cost: meshes out of view, skipped for almost nothing) | Splitting a level into pieces lets more of it be skipped |
 
+For each of these, [From symptom to technique](optimise/README.md#from-symptom-to-technique)
+in the optimisation catalog lists what to try.
+
 To see these as bars on the TV while the game runs, add `DebugPlugin` and press
 SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not run on a
 console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
@@ -367,3 +370,7 @@ agrees with it.
    and measure again.
 4. Write the number down. The changelog of this project is, in large part, a list of
    such numbers.
+
+When the counters point somewhere and you need a way to make it cheaper,
+[Optimising for the console](optimise/README.md) is a catalog of techniques, from the
+symptom to the technique, each with whether the engine has it.
