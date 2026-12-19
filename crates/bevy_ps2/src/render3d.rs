@@ -87,7 +87,14 @@ pub(crate) struct Extra3d {
     /// The meshes bent by their bones this frame (see [`crate::skin`]), in the order
     /// of their entities' numbers. Emptied when the frame is drawn.
     pub bent: Vec<crate::skin::Bent>,
+    /// The entities with [`Hidden`] and everything under them, in the order of their
+    /// numbers, and what leaves them out of the frame's meshes.
+    pub hidden: Vec<Entity>,
+    pub drop_hidden: Option<DropHidden>,
 }
+
+/// [`drop_hidden`], through a pointer.
+pub(crate) type DropHidden = fn(&mut Vec<Object>, &[Entity]);
 
 /// [`draw_sky`], through a pointer.
 pub(crate) type DrawSky = fn(&Screen, &mut Packet, &Sky, &Camera3d, &Transform);
@@ -1068,6 +1075,63 @@ impl Fog {
 /// or far mountains modelled as meshes.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct NoFog;
+
+/// Not drawn: the entity's [`Mesh3d`] and those of its children, their children and
+/// so on, until the component is removed. For a player the camera has come too close
+/// to (a wall right behind it), a thing that blinks, a model kept for later. Only
+/// meshes are left out: a [`BlobShadow`] stays, and the entities go on moving,
+/// animating and colliding.
+///
+/// ```ignore
+/// // The camera is inside the player's head: show nothing rather than its inside.
+/// if eye.translation.distance(head) < 0.6 {
+///     commands.entity(player).insert(Hidden);
+/// } else {
+///     commands.entity(player).remove::<Hidden>();
+/// }
+/// ```
+///
+/// A game that never uses it has none of its code.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[component(on_add = enlist_hidden)]
+pub struct Hidden;
+
+fn enlist_hidden(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Hidden>(&mut world, collect_hidden);
+}
+
+/// The job of a game that has used [`Hidden`]: lists the entities it hides, once their
+/// children are known.
+fn collect_hidden(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    extra.drop_hidden = Some(drop_hidden);
+    let mut hidden = core::mem::take(&mut extra.hidden);
+    hidden.clear();
+    type Listed<'w, 's> = (
+        Query<'w, 's, Entity, With<Hidden>>,
+        Query<'w, 's, &'static Children>,
+    );
+    crate::jobs::with::<Listed>(world, state, |(roots, children)| {
+        for root in &roots {
+            hidden.push(root);
+            hidden.extend(children.iter_descendants(root));
+        }
+    });
+    crate::jobs::in_entity_order(&mut hidden, |entity| *entity);
+    hidden.dedup();
+    if let Some(extra) = crate::render::extra(world) {
+        extra.hidden = hidden;
+    }
+}
+
+/// Leaves the hidden entities' meshes out of the frame's list.
+fn drop_hidden(objects: &mut Vec<Object>, hidden: &[Entity]) {
+    if !hidden.is_empty() {
+        objects.retain(|object| hidden.binary_search(&object.2).is_err());
+    }
+}
 
 /// On an entity with a textured [`Mesh3d`]: the texture slides over the mesh, for
 /// water, lava, conveyor belts, clouds. The mesh's texture must repeat
