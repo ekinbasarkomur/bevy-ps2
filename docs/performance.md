@@ -111,6 +111,11 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   triangles on the main CPU; the first one in a frame also makes the vector unit finish
   what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
   shadows, 4.5 ms a frame).
+- **Fog and moving textures are not on the vector unit yet.** A mesh under a `Fog`, or
+  with a `UvScroll` that has moved, needs one of two new vector-unit programs that are
+  written but not assembled or checked. Until they are, a console draws such meshes on
+  the main CPU: fine for a pond, dear for a whole fogged level. Nothing of this has
+  been measured. See [Effects](effects.md).
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.

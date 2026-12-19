@@ -11,7 +11,9 @@
 use crate::Color;
 use crate::camera::{CameraPriority, View};
 use crate::options::{Aspect, Clock, DisplaySettings};
-use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
+use crate::render3d::{
+    Ambient, BlobShadow, Camera3d, Fog, Light, Mesh3d, Meshes, NoFog, Shadow, Sky, Sun, UvScroll,
+};
 use crate::store::{Store, StoreMark};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
 use crate::tilemap::TileMap;
@@ -664,17 +666,19 @@ pub(crate) fn draw(
     skins: Query<&crate::skin::Skin>,
     mut objects_3d: Local<Vec<crate::render3d::Object>>,
     mut meshes: ResMut<Meshes>,
-    (light, ambient, suns, sky): (
+    (light, ambient, suns, sky, fog): (
         Res<Light>,
         Option<Res<Ambient>>,
         Query<(&Sun, &GlobalTransform)>,
         Option<Res<Sky>>,
+        Option<Res<Fog>>,
     ),
     (blobs, scenes, mut shadows): (
         Query<(&BlobShadow, &GlobalTransform)>,
         Res<crate::scene::Scenes>,
         Local<Vec<Shadow>>,
     ),
+    (clear_of_fog, scrolling): (Query<(), With<NoFog>>, Query<&UvScroll>),
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -860,6 +864,20 @@ pub(crate) fn draw(
             }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
+            // Fog and moving textures: looked up per mesh only in a game that has either.
+            let effects_of = |entity: Entity| {
+                (
+                    clear_of_fog.contains(entity),
+                    scrolling
+                        .get(entity)
+                        .map_or(bevy_math::Vec2::ZERO, |scroll| scroll.offset),
+                )
+            };
+            let effects =
+                (fog.is_some() || !scrolling.is_empty()).then(|| crate::render3d::Effects {
+                    fog: fog.as_deref().map(Fog::for_gs),
+                    of: &effects_of,
+                });
             crate::render3d::draw_meshes(
                 screen,
                 packet,
@@ -870,6 +888,7 @@ pub(crate) fn draw(
                 &light,
                 coloured.as_ref(),
                 &shadows,
+                effects.as_ref(),
                 &mut objects_3d,
                 &|entity| {
                     skins.get(entity).ok().map(|skin| {

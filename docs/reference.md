@@ -25,7 +25,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
@@ -731,6 +731,59 @@ the first 10 to 20 degrees above the horizon, so the colour between `horizon` an
 is most of what shows: pick `horizon` for the mood. The horizon is drawn level; a camera
 that rolls keeps a level sky.
 
+### `Fog`
+
+Resource. Fog by distance: every mesh takes more of one colour the further it is from
+the camera. Insert it to switch fog on, remove it to switch it off. Guide:
+[Effects](effects.md#fog). **Not run on a console yet**: the chip's fog arithmetic is
+from documentation, and on a console fogged meshes are drawn by the main CPU for now.
+
+| Field | |
+|---|---|
+| `color: Color` | What things fade into. Use the [`Sky`](#sky)'s `horizon` colour and the level's far end joins the sky |
+| `start: f32` | Metres from the camera where fog begins: nearer things have none |
+| `end: f32` | Metres from the camera where nothing but the fog's colour is left |
+
+```rust
+const MIST: Color = Color(168, 178, 190);
+app.insert_resource(Sky::new(Color(70, 100, 150), MIST, MIST))
+    .insert_resource(Fog::new(MIST, 8.0, 30.0));
+```
+
+Lit and baked meshes are fogged alike, and a [`BlobShadow`](#blobshadow) fades with the
+ground under it. The `Sky`, the [`ClearColor`](#clearcolor) and everything 2D are not
+fogged. The distance is the depth straight ahead of the camera, and fog is worked out
+at the corners of triangles: cut long floors and walls into pieces of a few metres.
+
+### `NoFog`
+
+Component, beside a [`Mesh3d`](#mesh3d): the [`Fog`](#fog) leaves this mesh alone. From
+Blender: the custom property `NoFog` on the object.
+
+```rust
+commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from_xyz(-2.0, 1.5, -24.0)));
+```
+
+### `UvScroll`
+
+Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
+slides over the mesh. For water, lava, conveyor belts. Guide:
+[Effects](effects.md#water-and-other-moving-textures). **Not run on a console yet**;
+there such a mesh is drawn by the main CPU for now.
+
+| Field | |
+|---|---|
+| `speed: Vec2` | Turns of the texture a second, across and down. `Vec2::new(0.25, 0.0)` slides the picture a quarter of its width a second, towards smaller texture coordinates |
+| `offset: Vec2` | What is added to the mesh's texture coordinates right now, 0..1 each way. Moved along by `speed`; with `speed` at zero, written by the game. Kept within 0..1 by the engine (−0.25 becomes 0.75) |
+
+```rust
+commands.spawn((pond, UvScroll::new(Vec2::new(0.25, 0.1)), Transform::default()));
+```
+
+From Blender: the custom properties `ScrollU` and `ScrollV` on the object, each a speed.
+A mesh's own texture coordinates times the texture's width, plus one more width, must
+stay under about 2047 texels: the graphics chip's coordinates reach no further.
+
 ### `Mesh`
 
 Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
@@ -1430,6 +1483,9 @@ fn place(spawn_points: Query<&GlobalTransform, With<SpawnPoint>>) {
 Component, from the property `Rotate` (a number): `Rotate { speed }` turns the entity
 about its own up axis by `speed` radians a second; negative turns the other way. A game
 can add it to any entity of its own as well.
+
+The properties `ScrollU`, `ScrollV` and `NoFog` become [`UvScroll`](#uvscroll) and
+[`NoFog`](#nofog) on every drawn part of the object.
 
 ### `ColliderMarker`
 

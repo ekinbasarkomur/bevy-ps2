@@ -35,6 +35,13 @@ pub const OUTPUT: usize = 10;
 /// take five quadwords more.
 const LIT_HEADER: usize = 21;
 pub const LIT_OUTPUT: usize = 15;
+/// The same for the two programs that also do fog and moving texture points
+/// (`vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`): one register write more goes to the
+/// GS (the fog's colour), and the lit one has a quadword more of settings.
+const FOG_HEADER: usize = 17;
+pub const FOG_OUTPUT: usize = 10;
+const LIT_FOG_HEADER: usize = 23;
+pub const LIT_FOG_OUTPUT: usize = 16;
 /// Quadwords per corner, in and out.
 pub const CORNER: usize = 3;
 
@@ -67,6 +74,64 @@ pub struct Setup<'a> {
     /// Coloured lighting instead of the one white light (`to_light` and `ambient` are
     /// then not used). Such a batch is run by a second, slightly slower VU1 program.
     pub lights: Option<&'a Lights>,
+    /// Fog by distance. A batch with fog, or with `scroll`, is run by one of two more
+    /// programs (see [`fog_ready`]).
+    pub fog: Option<Fog>,
+    /// Added to every corner's texture point, across and down, for textures that move
+    /// (water, lava). Keep it within 0..1: with a repeating texture a whole turn changes
+    /// nothing, and the graphics chip's texture points only reach so far.
+    pub scroll: [f32; 2],
+}
+
+impl Setup<'_> {
+    /// Whether the batch needs one of the programs with fog and moving texture points.
+    pub fn extended(&self) -> bool {
+        self.fog.is_some() || self.scroll != [0.0; 2]
+    }
+}
+
+/// Fog by distance: the further away a corner is, the more of the fog's colour it gets.
+///
+/// The distance is the corner's depth in front of the camera (clip-space w), which the
+/// program has anyway, not the length of the line from the eye: a wall seen at an angle
+/// is fogged evenly across the screen.
+///
+/// From the open documentation of the graphics chip (ps2tek's GS notes, PCSX2's GS
+/// sources): a triangle drawn with PRIM's FGE bit takes a fog value F per corner from
+/// the top byte of XYZF2, steps it across the triangle and shows
+/// `(colour * F + FOGCOL * (0x100 - F)) >> 8`. NOT RUN ON A CONSOLE YET: neither the
+/// stepping nor the rounding of the mix has been measured.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fog {
+    /// The fog's colour: red, green, blue.
+    pub color: [u8; 3],
+    /// Nearer than this there is no fog; from `end` on there is nothing else.
+    pub start: f32,
+    pub end: f32,
+}
+
+impl Fog {
+    /// The fog value as a straight line over depth: F = line.0 + w * line.1, then held
+    /// within 0..=255 (see [`Fog::at`]). 255 is "no fog", 0 "nothing but fog".
+    pub fn line(&self) -> (f32, f32) {
+        let slope = -255.0 / (self.end - self.start).max(1e-3);
+        (-(self.end * slope), slope)
+    }
+
+    /// The fog value of a corner at depth `w`, with the programs' own steps, so that
+    /// the CPU's triangles get the same values as the vector unit's.
+    pub fn at(&self, w: f32) -> u8 {
+        let (offset, scale) = self.line();
+        (offset + w * scale).max(0.0).min(255.0) as u8
+    }
+}
+
+/// Whether batches with fog or moving texture points can go to the vector unit. Always
+/// on PC and web, where the Rust reference is the program. On a console: only once the
+/// two programs have been assembled and compared with their references there (see
+/// `FOG_PROGRAMS` in this file); until then such meshes must be drawn on the CPU.
+pub fn fog_ready() -> bool {
+    imp::FOG_READY
 }
 
 /// Coloured lighting for a batch: up to three lights that shine from a direction, and
@@ -150,6 +215,9 @@ pub struct Batch {
     prim: u64,
     /// Quadwords of settings in front of the triangles.
     header: usize,
+    /// Which program runs it: with coloured lights, with fog and moving texture points.
+    lit: bool,
+    extended: bool,
 }
 
 fn floats(v: [f32; 4]) -> u128 {
@@ -351,6 +419,98 @@ fn lit_settings(screen: &Screen, setup: &Setup, lights: &Lights) -> ([u128; LIT_
     )
 }
 
+/// What a batch with fog or moving texture points sends to the GS in front of its
+/// triangles: as [`to_gs`], with a fifth register write for the fog's colour.
+fn to_gs_extended(screen: &Screen, setup: &Setup) -> ([u128; 7], u64) {
+    let ([_, first, wrap, test, zbuf, triangles], prim) = to_gs(screen, setup);
+    let color = setup.fog.map_or([0; 3], |fog| fog.color);
+    (
+        [
+            5 | 1 << 60 | 0xE << 64,
+            first,
+            wrap,
+            test,
+            zbuf,
+            write(
+                gp::FOGCOL,
+                color[0] as u64 | (color[1] as u64) << 8 | (color[2] as u64) << 16,
+            ),
+            triangles,
+        ],
+        prim | if setup.fog.is_some() {
+            regs::PRIM_FOG
+        } else {
+            0
+        },
+    )
+}
+
+/// Scale and offset for the programs with fog. Depth is sixteen times what the other
+/// programs make it, because a position with fog (XYZF2) has its depth four bits
+/// further up; and the spare numbers hold the fog's line: F = offset + w * scale.
+/// Without fog every corner gets 255, which nothing looks at.
+fn extended_scale_offset(setup: &Setup) -> [u128; 2] {
+    let (fog_offset, fog_scale) = setup.fog.map_or((255.0, 0.0), |fog| fog.line());
+    [
+        floats([1023.0, -1023.0, -DEPTH * 8.0, fog_scale]),
+        floats([CENTRE, CENTRE, DEPTH * 8.0, fog_offset]),
+    ]
+}
+
+/// The settings for `vu/mesh_fog.vsm` (see there for the layout): one white light, fog
+/// and moving texture points.
+fn fog_settings(screen: &Screen, setup: &Setup) -> ([u128; FOG_HEADER], u64) {
+    let [c0, c1, c2, c3] = setup.matrix.map(floats);
+    let ([tag, first, wrap, test, zbuf, fog, triangles], prim) = to_gs_extended(screen, setup);
+    let [scale, offset] = extended_scale_offset(setup);
+    let lit = 1.0 - setup.ambient;
+    let [x, y, z] = setup.to_light.map(|v| v * lit);
+    (
+        [
+            c0,
+            c1,
+            c2,
+            c3,
+            scale,
+            offset,
+            floats([x, y, z, setup.ambient]),
+            // What is added to the texture points; the most a fog value may be.
+            floats([setup.scroll[0], setup.scroll[1], 0.0, 255.0]),
+            floats(setup.base),
+            switches(setup),
+            tag,
+            first,
+            wrap,
+            test,
+            zbuf,
+            fog,
+            triangles,
+        ],
+        prim,
+    )
+}
+
+/// The settings for `vu/mesh_lit_fog.vsm`: coloured lights, fog and moving texture points.
+fn lit_fog_settings(
+    screen: &Screen,
+    setup: &Setup,
+    lights: &Lights,
+) -> ([u128; LIT_FOG_HEADER], u64) {
+    // The lights are laid out as for `mesh_lit.vsm`.
+    let (plain, _) = lit_settings(screen, setup, lights);
+    let ([tag, first, wrap, test, zbuf, fog, triangles], prim) = to_gs_extended(screen, setup);
+    let [scale, offset] = extended_scale_offset(setup);
+    let mut settings = [0; LIT_FOG_HEADER];
+    settings[..15].copy_from_slice(&plain[..15]);
+    settings[4] = scale;
+    settings[5] = offset;
+    // What is added to the texture points; the brightest a colour channel may get,
+    // which is also the most a fog value may be.
+    settings[15] = floats([setup.scroll[0], setup.scroll[1], 0.0, 255.0]);
+    settings[16..].copy_from_slice(&[tag, first, wrap, test, zbuf, fog, triangles]);
+    (settings, prim)
+}
+
 /// The mark of a triangle seen from its front: the vector unit's flag for "the last
 /// result's z was negative" (a front face has a negative area on screen, where y points
 /// down).
@@ -365,11 +525,30 @@ fn finish(settings: &mut [u128], triangles: usize, prim: u64) {
         (triangles * 3) as u128 | 1 << 15 | 1 << 46 | (prim as u128) << 47 | 3 << 60 | 0x512 << 64;
 }
 
+/// [`finish`] for the programs with fog: the position goes to XYZF2 (4), which takes a
+/// fog value with it.
+fn finish_extended(settings: &mut [u128], triangles: usize, prim: u64) {
+    let last = settings.len() - 1;
+    settings[last] =
+        (triangles * 3) as u128 | 1 << 15 | 1 << 46 | (prim as u128) << 47 | 3 << 60 | 0x412 << 64;
+}
+
 impl Batch {
     /// Starts a batch.
     pub fn new(screen: &Screen, setup: &Setup) -> Batch {
         let mut data = Vec::new();
+        let extended = setup.extended();
         let prim = match setup.lights {
+            None if extended => {
+                let (settings, prim) = fog_settings(screen, setup);
+                data.extend_from_slice(&settings);
+                prim
+            }
+            Some(lights) if extended => {
+                let (settings, prim) = lit_fog_settings(screen, setup, lights);
+                data.extend_from_slice(&settings);
+                prim
+            }
             None => {
                 let (settings, prim) = settings(screen, setup);
                 data.extend_from_slice(&settings);
@@ -386,22 +565,27 @@ impl Batch {
             data,
             triangles: 0,
             prim,
+            lit: setup.lights.is_some(),
+            extended,
         }
     }
 
     /// Whether the batch has coloured lights: then the second program runs it, its
     /// output starts at [`LIT_OUTPUT`] and [`reference_lit`] says what comes out.
     pub fn lit(&self) -> bool {
-        self.header == LIT_HEADER
+        self.lit
+    }
+
+    /// Whether the batch has fog or moving texture points: then `mesh_fog.vsm` runs it
+    /// (output from [`FOG_OUTPUT`], [`reference_fog`]), or with coloured lights
+    /// `mesh_lit_fog.vsm` (output from [`LIT_FOG_OUTPUT`], [`reference_lit_fog`]).
+    pub fn extended(&self) -> bool {
+        self.extended
     }
 
     /// What the program would send to the GS for this batch (after [`Batch::finish`]).
     pub fn expected(&self) -> Vec<u128> {
-        if self.lit() {
-            reference_lit(&self.data, self.triangles)
-        } else {
-            reference(&self.data, self.triangles)
-        }
+        run(&self.data, self.triangles, self.lit, self.extended)
     }
 
     /// Adds triangles: nine quadwords each, three per corner as [`corner`] makes them.
@@ -436,7 +620,11 @@ impl Batch {
 
     /// Fills in the two entries that depend on the triangle count. [`Vu1::draw`] calls it.
     pub fn finish(&mut self) {
-        finish(&mut self.data[..self.header], self.triangles, self.prim);
+        if self.extended {
+            finish_extended(&mut self.data[..self.header], self.triangles, self.prim);
+        } else {
+            finish(&mut self.data[..self.header], self.triangles, self.prim);
+        }
     }
 }
 
@@ -444,21 +632,35 @@ impl Batch {
 /// Takes VU1's input memory and the number of triangles in it, and returns the GIF packet
 /// the program would send.
 pub fn reference(memory: &[u128], count: usize) -> Vec<u128> {
-    run(memory, count, false)
+    run(memory, count, false, false)
+}
+
+/// What `vu/mesh_fog.vsm` computes (one white light, fog, moving texture points), step
+/// for step. The program has not been assembled or run on a console yet: this is what
+/// it is written to do, and what PC and web draw.
+pub fn reference_fog(memory: &[u128], count: usize) -> Vec<u128> {
+    run(memory, count, false, true)
+}
+
+/// The same for `vu/mesh_lit_fog.vsm` (coloured lights, fog, moving texture points).
+pub fn reference_lit_fog(memory: &[u128], count: usize) -> Vec<u128> {
+    run(memory, count, true, true)
 }
 
 /// What the second VU1 program (`vu/mesh_lit.vsm`, coloured lights) computes, step for
 /// step, from its input memory and the number of triangles in it.
 pub fn reference_lit(memory: &[u128], count: usize) -> Vec<u128> {
-    run(memory, count, true)
+    run(memory, count, true, false)
 }
 
-/// Both programs: they differ in where the settings lie and in how a corner is lit.
-fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
-    let (header, output) = if lit {
-        (LIT_HEADER, LIT_OUTPUT)
-    } else {
-        (HEADER, OUTPUT)
+/// All four programs: they differ in where the settings lie, in how a corner is lit,
+/// and in whether a corner gets a fog value and its texture point is moved (`extended`).
+fn run(memory: &[u128], count: usize, lit: bool, extended: bool) -> Vec<u128> {
+    let (header, output) = match (lit, extended) {
+        (false, false) => (HEADER, OUTPUT),
+        (true, false) => (LIT_HEADER, LIT_OUTPUT),
+        (false, true) => (FOG_HEADER, FOG_OUTPUT),
+        (true, true) => (LIT_FOG_HEADER, LIT_FOG_OUTPUT),
     };
     let vector = |q: u128| [0, 32, 64, 96].map(|shift| f32::from_bits((q >> shift) as u32));
     let word = |q: u128, lane: u32| (q >> (32 * lane)) as u32;
@@ -476,6 +678,18 @@ fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
     // side, and the five colours (see `settings`).
     let brightest = scale[3];
     let directions = [light, ambient, base];
+    // The programs with fog: what is added to the texture points and the most a fog
+    // value (and a colour channel) may be lie in a quadword of their own, the scale's
+    // and offset's spare numbers are the fog's line, and the plain one finds the
+    // ambient light beside the light's direction.
+    let (scroll, brightest, all_around) = match (extended, lit) {
+        (false, _) => ([0.0; 2], brightest, ambient[0]),
+        (true, false) => ([ambient[0], ambient[1]], ambient[3], light[3]),
+        (true, true) => {
+            let extra = vector(memory[15]);
+            ([extra[0], extra[1]], extra[3], 0.0)
+        }
+    };
     let colours = [10, 11, 12, 13, 14].map(|at| if lit { vector(memory[at]) } else { [0.0; 4] });
     let mut out = Vec::with_capacity(header - output + count * 3 * CORNER);
     out.extend_from_slice(&memory[output..header]);
@@ -486,6 +700,7 @@ fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
         // Which sides each corner is outside of, one bit each: right, left, below,
         // above (of the 1023 pixels), beyond far, in front of near.
         let mut outside = [0u32; 3];
+        let mut fog = [0u32; 3];
         for k in 0..3 {
             let position = vector(triangle[k * 3]);
             let normal = vector(triangle[k * 3 + 1]);
@@ -511,7 +726,17 @@ fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
             for i in 0..3 {
                 screen[k][i] = offset[i] + (clip[i] * q) * scale[i];
             }
-            stq[k] = [(0.0 + position[3]) * q, (0.0 + normal[3]) * q, 1.0 * q];
+            if extended {
+                // The fog value: a straight line over the depth in front of the camera,
+                // held within 0..=255.
+                let value = offset[3] + clip[3] * scale[3];
+                fog[k] = (value.max(0.0).min(brightest) * 16.0) as i32 as u32;
+            }
+            stq[k] = [
+                (scroll[0] + position[3]) * q,
+                (scroll[1] + normal[3]) * q,
+                1.0 * q,
+            ];
             if lit {
                 // How squarely the surface faces each of the three lights, and how far
                 // it points up. A light only shines on the side that faces it; "up" may
@@ -542,7 +767,7 @@ fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
             // Brightness: how squarely the surface faces the light, plus what reaches
             // everything.
             let towards = (light[0] * normal[0] + light[1] * normal[1]) + light[2] * normal[2];
-            let brightness = towards.max(0.0) + ambient[0];
+            let brightness = towards.max(0.0) + all_around;
             for i in 0..4 {
                 let lit = color[i] * base[i];
                 let value = if i < 3 {
@@ -584,7 +809,8 @@ fn run(memory: &[u128], count: usize, lit: bool) -> Vec<u128> {
                 fixed(screen[k][0]),
                 fixed(screen[k][1]),
                 fixed(depth),
-                if k == 2 { flag } else { 0 },
+                // With fog: the fog value in 1/16ths, which puts it where XYZF2 looks.
+                fog[k] | if k == 2 { flag } else { 0 },
             ]));
         }
     }
@@ -609,6 +835,9 @@ pub fn settle(corners: &[u128]) {
 #[cfg(not(target_arch = "mips64"))]
 mod imp {
     use super::Batch;
+
+    /// The reference does fog and moving texture points like everything else.
+    pub const FOG_READY: bool = true;
 
     pub struct Vu1 {
         /// What the batches queued so far would send to the GS.
@@ -683,6 +912,28 @@ mod imp {
     static LIT_PROGRAM: &[u8] = include_bytes!("../vu/mesh_lit.bin");
     /// Where it starts in VU1's program memory, in instructions.
     const LIT_AT: u32 = (PROGRAM.len() / 8) as u32;
+    /// The two programs with fog and moving texture points: `mesh_fog.bin`, then
+    /// `mesh_lit_fog.bin`. THE SWITCH: `None` until both have been assembled
+    /// (tools/build-vu.sh) and `vu1test` has found them equal to their references on a
+    /// console. Then this becomes
+    /// `Some([include_bytes!("../vu/mesh_fog.bin"), include_bytes!("../vu/mesh_lit_fog.bin")])`
+    /// and nothing else changes: the programs are loaded behind the other two, `vu1test`
+    /// compares them, and the renderer sends fogged and scrolling meshes here instead of
+    /// drawing them on the CPU.
+    static FOG_PROGRAMS: Option<[&[u8]; 2]> = None;
+    pub const FOG_READY: bool = FOG_PROGRAMS.is_some();
+    /// Where a batch's program starts: after the two above come the two with fog.
+    fn program_at(lit: bool, extended: bool) -> u32 {
+        match (extended, lit, FOG_PROGRAMS) {
+            (false, false, _) => 0,
+            (false, true, _) => LIT_AT,
+            (true, false, _) => LIT_AT + (LIT_PROGRAM.len() / 8) as u32,
+            (true, true, Some([fog, _])) => {
+                LIT_AT + (LIT_PROGRAM.len() / 8) as u32 + (fog.len() / 8) as u32
+            }
+            (true, true, None) => 0,
+        }
+    }
 
     // DMA channel 1 (memory → VIF1): the same three registers as the GIF's channel 2.
     const D1_CHCR: Reg<u32> = Reg::at(0x1000_9000);
@@ -779,6 +1030,19 @@ mod imp {
                         .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
                 );
             }
+            if let Some([fog, lit_fog]) = FOG_PROGRAMS {
+                for (program, at) in [
+                    (fog, program_at(false, true)),
+                    (lit_fog, program_at(true, true)),
+                ] {
+                    words.extend([NOP, MPG | ((program.len() / 8) as u32) << 16 | at]);
+                    words.extend(
+                        program
+                            .chunks_exact(4)
+                            .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
+                    );
+                }
+            }
             // How unpacked data is spread over memory, and where the program finds a
             // batch: set once, they stay.
             words.extend([STCYCL, BASE, OFFSET]);
@@ -814,6 +1078,11 @@ mod imp {
             if batch.is_empty() {
                 return true;
             }
+            // Fog and moving texture points need programs that may not be there yet
+            // (see `FOG_PROGRAMS`); the caller asks `fog_ready` first. Not drawn.
+            if batch.extended() && !FOG_READY {
+                return true;
+            }
             batch.finish();
             // Wait until the previous run has ended *and* the GS has read all of its output
             // (the program writes its output over its input, and the GS reads it after the
@@ -825,7 +1094,7 @@ mod imp {
                 self.queued.push(tag(CNT, part.len(), 0, [first, unpack]));
                 self.queued.extend_from_slice(part);
             }
-            let program = if batch.lit() { LIT_AT } else { 0 };
+            let program = program_at(batch.lit(), batch.extended());
             self.queued.push(tag(
                 CNT,
                 0,
@@ -863,6 +1132,9 @@ mod imp {
                 let mut batch = Batch::new(screen, setup);
                 batch.triangles(corners);
                 return self.draw(&mut batch);
+            }
+            if setup.extended() {
+                return self.draw_shared_extended(screen, setup, corners, changed);
             }
             if let Some(lights) = setup.lights {
                 return self.draw_shared_lit(screen, setup, lights, corners, changed);
@@ -930,6 +1202,64 @@ mod imp {
             }
             self.queued
                 .push(tag(CNT, 0, 0, [ITOP | triangles as u32, MSCAL | LIT_AT]));
+            true
+        }
+
+        /// [`Vu1::draw_shared`] for a batch with fog or moving texture points: the
+        /// settings and the program of one of the two programs that do those.
+        #[inline(never)]
+        fn draw_shared_extended(
+            &mut self,
+            screen: &crate::Screen,
+            setup: &super::Setup,
+            corners: &[u128],
+            changed: bool,
+        ) -> bool {
+            if !FOG_READY {
+                return true; // as in `draw`
+            }
+            let triangles = corners.len() / (3 * super::CORNER);
+            let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
+            let header = match setup.lights {
+                Some(lights) => {
+                    let (mut settings, prim) = super::lit_fog_settings(screen, setup, lights);
+                    super::finish_extended(&mut settings, triangles, prim);
+                    self.queued.push(tag(
+                        CNT,
+                        settings.len(),
+                        0,
+                        [FLUSH, unpack(settings.len(), 0)],
+                    ));
+                    self.queued.extend_from_slice(&settings);
+                    settings.len()
+                }
+                None => {
+                    let (mut settings, prim) = super::fog_settings(screen, setup);
+                    super::finish_extended(&mut settings, triangles, prim);
+                    self.queued.push(tag(
+                        CNT,
+                        settings.len(),
+                        0,
+                        [FLUSH, unpack(settings.len(), 0)],
+                    ));
+                    self.queued.extend_from_slice(&settings);
+                    settings.len()
+                }
+            };
+            if changed {
+                super::settle(corners);
+            }
+            for (i, part) in corners.chunks(255).enumerate() {
+                self.queued.push(tag(
+                    REF,
+                    part.len(),
+                    part.as_ptr() as u32,
+                    [NOP, unpack(part.len(), header + i * 255)],
+                ));
+            }
+            let program = program_at(setup.lights.is_some(), true);
+            self.queued
+                .push(tag(CNT, 0, 0, [ITOP | triangles as u32, MSCAL | program]));
             true
         }
 

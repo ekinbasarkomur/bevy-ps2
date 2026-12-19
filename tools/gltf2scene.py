@@ -23,7 +23,8 @@ What is carried over:
     1.0 in Blender is full brightness)
   - animations of objects moving, turning and scaling
   - custom properties of objects (numbers, on/off, text): the game reads them to give
-    objects behaviour
+    objects behaviour. The engine itself knows a few (docs/BLENDER.md): among them
+    `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
 Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.

@@ -107,6 +107,9 @@ pub mod gp {
     pub const ST: u8 = 0x02;
     /// Vertex texture coordinate, in 1/16 texel.
     pub const UV: u8 = 0x03;
+    /// Vertex position with a fog value in its top byte (and 24 bits of depth); adds the
+    /// vertex like XYZ2.
+    pub const XYZF2: u8 = 0x04;
     /// Which texture to draw from, and how it combines with the vertex colour.
     pub const TEX0_1: u8 = 0x06;
     /// Texture wrapping (repeat or clamp).
@@ -119,6 +122,8 @@ pub mod gp {
     pub const XYOFFSET_1: u8 = 0x18;
     /// 1 = primitive attributes come from PRIM.
     pub const PRMODECONT: u8 = 0x1A;
+    /// The colour of fog: red, green and blue from the low byte.
+    pub const FOGCOL: u8 = 0x3D;
     /// Tells the GS that texture memory changed.
     pub const TEXFLUSH: u8 = 0x3F;
     /// Drawing is clipped to this rectangle.
@@ -154,6 +159,8 @@ pub const PRIM_SPRITE: u64 = 6;
 pub const PRIM_GOURAUD: u64 = 1 << 3;
 /// PRIM bit: draw from the current texture.
 pub const PRIM_TEXTURED: u64 = 1 << 4;
+/// PRIM bit: mix each pixel with the fog colour (FOGCOL) by the vertices' fog values.
+pub const PRIM_FOG: u64 = 1 << 5;
 /// PRIM bit: blend with the pixel already there (see ALPHA_1).
 pub const PRIM_BLEND: u64 = 1 << 6;
 /// PRIM bit: texture coordinates come from the UV register (texels), not from ST (0..1).

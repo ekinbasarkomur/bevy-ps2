@@ -40,7 +40,7 @@
 //!
 //! # Behaviour: custom properties
 //!
-//! A custom property on an object in Blender arrives with it. Six are understood here
+//! A custom property on an object in Blender arrives with it. These are understood here
 //! and become components (a property's value is its one parameter):
 //!
 //! | Property | Value | Component |
@@ -51,6 +51,8 @@
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
 //! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
 //! | `Blend` | `"add"` or `"subtract"` | [`Blend`] on the object's meshes: added to, or taken away from, what is behind them |
+//! | `ScrollU`, `ScrollV` | speed, turns of the texture a second | [`UvScroll`]: the texture slides across (U) or down (V) |
+//! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
@@ -84,7 +86,9 @@
 use crate::Color;
 use crate::collide::{Collider, Shape};
 use crate::render::{Blend, Display, DisplayMark, ImageError, TextureId};
-use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, Sun};
+use crate::render3d::{
+    AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, NoFog, Sun, UvScroll,
+};
 use crate::store::{Store, StoreMark};
 use alloc::format;
 use alloc::string::String;
@@ -1433,6 +1437,22 @@ impl Scenes {
                 &data.meshes[object.meshes.clone()]
             };
             let blend = blend_of(&object.properties);
+            // A texture that moves, and fog that stays away (custom properties): they
+            // belong on every entity that draws a part of the object.
+            let number = |name: &str| {
+                object
+                    .properties
+                    .iter()
+                    .find_map(|(key, value)| match value {
+                        Value::Number(number) if key == name => Some(*number),
+                        _ => None,
+                    })
+            };
+            let speed = Vec2::new(
+                number("ScrollU").unwrap_or(0.0),
+                number("ScrollV").unwrap_or(0.0),
+            );
+            let no_fog = object.properties.iter().any(|(key, _)| key == "NoFog");
             for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
                 let material = &data.materials[material];
                 let mut part = Mesh3d::new(mesh, material.color);
@@ -1453,6 +1473,12 @@ impl Scenes {
                 };
                 if let Some(blend) = blend {
                     commands.entity(part).insert(blend);
+                }
+                if speed != Vec2::ZERO {
+                    commands.entity(part).insert(UvScroll::new(speed));
+                }
+                if no_fog {
+                    commands.entity(part).insert(NoFog);
                 }
                 if let Some(armature) = object.armature {
                     bent.push((part, armature));
