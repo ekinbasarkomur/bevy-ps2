@@ -98,3 +98,23 @@ into); the run was stopped by hand after an hour.
 
 Write the numbers into [docs/vu0.md](../docs/vu0.md) (the "Status" line and "Results on
 the console") and the changelog, and delete this file.
+
+## On `develop` at `16f2803` (VU0 merged), 2026-12-19
+
+- `./x ps2 selftest --test`: **28 passed, 0 failed.**
+
+  ```text
+  Transform: size 48 align 16, translation at 0, rotation at 16, scale at 32
+  VU0 vs FPU (VU0 on the console), largest difference in units in the last place: mat4*mat4 0, mat4*vec4 0, affine*affine 0, affine point 0, parent*transform 0, cross 0, skin 0
+  64 mat4*mat4: FPU 83931 cycles, VU0 4733 cycles
+  64 parent*transform: FPU 70713 cycles, VU0 23866 cycles (of which the rotation matrix on the FPU 19235)
+  64 two-bone skin vertices: FPU 65167 cycles, VU0 13316 cycles
+  64 points into clip space: FPU 21731 cycles, VU0 4071 cycles
+  ```
+
+- `./x ps2 puppet --release --test`, once: 10 of 10, `work 3391 us` at frame 170.
+- `./x ps2 gleamway --release --test`: **not run to the end.** The game still found a
+  controller ("a controller is plugged in: the game is yours") and waited for a player;
+  the run was stopped. Note: `demo.rs` says to take the controller out of port 1, but
+  `attract` gives the game to the player when any `Gamepad` exists, so a controller in
+  port 2 stops the self-play too. gleamway's program: 3,411 KiB.
