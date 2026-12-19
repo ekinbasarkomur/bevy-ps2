@@ -48,6 +48,7 @@ from Blender.
 | 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
+| Blend modes: rectangles, sprites and meshes added to what is behind them (glows, fire) or taken away from it (shade) | 🔶 | ✅ | ✅ | `examples/mixes`, [docs/effects.md](docs/effects.md); compiles for the console, **not run on one yet**, and the PC's arithmetic for these two modes is from the chip's documentation, not measured on a console |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
 | Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
@@ -240,6 +241,7 @@ yet.*
 | `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | 6 | ✅ |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
+| `mixes` | Blend modes: rectangles, sprites and meshes mixed over, added to and taken away from what is behind them, every one checked against the graphics chip's blend formula | 41 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
@@ -270,6 +272,7 @@ yet.*
 | `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
+| `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
 
 "Checks" is the number of checks in the example's PC run (a console run can have one

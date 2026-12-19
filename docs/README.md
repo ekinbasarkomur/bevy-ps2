@@ -17,6 +17,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 |---|---|
 | [From Blender to the PS2](BLENDER.md) | The `art/` and `assets/` layout, collection prefixes, exporters, custom properties, animations, bones, budgets, common mistakes |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured suns and ambient for what moves, blob shadows, a sky: what to add to a game, step by step |
+| [Effects](effects.md) | Glows, fire and shade: things added to, or taken away from, the picture behind them (additive and subtractive blending), step by step |
 | [Collision and movement](collision.md) | Level collision from Blender, rays, colliders and layers, trigger volumes from Blender, the character controller, what it all costs |
 | [2D games](2d.md) | Sprite sheets and animation, mirrored sprites, tile maps with collision, a scrolling camera with parallax and a HUD, text lined up and wrapped, fonts from a picture: step by step |
 | [Reference](reference.md) | Every type of the `bevy_ps2` plugin: components, resources, what their fields mean, a snippet each |
