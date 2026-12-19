@@ -32,12 +32,12 @@ It must pass (28 of 28). Copy these lines:
 
 | Function | Largest difference (ulp) | FPU cycles | VU0 cycles |
 |---|---|---|---|
-| mat4*mat4 | | | |
-| mat4*vec4, affine*affine, affine point, cross | | — | — |
-| parent*transform | | | |
-| parent*transform: rotation matrix alone | — | | |
-| skin (two bones) | | | |
-| points into clip space | | | |
+| mat4*mat4 | 0 | 83 889 | 4 727 |
+| mat4*vec4, affine*affine, affine point, cross | 0 | — | — |
+| parent*transform | 0 | 70 719 | 23 800 |
+| parent*transform: rotation matrix alone | — | — | 19 217 of the 23 800, done on the FPU |
+| skin (two bones) | 0 | 65 175 | 13 278 |
+| points into clip space | 0 (its own check passes) | 21 743 | 4 093 |
 
 ## 2. puppet, three times
 
@@ -51,9 +51,48 @@ prints no checksum; it must pass its checks.
 
 | Run | puppet work (us) |
 |---|---|
-| 1 | |
-| 2 | |
-| 3 | |
+| 1 | 3 475 |
+| 2 | 3 357 |
+| 3 | 3 471 |
+
+## What the console showed (2026-12-19)
+
+PAL slim (SCPH-70004), ps2link, the Pi's toolchain image `ps2dev-local` (built from an
+older `ps2dev/ps2dev:latest`). Branch `feat/vu0` at `ebe1907`.
+
+- `./x ps2 selftest --test` (debug): **28 passed, 0 failed**, no fault. The lines as
+  printed:
+
+  ```text
+  Transform: size 48 align 16, translation at 0, rotation at 16, scale at 32
+  VU0 vs FPU (VU0 on the console), largest difference in units in the last place: mat4*mat4 0, mat4*vec4 0, affine*affine 0, affine point 0, parent*transform 0, cross 0, skin 0
+    ok    VU0 agrees with the FPU
+    ok    VU0 points into clip space
+  64 mat4*mat4: FPU 83889 cycles, VU0 4727 cycles
+  64 parent*transform: FPU 70719 cycles, VU0 23800 cycles (of which the rotation matrix on the FPU 19217)
+  64 two-bone skin vertices: FPU 65175 cycles, VU0 13278 cycles
+  64 points into clip space: FPU 21743 cycles, VU0 4093 cycles
+  ```
+
+- Every function now gives the FPU's result to the bit: skin 16 → 0, parent·transform
+  1 → 0. The model behind the fix (the operand order of each product) holds.
+- **VU0 is faster than the FPU in every timed function**, parent·transform included
+  (23 800 against 70 719 cycles, 3.0 times). Of VU0's 23 800 cycles, 19 217 are the
+  rotation matrix, which is still made on the FPU: the VU0 part itself is about 4 600.
+  These are debug-build cycles, as the page asks for (`./x ps2 selftest --test`).
+- puppet: 10 of 10 checks, three runs 3 475 / 3 357 / 3 471 µs of work (first
+  `feat/vu0` run: 3 443 / 3 329 / 3 445; `develop`: 3 970 / 3 969 / 3 977). The 3 more
+  instructions a vertex cost 26 to 32 µs, and puppet stays 12.8 % under `develop`.
+
+The first `feat/vu0` run (`cc83c61`), for the record (also in docs/vu0.md):
+skin 16 and parent·transform 1 unit, selftest 27 of 28; rally 6 865 / 6 859 / 6 862 µs
+against `develop`'s 7 173 / 7 174 / 7 173 (8 of 8 checks); console checksums equal to
+`develop`'s for quads, sprites, pictures, cubes, triangle, models (0x5bdf3f20) and dusk
+(0xf6960da7); `text` sizes quads 2 325 656, rally 2 810 448, puppet 2 660 208 bytes
+(`develop`: 2 327 464, 2 811 928, 2 662 576). `gleamway` could not be run: a controller
+is plugged into port 1 of this console, so the game waited for a player instead of
+playing itself, and `tools/ps2-test`'s 20 s idle timeout never fired (the sound driver
+kept the connection busy); the run was stopped by hand after an hour.
 
 ## Afterwards
 
