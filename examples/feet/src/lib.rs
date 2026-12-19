@@ -318,7 +318,7 @@ fn hud(stage: Res<Stage>, heroes: Query<&FootIk>, mut texts: Query<&mut Text, Wi
     };
     let [left, right] = ik.rise();
     let line = format!(
-        "FEET ON THE GROUND {}   LEFT {:+.2} M   RIGHT {:+.2} M   (TRIANGLE: ON/OFF  CROSS: MARCH)",
+        "FEET ON THE GROUND: {}   LEFT {:+.2} M   RIGHT {:+.2} M",
         if stage.feet { "ON" } else { "OFF" },
         left,
         right
