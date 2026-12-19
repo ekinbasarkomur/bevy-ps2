@@ -49,6 +49,36 @@ SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not ru
 console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
 out on your own console what a scene of a given size costs.
 
+### Measuring a whole run
+
+One frame's numbers jump about. To compare two builds of the same game (a change to the
+engine, other compiler settings), the `frame-log` feature of bevy_ps2 sums every
+counter above over a fixed run of frames, prints one block and ends the program:
+
+```sh
+PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log
+```
+
+```text
+frame-log begin from=100 to=700 frames=600
+frame-log work_micros frames=600 mean=4149.5 max=7025
+frame-log draw_3d_micros frames=600 mean=4065.3 max=6805
+…
+frame-log end
+```
+
+`PS2_FRAME_LOG=FROM..TO` is read when the game is built (default `100..700`): the frames
+from FROM up to, not including, TO. Every timing field of `FrameStats` and `Profile`
+gets a line, and so do the counts `triangles`, `cpu_meshes`, `vu1_meshes`,
+`culled_meshes` and `particles`, so a run that drew something else shows. Counting
+allocates nothing and changes nothing on screen; without the feature none of it is in
+the program. The game must keep going by itself to frame TO with nobody at the
+controller (`rally`'s computer drivers do). Its own `PS2TEST` line, if it prints one
+earlier, ends a `--test` run there: run the program directly instead (on a PC
+`target/release/<game>` from `target/assets/<game>/`; on the console `ps2client execee`,
+see `console-todo/size-experiments.md`). Only a console's numbers mean anything; on a PC
+and the web the block only shows that the log works. Not run on a console yet.
+
 ## What things cost
 
 Measured on a console:
@@ -232,6 +262,12 @@ video memory left; `./x ps2` prints the program's size at every build, and every
 prints [what the assets take](#the-build-report). The same limits
 are enforced on the PC and the web, so memory is the one budget you can check without
 a console ([Three platforms](PLATFORMS.md)).
+
+What the program is made of: `python3 tools/size-by-crate.py target/ps2/release/<game>.elf`
+lists its size by crate (code, read-only data, data, zeroed data); given two programs it
+lists the difference by crate and the 30 symbols that changed most. It reads the ELF
+file itself and needs nothing but Python. Read-only data is mostly in constants without
+a symbol, so most of it is listed as "(between symbols)".
 
 ## The build report
 

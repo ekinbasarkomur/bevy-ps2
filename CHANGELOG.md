@@ -28,6 +28,13 @@ run.
   surfaces shared a depth the picture depended on it.
 
 ### Added
+- **Tools for measuring program size and frame time.** The `frame-log` feature of
+  bevy_ps2 sums every timing counter of `FrameStats` over the frames named by
+  `PS2_FRAME_LOG=FROM..TO` (default `100..700`), prints them as one block and ends the
+  program; off (the default), nothing of it is compiled in. `./x` passes cargo features
+  on with `--features=<list>`. `tools/size-by-crate.py` lists a console program's size
+  by crate, or the difference between two programs. See docs/performance.md. The frame
+  log has not been run on a console yet.
 - **The examples' gallery.** `./x gallery --run` builds every example for the web and
   serves one static site from `target/gallery/`: a page of cards with a picture of each
   example (taken under Node while the site is built), and a page per example with the
