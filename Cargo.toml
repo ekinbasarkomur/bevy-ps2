@@ -32,3 +32,10 @@ panic = "abort"
 opt-level = 2
 lto = true
 panic = "abort"
+
+# Release builds for the console (`./x ps2 --release`): optimised for size, since a
+# program and its data share the PS2's 32 MB. PC and web release builds use `release`.
+[profile.ps2-release]
+inherits = "release"
+opt-level = "z"
+codegen-units = 1
