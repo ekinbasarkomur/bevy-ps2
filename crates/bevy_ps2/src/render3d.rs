@@ -24,7 +24,8 @@
 //! - **Coloured lights**: once the [`Ambient`] resource exists, every mesh that is not
 //!   baked is lit by up to three [`Sun`]s, each with its own colour, plus the ambient's
 //!   sky colour from above and ground colour from below. This is for the things that
-//!   move through a baked level, so that they pick up its mood.
+//!   move through a baked level, so that they pick up its mood. A [`PointLight`] (a
+//!   lantern, a torch) adds its light to the meshes near it, one amount per mesh.
 //!
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
 //! fills what is behind everything with colours that follow the horizon; a
@@ -39,8 +40,11 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
+mod point_light;
 mod shadow_fit;
 mod sky_picture;
+pub use point_light::PointLight;
+pub(crate) use point_light::{Lamp, collect as collect_lamps};
 pub(crate) use shadow_fit::fit as fit_shadow;
 pub use sky_picture::SkyPicture;
 pub(crate) use sky_picture::draw as draw_sky_picture;
@@ -943,6 +947,8 @@ pub(crate) fn draw_meshes<'a>(
     light: &Light,
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
+    // The frame's point lights, which each mesh under coloured lights folds into its own.
+    lamps: &[Lamp],
     shadows: &[Shadow],
     objects: &mut [Object],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
@@ -1122,9 +1128,13 @@ pub(crate) fn draw_meshes<'a>(
         let light_in_model =
             light_there / ps2_rt::float::sqrt(light_there.length_squared()).max(1e-12);
         // Coloured lights, for every mesh that is not baked.
-        let lights = coloured
-            .filter(|_| !object.unlit)
-            .map(|lights| lights_in_model(lights, back));
+        let lights = coloured.filter(|_| !object.unlit).map(|lights| {
+            if lamps.is_empty() {
+                lights_in_model(lights, back)
+            } else {
+                point_light::lights_for(lights, lamps, middle, radius, back)
+            }
+        });
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {

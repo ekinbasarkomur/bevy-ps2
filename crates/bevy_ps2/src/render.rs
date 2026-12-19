@@ -631,6 +631,10 @@ pub(crate) fn draw(
         Local<Vec<Shadow>>,
     ),
     sky_picture: Option<Res<crate::render3d::SkyPicture>>,
+    (point_lights, mut lamps): (
+        Query<(&crate::render3d::PointLight, &GlobalTransform)>,
+        Local<Vec<crate::render3d::Lamp>>,
+    ),
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -792,6 +796,15 @@ pub(crate) fn draw(
                         .map(|(sun, direction)| (sun, direction.into())),
                 )
             });
+            // Point lights, which only meshes under coloured lights take.
+            lamps.clear();
+            if coloured.is_some() {
+                let lights = point_lights.iter();
+                crate::render3d::collect_lamps(
+                    &mut lamps,
+                    lights.map(|(light, at)| (*light, at.translation())),
+                );
+            }
             // Shadows: where the ground is under each entity that has one.
             shadows.clear();
             for (blob, at) in &blobs {
@@ -841,6 +854,7 @@ pub(crate) fn draw(
                 &texture_of,
                 &light,
                 coloured.as_ref(),
+                &lamps,
                 &shadows,
                 &mut objects_3d,
                 &|entity| {
