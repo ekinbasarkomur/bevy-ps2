@@ -248,8 +248,7 @@ other.
 problem by other means: `Character` cuts its move into up to four pieces no longer than
 its radius, and counts a long frame as a twentieth of a second
 ([Collision: the character controller](../collision.md#5-the-character-controller)). The
-guard needs a [ball sweep](collision.md#sphere-and-capsule-sweep), which is being built
-on `feat/collision-queries`.
+guard needs a [ball sweep](collision.md#sphere-and-capsule-sweep), which is now built.
 
 **Used in:** Bullet's `m_ccdMotionThreshold` ("Don't do continuous collision detection
 if the motion (in one step) is less then m_ccdMotionThreshold") and

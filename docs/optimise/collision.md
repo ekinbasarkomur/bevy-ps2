@@ -8,9 +8,9 @@ collision is in [Collision and movement](../collision.md); this page is about wh
 it cheap or dear.
 
 **Status:** of the 13 techniques here, 1 is built and run on a console (the level's
-grid), 3 are built but not run on a console yet, 2 are partly built and 7 are not built.
+grid), 4 are built but not run on a console yet, 2 are partly built and 6 are not built.
 The sweeps of a ball and a capsule, which the character and the camera need next, are
-not built; they are being built on the branch `feat/collision-queries`.
+built (0.12.0 work, not run on a console).
 
 **Where the numbers come from.** The comparison of collision structures was **counted
 in the R5900 interpreter, not on a console**: instructions and cache misses of code
@@ -102,7 +102,12 @@ A level that mixes very large and very small triangles was not tried.
   research's improvements: the converter picks the cell from the triangles' median edge
   (clamped to 1–8 m, with an override) and reports the cell size, the bytes, and the
   largest and mean number of triangles a cell; one grid per tile of the level.
-  **A cell size chosen by the converter is being built on `feat/collision-queries`.**
+  **A cell size chosen by the converter is built beside the fixed one** (0.12.0 work):
+  the converter writes it and `Scenes::use_converter_cells(true)` uses it. Measured on a
+  PC, it helps a level of small triangles (The Pond: 1.5 m cells, 30–60 % fewer
+  triangles a query) and not the first game's island (6.5 m cells: 20–60 % more), so
+  4 m stays the default ([Choosing the cell size](../collision.md)); a cell per tile is
+  still to come.
 
 ### Quantised bounding-volume tree
 
@@ -242,8 +247,8 @@ Slide a shape from one point to another and find where it first touches.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **not built** |
-| Evidence | searched `fn sweep`, `sweep_sphere`, `capsule`: `fn sweep` in `scene.rs` is the despawn job, unrelated; `Shape` has `Sphere` and `Cuboid` only ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)); [the roadmap](../ROADMAP.md) "no capsule shape". **Being built on `feat/collision-queries`.** |
+| Our status | **built, not run on a console** |
+| Evidence | `Collision::sweep_ball`, `sweep_capsule`, `closest_point`, `overlap_ball`, `overlap_capsule` ([`sweep.rs`](../../crates/bevy_ps2/src/sweep.rs)); `examples/sweeps`; [Collision](../collision.md); changelog, Unreleased |
 | Reach for it | the camera and the character; a ray says a gap is passable when the body is too wide for it |
 
 **How it works.** A ray is infinitely thin; a character or a camera has a size. To ask
@@ -334,8 +339,8 @@ Two subtleties:
 
 **What the repository does differently.** It tests with a line segment (with a margin),
 not a ball; it comes in at once (the cut is applied after the easing) and eases out with
-an exponential blend (`lerp` by speed × seconds), not a spring. The ball sweep it needs
-is [not built yet](#sphere-and-capsule-sweep) (being built on `feat/collision-queries`).
+an exponential blend (`lerp` by speed × seconds), not a spring. The [ball sweep](#sphere-and-capsule-sweep) it needs is now built; the camera does not
+use it yet.
 
 ---
 
