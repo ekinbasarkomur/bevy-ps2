@@ -7,11 +7,13 @@
 //! Only what `ps2-gs` uses is modelled; anything else panics with a clear message instead
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
-//! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
-//! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit and 8-bit palette
-//! textures (placed in video memory block by block as on the console), scissoring, the XY
-//! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
-//! Not yet: other blend modes, texture filtering, other pixel formats.
+//! Implemented: flat and textured sprites (rectangles), flat, Gouraud and textured
+//! triangles, alpha blending by the ALPHA register's formula (source-over, additive,
+//! subtractive and the other documented settings; see `SoftGs::blend`), a 16-bit depth
+//! buffer, 32-bit and 8-bit palette textures (placed in video memory block by block as on
+//! the console), scissoring, the XY offset, framebuffer selection, the FINISH signal, all
+//! with a 32-bit framebuffer.
+//! Not yet: texture filtering, other pixel formats.
 //!
 //! More video memory than a console has, for experiments off-console: the model can be
 //! given up to [`MAX_VRAM_WORDS`] ([`SoftGs::with_memory`]). The GS's registers cannot
@@ -29,6 +31,9 @@
 //! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced bit for bit.
 //! Not exact yet: the last bit of a texture gradient in about one triangle in twenty, and
 //! depth across a triangle, which has not been measured.
+//! Not measured at all: blending with any ALPHA setting but source-over (additive,
+//! subtractive, a fixed or destination alpha, colours that wrap instead of stopping).
+//! That arithmetic is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE; see `SoftGs::blend`.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -79,6 +84,22 @@ pub mod privileged {
 
 const CSR_FINISH: u64 = 1 << 1;
 const CSR_VSYNC: u64 = 1 << 3;
+
+/// The ALPHA register's value for ordinary transparency (source over destination by the
+/// source's alpha): the one setting whose arithmetic was measured on a console.
+const ALPHA_SOURCE_OVER: u64 = 0x44;
+/// Blending: an alpha of `1 << BLEND_SHIFT` (0x80) counts as 1.0, and the product is
+/// shifted down by this many bits, rounding towards minus infinity.
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for anything but source-over: if a
+/// console rounds a negative product towards zero instead, `SoftGs::blend` changes.
+const BLEND_SHIFT: u32 = 7;
+/// Blending with COLCLAMP = 1: a channel stops at these two ends.
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for results above 255 or below 0.
+const BLEND_LEAST: i32 = 0;
+const BLEND_MOST: i32 = 255;
+/// Blending with COLCLAMP = 0: only these bits of a channel are kept (it wraps around).
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE.
+const BLEND_WRAP: i32 = 0xFF;
 
 /// A vertex as the GS holds it: position in 1/16 pixel after the XY offset, and a colour.
 #[derive(Clone, Copy, Default)]
@@ -497,6 +518,10 @@ pub struct SoftGs {
     depth_test: bool,
     /// Alpha test: pixels whose alpha is below this are not drawn at all (0 = test off).
     alpha_least: u32,
+    /// The ALPHA register: how a blended pixel is mixed with the one already there.
+    alpha: u64,
+    /// COLCLAMP: a blended channel stops at 0 and 255 (true) or wraps around.
+    color_clamp: bool,
     /// Texture coordinates outside the texture wrap around (true) or stop at its edge,
     /// across and down.
     repeat: (bool, bool),
@@ -552,6 +577,10 @@ impl SoftGs {
             depth_write: false,
             depth_test: false,
             alpha_least: 0,
+            // What `ps2-gs` sets at start-up, so that a program that never writes the
+            // two registers blends as it always did here.
+            alpha: ALPHA_SOURCE_OVER,
+            color_clamp: true,
             repeat: (false, false),
             texture: Texture::default(),
             palette: [0; 256],
@@ -753,10 +782,14 @@ impl SoftGs {
                 );
                 self.repeat = (value & 1 == 0, value >> 2 & 1 == 0);
             }
-            gp::ALPHA_1 => assert!(
-                value & 0xFF == 0x44,
-                "softgs: only source-over alpha blending is modelled"
-            ),
+            gp::ALPHA_1 => {
+                // Four 2-bit selectors; the value 3 is "reserved" in each of them.
+                assert!(
+                    (0..4).all(|field| value >> (2 * field) & 3 != 3),
+                    "softgs: ALPHA selects a reserved input (3)"
+                );
+                self.alpha = value;
+            }
             gp::TEXFLUSH => {}
             gp::BITBLTBUF => {
                 let format = value >> 56 & 0x3F;
@@ -809,7 +842,7 @@ impl SoftGs {
             // Settings with one supported value: accept exactly that.
             gp::PRMODECONT => assert!(value & 1 == 1, "softgs: PRMODECONT must be 1"),
             gp::DTHE => assert!(value & 1 == 0, "softgs: dithering is not modelled"),
-            gp::COLCLAMP => {} // colours always clamp
+            gp::COLCLAMP => self.color_clamp = value & 1 == 1,
             gp::ZBUF_1 => {
                 self.depth_write = value >> 32 & 1 == 0;
                 if self.depth_write || value & 0x1FF != 0 {
@@ -934,8 +967,59 @@ impl SoftGs {
         (v + 15) >> 4
     }
 
+    /// A blended pixel: `source` mixed with `under`, the pixel already there, as the ALPHA
+    /// register says. Per colour channel the chip computes
+    ///
+    /// ```text
+    /// ((A - B) * C >> 7) + D
+    /// ```
+    ///
+    /// where the register's four 2-bit fields choose the inputs: A, B and D each from the
+    /// source colour (0), the destination colour (1) or zero (2); C from the source's
+    /// alpha (0), the destination's alpha (1) or the register's own FIX byte (2). An
+    /// alpha of 0x80 is 1.0, and one above it is more than 1.0 (up to almost 2). The
+    /// result stops at 0 and 255 with COLCLAMP = 1 and keeps its low 8 bits (wraps
+    /// around) with COLCLAMP = 0. The alpha written is the source's.
+    ///
+    /// Three settings are used by `ps2-gs`:
+    /// - 0x44, source-over: `(Cs - Cd) * As + Cd`. MEASURED on a console (blended
+    ///   sprites are reproduced exactly).
+    /// - 0x48, additive: `(Cs - 0) * As + Cd`.
+    /// - 0x42, subtractive: `(0 - Cs) * As + Cd`.
+    ///
+    /// Everything but source-over is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE (the
+    /// public GS documentation, ps2tek, and what open-source emulators do): the formula
+    /// with the other selectors, which way a negative product is rounded by the shift
+    /// (down, here), where a result above 255 or below 0 stops, and the wrapping.
+    /// `console-todo/blend-modes.md` has the plan for measuring them; until that has been
+    /// run, pictures that use these settings are the model's, not confirmed.
+    fn blend(&self, source: u32, under: u32) -> u32 {
+        let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
+        let select = |field: u32| self.alpha >> (2 * field) & 3;
+        let (a, b, c, d) = (select(0), select(1), select(2), select(3));
+        let factor = match c {
+            0 => channel(source, 24),
+            1 => channel(under, 24),
+            _ => (self.alpha >> 32 & 0xFF) as i32,
+        };
+        let mix = |shift: u32| {
+            let input = |selector: u64| match selector {
+                0 => channel(source, shift),
+                1 => channel(under, shift),
+                _ => 0,
+            };
+            let value = (((input(a) - input(b)) * factor) >> BLEND_SHIFT) + input(d);
+            if self.color_clamp {
+                value.clamp(BLEND_LEAST, BLEND_MOST) as u32
+            } else {
+                (value & BLEND_WRAP) as u32
+            }
+        };
+        mix(0) | mix(8) << 8 | mix(16) << 16 | (source & 0xFF00_0000)
+    }
+
     /// Draws one pixel if it passes the alpha and depth tests, and records its depth. With
-    /// `blended`, it is mixed over the pixel already there by its alpha (0x80 = opaque).
+    /// `blended`, it is mixed with the pixel already there (see [`SoftGs::blend`]).
     fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32, blended: bool) {
         if rgba >> 24 < self.alpha_least {
             return;
@@ -963,17 +1047,10 @@ impl SoftGs {
                 "softgs: depth test without a depth buffer"
             );
         }
-        if let Some(pixel) = self.vram.get_mut(self.frame_page * 2048 + position) {
-            *pixel = if blended {
-                let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
-                let (under, alpha) = (*pixel, channel(rgba, 24));
-                // (source - destination) * alpha / 128 + destination, clamped.
-                let mix = |shift: u32| {
-                    ((((channel(rgba, shift) - channel(under, shift)) * alpha) >> 7)
-                        + channel(under, shift))
-                    .clamp(0, 255) as u32
-                };
-                mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000)
+        let place = self.frame_page * 2048 + position;
+        if let Some(under) = self.vram.get(place).copied() {
+            self.vram[place] = if blended {
+                self.blend(rgba, under)
             } else {
                 rgba
             };
@@ -1021,7 +1098,7 @@ impl SoftGs {
     /// A rectangle between two corners: left/top edges are drawn, right/bottom edges are not.
     /// The colour is the second vertex's. With a texture, each pixel takes the texel under
     /// it, multiplied by that colour (0x80 = unchanged); with blending, the result is mixed
-    /// over the pixel already there by its alpha (0x80 = opaque).
+    /// with the pixel already there as the ALPHA register says (see [`SoftGs::blend`]).
     fn sprite(&mut self, a: Vertex, b: Vertex, textured: bool, blended: bool) {
         // Order the corners so that `a` is the top-left one; texture coordinates follow.
         let (ax, bx, au, bu) = if a.x <= b.x {
@@ -1458,6 +1535,160 @@ mod tests {
         assert_eq!(gs.displayed(512)[0], 0x407F_7F7F);
         rect(&mut gs, 0x0000_FF00, 1);
         assert_eq!(gs.displayed(512)[0] & 0x00FF_FFFF, 0x007F_7F7F);
+    }
+
+    /// One blended pixel: `under` is drawn solid, then `source` over it with `alpha`
+    /// (the ALPHA register) and `clamp` (COLCLAMP).
+    fn blended(alpha: u64, clamp: u64, under: u64, source: u64) -> u32 {
+        let mut gs = gs();
+        gs.write_register(gp::ALPHA_1, alpha);
+        gs.write_register(gp::COLCLAMP, clamp);
+        for (rgba, blend) in [(under, 0), (source, 1)] {
+            gs.write_register(gp::PRIM, 6 | blend << 6);
+            gs.write_register(gp::RGBAQ, rgba);
+            gs.write_register(gp::XYZ2, 0);
+            gs.write_register(gp::XYZ2, 8 * 16 | (8 * 16) << 16);
+        }
+        gs.displayed(512)[0]
+    }
+
+    const ADD: u64 = 0x48;
+    const SUBTRACT: u64 = 0x42;
+
+    // The blend tests below pin down the documented formula, ((A - B) * C >> 7) + D.
+    // Only source-over was measured on a console; the rest is from documentation.
+
+    /// Additive: destination + source x alpha, where alpha 0x80 is 1.0.
+    #[test]
+    fn additive_blending_adds_the_source_times_its_alpha() {
+        // Alpha 0x80: the source as it is.
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x8001_0203), 0x8011_2233);
+        // Alpha 0: nothing is added; the alpha written is still the source's.
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x00FF_FFFF), 0x0010_2030);
+        // Alpha 0x40: half, rounded down (0x03 * 0x40 >> 7 = 1, 0x01 * 0x40 >> 7 = 0).
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x4001_0203), 0x4010_2131);
+        // Around 1.0: 0x7F is a hair less (200 * 127 >> 7 = 198), 0x81 a hair more (201).
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x7F00_00C8) & 0xFF, 198);
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x8000_00C8) & 0xFF, 200);
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x8100_00C8) & 0xFF, 201);
+        // Alpha 0xFF is almost 2.0: 100 * 255 >> 7 = 199.
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0xFF00_0064) & 0xFF, 199);
+    }
+
+    /// Above 255 a channel stops (COLCLAMP = 1) or wraps around (COLCLAMP = 0).
+    #[test]
+    fn additive_blending_stops_at_white_or_wraps() {
+        // 200 + 100 = 300: stops at 255, or wraps to 300 - 256 = 44. The channels that
+        // stay in range are the same either way.
+        assert_eq!(blended(ADD, 1, 0x8000_10C8, 0x8000_2064), 0x8000_30FF);
+        assert_eq!(blended(ADD, 0, 0x8000_10C8, 0x8000_2064), 0x8000_302C);
+        // Exactly 255 is in range.
+        assert_eq!(blended(ADD, 1, 0x8000_00C8, 0x8000_0037) & 0xFF, 255);
+        assert_eq!(blended(ADD, 0, 0x8000_00C8, 0x8000_0037) & 0xFF, 255);
+        // The most there can be: 255 + (255 * 255 >> 7) = 763, which wraps to 251.
+        assert_eq!(blended(ADD, 1, 0x8000_00FF, 0xFF00_00FF) & 0xFF, 255);
+        assert_eq!(blended(ADD, 0, 0x8000_00FF, 0xFF00_00FF) & 0xFF, 251);
+    }
+
+    /// Subtractive: destination - source x alpha.
+    #[test]
+    fn subtractive_blending_takes_the_source_away() {
+        assert_eq!(blended(SUBTRACT, 1, 0x8030_2010, 0x8001_0203), 0x802F_1E0D);
+        // Alpha 0: nothing is taken away.
+        assert_eq!(blended(SUBTRACT, 1, 0x8030_2010, 0x00FF_FFFF), 0x0030_2010);
+        // Below 0 a channel stops (COLCLAMP = 1) or wraps around (COLCLAMP = 0):
+        // 16 - 32 = -16, which wraps to 240.
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_0010, 0x8000_0020) & 0xFF, 0);
+        assert_eq!(blended(SUBTRACT, 0, 0x8000_0010, 0x8000_0020) & 0xFF, 240);
+        // Exactly 0 is in range.
+        assert_eq!(blended(SUBTRACT, 0, 0x8000_0020, 0x8000_0020) & 0xFF, 0);
+    }
+
+    /// The product is negative when subtracting, and the shift rounds it down, away
+    /// from zero: taking half of 3 away takes 2, where adding half of 3 adds 1.
+    #[test]
+    fn a_negative_product_is_rounded_down() {
+        assert_eq!(blended(ADD, 1, 0x8000_0064, 0x4000_0003) & 0xFF, 101);
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_0064, 0x4000_0003) & 0xFF, 98);
+        // Alpha 0x7F and 0x81 around 1.0: -200 * 127 >> 7 = -199, -200 * 129 >> 7 = -202.
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_00FF, 0x7F00_00C8) & 0xFF, 56);
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_00FF, 0x8100_00C8) & 0xFF, 53);
+        // Source-over has the same shift (this one was measured on a console):
+        // (0 - 3) * 0x40 >> 7 = -2, so 3 becomes 1.
+        assert_eq!(blended(0x44, 1, 0x8000_0003, 0x4000_0000) & 0xFF, 1);
+    }
+
+    /// The other inputs the register can choose: a fixed alpha, the alpha of the pixel
+    /// already there, and the two colours the other way round.
+    #[test]
+    fn the_alpha_register_chooses_the_inputs() {
+        // C = FIX (2): (Cs - 0) * FIX + Cd with FIX = 0x40, whatever the source's alpha.
+        let fixed = 0x48 & !0x30 | 2 << 4 | 0x40 << 32;
+        assert_eq!(blended(fixed, 1, 0x8000_0010, 0xFF00_0064) & 0xFF, 16 + 50);
+        // C = destination alpha (1): the pixel already there says how much is added.
+        let by_destination = 0x48 & !0x30 | 1 << 4;
+        assert_eq!(
+            blended(by_destination, 1, 0x4000_0010, 0xFF00_0064) & 0xFF,
+            16 + 50
+        );
+        // A = Cd, B = Cs, C = As, D = Cs: destination over source, (Cd - Cs) * As + Cs.
+        let under_over = 1 | 0 << 2 | 0 << 4 | 0 << 6;
+        assert_eq!(
+            blended(under_over, 1, 0x8000_00C8, 0x4000_0064) & 0xFF,
+            ((200 - 100) * 0x40 >> 7) + 100
+        );
+        // A = B: the product is nothing and the result is D alone, here zero.
+        assert_eq!(blended(2 << 6, 1, 0x80FF_FFFF, 0x80FF_FFFF), 0x8000_0000);
+    }
+
+    /// A texture's alpha times the corner's alpha is the alpha that blending uses.
+    #[test]
+    fn additive_blending_of_a_textured_sprite_uses_the_texture_alpha() {
+        let mut gs = gs();
+        // Texels: colour 100, alpha 0x80 and alpha 0x40.
+        let texels = [0x8000_0064u32, 0x4000_0064, 0, 0];
+        let block = 12_000u64;
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (4u64 | 1 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            1 | 2 << 58 | 1 << 15,
+        ];
+        packet.push(
+            texels[0] as u128
+                | (texels[1] as u128) << 32
+                | (texels[2] as u128) << 64
+                | (texels[3] as u128) << 96,
+        );
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 2 << 26 | 0 << 30 | 1 << 34);
+        gs.write_register(gp::ALPHA_1, ADD);
+        // A background of 16, then the texture with the corner colour "unchanged" and
+        // the corner alpha at a half (0x40).
+        gs.write_register(gp::PRIM, 6);
+        gs.write_register(gp::RGBAQ, 0x8000_0010);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::XYZ2, 4 * 16 | 16 << 16);
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 6 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x4080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::UV, 4 * 16 | 16 << 16);
+        gs.write_register(gp::XYZ2, 4 * 16 | 16 << 16);
+        let fb = gs.displayed(512);
+        // Alpha 0x80 * 0x40 >> 7 = 0x40: half of 100 is added. Then 0x40 * 0x40 >> 7 =
+        // 0x20: a quarter. A texel with alpha 0 adds nothing.
+        assert_eq!(fb[0], 0x4000_0010 + 50);
+        assert_eq!(fb[1], 0x2000_0010 + 25);
+        assert_eq!(fb[2], 0x0000_0010);
+    }
+
+    #[test]
+    #[should_panic(expected = "ALPHA selects a reserved input")]
+    fn a_reserved_blend_input_is_refused() {
+        gs().write_register(gp::ALPHA_1, 3 << 4);
     }
 
     /// A far triangle drawn after a near one must not cover it; 2D drawing ignores depth.
