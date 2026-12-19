@@ -171,3 +171,44 @@ frame-log builds' (`--opt=all`'s table).
 - The frame range differs from the earlier rows (100-400 here, 100-700 above), and so
   does `triangles` (1,079 against 1,043.4): the earlier means cover a part of the race
   with fewer triangles in view. Compare within a table, not across.
+
+### Again on `develop` at `16f2803`: with the checks
+
+The frame log no longer ends the program, so rally reaches its checks at frame 450.
+
+```sh
+PS2_FRAME_LOG=100..400 ./x ps2 rally --release --opt=all --test --features=bevy_ps2/frame-log
+```
+
+| Setting | rally KiB | vs default | work µs (frames 100-400) | draw_3d | systems | cpu (clip) | checks |
+|---|---|---|---|---|---|---|---|
+| default | 2,115 | | 6,928 (7,153) | 4,303 | 1,946 | 935 | 7 of 8 |
+| size | 1,278 | -40 % | 8,323 (8,635) | 4,596 | 2,925 | 1,145 | 7 of 8 |
+| size-one-unit | 1,224 | -42 % | 7,748 (8,038) | 4,201 | 2,755 | 979 | 7 of 8 |
+| size-fast-frame | 1,287 | -39 % | 7,852 (8,285) | 4,282 | 2,802 | 1,078 | 7 of 8 |
+| size-fast-engine | 1,820 | -14 % | 7,307 (7,831) | 4,326 | 2,258 | 949 | 7 of 8 |
+
+The `frame-log work_micros` lines as printed:
+
+```text
+default            frame-log work_micros frames=300 mean=6927.6 max=7153
+size               frame-log work_micros frames=300 mean=8323.2 max=8635
+size-one-unit      frame-log work_micros frames=300 mean=7748.2 max=8038
+size-fast-frame    frame-log work_micros frames=300 mean=7851.9 max=8285
+size-fast-engine   frame-log work_micros frames=300 mean=7306.9 max=7831
+```
+
+- **None of the five passed.** In every setting one check failed, the same one:
+  `FAIL every frame fits its time budget`, with `slowest` 23,992 / 24,790 / 24,254 /
+  24,075 / 23,971 µs at frame 450 (a PAL frame is 20,000). `--opt=all`'s table shows
+  `FAIL status=1` for all five.
+- **It is the frame-log build, not the settings.** The same commit without
+  `--features=bevy_ps2/frame-log`: `./x ps2 rally --release --test` passes 8 of 8
+  (slowest 7,142 µs, work 6,737 µs at frame 450, 2,115 KiB), and so does
+  `--opt=size-one-unit` (8 of 8, slowest 8,091 µs, work 7,705 µs, 1,221 KiB). The slow
+  frame is about 24 ms in every setting alike, which fits one fixed cost such as the
+  frame on which the log prints its block (frame 400); which frame it is was not
+  checked.
+- Order of the settings by work: as in the run at `fab518c` (default, size-fast-engine,
+  size-one-unit, size-fast-frame, size), each 50 to 250 µs slower than there.
+  `draw_3d` of the default is 4,303 here against 4,191 there.
