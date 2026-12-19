@@ -24,6 +24,7 @@ out from PC measurements, not measured.
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
 | Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
+| A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
 
@@ -98,9 +99,9 @@ if let Some(hit) = collision.segment(head, camera_at) {
 (The engine's [`FollowCamera`](camera.md#2-keeping-it-out-of-walls) does that last one
 for you when it is given the level.)
 
-Rays see the level only. They do not see `Collider`s: for "did the shot hit an enemy",
-compare the hit's distance with the enemies along the line yourself, or move a small
-collider along the shot and let it overlap.
+These rays see the level only. For "did the shot hit an enemy, and which one", ask
+[`Overlaps::first_hit`](#3b-hit-queries-shots-aiming-and-swings): the same ray against
+the level and the colliders together.
 
 ## 2b. Sweeps: things that move
 
@@ -332,6 +333,93 @@ Things to know:
   so an entity it names may be gone.
 - Colliders do not stop anything. To keep the player out of a crate, make the crate
   part of the level's collision; to take a hit, read the message.
+
+## 3b. Hit queries: shots, aiming and swings
+
+The overlap pass knows where every collider is. Ask it what a line, a moving ball, a
+ball or a capsule meets among them, and whose they are. `examples/targets` aims, shoots
+and swings with all of it:
+
+```sh
+./x pc targets --test    # or: ./x web targets --run, ./x ps2 targets --release --run
+```
+
+| Question | Method on [`Overlaps`](reference.md#overlaps) | Answer |
+|---|---|---|
+| The first collider along a ray | `ray_colliders(from, direction, reach, filter)` | [`ColliderHit`](reference.md#hit-queries): entity, distance, point, normal |
+| The first collider a moving ball meets | `sweep_ball_colliders(from, to, radius, filter)` | `ColliderHit` |
+| The first thing at all, the level or a collider | `first_hit(Some(&collision), from, direction, reach, filter)`, `first_ball_hit(...)` | [`FirstHit`](reference.md#hit-queries): `Level(Hit)` or `Collider(ColliderHit)` |
+| What is under the crosshair | [`View::aimed_at`](reference.md#hit-queries)`(&overlaps, Some(&collision), reach, filter)` | `FirstHit` |
+| Every collider in a ball (a punch, a blast) | `hits_in_ball(centre, radius, filter, &mut list)` | the entities, in `list` |
+| Every collider along a capsule (a blade, a swing) | `hits_in_capsule(a, b, radius, filter, &mut list)` | the entities, in `list` |
+
+A [`HitFilter`](reference.md#hit-queries) says what the question sees: the layers in its
+`mask`, never the entity it `skip`s (the shooter, whose own collider the shot starts
+inside), and triggers only if asked (`with_triggers`): a shot passes through a trigger.
+
+```rust
+const ENEMY: u16 = 2;
+const CRATE: u16 = 4;
+
+/// L2 held and R2: shoot whatever is under the crosshair.
+fn shoot(view: Res<View>, overlaps: Res<Overlaps>, level: Res<Level>,
+         player: Single<Entity, With<Player>>, mut enemies: Query<&mut Health>) {
+    let filter = HitFilter::mask(ENEMY | CRATE).skipping(*player);
+    match view.aimed_at(&overlaps, Some(&level.0), 60.0, filter) {
+        Some(FirstHit::Collider(hit)) => {
+            if let Ok(mut health) = enemies.get_mut(hit.entity) {
+                health.0 -= 10;
+            }
+        }
+        Some(FirstHit::Level(hit)) => { /* a spark at hit.point, along hit.normal */ }
+        None => {} // the sky
+    }
+}
+
+/// R2 without aiming: a blade from the hilt to the tip, each frame of the swing.
+fn swing(overlaps: Res<Overlaps>, mut blades: Query<(&Blade, &mut HitOnce)>,
+         mut found: Local<Vec<Entity>>) {
+    for (blade, mut struck) in &mut blades {
+        overlaps.hits_in_capsule(blade.hilt, blade.tip, 0.15, HitFilter::mask(ENEMY), &mut found);
+        for &enemy in found.iter() {
+            if struck.first_time(enemy) {
+                // damage it: once this swing, though the blade is in it for several frames
+            }
+        }
+    }
+}
+```
+
+Things to know:
+
+- **Where the colliders are.** Where the overlap pass put them at the end of the last
+  frame: the same places their `GlobalTransform`s hold during `Update`. An entity
+  despawned since is still named: ask with `Query::get`, never unwrap. One spawned this
+  frame is not there until the frame ends.
+- **Walls.** `ray_colliders`, `hits_in_ball` and `hits_in_capsule` do not look at the
+  level: a target behind a wall is still met. `first_hit` and `aimed_at` do. For a
+  punch that walls should block, ask `Collision::segment` from the fist to each entity
+  found.
+- **A shot in a game seen from behind.** `aimed_at` starts at the camera. Fire from the
+  gun towards the point it found (or the far end, when it found nothing), so that what
+  is between the gun and the target is not missed.
+- **A fast blade.** The tip can move further in a frame than the blade is thick. Ask
+  twice: once along the blade, once from the tip's place last frame to this frame's.
+- **Counting each target once a swing.** [`HitOnce`](reference.md#hit-queries)
+  remembers who was hit; `reset` it when a swing begins.
+- **Shapes.** A box is met by the line exactly; a ball met by a box has round edges and
+  corners, as it should. Hit points on a box are on its axis-aligned box (as in the
+  overlap pass).
+- **Cost.** Colliders are kept sorted from left to right: a question tests only those
+  whose x range it crosses, then those whose box it crosses, then the shape.
+  [`HitStats`](reference.md#hit-queries) counts the questions and the shapes tested
+  (`examples/targets` shows them on screen); the level's part counts in `CollisionStats`.
+  A game that never asks has none of this code.
+- **Not yet: the surface type** (stone, grass, wood) of a level hit. It needs one byte
+  per collision triangle from the converter; it waits for a game that needs it.
+- **Debug drawing** (`debug` feature): `DebugDraw::first_hit(from, to, hit, colour)`
+  draws a shot and where it stopped, `DebugDraw::capsule_between(a, b, radius, colour)`
+  a blade.
 
 ## 4. Triggers from Blender
 

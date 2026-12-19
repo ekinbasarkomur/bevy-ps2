@@ -549,13 +549,13 @@ fn checks(
 
     t.check("four shots were fired", story.shots.len() == 4);
     // The first two shots: each hits its target on its near side, which faces back.
-    for n in 0..2 {
+    for (n, &aimed_at) in TARGETS[..2].iter().enumerate() {
         let from = story.shots.get(n).map_or(Vec3::ZERO, |shot| shot.0);
-        let expected = (TARGETS[n] - from).length() - 0.5;
+        let expected = (aimed_at - from).length() - 0.5;
         t.check(
             "a shot at a target hits that target, at its near side",
             shot(n).is_some_and(|hit| {
-                hit.entity() == target_at(TARGETS[n]).map(|(entity, _)| entity)
+                hit.entity() == target_at(aimed_at).map(|(entity, _)| entity)
                     && (hit.distance() - expected).abs() < 0.05
                     && hit.normal().dot(from - hit.point()) > 0.0
             }),
