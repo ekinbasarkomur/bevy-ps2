@@ -4,6 +4,7 @@
 #   ./x <ps2|pc|web> <game> [--release] [--test | --run]
 #   ./x new <name>               start your own game in games/<name>/ from a template
 #   ./x new <path>               ... or in a folder of its own anywhere, e.g. ~/games/mygame
+#   ./x gallery [--run]          every example on one web site, with its code → target/gallery/
 #
 # <game> is a folder in games/ (your own) or examples/ (the engine's), given by name, or
 # the path of a game that lives outside this repository (a path has a "/" in it; "." is
@@ -40,7 +41,7 @@ set -e
 CALLED_FROM=$PWD
 cd "$(dirname "$0")"
 PATH=$HOME/.cargo/bin:$PATH
-usage() { sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
@@ -54,6 +55,8 @@ fill() {
     for file in "$@"; do text=$(sed "$expression" "$file"); printf '%s\n' "$text" > "$file"; done
 }
 
+# The examples' gallery is a tool of its own: tools/gallery.py, docs/gallery.md.
+if [ "${1:-}" = gallery ]; then shift; exec python3 tools/gallery.py "$@"; fi
 PLATFORM=${1:-}; NAME=${2:-}; shift 2 2>/dev/null || usage
 if [ "$PLATFORM" = new ]; then
     # With a "/" it is a folder of its own, outside this repository; otherwise games/<name>.
@@ -237,7 +240,7 @@ web)
         cargo rustc "${FLAGS[@]}" --lib --crate-type cdylib --target wasm32-unknown-unknown
     OUT=$T/web/$PROFILE; mkdir -p "$OUT"
     cp "$T/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
-    cp web/index.html web/ps2.js "$OUT/"
+    cp web/index.html web/ps2.js web/player.js "$OUT/"
     assets_to "$OUT"
     report --wasm="$OUT/$NAME.wasm"
     # The page and the test runner load the files named here before starting the game.

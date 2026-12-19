@@ -75,7 +75,7 @@ jobs:
           for example in $(tools/matrix web --list); do
             out="$name-web/$example"
             mkdir -p "$out"
-            cp web/index.html web/ps2.js "target/web/release/$example.wasm" "target/web/release/$example.files.json" "target/web/release/$example.memory.json" "$out/"
+            cp web/index.html web/ps2.js web/player.js "target/web/release/$example.wasm" "target/web/release/$example.files.json" "target/web/release/$example.memory.json" "$out/"
             if [ -n "$(ls -A "target/assets/$example")" ]; then cp -r "target/assets/$example/." "$out/"; fi
             echo "<li><a href=\"$example/?game=$example\">$example</a></li>" >> "$name-web/index.html"
           done

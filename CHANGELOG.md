@@ -20,6 +20,23 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   surfaces shared a depth the picture depended on it.
 
 ### Added
+- **The examples' gallery.** `./x gallery --run` builds every example for the web and
+  serves one static site from `target/gallery/`: a page of cards with a picture of each
+  example (taken under Node while the site is built), and a page per example with the
+  game running, its `//!` header as readable text, its code with line numbers and
+  colours, and a browser for its files. Pictures are shown enlarged with their size,
+  colours and video memory; sounds get a player; scenes are shown in 3D by a small
+  program made with the engine (`tools/viewer`), so a model looks as it does in a game,
+  with its figures beside it and its animations playing. The guides in `docs/` are
+  turned into pages of the site. No library from elsewhere and no network: the code
+  colouring and the Markdown renderer are written for it. Examples a web page cannot
+  run are shown with their code and the reason. Nothing is published; see
+  [The examples' gallery](docs/gallery.md). `python3 tools/gallery.py --self-test`
+  checks it, and CI runs that in the web job.
+  - `web/player.js`: what `web/index.html` did with a game (keys, gamepads, rumble,
+    the picture, the end message) is now a module that the gallery's pages use too.
+    The page of `./x web <game> --run` behaves as before; a web build is now three
+    files beside the program (`index.html`, `ps2.js`, `player.js`).
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,
   `embers` (34 checks on PC and web), and a new section,

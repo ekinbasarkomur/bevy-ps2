@@ -36,121 +36,16 @@
   </div>
 </div>
 <script type="module">
-import { load, webAudio } from "./ps2.js";
+import { play, webAudio, KEYS_HELP } from "./player.js";
 
-const name = new URLSearchParams(location.search).get("game") || "quads";
+// Everything the page does with the game is in player.js, which the gallery's pages
+// (./x gallery) use too.
+const address = new URLSearchParams(location.search);
+const name = address.get("game") || "quads";
 const log = document.getElementById("log");
-const canvas = document.getElementById("screen");
 const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
 log.textContent = "";
-document.getElementById("keys").textContent = `${name} — arrows or WASD: d-pad · Z X C V: ✕ ○ □ △ · Enter: START · or plug in a gamepad · sound starts after the first key press`;
-
-// Asset files: ./x writes their names to <game>.files.json next to the game.
-const files = {};
-const list = await fetch(`${name}.files.json`).then((r) => (r.ok ? r.json() : []), () => []);
-for (const file of list) files[file] = new Uint8Array(await (await fetch(file)).arrayBuffer());
-
-// Saves go to this site's storage in the browser, under the game's name.
-const storage = {
-    getItem: (key) => localStorage.getItem(`${name}:${key}`),
-    setItem: (key, value) => localStorage.setItem(`${name}:${key}`, value),
-    removeItem: (key) => localStorage.removeItem(`${name}:${key}`),
-    keys: () => Object.keys(localStorage).filter((key) => key.startsWith(`${name}:`)).map((key) => key.slice(name.length + 1)),
-};
-// ?ram=64 pretends the machine has 64 MB instead of a PS2's 32, and ?vram=8 that it has 8 MB
-// of video memory instead of 4, for trying larger things. Without them, the sizes the game
-// names in its Cargo.toml (./x writes them to <game>.memory.json), or else a PS2's.
-const memory = await fetch(`${name}.memory.json`).then((r) => (r.ok ? r.json() : {}), () => ({}));
-for (const [key, asked] of [["ram_mb", "ram"], ["vram_mb", "vram"]]) {
-    const megabytes = new URLSearchParams(location.search).get(asked);
-    if (megabytes !== null) memory[key] = Number(megabytes);
-}
-const game = await load(await (await fetch(`${name}.wasm`)).arrayBuffer(), { print, files, audio: webAudio(), storage, memory });
-
-// Keyboard and gamepad → the PS2 controller's button bits (see ps2-pad).
-const BIT = { select: 0x1, l3: 0x2, r3: 0x4, start: 0x8, up: 0x10, right: 0x20, down: 0x40, left: 0x80,
-              l2: 0x100, r2: 0x200, l1: 0x400, r1: 0x800, triangle: 0x1000, circle: 0x2000, cross: 0x4000, square: 0x8000 };
-const KEYS = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", KeyW: "up", KeyS: "down", KeyA: "left", KeyD: "right",
-               KeyZ: "cross", KeyX: "circle", KeyC: "square", KeyV: "triangle", Enter: "start", ShiftRight: "select", KeyQ: "l1", KeyE: "r1" };
-// Standard gamepad layout, by button index.
-const PAD = ["cross", "circle", "square", "triangle", "l1", "r1", "l2", "r2", "select", "start", "l3", "r3", "up", "down", "left", "right"];
-const held = new Set();
-addEventListener("keydown", (e) => { if (KEYS[e.code]) { held.add(KEYS[e.code]); e.preventDefault(); } });
-addEventListener("keyup", (e) => held.delete(KEYS[e.code]));
-
-// The keyboard and the first gamepad are the controller in port 1; a second gamepad is
-// the one in port 2, plugged in for as long as it is there.
-const gamepads = () => navigator.getGamepads().filter((p) => p && p.mapping === "standard");
-function sendInput() {
-    const ports = [0, 1].map(() => ({ buttons: 0, sticks: [0, 0, 0, 0] }));
-    for (const k of held) ports[0].buttons |= BIT[k];
-    gamepads().slice(0, 2).forEach((pad, port) => {
-        pad.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) ports[port].buttons |= BIT[PAD[i]]; });
-        ports[port].sticks = pad.axes.slice(0, 4).map((v) => Math.max(-128, Math.min(127, Math.round(v * 127))));
-    });
-    game.exports.ps2_set_pad(1, ports[0].buttons, ...ports[0].sticks);
-    game.exports.ps2_set_pad2?.(gamepads().length > 1 ? 1 : 0, ports[1].buttons, ...ports[1].sticks);
-}
-
-// Rumble: what the game asks of each controller's motors (small motor in bit 8, large
-// motor's strength below it) goes to the gamepad, if it can vibrate. An effect has an
-// end, so a rumble that goes on is asked for again every half second. A game that has
-// stopped asks for nothing.
-const shaking = [{ want: 0, renew: 0 }, { want: 0, renew: 0 }];
-function sendRumble(now) {
-    gamepads().slice(0, 2).forEach((pad, port) => {
-        const motor = pad.vibrationActuator, was = shaking[port];
-        const want = game.exited === null ? game.exports.ps2_pad_rumble?.(port) ?? 0 : 0;
-        if (!motor?.playEffect || (want === was.want && (!want || now < was.renew))) return;
-        if (want) motor.playEffect("dual-rumble", { duration: 1000, weakMagnitude: want >> 8, strongMagnitude: (want & 255) / 255 });
-        else motor.reset();
-        shaking[port] = { want, renew: now + 500 };
-    });
-}
-
-// The picture the game shows, onto the canvas. (A program that draws nothing has none.)
-const ctx = canvas.getContext("2d");
-function show() {
-    const width = game.exports.ps2_frame_width?.() ?? 0, height = game.exports.ps2_frame_height?.() ?? 0;
-    if (!width || !height) return;
-    const picture = game.picture();
-    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
-    // A game that draws for a wide TV says so (older games have no such export: 4:3).
-    const shape = picture.wide ? "16 / 9" : "4 / 3";
-    if (canvas.style.aspectRatio !== shape) canvas.style.aspectRatio = shape;
-    ctx.putImageData(new ImageData(picture.rgba, width, height), 0, 0);
-}
-
-// The program has ended (it said so with a status, it panicked or crashed, or its frame
-// loop stopped): say so under the picture, which stays as the last frame left it.
-function ended() {
-    try { sendRumble(performance.now()); show(); } catch { /* a crashed program may have no picture left to give */ }
-    const state = document.getElementById("state");
-    if (game.error !== null) {
-        state.textContent = `The program stopped with an error: ${game.error}`;
-        state.title = game.error;
-        state.className = "error";
-    } else {
-        state.textContent = game.exited === null ? "The program ended." : `The program ended (status ${game.exited}).`;
-    }
-}
-
-// A PS2 runs at the TV's rate (PAL: 50 Hz), not the monitor's: run a frame whenever one is due.
-let due = performance.now();
-function tick(now) {
-    const period = game.exports.ps2_frame_height?.() === 512 ? 20 : 1000 / 60;
-    if (now >= due) {
-        due = Math.max(due + period, now - period);     // late? skip ahead instead of bursting
-        sendInput();
-        const more = game.frame();
-        if (!more) return ended();
-        sendRumble(now);
-        show();
-    }
-    requestAnimationFrame(tick);
-}
-// A program without a frame loop does all it does in start().
-game.start();
-if (game.exited === null && game.exports.ps2_frame) requestAnimationFrame(tick);
-else ended();
+document.getElementById("keys").textContent = `${name} — ${KEYS_HELP}`;
+await play({ name, canvas: document.getElementById("screen"), state: document.getElementById("state"), print, audio: webAudio(),
+             sizes: { ram: address.get("ram"), vram: address.get("vram") } });
 </script>

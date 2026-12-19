@@ -252,4 +252,6 @@ def main():
         print(f"  warning: {warning}")
 
 
-main()
+# tools/gallery.py loads this file for texture() and the sizes above, without running it.
+if __name__ == "__main__":
+    main()

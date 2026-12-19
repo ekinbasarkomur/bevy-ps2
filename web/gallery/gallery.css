@@ -1,0 +1,148 @@
+/* The gallery's look: dark, plain, nothing fetched from anywhere else. The same greys as
+   the page ./x web --run serves (web/index.html). */
+:root {
+  --back: #111; --panel: #18191d; --raised: #202228; --line: #2c2f38; --text: #ccc; --dim: #8b8f9a; --bright: #f2f2f2;
+  --accent: #f0b35a; --link: #8fb8ff; --bad: #f88;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body { margin: 0; background: var(--back); color: var(--text); font: 14px/1.5 system-ui, sans-serif; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code, pre, kbd { font-family: var(--mono); font-size: 12.5px; }
+code { background: var(--raised); padding: 1px 4px; border-radius: 3px; }
+h1, h2, h3 { color: var(--bright); font-weight: 600; line-height: 1.25; }
+button, input, select { font: inherit; color: inherit; }
+button { background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--dim); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.on { border-color: var(--accent); color: var(--accent); }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 0 16px 48px; }
+
+/* The line across the top of every page. */
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.bar h1 { margin: 0; font-size: 20px; }
+.bar .grow { flex: 1; }
+.bar .dim, .dim { color: var(--dim); }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 0 8px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+
+/* --- The gallery ----------------------------------------------------------------- */
+#filter { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; width: min(100%, 280px); }
+#tags { display: flex; flex-wrap: wrap; gap: 6px; }
+#tags button { border-radius: 12px; padding: 1px 10px; font-size: 12.5px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; color: inherit; }
+.card:hover { border-color: var(--accent); text-decoration: none; }
+.card .thumb { aspect-ratio: 4 / 3; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.card .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card .thumb.none { background: repeating-linear-gradient(135deg, #15161a 0 12px, #191a1f 12px 24px); color: var(--dim); font: 12.5px var(--mono); padding: 12px; text-align: center; }
+.card .words { padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.card h2 { margin: 0; font: 600 15px var(--mono); }
+.card p { margin: 0; font-size: 13px; flex: 1; }
+.card .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+#none { color: var(--dim); }
+
+/* --- An example's page ----------------------------------------------------------- */
+#play { display: grid; grid-template-columns: minmax(0, auto) minmax(260px, 1fr); gap: 14px; align-items: stretch; }
+#stage { min-width: 0; }
+/* A PS2 picture is 640 pixels wide whatever its height, shown on a 4:3 TV (player.js
+   sets 16:9 for a game that draws for a wide one). */
+canvas.screen { display: block; width: min(100%, 68vh * 4 / 3, 880px); aspect-ratio: 4 / 3; image-rendering: pixelated; background: #000; outline: 2px solid transparent; outline-offset: 2px; }
+#play canvas.screen { width: min(100vw - 32px - 14px - 280px, 68vh * 4 / 3, 880px); }
+.keyboard canvas.screen { outline-color: var(--accent); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; min-height: 2.6em; }
+.controls .state { flex: 1 1 12em; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.state.error { color: var(--bad); }
+#stage:fullscreen, .model-stage:fullscreen { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#stage:fullscreen canvas.screen, .model-stage:fullscreen canvas.screen { width: auto; height: calc(100vh - 3.5em); max-width: 100vw; }
+#side { position: relative; min-height: 180px; }
+#side > div { position: absolute; inset: 0; display: flex; flex-direction: column; }
+#keys { margin: 0 0 8px; color: var(--dim); font-size: 13px; }
+pre.log { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; padding: 12px 16px; }
+.text-only #play { grid-template-columns: 1fr; }
+.text-only #stage canvas { display: none; }
+.text-only #side { min-height: 260px; }
+
+section > h2 { font-size: 16px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+/* Rendered Markdown: an example's header, a guide. */
+.prose { max-width: 860px; }
+.prose p, .prose ul, .prose ol { margin: 0 0 10px; }
+.prose h1 { font-size: 24px; margin: 8px 0 14px; }
+.prose h2 { font-size: 18px; margin: 28px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.prose h3 { font-size: 15px; margin: 20px 0 8px; }
+.prose li { margin: 2px 0; }
+.prose img { max-width: 100%; }
+.prose blockquote { margin: 0 0 10px; padding: 2px 14px; border-left: 3px solid var(--line); color: var(--dim); }
+.prose .table { overflow-x: auto; margin: 0 0 12px; }
+table { border-collapse: collapse; }
+.prose th, .prose td { border: 1px solid var(--line); padding: 4px 9px; text-align: left; vertical-align: top; }
+.prose th { background: var(--panel); color: var(--bright); }
+pre.snippet { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 9px 12px; overflow-x: auto; margin: 0 0 12px; line-height: 1.45; }
+
+/* The file browser: the tree on the left, the file that is open on the right. */
+#browser { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+#tree { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 8px 6px; font: 12.5px var(--mono); position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; }
+#tree details { margin-left: 12px; }
+#tree > details { margin-left: 0; }
+#tree summary { cursor: pointer; padding: 2px 4px; color: var(--bright); white-space: nowrap; }
+#tree summary .dim { font-family: system-ui, sans-serif; font-size: 12px; white-space: normal; }
+#tree .file { display: flex; gap: 8px; width: 100%; margin-left: 12px; width: calc(100% - 12px); text-align: left; background: none; border: 0; border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
+#tree .file:hover { background: var(--raised); }
+#tree .file.open { background: var(--raised); color: var(--accent); }
+#tree .file .name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+#tree .file .kind { color: var(--dim); font-size: 11px; }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+#tabs button { font: 12.5px var(--mono); border-radius: 4px 4px 0 0; }
+#tabs button.open { border-color: var(--accent); color: var(--accent); }
+#about-file { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 13px; }
+#about-file b { font: 600 13px var(--mono); color: var(--bright); }
+#content { border: 1px solid var(--line); border-radius: 0 0 4px 4px; background: #0d0e10; min-height: 120px; }
+#content > .pad { padding: 14px; }
+
+/* Code, with line numbers that are not part of the text (they cannot be selected). */
+pre.code { margin: 0; padding: 10px 0; overflow: auto; max-height: 85vh; line-height: 1.45; counter-reset: line; tab-size: 4; }
+pre.code .line { display: block; padding-right: 14px; min-height: 1.45em; }
+pre.code .line::before { counter-increment: line; content: counter(line); display: inline-block; width: 4.2em; padding-right: 1.2em; text-align: right; color: #50545f; user-select: none; }
+.t-comment { color: #6f7785; font-style: italic; }
+.t-doc { color: #7f9a78; }
+.t-string { color: #b5cf8a; }
+.t-keyword { color: #d08ad6; }
+.t-number, .t-constant { color: #e0a86b; }
+.t-type { color: #7cc4d8; }
+.t-function { color: #8fb8ff; }
+.t-macro { color: #e6c770; }
+.t-attribute { color: #9aa0ad; }
+.t-lifetime { color: #e08f8f; }
+
+/* A picture, enlarged without smoothing; the squares behind it show what is see-through. */
+.picture { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.picture .frame { background: repeating-conic-gradient(#2a2c33 0 25%, #1c1d22 0 50%) 0 0 / 16px 16px; border: 1px solid var(--line); max-width: 100%; overflow: auto; line-height: 0; }
+.picture img { image-rendering: pixelated; display: block; }
+table.details td { padding: 2px 14px 2px 0; vertical-align: top; }
+table.details td:first-child { color: var(--dim); white-space: nowrap; }
+pre.hex { margin: 10px 0 0; color: var(--dim); overflow-x: auto; }
+audio { width: min(100%, 420px); display: block; margin-bottom: 12px; }
+
+/* A model in the viewer, its figures beside it. */
+.model { display: grid; grid-template-columns: minmax(0, auto) minmax(280px, 1fr); gap: 16px; }
+.model canvas.screen { width: min(100vw - 32px - 300px - 14px - 30px - 16px - 300px, 60vh * 4 / 3, 640px); cursor: grab; touch-action: none; }
+.model canvas.screen:active { cursor: grabbing; }
+.model pre.log { max-height: 9em; margin-top: 10px; flex: none; }
+.model .hint { color: var(--dim); font-size: 12.5px; margin: 6px 0 0; }
+
+/* --- A guide's page ---------------------------------------------------------------- */
+#doc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+#pages { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow: auto; font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+#pages a { padding: 2px 8px; border-radius: 3px; color: var(--text); }
+#pages a.open { background: var(--raised); color: var(--accent); }
+
+@media (max-width: 900px) {
+  #play, #browser, .model, #doc { grid-template-columns: minmax(0, 1fr); }
+  #play canvas.screen, .model canvas.screen { width: min(100%, 68vh * 4 / 3); }
+  #side { min-height: 220px; }
+  #tree, #pages { position: static; max-height: 50vh; }
+  /* In a narrow window the open file comes first and the tree under it. */
+  #tree { order: 2; }
+}
