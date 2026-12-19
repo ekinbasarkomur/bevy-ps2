@@ -253,11 +253,38 @@ every pull request into either; a feature branch on its own runs nothing:
 | Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, syntax checks of the scripts, `tools/check-docs.py` |
 | Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
 | Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks; the same game created [outside the repository](own-repository.md) passes them through its own `./x`, and the checkout is unchanged afterwards |
-| Examples on the web | `tools/matrix web`; the [gallery](gallery.md)'s self-test, `python3 tools/gallery.py --self-test` |
-| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the programs and disc images are kept as an artifact |
+| Examples on the web | `tools/matrix web`; the [gallery](gallery.md)'s self-test, `python3 tools/gallery.py --self-test`; the size guard, `python3 tools/size-guard.py web --build` |
+| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the size guard, `python3 tools/size-guard.py ps2`; the programs and disc images are kept as an artifact |
 
 `docs.yml` builds the API documentation with warnings as errors. `release.yml` builds
 the same things when a version tag is pushed.
+
+### The size guard
+
+A game must not grow because the engine learnt something the game does not use
+([Performance](performance.md#what-a-game-pays-for-what-it-does-not-use)). The 4 MiB
+budget does not catch that: it fails only when a program is finally over it.
+`tools/size-guard.py` compares three release programs with the sizes written down in
+`tools/size-guard.txt`, each with a margin, and fails when one is over:
+
+| Program | What its growth means |
+|---|---|
+| `hello` | No Bevy and no plugin, the runtime alone: look in `ps2-rt` |
+| `quads` | The smallest game with the plugin. If it grew and `hello` did not, the plugin or Bevy has put something into every game |
+| `rally` | A 3D game with a level from Blender. If only it grew: the scene loader or the 3D renderer |
+
+```sh
+python3 tools/size-guard.py web --build    # builds the three for the web, then compares
+python3 tools/size-guard.py ps2            # compares the .elf files of ./x ps2 <name> --release
+python3 tools/size-guard.py web --record   # writes down the sizes as they are now
+```
+
+The web's figures are the size of the `.wasm` file, which any machine can build; the
+console's are the RAM the program takes, as `elf-size` counts it. Both sets were
+recorded on a Mac; a figure that is missing from the file is reported and passes. If a
+program grew on purpose, say why in the commit and
+record the new figure; if it shrank, record it too, so the guard stays tight. It is a
+check of its own beside the budget, which is unchanged.
 
 ### Why there is no emulator job
 

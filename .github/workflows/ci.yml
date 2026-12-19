@@ -178,6 +178,10 @@ jobs:
       # already built: its pages' files, the model viewer, the thumbnails, the code colouring.
       - name: The gallery's self-test
         run: python3 tools/gallery.py --self-test
+      # A game must not grow because of a feature it does not use: three release
+      # programs against their recorded sizes (tools/size-guard.txt, docs/testing.md).
+      - name: The size guard
+        run: python3 tools/size-guard.py web --build
 
   ps2:
     name: PS2 programs (build only)
@@ -223,6 +227,9 @@ jobs:
           ./x ps2 "$RUNNER_TEMP/outside" --release --iso
           ls -l "$RUNNER_TEMP/outside/target/ps2/release/"
           test -s "$RUNNER_TEMP/outside/target/ps2/release/outside.iso"
+      # The same three programs as the web job's guard, as the console loads them.
+      - name: The size guard
+        run: python3 tools/size-guard.py ps2
       - name: Collect the programs and disc images
         run: |
           mkdir -p dist
