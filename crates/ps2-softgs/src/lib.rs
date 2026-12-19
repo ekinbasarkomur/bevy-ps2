@@ -13,7 +13,9 @@
 //! buffer, 32-bit and 8-bit palette textures (placed in video memory block by block as on
 //! the console), scissoring, the XY offset, framebuffer selection, the FINISH signal, all
 //! with a 32-bit framebuffer.
-//! Not yet: texture filtering, other pixel formats.
+//! Not yet: other pixel formats, mipmaps. Smooth (bilinear) texture sampling is there as
+//! a candidate only: NOT MEASURED ON A CONSOLE, and reached only when TEX1 asks for it,
+//! which nothing in `ps2-gs` or `bevy_ps2` does (see `bilinear`).
 //!
 //! More video memory than a console has, for experiments off-console: the model can be
 //! given up to [`MAX_VRAM_WORDS`] ([`SoftGs::with_memory`]). The GS's registers cannot
@@ -39,6 +41,8 @@ extern crate alloc;
 #[cfg(test)]
 extern crate std;
 use alloc::vec;
+
+mod bilinear;
 
 /// Video memory of a PS2: 4 MB, as 32-bit words.
 pub const VRAM_WORDS: usize = 4 * 1024 * 1024 / 4;
@@ -399,27 +403,33 @@ impl Texturing {
 
     /// floor(s / q * 2^size_bits) the way the chip finds it: -2048..=2047, before the
     /// texture's own clamping or wrapping.
-    fn divide(s: i64, q: i64, size_bits: u32) -> i32 {
+    ///
+    /// `fine` asks for that many fraction bits as well (the result is then in parts of
+    /// a texel). With 0, what was measured. More than 0 is used by the unmeasured
+    /// bilinear candidate only (see `bilinear`): the same product, cut later.
+    fn divide(s: i64, q: i64, size_bits: u32, fine: u32) -> i32 {
+        let (least, most) = (-2048 << fine, (2048 << fine) - 1);
         if q <= 0 {
-            return if s >= 0 { 2047 } else { -2048 };
+            return if s >= 0 { most } else { least };
         }
         let s = s.signum() * Self::leading(s.abs());
         // Bring q's top bit to the top of 17 bits.
         let shift = Self::BITS + Self::KEPT - (64 - q.leading_zeros());
-        let u = ((s << shift) * reciprocal(q << shift)) >> (30 + Self::KEPT - size_bits);
-        u.clamp(-2048, 2047) as i32
+        let u = ((s << shift) * reciprocal(q << shift)) >> (30 + Self::KEPT - size_bits - fine);
+        u.clamp(least as i64, most as i64) as i32
     }
 
-    /// The texel (u, v) of pixel (x, y) for a texture of 2^width_bits by 2^height_bits.
-    fn at(&self, x: i32, y: i32, width_bits: u32, height_bits: u32) -> (i32, i32) {
+    /// The texel (u, v) of pixel (x, y) for a texture of 2^width_bits by 2^height_bits,
+    /// with `fine` fraction bits (0: the texel's number; see [`Texturing::divide`]).
+    fn at(&self, x: i32, y: i32, width_bits: u32, height_bits: u32, fine: u32) -> (i32, i32) {
         let value = |[base, gx, gy]: [i64; 3]| {
             (base + gx * (x as i64 - self.bx) + gy * (y as i64 - self.by))
                 >> (Self::FRACTION - Self::KEPT)
         };
         let [s, t, q] = self.plane.map(value);
         (
-            Self::divide(s, q, width_bits),
-            Self::divide(t, q, height_bits),
+            Self::divide(s, q, width_bits, fine),
+            Self::divide(t, q, height_bits, fine),
         )
     }
 }
@@ -525,6 +535,9 @@ pub struct SoftGs {
     /// Texture coordinates outside the texture wrap around (true) or stop at its edge,
     /// across and down.
     repeat: (bool, bool),
+    /// TEX1 asks for smooth sampling. Never set by `ps2-gs` or `bevy_ps2`: what it
+    /// turns on is a candidate, NOT MEASURED ON A CONSOLE (see `bilinear`).
+    linear: bool,
     texture: Texture,
     /// The palette of the selected texture, copied from video memory when TEX0 selects it
     /// (as the GS does: changing the palette in memory afterwards has no effect until then).
@@ -582,6 +595,7 @@ impl SoftGs {
             alpha: ALPHA_SOURCE_OVER,
             color_clamp: true,
             repeat: (false, false),
+            linear: false,
             texture: Texture::default(),
             palette: [0; 256],
             transfer: Transfer::default(),
@@ -771,10 +785,15 @@ impl SoftGs {
                     }
                 }
             }
-            gp::TEX1_1 => assert!(
-                value >> 5 & 0xF == 0,
-                "softgs: only nearest-pixel texture sampling is modelled"
-            ),
+            gp::TEX1_1 => {
+                assert!(
+                    value >> 2 & 7 == 0 && value >> 6 & 7 <= 1,
+                    "softgs: mipmaps are not modelled"
+                );
+                // 0, what `ps2-gs` writes, is nearest-pixel sampling: the measured path.
+                // Anything that asks for smoothing gets the unmeasured candidate.
+                self.linear = bilinear::CANDIDATE.linear(value);
+            }
             gp::CLAMP_1 => {
                 assert!(
                     value & 0b1010 == 0,
@@ -1095,6 +1114,25 @@ impl SoftGs {
         }
     }
 
+    /// Four texels mixed, for a coordinate with `bilinear::FINE` fraction bits.
+    /// A CANDIDATE, NOT MEASURED ON A CONSOLE: see `bilinear`. Each of the four is
+    /// wrapped or stopped at the texture's edge on its own, and a palette texture's
+    /// colours are looked up before they are mixed.
+    fn smooth_texel(&self, u: i32, v: i32) -> u32 {
+        let candidate = bilinear::CANDIDATE;
+        let ((u, across), (v, down)) = (candidate.tap(u), candidate.tap(v));
+        candidate.mix(
+            [
+                self.texel(u, v),
+                self.texel(u + 1, v),
+                self.texel(u, v + 1),
+                self.texel(u + 1, v + 1),
+            ],
+            across,
+            down,
+        )
+    }
+
     /// A rectangle between two corners: left/top edges are drawn, right/bottom edges are not.
     /// The colour is the second vertex's. With a texture, each pixel takes the texel under
     /// it, multiplied by that colour (0x80 = unchanged); with blending, the result is mixed
@@ -1128,15 +1166,31 @@ impl SoftGs {
             let reciprocal = (1i128 << 32) / span.max(1) as i128;
             from + ((position as i128 * (to - from) as i128 * reciprocal) >> 32) as i32
         };
+        // The same coordinate with the fraction bits the bilinear candidate wants: the
+        // same product, cut later (so its whole sixteenths are `coordinate`'s).
+        let fine = |from: i32, to: i32, span: i32, position: i32| {
+            let more = bilinear::FINE - 4;
+            let reciprocal = (1i128 << 32) / span.max(1) as i128;
+            (from << more)
+                + ((position as i128 * (to - from) as i128 * reciprocal) >> (32 - more)) as i32
+        };
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let mut rgba = b.rgba;
                 if textured {
                     // Texture coordinate at this pixel's sample point, in 1/16 texel, then
                     // the texel it falls in.
-                    let u = coordinate(au, bu, bx - ax, x * 16 - ax);
-                    let v = coordinate(av, bv, by - ay, y * 16 - ay);
-                    let texel = self.texel(u >> 4, v >> 4);
+                    let texel = if self.linear {
+                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        self.smooth_texel(
+                            fine(au, bu, bx - ax, x * 16 - ax),
+                            fine(av, bv, by - ay, y * 16 - ay),
+                        )
+                    } else {
+                        let u = coordinate(au, bu, bx - ax, x * 16 - ax);
+                        let v = coordinate(av, bv, by - ay, y * 16 - ay);
+                        self.texel(u >> 4, v >> 4)
+                    };
                     let modulate = |shift: u32| {
                         ((channel(texel, shift) * channel(b.rgba, shift)) >> 7).min(255) as u32
                     };
@@ -1224,13 +1278,18 @@ impl SoftGs {
                     // divided by the third at each pixel, which gives the
                     // perspective-correct point of the texture.
                     let texture = self.texture;
-                    let (u, v) = texturing.at(
-                        x,
-                        y,
+                    let bits = (
                         texture.width.trailing_zeros(),
                         texture.height.trailing_zeros(),
                     );
-                    let texel = self.texel(u, v);
+                    let texel = if self.linear {
+                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        let (u, v) = texturing.at(x, y, bits.0, bits.1, bilinear::FINE);
+                        self.smooth_texel(u, v)
+                    } else {
+                        let (u, v) = texturing.at(x, y, bits.0, bits.1, 0);
+                        self.texel(u, v)
+                    };
                     let part = |shift: u32| {
                         (((texel >> shift & 0xFF) * (rgba >> shift & 0xFF)) >> 7).min(255)
                     };
@@ -1338,6 +1397,131 @@ mod tests {
         assert_eq!(fb[107 * 640 + 107], texels[15]);
     }
 
+    /// Uploads a 4x4 texture for the smooth-sampling tests and selects it. Only red
+    /// differs: 0, 160, 32, 255 in the first row, 255, 16, 0, 0 in the second, the
+    /// rest 0; alpha is 0x80 everywhere.
+    fn smooth_texture(gs: &mut SoftGs) {
+        let reds = [0u32, 160, 32, 255, 255, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let block = 12_000u64;
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (4u64 | 4 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            4 | 2 << 58 | 1 << 15,
+        ];
+        packet.extend(reds.chunks(4).map(|row| {
+            (0..4).fold(0u128, |q, i| {
+                q | ((0x8000_0000 | row[i]) as u128) << (32 * i)
+            })
+        }));
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 2 << 26 | 2 << 30 | 1 << 34);
+    }
+
+    /// TEX1 with "linear" for enlarging and for reducing, and a fixed level of detail.
+    const TEX1_LINEAR: u64 = 1 | 1 << 5 | 1 << 6;
+
+    /// The CANDIDATE for smooth sampling (not measured on a console; see `bilinear`),
+    /// on a sprite 16 times the texture's size: one pixel is a sixteenth of a texel, so
+    /// pixel 8 looks at the middle of texel 0 and pixel 13 is 5/16 on the way to texel 1.
+    #[test]
+    fn candidate_smooth_sprite_mixes_four_texels() {
+        let mut gs = gs();
+        smooth_texture(&mut gs);
+        let draw = |gs: &mut SoftGs| {
+            gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+            gs.write_register(gp::RGBAQ, 0x8080_8080);
+            gs.write_register(gp::UV, 0);
+            gs.write_register(gp::XYZ2, 100 * 16 | (100 * 16) << 16);
+            gs.write_register(gp::UV, 4 * 16 | (4 * 16) << 16);
+            gs.write_register(gp::XYZ2, 164 * 16 | (164 * 16) << 16);
+        };
+        let red = |gs: &SoftGs, x: usize, y: usize| {
+            let pixel = gs.displayed(512)[(100 + y) * 640 + 100 + x];
+            assert_eq!(pixel >> 8, 0x80_0000, "green, blue and alpha stay");
+            pixel & 0xFF
+        };
+        gs.write_register(gp::TEX1_1, TEX1_LINEAR);
+        gs.write_register(gp::CLAMP_1, 1 | 1 << 2);
+        draw(&mut gs);
+        // The middle of a texel: that texel alone.
+        assert_eq!(red(&gs, 8, 8), 0);
+        assert_eq!(red(&gs, 24, 8), 160);
+        // 5/16 from texel 0 to texel 1: 0 + (160 * 5 >> 4) = 50.
+        assert_eq!(red(&gs, 13, 8), 50);
+        // 5/16 from texel 1 to texel 2: 160 + (-128 * 5 >> 4) = 120.
+        assert_eq!(red(&gs, 29, 8), 120);
+        // And 3/16 down: the row below gives 255 + (-239 * 5 >> 4) = 180, so
+        // 50 + (130 * 3 >> 4) = 74.
+        assert_eq!(red(&gs, 13, 11), 74);
+        // Past the middle of the last texel the next one is the same (the edge stops).
+        assert_eq!(red(&gs, 60, 8), 255);
+        // Before the middle of the first one too.
+        assert_eq!(red(&gs, 3, 8), 0);
+
+        // Repeating: the next texel after the last is the first, 255 + (-255 * 4 >> 4) = 191,
+        // and the one before the first is the last, 255 + (-255 * 11 >> 4) = 79.
+        gs.write_register(gp::CLAMP_1, 0);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 60, 8), 191);
+        assert_eq!(red(&gs, 3, 8), 79);
+        assert_eq!(red(&gs, 13, 11), 74);
+
+        // "Linear" for reducing alone changes nothing without mipmaps (the candidate's
+        // reading), and TEX1 = 0 is the measured nearest texel again.
+        for nearest in [1 | 1 << 6, 0] {
+            gs.write_register(gp::TEX1_1, nearest);
+            draw(&mut gs);
+            assert_eq!(red(&gs, 13, 8), 0);
+            assert_eq!(red(&gs, 16, 8), 160);
+            assert_eq!(red(&gs, 60, 8), 255);
+        }
+    }
+
+    /// The same on a triangle, whose coordinates come from the measured divider with
+    /// more fraction bits (the candidate's guess at where the weights come from).
+    #[test]
+    fn candidate_smooth_triangle_mixes_four_texels() {
+        let mut gs = gs();
+        smooth_texture(&mut gs);
+        gs.write_register(gp::CLAMP_1, 1 | 1 << 2);
+        let draw = |gs: &mut SoftGs| {
+            gs.write_register(gp::PRIM, 3 | 1 << 3 | 1 << 4);
+            for (x, y, s, t) in [
+                (100u64, 100u64, 0.0f32, 0.0f32),
+                (164, 100, 1.0, 0.0),
+                (100, 164, 0.0, 1.0),
+            ] {
+                gs.write_register(gp::ST, s.to_bits() as u64 | (t.to_bits() as u64) << 32);
+                gs.write_register(gp::RGBAQ, 0x8080_8080 | (1.0f32.to_bits() as u64) << 32);
+                gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
+            }
+        };
+        let red = |gs: &SoftGs, x: usize, y: usize| gs.displayed(512)[(100 + y) * 640 + 100 + x];
+        gs.write_register(gp::TEX1_1, TEX1_LINEAR);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 8, 8), 0x8000_0000);
+        assert_eq!(red(&gs, 24, 8), 0x8000_00A0);
+        assert_eq!(red(&gs, 13, 8), 0x8000_0032);
+        assert_eq!(red(&gs, 29, 8), 0x8000_0078);
+        assert_eq!(red(&gs, 13, 11), 0x8000_004A);
+        gs.write_register(gp::TEX1_1, 0);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 13, 8), 0x8000_0000);
+        assert_eq!(red(&gs, 16, 8), 0x8000_00A0);
+    }
+
+    #[test]
+    fn mipmaps_are_refused() {
+        // MXL = 1, and a mipmap filter for reducing.
+        for tex1 in [1u64 << 2, 2 << 6] {
+            let result = std::panic::catch_unwind(|| gs().write_register(gp::TEX1_1, tex1));
+            assert!(result.is_err());
+        }
+    }
+
     /// Texels of textured triangles measured on a real console with `examples/texels`
     /// (256 x 256 texture): corners as (x, y in sixteenths of a pixel, bits of s/w, t/w, 1/w),
     /// then pixels as (x, y, texel column, texel row). Several of them are not the texel an
@@ -1403,12 +1587,18 @@ mod tests {
                 stq: [f32::from_bits(s), f32::from_bits(t), f32::from_bits(q)],
             }));
             for &(x, y, u, v) in pixels {
-                let (got_u, got_v) = texturing.at(x, y, 8, 8);
+                let (got_u, got_v) = texturing.at(x, y, 8, 8, 0);
                 assert_eq!(
                     (got_u.clamp(0, 255), got_v.clamp(0, 255)),
                     (u, v),
                     "pixel {x}, {y}"
                 );
+                // Asking for fraction bits as well (the bilinear candidate does) leaves
+                // the whole part what was measured.
+                for fine in 1..=bilinear::FINE {
+                    let (fine_u, fine_v) = texturing.at(x, y, 8, 8, fine);
+                    assert_eq!((fine_u >> fine, fine_v >> fine), (got_u, got_v));
+                }
             }
         }
     }
