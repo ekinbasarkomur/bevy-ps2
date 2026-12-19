@@ -81,17 +81,20 @@ brackets for `work`).
 | transform-layout | not run: no branch `exp/size-transform-layout` on GitHub | | | | | | | | |
 | combined | 1,288 | 1,049 | 1,900 | 7,600 (18,987) | 4,324 | 2,495 | 799 | 1,043.4 | 8 of 8 |
 | base (again) | 2,823 | 2,350 | 3,708 | 7,129 (18,395) | 4,340 | 2,091 | 797 | 1,043.4 | 8 of 8 |
+| code | 2,111 | 1,633 | 3,400 | 6,964 (18,593) | 4,263 | 2,017 | 799 | 1,043.4 | 8 of 8 |
+| base (last) | 2,823 | 2,350 | 3,708 | 7,154 (18,321) | 4,340 | 2,091 | 797 | 1,043.4 | 8 of 8 |
 
 Measured on the console machine on 2026-12-19 (PAL slim, SCPH-70004; the Pi's toolchain
 image `ps2dev-local`, built from an older `ps2dev/ps2dev:latest`, not the digest in
 `docker/Dockerfile`). Branches as on GitHub then: base `8a9e9dc`, opt-z `729ee81`,
-opt-z-cgu1 `502a524`, opt-z-hot `db4df79`, combined `ab33783`. One run per row. Sizes are
+opt-z-cgu1 `502a524`, opt-z-hot `db4df79`, combined `ab33783`, code `182ec24` (run after
+the others, then base a third time). One run per row. Sizes are
 the plain release build's `elf-size` line (with the frame log the program is 3 to 5 KiB
 larger). `*` is the frame-log build's size, the only build of that row.
 
-- **A run repeats itself closely.** The two base runs differ by 16 µs in `work` (0.2 %)
-  and by less than 1 µs in `draw_3d`; sizes are identical. The differences below are the
-  builds', not the runs'.
+- **A run repeats itself closely.** The three base runs give 7,146, 7,129 and 7,154 µs of
+  `work` (25 µs apart, 0.35 %) and the same `draw_3d` to 0.1 µs; sizes are identical. The
+  differences below are the builds', not the runs'.
 - **Optimising everything for size** (opt-z, opt-z-cgu1) halves the programs (rally
   2,823 to 1,585 and 1,483 KiB) and costs 2.4 to 2.5 ms of work a frame (+34 %), most of
   it in `draw_3d` (+1.55 ms) and `systems` (+0.76 to 0.87 ms). `vu1_wait` does not move.
@@ -104,6 +107,12 @@ larger). `*` is the frame-log build's size, the only build of that row.
 - **combined** is the smallest of all (rally 1,288, quads 1,049, gleamway 1,900 KiB: 54 %,
   55 % and 49 % less than base) at 454 µs (+6.4 %) more work than base: `draw_3d` equals
   base's (-16 µs) and `systems` is +404 µs.
+- **code** (combined's four Bevy-side changes at the usual opt-level 2) is both smaller
+  and faster than base: rally 2,111, quads 1,633, gleamway 3,400 KiB (25 %, 31 % and 8 %
+  less) and 6,964 µs of work, 182 µs (2.5 %) less than the mean of the three base runs
+  (7,143): `draw_3d` -77 µs, `systems` -74 µs. Seven times the spread of base's runs.
+  So the compiler setting of combined is what costs time (code 6,964 against combined
+  7,600: +636 µs) and buys the remaining 823 KiB of rally.
 - **gleamway fits the 4,096 KiB budget on every branch**, base included (3,708 KiB). On
   `develop` at `5cc454f` it was 4,314 KiB.
 - `triangles` is 1,043.4 on every row but opt-z and opt-z-cgu1 (1,043.1): the same race
