@@ -30,7 +30,7 @@ are [at the end of the page](#sources).
 | [Rolling friction](#rolling-friction) | not built | a spin damping on every body |
 | [Limiting contacts](#limiting-contacts-and-shrinking-the-solvers-data) | not built | no |
 | [Swept-sphere guard](#swept-sphere-guard) | not built | no |
-| [Critically damped spring](#critically-damped-spring) | not built | no |
+| [Critically damped spring](#critically-damped-spring) | built, not run on a console | no |
 | [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | not built | no |
 | [Raycast vehicle](#raycast-vehicle) | not built | no |
 
@@ -262,8 +262,8 @@ a formula that stays stable at any step.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **not built** |
-| Evidence | searched `critically`, `damped`, `smooth damp`, `spring`: only the PC's mouse-to-stick spring; cameras ease with `lerp` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs)) |
+| Our status | **built, not run on a console** |
+| Evidence | `Spring` ([`spring.rs`](../../crates/bevy_ps2/src/spring.rs)), the exact closed form, for numbers, vectors and turns; the climbing body hangs on it (`Climb`, `examples/climb`: 0.0 mm past the target *(PC)*); `FollowCamera::spring()` has its own copy with an approximated `exp`; 0.12.0 work |
 | Reach for it | a camera that jumps or swings past where it should be; a body hanging from a hand while climbing; the hips' height in foot placement; no counter |
 
 **How it works.** A spring pulls towards the target; damping slows it down. *Critical*
