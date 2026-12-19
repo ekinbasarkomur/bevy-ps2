@@ -26,8 +26,9 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Stack** | 128 KiB (PS2SDK) | 128 KiB on the web; 256 KiB on a 64-bit PC, where pointers are twice the size |
 | **Video memory** | 4 MB in the graphics chip; two screen buffers leave about 1.5 MB for textures (0.9 MB in a 3D game, whose depth buffer takes 640 KB) | 4 MB in the software model of the chip, separate from the heap; the same allocator, the same panic when it is full (more only when asked for: see below) |
 | **Drawing** | packets to the graphics chip | the same packets to the software model; anything the model does not implement panics instead of being ignored |
-| **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank | the same; PAL by default, `PS2_REGION=ntsc` on a PC |
-| **Game clock** | CPU cycle counter | advances exactly one TV frame per frame, however fast the machine is |
+| **Frame rate** | 50 Hz (PAL) or 60 Hz (NTSC), one update per vertical blank; the console's own standard unless the game chooses ([Display options](display.md)) | the same; PAL by default, `PS2_REGION=ntsc` on a PC; a game's own choice wins |
+| **Game clock** | CPU cycle counter; with `Clock::Frame`, one TV frame per update | advances exactly one TV frame per frame, however fast the machine is; with `Clock::Frame` to the nanosecond, so a run repeats exactly |
+| **Picture shape** | 4:3, or drawn for a TV set to 16:9 (`Aspect::Wide`): the same frame buffer | the same frame buffer; the window and the page show it at the shape the game draws for |
 | **Sound** | mixed in software, played by the sound chip | the same mixer and samples; played by the browser, or by the PC's sound device when the game runs in a window (and written to a WAV file if asked) |
 | **Controller** | ports 1 and 2 | keyboard (web and the PC's window) or gamepad (web; a second gamepad is port 2), presented through the same API with the same button set |
 | **Debug mode** | overflow checks, debug assertions, light optimisation | the same profile |
@@ -104,6 +105,27 @@ is set up this way and checks itself with 8 MB and with 4.
 None of this has been near a console, by its nature; what was checked on PC and web is that
 a build with nothing set is unchanged.
 
+### Regions, the clock and wide screen
+
+A game can choose its TV standard, its clock and the shape of its picture with
+[`DisplaySettings`](reference.md#displaysettings); [Display options](display.md) is the
+guide. None of it has been run on a console yet. In short:
+
+- **Regions.** PAL is 640x512 at 50 Hz, NTSC 640x448 at 60 Hz. Left open, the console's
+  own (PC and web: PAL; `PS2_REGION=ntsc` on a PC). Chosen by the game, the same on
+  every platform.
+- **The clock.** `Clock::Real`, the default: real time on the console; on a PC and the
+  web one TV frame per update, read at a moment that depends on the machine, so the
+  last digits of `delta_secs()` differ from run to run. `Clock::Frame`: exactly one TV
+  frame per update on all three, the same numbers in every run; a late frame on the
+  console slows the game instead of making it jump. `PS2_CLOCK=frame` tries it on a PC
+  without changing the game.
+- **Wide screen.** `Aspect::Wide` draws for a TV set to 16:9: the same 640-wide frame
+  buffer, a 3D camera that sees a third more to the sides, 2D unchanged (and so shown a
+  third wider). The PC's window opens at 16:9 and the web page's canvas takes that
+  shape; a page from before this (no `ps2_frame_wide` export read) shows the same
+  picture at 4:3. `PS2_ASPECT=wide` tries it on a PC.
+
 ## What is not the same, and cannot be promised
 
 - **Speed.** A PC is far faster than a 294 MHz PS2. A game can hold 50 Hz on a PC and miss it
@@ -146,7 +168,8 @@ which is why every milestone is still tested there.
 
 - **Web:** `./x web quads --run`, then open `http://<machine>:8000/?game=quads`. Arrows or
   WASD are the d-pad, Z X C V are ✕ ○ □ △, Enter is START; a gamepad works too.
-- **PC:** `./x pc quads --run` opens a window: the picture at a TV's 4:3 shape (resize it
+- **PC:** `./x pc quads --run` opens a window: the picture at a TV's 4:3 shape, or 16:9 for a game that draws for a
+  wide TV (resize it
   as you like; the picture keeps its shape between black bars), the same keys as the web
   page, sound from the speakers, Escape to quit. On macOS and Linux; on Linux it needs
   the system packages listed in [Getting started](getting-started.md#what-you-need).

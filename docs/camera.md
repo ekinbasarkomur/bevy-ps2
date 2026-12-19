@@ -345,5 +345,6 @@ measured without a console, so it waits for one.
   [tweens](time.md). A system of yours that must see this frame's camera goes in
   `PostUpdate`, after `TransformSystems::Propagate`; one in `Update` sees last
   frame's, which is what "walk away from the camera" wants.
-- The picture is always 4:3 and fills the screen.
+- The picture always fills the screen. Its shape is 4:3, or 16:9 for a game that asks
+  for it ([Display options](display.md#4-a-wide-screen)); the cameras need no change.
 - None of this has been run on a console.

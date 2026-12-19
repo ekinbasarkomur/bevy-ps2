@@ -7,6 +7,32 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Display options.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console. A new example, `display` (16 checks), and a
+  guide, [Display options](docs/display.md). A game that sets nothing is unchanged: the
+  five reference checksums and every other example's checks are what they were.
+  - `DisplaySettings { region, clock, aspect }`, a resource the game inserts before
+    `Ps2Plugin`. Inserted too late, the program says so.
+  - `region: Some(Region::Pal)` or `Some(Region::Ntsc)` puts out that TV standard on
+    any console (the "60 Hz mode" of European games); `None` is the console's own, as
+    before. `Region` is exported from `bevy_ps2`; `ps2_gs::Screen::init_in(region)` is
+    the call underneath, and `Region::hz()` and `Display::hz()` give the 50 or 60.
+  - `Clock::Frame`: every update moves `Time` by exactly one TV frame (1/50 s or
+    1/60 s) and `FixedUpdate` runs once per update. A game written with
+    `delta_secs()` keeps its speed at 50 and 60 Hz, a run gives the same numbers every
+    time, and a late frame slows the game down instead of making it jump. It is Bevy's
+    `TimeUpdateStrategy::ManualDuration`, set by the plugin. Measured on a PC:
+    `examples/scene` printed three different checksums of its picture in three runs
+    (0x099d2a46, 0x14a38d53, 0x080d1258) and 0xe44edf72 three times out of three with
+    `PS2_CLOCK=frame`.
+  - `Aspect::Wide` and `Display::set_aspect`: the picture is drawn for a TV set to
+    16:9. The frame buffer is the same; the 3D camera sees a third more to the sides
+    (`View` takes the shape from the display, the one place it enters the maths); 2D is
+    unchanged, and `Aspect::squeeze()` is the 0.75 a game multiplies a width by to keep
+    a shape round. The PC's window opens at 16:9 and the web page's canvas takes that
+    shape, through a new export (`ps2_frame_wide`) that an older page does not read.
+  - On a PC, `PS2_CLOCK=frame|real` and `PS2_ASPECT=wide|standard` override the game's
+    choice, for trying a game another way without changing it.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.

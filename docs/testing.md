@@ -127,6 +127,34 @@ reference checksum from a console. Textured meshes are not exact in every pixel 
 with textured meshes check a few pixels with a tolerance instead
 ([Three platforms](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
 
+### A clock that is the same in every run
+
+A check at a fixed frame only sees the same thing every time if everything before it
+is the same every time. With the default clock that is not quite so: `Time::delta()`
+comes from the machine's clock, and its last digits differ from run to run, on a PC as
+on a console. Things that move by `delta_secs()` then end up a hair apart, which is
+enough to change a pixel and with it a checksum (`examples/scene` prints a different
+`framebuffer crc32` on every run for this reason).
+
+Ask for the frame clock and time moves by exactly one TV frame per update:
+
+```rust
+App::new()
+    .insert_resource(DisplaySettings { clock: Clock::Frame, ..Default::default() })
+    .add_plugins(Ps2Plugin)
+```
+
+Positions can then be compared exactly (`examples/display` checks a position to the
+bit) and a picture's checksum is the same on every run, in debug and release, on a PC
+and on the web. Between 50 and 60 Hz the numbers differ, as the step does: keep a
+checksum per region, as the examples do (`if display.screen.region == Region::Pal`).
+To try a game without changing it: `PS2_CLOCK=frame ./x pc <game> --test`.
+[Display options](display.md#3-the-clock) says what else the frame clock means.
+
+A game that keeps the real clock for playing can still use Bevy's
+`TimeUpdateStrategy::ManualDuration` for its scripted part and hand time back
+afterwards, as `examples/tiles` and `examples/screens` do.
+
 ### Checks that should only run on a console
 
 Time is only meaningful on the PS2:

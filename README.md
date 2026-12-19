@@ -62,6 +62,7 @@ from Blender.
 | Volume controls (master, music, effects, voice), fades and music crossfades, sounds placed in the world with left/right panning | ❌ | ✅ | ✅ | written, not run on a console yet; a game that pans nothing is mixed for one speaker as before |
 | Saves by name | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
 | Saves with a version and a checksum, save slots with summaries, settings, free space and card errors, an autosave with its notice | 🔶 | ✅ | ✅ | `examples/slots`, [docs/saves.md](docs/saves.md); compiles for the console, **not run on one yet** |
+| Display options: PAL or NTSC chosen by the game, a clock that steps one TV frame per update (the same run every time), a picture for a 16:9 TV | 🔶 | ✅ | ✅ | `examples/display`, [docs/display.md](docs/display.md); compiles for the console, **not run on one yet**. No 480p |
 | Time helpers: delays, cooldowns, tweens along Bevy's easing curves, a seeded random number generator; Bevy's `Timer` and fixed steps | 🔶 | ✅ | ✅ | [docs/time.md](docs/time.md); compiles for the console, not run on one yet |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
@@ -243,6 +244,7 @@ yet.*
 | `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
+| `display` | Display options: the frame clock (a bar that is at the same place, to the bit, in every run, and as fast at 50 Hz as at 60), and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | 16 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |

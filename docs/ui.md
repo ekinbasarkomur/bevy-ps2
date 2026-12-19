@@ -263,6 +263,10 @@ fn widen(mut safe: ResMut<SafeArea>) {
 Nothing is clipped to the safe area: it only says where anchors are. Backgrounds should
 fill the whole screen.
 
+On a wide screen ([`Aspect::Wide`](display.md#4-a-wide-screen)) the frame buffer is the
+same 640 pixels across, so anchors and the safe area work unchanged: a corner is still
+a corner. What is anchored looks a third wider there, as everything 2D does.
+
 ## 4. A fade between screens
 
 ```rust
