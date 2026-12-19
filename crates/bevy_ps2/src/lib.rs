@@ -192,6 +192,41 @@ use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
 use bevy_ecs::world::World;
 
+/// What Bevy's `TimePlugin` does: the clocks, the system that steps them, the system
+/// that runs `commands.delayed()` when their time comes, the `FixedMain` loop, and
+/// messages kept until `FixedUpdate` has seen them. Left out: the plugin's system that,
+/// when the program exits, keeps delayed commands that never ran from warning as they
+/// are dropped.
+fn time_plugin(app: &mut App) {
+    use bevy_ecs::message::{
+        MessageRegistry, ShouldUpdateMessages, message_update_system, signal_message_update_system,
+    };
+    use bevy_time::{Fixed, Real, Time, TimeSystems, TimeUpdateStrategy, Virtual};
+    // (`insert_resource` and not `init_resource`: the same values, less program.)
+    app.insert_resource(Time::<()>::default())
+        .insert_resource(Time::<Real>::default())
+        .insert_resource(Time::<Virtual>::default())
+        .insert_resource(Time::<Fixed>::default())
+        .insert_resource(TimeUpdateStrategy::default())
+        .add_systems(
+            First,
+            bevy_time::time_system
+                .in_set(TimeSystems)
+                .ambiguous_with(message_update_system),
+        )
+        .add_systems(bevy_app::PreUpdate, bevy_time::check_delayed_command_queues)
+        .add_systems(
+            bevy_app::RunFixedMainLoop,
+            bevy_time::run_fixed_main_schedule
+                .in_set(bevy_app::RunFixedMainLoopSystems::FixedMainLoop),
+        )
+        .add_systems(bevy_app::FixedPostUpdate, signal_message_update_system);
+    // Messages wait for the first fixed update before they are cleared, as with the plugin.
+    app.world_mut()
+        .resource_mut::<MessageRegistry>()
+        .should_update = ShouldUpdateMessages::Waiting;
+}
+
 /// Everything needed to run a Bevy app on the PS2. See the crate documentation.
 ///
 /// The TV standard, the clock and the shape of the picture are the console's own, real
@@ -205,14 +240,15 @@ impl Plugin for Ps2Plugin {
         ps2_rt::platform::on_exit(ps2_pad::stop_rumble);
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         desktop::install();
+        time_plugin(app);
         // Every entity gets a GlobalTransform: its place in the world after its parents'
         // transforms, which is what the renderer draws from. (Bevy's TransformPlugin with
         // a propagation system that skips what did not move: see `transform`.)
-        app.add_plugins((
-            bevy_time::TimePlugin,
-            bevy_input::InputPlugin,
-            transform::Ps2TransformPlugin,
-        ));
+        // (Not Bevy's InputPlugin: `input::read_controller` fills in the `Gamepad`s
+        // itself, and only the two gamepad messages a game uses are kept.)
+        app.add_plugins(transform::Ps2TransformPlugin)
+            .add_message::<bevy_input::gamepad::GamepadConnectionEvent>()
+            .add_message::<bevy_input::gamepad::GamepadRumbleRequest>();
         // What the game has decided about the screen, if anything.
         let asked = app.world().get_resource::<DisplaySettings>().copied();
         let settings = asked.unwrap_or_default();
@@ -265,17 +301,16 @@ impl Plugin for Ps2Plugin {
             .add_systems(Last, input::rumble);
         // Everything else the plugin can do each frame is a job, on a list only in a
         // game that uses it: see `jobs`. Levels come and go and actions are worked out
-        // at the start of a frame, once Bevy has taken in its input; animations, tweens,
-        // timers and the like move after the game's own `Update` systems, before
+        // at the start of a frame, once the controllers have been read (in `First`);
+        // animations, tweens, timers and the like move after the game's own `Update`
+        // systems, before
         // transforms are passed down to children; and what needs every entity's place
         // in the world (bones, cameras, colliders, sounds in the world, and what the
         // renderer is handed: lights, shadows, tile maps) runs after that.
         // (As pointers to functions, the three share the code Bevy makes for a system.)
         app.add_systems(
             bevy_app::PreUpdate,
-            (jobs::run_early as fn(&mut World))
-                .in_set(jobs::Step::Early)
-                .after(bevy_input::InputSystems),
+            (jobs::run_early as fn(&mut World)).in_set(jobs::Step::Early),
         )
         .add_systems(
             bevy_app::PostUpdate,
@@ -289,6 +324,10 @@ impl Plugin for Ps2Plugin {
                 .in_set(jobs::Step::Late)
                 .after(bevy_transform::TransformSystems::Propagate),
         );
+        // A build for measuring: the frame log counts a run of frames, prints the sums
+        // and ends the program (see `frame_log`).
+        #[cfg(feature = "frame-log")]
+        app.add_systems(Last, frame_log::run.after(render::present));
         app.set_runner(runner::run);
     }
 
@@ -307,3 +346,9 @@ impl Plugin for Ps2Plugin {
         }
     }
 }
+
+// Last in the file, so that turning it off leaves every line number above (which panic
+// messages carry) as it was: a build without it is byte for byte the same.
+#[cfg(any(feature = "frame-log", test))]
+#[cfg_attr(not(feature = "frame-log"), allow(dead_code))]
+mod frame_log;

@@ -49,6 +49,38 @@ SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not ru
 console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
 out on your own console what a scene of a given size costs.
 
+### Measuring a whole run
+
+One frame's numbers jump about. To compare two builds of the same game (a change to the
+engine, another [build setting](build-settings.md)), the `frame-log` feature of bevy_ps2 sums every
+counter above over a fixed run of frames, prints one block and ends the program:
+
+```sh
+PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log
+```
+
+```text
+frame-log begin from=100 to=700 frames=600
+frame-log work_micros frames=600 mean=4149.5 max=7025
+frame-log draw_3d_micros frames=600 mean=4065.3 max=6805
+…
+frame-log end
+```
+
+`PS2_FRAME_LOG=FROM..TO` is read when the game is built (default `100..700`): the frames
+from FROM up to, not including, TO. Every timing field of `FrameStats` and `Profile`
+gets a line, and so do the counts `triangles`, `cpu_meshes`, `vu1_meshes`,
+`culled_meshes` and `particles`, so a run that drew something else shows. Counting
+allocates nothing and changes nothing on screen; without the feature none of it is in
+the program. The game must keep going by itself to frame TO with nobody at the
+controller (`rally`'s computer drivers do). Its own `PS2TEST` line, if it prints one
+earlier, ends a `--test` run there: end the log before it, or run the program directly
+instead (on a PC `target/release/<game>` from `target/assets/<game>/`; on the console
+`ps2client execee`, see `console-todo/size-experiments.md`). Only a console's numbers
+mean anything; on a PC and the web the block only shows that the log works. The size
+experiments of [Build settings](build-settings.md#what-each-costs-measured-on-a-console)
+were timed with it on a console.
+
 ## What things cost
 
 Measured on a console:
@@ -209,15 +241,30 @@ When adding a feature: no `add_systems` in `Ps2Plugin::build` for it, no query f
 component in `render::draw`; a job, enlisted by the component. `tools/size-guard.py`
 fails in CI when `quads` grows ([Testing](testing.md#what-ci-runs)).
 
-**Bevy's own share.** About 2 MB of every game is Bevy and what it is built on. 400 KB
-of that is one thing: `App::new()` makes Bevy's list of reflected types and enters the
+**Bevy's own share.** About 2 MB of every game was Bevy and what it is built on. 400 KB
+of that was one thing: `App::new()` makes Bevy's list of reflected types and enters the
 number types and `String` in it, with the code that reads, writes and compares each.
-Nothing in a `no_std` game calls it. [`bevy_ps2::small_app()`](reference.md#small_app)
+Nothing in a `no_std` game calls it. Reflection is now off unless a game turns on
+`bevy_ps2`'s `reflect` feature (bevy_input needed a one-line fix for that, in
+`patches/bevy_input`): without it, `App::new()` makes no list, and `rally` went from
+2,824 KiB to 2,397 KiB, `quads` from 2,348 KiB to 1,919 KiB. What follows describes a
+build with the feature on. [`bevy_ps2::small_app()`](reference.md#small_app)
 is the same `App` with the list empty: `quads` built with it has 1,675,132 bytes of
 code instead of 2,088,748. `gleamway`, the largest example, uses it (4,324 KiB before,
 over the budget; 3,709 KiB with both changes). `App::new()` stays the default in
 the other examples and the template: what the tutorial says is what Bevy's own
 documentation says.
+
+Three more parts of Bevy are left out the same way. The plugin sets up what Bevy's
+`TimePlugin` would (the clocks, fixed steps, delayed commands) itself, without the
+system that silences delayed commands at exit: 75 KiB. It fills in each controller's
+`Gamepad` itself instead of adding Bevy's `InputPlugin` and its seven gamepad messages:
+132 KiB, and Bevy's `GamepadSettings` no longer changes anything (the plugin's
+[dead zone](input.md#a-dead-zone-for-the-sticks) does that job). And it leaves out Bevy's check that a child's
+parent has a `GlobalTransform`, an observer on every insert that could only warn through
+a logger no build has: 96 KiB. With reflection off too, `rally` takes 2111 KiB on a
+console where it took 2823, `quads` 1633 where it took 2350, and a frame of `rally` is
+slightly faster (6.96 ms of work where it was 7.15).
 
 To see what a program is made of, ask the linker for a map and sum it by crate or by
 symbol:
@@ -232,6 +279,18 @@ video memory left; `./x ps2` prints the program's size at every build, and every
 prints [what the assets take](#the-build-report). The same limits
 are enforced on the PC and the web, so memory is the one budget you can check without
 a console ([Three platforms](PLATFORMS.md)).
+
+What the program is made of: `python3 tools/size-by-crate.py target/ps2/release/<game>.elf`
+lists its size by crate (code, read-only data, data, zeroed data); given two programs it
+lists the difference by crate and the 30 symbols that changed most. It reads the ELF
+file itself and needs nothing but Python. Read-only data is mostly in constants without
+a symbol, so most of it is listed as "(between symbols)".
+
+A console program can also be made smaller by the compiler: `./x ps2 <game> --release
+--opt=size-fast-frame` optimises it for size except the code a frame spends its time in,
+about 40 % smaller for a frame about 9 % slower in `rally`. [Build settings for the
+console](build-settings.md) has every setting, what each costs measured on a console,
+and how to build a game in all of them at once.
 
 ## The build report
 

@@ -58,7 +58,7 @@ impl Plugin for DebugPlugin {
             .init_resource::<FlyCamera>()
             // Before Bevy moves its clocks on: whether the game's clock runs this frame.
             .add_systems(First, clock.before(TimeSystems))
-            .add_systems(PreUpdate, keys.after(bevy_input::InputSystems))
+            .add_systems(PreUpdate, keys)
             // After the game's `Update`, so that the fly camera has the last word on
             // where the picture is drawn from.
             .add_systems(PostUpdate, fly::fly.before(TransformSystems::Propagate))

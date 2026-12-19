@@ -1,0 +1,28 @@
+# --opt=size-fast-engine: as --opt=size-fast-frame (the same lines, kept the same), and
+# the whole of bevy_ps2 at opt-level 2. Faster than size-fast-frame, but bevy_ps2 at 2
+# also makes all the Bevy code it instantiates (systems, queries, plugin set-up) larger:
+# about 600 KiB in Pebble Rally. Measured on a console (without Bevy-side changes now in
+# the engine): Pebble Rally 2823 -> 2192 KiB, a frame's work 7.15 -> 7.48 ms.
+# See README.md here.
+
+[profile.release]
+opt-level = "z"
+
+[profile.release.package.ps2-gs]
+opt-level = 2
+
+[profile.release.package.ps2-rt]
+opt-level = 2
+
+[profile.release.package.glam]
+opt-level = 2
+
+[profile.release.package.bevy_transform]
+opt-level = 2
+
+[profile.release.package.compiler_builtins]
+opt-level = 2
+
+# The engine itself, all of it.
+[profile.release.package.bevy_ps2]
+opt-level = 2

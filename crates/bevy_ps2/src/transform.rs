@@ -15,8 +15,14 @@
 //! The results are the same as Bevy's: a child's `GlobalTransform` is its parent's times
 //! its own `Transform`, updated whenever either changes, for new entities, and when an
 //! entity is given another parent.
+//!
+//! One part of Bevy's plugin is left out: `ValidateParentHasComponentPlugin`, which
+//! watches every `GlobalTransform` insert and warns (Bevy's warning B0004) when a child's
+//! parent has no `GlobalTransform`. It reports through the `log` crate, and this engine
+//! installs no logger on any target, so the warning was never shown; the observer, the
+//! message and the system in `Last` only cost size and time.
 use alloc::vec::Vec;
-use bevy_app::{App, Plugin, PostStartup, PostUpdate, ValidateParentHasComponentPlugin};
+use bevy_app::{App, Plugin, PostStartup, PostUpdate};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::prelude::*;
 use bevy_transform::TransformSystems;
@@ -35,8 +41,7 @@ impl Plugin for Ps2TransformPlugin {
                 .chain()
                 .in_set(TransformSystems::Propagate)
         };
-        app.add_plugins(ValidateParentHasComponentPlugin::<GlobalTransform>::default())
-            .init_resource::<StaticTransformOptimizations>()
+        app.init_resource::<StaticTransformOptimizations>()
             // Once after start-up too, so that the first frame is already right.
             .add_systems(PostStartup, systems())
             .add_systems(PostUpdate, systems());
@@ -50,6 +55,7 @@ type Node<'a> = (
 );
 
 /// Updates the `GlobalTransform` of every entity in a tree in which something changed.
+#[optimize(speed)]
 fn propagate(
     roots: Query<(Entity, Node), (Without<ChildOf>, With<Children>)>,
     nodes: Query<Node, With<ChildOf>>,

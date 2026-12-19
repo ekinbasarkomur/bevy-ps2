@@ -1,6 +1,6 @@
 //! `small_app`: Bevy's `App` without its list of reflected types.
 
-use bevy_app::{App, Last};
+use bevy_app::App;
 
 /// A Bevy `App` that is 400 KB less of program than `App::new()`: use it in its place
 /// when a game comes near the console's 4 MiB for a program.
@@ -17,23 +17,33 @@ use bevy_app::{App, Last};
 /// `App::register_type` still works, and puts on the list what the type it is given
 /// needs; only a game that looks up `f32` or `String` in the list without registering
 /// anything would miss them.
+///
+/// Reflection is part of the program only with this crate's `reflect` feature (off by
+/// default). Without it, `App::new()` makes no list at all and is already this small, and
+/// `small_app()` is the same as `App::new()`.
 pub fn small_app() -> App {
-    use bevy_ecs::schedule::ScheduleLabel;
-    // What `App::default` does, in its order, but for the list's contents. (To be
-    // looked at again with every new version of Bevy; a test compares the two.)
-    let mut app = App::empty();
-    app.main_mut().update_schedule = Some(bevy_app::Main.intern());
-    app.insert_resource(bevy_ecs::reflect::AppTypeRegistry(
-        bevy_reflect::TypeRegistryArc {
-            internal: bevy_platform::sync::Arc::new(bevy_platform::sync::RwLock::new(
-                bevy_reflect::TypeRegistry::empty(),
-            )),
-        },
-    ));
-    app.add_plugins(bevy_app::MainSchedulePlugin);
-    app.add_systems(Last, bevy_ecs::system::despawn_unused_registered_systems);
-    app.add_message::<bevy_app::AppExit>();
-    app
+    #[cfg(feature = "reflect")]
+    {
+        use bevy_app::Last;
+        use bevy_ecs::schedule::ScheduleLabel;
+        // What `App::default` does, in its order, but for the list's contents. (To be
+        // looked at again with every new version of Bevy; a test compares the two.)
+        let mut app = App::empty();
+        app.main_mut().update_schedule = Some(bevy_app::Main.intern());
+        app.insert_resource(bevy_ecs::reflect::AppTypeRegistry(
+            bevy_reflect::TypeRegistryArc {
+                internal: bevy_platform::sync::Arc::new(bevy_platform::sync::RwLock::new(
+                    bevy_reflect::TypeRegistry::empty(),
+                )),
+            },
+        ));
+        app.add_plugins(bevy_app::MainSchedulePlugin);
+        app.add_systems(Last, bevy_ecs::system::despawn_unused_registered_systems);
+        app.add_message::<bevy_app::AppExit>();
+        app
+    }
+    #[cfg(not(feature = "reflect"))]
+    App::new()
 }
 
 #[cfg(test)]
@@ -61,6 +71,7 @@ mod tests {
         (schedules, resources)
     }
 
+    #[cfg(feature = "reflect")]
     #[test]
     fn a_small_app_is_bevys_app_without_the_reflected_types() {
         let (bevys, small) = (App::new(), small_app());
@@ -75,5 +86,17 @@ mod tests {
         let mut small = small;
         small.register_type::<bevy_math::Vec2>();
         assert!(listed(&small) >= 2);
+    }
+
+    #[cfg(not(feature = "reflect"))]
+    #[test]
+    fn without_reflection_a_small_app_is_bevys_app() {
+        let (bevys, small) = (App::new(), small_app());
+        assert_eq!(made_of(&bevys), made_of(&small));
+        // Neither has a list of reflected types, nor anything else with "TypeRegistry" in
+        // its name: reflection is not in the build.
+        let (_, resources) = made_of(&small);
+        assert!(!resources.is_empty());
+        assert!(!resources.iter().any(|name| name.contains("TypeRegistry")));
     }
 }

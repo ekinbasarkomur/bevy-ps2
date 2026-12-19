@@ -37,6 +37,7 @@ export BEVY_PS2_HOME=~/src/bevy-ps2      # where the engine is; see below
 ./x web --run                            # http://localhost:8000/?game=mygame
 ./x pc --test
 ./x ps2 --release --iso                  # on a machine with Docker
+./x ps2 --release --opt=all              # in every build setting (docs/build-settings.md)
 ```
 
 Or from anywhere, with the engine's `./x` and the game's path:
@@ -117,6 +118,7 @@ What the build takes from where:
 | `ps2-ee.json`, the `build-std` flags, the build profiles, `tools/link.mk`, the instruction and size checks | the engine checkout |
 | The web page and its JavaScript | the engine's `web/` |
 | The asset tools, the test runners, the disc builder | the engine's `tools/` |
+| The engine's fixed copies of a few Bevy crates (`patches/`, each with a `PATCH.md`) | the engine checkout |
 | Bevy and the other crates from crates.io, at the versions in the game's `Cargo.lock` | crates.io |
 | The code, `assets/`, `art/`, the disc ID | the game's folder |
 
@@ -139,9 +141,12 @@ not change them.
 ### Cargo on its own, and editors
 
 `./x` passes cargo a small settings file it writes to `target/bevy-ps2.toml`: it says
-"take the engine's crates from this checkout" and carries the profiles. Plain `cargo
+"take the engine's crates from this checkout", names the engine's patched Bevy crates
+(cargo does not pass a dependency's `[patch]` on to the game that uses it) and carries
+the profiles. Plain `cargo
 check` in the game's folder, or an editor's rust-analyzer, does not know that file and
-takes the engine from the git tag instead, which works but rewrites `Cargo.lock` to
+takes the engine from the git tag and Bevy's crates unpatched instead, which may not
+compile (an unpatched Bevy crate can fail where the engine needs its fix) and rewrites `Cargo.lock` to
 name the git commit; the next `./x` writes it back. To make plain cargo agree with
 `./x`, link the file as the folder's cargo settings, once:
 

@@ -1,8 +1,10 @@
 //! The controllers in ports 1 and 2, presented to Bevy as `Gamepad`s.
 //!
-//! Each frame we compare each controller's state with the previous frame and send Bevy
-//! the differences as raw gamepad events. Bevy's own input systems turn those into the
-//! `Gamepad` component that game code queries (`gamepad.pressed(GamepadButton::South)`).
+//! Each frame we compare each controller's state with the previous frame and write the
+//! differences straight into the `Gamepad` component that game code queries
+//! (`gamepad.pressed(GamepadButton::South)`), as Bevy's own gamepad systems would from
+//! raw events with settings that pass everything through. Bevy's `InputPlugin` is not
+//! used: its message types and two systems are program the console does not need.
 //! The entity of a controller also carries a [`Port`], which says which socket it is in.
 //!
 //! Button names: ✕ = South, ○ = East, △ = North, □ = West, L1/R1 = LeftTrigger/RightTrigger,
@@ -15,11 +17,11 @@ use crate::record::Recording;
 use alloc::string::String;
 use bevy_app::AppExit;
 use bevy_ecs::message::MessageCursor;
+use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{
-    AxisSettings, ButtonAxisSettings, ButtonSettings, GamepadAxis, GamepadButton,
-    GamepadConnection, GamepadConnectionEvent, GamepadRumbleRequest, GamepadSettings,
-    RawGamepadAxisChangedEvent, RawGamepadButtonChangedEvent, RawGamepadEvent,
+    Gamepad, GamepadAxis, GamepadButton, GamepadConnection, GamepadConnectionEvent,
+    GamepadRumbleRequest,
 };
 use bevy_math::Vec2;
 use bevy_time::Time;
@@ -374,21 +376,28 @@ fn shown(input: Input, pressures: Option<[u8; 12]>, zone: DeadZone) -> Shown {
     }
 }
 
-/// Bevy filters what a gamepad reports before a game sees it: small changes are
-/// dropped, and a button counts as pressed from three quarters of the way down. The
-/// plugin does its own filtering ([`DeadZone`]) and knows from the controller which
-/// buttons are pressed, so Bevy's is set to pass everything through: any value above 0
-/// is a pressed button, and every change of a stick arrives.
-fn pass_through() -> GamepadSettings {
-    GamepadSettings {
-        default_button_settings: ButtonSettings::new(0.003, 0.002).unwrap_or_default(),
-        default_axis_settings: AxisSettings::new(-1.0, 0.0, 0.0, 1.0, 0.0).unwrap_or_default(),
-        default_button_axis_settings: ButtonAxisSettings {
-            high: 1.0,
-            low: 0.0,
-            threshold: 0.0,
-        },
-        ..Default::default()
+/// Writes a change of the buttons and sticks into `gamepad`, as Bevy's
+/// `gamepad_event_processing_system` does with settings that pass everything through:
+/// the value is kept as it is, and a button with any value above 0 is pressed.
+/// (A pressed button is never shown as less than 1/255: see `shown`.)
+fn update(gamepad: &mut Gamepad, from: &Shown, to: &Shown) {
+    for (i, (_, button, _)) in BUTTONS.iter().enumerate() {
+        if to.buttons[i] != from.buttons[i] {
+            gamepad
+                .analog_mut()
+                .set(*button, to.buttons[i] as f32 / 255.0);
+            let digital = gamepad.digital_mut();
+            if to.buttons[i] == 0 {
+                digital.release(*button);
+            } else {
+                digital.press(*button);
+            }
+        }
+    }
+    for (i, which) in AXES.iter().enumerate() {
+        if to.axes[i] != from.axes[i] {
+            gamepad.analog_mut().set(*which, to.axes[i]);
+        }
     }
 }
 
@@ -396,10 +405,15 @@ fn pass_through() -> GamepadSettings {
 pub fn read_controller(
     mut controllers: ResMut<Controllers>,
     mut commands: Commands,
-    mut events: MessageWriter<RawGamepadEvent>,
-    // Bevy's connection system listens to this message directly, not to the raw stream.
+    mut gamepads: Query<&mut Gamepad>,
+    // Plugging in and pulling out are still told as Bevy's message.
     mut connections: MessageWriter<GamepadConnectionEvent>,
 ) {
+    // What was just pressed or released is so for one frame only. (Bevy's system
+    // clears every gamepad first, in the same way.)
+    for mut gamepad in &mut gamepads {
+        gamepad.bypass_change_detection().digital_mut().clear();
+    }
     for (index, slot) in controllers.slots.iter_mut().enumerate() {
         // The real controller is read even while a recording plays: reading is also
         // what carries out requests to it (a change of mode, the motors).
@@ -415,11 +429,12 @@ pub fn read_controller(
         }
 
         let Some((input, pressures)) = now else {
-            // Unplugged (or not ready yet): tell Bevy once, and let go of the motors.
+            // Unplugged (or not ready yet): tell the game once, and let go of the motors.
+            // The entity stays, without its `Gamepad`.
             if let (true, Some(entity)) = (slot.connected, slot.entity) {
                 let event = GamepadConnectionEvent::new(entity, GamepadConnection::Disconnected);
-                connections.write(event.clone());
-                events.write(event.into());
+                connections.write(event);
+                commands.entity(entity).remove::<Gamepad>();
                 slot.connected = false;
                 slot.read = None;
                 slot.shown = RELEASED;
@@ -434,29 +449,26 @@ pub fn read_controller(
 
         let entity = *slot
             .entity
-            .get_or_insert_with(|| commands.spawn((Port(index as u8), pass_through())).id());
+            .get_or_insert_with(|| commands.spawn(Port(index as u8)).id());
+        let next = shown(input, pressures, slot.dead_zone);
         if !slot.connected {
             slot.connected = true;
+            const NAME: &str = "PS2 controller";
             let connected = GamepadConnection::Connected {
-                name: String::from("PS2 controller"),
+                name: String::from(NAME),
                 vendor_id: None,
                 product_id: None,
             };
-            let event = GamepadConnectionEvent::new(entity, connected);
-            connections.write(event.clone());
-            events.write(event.into());
-        }
-
-        let next = shown(input, pressures, slot.dead_zone);
-        for (i, (_, button, _)) in BUTTONS.iter().enumerate() {
-            if next.buttons[i] != slot.shown.buttons[i] {
-                let value = next.buttons[i] as f32 / 255.0;
-                events.write(RawGamepadButtonChangedEvent::new(entity, *button, value).into());
-            }
-        }
-        for (i, which) in AXES.iter().enumerate() {
-            if next.axes[i] != slot.shown.axes[i] {
-                events.write(RawGamepadAxisChangedEvent::new(entity, *which, next.axes[i]).into());
+            connections.write(GamepadConnectionEvent::new(entity, connected));
+            // A new `Gamepad`, with this frame's reading already in it.
+            let mut gamepad = Gamepad::default();
+            update(&mut gamepad, &RELEASED, &next);
+            commands.entity(entity).insert((Name::new(NAME), gamepad));
+        } else if next != slot.shown {
+            // (Only then: the `Gamepad` is marked changed, as Bevy's system marks it,
+            // when a value changes.)
+            if let Ok(mut gamepad) = gamepads.get_mut(entity) {
+                update(&mut gamepad, &slot.shown, &next);
             }
         }
         (slot.read, slot.shown, slot.stale) = (now, next, false);
@@ -539,7 +551,6 @@ pub fn rumble(world: &mut World) {
 mod tests {
     use super::*;
     use bevy_app::{App, First};
-    use bevy_input::gamepad::Gamepad;
 
     fn near(a: Vec2, b: Vec2) -> bool {
         (a - b).length() < 1e-4
@@ -598,10 +609,10 @@ mod tests {
         assert_eq!(motors(&rumbles), (false, 128));
     }
 
-    /// An app with Bevy's input systems and ours, and no controller drivers.
+    /// An app with the plugin's input system and no controller drivers.
     fn app() -> App {
         let mut app = App::new();
-        app.add_plugins(bevy_input::InputPlugin)
+        app.add_message::<GamepadConnectionEvent>()
             .insert_resource(Controllers {
                 slots: [Slot::new(None), Slot::new(None)],
                 heard: Heard::default(),
@@ -726,10 +737,16 @@ mod tests {
         assert_eq!(values[9], 255); // START is a switch
         let barely = shown(input, Some([0; 12]), DeadZone::NONE).buttons;
         assert_eq!(barely[0], 1);
-        // Bevy calls a button with that value pressed, with the plugin's settings.
-        let settings = pass_through();
-        assert!(settings.default_button_settings.is_pressed(1.0 / 255.0));
-        assert!(settings.default_button_settings.is_released(0.0));
+        // The `Gamepad` calls a button with that value pressed.
+        let mut gamepad = Gamepad::default();
+        let mut light = RELEASED;
+        light.buttons[0] = 1;
+        update(&mut gamepad, &RELEASED, &light);
+        assert!(gamepad.pressed(GamepadButton::South));
+        assert_eq!(gamepad.get(GamepadButton::South), Some(1.0 / 255.0));
+        update(&mut gamepad, &light, &RELEASED);
+        assert!(!gamepad.pressed(GamepadButton::South));
+        assert!(gamepad.just_released(GamepadButton::South));
     }
 
     #[test]

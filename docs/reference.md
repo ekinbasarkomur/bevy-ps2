@@ -67,8 +67,8 @@ What it sets up:
 | | |
 |---|---|
 | Runner | One `App::update()` per TV frame (50 Hz PAL, 60 Hz NTSC); ends when a system sends `AppExit` |
-| Time | Bevy's `TimePlugin`, driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame. With [`Clock::Frame`](#clock) it steps one TV frame per update everywhere |
-| Input | Bevy's `InputPlugin`; the controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port); Bevy's `GamepadRumbleRequest` drives their motors |
+| Time | What Bevy's `TimePlugin` sets up (added by `Ps2Plugin` itself, so a game does not add the plugin), driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame. With [`Clock::Frame`](#clock) it steps one TV frame per update everywhere |
+| Input | The controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port), filled in by the plugin (not Bevy's `InputPlugin`); `GamepadConnectionEvent` when one is plugged in or pulled out; Bevy's `GamepadRumbleRequest` drives their motors |
 | Transforms | `GlobalTransform` for every entity, passed down from parents each frame (skipping trees in which nothing moved) |
 | Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
 | Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones, overlaps, sound in space and the lists the renderer draws from (tile maps, styled text, shadows, lamps, fog, sky); drawing, sound, rumble and the wait for the next frame in `Last` |
@@ -87,6 +87,11 @@ bevy_ps2::small_app().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
 
 `App::register_type` still works on it. What is missing are the entries `App::new()`
 makes by itself, for the number types and `String`.
+
+Reflection is off unless a game turns on `bevy_ps2`'s `reflect` feature. Without it
+`App::new()` makes no list of reflected types at all, is already as small, and
+`small_app()` is the same as `App::new()`; `App::register_type` and `#[derive(Reflect)]`
+need the feature.
 
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
 game's ID. [`AutosavePlugin`](#autosaveplugin) and [`SettingsPlugin`](#settingsplugin)

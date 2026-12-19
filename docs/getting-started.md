@@ -169,7 +169,7 @@ in a folder and a repository of its own instead, give a path: `./x new ~/games/m
 ## The six modes
 
 ```text
-./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report]
+./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report] [--features=<list>] [--opt=<setting>]
 ```
 
 | | Debug (overflow checks, assertions) | Release (optimised) |
@@ -183,7 +183,10 @@ in a folder and a repository of its own instead, give a path: `./x new ~/games/m
 Without `--test` or `--run` the game is only built; `--iso` (PS2 only) also makes a disc
 image. Every build says in one line what the game's assets hold, and warns where a PS2's
 budget is exceeded or close; `--report` prints the lists behind that line
-([Performance](performance.md#the-build-report)). What is promised to be the same across the six, and what is not, is in
+([Performance](performance.md#the-build-report)). A console release build can be
+optimised for size instead of speed, or built in every such setting at once to compare
+them: `--opt=<setting>`, see [Build settings for the console](build-settings.md).
+`--features=<list>` passes cargo features on, on every platform. What is promised to be the same across the six, and what is not, is in
 [Three platforms](PLATFORMS.md).
 
 Where things end up:

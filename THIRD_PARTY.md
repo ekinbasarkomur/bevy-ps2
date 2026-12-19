@@ -46,11 +46,17 @@ macros and their dependencies) are not part of a program and are left out.
 
 | Licence | Crates |
 |---|---|
-| MIT OR Apache-2.0 | arrayvec 0.7.9, async-task 4.8.0, atomic-waker 1.1.2, bevy_app 0.20.1, bevy_curve 0.20.1, bevy_ecs 0.20.1, bevy_input 0.20.1, bevy_math 0.20.1, bevy_platform 0.20.1, bevy_ptr 0.20.1, bevy_reflect 0.20.1, bevy_state 0.20.1, bevy_tasks 0.20.1, bevy_time 0.20.1, bevy_transform 0.20.1, bevy_utils 0.20.1, bitflags 2.13.2, bumpalo 3.20.4, concurrent-queue 2.5.0, critical-section 1.2.0, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, disqualified 1.1.0, downcast-rs 2.0.2, either 1.19.0, equivalent 1.0.3, erased-serde 0.4.12, fixedbitset 0.5.9, futures-core 0.3.34, futures-lite 2.7.0, glam 0.33.12, hashbrown 0.16.1, hashbrown 0.17.2, indexmap 2.15.0, itertools 0.14.0, log 0.4.35, nonmax 0.5.5, num-traits 0.2.19, pin-project-lite 0.2.19, serde 1.0.230, serde_core 1.0.230, smallvec 1.16.6, thiserror 2.0.21, typeid 1.0.3 |
+| MIT OR Apache-2.0 | arrayvec 0.7.9, async-task 4.8.0, atomic-waker 1.1.2, bevy_app 0.20.1, bevy_curve 0.20.1, bevy_ecs 0.20.1, bevy_input 0.20.1, bevy_math 0.20.1, bevy_platform 0.20.1, bevy_ptr 0.20.1, bevy_state 0.20.1, bevy_tasks 0.20.1, bevy_time 0.20.1, bevy_transform 0.20.1, bevy_utils 0.20.1, bitflags 2.13.2, bumpalo 3.20.4, concurrent-queue 2.5.0, critical-section 1.2.0, crossbeam-queue 0.3.14, crossbeam-utils 0.8.23, disqualified 1.1.0, downcast-rs 2.0.2, either 1.19.0, equivalent 1.0.3, fixedbitset 0.5.9, futures-core 0.3.34, futures-lite 2.7.0, glam 0.33.12, hashbrown 0.16.1, hashbrown 0.17.2, indexmap 2.15.0, itertools 0.14.0, log 0.4.35, nonmax 0.5.5, num-traits 0.2.19, pin-project-lite 0.2.19, smallvec 1.16.6, thiserror 2.0.21 |
 | MIT | derive_more 2.1.1, libm 0.2.16, spin 0.12.3 |
 | Apache-2.0 | approx 0.5.1 |
 | Zlib | foldhash 0.2.0, slotmap 1.1.1 |
 | Zlib OR MIT OR Apache-2.0 | bytemuck 1.25.2 | |
+
+bevy_input 0.20.1 is built from `patches/bevy_input`, the crates.io source with a
+one-line fix so that it builds without reflection (`patches/bevy_input/PATCH.md`); its
+licence is unchanged. A game that turns on `bevy_ps2`'s `reflect` feature also links
+bevy_reflect 0.20.1, erased-serde 0.4.12, serde 1.0.230, serde_core 1.0.230 and typeid
+1.0.3 (MIT OR Apache-2.0).
 
 Only `examples/trial-bullet` ([the physics trial](docs/physics-trial.md)) uses
 bullet-physics 0.3.0 with its parts bullet-collision, bullet-dynamics and bullet-math 0.3.0
