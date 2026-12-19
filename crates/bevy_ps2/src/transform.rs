@@ -14,11 +14,15 @@
 //!
 //! The results are the same as Bevy's: a child's `GlobalTransform` is its parent's times
 //! its own `Transform`, updated whenever either changes, for new entities, and when an
-//! entity is given another parent.
+//! entity is given another parent. On the console that product is worked out on the
+//! vector unit VU0 ([`ps2_rt::vu0::transform_compose`]), loading the parent's place and
+//! the child's `Transform` straight from the components: both are laid out in 16-byte
+//! pieces (see below). On PC and web it is Bevy's own `GlobalTransform * Transform`.
 use alloc::vec::Vec;
 use bevy_app::{App, Plugin, PostStartup, PostUpdate, ValidateParentHasComponentPlugin};
 use bevy_ecs::hierarchy::{ChildOf, Children};
 use bevy_ecs::prelude::*;
+use bevy_math::Affine3A;
 use bevy_transform::TransformSystems;
 use bevy_transform::components::{GlobalTransform, Transform, TransformTreeChanged};
 use bevy_transform::systems::{
@@ -60,6 +64,36 @@ const _: () = {
     assert!(size_of::<GlobalTransform>() == 64 && align_of::<GlobalTransform>() == 16);
     assert!(offset_of!(Affine3A, matrix3) == 0 && offset_of!(Affine3A, translation) == 48);
 };
+
+// `Transform` and `ps2_rt::vu0::TransformLayout` are both `#[repr(C)]` with the same three
+// fields of the same types, so one can be read as the other. `GlobalTransform` is a struct
+// whose one field is an `Affine3A` (patches/bevy_transform/src/components/global_transform.rs):
+// of the same size, that field is all of it. Both hold on every platform; these check it.
+const _: () = {
+    use core::mem::{align_of, offset_of, size_of};
+    use ps2_rt::vu0::TransformLayout;
+    assert!(size_of::<Transform>() == size_of::<TransformLayout>());
+    assert!(align_of::<Transform>() == align_of::<TransformLayout>());
+    assert!(offset_of!(Transform, translation) == offset_of!(TransformLayout, translation));
+    assert!(offset_of!(Transform, rotation) == offset_of!(TransformLayout, rotation));
+    assert!(offset_of!(Transform, scale) == offset_of!(TransformLayout, scale));
+    assert!(size_of::<GlobalTransform>() == size_of::<Affine3A>());
+    assert!(align_of::<GlobalTransform>() == align_of::<Affine3A>());
+};
+
+/// `parent * child`, Bevy's `GlobalTransform * Transform`: on VU0 on the console, loading
+/// both straight from the components; on PC and web glam's maths, as Bevy does it.
+#[inline]
+fn compose(parent: &GlobalTransform, child: &Transform) -> GlobalTransform {
+    // SAFETY: the layouts are the same (checked above at compile time).
+    unsafe {
+        let parent = &*core::ptr::from_ref(parent).cast::<Affine3A>();
+        let child = &*core::ptr::from_ref(child).cast::<ps2_rt::vu0::TransformLayout>();
+        core::mem::transmute::<Affine3A, GlobalTransform>(ps2_rt::vu0::transform_compose(
+            parent, child,
+        ))
+    }
+}
 
 type Node<'a> = (
     &'a Transform,
@@ -103,7 +137,7 @@ fn propagate(
             let Ok(mut place) = places.get_mut(entity) else {
                 continue;
             };
-            let now = parent_place * *transform;
+            let now = compose(&parent_place, transform);
             let moved = *place != now;
             if moved {
                 *place = now;

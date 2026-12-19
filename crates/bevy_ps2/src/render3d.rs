@@ -1695,7 +1695,8 @@ pub(crate) fn draw_meshes<'a>(
         // (In the same squeezed space the vector unit works in, so that both put a
         // corner on the same spot of the screen.)
         let to_clip = guard_view_projection * model;
-        clip_space.extend(mesh.positions.iter().map(|p| to_clip * p.extend(1.0)));
+        // (On VU0 on the console; the positions are `Vec3`, copied into a `Vec4` each.)
+        ps2_rt::vu0::mat4_mul_points(&to_clip, &mesh.positions, clip_space);
         // For each corner, which of the reachable cutting planes it is outside of, one
         // bit per plane. Most triangles of a mesh at the edge of the view are still
         // completely inside or completely outside: these bits say so without any cutting.
