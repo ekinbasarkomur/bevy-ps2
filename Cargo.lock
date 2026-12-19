@@ -429,6 +429,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "bilin"
+version = "0.10.1"
+dependencies = [
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "bitflags"
 version = "1.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

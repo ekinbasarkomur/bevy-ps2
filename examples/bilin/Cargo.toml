@@ -1,0 +1,12 @@
+[package]
+name = "bilin"
+description = "A measuring program: smoothed (bilinear) textures drawn on a console and dumped, to work out the chip's filter arithmetic before the software model offers it."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
