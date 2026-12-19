@@ -8,6 +8,7 @@
 //! the game draws changes.
 
 use crate::render::FrameStats;
+use crate::sweep::CollisionStats;
 use bevy_ecs::prelude::*;
 use ps2_rt::println;
 
@@ -50,7 +51,7 @@ const fn parse(text: &str) -> (u32, u32) {
 }
 
 /// The counters, by the names of their fields in [`FrameStats`].
-const NAMES: [&str; 19] = [
+const NAMES: [&str; 22] = [
     "work_micros",
     "period_micros",
     "draw_3d_micros",
@@ -70,9 +71,14 @@ const NAMES: [&str; 19] = [
     "vu1_meshes",
     "culled_meshes",
     "particles",
+    // What the frame's collision questions looked at (see `CollisionStats`); 0 in a
+    // game that asks none.
+    "collision_queries",
+    "collision_cells",
+    "collision_triangles",
 ];
 
-fn values(stats: &FrameStats) -> [u32; NAMES.len()] {
+fn values(stats: &FrameStats, collision: CollisionStats) -> [u32; NAMES.len()] {
     let p = &stats.profile;
     [
         stats.work_micros,
@@ -94,6 +100,9 @@ fn values(stats: &FrameStats) -> [u32; NAMES.len()] {
         p.vu1_meshes,
         p.culled_meshes,
         stats.particles,
+        collision.queries,
+        collision.cells,
+        collision.triangles,
     ]
 }
 
@@ -102,6 +111,8 @@ fn values(stats: &FrameStats) -> [u32; NAMES.len()] {
 pub(crate) struct Totals {
     printed: bool,
     frames: u32,
+    /// The collision totals when the last frame ended.
+    collision: CollisionStats,
     sums: [u64; NAMES.len()],
     max: [u32; NAMES.len()],
 }
@@ -138,9 +149,12 @@ impl Totals {
 
 /// Runs after the frame is presented, when every counter describes the frame just shown.
 pub(crate) fn run(stats: Res<FrameStats>, mut totals: Local<Totals>) {
+    let collision = CollisionStats::total();
+    let frame = collision.since(totals.collision);
+    totals.collision = collision;
     // `frame` counts frames presented: the one just shown is number `frame`.
     if stats.frame >= RANGE.0 && stats.frame < RANGE.1 {
-        totals.add(values(&stats));
+        totals.add(values(&stats, frame));
     } else if stats.frame >= RANGE.1 && !totals.printed {
         totals.print();
         totals.printed = true;

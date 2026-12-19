@@ -60,6 +60,7 @@ from Blender.
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
 | Rays against a level; colliders (ball, box) with layers, overlap messages; trigger volumes from Blender; a character controller | 🔶 | ✅ | ✅ | `examples/bumps`, [docs/collision.md](docs/collision.md); compiles for the console, **not run on one yet** |
+| Ball and capsule sweeps, the nearest surface and overlaps against a level; collision counters; a lookup cell chosen by the converter | 🔶 | ✅ | ✅ | `examples/sweeps`, [docs/collision.md](docs/collision.md#2b-sweeps-things-that-move); compiles for the console, **not run on one yet** |
 | Cameras: follow (out of walls, right stick), fixed, rail, first person; shake; priorities and blends between cameras; world to screen and screen to ray | 🔶 | ✅ | ✅ | `examples/cameras`, [docs/camera.md](docs/camera.md); compiles for the console, **not run on one yet**. No split screen |
 | Levels that come and go: unloading (memory and video memory come back), one call to switch, loading a part each frame behind a loading screen, named markers and templates from Blender | 🔶 | ✅ | ✅ | `examples/levels`, [docs/levels.md](docs/levels.md); compiles for the console, **not run on one yet** |
 | More for models: billboards, level of detail by distance (from `_LOD1` names in Blender), two animations mixed and cross-faded, animation events, things attached to bones, many copies from one entity | 🔶 | ✅ | ✅ | `examples/extras`, [docs/models.md](docs/models.md); compiles for the console, **not run on one yet** |
@@ -276,6 +277,7 @@ yet.*
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
+| `sweeps` | Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so it never passes through; the nearest surface, room to stand up, and the work the questions were, on screen | 12 | not yet |
 | `cameras` | Cameras: one that follows a character and comes forward rather than look through a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker and a name over the character's head, a ray from the screen onto the ground | 20 | not yet |
 | `levels` | Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers, stale ids shown harmless | 20 | not yet |
 | `debugs` | The debugging tools on a small level: lines, boxes, balls, a grid and labels drawn over it, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion; worked by a recording | 41 | not yet |

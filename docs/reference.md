@@ -1248,6 +1248,7 @@ Resource. Every scene that is loaded.
 | `collision(level) -> Option<&Collision>` | What to collide with in a level loaded by `load_level` |
 | `add_collision(collision) -> SceneId` | Hands over the [`Collision`](#collision) of a level made in code, so that it has a `SceneId` like a loaded one: for [`FollowCamera::walls`](#followcamera), and for [`BlobShadow`](#blobshadow)s, which then find its floor |
 | `set_collision(level, collision)` | Puts new collision in the place of a level's (a door that opened) |
+| `use_converter_cells(on)` | Levels loaded from then on build their collision with the lookup cell the asset converter chose for their `COL_` file, instead of 4 m. Off unless switched on; see [Choosing the cell size](collision.md#choosing-the-cell-size) |
 | `objects(scene)` | The scene's objects as they are in the file: name, `Transform` relative to the parent, [`Properties`](#properties). For reading what a level says without spawning it |
 | `object_count(scene) -> usize` | |
 | `animations(scene)` | The names of its animations, in file order |
@@ -1353,6 +1354,15 @@ What to collide with in a level: the triangles of its `COL_` collection and of i
 | `segment(from, to) -> Option<Hit>` | The first surface the straight line between two points meets; `None` means they see each other |
 | `ground(point, step) -> Option<f32>` | The height of the floor under `point`: the highest walkable surface that is not above the point by more than `step` (the height of a ledge one can step onto). `None` over a hole or outside the level |
 | `push_out(centre, radius) -> Vec3` | Moves a ball out of any wall it overlaps and returns where it ends up. Call it with where the player wants to be: sliding along walls comes for free |
+| `sweep_ball(from, to, radius) -> Option<SweepHit>` | Where a ball moving in a straight line from `from` to `to` first touches the level ([`SweepHit`](#sweephit)), `None` if it gets there freely. Exact, so nothing passes through a thin wall however fast. Surfaces count from both sides. A ball that already overlaps a surface touches it at time 0 if it moves further in, and passes it by if it moves away or along it |
+| `sweep_capsule(from, to, radius, half_height) -> Option<SweepHit>` | The same for an upright capsule: a ball of `radius` round every point from `half_height` below its middle to as far above. `from`, `to` are where its middle is |
+| `closest_point(point, max_distance) -> Option<Nearest>` | The nearest point of the level no further than `max_distance` ([`Nearest`](#nearest)) |
+| `overlap_ball(centre, radius) -> bool`, `overlap_capsule(centre, radius, half_height) -> bool` | Whether the shape overlaps any surface (touching does not count): "is there room to stand up here?" |
+| `overlap_ball_into(centre, radius, &mut Vec<usize>)` | The numbers of the triangles a ball overlaps, into a list that is emptied first; nothing is allocated while it has room |
+| `triangle(index) -> Option<[Vec3; 3]>` | The corners of a triangle, by the number a sweep or an overlap gave |
+| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres (0.5 to 32) instead of 4. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision.md#choosing-the-cell-size) |
+| `Collision::suggested_cell(&triangles) -> f32` | The cell the asset converter would choose for these triangles. Allocates |
+| `cell_size() -> f32` | This collision's lookup cell, in metres |
 | `len()`, `is_empty()` | The number of collision triangles |
 
 Walking with only these two, by hand:
@@ -1723,6 +1733,77 @@ if let Some(hit) = collision.ray(muzzle, aim, 60.0) { /* hit.point, hit.normal *
 ```
 
 Rays see the level's triangles only, not [`Collider`](#collider)s.
+
+### `SweepHit`
+
+Where a moving ball or capsule first touches a level's [`Collision`](#collision), from
+`sweep_ball` and `sweep_capsule`.
+
+| Field | |
+|---|---|
+| `time` | How far along the move, 0 at `from` and 1 at `to`. 0 also when the shape already overlapped a surface and was moving further into it |
+| `distance` | Metres travelled before the touch |
+| `centre` | Where the shape's middle is at the touch: as far as it can go |
+| `point` | The point of the level that is touched |
+| `normal` | From the surface towards the shape, length 1 |
+| `triangle` | Which triangle (`Collision::triangle`) |
+
+```rust
+// Move a ball, stop where it touches, and slide along what it touched.
+let to = at + velocity * seconds;
+match collision.sweep_ball(at, to, 0.4) {
+    None => at = to,
+    Some(hit) => {
+        at += (to - at).normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+        let rest = (to - at) * (1.0 - hit.time);
+        // ... sweep `rest - hit.normal * rest.dot(hit.normal)` again: the slide
+    }
+}
+```
+
+Stop a hair short of the touch (`hit.distance - 0.002`), as above, so the next sweep
+starts outside the surface. `examples/sweeps` bounces a ball and walks a capsule this
+way.
+
+### `Nearest`
+
+The nearest point of a level to a point, from `Collision::closest_point`.
+
+| Field | |
+|---|---|
+| `point` | The point on a surface |
+| `distance` | Metres from the point asked about |
+| `normal` | From the surface towards the point asked about, length 1 |
+| `triangle` | Which triangle |
+
+### `CollisionStats`
+
+How much work collision questions have been: running totals since the game began, for
+every `Collision` together. Every question counts (`ground`, `push_out`, rays, sweeps,
+`closest_point`, the overlaps), also those a [`Character`](#character) or a follow
+camera asks.
+
+| Field | |
+|---|---|
+| `queries` | Questions asked |
+| `cells` | Lookup cells looked into |
+| `triangles` | Triangles found in those cells |
+
+| Method | |
+|---|---|
+| `CollisionStats::total()` | The totals so far |
+| `since(earlier)` | What was counted between `earlier` and these totals |
+
+```rust
+fn cost(mut last: Local<CollisionStats>) {
+    let now = CollisionStats::total();
+    let frame = now.since(*last); // this frame's questions
+    *last = now;
+}
+```
+
+With the `frame-log` feature the frame log prints them as `collision_queries`,
+`collision_cells` and `collision_triangles`. A game that asks no questions pays nothing.
 
 ### `Collider`
 
@@ -2846,6 +2927,9 @@ fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) 
 | `aabb(low, high, color)`, `cuboid(centre, half, color)` | The twelve edges of a box along the world's axes |
 | `circle(centre, across, up, radius, color)` | Sixteen lines in the plane of the two directions |
 | `sphere(centre, radius, color)` | Three circles |
+| `capsule(centre, radius, half_height, color)` | An upright capsule, as `Collision::sweep_capsule` has it: its two end balls and four lines down its sides |
+| `collision_near(&collision, centre, reach, color)` | The triangles of a [`Collision`](#collision) with a part within `reach` metres of `centre`, as their edges (not counted in [`CollisionStats`](#collisionstats)) |
+| `sweep_hit(&hit, radius, half_height, color)` | Where a sweep stopped: the shape there (a ball if `half_height` is 0), a cross on the point touched, a line along the normal |
 | `grid(centre, size, step, color)` | A level square `size` metres a side, a line every `step` |
 | `label(at, text, color)`, `label_args(at, color, format_args!(..))` | Text centred over a point, built-in font, at most 32 characters; the second does not allocate |
 | `line_2d(a, b, color)`, `rect_2d(centre, size, color)`, `label_2d(at, text, color)` | In the 2D world: pixels, as a [`Quad`](#quad)'s position, scrolled by the `Camera2d` |

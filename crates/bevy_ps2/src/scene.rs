@@ -84,6 +84,11 @@
 //!            into the bone's space, column by column)
 //! events:    only in a file that has any, after the last armature: u16 count, each:
 //!            u16 animation, f32 time in seconds, text name (see [`AnimationEvent`])
+//! cell:      only in a `COL_` file, after the events (a count of 0 if there are none):
+//!            "CELL", f32 the lookup cell the converter chose for its triangles in
+//!            metres, then figures for `--report` only (f32 the triangles' middle size;
+//!            u16 cells across, deep, most triangles in one, f32 mean; the same three
+//!            u16 and f32 for cells of 4 m). Older readers stop before it.
 //! ```
 use crate::Color;
 use crate::collide::{Collider, Shape};
@@ -381,6 +386,8 @@ struct Parsed {
     objects: Vec<Object>,
     clips: Vec<Clip>,
     armatures: Vec<Armature>,
+    /// The lookup cell the converter chose, in a `COL_` file.
+    cell: Option<f32>,
 }
 
 /// Every scene that is loaded.
@@ -394,6 +401,8 @@ pub struct Scenes {
     /// What despawns the entities of unloaded scenes, from the first unload until the
     /// plugin has taken it (see [`crate::jobs`]).
     sweep: crate::jobs::Request,
+    /// Whether a level's collision is built with the cell its `COL_` file names.
+    converter_cells: bool,
 }
 
 /// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
@@ -664,6 +673,10 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
                 .add_event(time, name);
         }
     }
+    let cell = match r.0 {
+        [b'C', b'E', b'L', b'L', a, b, c, d, ..] => Some(f32::from_le_bytes([*a, *b, *c, *d])),
+        _ => None,
+    };
     Ok(Parsed {
         textures,
         materials,
@@ -671,6 +684,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         objects,
         clips,
         armatures,
+        cell,
     })
 }
 
@@ -729,6 +743,16 @@ impl Parsed {
             }
         }
     }
+}
+
+/// The collision triangles of a `COL_` file and the cell the converter chose: for the
+/// bench in `sweep.rs`.
+#[cfg(test)]
+pub(crate) fn collision_file(file: &[u8]) -> Result<(Vec<[Vec3; 3]>, Option<f32>), SceneError> {
+    let parsed = parse(file)?;
+    let mut triangles = Vec::new();
+    parsed.triangles(|_| true, &mut triangles);
+    Ok((triangles, parsed.cell))
 }
 
 /// What an object's `Blend` property asks for: a glow (the text `add`) or shade
@@ -1145,13 +1169,17 @@ impl Loading {
                         }
                     };
                     let mut triangles = Vec::new();
+                    let mut cell = None;
                     if let Some(file) = file {
-                        parse(&file)?.triangles(|_| true, &mut triangles);
+                        let parsed = parse(&file)?;
+                        parsed.triangles(|_| true, &mut triangles);
+                        cell = parsed.cell;
                     }
                     triangles.append(&mut job.own);
                     let scene = job.scene.unwrap();
+                    let collision = scenes.collision_from(triangles, cell);
                     if let Some(data) = scenes.scenes.get_mut(scene.0) {
-                        data.collision = Some(Collision::from_triangles(triangles));
+                        data.collision = Some(collision);
                     }
                     self.deliver(scene);
                 }
@@ -1250,14 +1278,18 @@ impl Scenes {
     /// scene: the files are read once more for their triangles.
     fn collision_of_loaded(&mut self, scene: SceneId, name: &str) -> Result<(), SceneError> {
         let mut triangles = Vec::new();
+        let mut cell = None;
         if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
-            parse(&file)?.triangles(|_| true, &mut triangles);
+            let parsed = parse(&file)?;
+            parsed.triangles(|_| true, &mut triangles);
+            cell = parsed.cell;
         }
         let file =
             ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
         parse(&file)?.triangles(is_collider, &mut triangles);
+        let collision = self.collision_from(triangles, cell);
         if let Some(data) = self.scenes.get_mut(scene.0) {
-            data.collision = Some(Collision::from_triangles(triangles));
+            data.collision = Some(collision);
         }
         Ok(())
     }
@@ -1274,6 +1306,25 @@ impl Scenes {
         let mut job = Job::new(None, None);
         job.accept(parse(file)?);
         Loading::start(job).finish(self, display, meshes)
+    }
+
+    /// Levels loaded from now on build their collision with the lookup cell the asset
+    /// converter chose for their `COL_` file (about the size of its triangles; the build
+    /// prints it), instead of the usual 4 m. Off unless switched on: see
+    /// docs/collision.md, "Choosing the cell size". A level whose file names no cell
+    /// keeps 4 m.
+    pub fn use_converter_cells(&mut self, on: bool) {
+        self.converter_cells = on;
+    }
+
+    /// A level's collision from its triangles, with the converter's cell if asked for.
+    fn collision_from(&self, triangles: Vec<[Vec3; 3]>, cell: Option<f32>) -> Collision {
+        match cell {
+            Some(cell) if self.converter_cells => {
+                Collision::from_triangles_with_cell(triangles, cell)
+            }
+            _ => Collision::from_triangles(triangles),
+        }
     }
 
     /// What to collide with in a level loaded by [`Scenes::load_level`].
@@ -1923,9 +1974,12 @@ pub struct Collision {
     /// The corner of the first cell, and how many cells there are across and deep.
     pub(crate) origin: Vec2,
     pub(crate) size: (usize, usize),
+    /// Side of a lookup cell in metres: [`CELL`] unless chosen otherwise.
+    pub(crate) cell: f32,
 }
 
-/// Side of a lookup cell in metres.
+/// Side of a lookup cell in metres, unless a level asks for another
+/// ([`Collision::from_triangles_with_cell`]).
 pub(crate) const CELL: f32 = 4.0;
 
 /// A surface counts as floor when it is within 60° of level: the square of the least
@@ -1936,7 +1990,17 @@ impl Collision {
     /// Collision made of triangles of your own (corners anticlockwise seen from the
     /// front), for a level built in code. At most 65 535 triangles are kept. Building
     /// allocates: do it when a level starts or changes, not every frame.
-    pub fn from_triangles(mut triangles: Vec<[Vec3; 3]>) -> Collision {
+    pub fn from_triangles(triangles: Vec<[Vec3; 3]>) -> Collision {
+        Collision::from_triangles_with_cell(triangles, CELL)
+    }
+
+    /// [`Collision::from_triangles`] with lookup cells of `cell` metres a side instead of
+    /// 4 (kept between 0.5 and 32). Cells about the size of the level's triangles make
+    /// rays and sweeps look at fewer triangles; [`Collision::suggested_cell`] picks one
+    /// the way the asset converter does. A grid still has at most 64 cells a side.
+    pub fn from_triangles_with_cell(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
+        // (Also catches a cell that is not a number.)
+        let cell_size = if cell >= 0.5 { cell.min(32.0) } else { CELL };
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -1947,7 +2011,7 @@ impl Collision {
             (low, high) = (Vec2::ZERO, Vec2::ZERO);
         }
         // At most 64 cells a side, however large the level is.
-        let cell = |v: f32| ((v / CELL) as usize).min(63);
+        let cell = |v: f32| ((v / cell_size) as usize).min(63);
         let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
         let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
         for (number, triangle) in triangles.iter().enumerate() {
@@ -1966,7 +2030,40 @@ impl Collision {
             cells,
             origin: low,
             size,
+            cell: cell_size,
         }
+    }
+
+    /// The lookup cell the asset converter would choose for these triangles (the rule
+    /// in docs/collision.md, "Choosing the cell size"): the middle of their sizes seen
+    /// from above, rounded up to half a metre, between 1 and 8 m, and at least the
+    /// level's width over 64. For a level built in code; allocates.
+    pub fn suggested_cell(triangles: &[[Vec3; 3]]) -> f32 {
+        if triangles.is_empty() {
+            return CELL;
+        }
+        let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
+        let mut sizes: Vec<f32> = triangles
+            .iter()
+            .map(|t| {
+                let (a, b) = (t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2]));
+                low = low.min(Vec2::new(a.x, a.z));
+                high = high.max(Vec2::new(b.x, b.z));
+                (b.x - a.x).max(b.z - a.z)
+            })
+            .collect();
+        let middle = sizes.len() / 2;
+        let median = *sizes.select_nth_unstable_by(middle, f32::total_cmp).1;
+        let widest = (high.x - low.x).max(high.y - low.y);
+        // In half metres, rounded up (the clamp first keeps it a small whole number).
+        let halves = (median.max(widest / 64.0) * 2.0).clamp(2.0, 16.0);
+        let whole = halves as u32;
+        (whole + (whole as f32).lt(&halves) as u32) as f32 / 2.0
+    }
+
+    /// The side of this collision's lookup cells, in metres.
+    pub fn cell_size(&self) -> f32 {
+        self.cell
     }
 
     /// Number of collision triangles.
@@ -1979,8 +2076,11 @@ impl Collision {
     }
 
     /// The triangles over the ground square that holds (x, z).
-    pub(crate) fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
-        let (cx, cz) = ((x - self.origin.x) / CELL, (z - self.origin.y) / CELL);
+    pub(crate) fn near(&self, x: f32, z: f32) -> impl ExactSizeIterator<Item = &[Vec3; 3]> {
+        let (cx, cz) = (
+            (x - self.origin.x) / self.cell,
+            (z - self.origin.y) / self.cell,
+        );
         let inside =
             cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
         let cell = if inside {
@@ -2007,7 +2107,9 @@ impl Collision {
     /// with its own steepest slope).
     pub(crate) fn surface_raw(&self, point: Vec3, step: f32, floor: f32) -> Option<(f32, Vec3)> {
         let mut best: Option<(f32, Vec3)> = None;
-        for [a, b, c] in self.near(point.x, point.z) {
+        let near = self.near(point.x, point.z);
+        crate::sweep::count(1, 1, near.len() as u32);
+        for [a, b, c] in near {
             // Only surfaces that face up, and enough to stand on (not the underside of a
             // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
             let normal = (*b - *a).cross(*c - *a);
@@ -2058,12 +2160,15 @@ impl Collision {
             // Every ground square the ball reaches: a wall just across the edge of the
             // ball's own square counts too. (A triangle met twice pushes once.)
             let (xs, zs) = (
-                cells(centre.x - self.origin.x, radius, self.size.0),
-                cells(centre.z - self.origin.y, radius, self.size.1),
+                cells(centre.x - self.origin.x, radius, self.size.0, self.cell),
+                cells(centre.z - self.origin.y, radius, self.size.1, self.cell),
             );
+            crate::sweep::count(1, 0, 0);
             for z in zs {
                 for x in xs.clone() {
-                    for &number in &self.cells[z * self.size.0 + x] {
+                    let cell = &self.cells[z * self.size.0 + x];
+                    crate::sweep::count(0, 1, cell.len() as u32);
+                    for &number in cell {
                         let [a, b, c] = self.triangles[number as usize];
                         // Walls only: floors are handled by `ground`.
                         let normal = (b - a).cross(c - a);
@@ -2089,9 +2194,10 @@ impl Collision {
 }
 
 /// The lookup cells along one axis that `at` ± `radius` reaches, where `at` is measured
-/// from the first cell's edge and there are `count` cells. Empty outside the level.
-fn cells(at: f32, radius: f32, count: usize) -> core::ops::Range<usize> {
-    let (low, high) = ((at - radius) / CELL, (at + radius) / CELL);
+/// from the first cell's edge and there are `count` cells of `side` metres. Empty
+/// outside the level.
+pub(crate) fn cells(at: f32, radius: f32, count: usize, side: f32) -> core::ops::Range<usize> {
+    let (low, high) = ((at - radius) / side, (at + radius) / side);
     if high < 0.0 || low >= count as f32 {
         return 0..0;
     }
@@ -2349,6 +2455,31 @@ mod tests {
     }
 
     #[test]
+    fn a_collision_file_names_its_cell() {
+        // An empty scene, an empty list of events, and the converter's cell.
+        let mut file = alloc::vec::Vec::from(*b"P2SC");
+        file.extend(
+            [3u16, 0, 0, 0, 0, 0, 0]
+                .iter()
+                .flat_map(|n| n.to_le_bytes()),
+        );
+        let plain = file.clone();
+        file.extend(0u16.to_le_bytes());
+        file.extend(b"CELL");
+        file.extend(1.5f32.to_le_bytes());
+        file.extend([0u8; 24]);
+        assert_eq!(parse(&file).unwrap().cell, Some(1.5));
+        assert_eq!(parse(&plain).unwrap().cell, None);
+        // Used only when the game asks.
+        let mut scenes = Scenes::default();
+        let floor = || alloc::vec![[Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), Vec3::X]];
+        assert_eq!(scenes.collision_from(floor(), Some(1.5)).cell_size(), 4.0);
+        scenes.use_converter_cells(true);
+        assert_eq!(scenes.collision_from(floor(), Some(1.5)).cell_size(), 1.5);
+        assert_eq!(scenes.collision_from(floor(), None).cell_size(), 4.0);
+    }
+
+    #[test]
     fn the_floor_is_found_and_holes_are_not() {
         let room = room();
         assert_eq!(room.ground(Vec3::new(2.0, 3.0, 1.0), 0.5), Some(1.0));
@@ -2529,6 +2660,7 @@ mod tests {
             objects: Vec::new(),
             clips: Vec::new(),
             armatures: Vec::new(),
+            cell: None,
         });
         // Two textures, two batches, putting it together, and the level's collision.
         assert_eq!(parts, 6);

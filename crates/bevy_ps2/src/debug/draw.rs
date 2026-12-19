@@ -247,6 +247,60 @@ impl DebugDraw {
         self.circle(centre, Vec3::Z, Vec3::Y, radius, color);
     }
 
+    /// An upright capsule (as [`Collision::sweep_capsule`](crate::Collision::sweep_capsule)
+    /// has it): a ball of `radius` round every point from `half_height` below `centre`
+    /// to as far above. Its two end balls, and four lines down its sides.
+    pub fn capsule(&mut self, centre: Vec3, radius: f32, half_height: f32, color: Color) {
+        let up = Vec3::Y * half_height;
+        self.sphere(centre + up, radius, color);
+        self.sphere(centre - up, radius, color);
+        for side in [Vec3::X, Vec3::Z, -Vec3::X, -Vec3::Z] {
+            self.push(
+                centre - up + side * radius,
+                centre + up + side * radius,
+                color,
+                false,
+            );
+        }
+    }
+
+    /// The triangles of a level's collision that have a part within `reach` metres of
+    /// `centre` (a box, seen along the world's axes), as their three edges. For a level
+    /// too large to draw whole (as the `level` flag does round the camera). Not counted in
+    /// [`CollisionStats`](crate::CollisionStats).
+    pub fn collision_near(
+        &mut self,
+        collision: &crate::Collision,
+        centre: Vec3,
+        reach: f32,
+        color: Color,
+    ) {
+        collision.each_near(centre, Vec3::splat(reach), |corners| {
+            for i in 0..3 {
+                self.push(corners[i], corners[(i + 1) % 3], color, false);
+            }
+        });
+    }
+
+    /// Where a sweep stopped: the shape where it touches (a capsule of `radius` and
+    /// `half_height`, a ball if that is 0), a cross on the point touched, and a short
+    /// line out of the surface along the normal.
+    pub fn sweep_hit(
+        &mut self,
+        hit: &crate::SweepHit,
+        radius: f32,
+        half_height: f32,
+        color: Color,
+    ) {
+        if half_height > 0.0 {
+            self.capsule(hit.centre, radius, half_height, color);
+        } else {
+            self.sphere(hit.centre, radius, color);
+        }
+        self.cross(hit.point, radius.max(0.1), color);
+        self.ray(hit.point, hit.normal * radius.max(0.25), color);
+    }
+
     /// A level square of lines round `centre`, `size` metres a side with a line every
     /// `step` metres: something to judge distances by.
     pub fn grid(&mut self, centre: Vec3, size: f32, step: f32, color: Color) {
