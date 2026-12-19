@@ -299,7 +299,7 @@ fn decode(data: &[u8]) -> Option<Ledges> {
     let mut r = Bytes(data);
     let (cell, x, z) = (r.f32()?, r.f32()?, r.f32()?);
     let (across, deep, count) = (r.u16()?, r.u16()?, r.u16()?);
-    if across == 0 || deep == 0 || across > 64 || deep > 64 || !(cell > 0.0) {
+    if across == 0 || deep == 0 || across > 64 || deep > 64 || cell.is_nan() || cell <= 0.0 {
         return None;
     }
     let mut first = Vec::with_capacity(across * deep + 1);

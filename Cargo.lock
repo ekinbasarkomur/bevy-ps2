@@ -1328,6 +1328,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
+name = "ledges"
+version = "0.11.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "levels"
 version = "0.11.0"
 dependencies = [

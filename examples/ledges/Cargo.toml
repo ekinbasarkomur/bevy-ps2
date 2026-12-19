@@ -1,0 +1,23 @@
+[package]
+name = "ledges"
+description = "Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs the edge of a high one, hangs and pulls itself up; the ledges are found in the level's triangles and drawn, and a block under a low roof has none."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# The ledges near the character and the one it would use, drawn as lines
+# (`DebugDraw`). Built without it (`--no-default-features`) the example is the same,
+# without the lines.
+debug = ["bevy_ps2/debug"]
