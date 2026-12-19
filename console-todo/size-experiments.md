@@ -128,3 +128,46 @@ larger). `*` is the frame-log build's size, the only build of that row.
 The `triangles` mean should be close to the base row's (on the Mac, PC and web both give
 1041.7; the console's clock is real time, so it may differ a little): far from it, the
 run drew something else and its times do not compare.
+
+## Build settings on `develop` (`./x ps2 rally --release --opt=all`)
+
+`develop` at `fab518c`, where the default is the four Bevy-side changes and the compiler
+setting is chosen with `--opt` ([docs/build-settings.md](../docs/build-settings.md)).
+Console run on 2026-12-19, same machine and image as above:
+
+```sh
+PS2_FRAME_LOG=100..400 ./x ps2 rally --release --opt=all --test --features=bevy_ps2/frame-log
+PS2_FRAME_LOG=100..400 ./x ps2 rally --release --test --features=bevy_ps2/frame-log   # twice more
+```
+
+Microseconds are means over frames 100 to 400 (max in brackets for `work`); sizes are the
+frame-log builds' (`--opt=all`'s table).
+
+| Setting | rally KiB | vs default | work µs | draw_3d µs | systems µs | cpu (clip) µs | vu1_wait µs | triangles |
+|---|---|---|---|---|---|---|---|---|
+| default | 2,117 | | 6,878 (7,105) | 4,191 | 2,008 | 967 | 817 | 1,079.0 |
+| default, run 2 | 2,117 | | 6,886 (7,266) | 4,191 | 2,008 | 967 | 817 | 1,079.0 |
+| default, run 3 | 2,117 | | 6,879 (7,235) | 4,191 | 2,008 | 967 | 817 | 1,079.0 |
+| size | 1,283 | -39 % | 8,158 (8,481) | 4,556 | 2,807 | 1,179 | 814 | 1,079.0 |
+| size-one-unit | 1,229 | -42 % | 7,526 (7,979) | 4,195 | 2,533 | 1,015 | 817 | 1,079.0 |
+| size-fast-frame | 1,292 | -39 % | 7,596 (8,067) | 4,357 | 2,467 | 1,115 | 817 | 1,079.0 |
+| size-fast-engine | 1,822 | -14 % | 7,154 (7,747) | 4,189 | 2,238 | 990 | 817 | 1,079.0 |
+
+- **Runs repeat:** the default's three runs are 6,878, 6,886 and 6,879 µs (8 µs apart);
+  draw_3d, systems and clip are equal to the microsecond.
+- Against the default (6,881 µs, the mean of three): size +18.6 %, size-one-unit
+  +9.4 %, size-fast-frame +10.4 %, size-fast-engine +4.0 %.
+- **size-one-unit is faster than size-fast-frame here** (7,526 against 7,596 µs) and the
+  smallest (1,229 KiB): its draw_3d (4,195) is the default's, while size-fast-frame's is
+  166 µs slower. On the earlier branches the order was the other way (opt-z-cgu1 9.57 ms,
+  opt-z-hot 7.76 ms). One run each; the default's spread (8 µs) says the order is real for
+  this build.
+- **The checks did not run in any of these.** The frame log ends the program at frame
+  400 and rally checks at frame 450, so each run printed its frame log and then
+  `ps2-test: TIMEOUT after 20s` (status 124), which `--opt=all`'s table shows as
+  `FAIL status=124`. That is the range chosen, not a fault: with `100..700`, as in the
+  runs above, the checks come first. Whether every setting passes rally's checks was not
+  shown by this run.
+- The frame range differs from the earlier rows (100-400 here, 100-700 above), and so
+  does `triangles` (1,079 against 1,043.4): the earlier means cover a part of the race
+  with fewer triangles in view. Compare within a table, not across.
