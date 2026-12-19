@@ -1,0 +1,24 @@
+[package]
+name = "gleamway"
+description = "A whole small game in two levels: a title menu, options, a save slot, a character on a follow camera, pickups, a gate, a level change behind a loading screen, sound and music. It plays itself as its own test."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+# The game's ID: names the program on a disc image and the folder of its saves.
+[package.metadata.ps2]
+id = "SLUS_990.30"
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: which screen the game is on (docs/ui.md, "Pause").
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }

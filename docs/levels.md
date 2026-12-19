@@ -158,6 +158,11 @@ A part is one of:
 - about 2000 triangles of meshes handed to the renderer;
 - a level's collision put into its lookup grid.
 
+With a [fade](ui.md#4-a-fade-between-screens) round the switch (cover, switch, load,
+uncover) the fade's sprite stays in front of everything up to `Fade::Z`: give the
+loading screen's text and bar a `z` above it, as `examples/gleamway` does, or they are
+loaded behind a black screen.
+
 A small level is a dozen parts, so its loading screen is up for a dozen frames at
 least. The parts are counted as they become known (a level's props are only known once
 its file is read), so the bar can step back a little once.

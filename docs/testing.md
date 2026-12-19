@@ -224,6 +224,12 @@ player (`Controllers::record`, then `Recording::save`) can be loaded from the ga
 assets and played the same way. All of it is in
 [Input](input.md#recorded-input-for-tests); `examples/players` is checked this way.
 
+A game has no way to ask whether it runs under `--test`. One that is meant to be
+played, and to play itself as its test, can decide by the controller: the runners on a
+PC and on the web never have one, so `examples/gleamway` waits a second on its title
+screen and starts its recording only if no `Gamepad` has appeared. On a console that
+means running the test with nothing in port 1.
+
 What is replayed is the controller, not the game. On a PC and on the web the clock
 moves exactly one frame per frame, so a recording gives the same game every time. A
 console's clock is real, so a game that moves by `Time::delta` can end up a little

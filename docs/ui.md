@@ -299,7 +299,8 @@ The graphics chip's plain rectangles cannot be see-through, so the fade is a spr
 size of the screen showing an 8 by 8 white texture (the smallest piece of video memory
 there is, taken the first time a fade starts) in the fade's colour. It is drawn at
 `translation.z = Fade::Z` (1000), in front of everything below that, and exists only
-while a fade runs. While it does, the chip blends every pixel of the screen once more
+while a fade runs. What must show while the screen is covered (a loading screen, the
+autosave's notice) is given a `z` above `Fade::Z`. While it does, the chip blends every pixel of the screen once more
 each frame; on PC and web that is free, on a console it is the cost of one more
 full-screen sprite.
 
