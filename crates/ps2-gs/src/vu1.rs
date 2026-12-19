@@ -74,15 +74,19 @@ pub struct Setup<'a> {
     /// Coloured lighting instead of the one white light (`to_light` and `ambient` are
     /// then not used). Such a batch is run by a second, slightly slower VU1 program.
     pub lights: Option<&'a Lights>,
-    /// Fog by distance. A batch with fog is run by one of two more programs (see
-    /// [`fog_ready`]).
+    /// Fog by distance. A batch with fog, or with `scroll`, is run by one of two more
+    /// programs (see [`fog_ready`]).
     pub fog: Option<Fog>,
+    /// Added to every corner's texture point, across and down, for textures that move
+    /// (water, lava). Keep it within 0..1: with a repeating texture a whole turn changes
+    /// nothing, and the graphics chip's texture points only reach so far.
+    pub scroll: [f32; 2],
 }
 
 impl Setup<'_> {
     /// Whether the batch needs one of the programs with fog and moving texture points.
     pub fn extended(&self) -> bool {
-        self.fog.is_some()
+        self.fog.is_some() || self.scroll != [0.0; 2]
     }
 }
 
@@ -470,9 +474,8 @@ fn fog_settings(screen: &Screen, setup: &Setup) -> ([u128; FOG_HEADER], u64) {
             scale,
             offset,
             floats([x, y, z, setup.ambient]),
-            // What is added to the texture points (nothing yet); the most a fog value
-            // may be.
-            floats([0.0, 0.0, 0.0, 255.0]),
+            // What is added to the texture points; the most a fog value may be.
+            floats([setup.scroll[0], setup.scroll[1], 0.0, 255.0]),
             floats(setup.base),
             switches(setup),
             tag,
@@ -501,9 +504,9 @@ fn lit_fog_settings(
     settings[..15].copy_from_slice(&plain[..15]);
     settings[4] = scale;
     settings[5] = offset;
-    // What is added to the texture points (nothing yet); the brightest a colour
-    // channel may get, which is also the most a fog value may be.
-    settings[15] = floats([0.0, 0.0, 0.0, 255.0]);
+    // What is added to the texture points; the brightest a colour channel may get,
+    // which is also the most a fog value may be.
+    settings[15] = floats([setup.scroll[0], setup.scroll[1], 0.0, 255.0]);
     settings[16..].copy_from_slice(&[tag, first, wrap, test, zbuf, fog, triangles]);
     (settings, prim)
 }

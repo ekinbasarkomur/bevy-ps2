@@ -56,6 +56,7 @@ fn main() {
         skip_outside: true,
         lights: None,
         fog: None,
+        scroll: [0.0; 2],
     };
     let mut batch = Batch::new(&screen, &setup);
     // A triangle from three positions, one normal and one colour (0..1 per channel).
@@ -253,6 +254,7 @@ fn main() {
             start: 0.6,
             end: 1.4,
         }),
+        scroll: [0.25, 0.5],
         ..setup
     };
     for lit in [false, true] {

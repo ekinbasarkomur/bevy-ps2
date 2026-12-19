@@ -1,17 +1,20 @@
-//! Mist: fog by distance.
+//! Mist: fog by distance, and a texture that moves.
 //!
 //! A row of posts runs away from the camera into mist. The [`Fog`] resource fades every
 //! mesh into one colour with distance; that colour is also the [`Sky`]'s horizon, so the
 //! far end of the ground melts into the sky. A yellow beacon carries [`NoFog`] and stays
-//! as bright as it is.
+//! as bright as it is. Beside the path lies a pond: its texture slides across it by a
+//! [`UvScroll`].
 //!
 //! Everything is made in code: the ground is a strip of short pieces, because fog is
 //! worked out at the corners of triangles and a long triangle would be fogged wrongly in
 //! between.
 //!
-//! Nothing to steer. The checks first look at the scene without fog, then with it.
+//! Nothing to steer. The checks first look at the scene without fog, then with it, and
+//! then move the pond's texture by hand, a sixteenth of a turn at a time, and read the
+//! texel under one pixel.
 //!
-//! Fog has NOT been run on a console yet. The fog's arithmetic is
+//! Fog and moving textures have NOT been run on a console yet. The fog's arithmetic is
 //! taken from the open documentation of the graphics chip, and the checksum this program
 //! prints is the software model's.
 #![no_std]
@@ -19,10 +22,10 @@ extern crate alloc;
 use alloc::vec::Vec;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
-use bevy_math::Vec3;
+use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
     Ambient, BlobShadow, Camera3d, ClearColor, Color, Display, Fog, FrameStats, Mesh, Mesh3d,
-    Meshes, NoFog, Ps2Plugin, Sky, Text,
+    Meshes, NoFog, Ps2Plugin, Sky, Text, UvScroll,
 };
 use bevy_transform::components::Transform;
 use ps2_gs::readback::Snapshot;
@@ -49,12 +52,28 @@ const POST_COLOUR: Color = Color(200, 70, 50);
 const BEACON: Vec3 = Vec3::new(-2.0, 1.5, -24.0);
 const BEACON_COLOUR: Color = Color(255, 220, 40);
 const GROUND_COLOUR: Color = Color(70, 110, 60);
+/// The pond: from `POND` (its far left corner) `POND_SIZE` metres across and towards
+/// the camera, just above the ground. Its texture has 16 texels each way.
+const POND: Vec3 = Vec3::new(-3.5, 0.05, -7.0);
+const POND_SIZE: f32 = 3.0;
+const TEXELS: u32 = 16;
+/// The texel the checks watch: its column and row.
+const WATCHED: (u32, u32) = (5, 9);
 
 /// The steps of the checks (one step is one frame).
 const LOOK_CLEAR: u32 = 10;
 const FOG_ON: u32 = 11;
 const LOOK_FOGGED: u32 = 20;
-const DONE: u32 = LOOK_FOGGED;
+/// Until here the pond's texture moves by its speed; then it is placed by hand.
+const BY_HAND: u32 = 40;
+const ACROSS_STEPS: u32 = 21;
+const DOWN_FROM: u32 = BY_HAND + ACROSS_STEPS;
+const DOWN_STEPS: u32 = 5;
+const BACKWARDS: u32 = DOWN_FROM + DOWN_STEPS;
+const DONE: u32 = BACKWARDS + 1;
+
+#[derive(Component)]
+struct Pond;
 
 /// What the checks keep between frames.
 #[derive(Resource, Default)]
@@ -64,6 +83,14 @@ struct Story {
     shown: Option<u32>,
     checks: Checks,
     clear: Option<Clear>,
+    /// The pond's offset the frame before; how often it started over; how often it moved.
+    last_offset: f32,
+    wraps: u32,
+    moved: u32,
+    in_range: bool,
+    /// Whether every step by hand showed the texel it should.
+    across: bool,
+    down: bool,
 }
 
 /// Pixels of the look without fog.
@@ -82,7 +109,7 @@ fn main() {
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(MIST))
         .insert_resource(Sky::new(OVERHEAD, MIST, MIST))
-        // Coloured lighting for the posts; the ground and the beacon are baked.
+        // Coloured lighting for the posts; the ground, the pond and the beacon are baked.
         .insert_resource(Ambient::new(Color(235, 235, 245), Color(120, 120, 110)))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
@@ -91,7 +118,7 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands, display: Res<Display>, mut meshes: ResMut<Meshes>) {
+fn setup(mut commands: Commands, mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
     commands.spawn((
         Camera3d {
             fov_degrees: FOV,
@@ -137,6 +164,42 @@ fn setup(mut commands: Commands, display: Res<Display>, mut meshes: ResMut<Meshe
     beacon.unlit = true;
     commands.spawn((beacon, NoFog, Transform::from_translation(BEACON)));
 
+    // The pond: a square with a texture whose every texel says where it is (red: its
+    // column, green: its row), so that the checks can read which one a pixel shows.
+    let pixels: Vec<u32> = (0..TEXELS * TEXELS)
+        .map(|i| {
+            let (column, row) = (i % TEXELS, i / TEXELS);
+            0x8040_0000 | (row * 16 + 8) << 8 | (column * 16 + 8)
+        })
+        .collect();
+    let water = display.load_texture(TEXELS, TEXELS, &pixels);
+    let far_left = POND;
+    let pond = Mesh::new(
+        alloc::vec![
+            far_left,
+            far_left + Vec3::X * POND_SIZE,
+            far_left + Vec3::Z * POND_SIZE,
+            far_left + Vec3::new(POND_SIZE, 0.0, POND_SIZE),
+        ],
+        alloc::vec![[0, 2, 1], [1, 2, 3]],
+    )
+    .with_uvs(alloc::vec![
+        Vec2::new(0.0, 0.0),
+        Vec2::new(1.0, 0.0),
+        Vec2::new(0.0, 1.0),
+        Vec2::new(1.0, 1.0),
+    ]);
+    let mut pond = Mesh3d::new(meshes.add(pond), Color(255, 255, 255)).textured(water);
+    pond.unlit = true;
+    // Three turns of the texture a second across: fast, so that the checks see it start
+    // over a few times.
+    commands.spawn((
+        Pond,
+        pond,
+        UvScroll::new(Vec2::new(3.0, 0.0)),
+        Transform::default(),
+    ));
+
     let half_h = display.screen.height as f32 / 2.0;
     commands.spawn((
         Text::new("MIST", 2, Color(255, 255, 255)),
@@ -144,11 +207,40 @@ fn setup(mut commands: Commands, display: Res<Display>, mut meshes: ResMut<Meshe
     ));
 }
 
-/// Switches the fog on after the first look.
-fn script(mut commands: Commands, mut story: ResMut<Story>) {
+/// The pond's offset at a step of the part that is placed by hand, if it is one.
+fn by_hand(step: u32) -> Option<Vec2> {
+    match step {
+        s if s < BY_HAND => None,
+        // Across, a sixteenth of a turn at a time: past one whole turn and on.
+        s if s < DOWN_FROM => Some(Vec2::new((s - BY_HAND) as f32 / 16.0, 0.0)),
+        // Down, a quarter turn at a time, up to exactly one turn.
+        s if s < BACKWARDS => Some(Vec2::new(0.0, (s - DOWN_FROM) as f32 / 4.0)),
+        // A quarter turn the other way.
+        BACKWARDS => Some(Vec2::new(-0.25, 0.0)),
+        _ => None,
+    }
+}
+
+/// Switches the fog on after the first look, and moves the pond's texture by hand later.
+fn script(
+    mut commands: Commands,
+    mut story: ResMut<Story>,
+    mut ponds: Query<&mut UvScroll, With<Pond>>,
+) {
     let step = story.step;
     if step == FOG_ON {
         commands.insert_resource(Fog::new(MIST, START, END));
+    }
+    if let Ok(mut scroll) = ponds.single_mut() {
+        if let Some(offset) = by_hand(step) {
+            *scroll = UvScroll {
+                speed: Vec2::ZERO,
+                offset,
+            };
+        } else if step == DONE {
+            // From here on the water just flows, slowly, for whoever is watching.
+            *scroll = UvScroll::new(Vec2::new(0.15, 0.05));
+        }
     }
     story.shown = Some(step);
     story.step += 1;
@@ -179,7 +271,12 @@ fn within(a: u32, b: u32, by: u32) -> bool {
     (0..3).all(|i| (a >> (8 * i) & 0xFF).abs_diff(b >> (8 * i) & 0xFF) <= by)
 }
 
-fn checks(display: Res<Display>, stats: Res<FrameStats>, mut story: ResMut<Story>) {
+fn checks(
+    display: Res<Display>,
+    stats: Res<FrameStats>,
+    mut story: ResMut<Story>,
+    ponds: Query<&UvScroll, With<Pond>>,
+) {
     // The picture on screen was drawn from this step.
     let Some(shown) = story.shown else {
         return;
@@ -187,7 +284,26 @@ fn checks(display: Res<Display>, stats: Res<FrameStats>, mut story: ResMut<Story
     if shown > DONE {
         return;
     }
-    let looks = shown == LOOK_CLEAR || shown == LOOK_FOGGED;
+    let Ok(scroll) = ponds.single() else {
+        return;
+    };
+    // While the texture moves by its speed: it must stay within one turn, keep moving,
+    // and start over when it gets there.
+    if shown == 0 {
+        (story.in_range, story.across, story.down) = (true, true, true);
+    }
+    if shown < BY_HAND {
+        let offset = scroll.offset.x;
+        story.in_range &= (0.0..1.0).contains(&offset) && scroll.offset.y == 0.0;
+        if offset < story.last_offset {
+            story.wraps += 1;
+        }
+        if offset != story.last_offset {
+            story.moved += 1;
+        }
+        story.last_offset = offset;
+    }
+    let looks = shown == LOOK_CLEAR || shown == LOOK_FOGGED || shown >= BY_HAND;
     if !looks {
         return;
     }
@@ -305,6 +421,70 @@ fn checks(display: Res<Display>, stats: Res<FrameStats>, mut story: ResMut<Story
         t.check(
             "a shadow beyond the fog's end has gone with the ground it lay on",
             apart(clear.shadow, clear.beside_shadow) > 40 && shadow == mist,
+        );
+        t.check(
+            "a texture moved by its speed stays within one turn",
+            story.in_range,
+        );
+        story.checks = t;
+        return;
+    }
+
+    // The pond's texture, placed by hand: which texel does the watched pixel show?
+    // (The pond lies nearer than the fog's start, and is fogged like everything else:
+    // its colours can be one less than the texture's, which the reading allows for.)
+    let texel = |column: u32, row: u32| {
+        let spot = POND
+            + Vec3::new(
+                (column as f32 + 0.5) / TEXELS as f32 * POND_SIZE,
+                0.0,
+                (row as f32 + 0.5) / TEXELS as f32 * POND_SIZE,
+            );
+        let pixel = look(on_screen(&display, spot));
+        ((pixel & 0xFF) / 16, (pixel >> 8 & 0xFF) / 16)
+    };
+    let seen = texel(WATCHED.0, WATCHED.1);
+    if shown < DOWN_FROM {
+        // `k` sixteenths across: the texel `k` columns on, starting over after 16.
+        let k = shown - BY_HAND;
+        let right = seen == ((WATCHED.0 + k) % TEXELS, WATCHED.1);
+        if !right {
+            println!("across, step {k}: the pixel shows texel {seen:?}");
+        }
+        story.across &= right;
+    } else if shown < BACKWARDS {
+        let k = shown - DOWN_FROM;
+        let right = seen == (WATCHED.0, (WATCHED.1 + 4 * k) % TEXELS);
+        if !right {
+            println!("down, step {k}: the pixel shows texel {seen:?}");
+        }
+        story.down &= right;
+    } else if shown == BACKWARDS {
+        let mut t = core::mem::take(&mut story.checks);
+        t.check(
+            "moved by its speed, the texture started over at least twice and kept moving",
+            story.wraps >= 2 && story.moved >= 30,
+        );
+        t.check(
+            "a sixteenth of a turn across moves the picture one texel, past a whole turn too",
+            story.across,
+        );
+        t.check(
+            "a quarter turn down moves it four rows, and a whole turn is no move at all",
+            story.down,
+        );
+        t.check(
+            "an offset written as a quarter turn backwards is kept as three quarters",
+            scroll.offset == Vec2::new(0.75, 0.0) && seen == ((WATCHED.0 + 12) % TEXELS, WATCHED.1),
+        );
+        // A second texel, to be sure the whole picture moved and not one pixel.
+        t.check(
+            "the rest of the pond moved with it",
+            texel(12, 3) == ((12 + 12) % TEXELS, 3),
+        );
+        println!(
+            "frame {}: {} triangles, work {} us (3D {} us)",
+            stats.frame, stats.triangles, stats.work_micros, stats.draw_3d_micros
         );
         // The picture is kept beside the program, for comparing a console's with this
         // one. The checksum is the software model's: fog has not been measured on a

@@ -50,6 +50,7 @@
 //! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
 //! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
+//! | `ScrollU`, `ScrollV` | speed, turns of the texture a second | [`UvScroll`]: the texture slides across (U) or down (V) |
 //! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
@@ -85,7 +86,7 @@ use crate::Color;
 use crate::collide::{Collider, Shape};
 use crate::render::{Display, DisplayMark, ImageError, TextureId};
 use crate::render3d::{
-    AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, NoFog, Sun,
+    AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, NoFog, Sun, UvScroll,
 };
 use crate::store::{Store, StoreMark};
 use alloc::format;
@@ -1412,8 +1413,21 @@ impl Scenes {
             } else {
                 &data.meshes[object.meshes.clone()]
             };
-            // Fog that stays away (a custom property): it belongs on every entity that
-            // draws a part of the object.
+            // A texture that moves, and fog that stays away (custom properties): they
+            // belong on every entity that draws a part of the object.
+            let number = |name: &str| {
+                object
+                    .properties
+                    .iter()
+                    .find_map(|(key, value)| match value {
+                        Value::Number(number) if key == name => Some(*number),
+                        _ => None,
+                    })
+            };
+            let speed = Vec2::new(
+                number("ScrollU").unwrap_or(0.0),
+                number("ScrollV").unwrap_or(0.0),
+            );
             let no_fog = object.properties.iter().any(|(key, _)| key == "NoFog");
             for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
                 let material = &data.materials[material];
@@ -1433,6 +1447,9 @@ impl Scenes {
                         .spawn((part, Transform::IDENTITY, ChildOf(entity)))
                         .id()
                 };
+                if speed != Vec2::ZERO {
+                    commands.entity(part).insert(UvScroll::new(speed));
+                }
                 if no_fog {
                     commands.entity(part).insert(NoFog);
                 }

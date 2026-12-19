@@ -11,7 +11,7 @@
 use crate::Color;
 use crate::camera::{CameraPriority, View};
 use crate::render3d::{
-    Ambient, BlobShadow, Camera3d, Fog, Light, Mesh3d, Meshes, NoFog, Shadow, Sky, Sun,
+    Ambient, BlobShadow, Camera3d, Fog, Light, Mesh3d, Meshes, NoFog, Shadow, Sky, Sun, UvScroll,
 };
 use crate::store::{Store, StoreMark};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
@@ -585,7 +585,7 @@ pub(crate) fn draw(
         Res<crate::scene::Scenes>,
         Local<Vec<Shadow>>,
     ),
-    clear_of_fog: Query<(), With<NoFog>>,
+    (clear_of_fog, scrolling): (Query<(), With<NoFog>>, Query<&UvScroll>),
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -769,12 +769,20 @@ pub(crate) fn draw(
             }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
-            // Fog: looked up per mesh only in a game that has it.
-            let effects_of = |entity: Entity| clear_of_fog.contains(entity);
-            let effects = fog.is_some().then(|| crate::render3d::Effects {
-                fog: fog.as_deref().map(Fog::for_gs),
-                of: &effects_of,
-            });
+            // Fog and moving textures: looked up per mesh only in a game that has either.
+            let effects_of = |entity: Entity| {
+                (
+                    clear_of_fog.contains(entity),
+                    scrolling
+                        .get(entity)
+                        .map_or(bevy_math::Vec2::ZERO, |scroll| scroll.offset),
+                )
+            };
+            let effects =
+                (fog.is_some() || !scrolling.is_empty()).then(|| crate::render3d::Effects {
+                    fog: fog.as_deref().map(Fog::for_gs),
+                    of: &effects_of,
+                });
             crate::render3d::draw_meshes(
                 screen,
                 packet,

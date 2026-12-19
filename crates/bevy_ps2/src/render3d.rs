@@ -29,12 +29,13 @@
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
 //! fills what is behind everything with colours that follow the horizon.
 //!
-//! # Fog
+//! # Fog and moving textures
 //!
 //! The [`Fog`] resource fades every mesh into one colour with distance ([`NoFog`] on an
-//! entity leaves its mesh out). It has not been run on a console yet: there fogged
-//! meshes are drawn on the main CPU until the vector unit's two new programs have been
-//! assembled and checked (see `ps2_gs::vu1::fog_ready`).
+//! entity leaves its mesh out), and a [`UvScroll`] beside a [`Mesh3d`] slides its
+//! texture along, for water and the like. Neither has been run on a console yet: there
+//! such meshes are drawn on the main CPU until the vector unit's two new programs have
+//! been assembled and checked (see `ps2_gs::vu1::fog_ready`).
 use crate::Color;
 use crate::render::TextureId;
 use crate::store::{Store, StoreMark};
@@ -771,11 +772,65 @@ impl Fog {
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct NoFog;
 
-/// What a frame's fog does to its meshes. Only made in a game that has fog.
+/// On an entity with a textured [`Mesh3d`]: the texture slides over the mesh, for
+/// water, lava, conveyor belts, clouds. The mesh's texture must repeat
+/// ([`Mesh3d::repeat`], which is the default).
+///
+/// `offset` is added to every texture coordinate of the mesh when it is drawn, and
+/// `speed` moves `offset` along, in turns of the texture a second: `Vec2::new(0.25, 0.0)`
+/// slides the picture one full width in four seconds, in the direction that makes it
+/// appear to flow towards smaller u. The offset is kept within 0..1 (a whole turn of a
+/// repeating texture changes nothing; this also keeps the coordinates within what the
+/// graphics chip can address). Set `speed` to zero and write `offset` yourself to place
+/// a texture by hand.
+///
+/// Not run on a console yet.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+pub struct UvScroll {
+    /// Turns of the texture a second, across and down.
+    pub speed: Vec2,
+    /// What is added to the mesh's texture coordinates right now: 0..1 each way.
+    pub offset: Vec2,
+}
+
+impl UvScroll {
+    /// A texture that moves at this speed, starting where the mesh has it.
+    pub fn new(speed: Vec2) -> Self {
+        UvScroll {
+            speed,
+            offset: Vec2::ZERO,
+        }
+    }
+}
+
+/// A number's part after the point, 0 up to (not including) 1; for negative numbers
+/// counted from the whole number below, so that −0.25 gives 0.75.
+fn wrapped(value: f32) -> f32 {
+    let part = value - value as i32 as f32;
+    let part = if part < 0.0 { part + 1.0 } else { part };
+    // (A tiny negative number plus one rounds to exactly one.)
+    if part < 1.0 { part } else { 0.0 }
+}
+
+/// Moves every [`UvScroll`] along by its speed, and keeps its offset within one turn.
+pub(crate) fn scroll(time: Res<bevy_time::Time>, mut moving: Query<&mut UvScroll>) {
+    for mut scroll in &mut moving {
+        // (An offset the game wrote itself is brought into 0..1 here as well.)
+        let at = scroll.offset + scroll.speed * time.delta_secs();
+        let at = Vec2::new(wrapped(at.x), wrapped(at.y));
+        if at != scroll.offset {
+            scroll.offset = at;
+        }
+    }
+}
+
+/// What a frame's fog and moving textures do to its meshes. Only made in a game that
+/// has either.
 pub(crate) struct Effects<'a> {
     pub fog: Option<ps2_gs::vu1::Fog>,
-    /// For an entity: whether fog leaves it alone.
-    pub of: &'a dyn Fn(Entity) -> bool,
+    /// For an entity: whether fog leaves it alone, and what is added to its texture
+    /// coordinates.
+    pub of: &'a dyn Fn(Entity) -> (bool, Vec2),
 }
 
 /// Draws the [`Sky`] over the whole screen, before anything 3D.
@@ -960,7 +1015,7 @@ pub(crate) fn draw_meshes<'a>(
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
     shadows: &[Shadow],
-    // Fog, in a game that has it.
+    // Fog and moving textures, in a game that has them.
     effects: Option<&Effects>,
     objects: &mut [(Mesh3d, GlobalTransform, Entity)],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
@@ -1087,15 +1142,24 @@ pub(crate) fn draw_meshes<'a>(
         // Completely in view: the vector unit does everything, from data prepared once.
         // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        // Fog (see `Effects`).
-        let fog = match effects {
-            None => None,
-            Some(effects) => effects.fog.filter(|_| !(effects.of)(*entity)),
+        // Fog, and how far the mesh's texture has moved (see `Effects`).
+        let (fog, scroll) = match effects {
+            None => (None, [0.0; 2]),
+            Some(effects) => {
+                let (clear, scroll) = (effects.of)(*entity);
+                let scroll = if object.texture.is_some() {
+                    scroll.to_array()
+                } else {
+                    [0.0; 2]
+                };
+                (effects.fog.filter(|_| !clear), scroll)
+            }
         };
-        // It needs programs of its own on the vector unit, which a console does not
-        // have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the whole mesh,
-        // as it does for any mesh when the vector unit is missing.
-        let unit_can = fog.is_none() || ps2_gs::vu1::fog_ready();
+        let moving = scroll != [0.0; 2];
+        // Those two need programs of their own on the vector unit, which a console
+        // does not have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the
+        // whole mesh, as it does for any mesh when the vector unit is missing.
+        let unit_can = !(fog.is_some() || moving) || ps2_gs::vu1::fog_ready();
         let on_vu1 = inside && !mirrored && vu1.is_some() && unit_can;
         // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
         // every triangle that is wholly inside and skips the rest, and the CPU then cuts
@@ -1212,6 +1276,7 @@ pub(crate) fn draw_meshes<'a>(
                 skip_outside: true,
                 lights: lights.as_ref(),
                 fog,
+                scroll,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -1333,6 +1398,12 @@ pub(crate) fn draw_meshes<'a>(
                     color
                 };
                 let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
+                // A moving texture: the same sum the vector unit's program makes.
+                let uv = if moving {
+                    Vec2::new(scroll[0] + uv.x, scroll[1] + uv.y)
+                } else {
+                    uv
+                };
                 Point {
                     clip: clip_space[index],
                     extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
@@ -1712,6 +1783,16 @@ mod tests {
 
     fn near(a: [f32; 3], b: [f32; 3]) -> bool {
         (0..3).all(|i| (a[i] - b[i]).abs() < 1e-3)
+    }
+
+    #[test]
+    fn a_moving_textures_offset_stays_within_one_turn() {
+        assert_eq!(wrapped(0.25), 0.25);
+        assert_eq!(wrapped(1.25), 0.25);
+        assert_eq!(wrapped(-0.25), 0.75);
+        assert_eq!(wrapped(3.0), 0.0);
+        assert_eq!(wrapped(-1e-12), 0.0);
+        assert!((0.0..1.0).contains(&wrapped(-7.3)));
     }
 
     #[test]

@@ -128,7 +128,7 @@ pub use render::{
 };
 pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
-    NoFog, ObjError, Sky, Sun,
+    NoFog, ObjError, Sky, Sun, UvScroll,
 };
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
@@ -225,6 +225,8 @@ impl Plugin for Ps2Plugin {
             .add_systems(bevy_app::PostUpdate, scene::despawn_unloaded)
             // Sprite animations: after the game's Update, so a change made there shows at once.
             .add_systems(bevy_app::PostUpdate, sheet::animate)
+            // Moving textures: a step along, after the game's Update.
+            .add_systems(bevy_app::PostUpdate, render3d::scroll)
             .add_systems(
                 Last,
                 (render::draw, audio::emit, audio::play, render::present).chain(),
