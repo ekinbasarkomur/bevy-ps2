@@ -189,6 +189,9 @@ ps2)
     command -v docker > /dev/null || { echo "Docker is not installed: the PS2 link step runs in a Docker image (see docs/getting-started.md)"; exit 69; }
     docker image inspect "$IMAGE" > /dev/null 2>&1 ||
         { echo "the Docker image $IMAGE with the PS2 toolchain is missing: build it once with  docker build -t ps2dev-local $ENGINE/docker/"; exit 69; }
+    # The console build's own optimisation settings: size, and speed where a frame's
+    # time goes (tools/ps2-profile.toml). PC and web builds keep the workspace's.
+    FLAGS+=(--config "$ENGINE/tools/ps2-profile.toml")
     RUSTFLAGS="--cfg crossbeam_no_atomic" cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
         -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
     OUT=$T/ps2/$PROFILE; mkdir -p "$OUT"
