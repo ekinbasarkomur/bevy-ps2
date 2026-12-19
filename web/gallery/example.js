@@ -37,7 +37,7 @@ if (!info.header) $("about").hidden = true;
 if (info.guide) {
     $("guide").hidden = false;
     const link = element("a", "", info.guide.title);
-    link.href = `doc.html?page=${info.guide.page}`;
+    link.href = info.guide.url ?? `docs/${info.guide.page}.html`;
     $("guide").append("The guide to this: ", link);
 }
 

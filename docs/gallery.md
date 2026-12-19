@@ -3,7 +3,9 @@
 One web site with every example in it: a page of cards with a picture each, and a page
 per example where the game runs, with its code, its files and its 3D models beside it.
 It is for looking round the engine without building each example by hand, and for
-reading how an example works while it is running in front of you.
+reading how an example works while it is running in front of you. This book is part of
+the same site, as pages with a sidebar, a search box and links into the examples (see
+[The book on the site](#the-book-on-the-site)).
 
 ```sh
 ./x gallery --run          # build everything, then serve it on http://localhost:8000/
@@ -21,7 +23,10 @@ network once the folder is served.
 | `./x gallery --run` | ... and serves it on `http://localhost:8000/` until Ctrl-C (`--port=8080` for another port) |
 | `./x gallery quads scene` | Only these examples again; the other pages stay as they were |
 | `./x gallery --no-build` | Writes the pages again from what the last build left in `target/`, without cargo: for work on the pages themselves |
+| `./x gallery --docs` | Only the book: writes `target/gallery/docs/` from `docs/` in about a second, builds nothing, leaves the examples' pages as they are |
+| `./x gallery --docs --run` | ... and serves it; open `http://localhost:8000/docs/` |
 | `python3 tools/gallery.py --self-test` | Builds the site for two examples into `target/gallery-test/` and checks it (see [Checks](#checks)) |
+| `python3 tools/gallery.py --docs --self-test` | Only the book's checks, on the book alone, in a second |
 
 It needs what `./x web` needs (see [Getting started](getting-started.md)), and Node
 for the thumbnails.
@@ -89,9 +94,62 @@ What opens a file depends on what it is:
 The address keeps the open file (`&file=src/car.rs`, `&file=built:levels/LVL_Circuit.scn`),
 so a page with a file open can be linked to.
 
-**Guides** (`doc.html?page=<name>`): the pages of this book, turned from Markdown into
-HTML while the site is built, so that a link from an example leads somewhere inside
-the site.
+**The book** (`docs/index.html` and a page for each guide, `docs/<name>.html`): see the
+next section. "Guides" at the top of the gallery leads there, and an example's page
+links to the guide that covers it.
+
+## The book on the site
+
+Every page of `docs/` becomes a page of the site, written while the site is built with
+everything it needs already in it, so it reads even with scripts turned off:
+
+- **A sidebar** on the left with every page, in categories, in reading order; the page
+  you are on is marked. On a phone it is behind the ☰ button.
+- **The page**, with the category it is in above its title, and at the bottom the
+  previous and the next page in reading order.
+- **"On this page"**: the page's own headings, on the right in a wide window (the one
+  you are reading is marked as you scroll), and in a box under the title in a narrower
+  one.
+- **A search box** at the top (press `/` to get there): it finds pages and sections by
+  their titles, their headings and their first words, and shows where each word was
+  found. Arrows choose, Enter opens. The index is a file the site build writes
+  (`docs/search.js`, about 330 KB, loaded the first time the box is used): no server
+  and no other site is asked.
+- **Light or dark** as your system is set; code coloured as in the examples' pages, with
+  a **Copy** button on each sample; tables that scroll sideways on a phone; a `#` beside
+  each heading that links to it.
+
+The **home page** (`docs/index.html`) is `docs/README.md`: its opening, its pictures, the
+list under "Where to start" as cards, and each category's pages as cards.
+
+**One file decides the order: `docs/README.md`.** Each `##` heading with a table of
+pages under it is a category of the sidebar, and each row of the table, in order, is a
+page; the row's description is the page's card on the home page and its description for
+search engines. The text in the first column is the page's name in the sidebar. So
+adding a page is two steps:
+
+1. Write `docs/my-page.md` (a page in a folder, `docs/inside/my-page.md`, works the
+   same way and is `docs/inside/my-page.html` on the site).
+2. Add a row to the right table in `docs/README.md`:
+   `| [My page](my-page.md) | What a beginner finds in it |`.
+
+A row for a page in a folder that comes right after another page's row (the rows of
+`inside/drawing.md` and its sister pages after `bevy-on-ps2.md`) is a chapter of that
+page: the sidebar shows it indented under it. A diagram in `docs/images/` may be an SVG
+file; it keeps its white background in the dark theme.
+
+A page that the contents do not list still gets its page, under "More pages" at the
+end of the sidebar; the self-test counts that as a mistake. A row may also name a file
+outside `docs/` (the changelog, the licences, the contributing rules); that file then
+becomes a page of the book too.
+
+Links keep working as they do on GitHub: a link to another `.md` page leads to its
+page, a heading's anchor is GitHub's (a second heading of the same name gets `-1`), a
+picture in `docs/images/` is shown, and a link to an example, or a path such as
+`examples/dusk` written as code, leads to the example's page in the gallery. The
+repository's front page (`README.md`) is the gallery's front page. A link to anything
+else in the repository (a source file of a crate, the licence) is shown as plain text.
+The old addresses of the guides (`doc.html?page=<name>`) lead to the new pages.
 
 ## The model viewer
 
@@ -131,16 +189,20 @@ the right one. While a model is open the game is paused, and the other way round
 | `tools/gallery.py` | The generator: Python's standard library only. Builds each example with `./x web <name> --release`, copies what a page needs, writes the lists the pages read |
 | `tools/gallery-shot.mjs` | Runs a program under Node with `web/ps2.js` and writes its picture as a PNG: the thumbnails |
 | `tools/viewer/` | The model viewer, a workspace member of its own |
-| `web/gallery/` | The pages: `index.html`, `example.html` with `example.js`, `doc.html`, `gallery.css`, and `highlight.js`, the code colouring, written for this site |
+| `web/gallery/` | The pages: `index.html`, `example.html` with `example.js`, `gallery.css`, and `highlight.js`, the code colouring, written for this site; `docs.css` and `docs.js` for the book's pages; `doc.html`, which sends an old address of a guide to its page |
 | `web/player.js` | Runs a game on a page. Shared with `web/index.html`, the page of `./x web --run` |
 
 What `target/gallery/` holds:
 
 ```text
 index.html  example.html  doc.html  gallery.css  example.js  highlight.js  ps2.js  player.js
+docs.css  docs.js            the book's look, and its search, copy buttons and code colours
 gallery.json                 a line for each example: name, description, tags, picture
 viewer/viewer.wasm           the model viewer
-docs/<page>.html             the guides
+docs/index.html              the book's home page (docs/README.md)
+docs/<page>.html             a page of the book, whole: sidebar, headings, previous and next
+docs/search.js               the search index: a line for each heading of each page
+docs/images/                 the pictures the pages show
 examples/<name>/
     info.json                the header, the guide, and every file with what is known of it
     thumb.png                the card's picture
@@ -186,7 +248,12 @@ because it fails, which is the thing it shows; the gallery runs it.)
 - the code colouring gives back every character of every source file
   (`tools/gallery-check.mjs`), and handles Rust's awkward corners: lifetimes against
   characters, raw strings, nested comments;
-- the Markdown renderer makes the pieces the guides use.
+- the Markdown renderer makes the pieces the guides use;
+- the book: every page of `docs/` has its page, every page is in a category of
+  `docs/README.md`, the home page has its cards, each page marks itself in the sidebar,
+  every link and picture on the book's pages leads to a file and a heading that are
+  there, no page asks another site for anything, and the search index has every page.
+  `--docs --self-test` runs only these, without building anything.
 
 CI runs it in the web job, after the examples' own checks, where both examples are
 already built.
@@ -210,6 +277,11 @@ already built.
   objects to switch on and off, no light to move. An `.obj` file is shown as text.
 - **Blender files are left out.** A `.blend` cannot be shown on a page, so the tree does
   not list it (and with it the `art/` folder, where an example keeps nothing else).
+- **The search is by words, not by meaning.** It finds the words as they are typed
+  (`light` finds "lights" and "lighting", `lit` does not find "light"), and it reads
+  only the first words of each section, not the code samples.
+- **The book's pages are for a served site.** They read from a `file:` address, but
+  the code colours and the search need it served, as the rest of the site does.
 - **Code is coloured, not understood.** The colouring knows what a token is; there
   are no links from a name to where it is defined.
 - **Not run on a console**, and nothing to run there: the gallery is for the browser.

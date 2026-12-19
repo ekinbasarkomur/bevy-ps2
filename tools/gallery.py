@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the examples' gallery: one static web site with every example running in it.
 
-    ./x gallery [--run] [--port=N] [--no-build] [example...]
+    ./x gallery [--run] [--port=N] [--no-build | --docs] [example...]
     tools/gallery.py --self-test
 
 It builds every example for the web (release), as `./x web <example> --release` does,
@@ -15,6 +15,8 @@ docs/gallery.md describes the site and how it is put together.
   --no-build   do not run cargo: use what the last build left in target/ (for work on
                the pages themselves)
   --out=DIR    write the site somewhere else than target/gallery/
+  --docs       only the book (docs/ as web pages, with the sidebar and the search): no
+               example is built or written, which takes a second (with --run, served)
   --self-test  build the site for two examples into target/gallery-test/ and check it:
                what CI runs. Exit status 0 if every check passed.
   example...   only these examples (the others' pages are left as they are)
@@ -42,7 +44,7 @@ _spec.loader.exec_module(build_report)
 
 # The pages themselves, copied into the site as they are.
 PAGES = ["web/gallery/index.html", "web/gallery/example.html", "web/gallery/doc.html", "web/gallery/gallery.css",
-         "web/gallery/example.js", "web/gallery/highlight.js", "web/ps2.js", "web/player.js"]
+         "web/gallery/example.js", "web/gallery/highlight.js", "web/gallery/docs.css", "web/gallery/docs.js", "web/ps2.js", "web/player.js"]
 # tools/matrix does not test this one on the web because it fails, which is what it is
 # for; a page can run it, and the failure is the thing to see.
 RUNS_ANYWAY = {"oops"}
@@ -95,6 +97,19 @@ class Markdown:
 
     def __init__(self, link):
         self.link = link
+        self.anchors = {}
+
+    def anchor(self, heading):
+        """The heading's anchor; a second heading of the same name gets "-1", as on GitHub."""
+        base = slug(heading)
+        count = self.anchors.get(base, 0)
+        self.anchors[base] = count + 1
+        return base if count == 0 else f"{base}-{count}"
+
+    def page(self, text, headings=None):
+        """A whole page: its anchors are counted from nothing."""
+        self.anchors = {}
+        return self.render(text, headings)
 
     def inline(self, text):
         # Pieces that are done are set aside under a number, so that what is still to do
@@ -113,7 +128,8 @@ class Markdown:
 
         def code(match):
             body = match.group(2)
-            address = self.link(body) if re.fullmatch(r"(docs|examples)/[\w./-]+", body) else None
+            # A path in code (`examples/dusk`) is from the top of the repository, wherever it is written.
+            address = self.link("/" + body) if re.fullmatch(r"(docs|examples)/[\w./-]+", body) else None
             shown = f"<code>{html.escape(body)}</code>"
             return keep(f'<a href="{html.escape(address)}">{shown}</a>' if address else shown)
 
@@ -168,9 +184,10 @@ class Markdown:
             heading = re.match(r"(#{1,6}) +(.*?)\s*#*$", line)
             if heading:
                 level, title = len(heading.group(1)), heading.group(2)
+                anchor, markup = self.anchor(title), self.inline(title)
                 if headings is not None:
-                    headings.append((level, title))
-                out.append(f'<h{level} id="{slug(title)}">{self.inline(title)}</h{level}>')
+                    headings.append((level, anchor, markup))
+                out.append(f'<h{level} id="{anchor}">{markup}</h{level}>')
                 at += 1
                 continue
             if re.match(r"\s*(---+|\*\*\*+)\s*$", line):
@@ -245,9 +262,10 @@ class Markdown:
         return "\n".join(out)
 
 
-def site_link(here, examples, docs):
+def site_link(here, examples, docs, root=""):
     """The link function for a Markdown text that lives in the repository's folder `here`
-    ("docs", "" for the top, "examples/<name>"), for a page at the site's top level."""
+    ("docs", "" for the top, "examples/<name>"), for a page that is `root` ("", "../")
+    below the site's top level. `docs` has the book's pages (see doc_sources)."""
 
     def link(target):
         if re.match(r"(https?:|mailto:)", target):
@@ -258,17 +276,25 @@ def site_link(here, examples, docs):
             return anchor or None
         # Text like `docs/models.md` in a header names a path from the top; a link is
         # relative to its own file.
-        whole = os.path.normpath(path if re.match(r"(docs|examples)/", path) and here != "docs" else os.path.join(here, path)).replace(os.sep, "/")
+        if path.startswith("/"):
+            whole = os.path.normpath(path[1:]).replace(os.sep, "/")
+        else:
+            whole = os.path.normpath(path if re.match(r"(docs|examples)/", path) and here != "docs" else os.path.join(here, path)).replace(os.sep, "/")
         parts = whole.split("/")
-        if parts[0] == "docs" and len(parts) == 2 and parts[1].endswith(".md") and parts[1][:-3] in docs:
-            return f"doc.html?page={parts[1][:-3]}{anchor}"
+        if whole == "README.md":
+            # The repository's front page: its list of examples is the gallery.
+            return f"{root}index.html"
+        if whole.endswith(".md") and parts[0] == "docs" and whole[5:-3] in docs:
+            return f"{root}docs/{doc_file(whole[5:-3])}{anchor}"
+        if whole.endswith(".md") and len(parts) == 1 and whole[:-3] in docs:
+            return f"{root}docs/{doc_file(whole[:-3])}{anchor}"
         if parts[0] == "docs" and len(parts) >= 3 and os.path.isfile(os.path.join(ROOT, whole)):
-            return whole
+            return root + whole
         if parts[0] == "examples" and len(parts) >= 2 and parts[1] in examples:
             inside = "/".join(parts[2:]).rstrip("/")
             if inside and os.path.isfile(os.path.join(ROOT, whole)):
-                return f"example.html?example={parts[1]}&file={inside}"
-            return f"example.html?example={parts[1]}"
+                return f"{root}example.html?example={parts[1]}&file={inside}"
+            return f"{root}example.html?example={parts[1]}"
         return None
 
     return link
@@ -771,38 +797,271 @@ def make_example(name, site, reason, failure, docs, readme, examples):
         "picture": bool(shot and shot["width"]),
         # An example that stops by itself when its checks have run: the frame it stopped at.
         "ends": shot["frames"] if shot and shot.get("ended") else None,
-        "header": markdown.render(header), "guide": {"page": guide, "title": docs[guide]} if guide else None,
+        "header": markdown.render(header), "guide": {"page": guide, "title": docs[guide], "url": f"docs/{doc_file(guide)}"} if guide else None,
         "files": entries,
     }
     json.dump(info, open(os.path.join(folder, "info.json"), "w"), indent=1)
     return {key: info[key] for key in ("name", "description", "tags", "runs", "why_not", "failed")} | {"thumb": thumb}
 
 
+# --- The guides: docs/ as a documentation site ---------------------------------------------
+# Every page of docs/ (and the few files outside it that the contents list) becomes a whole
+# HTML page of its own in docs/ of the site, with the sidebar, the page's headings and the
+# links to the pages before and after it written into it: it reads without a script. The
+# script (web/gallery/docs.js) adds the search, the code colours and the copy buttons.
+DOC_STYLES = ["web/gallery/docs.css", "web/gallery/docs.js"]
+
+
+def doc_file(key):
+    """Where a page is in the site's docs/: docs/README.md is the book's home page."""
+    return "index.html" if key == "README" else f"{key}.html"
+
+
+def doc_sources():
+    """{key: path from the top of the repository} for every page of the book: each .md in
+    docs/ and its folders (key: its path there without .md), and each file outside docs/
+    that docs/README.md lists in its contents (key: its name without .md)."""
+    sources = {}
+    for relative in files_under(os.path.join(ROOT, "docs")):
+        if relative.endswith(".md"):
+            sources[relative[:-3]] = f"docs/{relative}"
+    readme = open(os.path.join(ROOT, "docs", "README.md"), encoding="utf-8").read()
+    for target in re.findall(r"^\|\s*\[[^\]]+\]\(\.\./([\w.-]+\.md)\)", readme, re.M):
+        if target != "README.md" and os.path.isfile(os.path.join(ROOT, target)) and target[:-3] not in sources:
+            sources[target[:-3]] = target
+    return sources
+
+
+def doc_contents(keys):
+    """The book's contents, from docs/README.md: a `##` heading with a table under it is a
+    category, and each row of the table that links to a page is a page, in reading order.
+    Returns [(category, [(key, title, description)])]; pages the contents do not list are
+    put at the end under "More pages". A page in a folder whose row follows another page's
+    is a chapter of that page (see `nested`)."""
+    groups, category, listed = [], None, set()
+    for line in open(os.path.join(ROOT, "docs", "README.md"), encoding="utf-8"):
+        heading = re.match(r"## +(.*?)\s*$", line)
+        if heading:
+            category = heading.group(1)
+            continue
+        row = re.match(r"\|\s*\[([^\]]+)\]\(([^)#\s]+)[^)]*\)\s*\|(.*?)\|?\s*$", line)
+        if not row or not category:
+            continue
+        whole = os.path.normpath(os.path.join("docs", row.group(2))).replace(os.sep, "/")
+        key = whole[5:-3] if whole.startswith("docs/") else whole[:-3]
+        if not whole.endswith(".md") or key not in keys or key in listed:
+            continue
+        if not groups or groups[-1][0] != category:
+            groups.append((category, []))
+        groups[-1][1].append((key, row.group(1).strip(), row.group(3).strip()))
+        listed.add(key)
+    others = sorted(key for key in keys if key not in listed)
+    if others:
+        groups.append(("More pages", [(key, None, "") for key in others]))
+    return groups
+
+
+def nested(pages, at):
+    """Whether the page at `at` of a category is a chapter of the page before it: a page in
+    a folder (inside/drawing.md) whose row follows a page outside it, or a chapter of the
+    same folder. The sidebar shows it indented under that page."""
+    key = pages[at][0]
+    if "/" not in key or at == 0:
+        return False
+    before = pages[at - 1][0]
+    return "/" not in before or before.rsplit("/", 1)[0] == key.rsplit("/", 1)[0]
+
+
+def plain_text(markup):
+    """The words of a piece of HTML, for the search and the pages' descriptions."""
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", markup))).strip()
+
+
+def doc_sections(page, title, body):
+    """The search index's entries for a page: one for each heading, with the words under
+    it (code samples left out: they would swamp the words)."""
+    body = re.sub(r"<pre\b.*?</pre>", " ", body, flags=re.S)
+    entries = []
+    pieces = re.split(r'(<h[1-3] id="[^"]*">.*?</h[1-3]>)', body)
+    heading, anchor = title, ""
+    for piece in pieces:
+        found = re.match(r'<h([1-3]) id="([^"]*)">(.*?)</h[1-3]>', piece)
+        if found:
+            heading, anchor = plain_text(found.group(3)), "" if found.group(1) == "1" else found.group(2)
+            continue
+        words = plain_text(piece)
+        if words or anchor:
+            # A long section is cut: the index is for finding the section, not for reading it.
+            entries.append({"p": page, "h": heading, "a": anchor, "x": words[:600]})
+    return entries
+
+
+DOC_PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<link rel="stylesheet" href="{root}docs.css">
+</head>
+<body class="{kind}" data-root="{root}">
+<input type="checkbox" id="menu" hidden>
+<header class="top">
+  <label for="menu" class="menu-button" title="Pages" aria-label="Show the pages">&#9776;</label>
+  <a class="brand" href="{docs}index.html">bevy-ps2 <span>book</span></a>
+  <nav class="top-links"><a class="here" href="{docs}index.html">Guides</a><a href="{root}index.html">Examples</a></nav>
+  <form class="search" role="search" action="javascript:void 0">
+    <input type="search" id="search" placeholder="Search the book" autocomplete="off" spellcheck="false" aria-label="Search the book">
+    <kbd class="search-key">/</kbd>
+    <div id="results" hidden></div>
+  </form>
+</header>
+<div class="layout">
+<nav class="sidebar" aria-label="Pages of the book">
+<p class="phone-only"><a href="{root}index.html">The examples, running &rarr;</a></p>
+{sidebar}
+</nav>
+<label for="menu" class="scrim" aria-hidden="true"></label>
+<main>
+<article class="prose" id="text">
+{crumb}{body}
+</article>
+{pager}
+<footer class="page-foot">{source} &middot; bevy-ps2 {version}</footer>
+</main>
+{toc}
+</div>
+<script type="module" src="{root}docs.js"></script>
+</body>
+</html>
+"""
+
+
+def doc_toc(headings, inline):
+    """The page's own headings (## and ###) as a list of links."""
+    items = [f'<li class="level{level}"><a href="#{anchor}">{markup}</a></li>' for level, anchor, markup in headings if level in (2, 3)]
+    if len(items) < 2:
+        return ""
+    if inline:
+        return f'<details class="toc-inline"><summary>On this page</summary><ul>{"".join(items)}</ul></details>\n'
+    return f'<aside class="toc" aria-label="On this page"><p>On this page</p><ul>{"".join(items)}</ul></aside>'
+
+
+def doc_home(text, markdown, contents, titles, docs_prefix, root):
+    """docs/README.md as the book's home page: its opening, the ways in as cards, each
+    category's pages as cards, and the rest as it is."""
+    parts = re.split(r"^## +(.*?)\s*$", text, flags=re.M)
+    opening, sections = parts[0], list(zip(parts[1::2], parts[2::2]))
+    categories = dict(contents)
+    first = next((key for _, pages in contents for key, _, _ in pages if key != "README"), "README")
+    out = ['<div class="hero">', markdown.render(opening),
+           f'<p class="actions"><a class="button primary" href="{docs_prefix}{doc_file(first)}">Start reading &rarr;</a>'
+           f'<a class="button" href="{root}index.html">Try the examples</a></p>', "</div>"]
+    for heading, body in sections:
+        anchor = markdown.anchor(heading)
+        out.append(f'<h2 id="{anchor}">{markdown.inline(heading)}</h2>')
+        if heading in categories:
+            cards = []
+            for at, (key, title, description) in enumerate(categories[heading]):
+                if key == "README":
+                    continue
+                kind = "card chapter" if nested(categories[heading], at) else "card"
+                cards.append(f'<a class="{kind}" href="{docs_prefix}{doc_file(key)}"><b>{markdown.inline(title or titles[key])}</b>'
+                             f'<span>{markdown.inline(description)}</span></a>')
+            out.append(f'<div class="cards">{"".join(cards)}</div>')
+            body = "\n".join(line for line in body.split("\n") if not line.lstrip().startswith("|"))
+            out.append(markdown.render(body))
+        elif re.match(r"\s*[-*] ", body.strip()):
+            out.append(f'<div class="ways">{markdown.render(body)}</div>')
+        else:
+            out.append(markdown.render(body))
+    return "\n".join(out)
+
+
 def make_docs(site, examples):
-    """The guides in docs/, each as a piece of HTML the site's doc.html shows.
+    """The book: every page of docs/ as a page of the site's docs/ folder, with its search
+    index (docs/search.js) and the pictures and files the pages link to.
     Returns {page: title}."""
-    folder = os.path.join(ROOT, "docs")
-    pages = sorted(name[:-3] for name in os.listdir(folder) if name.endswith(".md"))
+    sources = doc_sources()
     titles = {}
-    for page in pages:
-        first = re.search(r"^# +(.*)$", open(os.path.join(folder, f"{page}.md"), encoding="utf-8").read(), re.M)
-        titles[page] = first.group(1).replace("`", "").strip() if first else page
+    for key, source in sources.items():
+        first = re.search(r"^# +(.*)$", open(os.path.join(ROOT, source), encoding="utf-8").read(), re.M)
+        titles[key] = first.group(1).replace("`", "").strip() if first else key
+    contents = doc_contents(set(sources))
+    order = [(category, key, title or titles[key], description) for category, pages in contents for key, title, description in pages]
     out = os.path.join(site, "docs")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
-    markdown = Markdown(site_link("docs", examples, titles))
-    for page in pages:
-        text = open(os.path.join(folder, f"{page}.md"), encoding="utf-8").read()
-        open(os.path.join(out, f"{page}.html"), "w", encoding="utf-8").write(markdown.render(text))
-    # Pictures the guides show.
-    for inside in sorted(os.listdir(folder)):
-        if os.path.isdir(os.path.join(folder, inside)):
-            for relative in files_under(os.path.join(folder, inside)):
-                if relative.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")):
-                    os.makedirs(os.path.dirname(os.path.join(out, inside, relative)), exist_ok=True)
-                    shutil.copy2(os.path.join(folder, inside, relative), os.path.join(out, inside, relative))
-    json.dump(titles, open(os.path.join(out, "pages.json"), "w"), indent=1)
+    version = toml_value(os.path.join(ROOT, "Cargo.toml"), "workspace.package", "version")
+
+    index = []
+    for place, (category, key, short, description) in enumerate(order):
+        source = sources[key]
+        root = "../" * (key.count("/") + 1)
+        docs_prefix = root + "docs/"
+        markdown = Markdown(site_link(os.path.dirname(source), examples, titles, root))
+        text = open(os.path.join(ROOT, source), encoding="utf-8").read()
+        headings = []
+        home = key == "README"
+        body = doc_home(text, markdown, contents, titles, docs_prefix, root) if home else markdown.page(text, headings)
+        if home:
+            headings = []
+
+        sidebar = []
+        for group, pages in contents:
+            sidebar.append(f'<p class="group">{html.escape(group)}</p><ul>')
+            for at, (other, title, _) in enumerate(pages):
+                here = ' class="here" aria-current="page"' if other == key else ""
+                chapter = ' class="chapter"' if nested(pages, at) else ""
+                sidebar.append(f'<li{chapter}><a{here} href="{docs_prefix}{doc_file(other)}">{markdown.inline(title or titles[other])}</a></li>')
+            sidebar.append("</ul>")
+        pager = []
+        for step, label, kind in ((-1, "Previous", "prev"), (1, "Next", "next")):
+            if 0 <= place + step < len(order):
+                other = order[place + step]
+                pager.append(f'<a class="{kind}" href="{docs_prefix}{doc_file(other[1])}"><span>{label}</span>{markdown.inline(other[2])}</a>')
+        page_html = DOC_PAGE.format(
+            title=html.escape(f"{titles[key]} · bevy-ps2" if not home else "The bevy-ps2 book"),
+            description=html.escape(plain_text(markdown.inline(description)) if description else titles[key]),
+            root=root, docs=docs_prefix, kind="docs home" if home else "docs",
+            sidebar="\n".join(sidebar),
+            crumb="" if home else f'<p class="crumb">{html.escape(category)}</p>\n',
+            body=body.replace("</h1>", "</h1>\n" + doc_toc(headings, True), 1),
+            pager=f'<nav class="pager">{"".join(pager)}</nav>' if pager else "",
+            source=html.escape(source), version=html.escape(version),
+            toc=doc_toc(headings, False))
+        os.makedirs(os.path.dirname(os.path.join(out, doc_file(key))), exist_ok=True)
+        open(os.path.join(out, doc_file(key)), "w", encoding="utf-8").write(page_html)
+        for entry in doc_sections(doc_file(key), short, body):
+            entry["t"] = short
+            entry["c"] = category
+            index.append(entry)
+
+    # The search index, as a script and not as JSON: a script loads from a file: address too.
+    with open(os.path.join(out, "search.js"), "w", encoding="utf-8") as f:
+        f.write("// The book's search index, written by tools/gallery.py: one entry per heading.\n")
+        f.write(f"window.bookIndex = {json.dumps(index, ensure_ascii=False, separators=(',', ':'))};\n")
+    # Pictures and other files the guides link to (docs/images/, docs/first-game/).
+    folder = os.path.join(ROOT, "docs")
+    for relative in files_under(folder):
+        if "/" in relative and not relative.endswith(".md"):
+            os.makedirs(os.path.dirname(os.path.join(out, relative)), exist_ok=True)
+            shutil.copy2(os.path.join(folder, relative), os.path.join(out, relative))
+    json.dump({key: {"title": titles[key], "url": doc_file(key)} for key in titles}, open(os.path.join(out, "pages.json"), "w"), indent=1)
     return titles
+
+
+def make_docs_only(site):
+    """`--docs`: the book alone, with its styles, without building anything."""
+    started = time.time()
+    os.makedirs(site, exist_ok=True)
+    for page in DOC_STYLES + ["web/gallery/highlight.js", "web/gallery/doc.html"]:
+        shutil.copy2(os.path.join(ROOT, page), os.path.join(site, os.path.basename(page)))
+    everything = {name for name in os.listdir(os.path.join(ROOT, "examples")) if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml"))}
+    titles = make_docs(site, everything)
+    where = os.path.join(site, "docs")
+    say(f"{len(titles)} pages of the book in {os.path.relpath(where, ROOT) if where.startswith(ROOT) else where}/; {time.time() - started:.1f} s")
 
 
 def folder_size(folder):
@@ -862,14 +1121,14 @@ def generate(site, names, build=True):
     return examples, failed
 
 
-def serve(site, port):
+def serve(site, port, first=""):
     import functools, http.server
 
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=site)
     handler.extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm", ".mjs": "text/javascript", ".js": "text/javascript"}
     handler.log_message = lambda *args: None
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
-        say(f"open http://localhost:{port}/   (Ctrl-C to stop)")
+        say(f"open http://localhost:{port}/{first}   (Ctrl-C to stop)")
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -897,7 +1156,8 @@ def self_test(build=True):
     check("both examples built", not failed and [e["name"] for e in examples] == names and all(e["runs"] for e in examples))
     check("the site has its pages and the loader", all(exists(os.path.basename(page)) for page in PAGES))
     check("the site has the model viewer", exists("viewer", "viewer.wasm"))
-    check("the guides are in the site", exists("docs", "models.html") and exists("docs", "pages.json"))
+    check("the guides are in the site", exists("docs", "models.html") and exists("docs", "index.html") and exists("docs", "search.js"))
+    check_book(site, check)
     check("nothing in the pages asks another site for anything",
           not any(re.search(r"""(src|href)\s*=\s*["'](https?:)?//|@import|url\(\s*["']?https?:""", open(os.path.join(site, os.path.basename(page)), encoding="utf-8").read()) for page in PAGES))
 
@@ -970,20 +1230,59 @@ def self_test(build=True):
     code, output = run(["node", "tools/gallery-check.mjs", *sources])
     print("\n".join("        " + line for line in output.strip().split("\n")[-4:]))
     check(f"the highlighter gives back every character of {len(sources)} files", code == 0)
-    for script in ("example.js", "highlight.js", "player.js", "ps2.js"):
+    for script in ("example.js", "highlight.js", "docs.js", "player.js", "ps2.js", "docs/search.js"):
         code, _ = run(["node", "--check", os.path.join(site, script)])
         check(f"{script} parses", code == 0)
 
     # Markdown: the pieces the docs use.
-    markdown = Markdown(site_link("docs", {"quads"}, {"models": "Models"}))
-    made = markdown.render("# A *title*\n\nText with `code`, a [guide](models.md#lod), [an example](../examples/quads/src/lib.rs) and <b>bold</b> & more.\n\n- one\n- two\n  ```rust\n  let a = 1 < 2;\n  ```\n\n| a | b |\n|---|---|\n| 1 | `2` |\n")
+    markdown = Markdown(site_link("docs", {"quads"}, {"models": "Models"}, "../"))
+    made = markdown.page("# A *title*\n\nText with `code`, a [guide](models.md#lod), [an example](../examples/quads/src/lib.rs), `examples/quads` and <b>bold</b> & more.\n\n- one\n- two\n  ```rust\n  let a = 1 < 2;\n  ```\n\n| a | b |\n|---|---|\n| 1 | `2` |\n\n## Same\n\n## Same\n")
     check("Markdown: headings, links into the site, lists, code and tables",
-          all(piece in made for piece in ('<h1 id="a-title">A <em>title</em></h1>', '<a href="doc.html?page=models#lod">guide</a>',
-                                          '<a href="example.html?example=quads&amp;file=src/lib.rs">an example</a>', "<b>bold</b> &amp; more",
+          all(piece in made for piece in ('<h1 id="a-title">A <em>title</em></h1>', '<a href="../docs/models.html#lod">guide</a>',
+                                          '<a href="../example.html?example=quads&amp;file=src/lib.rs">an example</a>', "<b>bold</b> &amp; more",
+                                          '<a href="../example.html?example=quads"><code>examples/quads</code></a>', 'id="same"', 'id="same-1"',
                                           "<ul>", 'data-language="rust">let a = 1 &lt; 2;</pre>', "<td><code>2</code></td>")))
 
     print(f"gallery self-test: {passed} passed, {len(problems)} failed")
     return 0 if not problems else 1
+
+
+def check_book(site, check):
+    """The checks of the book's pages (the self-test's, and `--docs --self-test`'s)."""
+    folder = os.path.join(site, "docs")
+    pages = [os.path.join(root, name) for root, _, names in os.walk(folder) for name in names if name.endswith(".html")]
+    texts = {page: open(page, encoding="utf-8").read() for page in pages}
+    sources = doc_sources()
+    contents = doc_contents(set(sources))
+    check(f"every page of the book is in the site ({len(sources)})", all(os.path.isfile(os.path.join(folder, doc_file(key))) for key in sources))
+    check("the contents (docs/README.md) have their categories, and every page is in one",
+          [group for group, _ in contents][:2] == ["Start here", "How Bevy runs on a PS2"] and contents[-1][0] != "More pages")
+    home = texts.get(os.path.join(folder, "index.html"), "")
+    check("the home page has the ways in, the pages as cards, and a way to the examples",
+          'class="ways"' in home and home.count('class="card') >= len(sources) - 1 and 'href="../index.html"' in home)
+    marked = [page for page, text in texts.items() if text.count('aria-current="page"') != 1 and "<!doctype" in text]
+    check("each page marks itself, once, in the sidebar", not marked)
+    ids = {page: set(re.findall(r'\bid="([^"]+)"', text)) for page, text in texts.items()}
+    dead = []
+    for page, text in texts.items():
+        for target in re.findall(r'(?:href|src)="([^"]+)"', text):
+            target = html.unescape(target)
+            if re.match(r"(https?:|mailto:|javascript:)", target):
+                continue
+            path, _, anchor = target.partition("#")
+            path = path.split("?")[0]
+            whole = os.path.normpath(os.path.join(os.path.dirname(page), path)) if path else page
+            if not whole.startswith(folder + os.sep) and os.path.basename(whole) in ("index.html", "example.html", "docs.css", "docs.js"):
+                continue
+            if not os.path.exists(whole) or (anchor and whole in ids and anchor not in ids[whole]):
+                dead.append(f"{os.path.relpath(page, site)}: {target}")
+    check(f"every link and picture of the book's pages leads somewhere ({len(dead)} do not{': ' + ', '.join(dead[:5]) if dead else ''})", not dead)
+    check("nothing in the book's pages asks another site for anything",
+          not any(re.search(r"""src\s*=\s*["'](https?:)?//|<link[^>]+href\s*=\s*["'](https?:)?//|@import|url\(\s*["']?https?:""", text) for text in texts.values()))
+    index = open(os.path.join(folder, "search.js"), encoding="utf-8").read() if os.path.isfile(os.path.join(folder, "search.js")) else ""
+    entries = json.loads(index[index.index("=") + 1:].strip().rstrip(";")) if "=" in index else []
+    check(f"the search index has every page's headings ({len(entries)} entries, {len(index) // 1024} KB)",
+          {entry["p"] for entry in entries} >= {doc_file(key) for key in sources} and any(entry["h"] == "What you need" for entry in entries))
 
 
 def main():
@@ -998,11 +1297,23 @@ def main():
             port = int(option.split("=")[1])
         elif option.startswith("--out="):
             site = os.path.abspath(option.split("=", 1)[1])
-        elif option not in ("--run", "--no-build", "--self-test"):
+        elif option not in ("--run", "--no-build", "--self-test", "--docs"):
             sys.exit(f"gallery: unknown option {option}\n\n{__doc__}")
     build = "--no-build" not in options
+    if "--self-test" in options and "--docs" in options:
+        site = os.path.join(ROOT, "target", "gallery-test")
+        make_docs_only(site)
+        problems = []
+        check_book(site, lambda what, ok: (print(f"  {'ok  ' if ok else 'FAIL'}  {what}", flush=True), ok or problems.append(what)))
+        print(f"book self-test: {len(problems)} failed")
+        sys.exit(1 if problems else 0)
     if "--self-test" in options:
         sys.exit(self_test(build))
+    if "--docs" in options:
+        make_docs_only(site)
+        if "--run" in options:
+            serve(site, port, "docs/index.html")
+        sys.exit(0)
     _, failed = generate(site, names, build)
     if "--run" in options:
         serve(site, port)

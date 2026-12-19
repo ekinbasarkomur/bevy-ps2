@@ -1,36 +1,10 @@
 <!doctype html>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>bevy-ps2 guides</title>
-<link rel="stylesheet" href="gallery.css">
-<div class="wrap">
-  <div class="bar">
-    <a href="index.html">← Examples</a>
-    <h1 id="title">Guides</h1>
-  </div>
-  <div id="doc">
-    <nav id="pages"></nav>
-    <div id="text" class="prose"></div>
-  </div>
-</div>
-<script type="module">
-// A guide from docs/, which ./x gallery turned from Markdown into HTML (tools/gallery.py).
-import { colourSnippets } from "./highlight.js";
-const pages = await (await fetch("docs/pages.json")).json();
-const page = new URLSearchParams(location.search).get("page") ?? "README";
-const list = document.getElementById("pages"), text = document.getElementById("text");
-for (const [name, title] of Object.entries(pages)) {
-    const link = list.appendChild(document.createElement("a"));
-    link.href = `doc.html?page=${name}`; link.textContent = title; link.classList.toggle("open", name === page);
-}
-if (pages[page]) {
-    document.getElementById("title").textContent = pages[page];
-    document.title = `${pages[page]} · bevy-ps2`;
-    text.innerHTML = await (await fetch(`docs/${page}.html`)).text();
-    colourSnippets(text);
-    // The page's own address may name a heading, which was not there when it loaded.
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
-} else {
-    text.textContent = `There is no guide called ${page}.`;
-}
+<title>bevy-ps2 book</title>
+<!-- The guides were once shown here (doc.html?page=<name>); they are pages of their own in
+     docs/ now. An old address leads to the page it named. -->
+<script>
+const page = new URLSearchParams(location.search).get("page") || "README";
+location.replace(`docs/${page === "README" ? "index" : page}.html${location.hash}`);
 </script>
+<p><a href="docs/index.html">The bevy-ps2 book</a></p>
