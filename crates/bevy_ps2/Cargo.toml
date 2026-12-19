@@ -40,6 +40,10 @@ window = ["dep:minifb", "dep:cpal"]
 # overlay, the fly camera, pause and single frames). Off unless a game asks for it: a
 # game that does not has none of that code compiled in.
 debug = []
+# For measuring, not for games: sums every timing counter of `FrameStats` over the frames
+# named by `PS2_FRAME_LOG=FROM..TO` when the game is built (default 100..700), prints
+# them as one block and ends the program. Off, nothing of it is compiled in.
+frame-log = []
 
 [target.'cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))'.dependencies]
 minifb = { version = "0.29", optional = true }

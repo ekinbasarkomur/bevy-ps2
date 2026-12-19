@@ -287,6 +287,10 @@ impl Plugin for Ps2Plugin {
                 .in_set(jobs::Step::Late)
                 .after(bevy_transform::TransformSystems::Propagate),
         );
+        // A build for measuring: the frame log counts a run of frames, prints the sums
+        // and ends the program (see `frame_log`).
+        #[cfg(feature = "frame-log")]
+        app.add_systems(Last, frame_log::run.after(render::present));
         app.set_runner(runner::run);
     }
 
@@ -305,3 +309,9 @@ impl Plugin for Ps2Plugin {
         }
     }
 }
+
+// Last in the file, so that turning it off leaves every line number above (which panic
+// messages carry) as it was: a build without it is byte for byte the same.
+#[cfg(any(feature = "frame-log", test))]
+#[cfg_attr(not(feature = "frame-log"), allow(dead_code))]
+mod frame_log;
