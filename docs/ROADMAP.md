@@ -130,7 +130,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   second vector-unit program for them (`examples/dusk`, `vu1test`).
 - ~~Blob shadows, a sky backdrop~~ Done (0.10.1): `BlobShadow`, on the floor
   `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
-  a picture as the sky, and scrolling texture coordinates (water, lava). The vector
+  scrolling texture coordinates (water, lava). The vector
   unit reads a mesh's texture points from where they lie, so scrolling needs either an
   offset in both of its programs or a copy of the mesh's corners rewritten each frame.
 - **Put off to the next version**, in this order. Each needs its arithmetic measured on
@@ -173,7 +173,16 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      a fitting script (`tools/fit-bilinear.py`) and a candidate in the software model
      that no game can reach are written (unreleased). The session on a console decides:
      if the fit does not converge, the feature is left out.
-  6. A picture as the sky; point and spot lights; a blob shadow that bends over an edge.
+  6. ~~A picture as the sky; point lights; a blob shadow that bends over an edge.~~
+     Done on a PC and the web, **not run on a console yet** (`examples/lantern`):
+     `SkyPicture`; `BlobShadow::fitted()`; `PointLight`, one amount of light per mesh
+     through the lit program's existing inputs. Still to do: the console run and its
+     timings (`console-todo/sky-shadows-lights.md`); point lights exported from
+     Blender (glTF gives a point light no range: a rule is needed); a point light
+     worked out per corner, which needs a third vector-unit program (the light's
+     place and range as inputs, a distance and a division per corner) and so a
+     console to assemble and measure it on; spot lights; several pictures side by
+     side for a sky that does not repeat.
 - Loose ends of what is done: Pebble Rally's frame got about 2.5 % longer with the
   coloured-light work (6.45 to 6.60 ms) and the cause is not known; `dusk` has
   different checksums on PC and console (baked colour over a texture differs by a

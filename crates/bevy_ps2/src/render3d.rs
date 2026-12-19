@@ -24,10 +24,12 @@
 //! - **Coloured lights**: once the [`Ambient`] resource exists, every mesh that is not
 //!   baked is lit by up to three [`Sun`]s, each with its own colour, plus the ambient's
 //!   sky colour from above and ground colour from below. This is for the things that
-//!   move through a baked level, so that they pick up its mood.
+//!   move through a baked level, so that they pick up its mood. A [`PointLight`] (a
+//!   lantern, a torch) adds its light to the meshes near it, one amount per mesh.
 //!
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
-//! fills what is behind everything with colours that follow the horizon.
+//! fills what is behind everything with colours that follow the horizon; a
+//! [`SkyPicture`] lays a wide picture over those colours.
 //!
 //! # Fog and moving textures
 //!
@@ -46,6 +48,14 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
+mod point_light;
+mod shadow_fit;
+mod sky_picture;
+pub use point_light::PointLight;
+pub(crate) use point_light::{Lamp, collect as collect_lamps};
+pub(crate) use shadow_fit::fit as fit_shadow;
+pub use sky_picture::SkyPicture;
+pub(crate) use sky_picture::draw as draw_sky_picture;
 /// What the plugin's opt-in pieces add to a frame's 3D picture. Their jobs fill it in
 /// (see [`crate::jobs`]); in a game that uses none of them it stays empty.
 #[derive(Resource, Default)]
@@ -751,6 +761,11 @@ pub struct BlobShadow {
     /// The height of a flat floor to lie on, for a game without a level's collision.
     /// `None`: found from the loaded levels.
     pub ground: Option<f32>,
+    /// Lay the patch over the ground point by point instead of flat: it then follows a
+    /// change of slope, goes down a stair in pieces and is cut off at a ledge. This asks
+    /// for the ground's height 9 to 25 times instead of once; see [`BlobShadow::fitted`].
+    /// Does nothing with a [`BlobShadow::ground`] given, which is flat anyway.
+    pub fitted: bool,
 }
 
 impl BlobShadow {
@@ -761,7 +776,21 @@ impl BlobShadow {
             darkness: 150,
             reach: 4.0,
             ground: None,
+            fitted: false,
         }
+    }
+
+    /// The same shadow, laid over the ground point by point: for things that walk on
+    /// stairs or along ledges. The ground is asked about under the middle, under eight
+    /// points of the rim, and twice more along each of those eight that has left the
+    /// middle's floor. Ground on another level gets its piece of the shadow if it is
+    /// within [`BlobShadow::reach`] below the entity, fainter the lower it is.
+    ///
+    /// What it cannot see: anything narrower than a quarter of the radius, and the
+    /// exact line of an edge (the shadow stops up to a quarter of its radius short).
+    pub fn fitted(mut self) -> Self {
+        self.fitted = true;
+        self
     }
 }
 
@@ -979,6 +1008,9 @@ pub(crate) struct Shadow {
     pub radius: f32,
     /// The alpha of its middle on the graphics chip's scale (128 is solid black).
     pub alpha: u8,
+    /// A shadow laid over the ground point by point ([`BlobShadow::fitted`]): drawn
+    /// from this instead of as a flat disc.
+    pub fan: Option<shadow_fit::Fan>,
 }
 
 /// The coloured lights of a frame, in the world: what [`Ambient`] and the [`Sun`]s say.
@@ -1073,6 +1105,8 @@ pub(crate) fn draw_meshes<'a>(
     light: &Light,
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
+    // The frame's point lights, which each mesh under coloured lights folds into its own.
+    lamps: &[Lamp],
     shadows: &[Shadow],
     // Fog and moving textures, in a game that has them.
     effects: Option<&Effects>,
@@ -1306,9 +1340,13 @@ pub(crate) fn draw_meshes<'a>(
         let light_in_model =
             light_there / ps2_rt::float::sqrt(light_there.length_squared()).max(1e-12);
         // Coloured lights, for every mesh that is not baked.
-        let lights = coloured
-            .filter(|_| !object.unlit)
-            .map(|lights| lights_in_model(lights, back));
+        let lights = coloured.filter(|_| !object.unlit).map(|lights| {
+            if lamps.is_empty() {
+                lights_in_model(lights, back)
+            } else {
+                point_light::lights_for(lights, lamps, middle, radius, back)
+            }
+        });
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {
@@ -1759,6 +1797,10 @@ fn draw_shadows(
     let (cos, sin) = (0.866_025_4, 0.5);
     let mut drawn = 0;
     for shadow in shadows {
+        if let Some(fan) = &shadow.fan {
+            drawn += shadow_fit::draw(screen, packet, fan, to_clip);
+            continue;
+        }
         // Two directions along the ground, at right angles to each other.
         let normal = shadow.normal;
         let aside = if normal.x.abs() < 0.9 {

@@ -37,6 +37,27 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
     and their drawing are put in place by the first emitter that is made.
   - `examples/sparks` stays as it is, particles made by hand from quads: its checks
     count one entity and one `Quad` for each spark, which an emitter does not have.
+- **A picture as the sky, a shadow that follows the ground, point lights.** Not run on
+  a console yet: all three pass on a PC and the web and compile for the console. A new
+  example, `lantern` (24 checks, one checksum on PC debug, PC release and the web), and
+  new sections in [Light, shadows and sky](docs/lighting.md). A game that uses none of
+  them draws exactly what it drew before.
+  - `SkyPicture`, a resource: a wide strip drawn over the `Sky`'s colours, as two or
+    three sprites before anything 3D. It slides by whole pixels as the camera turns,
+    comes round after a full turn, and follows the horizon. Every texel covers a whole
+    number of screen pixels, so nearest-texel sampling is exact. A 256x128 picture
+    with a palette takes 33 KB of video memory.
+  - `BlobShadow::fitted()` (the field `BlobShadow::fitted`): the shadow is laid over
+    the ground point by point. It runs on across a change of slope, is cut off at a
+    ledge and goes down a stair in pieces. 9 to 25 floor look-ups a shadow instead of
+    1, so it is a setting; the flat disc stays the default and is drawn as before.
+    Code that builds a `BlobShadow` field by field without `..BlobShadow::new(r)` needs
+    the new field.
+  - `PointLight`, a component: a light at a place for the meshes coloured lights
+    light. Each mesh takes one amount of light from the point lights near it, folded
+    into the lit program's existing inputs (one of the three directional lights, if a
+    sun leaves one free, and the light from all around). Right for crates and
+    characters, wrong for big meshes; no new vector-unit program.
 - **Blend modes.** Not run on a console yet, and one part of it is not measured
   either: see the last point. A new example, `mixes` (41 checks on PC and web), and a
   new page, [Effects](docs/effects.md).

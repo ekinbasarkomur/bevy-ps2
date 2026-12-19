@@ -15,8 +15,8 @@
 //!   ([`CameraShake`]) and blend into one another ([`CameraBlend`]); [`View`] turns a
 //!   point of the world into a point of the screen and back into a ray. Levels show lighting baked into their
 //!   colours; what moves is lit by one white [`Light`] or by coloured [`Sun`]s and an
-//!   [`Ambient`], and can have a [`BlobShadow`] on the ground; a [`Sky`] fills the
-//!   background;
+//!   [`Ambient`], by a [`PointLight`] near it, and can have a [`BlobShadow`] on the ground; a [`Sky`] fills the
+//!   background, with a [`SkyPicture`] over it;
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
@@ -160,6 +160,8 @@ pub use render::{
     Blend, Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax,
     Profile, Quad, Sprite, Text, TextureId,
 };
+pub use render3d::PointLight;
+pub use render3d::SkyPicture;
 pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
     NoFog, ObjError, Sky, Sun, UvScroll,

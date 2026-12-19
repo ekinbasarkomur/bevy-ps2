@@ -1284,6 +1284,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "lantern"
+version = "0.10.1"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "launches"
 version = "0.10.1"
 dependencies = [

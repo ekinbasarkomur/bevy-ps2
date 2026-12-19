@@ -707,7 +707,15 @@ pub(crate) fn draw(
         Res<crate::scene::Scenes>,
         Local<Vec<Shadow>>,
     ),
-    (clear_of_fog, scrolling): (Query<(), With<NoFog>>, Query<&UvScroll>),
+    (clear_of_fog, scrolling, sky_picture): (
+        Query<(), With<NoFog>>,
+        Query<&UvScroll>,
+        Option<Res<crate::render3d::SkyPicture>>,
+    ),
+    (point_lights, mut lamps): (
+        Query<(&crate::render3d::PointLight, &GlobalTransform)>,
+        Local<Vec<crate::render3d::Lamp>>,
+    ),
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -867,6 +875,21 @@ pub(crate) fn draw(
             if let Some(sky) = sky.as_deref() {
                 crate::render3d::draw_sky(screen, packet, sky, &lens, &eye);
             }
+            // A picture over the sky's colours (not one whose texture has been unloaded).
+            if let Some(picture) = sky_picture.as_deref()
+                && let Some((texture, width, height)) = textures.get(picture.texture.0)
+            {
+                let texture = (texture, *width, *height);
+                crate::render3d::draw_sky_picture(
+                    screen,
+                    packet,
+                    picture,
+                    texture,
+                    &lens,
+                    &eye,
+                    aspect.ratio(),
+                );
+            }
             objects_3d.clear();
             objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
                 (*mesh, *at, entity, blend.copied().unwrap_or_default())
@@ -890,6 +913,15 @@ pub(crate) fn draw(
                         .map(|(sun, direction)| (sun, direction.into())),
                 )
             });
+            // Point lights, which only meshes under coloured lights take.
+            lamps.clear();
+            if coloured.is_some() {
+                let lights = point_lights.iter();
+                crate::render3d::collect_lamps(
+                    &mut lamps,
+                    lights.map(|(light, at)| (*light, at.translation())),
+                );
+            }
             // Shadows: where the ground is under each entity that has one.
             shadows.clear();
             for (blob, at) in &blobs {
@@ -915,6 +947,17 @@ pub(crate) fn draw(
                     normal,
                     radius: blob.radius,
                     alpha: alpha.min(128) as u8,
+                    // Laid over the ground point by point, if asked for: the ground is
+                    // then looked up around the rim too.
+                    fan: (blob.fitted && blob.ground.is_none()).then(|| {
+                        crate::render3d::fit_shadow(
+                            position,
+                            blob.radius,
+                            (blob.darkness as f32 * 0.5, blob.reach),
+                            (height, normal),
+                            &mut |point| scenes.ground_under(point, 0.3),
+                        )
+                    }),
                 });
             }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
@@ -942,6 +985,7 @@ pub(crate) fn draw(
                 &texture_of,
                 &light,
                 coloured.as_ref(),
+                &lamps,
                 &shadows,
                 effects.as_ref(),
                 &mut objects_3d,

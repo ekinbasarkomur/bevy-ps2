@@ -113,7 +113,9 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   only for the meshes they light. A `BlobShadow` is one floor look-up and twelve
   triangles on the main CPU; the first one in a frame also makes the vector unit finish
   what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
-  shadows, 4.5 ms a frame).
+  shadows, 4.5 ms a frame). A fitted shadow (`BlobShadow::fitted()`) is 9 to 25 floor
+  look-ups, and a `PointLight` is a distance per lit mesh in view: neither has been
+  measured on a console yet, so give fitted shadows to the few things that need them.
 - **Fog and moving textures are not on the vector unit yet.** A mesh under a `Fog`, or
   with a `UvScroll` that has moved, needs one of two new vector-unit programs that are
   written but not assembled or checked. Until they are, a console draws such meshes on
