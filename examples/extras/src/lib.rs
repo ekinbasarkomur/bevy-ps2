@@ -40,9 +40,9 @@ use bevy_ecs::prelude::*;
 use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
     AnimationBlend, AnimationEvent, AnimationEvents, AnimationPlayer, Billboard, BoneAttachment,
-    Camera3d, ClearColor, Color, Display, FrameStats, Instances, Lod, Mesh, Mesh3d, Meshes,
-    Ps2Plugin, SceneId, Scenes, Skin, SpriteAnimation, SpriteSheet, TextureId, View,
-    lods_from_names,
+    Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, FrameStats, Instances, Lod, Mesh,
+    Mesh3d, Meshes, Ps2Plugin, SceneId, Scenes, Skin, SpriteAnimation, SpriteSheet, TextureId,
+    View, lods_from_names,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -162,6 +162,13 @@ struct Seen {
 fn main() {
     println!("extras");
     App::new()
+        // The frame clock: the camera's way round is the same frame by frame on every
+        // machine, so the billboards are looked at from the same places each run. (With
+        // the machine's clock a slow machine skips ahead and looks from elsewhere.)
+        .insert_resource(DisplaySettings {
+            clock: Clock::Frame,
+            ..Default::default()
+        })
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .init_resource::<Script>()
