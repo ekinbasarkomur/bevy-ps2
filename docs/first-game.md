@@ -7,6 +7,8 @@ checks, then change the level in Blender, and finally put it on a console.
 
 It takes about half an hour. You need what [Getting started](getting-started.md) lists
 for a PC and a browser; Blender and a console are only needed for the last two steps.
+New to Rust or to Bevy? [Rust in brief](rust-in-brief.md) and
+[Bevy in brief](bevy-in-brief.md) explain every idea this page uses.
 
 The finished code is in [`first-game/lib.rs`](first-game/lib.rs). It is compiled and its
 checks are run by this project's CI, so what you read here builds.
