@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "examples/*", "games/*", "tools/viewer"]
-exclude = ["tools/template"]
+exclude = ["tools/template", "patches/*"]
 
 [workspace.package]
 edition = "2024"
@@ -32,3 +32,7 @@ panic = "abort"
 opt-level = 2
 lto = true
 panic = "abort"
+
+# Bevy crates with a small change of ours: each `patches/<crate>/PATCH.md` says what and why.
+[patch.crates-io]
+bevy_transform = { path = "patches/bevy_transform" }

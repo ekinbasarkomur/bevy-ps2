@@ -103,5 +103,25 @@ fn main() {
         x.compare_exchange(8, 9, Ordering::SeqCst, Ordering::SeqCst) == Ok(8),
     );
 
+    // The layout of Bevy's `Transform` (patched to `#[repr(C)]`, see
+    // patches/bevy_transform/PATCH.md): on the console each field starts on a 16-byte
+    // boundary, so vector-unit code can load it with one quadword load. On PC and web the
+    // numbers are printed for comparison; glam may use other types there.
+    {
+        use bevy_transform::components::Transform;
+        use core::mem::{align_of, offset_of, size_of};
+        let (size, align) = (size_of::<Transform>(), align_of::<Transform>());
+        let translation = offset_of!(Transform, translation);
+        let rotation = offset_of!(Transform, rotation);
+        let scale = offset_of!(Transform, scale);
+        println!(
+            "Transform: size {size} align {align}, translation at {translation}, rotation at {rotation}, scale at {scale}"
+        );
+        t.check(
+            "Transform layout",
+            (size, align, translation, rotation, scale) == (48, 16, 0, 16, 32),
+        );
+    }
+
     t.finish();
 }

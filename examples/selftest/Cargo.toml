@@ -10,3 +10,5 @@ publish = false
 [dependencies]
 ps2-rt.workspace = true
 portable-atomic = { version = "1", default-features = false, features = ["critical-section", "fallback"] }
+# Only for the layout of `Transform` (see the check in lib.rs).
+bevy_transform = { version = "0.20", default-features = false, features = ["libm"] }

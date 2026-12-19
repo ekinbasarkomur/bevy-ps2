@@ -43,6 +43,24 @@ impl Plugin for Ps2TransformPlugin {
     }
 }
 
+// The layout of `Transform` on the console, made fixed by the `#[repr(C)]` of the patched
+// `bevy_transform` (patches/bevy_transform/PATCH.md): each field starts on a 16-byte
+// boundary, so vector-unit code can load each one with a single quadword load. If glam's
+// `scalar-math` feature were switched on, `Quat` would lose its 16-byte alignment and this
+// would stop the build. `GlobalTransform` (glam's `Affine3A`, four 16-byte-aligned
+// columns) needs nothing.
+#[cfg(target_arch = "mips64")]
+const _: () = {
+    use bevy_math::Affine3A;
+    use core::mem::{align_of, offset_of, size_of};
+    assert!(size_of::<Transform>() == 48 && align_of::<Transform>() == 16);
+    assert!(offset_of!(Transform, translation) == 0);
+    assert!(offset_of!(Transform, rotation) == 16);
+    assert!(offset_of!(Transform, scale) == 32);
+    assert!(size_of::<GlobalTransform>() == 64 && align_of::<GlobalTransform>() == 16);
+    assert!(offset_of!(Affine3A, matrix3) == 0 && offset_of!(Affine3A, translation) == 48);
+};
+
 type Node<'a> = (
     &'a Transform,
     Ref<'a, TransformTreeChanged>,
