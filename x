@@ -1,7 +1,7 @@
 #!/bin/bash
 # One command for every platform and mode.
 #
-#   ./x <ps2|pc|web> <game> [--release] [--test | --run]
+#   ./x <ps2|pc|web> <game> [--release] [--test | --run] [--features=<list>]
 #   ./x new <name>               start your own game in games/<name>/ from a template
 #   ./x new <path>               ... or in a folder of its own anywhere, e.g. ~/games/mygame
 #   ./x gallery [--run]          every example on one web site, with its code → target/gallery/
@@ -19,6 +19,7 @@
 #   ./x ps2 quads --release --iso  also build a bootable disc image → target/ps2/release/quads.iso
 #   ./x web ~/games/mygame --run a game in a folder of its own; it builds into its own target/
 #   ./x pc rally --report        also list the meshes, textures and sizes against a PS2's budgets
+#   ./x ps2 rally --release --features=bevy_ps2/frame-log   cargo features, on every platform
 #
 # Asset files: everything in <game>/assets/ is what the game reads by name.
 # ./x prepares them (Blender scenes .glb become .scn, pictures become .qoi; see
@@ -41,7 +42,7 @@ set -e
 CALLED_FROM=$PWD
 cd "$(dirname "$0")"
 PATH=$HOME/.cargo/bin:$PATH
-usage() { sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
 # The value of `key = "..."` in a Cargo.toml: the first one under the heading given.
 #   toml <file> <heading> <key>
 toml() { sed -n "/^\[$2\]/,/^\[/s/^$3 *= *\"\(.*\)\"/\1/p" "$1" | head -n 1; }
@@ -97,9 +98,10 @@ if [ "$PLATFORM" = new ]; then
     echo "created $DEST (art/, assets/, src/, its own Cargo.toml and ./x): cd $DEST && ./x web --run"
     exit 0
 fi
-PROFILE=debug; ACTION=build; REPORT=
+PROFILE=debug; ACTION=build; REPORT=; FEATURES=
 for arg in "$@"; do
     case $arg in
+        --features=*) FEATURES=${arg#--features=} ;;
         --release) PROFILE=release ;;
         --test) ACTION=test ;;
         --run) ACTION=run ;;
@@ -153,6 +155,7 @@ else
     FLAGS=(--manifest-path "$HOME_DIR/Cargo.toml" --target-dir "$T" --config "$T/bevy-ps2.toml")
 fi
 [ $PROFILE = release ] && FLAGS+=(--release)
+[ -z "$FEATURES" ] || FLAGS+=(--features "$FEATURES")
 # Paths in what a build makes (panic messages, debug data) are the builder's own: their
 # home folder and user name would go wherever a program goes. rustc writes them under
 # neutral names instead, which also makes a program the same size on every machine.
