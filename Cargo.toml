@@ -32,3 +32,11 @@ panic = "abort"
 opt-level = 2
 lto = true
 panic = "abort"
+
+# The console's release build (`./x ps2 <game> --release`): the same, optimised for size.
+# The PS2 has 32 MB of RAM and a 16 KB instruction cache; the PC and web builds keep
+# `release`. Built into target/ps2-ee/ps2-release/; the program still goes to
+# target/ps2/release/.
+[profile.ps2-release]
+inherits = "release"
+opt-level = "z"

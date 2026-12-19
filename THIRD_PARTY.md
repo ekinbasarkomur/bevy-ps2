@@ -138,7 +138,7 @@ libraries**. In practice, one of:
    - release your game's source code under a licence that allows this (then you are
      done: anyone can rebuild); or
    - offer, with the game, the object code needed to relink it: the Rust static library
-     `target/ps2-ee/release/lib<game>.a` plus `tools/link.mk` and a note on the
+     `target/ps2-ee/ps2-release/lib<game>.a` plus `tools/link.mk` and a note on the
      toolchain used is exactly that, since the last build step is one link command;
 
    and in both cases say that the game uses these libraries, include a copy of the

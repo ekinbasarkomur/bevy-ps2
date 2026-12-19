@@ -48,6 +48,13 @@ Copy back: the three `elf-size` lines, and everything the last `grep` prints (th
 `python3 tools/size-by-crate.py ~/size-runs/base/rally.elf ~/size-runs/<name>/rally.elf`
 says where a difference in size comes from.
 
+**opt-z**: the recipe as it is. On that branch `./x ps2 ... --release` builds with the
+cargo profile `ps2-release` (release with `opt-level = "z"`), into
+`target/ps2-ee/ps2-release/`: its first build compiles every crate again (about three
+minutes on the Mac); the program still goes to `target/ps2/release/`. Expected on the
+Mac: rally 1586 KiB, quads 1357 KiB, gleamway 1956 KiB; with the frame log, rally
+1588 KiB.
+
 ## Results
 
 KiB as `elf-size` prints them; microseconds as means over frames 100-700 (max in

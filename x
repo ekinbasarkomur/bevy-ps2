@@ -189,6 +189,13 @@ ps2)
     command -v docker > /dev/null || { echo "Docker is not installed: the PS2 link step runs in a Docker image (see docs/getting-started.md)"; exit 69; }
     docker image inspect "$IMAGE" > /dev/null 2>&1 ||
         { echo "the Docker image $IMAGE with the PS2 toolchain is missing: build it once with  docker build -t ps2dev-local $ENGINE/docker/"; exit 69; }
+    # A release build for the console uses the profile ps2-release (Cargo.toml: release,
+    # optimised for size), and cargo puts it in target/ps2-ee/ps2-release/.
+    CARGO_PROFILE=$PROFILE
+    if [ $PROFILE = release ]; then
+        CARGO_PROFILE=ps2-release
+        for i in "${!FLAGS[@]}"; do [ "${FLAGS[$i]}" = --release ] && FLAGS[$i]=--profile=ps2-release; done
+    fi
     RUSTFLAGS="--cfg crossbeam_no_atomic" cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
         -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
     OUT=$T/ps2/$PROFILE; mkdir -p "$OUT"
@@ -200,7 +207,7 @@ ps2)
     if [ -z "$OWN" ]; then MOUNT=(-v "$PWD":/src -w /src); LINK_T=target
     else MOUNT=(-v "$PWD":/src:ro -v "$T":/out -w /out); LINK_T=/out; fi
     docker run --rm -u "$(id -u):$(id -g)" "${MOUNT[@]}" "$IMAGE" \
-        make -s -f /src/tools/link.mk T="$LINK_T" NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" 2>&1 |
+        make -s -f /src/tools/link.mk T="$LINK_T" NAME="$NAME" LIB="$LIB" PROFILE="$PROFILE" CARGO_PROFILE="$CARGO_PROFILE" 2>&1 |
         grep -v "linking abicalls files with non-abicalls" || true
     ELF=$OUT/$NAME.elf
     [ -f "$ELF" ] || { echo "link failed"; exit 1; }
