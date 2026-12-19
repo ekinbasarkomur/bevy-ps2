@@ -28,9 +28,9 @@ bevy_math = { version = "0.20", default-features = false }
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
-| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -1631,6 +1631,35 @@ The bones of one leg of a [`FootIk`](#footik), by their Blender names.
 Where a [`Leg`](#leg) ends: `Ankle::Bone(name)` (a foot bone, which keeps the turn the
 animation gives it in the world, so it stays level), or `Ankle::AlongShin(length)`.
 
+### `HandIk`
+
+Component, on the entity a character was spawned under (the one with its
+[`AnimationPlayer`](#animationplayer)): hands on points in the world. Every frame, after
+the animations, blends and [`FootIk`](#footik), each arm with a target is turned at the
+shoulder and the elbow with [`two_bone_ik`](#two_bone_ik) so its hand comes there (or
+as near as the arm reaches), the elbow bending towards `pole` and out to its own side.
+An arm is named with a [`Leg`](#leg): upper arm, forearm, and a hand bone or
+`Leg::without_foot(upper, fore, hand_length)` (the hand that far along the forearm).
+When a character has both, set `FootIk`'s weight to 0 while the hands hold something
+(hanging, there is no floor under the feet, and it may move the hips). A job: a game
+without one has none of its code. `examples/climb` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `HandIk::new([left, right])` | The arms, by their Blender names |
+| `targets: [Option<Vec3>; 2]` | Where each hand is to be, in the world; `None`: as animated. Set it every frame (for example `climb.hands().map(Some)`) |
+| `pole: Vec3` | Which way the elbows bend, in the character's axes: −z (backwards) by default |
+| `weight: f32` | 0: the animation alone; 1 (the default): hands on their targets |
+| `solved() -> u8` | Hands placed last frame |
+| `bones_found() -> Option<bool>` | Whether every bone named was found; `None` before the scene is spawned |
+
+```rust
+commands.entity(hero).insert(HandIk::new([
+    Leg::without_foot("UpperArm.L", "LowerArm.L", 0.25),
+    Leg::without_foot("UpperArm.R", "LowerArm.R", 0.25),
+]));
+```
+
 ### `two_bone_ik`
 
 Function. `two_bone_ik(root, mid, end, target, pole) -> (Quat, Quat)`: how to turn a
@@ -1958,6 +1987,87 @@ A character's size and reach, for `vault_check`.
 | `grab_high` | 2.3 | Higher ones, up to this, are grabbed |
 | `hands_up` | 2.0 | Feet to hands with the arms up, hanging |
 | `over` | 1.0 | The thickest wall vaulted over, in metres |
+
+### `Climb`
+
+A character hanging from a ledge: what it holds, where its body is, what it is doing.
+Plain data the game keeps (it is also a `Component`) and moves once a frame; no system
+runs. The guide is [Climbing](collision.md#2e-climbing-the-body-on-a-spring);
+`examples/climb` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `Climb::start(&grab, &collision, &ledges, feet, &rules) -> Option<Climb>` | Takes hold of a [`Grab`](#grab)'s ledge, the body starting from `feet`. `None` if the point is on no ledge or there is no room to hang |
+| `update(&collision, &ledges, input, &rules, seconds) -> ClimbState` | One frame: the controls, the hold, the body on its spring |
+| `state() -> ClimbState` | What it is doing |
+| `feet() -> Vec3` | Where the feet are: put the character's `Transform` there |
+| `velocity() -> Vec3` | The body's speed, metres a second (for a fall after letting go) |
+| `hands() -> [Vec3; 2]` | Left and right hand, each on the ledge: the targets for [`HandIk`](#handik) |
+| `held() -> Vec3` | The point of the ledge held, between the hands |
+| `hang() -> Vec3` | Where the body's spring pulls the feet |
+| `normal()`, `facing()`, `right() -> Vec3` | Out of the wall; into it (the way to face); along the ledge to the right |
+| `ledge() -> usize` | The ledge piece held ([`Ledges::get`](#ledges)) |
+| `up_to() -> Option<Vec3>` | Where the feet would stand after pulling up from here |
+
+### `ClimbInput`
+
+The controls for one frame of a [`Climb`](#climb).
+
+| Field | |
+|---|---|
+| `side: f32` | −1 to 1 along the ledge; + is the character's right |
+| `up: f32` | −1 to 1; with `jump`, more than 0.5 reaches for a ledge above |
+| `jump: bool` | ✕ pressed: pull up (or, with `up`, reach) |
+| `let_go: bool` | □ pressed: let go |
+
+### `ClimbRules`
+
+How a character climbs.
+
+| Field | Default | |
+|---|---|---|
+| `body` | `Climber::default()` | Size and reach; `hands_up` is how far below the hands the feet hang |
+| `shuffle_speed` | 0.9 | Metres a second along a ledge |
+| `reach_up` | 1.1 | The highest a ledge above may be over the hands (and at least 0.25 m) |
+| `reach_side` | 0.6 | How far to the side it may be |
+| `reach_in` | 0.6 | How far set back into the wall it may be |
+| `join` | 0.3 | Ledge pieces whose ends are closer, facing the same way, are one ledge |
+| `grip` | 0.2 | Half the width between the hands |
+| `hang`, `hands`, `pull` | settling in 0.45, 0.15, 0.35 s | The springs: body hanging, hands to a new hold, body over the top |
+
+### `ClimbState`
+
+What a [`Climb`](#climb) is doing: `Hanging`, `Shuffling` (moving along the ledge this
+frame), `ReachingUp` (on its way to a ledge above), `PullingUp`, and when it is over,
+`ClimbedUp` (standing on top) or `Dropped` (let go).
+
+### `Spring`
+
+A critically damped spring: moves a value towards a target as fast as it can without
+ever passing it (from rest), with the exact solution, so the same for any length of
+frame. For `f32`, `Vec2`, `Vec3`, `Vec3A`, `Vec4` (anything that adds and multiplies by
+a number), and rotations. The value and its velocity are the game's, in its own
+component. Used by [`Climb`](#climb) for the body hanging from the hands; also for a
+camera that eases after its target, the height of the hips, soft movement in menus.
+
+| Member | |
+|---|---|
+| `Spring::new(omega)` | Stiffness per second |
+| `Spring::half_life(seconds)` | Half way (from rest) in `seconds` |
+| `Spring::settling(seconds)` | 99 % of the way (from rest) in `seconds` |
+| `step(&mut value, &mut velocity, target, seconds)` | One step |
+| `at(seconds) -> SpringStep` | Worked out for a fixed step: the `exp` once |
+| `rotate(&mut rotation, &mut velocity: Vec4, target, seconds)` | A `Quat`: its four numbers sprung and made length 1 again (the straight path between the two, like `Quat::lerp`) |
+
+```rust
+const FOLLOW: Spring = Spring::settling(0.3);
+FOLLOW.step(&mut camera.look_at, &mut camera.look_velocity, hero_head, seconds);
+```
+
+### `SpringStep`
+
+A [`Spring`](#spring) worked out for one length of step (`Spring::at`):
+`step(&mut value, &mut velocity, target)`.
 
 ### `Collider`
 

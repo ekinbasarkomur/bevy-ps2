@@ -386,6 +386,30 @@ rotations), and the bones' rotations changed, which also makes Bevy pass their
 transforms down again. A few hundred float operations a character; **not measured on a
 console yet**. A game without a `FootIk` has none of its code.
 
+## 8. Hands on points
+
+[`HandIk`](reference.md#handik) does for the arms what `FootIk` does for the legs, with
+the points given by the game: a ledge held while climbing, the top of a wall vaulted
+over, a door handle. Put it on the same entity, naming the arms' bones; set its
+`targets` every frame (`None` for an arm the animation alone should pose):
+
+```rust
+commands.entity(hero).insert(HandIk::new([
+    // No hand bones: each hand is 0.25 m along its forearm.
+    Leg::without_foot("UpperArm.L", "LowerArm.L", 0.25),
+    Leg::without_foot("UpperArm.R", "LowerArm.R", 0.25),
+]));
+
+// Each frame, climbing ([`Climb`](collision.md#2e-climbing-the-body-on-a-spring)):
+hand_ik.targets = climb.hands().map(Some);
+foot_ik.weight = 0.0; // no floor under the feet while hanging
+```
+
+Each elbow bends towards `pole` (backwards, by default) and out to its own side. A hand
+out of reach is put as near as the arm goes. It runs after the animations, the blends
+and `FootIk`; `examples/climb` holds a figure's hands (it has no climbing animation) to
+a ledge it hangs from, and checks they are within 3 cm of it.
+
 ## The example
 
 `examples/extras` shows all six in one scene, runs a nine-second script and then checks

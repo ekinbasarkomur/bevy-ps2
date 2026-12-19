@@ -95,6 +95,7 @@ mod audio;
 mod autosave;
 mod billboard;
 mod camera;
+mod climb;
 mod collide;
 #[cfg(any(feature = "debug", test))]
 mod debug;
@@ -104,6 +105,7 @@ extern crate std;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
 mod grab;
+mod hands;
 mod ik;
 mod input;
 mod instances;
@@ -124,6 +126,7 @@ mod self_play;
 mod sheet;
 mod skin;
 mod small_app;
+mod spring;
 mod store;
 mod sweep;
 mod text;
@@ -144,6 +147,7 @@ pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
 };
+pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
@@ -154,6 +158,7 @@ pub use debug::{
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
+pub use hands::HandIk;
 pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
@@ -187,6 +192,7 @@ pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
 pub use small_app::small_app;
+pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};
