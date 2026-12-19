@@ -39,7 +39,7 @@ use bevy_input::gamepad::Gamepad;
 use bevy_math::{Mat4, Quat, Vec2, Vec3};
 use bevy_transform::components::{GlobalTransform, Transform};
 use core::time::Duration;
-use ps2_rt::float::{cos, sin};
+use ps2_rt::float::{atan2, cos, sin, sqrt};
 
 // ---------------------------------------------------------------- the view
 
@@ -330,7 +330,8 @@ pub struct FollowCamera {
     pub swing: Swing,
     /// For [`Swing::Fixed`]: the side it stands on, as an angle in radians about the
     /// upright axis (0 is the +z side, looking along −z). For [`Swing::Behind`]: an
-    /// angle away from straight behind. The stick changes it; so can the game.
+    /// angle away from straight behind. For [`Swing::Free`], while aiming: the side it
+    /// keeps. The stick changes it; so can the game.
     pub yaw: f32,
     /// The controller whose right stick swings the camera round the target, if any.
     pub stick: Option<Port>,
@@ -341,8 +342,43 @@ pub struct FollowCamera {
     /// just this side of it, and eases back out at `speed` when the way is clear.
     pub walls: Option<SceneId>,
     /// How far in front of a wall it stops, in metres; also the nearest it comes to
-    /// the target.
+    /// the target. (Not used when `radius` is more than 0.)
     pub margin: f32,
+    /// The wall test. 0 (the default): a line from the point looked at to the camera,
+    /// with `margin`. More than 0: a ball of this radius is swept along that line
+    /// ([`Collision::sweep_ball`]) and the camera stops where it touches, so it also
+    /// stays out of a room's corner, where a line slips past and the picture's near
+    /// edge cuts into the walls. The lens's `near` distance, or a little more, is right.
+    pub radius: f32,
+    /// How far it is tilted up from where `height` puts it (radians; up is higher,
+    /// looking down more steeply). The right stick's up and down change it when
+    /// `tilt_speed` is more than 0; the game can set it too.
+    pub pitch: f32,
+    /// Radians a second of tilt at full stick (pushed up: the view looks up, so the
+    /// camera goes down). 0 (the default): the stick does not tilt it.
+    pub tilt_speed: f32,
+    /// The lowest and highest the camera may be tilted to, as angles in radians above
+    /// the point it looks at: −0.35 is a little below it, 1.2 nearly overhead.
+    pub pitch_limits: (f32, f32),
+    /// How far the game wants it to be in its aiming place: 0 (the default) not at
+    /// all, 1 wholly. Set it each frame (1 while the aim button is held).
+    pub aim: f32,
+    /// How far it is in its aiming place right now: follows `aim` at `aim_speed`.
+    pub aiming: f32,
+    /// How quickly `aiming` follows `aim` (as `speed`: 10 is most of the way in a fifth
+    /// of a second).
+    pub aim_speed: f32,
+    /// In the aiming place the camera is this many metres from the point it looks at...
+    pub aim_distance: f32,
+    /// ... and that point is this far to the right of the target: the view is over the
+    /// shoulder.
+    pub shoulder: f32,
+    /// Eases with a critically damped spring rather than closing a share of the gap
+    /// each frame: it starts and stops gently and never goes past. `speed` is how stiff
+    /// the spring is. Off unless set.
+    pub spring: bool,
+    /// The spring's speed, in metres a second (kept between frames).
+    pub velocity: Vec3,
 }
 
 impl FollowCamera {
@@ -362,7 +398,44 @@ impl FollowCamera {
             turn_speed: 2.5,
             walls: None,
             margin: 0.3,
+            radius: 0.0,
+            pitch: 0.0,
+            tilt_speed: 0.0,
+            pitch_limits: (-0.35, 1.2),
+            aim: 0.0,
+            aiming: 0.0,
+            aim_speed: 10.0,
+            aim_distance: 2.0,
+            shoulder: 0.5,
+            spring: false,
+            velocity: Vec3::ZERO,
         }
+    }
+
+    /// Tilted up and down by the right stick at this many radians a second, within
+    /// `pitch_limits`.
+    pub fn tilt(mut self, speed: f32) -> Self {
+        self.tilt_speed = speed;
+        self
+    }
+
+    /// Its aiming place (see `aim`): this far from the point it looks at, which is this
+    /// far to the right of the target.
+    pub fn aim_place(mut self, distance: f32, shoulder: f32) -> Self {
+        (self.aim_distance, self.shoulder) = (distance, shoulder);
+        self
+    }
+
+    /// Kept out of walls by a ball of this radius rather than a line (see `radius`).
+    pub fn ball(mut self, radius: f32) -> Self {
+        self.radius = radius;
+        self
+    }
+
+    /// Eased by a critically damped spring (see `spring`).
+    pub fn spring(mut self) -> Self {
+        self.spring = true;
+        self
     }
 
     /// At this distance behind and this height above.
@@ -397,22 +470,47 @@ impl FollowCamera {
     pub fn step(
         &mut self,
         eye: &mut Transform,
-        (target, facing): (Vec3, Quat),
+        target: (Vec3, Quat),
         stick: f32,
         walls: Option<&Collision>,
         seconds: f32,
     ) {
+        self.look(eye, target, Vec2::new(stick, 0.0), walls, seconds);
+    }
+
+    /// [`FollowCamera::step`] with the whole right stick: its up and down tilt the
+    /// camera when `tilt_speed` is more than 0. The job calls this.
+    pub fn look(
+        &mut self,
+        eye: &mut Transform,
+        (target, facing): (Vec3, Quat),
+        stick: Vec2,
+        walls: Option<&Collision>,
+        seconds: f32,
+    ) {
         let level = |v: Vec3| v.with_y(0.0).try_normalize();
+        // To the right of a camera on the `side` of the target, on the level.
+        let right_of = |side: Vec3| Vec3::new(side.z, 0.0, -side.x);
         // Stick to the right: the view turns right, so the camera goes round to the left.
-        let swung = -stick * self.turn_speed * seconds;
+        let swung = -stick.x * self.turn_speed * seconds;
         let direction = match self.swing {
-            Swing::Free => {
+            Swing::Free if self.aim == 0.0 && self.aiming == 0.0 => {
                 let side = level(eye.translation - target).unwrap_or(Vec3::Z);
                 if swung == 0.0 {
                     side
                 } else {
                     about_y(swung) * side
                 }
+            }
+            // While it aims, a free camera keeps its side in `yaw`, taken from where it
+            // was when aiming began: over the shoulder, its place no longer says it.
+            Swing::Free => {
+                if self.aiming == 0.0 {
+                    let side = level(eye.translation - target).unwrap_or(Vec3::Z);
+                    self.yaw = atan2(side.x, side.z);
+                }
+                self.yaw += swung;
+                Vec3::new(sin(self.yaw), 0.0, cos(self.yaw))
             }
             Swing::Behind => {
                 self.yaw += swung;
@@ -428,23 +526,114 @@ impl FollowCamera {
                 Vec3::new(sin(self.yaw), 0.0, cos(self.yaw))
             }
         };
-        let wanted = target + direction * self.distance + Vec3::Y * self.height;
-        let mut position = if self.speed > 0.0 {
+        let mut wanted = target + direction * self.distance + Vec3::Y * self.height;
+        let head = target + Vec3::Y * self.look_height;
+        // Tilt and aim, for a camera that uses them; without, the place is as above.
+        let rise = self.height - self.look_height;
+        if self.tilt_speed != 0.0 {
+            let start = atan2(rise, self.distance);
+            let (low, high) = self.pitch_limits;
+            self.pitch = (self.pitch - stick.y * self.tilt_speed * seconds)
+                .clamp(low - start, (high - start).max(low - start));
+        }
+        if self.aim != self.aiming {
+            let closer = (self.aim - self.aiming) * (self.aim_speed * seconds).min(1.0);
+            self.aiming = if (self.aim - self.aiming - closer).abs() < 1e-3 {
+                self.aim
+            } else {
+                self.aiming + closer
+            };
+        }
+        let mut pivot = head;
+        if self.pitch != 0.0 || self.aiming != 0.0 {
+            let arm = sqrt(self.distance * self.distance + rise * rise);
+            let angle = atan2(rise, self.distance) + self.pitch;
+            let reach = arm + (self.aim_distance - arm) * self.aiming;
+            pivot += right_of(direction) * (self.shoulder * self.aiming);
+            wanted = pivot + (direction * cos(angle) + Vec3::Y * sin(angle)) * reach;
+        }
+        let mut position = if self.speed <= 0.0 {
+            wanted
+        } else if self.spring {
+            let (now, velocity) =
+                spring_step(eye.translation, self.velocity, wanted, self.speed, seconds);
+            self.velocity = velocity;
+            now
+        } else {
             eye.translation
                 .lerp(wanted, (self.speed * seconds).min(1.0))
-        } else {
-            wanted
         };
-        let head = target + Vec3::Y * self.look_height;
         if let Some(walls) = walls {
-            position = keep_out(walls, head, position, self.margin);
+            let free = position;
+            if self.radius > 0.0 {
+                (pivot, position) = keep_out_ball(walls, head, pivot, position, self.radius);
+            } else {
+                position = keep_out(walls, pivot, position, self.margin);
+            }
+            // Brought in by a wall: the spring starts again from rest.
+            if position != free {
+                self.velocity = Vec3::ZERO;
+            }
         }
-        let mut focus = head;
+        let mut focus = pivot;
         if self.look_ahead != 0.0 {
             focus += level(facing * Vec3::NEG_Z).unwrap_or(Vec3::NEG_Z) * self.look_ahead;
         }
-        *eye = Transform::from_translation(position).looking_at(focus, Vec3::Y);
+        if self.radius > 0.0 && (focus - position).length_squared() < 1e-6 {
+            // Pushed right up to the point it looks at: it keeps looking the same way.
+            *eye = Transform::from_translation(position).looking_to(pivot - wanted, Vec3::Y);
+        } else {
+            *eye = Transform::from_translation(position).looking_at(focus, Vec3::Y);
+        }
     }
+}
+
+/// One step of a critically damped spring pulling `now` (moving at `velocity`)
+/// towards `wanted`, `stiffness` being how quickly: where it is after `seconds`, and
+/// how fast it then moves. It never goes past `wanted`.
+fn spring_step(
+    now: Vec3,
+    velocity: Vec3,
+    wanted: Vec3,
+    stiffness: f32,
+    seconds: f32,
+) -> (Vec3, Vec3) {
+    let x = stiffness * seconds;
+    // e^-x, closely enough (Game Programming Gems 4, "Critically damped ease-in/out").
+    let fade = 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x);
+    let gap = now - wanted;
+    let push = (velocity + gap * stiffness) * seconds;
+    (
+        wanted + (gap + push) * fade,
+        (velocity - push * stiffness) * fade,
+    )
+}
+
+/// For a camera kept out by a ball: the point looked at, brought back towards `head`
+/// if a wall is between them (over the shoulder, against a wall), and the camera's
+/// place, as far towards `wanted` as a ball of `radius` gets from that point.
+fn keep_out_ball(
+    walls: &Collision,
+    head: Vec3,
+    pivot: Vec3,
+    wanted: Vec3,
+    radius: f32,
+) -> (Vec3, Vec3) {
+    // Stop a hair short of the touch, so the ball is never in a wall.
+    const SKIN: f32 = 0.002;
+    let short_of = |from: Vec3, to: Vec3| {
+        let Some(hit) = walls.sweep_ball(from, to, radius) else {
+            return to;
+        };
+        let away = to - from;
+        from + away * ((hit.distance - SKIN).max(0.0) / sqrt(away.length_squared()))
+    };
+    let pivot = if pivot == head {
+        pivot
+    } else {
+        short_of(head, pivot)
+    };
+    (pivot, short_of(pivot, wanted))
 }
 
 /// Where a camera that wants to be at `wanted` can be and still see `head`: `wanted`
@@ -474,8 +663,8 @@ fn enlist_follow(mut world: DeferredWorld, _: HookContext) {
                     .get_resource::<Scenes>()
                     .and_then(|scenes| scenes.collision(level))
             });
-            let stick = frame.stick(camera.stick).x;
-            camera.step(eye, target, stick, walls, frame.seconds);
+            let stick = frame.stick(camera.stick);
+            camera.look(eye, target, stick, walls, frame.seconds);
         });
     });
 }
@@ -1209,6 +1398,141 @@ mod tests {
             camera.step(&mut eye, target, 0.0, None, 0.02);
         }
         assert!((eye.translation - Vec3::new(0.0, 3.5, 7.0)).length() < 1e-3);
+    }
+
+    #[test]
+    fn the_stick_tilts_it_within_its_limits() {
+        let mut camera = follow().swing(Swing::Fixed).tilt(2.0);
+        camera.speed = 0.0;
+        let mut eye = Transform::IDENTITY;
+        let target = (Vec3::ZERO, Quat::IDENTITY);
+        let head = Vec3::Y * camera.look_height;
+        let arm = (Vec3::new(0.0, 3.5, 7.0) - head).length();
+        // Stick up for a long time: the view looks up, the camera goes down to its lowest.
+        for _ in 0..100 {
+            camera.look(&mut eye, target, Vec2::Y, None, 0.02);
+        }
+        let low = eye.translation - head;
+        assert!((low.length() - arm).abs() < 1e-3, "{low}");
+        assert!(
+            (low.y / arm - sin(camera.pitch_limits.0)).abs() < 1e-3,
+            "{low}"
+        );
+        // Down: as high as it may go.
+        for _ in 0..200 {
+            camera.look(&mut eye, target, Vec2::NEG_Y, None, 0.02);
+        }
+        let high = eye.translation - head;
+        assert!(
+            (high.y / arm - sin(camera.pitch_limits.1)).abs() < 1e-3,
+            "{high}"
+        );
+        assert!(high.z > 0.0 && high.x.abs() < 1e-4);
+        // A camera without tilt ignores the stick's up and down.
+        let mut plain = follow().swing(Swing::Fixed);
+        plain.speed = 0.0;
+        plain.look(&mut eye, target, Vec2::Y, None, 0.02);
+        assert!((eye.translation - Vec3::new(0.0, 3.5, 7.0)).length() < 1e-4);
+    }
+
+    #[test]
+    fn aiming_brings_it_over_the_shoulder_and_back() {
+        let mut camera = follow().aim_place(2.0, 0.5);
+        let mut eye = Transform::from_xyz(0.0, 3.5, 7.0);
+        let target = (Vec3::ZERO, Quat::IDENTITY);
+        camera.aim = 1.0;
+        for _ in 0..200 {
+            camera.step(&mut eye, target, 0.0, None, 0.02);
+        }
+        assert_eq!(camera.aiming, 1.0);
+        // The point looked at is half a metre to the right (+x, seen from +z), and the
+        // camera two metres from it, still on the +z side: aiming did not swing it.
+        let pivot = Vec3::new(0.5, camera.look_height, 0.0);
+        let away = eye.translation - pivot;
+        assert!((away.length() - 2.0).abs() < 1e-2, "{}", eye.translation);
+        assert!(away.x.abs() < 1e-2 && away.z > 1.5, "{}", eye.translation);
+        let to_pivot = (pivot - eye.translation).normalize();
+        assert!((eye.rotation * Vec3::NEG_Z).dot(to_pivot) > 0.9999);
+        camera.aim = 0.0;
+        for _ in 0..300 {
+            camera.step(&mut eye, target, 0.0, None, 0.02);
+        }
+        assert_eq!(camera.aiming, 0.0);
+        // Back where it was, but for a hair of turn (a free camera takes its side from
+        // where it is, and it was still coming back from the shoulder).
+        assert!(
+            (eye.translation - Vec3::new(0.0, 3.5, 7.0)).length() < 0.05
+                && (eye.translation.with_y(0.0).length() - 7.0).abs() < 1e-3,
+            "{}",
+            eye.translation
+        );
+    }
+
+    /// Two walls meeting in a corner behind the camera's place: x = 1 and z = 3.
+    fn corner() -> Collision {
+        let mut triangles = wall_triangles();
+        let side = |z: f32, y: f32| Vec3::new(1.0, y, z);
+        triangles.push([side(-10.0, 0.0), side(10.0, 0.0), side(10.0, 5.0)]);
+        triangles.push([side(-10.0, 0.0), side(10.0, 5.0), side(-10.0, 5.0)]);
+        Collision::from_triangles(triangles)
+    }
+
+    fn wall_triangles() -> Vec<[Vec3; 3]> {
+        let corner = |x: f32, y: f32| Vec3::new(x, y, 3.0);
+        vec![
+            [corner(-10.0, 0.0), corner(10.0, 0.0), corner(10.0, 5.0)],
+            [corner(-10.0, 0.0), corner(10.0, 5.0), corner(-10.0, 5.0)],
+        ]
+    }
+
+    #[test]
+    fn a_ball_keeps_the_camera_off_the_walls_in_a_corner() {
+        let walls = corner();
+        let radius = 0.3;
+        // The target stands in the corner's inside, the camera wants to be past both.
+        let target = (Vec3::new(0.2, 0.0, 2.0), Quat::IDENTITY);
+        for ball in [false, true] {
+            let mut camera = follow().swing(Swing::Fixed);
+            camera.yaw = 0.6;
+            if ball {
+                camera = camera.ball(radius);
+            }
+            let mut eye = Transform::from_xyz(0.2, 3.5, 2.0);
+            let mut too_near = 0;
+            for _ in 0..50 {
+                camera.step(&mut eye, target, 0.0, Some(&walls), 0.02);
+                too_near += walls.overlap_ball(eye.translation, radius - 0.01) as u32;
+            }
+            // A line lets the camera's near edge into the wall; the ball does not.
+            assert_eq!(too_near == 0, ball, "ball {ball}: {}", eye.translation);
+        }
+    }
+
+    #[test]
+    fn a_spring_eases_without_going_past() {
+        let mut camera = follow().swing(Swing::Fixed).spring();
+        let mut eye = Transform::from_xyz(20.0, 3.5, 7.0);
+        let target = (Vec3::ZERO, Quat::IDENTITY);
+        let wanted = Vec3::new(0.0, 3.5, 7.0);
+        let mut gap = f32::MAX;
+        for _ in 0..300 {
+            camera.step(&mut eye, target, 0.0, None, 0.02);
+            let now = eye.translation.x - wanted.x;
+            assert!(now >= -1e-4 && now <= gap + 1e-4, "{now}");
+            gap = now;
+        }
+        assert!(
+            (eye.translation - wanted).length() < 1e-2,
+            "{}",
+            eye.translation
+        );
+        // Through a wall: in at once, and out again gently.
+        let walls = wall();
+        let mut eye = Transform::from_translation(wanted);
+        camera.step(&mut eye, target, 0.0, Some(&walls), 0.02);
+        assert!(eye.translation.z < 3.0 && camera.velocity == Vec3::ZERO);
+        camera.step(&mut eye, target, 0.0, None, 0.02);
+        assert!(eye.translation.z < 3.5, "{}", eye.translation);
     }
 
     #[test]
