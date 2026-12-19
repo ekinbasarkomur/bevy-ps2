@@ -74,8 +74,8 @@ cargo spells it:
 
 ```toml
 [dependencies]
-ps2-rt = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.10.1" }
-bevy_ps2 = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.10.1" }
+ps2-rt = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.11.0" }
+bevy_ps2 = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.11.0" }
 ```
 
 A game needs more from the engine than its crates: the description of the PS2's CPU
@@ -105,8 +105,8 @@ git clone <your game's repository> && cd mygame
 ./x pc --test                            # fetches bevy-ps2 at the tag, then builds
 ```
 
-This needs an engine version that knows about games outside its folder: one after
-0.10.1. With the tag `v0.10.1` the script says so and asks for `BEVY_PS2_HOME`.
+This needs an engine version that knows about games outside its folder: 0.11.0 or
+later. With an older tag such as `v0.10.1` the script says so and asks for `BEVY_PS2_HOME`.
 
 What the build takes from where:
 

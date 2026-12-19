@@ -6,6 +6,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+To be released as 0.11.0 (the workspace's version already says so) after its console
+run.
+
 ### Housekeeping
 
 - Branches: features are merged into `develop`, and `develop` into `main` after the
