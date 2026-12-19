@@ -270,8 +270,8 @@ step: step up, move and slide, step down.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **partly built** |
-| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)) |
+| Our status | **built, not run on a console** |
+| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../collision.md#a-capsule-crouching-and-a-ledge-guard), `examples/ledges`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
 | Reach for it | a character that slides, tips over or creeps down slopes as a physics body; target 0.5 ms a frame (no counter for the controller: it is inside `update_micros`) |
 
 **How it works**, in the three stages of Bullet's controller:
@@ -288,14 +288,16 @@ On top of that: a slope limit (ground whose normal leans too far is a wall), sti
 to the ground (so as not to fly off running downhill), an edge guard (stop if there is
 no ground a step ahead), crouching (shorten the capsule; sweep upwards before standing).
 
-**What the repository does differently.** `Character` is simpler: it moves sideways,
+**What the repository does differently.** With `CharacterShape::Capsule` it is this
+controller, with four slide passes rather than ten, and the edge guard and crouching
+as above; the edge guard keeps the part of the move along x or z, not along the edge
+itself. The default `CharacterShape::Ball` is simpler: it moves sideways,
 is pushed out of walls by one ball at the waist, jumps, falls and lands on the floor
 under its feet. Its known limits: it does not feel a wall lower than its waist; it
 walks under a low beam whatever its height; it does not stand on colliders, moving
 platforms or other characters; it does not stop at a ledge; and it steps by real time,
 not a fixed step ([Collision: the character controller](../collision.md#5-the-character-controller)).
-The three-sweep controller needs the [sweeps](#sphere-and-capsule-sweep) first. Both
-ways are described here; which one feels and costs better is for a measurement and
+Both ways are built; which one feels and costs better is for a console measurement and
 playing to decide.
 
 **Used in:** Bullet's `btKinematicCharacterController` has `stepUp`,
@@ -332,10 +334,11 @@ Two subtleties:
    easing out: spring, never past the wanted point
 ```
 
-**What the repository does differently.** It tests with a line segment (with a margin),
-not a ball; it comes in at once (the cut is applied after the easing) and eases out with
-an exponential blend (`lerp` by speed × seconds), not a spring. The ball sweep it needs
-is [not built yet](#sphere-and-capsule-sweep) (being built on `feat/collision-queries`).
+**What the repository does differently.** By default it tests with a line segment (with a
+margin), not a ball, and eases out with an exponential blend (`lerp` by speed × seconds);
+it comes in at once (the cut is applied after the easing). `.ball(radius)` makes it
+sweep a ball, and `.spring()` eases with a critically damped spring, as described here
+([Cameras](../camera.md#2-keeping-it-out-of-walls), `examples/ledges`).
 
 ---
 

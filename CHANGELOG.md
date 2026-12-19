@@ -9,6 +9,47 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 Work for 0.12.0.
 
 ### Added
+- **A capsule character, crouching and a ledge guard (`Character`, `CharacterShape`).**
+  Four new fields on `Character`, each off unless set, so existing games move exactly as
+  before (the existing tests pass unchanged): `shape: CharacterShape::Capsule` moves an
+  upright capsule from the feet to the head by `sweep_capsule` in Bullet's three stages
+  (up by `step`, forward sliding along what it touches in up to four sweeps, down by a
+  step more to find the floor; if the raised move is blocked and the move without the
+  step goes further, that one), so it feels low walls and beams and never passes
+  through a thin wall; `max_drop: Some(metres)` refuses a walk that would drop the feet
+  more than that or over nothing, keeping the part of the move along x or z so the
+  character slides along an edge (jumps are not limited; `held_at_ledge` says it held);
+  `crouching` with `crouch_height`, set by `crouch(&collision, feet, down)`, which
+  stands up only where `room_to_stand` finds room (`overlap_capsule`), and a jump while
+  crouched stands up first or is not made. Measured on a PC (Apple M4, release, a
+  twelve-triangle level, `what_a_walk_costs`): about 0.1 µs a walk for the ball, 0.5 µs
+  for the capsule; on the console expected, not measured. Guide:
+  [Collision](docs/collision.md#a-capsule-crouching-and-a-ledge-guard).
+- **`FollowCamera` tilts, aims over the shoulder, keeps out of walls with a ball, and
+  eases with a spring.** New fields, all off by default (the camera's existing tests
+  pass unchanged): `tilt_speed` (`.tilt(speed)`) lets the right stick's up and down
+  tilt it within `pitch_limits`, kept in `pitch`; `aim` (0 or 1, set by the game each
+  frame) eases it at `aim_speed` to `aim_distance` metres from a point `shoulder`
+  metres to the right of the target (`.aim_place(distance, shoulder)`); `radius`
+  (`.ball(radius)`) sweeps a ball instead of a line against `walls`, so the picture's
+  near edge stays out of a room's corner; `spring` (`.spring()`) eases with a
+  critically damped spring rather than a share of the gap. `look(...)` is `step` with
+  the whole right stick; the job now passes it.
+- **`Hidden`**: the entity's meshes and all those under it are not drawn while it is
+  on (its shadow stays). For a camera that a wall has brought into the player's head.
+  A job, as the other opt-in pieces: a game that never uses it has none of its code.
+- **`examples/ledges`**: a capsule character that is stopped by a beam standing,
+  crouches under it and stays down until there is room, climbs eight stairs to a
+  platform 2 m up, is held at the far edge and slides along it, jumps off; a camera
+  that tilts with the stick and back, aims over the shoulder, never has its ball in a
+  wall, comes into the head when the character backs into a wall (which hides it) and
+  eases back out; a box shown and hidden with `Hidden`. Played by a recording, frame
+  clock. 15 checks, passing on the PC (PAL and NTSC) and the web.
+- Sizes, console release, against `develop` (d474a21) built on the same Mac:
+  `hello` unchanged (210,249), `quads` 1,664 bytes larger (1,676,349), `rally` 1,408
+  larger (2,164,549). None of the new code is in `quads` (its symbols checked); the
+  difference is the compiler's layout (the commit before `Hidden`, with no new code in
+  it either, built 3,968 larger), within the guard's margin.
 - **Feet on the ground: `FootIk`, and two-bone IK (`two_bone_ik`).** Put a `FootIk` on
   the entity a character was spawned under, naming its hips and its legs' bones, and
   every frame, after the animations and blends, each foot is put on the floor under it

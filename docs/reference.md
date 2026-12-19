@@ -25,12 +25,12 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -909,6 +909,18 @@ Blender: the custom property `NoFog` on the object.
 commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from_xyz(-2.0, 1.5, -24.0)));
 ```
 
+### `Hidden`
+
+Component: the entity's [`Mesh3d`](#mesh3d) and those of its children, their children
+and so on are not drawn, until it is removed. The entities go on moving, animating and
+colliding; a [`BlobShadow`](#blobshadow) stays. For a player the camera has come too
+close to, a thing that blinks, a model kept for later. A game that never uses it has
+none of its code. Guide: [Cameras](camera.md#2-keeping-it-out-of-walls).
+
+```rust
+commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it again
+```
+
 ### `UvScroll`
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
@@ -1078,11 +1090,25 @@ somewhere at once.
 | `stick: Option<Port>` | `None` | The controller whose right stick swings the camera round |
 | `turn_speed` | 2.5 | Radians a second at full stick |
 | `walls: Option<SceneId>` | `None` | The level whose collision it stays out of: with something between target and camera, it comes forward to this side of it, and eases back out |
-| `margin` | 0.3 | Metres it stops in front of a wall; also the nearest it comes to the target |
+| `margin` | 0.3 | Metres it stops in front of a wall; also the nearest it comes to the target (not used with a `radius`) |
+| `radius` | 0 | 0: the wall test is a line. More: a ball of this radius is swept, and the camera stops where it touches (the lens's `near`, or a little more) |
+| `pitch` | 0 | Radians it is tilted up from where `height` puts it |
+| `tilt_speed` | 0 | Radians a second of tilt at full stick (up on the stick: the view looks up). 0: the stick does not tilt it |
+| `pitch_limits` | (−0.35, 1.2) | The lowest and highest it may be tilted to, in radians above the point it looks at |
+| `aim` | 0 | How far the game wants it in its aiming place: 1 while aiming, 0 otherwise |
+| `aiming` | 0 | How far it is there now; follows `aim` at `aim_speed` |
+| `aim_speed` | 10 | How quickly `aiming` follows `aim`, as `speed` |
+| `aim_distance` | 2 | In the aiming place: metres from the point it looks at... |
+| `shoulder` | 0.5 | ... which is this far to the right of the target |
+| `spring` | false | Ease with a critically damped spring (`speed` is its stiffness) rather than closing a share of the gap |
+| `velocity` | 0 | The spring's speed, kept between frames |
 
 Builders: `new(target)`, `.at(distance, height)`, `.swing(swing)`, `.stick(port)`,
-`.walls(level)`. `step(&mut transform, (target, facing), stick, walls, seconds)` is one
-frame of it, for a game that drives a camera by hand.
+`.walls(level)`, `.ball(radius)`, `.tilt(speed)`, `.aim_place(distance, shoulder)`,
+`.spring()`. `step(&mut transform, (target, facing), stick_x, walls, seconds)` is one
+frame of it, for a game that drives a camera by hand; `look(...)` is the same with the
+whole right stick (`Vec2`), which tilts it when `tilt_speed` is more than 0. Without the
+new fields set it places the camera exactly as it always did.
 
 ```rust
 commands.spawn((
@@ -1915,11 +1941,23 @@ is where its feet are.
 | `jump` | 7.5 | Metres a second upwards when a jump starts |
 | `rising` | 0 | Metres a second upwards right now; set it to throw the character up or stop a fall |
 | `grounded` | false | Whether the feet were on a floor after the last `walk` |
+| `shape` | `Ball` | How it feels the level: see [`CharacterShape`](#charactershape) |
+| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a walk that would drop the feet more than that, or over nothing, keeping the part along the edge (along x or z). Jumps are not limited |
+| `crouching` | false | Crouched: `crouch_height` is then how tall it is. Set it with `crouch` |
+| `crouch_height` | 1 | How tall it is crouched |
+| `held_at_ledge` | false | Whether the ledge guard held it back in the last `walk` |
 
 `walk(&collision, feet, velocity, jump, seconds) -> Vec3` moves it for one frame and
 returns where the feet end up. `velocity` is where the game wants to go, in metres a
-second (x and z; up and down belong to gravity); `jump` starts a jump if it stands;
+second (x and z; up and down belong to gravity); `jump` starts a jump if it stands
+(crouched, it stands up first if there is room, and does not jump if there is not);
 `seconds` is `time.delta_secs()`.
+
+`crouch(&collision, feet, down) -> bool` crouches when `down` is true and otherwise
+stands up if there is room; it returns whether it is crouching. `room_to_stand(&collision,
+feet) -> bool` asks only. `current_height() -> f32` is `crouch_height` while crouching,
+`height` otherwise. With `shape`, `max_drop` and `crouching` left as they are, `walk`
+moves exactly as it always did. Guide: [Collision](collision.md#a-capsule-crouching-and-a-ledge-guard).
 
 ```rust
 fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
@@ -1932,8 +1970,17 @@ fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
 }
 ```
 
-Over a hole it falls for ever: the game decides what a fall means. It does not see
-`Collider`s or other characters.
+Over a hole it falls for ever (unless `max_drop` is set): the game decides what a fall
+means. It does not see `Collider`s or other characters.
+
+### `CharacterShape`
+
+How a [`Character`](#character) feels the level.
+
+| | |
+|---|---|
+| `Ball` (the default) | A ball at the waist pushed out of walls, a point at the feet for floors, one at the top of the head for ceilings. The cheapest; a wall below the ball or a beam above it is not felt while walking |
+| `Capsule` | An upright capsule from the feet to the top of the head, moved by sweeps in three stages: up by `step`, forward sliding along what it touches (up to four sweeps), down to the floor. Feels low walls and beams, never passes through a thin wall; about five times the ball's cost |
 
 ## Behaviour from custom properties
 
