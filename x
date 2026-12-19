@@ -153,6 +153,23 @@ else
     FLAGS=(--manifest-path "$HOME_DIR/Cargo.toml" --target-dir "$T" --config "$T/bevy-ps2.toml")
 fi
 [ $PROFILE = release ] && FLAGS+=(--release)
+# Paths in what a build makes (panic messages, debug data) are the builder's own: their
+# home folder and user name would go wherever a program goes. rustc writes them under
+# neutral names instead, which also makes a program the same size on every machine.
+# When several match, rustc takes the last, so the most particular come last.
+REMAP=("$HOME=/home"
+       "${CARGO_HOME:-$HOME/.cargo}=/cargo"
+       "$(rustc --print sysroot)=/rustc"
+       "$ENGINE=/bevy-ps2")
+[ -z "$OWN" ] || REMAP+=("$HOME_DIR=/game")
+# Hands cargo the remapping and any other flags for rustc, spaces in paths included.
+rustflags() {
+    local flags=() prefix
+    for prefix in "${REMAP[@]}"; do flags+=("--remap-path-prefix=$prefix"); done
+    flags+=("$@")
+    CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${flags[*]}")
+    export CARGO_ENCODED_RUSTFLAGS
+}
 # The game's asset files, converted for the console, land in target/assets/<game>/.
 ASSETS=$T/assets/$NAME
 python3 tools/assets.py "$HOME_DIR/assets" "$ASSETS"
@@ -186,7 +203,8 @@ ps2)
     command -v docker > /dev/null || { echo "Docker is not installed: the PS2 link step runs in a Docker image (see docs/getting-started.md)"; exit 69; }
     docker image inspect "$IMAGE" > /dev/null 2>&1 ||
         { echo "the Docker image $IMAGE with the PS2 toolchain is missing: build it once with  docker build -t ps2dev-local $ENGINE/docker/"; exit 69; }
-    RUSTFLAGS="--cfg crossbeam_no_atomic" cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
+    rustflags --cfg crossbeam_no_atomic
+    cargo rustc "${FLAGS[@]}" --lib --crate-type staticlib --target ps2-ee.json \
         -Zbuild-std=core,alloc,compiler_builtins -Zbuild-std-features=compiler-builtins-mem
     OUT=$T/ps2/$PROFILE; mkdir -p "$OUT"
     # Remove the last build's program first: if linking fails, there must be nothing to
@@ -219,6 +237,7 @@ pc)
     # --run: in a window, with the keyboard and sound (the `window` feature of bevy_ps2,
     # for games that use that crate). Tests and plain builds stay without it.
     [ $ACTION = run ] && grep -q '^bevy_ps2[ .=]' "$HOME_DIR/Cargo.toml" && FLAGS+=(--features bevy_ps2/window)
+    rustflags
     cargo build "${FLAGS[@]}"
     BIN=$T/$PROFILE/$NAME
     report
@@ -236,8 +255,8 @@ web)
     # Stack as small as the PS2's. The memory limit is the allocator's, the same number as
     # on the console unless the page's address raises it with ?ram=<MB>; the cap here only
     # keeps a runaway program from taking the browser's memory.
-    RUSTFLAGS="-C link-arg=-zstack-size=131072 -C link-arg=--max-memory=1073741824" \
-        cargo rustc "${FLAGS[@]}" --lib --crate-type cdylib --target wasm32-unknown-unknown
+    rustflags -C link-arg=-zstack-size=131072 -C link-arg=--max-memory=1073741824
+    cargo rustc "${FLAGS[@]}" --lib --crate-type cdylib --target wasm32-unknown-unknown
     OUT=$T/web/$PROFILE; mkdir -p "$OUT"
     cp "$T/wasm32-unknown-unknown/$PROFILE/$LIB.wasm" "$OUT/$NAME.wasm"
     cp web/index.html web/ps2.js web/player.js "$OUT/"
