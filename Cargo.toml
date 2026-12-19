@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "examples/*", "games/*", "tools/viewer"]
-exclude = ["tools/template"]
+exclude = ["tools/template", "patches/*"]
 
 [workspace.package]
 edition = "2024"
@@ -20,6 +20,8 @@ ps2-image = { path = "crates/ps2-image" }
 ps2-audio = { path = "crates/ps2-audio" }
 ps2-pad = { path = "crates/ps2-pad" }
 bevy_ps2 = { path = "crates/bevy_ps2" }
+# The vector types of Bevy's maths, for ps2-rt's VU0 functions: the version Bevy uses.
+glam = { version = "0.33", default-features = false, features = ["libm"] }
 
 # Debug builds keep every check (overflow, debug assertions) but optimise a little: the PS2
 # is too slow, and its programs too size-limited, for completely unoptimised code. The same
@@ -33,6 +35,7 @@ opt-level = 2
 lto = true
 panic = "abort"
 
-# Bevy crates with a local fix, each explained in its `patches/<crate>/PATCH.md`.
+# Bevy crates with a small change of ours: each `patches/<crate>/PATCH.md` says what and why.
 [patch.crates-io]
 bevy_input = { path = "patches/bevy_input" }
+bevy_transform = { path = "patches/bevy_transform" }

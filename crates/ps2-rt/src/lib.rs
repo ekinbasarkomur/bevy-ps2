@@ -8,6 +8,7 @@
 //! - [`fs`]        — read and write whole files
 //! - [`time`]      — a cycle counter for measuring
 //! - [`mod@test`]  — the pass/fail protocol read by the test runners
+//! - [`vu0`]       — Bevy's vector maths on the console's vector unit 0, glam elsewhere
 //!
 //! and on the PS2 only: hardware `f32` ([`float`]) and atomics (`atomics`).
 //!
@@ -19,6 +20,7 @@
 #![no_std]
 #![cfg_attr(target_arch = "mips64", feature(asm_experimental_arch))]
 
+extern crate alloc;
 #[cfg(not(target_arch = "mips64"))]
 extern crate std;
 
@@ -35,6 +37,7 @@ pub mod platform;
 pub mod print;
 pub mod test;
 pub mod time;
+pub mod vu0;
 
 /// Declares the program entry point.
 ///

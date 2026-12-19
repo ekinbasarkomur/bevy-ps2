@@ -10,6 +10,10 @@ categories.workspace = true
 # Not on crates.io: the crates depend on each other by path and move together.
 publish = false
 
+[dependencies]
+# Bevy's vector types, for the VU0 functions (`vu0`).
+glam.workspace = true
+
 # On the PS2: the SDK and a critical section that turns interrupts off.
 [target.'cfg(target_arch = "mips64")'.dependencies]
 ps2-sys.workspace = true

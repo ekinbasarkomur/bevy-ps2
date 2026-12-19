@@ -5,10 +5,11 @@
 //! any other objects), every corner is carried along: its place is worked out from where
 //! its bones are now compared with where they were when the mesh was made (its rest pose).
 //!
-//! That is done once per frame on the main CPU, for each position of the mesh (not for
+//! That is done once per frame on the main CPU (on the console with the help of its vector
+//! unit VU0, [`ps2_rt::vu0::skin_point_normal`]), for each position of the mesh (not for
 //! each triangle corner: a position is shared by the triangles around it), into a copy of
 //! the mesh's triangles that belongs to the entity (two characters sharing a mesh bend
-//! separately). The copy is laid out for the vector unit, which then transforms, lights
+//! separately). The copy is laid out for the vector unit VU1, which then transforms, lights
 //! and draws it like any other mesh. A bent mesh is always shaded smoothly.
 //!
 //! Nothing here is set up by hand: [`Scenes::spawn`](crate::Scenes::spawn) gives a
@@ -166,25 +167,23 @@ fn bend_one(
         let now = places
             .get(*bone)
             .map_or(Mat4::IDENTITY, |place| place.to_matrix());
-        skin.matrices.push(into_mesh * now * *from_rest);
+        // On VU0 on the console (both matrices are 16-byte aligned already).
+        let into_mesh_now = ps2_rt::vu0::mat4_mul_mat4(&into_mesh, &now);
+        skin.matrices
+            .push(ps2_rt::vu0::mat4_mul_mat4(&into_mesh_now, from_rest));
     }
     let matrices = &skin.matrices;
-    // Every position once...
+    // Every position once (on VU0 on the console: the bone matrices are loaded from where
+    // they are, each position and direction is copied into an aligned block first)...
     skin.bent.clear();
     skin.bent.extend(
         skin.rest
             .iter()
             .map(|&(position, normal, [first, second, share])| {
-                let a = &matrices[first as usize];
-                let (mut p, mut n) = (a.transform_point3(position), a.transform_vector3(normal));
                 // Most positions hang on one bone only; the others are mixed from two.
-                if share < 255 {
-                    let b = &matrices[second as usize];
-                    let mix = share as f32 / 255.0;
-                    p = p * mix + b.transform_point3(position) * (1.0 - mix);
-                    n = n * mix + b.transform_vector3(normal) * (1.0 - mix);
-                }
-                (p, n)
+                let second =
+                    (share < 255).then(|| (&matrices[second as usize], share as f32 / 255.0));
+                ps2_rt::vu0::skin_point_normal(&matrices[first as usize], second, position, normal)
             }),
     );
     // The ball around where the positions are now: the middle of their box, and the

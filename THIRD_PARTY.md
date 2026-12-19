@@ -62,6 +62,14 @@ Only `examples/trial-bullet` ([the physics trial](docs/physics-trial.md)) uses
 bullet-physics 0.3.0 with its parts bullet-collision, bullet-dynamics and bullet-math 0.3.0
 (Zlib); no other program links them.
 
+Some of these crates are used in a patched copy, kept in this repository under
+`patches/<crate>/` with the crate's own licence files; `PATCH.md` in each says what
+changed and why. The licence is the original crate's:
+
+| Crate | Licence | Change |
+|---|---|---|
+| bevy_transform 0.20.1 | MIT OR Apache-2.0 | `#[repr(C)]` on `Transform` ([PATCH.md](patches/bevy_transform/PATCH.md)) |
+
 Every one of them is permissive. `cargo metadata --format-version 1` gives the list for
 your own game, with each crate's licence and repository.
 

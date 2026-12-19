@@ -177,6 +177,10 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
 - **Avoid allocating every frame**: no `format!`, `Vec::new()` or `String` building in
   a system that runs each frame unless something changed. `Local<Vec<_>>` keeps a
   buffer between frames.
+- **Matrix maths can run on VU0.** `ps2_rt::vu0` multiplies matrices, transforms
+  points and mixes bones on the console's vector unit 0, with glam's results on PC and
+  web; keep data you go through every frame in `Vec3A`, `Vec4` or `Mat4` rather than
+  `Vec3`, which must be copied first. See [Vector maths on VU0](vu0.md).
 - **Things that never move cost nothing to keep still**: transforms are passed down
   only through trees in which something changed.
 - **Move by time, not by frame**: `speed * time.delta_secs()`, so the game runs at the
