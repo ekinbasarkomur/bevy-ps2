@@ -699,14 +699,15 @@ pub fn pick_up(
                 .then(Vec3::splat(0.02), 0.18)
                 .ease(Ease::QuadraticIn),
         ));
-        // A "+1" where the glint is on screen, that drifts up and goes.
+        // A "+1" where the glint is on screen, that drifts up (y grows downwards on
+        // the screen) and goes.
         if let Some(on_screen) = view.world_to_screen(at.translation()) {
             let from = on_screen.extend(Z_HUD);
             commands.spawn((
                 Popup,
                 Session,
                 Text::new("+1", 2, GOLD),
-                Tween::translate(from, from + Vec3::Y * 40.0, 0.6).ease(Ease::QuadraticOut),
+                Tween::translate(from, from - Vec3::Y * 40.0, 0.6).ease(Ease::QuadraticOut),
                 Delay::new(0.6),
             ));
         }

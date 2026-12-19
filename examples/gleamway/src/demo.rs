@@ -360,7 +360,7 @@ pub fn watch(
         // How reading the settings went before `Startup`: read, or not there yet.
         probe.loaded_at_start = Some(file.loaded.is_some());
     }
-    if probe.trail.chars().last() != Some(letter(screen)) {
+    if !probe.trail.ends_with(letter(screen)) {
         // Leaving the options for the first time: every slider is at its top.
         if probe.trail == "TO" {
             probe.first_options = Some(*settings);
@@ -895,14 +895,13 @@ pub fn checks(
         probe.pond_glints >= 4,
     );
     // Time and memory.
-    // What a frame of play costs is the console's to say. There the check is the frame
-    // itself; in a release build on a PC it is kept too, as a guard against something
-    // absurd, where the clock stops just short of a frame (so "under" means "not at the
-    // stop"). A debug build draws through the software model too slowly to say anything,
-    // and so can a browser: there the numbers are printed and only looked at.
+    // What a frame of play costs is the console's to say, and only there is it a check.
+    // On a PC and in a browser the picture is drawn by the software model of the
+    // graphics chip, whose speed is the machine's and its other work's (and the clock
+    // stops just short of one frame): the worst frame is printed beside the budget, to
+    // be looked at, and the check is only that every phase was timed.
     let play = [probe.phases[3], probe.phases[4]];
-    let enforced = cfg!(target_arch = "mips64")
-        || (cfg!(not(debug_assertions)) && cfg!(not(target_arch = "wasm32")));
+    let enforced = cfg!(target_arch = "mips64");
     let fits = play.iter().all(|phase| phase.worst < BUDGET - 1);
     println!(
         "worst frame of play against {BUDGET} us: {} ({})",
@@ -910,11 +909,11 @@ pub fn checks(
         if enforced {
             "checked"
         } else {
-            "not checked in this build"
+            "not a check off the console"
         }
     );
     t.check(
-        "frames of play were timed, and the worst fits a PAL frame",
+        "frames of play were timed (on a console: and the worst fits a PAL frame)",
         play.iter()
             .all(|phase| phase.frames > 250 && phase.worst > 0)
             && (fits || !enforced),
