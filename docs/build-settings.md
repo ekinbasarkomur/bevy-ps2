@@ -141,6 +141,9 @@ ends at the game's `PS2TEST` line, so let the log end before that frame
 (`PS2_FRAME_LOG=100..400` for rally, which prints its verdict at frame 450), or run the
 programs one by one with `ps2client execee`.
 
+CI builds `hello`, `quads` and `rally` in every setting, and every example in the
+default one ([Testing](testing.md#running-tests)).
+
 A game [in its own repository](own-repository.md) takes the same words through its own
 `./x` (`./x ps2 --release --opt=all`); its programs go to its own `target/ps2/release/`.
 

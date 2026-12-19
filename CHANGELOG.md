@@ -60,7 +60,8 @@ run.
   for 7.60 ms of work a frame (2,111 KiB, 6.96 ms in `default`). 22 functions of
   bevy_ps2 that a frame spends its time in are marked `#[optimize(speed)]` for it; in
   `default` they change nothing. PC and web builds refuse `--opt`. A game in its own
-  repository takes it through its own `./x`. See
+  repository takes it through its own `./x`. CI builds `hello`, `quads` and `rally` in
+  every setting; every other example in the default one. See
   [Build settings for the console](docs/build-settings.md).
 - **Tools for measuring program size and frame time.** The `frame-log` feature of
   bevy_ps2 sums every timing counter of `FrameStats` over the frames named by

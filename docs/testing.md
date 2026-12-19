@@ -77,8 +77,16 @@ The log of each console run is kept next to the program, `target/ps2/release/<na
 A game built for the console in another [build setting](build-settings.md) (optimised
 for size rather than speed) is another program, and worth testing as one:
 `./x ps2 <game> --release --opt=all --test` builds it in every setting and runs each on
-the console in turn, with a table of sizes and verdicts at the end. CI builds and tests
-the default setting only.
+the console in turn, with a table of sizes and verdicts at the end.
+
+What CI does in which setting: every example is built for the console, and run on PC
+and web, in the default setting. Three games are also built in every setting: `hello`
+(no Bevy), `quads` (the smallest game with the plugin) and `rally` (the 3D game the
+settings were timed with); a setting that does not build, link, pass the instruction
+check or fit the 4 MiB budget fails the run. Not every example in every setting: each
+setting is a whole build with link-time optimisation, and five of them for every
+example would take hours. CI has no console, so no setting is run there; that is
+`--opt=all --test` on a console.
 
 ## Writing checks
 
@@ -260,7 +268,7 @@ every pull request into either; a feature branch on its own runs nothing:
 | Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
 | Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks; the same game created [outside the repository](own-repository.md) passes them through its own `./x`, and the checkout is unchanged afterwards |
 | Examples on the web | `tools/matrix web`; the [gallery](gallery.md)'s self-test, `python3 tools/gallery.py --self-test`; the size guard, `python3 tools/size-guard.py web --build` |
-| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the size guard, `python3 tools/size-guard.py ps2`; the programs and disc images are kept as an artifact |
+| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the size guard, `python3 tools/size-guard.py ps2`; the programs and disc images are kept as an artifact; then `hello`, `quads` and `rally` in every [build setting](build-settings.md) (`./x ps2 <game> --release --opt=all`) |
 
 `docs.yml` builds the API documentation with warnings as errors. `release.yml` builds
 the same things when a version tag is pushed.

@@ -242,3 +242,17 @@ jobs:
           path: dist
           retention-days: 14
           if-no-files-found: error
+      # The console's build settings (tools/build-settings/, docs/build-settings.md): three
+      # games in every setting, each a full build with link-time optimisation. hello has
+      # no Bevy, quads is the smallest game with the plugin, rally the 3D game whose frame
+      # time the settings were measured with. Fails if a setting does not build or link,
+      # fails the instruction check or is over the size budget. After the artifact, so
+      # that the programs kept are the default ones; <game>.elf is the default again
+      # afterwards. Every other example is built once, in the default setting, above.
+      - name: Three games in every build setting
+        run: |
+          for game in hello quads rally; do
+              start=$SECONDS
+              ./x ps2 $game --release --opt=all
+              echo "$game in every setting: $((SECONDS - start)) s"
+          done
