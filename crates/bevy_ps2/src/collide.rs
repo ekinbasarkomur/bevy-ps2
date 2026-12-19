@@ -282,17 +282,17 @@ impl Collider {
 
 /// A collider where it is this frame.
 #[derive(Clone, Copy)]
-struct Solid {
-    entity: Entity,
+pub(crate) struct Solid {
+    pub(crate) entity: Entity,
     /// The box around it.
-    low: Vec3,
-    high: Vec3,
-    centre: Vec3,
+    pub(crate) low: Vec3,
+    pub(crate) high: Vec3,
+    pub(crate) centre: Vec3,
     /// For a ball; negative for a box.
-    radius: f32,
-    layers: u16,
-    mask: u16,
-    trigger: bool,
+    pub(crate) radius: f32,
+    pub(crate) layers: u16,
+    pub(crate) mask: u16,
+    pub(crate) trigger: bool,
 }
 
 impl Solid {
@@ -397,9 +397,10 @@ pub struct Overlaps {
     pairs: Vec<(Entity, Entity)>,
     /// Last frame's.
     before: Vec<(Entity, Entity)>,
-    /// Every collider where it is this frame; kept between frames so nothing is
-    /// allocated while the number of colliders stays the same.
-    solids: Vec<Solid>,
+    /// Every collider where it is this frame, sorted by the low x of the box around
+    /// it; kept between frames so nothing is allocated while the number of colliders
+    /// stays the same. The hit queries (`hits.rs`) read it.
+    pub(crate) solids: Vec<Solid>,
     capacity: usize,
     dropped: usize,
 }
@@ -480,6 +481,8 @@ type Overlapping<'w, 's> = (
 pub(crate) fn overlaps((mut state, colliders, mut started, mut ended): Overlapping) {
     // A game without colliders pays for this line only.
     if colliders.is_empty() && state.pairs.is_empty() {
+        // The last collider may have gone while it touched nothing: forget where it was.
+        state.solids.clear();
         return;
     }
     let state = &mut *state;

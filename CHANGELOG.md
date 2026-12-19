@@ -9,6 +9,31 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 Work for 0.12.0.
 
 ### Added
+- **Hit queries: what a shot, a ball, a punch or a blade meets among the colliders, and
+  whose they are.** New methods on `Overlaps`, beside the level's own rays and sweeps
+  (nothing that exists answers differently): `ray_colliders` and `sweep_ball_colliders`
+  (the first collider, as a `ColliderHit` with its entity, distance, point and normal),
+  `first_hit` and `first_ball_hit` (the level or a collider, whichever is first, as a
+  `FirstHit`; the collider is asked first so the level is only searched as far as it),
+  `hits_in_ball` and `hits_in_capsule` (every collider in a ball or along a capsule in
+  any direction, into a list the caller keeps); `View::aimed_at` (what is under the
+  middle of the screen); `HitFilter` (layers, an entity skipped such as the shooter,
+  triggers only when asked); `HitOnce` (each target counted once a swing); `HitStats`
+  (queries and colliders tested). They read the overlap pass's sorted list of where
+  colliders were at the end of the last frame, so a question tests only those whose x
+  range it crosses; a game that never asks has none of their code. A ball against a box
+  meets its rounded edges and corners. With the `debug` feature,
+  `DebugDraw::first_hit` and `DebugDraw::capsule_between`. The overlap pass now also
+  forgets where its colliders were when the last one goes while touching nothing. The
+  surface type of a level hit (stone, grass) is not built: it waits for a game that
+  needs it. Guide: [Collision](docs/collision.md#3b-hit-queries-shots-aiming-and-swings).
+- **`examples/targets`**: a crosshair that turns red over a target; shots that skip the
+  shooter's own collider (which the camera's line passes through), pass a trigger and a
+  friend on a layer the shot does not see, and stop at the wall in front of the third
+  target; a shot into the sky that meets nothing; a blade swung from right to left that
+  hits the two crates in front once each over several frames and not the one behind.
+  Scripted, 14 checks, passing on the PC and the web; compiles for the console, not run
+  on one.
 - **A capsule character, crouching and a ledge guard (`Character`, `CharacterShape`).**
   Four new fields on `Character`, each off unless set, so existing games move exactly as
   before (the existing tests pass unchanged): `shape: CharacterShape::Capsule` moves an

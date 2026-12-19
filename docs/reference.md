@@ -1240,6 +1240,7 @@ Resource: the viewpoint the last frame was drawn from, shake and blend included.
 |---|---|
 | `world_to_screen(point) -> Option<Vec2>` | Where a point of the world is on screen, in the coordinates of [`Quad`](#quad), [`Sprite`](#sprite) and [`Text`](#text): (0, 0) the centre, +y up, pixels. `None` behind the camera or nearer than `near`; a point off to the side has a place outside the screen |
 | `screen_to_ray(point) -> (Vec3, Vec3)` | The line into the world seen at a point of the screen: where it starts (the camera) and its direction, length 1. For [`Collision::ray`](#collision) |
+| `aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen, the level or a collider ([hit queries](#hit-queries)) |
 | `eye() -> Transform` | Where the camera is and how it is turned |
 | `lens() -> Camera3d` | Its field of view and distances |
 | `half_size() -> Vec2` | Half the screen in pixels: the 2D coordinates of its top right corner |
@@ -1787,7 +1788,8 @@ let sees = collision.segment(eye, target).is_none();
 if let Some(hit) = collision.ray(muzzle, aim, 60.0) { /* hit.point, hit.normal */ }
 ```
 
-Rays see the level's triangles only, not [`Collider`](#collider)s.
+These rays see the level's triangles only; [hit queries](#hit-queries) see
+[`Collider`](#collider)s too, and say whose they are.
 
 ### `SweepHit`
 
@@ -2127,6 +2129,7 @@ frame (after `Update`, once transforms have been passed down).
 | `pairs() -> &[(Entity, Entity)]` | All the pairs, each once; a trigger comes first in its pair |
 | `capacity()`, `set_capacity(pairs)` | How many pairs the list holds: 256 unless changed (at startup) |
 | `dropped() -> usize` | How many overlapping pairs did not fit last frame |
+| `ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule` | [Hit queries](#hit-queries): what a ray, a moving ball, a ball or a capsule meets among the colliders |
 
 ```rust
 fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
@@ -2143,6 +2146,79 @@ fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
 The list never grows during play. When more pairs overlap than fit, the rest are left
 out for that frame (which ones is not defined, and a pair left out and back again looks
 as if it ended and started): use layers so that fewer things make pairs.
+
+### Hit queries
+
+What a shot, a moving ball, a punch or a blade meets among the [`Collider`](#collider)s,
+and whose they are. Methods on the [`Overlaps`](#overlaps) resource, which knows where
+every collider was at the end of the last frame (an entity despawned since is still
+named: ask with `Query::get`). A game that never asks has none of their code. The guide
+is [Collision: hit queries](collision.md#3b-hit-queries-shots-aiming-and-swings);
+`examples/targets` uses all of them.
+
+| Method | |
+|---|---|
+| `ray_colliders(from, direction, reach, filter) -> Option<ColliderHit>` | The first collider along a ray (the level is not looked at). From inside a shape: distance 0 |
+| `sweep_ball_colliders(from, to, radius, filter) -> Option<ColliderHit>` | The first collider a ball moving from `from` to `to` touches; its middle then is `distance` metres along |
+| `first_hit(level: Option<&Collision>, from, direction, reach, filter) -> Option<FirstHit>` | The first thing along a ray: the level or a collider |
+| `first_ball_hit(level, from, to, radius, filter) -> Option<FirstHit>` | The same for a moving ball |
+| `hits_in_ball(centre, radius, filter, &mut Vec<Entity>)` | Every collider overlapping a ball; the list is emptied first |
+| `hits_in_capsule(a, b, radius, filter, &mut Vec<Entity>)` | Every collider overlapping the capsule from `a` to `b` (any direction) |
+| `View::aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen (see [`View`](#view)) |
+
+```rust
+let filter = HitFilter::mask(ENEMY).skipping(player);
+if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60.0, filter) {
+    if let Ok(mut health) = enemies.get_mut(hit.entity) { health.0 -= 10; }
+}
+```
+
+#### `HitFilter`
+
+Which colliders a hit query sees. `HitFilter::ALL` (the default): every layer, no
+triggers.
+
+| | |
+|---|---|
+| `mask` | The layers seen: a collider is seen when its `layers` share a bit with this |
+| `skip` | An entity never hit (the shooter) |
+| `triggers` | Whether triggers are hit too; off: a shot passes through them |
+| `HitFilter::mask(bits)`, `.skipping(entity)`, `.with_triggers()` | Building one |
+
+#### `ColliderHit`
+
+Where a ray or a moving ball first meets a collider.
+
+| Field | |
+|---|---|
+| `entity` | Whose collider |
+| `distance` | Metres from the start (travelled, for a ball); 0 when it starts inside or overlapping |
+| `point` | The point of the collider's surface met |
+| `normal` | The direction the surface faces there, length 1, towards where the line or ball came from |
+
+#### `FirstHit`
+
+`FirstHit::Level(Hit)` or `FirstHit::Collider(ColliderHit)`: the first thing met. The
+methods `distance()`, `point()`, `normal()` and `entity()` (`None` for the level) work
+for both.
+
+#### `HitOnce`
+
+Component (or keep it anywhere): remembers which entities a swing has hit, so a blade
+that stays in a target for several frames counts it once.
+
+| Method | |
+|---|---|
+| `first_time(entity) -> bool` | `true` the first time an entity is named since the last reset |
+| `contains(entity)`, `hit() -> &[Entity]` | Who has been hit |
+| `reset()` | A new swing |
+
+#### `HitStats`
+
+How much work the hit queries have been: running totals, as
+[`CollisionStats`](#collisionstats) is for the level (whose part of `first_hit` counts
+there). Fields `queries` (questions asked) and `shapes` (colliders tested exactly);
+`HitStats::total()` and `since(earlier)`.
 
 ### `OverlapStarted`
 

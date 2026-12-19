@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Vec2, Vec3, Vec4};
 use ps2_gs::{Font, Packet, Screen};
+use ps2_rt::float::sqrt;
 
 /// Characters a label keeps; the rest of a longer text is left out.
 pub(crate) const LABEL_BYTES: usize = 32;
@@ -314,6 +315,39 @@ impl DebugDraw {
         }
         self.cross(hit.point, radius.max(0.1), color);
         self.ray(hit.point, hit.normal * radius.max(0.25), color);
+    }
+
+    /// A capsule from `a` to `b` in any direction (as
+    /// [`Overlaps::hits_in_capsule`](crate::Overlaps::hits_in_capsule) has it): its two
+    /// end balls and four lines along its sides.
+    pub fn capsule_between(&mut self, a: Vec3, b: Vec3, radius: f32, color: Color) {
+        self.sphere(a, radius, color);
+        self.sphere(b, radius, color);
+        let along = b - a;
+        // Two directions across the capsule, of length 1.
+        let side = if along.length_squared() > 1e-12 {
+            (along / sqrt(along.length_squared())).any_orthonormal_pair()
+        } else {
+            (Vec3::X, Vec3::Z)
+        };
+        for offset in [side.0, side.1, -side.0, -side.1] {
+            self.push(a + offset * radius, b + offset * radius, color, false);
+        }
+    }
+
+    /// A shot from `from` towards `to` and what it met first (from
+    /// [`Overlaps::first_hit`](crate::Overlaps::first_hit) and the like): the line as far
+    /// as the hit, a cross on the point and a short line out along the normal; the whole
+    /// line, without a cross, when it met nothing.
+    pub fn first_hit(&mut self, from: Vec3, to: Vec3, hit: Option<&crate::FirstHit>, color: Color) {
+        match hit {
+            Some(hit) => {
+                self.push(from, hit.point(), color, false);
+                self.cross(hit.point(), 0.2, color);
+                self.push(hit.point(), hit.point() + hit.normal() * 0.3, color, false);
+            }
+            None => self.push(from, to, color, false),
+        }
     }
 
     /// A level square of lines round `centre`, `size` metres a side with a line every

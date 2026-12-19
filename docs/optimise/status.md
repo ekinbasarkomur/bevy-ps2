@@ -91,7 +91,7 @@ By page:
 | Grid for moving objects | [collision](collision.md#grid-for-moving-objects) | EE, converter | not built | searched `spatial hash`, `SpatialGrid`, `uniform grid` | — | none |
 | Finding collider pairs: sort and sweep on one axis | [collision](collision.md#finding-collider-pairs-sort-and-sweep-on-one-axis) | EE | built, not run on a console | `overlaps` (`collide.rs`), 256 pairs | **differs**: a full sort each frame on a fixed x axis | `Overlaps::dropped()`, `pairs().len()` |
 | Layers, masks and trigger volumes | [collision](collision.md#layers-masks-and-trigger-volumes) | EE, Blender | built, not run on a console | `Collider.layers`, `mask`, `trigger` (`collide.rs`); [Collision](../collision.md#3-colliders-and-layers) | — | — |
-| Rays that see colliders, and the surface type | [collision](collision.md#rays-that-see-colliders-and-the-surface-type) | EE, converter | not built | [Collision: rays](../collision.md#2-rays): "Rays see the level only"; searched `surface type`, `material_id` | — | none |
+| Rays that see colliders, and the surface type | [collision](collision.md#rays-that-see-colliders-and-the-surface-type) | EE, converter | partly built | rays, ball sweeps, balls and capsules against colliders with the entity hit, the level or a collider first, the crosshair (`hits.rs`, `examples/targets`, 0.12.0 work), not run on a console; **the surface type is not built** | `HitStats` (queries, shapes tested) | none |
 | Levels with several floors | [collision](collision.md#levels-with-several-floors) | EE, converter | not built | cells hold every floor's triangles (`scene.rs`) | — | none per cell |
 
 ## Physics
