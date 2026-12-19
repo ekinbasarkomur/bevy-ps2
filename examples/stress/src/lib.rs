@@ -19,10 +19,13 @@
 //!
 //! D-pad up/down: more or fewer meshes (16 to 256). ✕: cubes or balls. △: move the
 //! camera in, so that part of the grid leaves the view: meshes wholly outside are
-//! skipped and counted as such. (Web: arrows, Z, V.)
+//! skipped and counted as such. (Keyboard, on the web and in the PC's window: arrows,
+//! Space, F.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and a script goes
 //! through four set-ups; the automatic checks compare the counts with what was spawned.
+//! In the PC's window and on the web page it waits for the player instead; F1 (or "Play
+//! by itself" on the page) starts it again, playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -121,7 +124,7 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
 
 /// The d-pad and buttons change the load; during the first frames the script does.
 fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut load: ResMut<Load>) {
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: 16 cubes, 64 cubes, 36 balls, and the 36 balls with the camera in.
         let wanted = match stats.frame / STAGE_FRAMES {
             0 => Load {
@@ -302,6 +305,9 @@ fn checks(
     mut stages: Local<[Stage; 4]>,
 ) {
     let Some(shapes) = shapes else { return };
+    if !bevy_ps2::self_play() {
+        return;
+    }
     if stats.frame > 0 && stats.frame.is_multiple_of(STAGE_FRAMES) && stats.frame <= CHECK_FRAME {
         // `stats` describes the frame just shown: the last one of the set-up before.
         stages[(stats.frame / STAGE_FRAMES - 1) as usize] = Stage {

@@ -13,10 +13,13 @@
 //! - **a dead zone** on player 2's sticks ([`DeadZone`]);
 //! - **recorded input**: for the first [`CHECK_TICK`] frames a [`Recording`] written in
 //!   [`scripts`] plays in place of both controllers, which is what the automatic checks
-//!   look at. After that the real controllers are in charge.
+//!   look at. After that the real controllers are in charge. In the PC's window and on
+//!   the web page the real controllers are in charge from the start; F1 (or "Play by
+//!   itself" on the page) starts the game again with the recording.
 //!
 //! Left stick or d-pad: move. ✕: hop (△ after START). ○: rumble. START: swap ✕ and △.
-//! (Web: arrows or W A S D, Z, V, X, Enter; a second gamepad is player 2.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows, Space (F after
+//! Enter), V, Enter; a second gamepad is player 2.)
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -155,9 +158,11 @@ fn setup(
 
     // The script plays in place of both controllers; player 1's is recorded back.
     let [one, two] = scripts();
-    controllers.record(Port::ONE, one.frames() as usize);
-    controllers.play(Port::ONE, one.clone());
-    controllers.play(Port::TWO, two);
+    if bevy_ps2::self_play() {
+        controllers.record(Port::ONE, one.frames() as usize);
+        controllers.play(Port::ONE, one.clone());
+        controllers.play(Port::TWO, two);
+    }
     commands.insert_resource(Script(one));
 
     let top = display.screen.height as f32 / 2.0;
@@ -292,7 +297,7 @@ fn checks(
     gamepads: Query<&Port, With<Gamepad>>,
     squares: Query<(&Player, &Transform), Without<Counter>>,
 ) {
-    if log.tick != CHECK_TICK {
+    if log.tick != CHECK_TICK || !bevy_ps2::self_play() {
         return;
     }
     let mut at = START;

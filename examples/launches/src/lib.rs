@@ -19,7 +19,8 @@
 //! On a console the save goes to the memory card in slot 1 (folder `BASLUS-99021`), on a
 //! PC into `saves/` where the program runs, on the web into the browser's storage.
 //!
-//! ✕: count a press and save. △: start counting from nothing again. (Web: Z and V.)
+//! ✕: count a press and save. △: start counting from nothing again. (Keyboard, on the web
+//! and in the PC's window: Space and F.)
 #![no_std]
 extern crate alloc;
 use alloc::{format, string::String, vec::Vec};

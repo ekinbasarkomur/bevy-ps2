@@ -9,11 +9,13 @@
 //! formula.
 //!
 //! Left stick or d-pad: walk. START: play again once the clock has run out.
-//! (Web: arrows or W A S D, Enter.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows, Enter.)
 //!
-//! For the first [`CHECK_FRAME`] frames the controller is ignored and the beetle walks to
-//! the nearest drop by itself, so that the automatic checks see the same game on every
-//! machine. Then it is yours.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames the controller
+//! is ignored and the beetle walks to the nearest drop by itself, so that the automatic
+//! checks see the same game on every machine. Then it is yours. In the PC's window and on
+//! the web page it is yours from the start; F1 (or "Play by itself" on the page) starts
+//! the game again with the beetle walking by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec, vec::Vec};
@@ -304,7 +306,7 @@ fn control(
     mut intent: ResMut<Intent>,
 ) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: walk straight to the nearest drop.
         let Ok(beetle) = beetles.single() else { return };
         let here = beetle.translation.truncate();
@@ -451,7 +453,7 @@ fn checks(
     {
         poses[(region.0 / FRAME) as usize] = true;
     }
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

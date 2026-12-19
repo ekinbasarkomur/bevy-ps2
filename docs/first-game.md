@@ -19,7 +19,7 @@ checks are run by this project's CI, so what you read here builds.
 ```
 
 Open <http://localhost:8000/?game=lanterns>. You are standing on a lawn between a hut, a
-windmill and a pond; the arrow keys (or W A S D, or a gamepad's left stick) walk. Stop
+windmill and a pond; W A S D (or the arrow keys, or a gamepad's left stick) walk. Stop
 the server with Ctrl-C when you have looked around.
 
 (The game can just as well be in a folder of its own outside the engine's checkout:

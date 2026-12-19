@@ -199,7 +199,7 @@ struct Intent { steer: f32, jump: bool }
 
 fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut<Intent>) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if bevy_ps2::self_play() && stats.frame <= CHECK_FRAME {
         intent.steer = 1.0;                       // the script
         intent.jump = stats.frame == 40;
         return;
@@ -210,7 +210,11 @@ fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut
 }
 ```
 
-The rest of the game reads `Intent` and never knows the difference. `examples/bricks`,
+The rest of the game reads `Intent` and never knows the difference. The script runs
+only while `bevy_ps2::self_play()` is true: always under test and on the console, but
+not in the PC's window or on the web page, where a person plays from the first frame
+(until F1 asks the game to play by itself; see
+[Input](input.md#games-that-play-by-themselves)). `examples/bricks`,
 `forage`, `hopper`, `menu` and `jukebox` are written this way. Make such checks
 tolerant ("at least two gems"), not exact: float results can differ in the last bit
 between a console and a PC, and a bouncing ball turns a last bit into a different game
@@ -231,18 +235,23 @@ fn setup(mut controllers: ResMut<Controllers>) {
 }
 ```
 
-Run the checks in the recording's last frame or before; after it the real controller
+Start the recording only when `bevy_ps2::self_play()` is true
+(`setup.run_if(bevy_ps2::self_play)`), so that a person who opens the game in the
+window or on the page gets the controller. Run the checks in the recording's last frame
+or before; after it the real controller
 is back, and a test runner has none. A second port takes a second recording, an
 `unplugged(frames)` step pulls the controller out, and a recording taken from a real
 player (`Controllers::record`, then `Recording::save`) can be loaded from the game's
 assets and played the same way. All of it is in
 [Input](input.md#recorded-input-for-tests); `examples/players` is checked this way.
 
-A game has no way to ask whether it runs under `--test`. One that is meant to be
-played, and to play itself as its test, can decide by the controller: the runners on a
-PC and on the web never have one, so `examples/gleamway` waits a second on its title
-screen and starts its recording only if no `Gamepad` has appeared. On a console that
-means running the test with nothing in port 1.
+`bevy_ps2::self_play()` is not a way to ask whether the game runs under `--test`: it is
+true on a console too, where a person may well be playing. A game that is meant to be
+played there, and to play itself as its test, can also decide by the controller: the
+runners on a PC and on the web never have one, so `examples/gleamway` waits a second on
+its title screen and starts its recording only if no `Gamepad` has appeared, or if
+`bevy_ps2::self_play_asked()` says the player pressed F1. On a console that means
+running the test with nothing in port 1.
 
 What is replayed is the controller, not the game. On a PC and on the web the clock
 moves exactly one frame per frame, so a recording gives the same game every time. A

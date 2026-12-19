@@ -9,7 +9,7 @@
 //!     ./x pc lanterns --test             its checks, on this machine
 //!     ./x ps2 lanterns --release --run   on the console
 //!
-//! Left stick or d-pad (arrows or W A S D in a browser): walk.
+//! Left stick or d-pad (W A S D or arrows on a PC or in a browser): walk.
 #![no_std]
 extern crate alloc;
 use alloc::format;

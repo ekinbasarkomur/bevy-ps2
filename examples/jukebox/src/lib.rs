@@ -19,10 +19,14 @@
 //!
 //! ✕: the sequenced tune on and off. △: the music file on and off. ○: a thud.
 //! □: a chirp. Hold R1: the siren, its pitch on the left stick. D-pad up/down: the music's
-//! volume. (Web: Z, V, X, C, E, arrows; sound starts after the first key press.)
+//! volume. (Keyboard, on the web and in the PC's window: Space ✕, F △, V ○, C □, hold E
+//! for R1 with W and S bending the siren, up and down arrows for the volume; on the web,
+//! sound starts after the first key press.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and a script plays
-//! each of the three in turn, while the automatic checks listen to the mix.
+//! each of the three in turn, while the automatic checks listen to the mix. In the PC's
+//! window and on the web page there is no script: the desk is the player's from the
+//! first frame. F1 (or "Play by itself" on the page) starts it again with the script.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -176,7 +180,7 @@ fn setup(mut commands: Commands, mut audio: ResMut<Audio>) {
 /// Turns the controller (or, during the first frames, the script) into an [`Intent`].
 fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut<Intent>) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script. Frames 5 to 70: the tune in code. 80 to 110: a thud, a chirp and
         // the siren, bent upwards. 120 on: the music file.
         match stats.frame {
@@ -366,7 +370,7 @@ fn checks(
     if stats.frame == 100 {
         heard.siren_was_playing = desk.siren.is_some_and(|voice| audio.is_playing(voice));
     }
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

@@ -33,7 +33,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
-| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
+| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
 | [Debugging](#debugging) | [`DebugPlugin`](#debugplugin) · [`DebugDraw`](#debugdraw) · [`DebugOverlay`](#debugoverlay) · [`OverlayReadout`](#overlayreadout) · [`FlyCamera`](#flycamera) · [`DebugTime`](#debugtime) · [`DebugKeys`](#debugkeys) |
@@ -99,7 +99,7 @@ are plugins of their own, for the games that want them.
 
 On a PC the plugin also sets up the stand-in for the TV (`bevy_ps2::desktop`): the pause
 between frames, `PS2_DUMP`, and, when the crate is built with its `window` feature
-(`./x pc <game> --run`), a window with keyboard and sound. A PC program without the
+(`./x pc <game> --run`), a window with keyboard, mouse and sound. A PC program without the
 plugin gets the same by calling `bevy_ps2::desktop::install()` from its `main`, before
 the game starts; the module does not exist on the console or the web.
 
@@ -2135,6 +2135,25 @@ Button pressures are not recorded: a played-back button reads 1.
 `NotARecording` (the bytes are something else, or from a version this engine does not
 know), `Truncated` (they stop in the middle of an entry), or `File(code)` (the file
 could not be read or written).
+
+### `self_play`
+
+`bevy_ps2::self_play() -> bool`: may the game play by itself (start its script, its
+recording, its checks)? True on the console and under every test runner; false in the
+PC's window and on the web page, where a person plays, until the player presses F1 or
+**Play by itself**, which starts the game again with it true. The switch does not
+change while a game runs. See [Input](input.md#games-that-play-by-themselves).
+
+```rust
+app.add_systems(Startup, start_demo.run_if(bevy_ps2::self_play));
+```
+
+### `self_play_asked`
+
+`bevy_ps2::self_play_asked() -> bool`: true only after the player pressed F1 or **Play
+by itself**. For a game that otherwise hands the controller to a player it sees plugged
+in (`examples/gleamway`): in the window and on the page the keyboard always counts as
+plugged in, and a player who asked to watch should still get the show.
 
 ## Saves
 

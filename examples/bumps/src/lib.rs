@@ -20,10 +20,14 @@
 //! Blender: it is what Blender's glTF export writes for two objects with custom
 //! properties, and it goes through the same converter.
 //!
-//! Left stick or d-pad: walk. ✕: jump. (Web: arrows or W A S D, Z.)
+//! Left stick or d-pad: walk. ✕: jump. (Keyboard, on the web and in the PC's window:
+//! W A S D or arrows, Space.)
 //!
-//! For the first [`CHECK_FRAME`] frames the controller is ignored and a script walks
-//! the path, so that the automatic checks see the same walk on every machine.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames the controller
+//! is ignored and a script walks the path, so that the automatic checks see the same walk
+//! on every machine. In the PC's window and on the web page the walk is the player's
+//! from the start; F1 (or "Play by itself" on the page) starts it again with the script
+//! walking.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec::Vec};
@@ -369,7 +373,7 @@ fn control(
     mut intent: ResMut<Intent>,
 ) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: walk to the next corner of the path, and jump where the floor
         // ahead is far below the feet (the gap between the two ledges).
         let Ok((at, character)) = players.single() else {
@@ -636,7 +640,7 @@ fn checks(
     crowd: Query<(), With<Bystander>>,
 ) {
     let Some(yard) = yard else { return };
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

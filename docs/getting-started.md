@@ -87,10 +87,13 @@ To see and play the game, run it:
 ```
 
 A window opens with the picture a TV would show, at a TV's 4:3 shape and 50 frames a
-second; the game's sound comes out of the speakers; and the keyboard is the controller:
-arrow keys or W A S D are the d-pad, Z X C V are ✕ ○ □ △, Enter is START (the full
-table is in [Input](input.md), and the terminal prints it when the window opens).
-Escape, or closing the window, ends the game. `--run` builds the game with the `window`
+second; the game's sound comes out of the speakers; and the keyboard and mouse are the controller:
+W A S D are the left stick, the mouse is the right stick (click in the window first),
+the arrow keys are the d-pad, Space is ✕, Enter is START (the full table is in
+[Input](input.md#keyboard-and-mouse), and the terminal prints it when the window opens).
+Escape gives the mouse back; Escape again, or closing the window, ends the game. A game
+that plays by itself in its test waits for you here; F1 lets it play by itself (see
+[Input](input.md#games-that-play-by-themselves)). `--run` builds the game with the `window`
 feature of `bevy_ps2`, which `--test` and a plain `./x pc <game>` leave out.
 
 Without a display the game still runs, with one line saying that there is no window.
@@ -107,9 +110,11 @@ PS2_DUMP=frame.ppm ./x pc quads --run      # frame.ppm is in target/pc/debug/qua
 ```
 
 then open <http://localhost:8000/?game=rally>. This is the same game again, compiled to
-WebAssembly, with the same keys as the window: arrow keys or W A S D are the d-pad,
-Z X C V are ✕ ○ □ △, Enter is START, and a gamepad works if you plug one in (the full
-table is in [Input](input.md)). Sound starts after the first key press, because browsers insist.
+WebAssembly, with the same keys as the window: W A S D are the left stick, the mouse is
+the right stick (click the picture first; Escape gives the mouse back), the arrow keys
+are the d-pad, Space is ✕, Enter is START, and a gamepad works if you plug one in (the
+full table is in [Input](input.md#keyboard-and-mouse)). F1, or **Play by itself** under
+the picture, starts the game again playing by itself. Sound starts after the first key press, because browsers insist.
 
 The page shows the picture and, beside it (below it in a narrow window), what the game
 prints. When a program ends, a line under the picture says so: `The program ended

@@ -118,6 +118,7 @@ mod runner;
 mod savedata;
 mod saves;
 mod scene;
+mod self_play;
 mod sheet;
 mod skin;
 mod small_app;
@@ -173,6 +174,7 @@ pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, LoadMark, Loading, PropSpawn, Properties, Rotate,
     SceneError, SceneId, Scenes, SpawnPoint, Value,
 };
+pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
 pub use small_app::small_app;

@@ -7,6 +7,11 @@
 //! the title to the end and round again from the save. [`watch`] and [`checks`] look on
 //! and report when the recording is over.
 //!
+//! In the PC's window and on the web page, where the keyboard always counts as a
+//! controller, the game is the player's from the first frame, with no wait. A player who
+//! asked for the game to play by itself (F1 in the window, "Play by itself" on the page)
+//! gets the script after the same wait, keyboard or not.
+//!
 //! While the script holds the controller the clock goes one PAL frame a frame
 //! (`TimeUpdateStrategy::ManualDuration`, as in `examples/tiles`), so that the same
 //! buttons give the same walk on a console as on a PC. A player gets the real clock.
@@ -197,7 +202,8 @@ pub fn attract(
         return;
     }
     demo.waited += 1;
-    if !gamepads.is_empty() {
+    let asked = bevy_ps2::self_play_asked();
+    if !bevy_ps2::self_play() || (!gamepads.is_empty() && !asked) {
         // A player: the real clock from here on.
         demo.decided = true;
         *clock = TimeUpdateStrategy::Automatic;
@@ -206,10 +212,8 @@ pub fn attract(
         demo.decided = true;
         demo.running = true;
         let script = script();
-        println!(
-            "no controller: the game plays itself, {} frames",
-            script.frames()
-        );
+        let why = if asked { "asked" } else { "no controller" };
+        println!("{why}: the game plays itself, {} frames", script.frames());
         controllers.play(Port::ONE, script);
     }
 }

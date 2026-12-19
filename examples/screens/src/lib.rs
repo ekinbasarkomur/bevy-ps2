@@ -16,12 +16,15 @@
 //! itself does not need states.
 //!
 //! D-pad or left stick: move, change values. ✕: confirm. △ or ○: back. START: pause.
-//! (Web: arrows, Z, V or C, Enter.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows, Space, F or V,
+//! Enter.)
 //!
 //! At first a [`Recording`] plays in place of the controller and goes through all of
 //! this once; while it does, every frame counts as a fiftieth of a second (Bevy's
 //! `TimeUpdateStrategy`), so the automatic checks see the same thing on every machine.
-//! Then the clock runs again and the controller is yours.
+//! Then the clock runs again and the controller is yours. In the PC's window and on the
+//! web page the controller is yours and the clock runs from the start; F1 (or "Play by
+//! itself" on the page) starts the program again, playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, string::String, vec, vec::Vec};
@@ -271,10 +274,13 @@ fn main() {
         .init_resource::<Round>()
         .init_resource::<Leaving>()
         .init_resource::<Seen>()
-        // The script's clock: one PAL frame a frame. `checks` hands time back.
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            20,
-        )))
+        // The script's clock: one PAL frame a frame. `checks` hands time back. A player
+        // gets the real clock from the start.
+        .insert_resource(if bevy_ps2::self_play() {
+            TimeUpdateStrategy::ManualDuration(Duration::from_millis(20))
+        } else {
+            TimeUpdateStrategy::Automatic
+        })
         .init_state::<Screen>()
         .add_systems(Startup, setup)
         .add_systems(OnEnter(Screen::Title), (end_game, open_title).chain())
@@ -355,7 +361,9 @@ fn setup(
     });
     let script = script();
     seen.check_frame = script.frames() + 5;
-    controllers.play(Port::ONE, script);
+    if bevy_ps2::self_play() {
+        controllers.play(Port::ONE, script);
+    }
 }
 
 /// A screen's heading, under the top of the safe area.
@@ -892,7 +900,7 @@ fn checks(
     running: Query<(), With<InGame>>,
     mut clock: ResMut<TimeUpdateStrategy>,
 ) {
-    if stats.frame != seen.check_frame {
+    if stats.frame != seen.check_frame || !bevy_ps2::self_play() {
         return;
     }
     *clock = TimeUpdateStrategy::Automatic;

@@ -61,11 +61,15 @@ name, the description or a tag; the tags beside it filter by one tag.
 
 **An example's page** (`example.html?example=<name>`):
 
-- The game, running, with the same keys, gamepads, sound, picture shape and output
-  panel as the page of `./x web <game> --run`: both pages run the game with the same
-  module, `web/player.js`. Under the picture: **Restart**, **Pause** and **Full
-  size**. The game has the keyboard while its picture has the orange frame; click
-  anywhere else and the arrow keys scroll the page again.
+- The game, running, with the same keys, mouse, gamepads, sound, picture shape and
+  output panel as the page of `./x web <game> --run`: both pages run the game with the
+  same module, `web/player.js`. Under the picture: **Restart**, **Pause**, **Play by
+  itself** and **Full size**. The game waits for you; **Play by itself** (or F1) starts
+  it again playing by itself, as its test does (see
+  [Input](input.md#games-that-play-by-themselves)). The game has the keyboard while its
+  picture has the orange frame; click anywhere else and the arrow keys scroll the page
+  again. Clicking the picture also takes the mouse, for the right stick; Escape gives it
+  back.
 - **What this example shows**: the `//!` header of the example's `src/lib.rs`, as
   readable text, and a link to the guide in this book that covers it. The guide is the
   one the header names, or the one README's feature table names in the example's row,

@@ -42,7 +42,7 @@ from Blender.
 | | PS2 | PC | Web | |
 |---|:-:|:-:|:-:|---|
 | Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
-| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard or gamepad in a browser; the keyboard (buttons and d-pad, no sticks) in the PC build's window |
+| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard and mouse (both sticks, every button) or gamepad in a browser; the keyboard and mouse in the PC build's window |
 | A second controller, rumble, pressure-sensitive buttons, a dead zone, an action map, recorded input for tests | ❌ | ✅ | ✅ | written, not run on a console yet; on PC the controllers are recordings, in a browser a second gamepad and its vibration |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
@@ -76,7 +76,7 @@ from Blender.
 | Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
 | Checks that run the same on all platforms, with exact picture comparison | ✅ | ✅ | ✅ | `PS2TEST` protocol |
 | More RAM and video memory than a PS2 has, for experiments while developing | | ✅ | ✅ | `PS2_RAM_MB`, `PS2_VRAM_MB`, `?ram=`, `?vram=`, or per game in its `Cargo.toml`; off by default, and not a console: [docs/PLATFORMS.md](docs/PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
-| A window on the PC build | | ✅ | | `./x pc <game> --run`: the picture at 4:3, the keyboard as the controller, sound; macOS and Linux. Tests run without it |
+| A window on the PC build | | ✅ | | `./x pc <game> --run`: the picture at 4:3, the keyboard and mouse as the controller, sound; macOS and Linux. Tests run without it |
 
 ✅ works and is tested there · 🔶 partly · ❌ not yet.
 "PS2" means verified on a real console (an SCPH-70004, a PAL slim model), not in an
@@ -98,7 +98,10 @@ cd bevy-ps2
 ```
 
 The first build compiles Bevy and takes a few minutes. In the window and in the browser:
-arrow keys or W A S D steer and drive, Z accelerates, Enter restarts. (On Linux the
+the arrow keys steer and drive, Space accelerates, Enter restarts. Every game has the
+same keys: W A S D are the left stick, the mouse the right stick, the arrows the d-pad
+([all of them](docs/input.md#keyboard-and-mouse)). Games that play by themselves in
+their tests wait for you there; F1 lets them play. (On Linux the
 window needs a few system packages: [Getting started](docs/getting-started.md#what-you-need).)
 
 On a console, with Docker and a PlayStation 2 running
@@ -326,8 +329,8 @@ The Rust toolchain is a pinned nightly that rustup installs by itself from
 | Platform | Target | How it is tested | Notes |
 |---|---|---|---|
 | **PlayStation 2** | `ps2-ee.json` (a custom target for the R5900 CPU), linked against PS2SDK | By hand on a real console over the network, `./x ps2 <example> --release --test` | Verified on an SCPH-70004 (PAL, slim). NTSC mode is supported; a run of every test in it is on the roadmap. Other models: untried |
-| **PC** | the host (developed on Linux and macOS; CI on x86-64 Linux) | `./x pc <example> --test`, in CI, without a window | `--run` plays in a window with keyboard and sound. 64-bit pointers make it stricter than the console on memory |
-| **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
+| **PC** | the host (developed on Linux and macOS; CI on x86-64 Linux) | `./x pc <example> --test`, in CI, without a window | `--run` plays in a window with keyboard, mouse and sound. 64-bit pointers make it stricter than the console on memory |
+| **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard and mouse or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
 
 What is promised to be the same on all three, and what cannot be:
 [docs/PLATFORMS.md](docs/PLATFORMS.md).

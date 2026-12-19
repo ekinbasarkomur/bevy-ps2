@@ -30,7 +30,7 @@ helps if they are no more forgiving than the console, so the rule is:
 | **Game clock** | CPU cycle counter; with `Clock::Frame`, one TV frame per update | advances exactly one TV frame per frame, however fast the machine is; with `Clock::Frame` to the nanosecond, so a run repeats exactly |
 | **Picture shape** | 4:3, or drawn for a TV set to 16:9 (`Aspect::Wide`): the same frame buffer | the same frame buffer; the window and the page show it at the shape the game draws for |
 | **Sound** | mixed in software, played by the sound chip | the same mixer and samples; played by the browser, or by the PC's sound device when the game runs in a window (and written to a WAV file if asked) |
-| **Controller** | ports 1 and 2 | keyboard (web and the PC's window) or gamepad (web; a second gamepad is port 2), presented through the same API with the same button set |
+| **Controller** | ports 1 and 2 | keyboard and mouse imitating the controller (web and the PC's window) or gamepad (web; a second gamepad is port 2), presented through the same API with the same buttons and sticks |
 | **Debug mode** | overflow checks, debug assertions, light optimisation | the same profile |
 | **Tests** | `PS2TEST status=N` over ps2link | the same line on stdout / the browser console |
 
@@ -163,8 +163,9 @@ guide. None of it has been run on a console yet. In short:
   card, USB and disc paths exist on the console only and report an error elsewhere.
 - **A PC's window.** The window is a TV and a controller, not a console. The game in it
   is the same one the tests run, frame for frame and pixel for pixel, but: it is as fast
-  as the PC, not the console; the keyboard has no sticks, and a gamepad is not read
-  there; there is no memory card, saves go to a folder; and a second or two of sound may
+  as the PC, not the console; the keyboard and mouse stand in for the controller (the
+  mouse stops turning the right stick at the screen's edge), and a gamepad is not read
+  there; a game that plays by itself in its test waits for the player (F1 lets it play); there is no memory card, saves go to a folder; and a second or two of sound may
   stutter if the machine is busy, where a console would drop a frame instead. What the
   window and the sound device need of the PC's memory is not counted as the game's.
 - **Programs with their own endless loop.** A web page cannot block, so on the web only games
@@ -177,12 +178,13 @@ which is why every milestone is still tested there.
 
 ## Seeing the picture
 
-- **Web:** `./x web quads --run`, then open `http://<machine>:8000/?game=quads`. Arrows or
-  WASD are the d-pad, Z X C V are ✕ ○ □ △, Enter is START; a gamepad works too.
+- **Web:** `./x web quads --run`, then open `http://<machine>:8000/?game=quads`. W A S D
+  are the left stick, the mouse the right stick, the arrows the d-pad, Space is ✕,
+  Enter is START ([all of them](input.md#keyboard-and-mouse)); a gamepad works too.
 - **PC:** `./x pc quads --run` opens a window: the picture at a TV's 4:3 shape, or 16:9 for a game that draws for a
   wide TV (resize it
-  as you like; the picture keeps its shape between black bars), the same keys as the web
-  page, sound from the speakers, Escape to quit. On macOS and Linux; on Linux it needs
+  as you like; the picture keeps its shape between black bars), the same keys and mouse as the
+  web page, sound from the speakers, Escape to give the mouse back and again to quit. On macOS and Linux; on Linux it needs
   the system packages listed in [Getting started](getting-started.md#what-you-need).
   Without a display, `PS2_DUMP=frame.ppm` writes the current picture to a file every frame.
 - **PS2:** the TV.
