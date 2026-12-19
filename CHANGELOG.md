@@ -418,6 +418,27 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
+### Research (nothing here is offered to games)
+- **Bilinear filtering: prepared for its measurement, not measured, not offered.**
+  The rule for the graphics chip is that its arithmetic is measured on a console
+  before the software model draws with it; there was no console for this work, so
+  only what comes before the console was built.
+  - `examples/bilin`, a measuring program: 51 probes in eight families (which texels
+    and where the sample point sits, the weights' width, rounding and order, the
+    edges, a palette texture, alpha with the alpha test and blending, which of TEX1's
+    filters counts, the corner colour). Each probe is drawn twice, smoothed from a
+    tiny texture and unsmoothed from a texture that says where its texels are, so a
+    dump holds the chip's own coordinate for every pixel. 3 checks on a PC, where it
+    only shows that program and model agree. No checksum is kept as a reference.
+  - `tools/fit-bilinear.py`: reads a console's dumps, tries every combination of the
+    uncertain choices and says which reproduce each family with no pixel differing,
+    or shows the pixels that differ.
+  - The software chip has a candidate for smooth sampling
+    (`crates/ps2-softgs/src/bilinear.rs`), from open-source descriptions of the chip,
+    **not measured on a console**. It runs only when TEX1 asks for it, which nothing
+    in `ps2-gs` or `bevy_ps2` does: no component, material or Blender property turns
+    it on, and every picture a game draws is what it was.
+
 ### Changed
 - The web page shows the picture and the game's output together without scrolling: side
   by side in a wide window, the output below the picture in a narrow one, scrolling by

@@ -52,6 +52,10 @@ macros and their dependencies) are not part of a program and are left out.
 | Zlib | foldhash 0.2.0, slotmap 1.1.1 |
 | Zlib OR MIT OR Apache-2.0 | bytemuck 1.25.2 | |
 
+Only `examples/trial-bullet` ([the physics trial](docs/physics-trial.md)) uses
+bullet-physics 0.3.0 with its parts bullet-collision, bullet-dynamics and bullet-math 0.3.0
+(Zlib); no other program links them.
+
 Every one of them is permissive. `cargo metadata --format-version 1` gives the list for
 your own game, with each crate's licence and repository.
 
