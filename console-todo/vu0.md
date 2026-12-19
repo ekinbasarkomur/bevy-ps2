@@ -91,8 +91,8 @@ against `develop`'s 7 173 / 7 174 / 7 173 (8 of 8 checks); console checksums equ
 (0xf6960da7); `text` sizes quads 2 325 656, rally 2 810 448, puppet 2 660 208 bytes
 (`develop`: 2 327 464, 2 811 928, 2 662 576). `gleamway` could not be run: a controller
 is plugged into port 1 of this console, so the game waited for a player instead of
-playing itself, and `tools/ps2-test`'s 20 s idle timeout never fired (the sound driver
-kept the connection busy); the run was stopped by hand after an hour.
+playing itself, and `tools/ps2-test`'s 20 s idle timeout never fired (why was not looked
+into); the run was stopped by hand after an hour.
 
 ## Afterwards
 
