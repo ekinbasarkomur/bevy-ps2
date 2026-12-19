@@ -792,27 +792,27 @@ impl Character {
         self.rising -= self.gravity * seconds;
         let rise = self.rising * seconds;
         // 1. Up by a step, if on the ground (a ceiling stops it sooner).
-        let lifted = if self.grounded && self.step > 0.0 {
-            let from = centre.y;
+        let low = centre;
+        let mut lifted = if self.grounded && self.step > 0.0 {
             capsule_move(collision, &mut centre, Vec3::Y * self.step, radius, half);
-            centre.y - from
+            centre.y - low.y
         } else {
             0.0
         };
         // 2. Forward, sliding along what it touches.
-        let mut motion = Vec3::new(velocity.x, 0.0, velocity.z) * seconds;
-        for _ in 0..4 {
-            let Some(hit) = capsule_move(collision, &mut centre, motion, radius, half) else {
-                break;
-            };
-            let rest = motion * (1.0 - hit.time);
-            // Up a slope that can be walked on; along a wall, on the level.
-            let normal = if hit.normal.y >= level {
-                hit.normal
-            } else {
-                hit.normal.with_y(0.0).normalize_or_zero()
-            };
-            motion = rest - normal * rest.dot(normal).min(0.0);
+        let stride = Vec3::new(velocity.x, 0.0, velocity.z) * seconds;
+        let blocked = slide(collision, &mut centre, stride, radius, half, level);
+        // Raised by the step, the top of the capsule can catch on what it would have
+        // passed under (a beam, crouched): then the move without the step, if that goes
+        // further.
+        if blocked && lifted > 0.0 {
+            let mut under = low;
+            slide(collision, &mut under, stride, radius, half, level);
+            let gone = |at: Vec3| (at - low).with_y(0.0).length_squared();
+            if gone(under) > gone(centre) + 1e-8 {
+                centre = under;
+                lifted = 0.0;
+            }
         }
         // What the capsule can stand on: a floor that is not too steep, or the edge of
         // one (the round bottom then touches the edge, and leans on it).
@@ -939,6 +939,35 @@ impl Character {
         }
         feet
     }
+}
+
+/// Moves a capsule along `motion` (on the level), sliding along what it touches, in up to
+/// four sweeps: up a slope it can walk on (`level` is how level that is), along a wall.
+/// Returns whether anything was touched.
+fn slide(
+    collision: &Collision,
+    centre: &mut Vec3,
+    motion: Vec3,
+    radius: f32,
+    half: f32,
+    level: f32,
+) -> bool {
+    let mut motion = motion;
+    let mut touched = false;
+    for _ in 0..4 {
+        let Some(hit) = capsule_move(collision, centre, motion, radius, half) else {
+            break;
+        };
+        touched = true;
+        let rest = motion * (1.0 - hit.time);
+        let normal = if hit.normal.y >= level {
+            hit.normal
+        } else {
+            hit.normal.with_y(0.0).normalize_or_zero()
+        };
+        motion = rest - normal * rest.dot(normal).min(0.0);
+    }
+    touched
 }
 
 /// For the ledge guard: whether feet moved from `from` to `to` would be over a drop
