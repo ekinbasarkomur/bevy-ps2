@@ -11,6 +11,11 @@ run.
 
 ### Housekeeping
 
+- A program no longer carries the paths of the machine it was built on (the builder's
+  home folder, and with it their user name): `./x` and the gallery have rustc write
+  them as `/home`, `/cargo`, `/rustc`, `/bevy-ps2` and `/game`. Programs come out the
+  same size on every machine, and a little smaller. The Blender files under
+  `examples/*/art/` no longer name the folder they were saved in.
 - Branches: features are merged into `develop`, and `develop` into `main` after the
   console run. CI runs on a push to either and on pull requests into either; a
   feature branch on its own no longer starts a run.

@@ -674,7 +674,14 @@ def build_example(name, site, build, logs):
 def build_viewer(site, build, logs):
     """The model viewer (tools/viewer), built for the web like a game."""
     if build:
-        environment = dict(os.environ, RUSTFLAGS="-C link-arg=-zstack-size=131072 -C link-arg=--max-memory=1073741824")
+        # The same flags as `./x web`, the builder's paths remapped included (see `x`).
+        home = os.path.expanduser("~")
+        cargo_home = os.environ.get("CARGO_HOME", os.path.join(home, ".cargo"))
+        sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        remap = [f"--remap-path-prefix={home}=/home", f"--remap-path-prefix={cargo_home}=/cargo",
+                 f"--remap-path-prefix={sysroot}=/rustc", f"--remap-path-prefix={ROOT}=/bevy-ps2"]
+        flags = remap + ["-C", "link-arg=-zstack-size=131072", "-C", "link-arg=--max-memory=1073741824"]
+        environment = dict(os.environ, CARGO_ENCODED_RUSTFLAGS="\x1f".join(flags))
         log = os.path.join(logs, "viewer.log")
         if run(["cargo", "rustc", "-p", "viewer", "--release", "--lib", "--crate-type", "cdylib", "--target", "wasm32-unknown-unknown"], log=log, env=environment) != 0:
             return False
