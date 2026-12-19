@@ -127,6 +127,31 @@ reference checksum from a console. Textured meshes are not exact in every pixel 
 with textured meshes check a few pixels with a tolerance instead
 ([Three platforms](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
 
+A checksum is only the same from run to run if the picture does not depend on `Time`.
+Bevy's `Time` is read from a clock inside the frame: on a PC and the web the first step
+is one TV frame plus however long the first frame took to build, and every later one is
+a TV frame give or take a few microseconds (on a console it is the CPU's cycle counter,
+which is real time). Anything moved by `time.delta_secs()` or `time.elapsed()`
+(animations, a camera that eases, `Character::walk`) therefore lands a hair differently
+in every run: enough to change some pixels at the edges of things, and so the whole
+checksum. `scene` prints a checksum that differs from run to run for this reason (its
+checks use tolerances and pass every time), and the sound that `jukebox` and `rally`
+write with `PS2_AUDIO_DUMP` differs for the same reason. The five examples with a
+reference checksum move nothing by `Time`. Until the clock is stepped by the vertical
+blank ([Roadmap](ROADMAP.md)), a program that wants a repeatable picture of something
+animated steps the clock itself, as `examples/tiles` does:
+
+```rust
+use bevy_time::TimeUpdateStrategy;
+use core::time::Duration;
+
+// Every frame counts as exactly 20 ms, whatever the machine did.
+app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(20)));
+```
+
+A sound dump also has no fixed length: a game that goes on after its checks writes
+sound until it is stopped. Compare the samples up to the shorter file's end.
+
 ### Checks that should only run on a console
 
 Time is only meaningful on the PS2:

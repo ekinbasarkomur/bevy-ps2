@@ -241,6 +241,20 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ### Fixed
 - `./x new` works on macOS (it used a `sed` option that only GNU sed has).
 - `./x` with a misspelt game name listed `README.md` among the games.
+- The mesh loop of a console build has the shape it had in 0.10.0. Since blob shadows,
+  the code that cuts a triangle at the edge of the view and the code that hands a
+  triangle to the graphics chip had two callers, and the compiler no longer built them
+  into the loop: every triangle on the CPU path then paid to set up a call for each of
+  the six cutting planes, crossed or not (36 instructions a plane where there were 9).
+  Both are built in again; shadows go through functions of their own. The pictures are
+  the same. Not timed on a console yet: this is expected to take back most of the
+  0.1 ms that the CPU path of Pebble Rally lost in 0.10.1.
+
+### Documentation
+- [Testing](docs/testing.md#checking-the-picture) says why a checksum of something
+  animated differs from run to run (Bevy's `Time` reads a clock inside the frame) and
+  how a program steps the clock itself; [Three platforms](docs/PLATFORMS.md) no longer
+  says the game clock of a PC advances by exactly one frame.
 
 ## [0.10.1] - 2026-12-18
 
