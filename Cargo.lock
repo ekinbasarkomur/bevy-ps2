@@ -1810,6 +1810,7 @@ name = "ps2-rt"
 version = "0.11.0"
 dependencies = [
  "critical-section",
+ "glam",
  "ps2-sys",
 ]
 
@@ -2032,6 +2033,7 @@ name = "selftest"
 version = "0.11.0"
 dependencies = [
  "bevy_transform",
+ "glam",
  "portable-atomic",
  "ps2-rt",
 ]
