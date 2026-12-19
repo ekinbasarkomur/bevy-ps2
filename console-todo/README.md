@@ -1,6 +1,7 @@
-# Console runs still owed (branch `integration`)
+# Console runs still owed (branch `develop`)
 
-Everything on the branch `integration` was built and checked on a Mac without Docker
+Everything on the branch `develop` (called `integration` while it was put together;
+the other pages here still use that name) was built and checked on a Mac without Docker
 and without a console: on a PC, in WebAssembly, and compiled (not linked) for the
 console. Nothing in it has run on a PlayStation 2. This folder is the list of what to
 run there. **Delete the whole folder** once the runs are done and the docs say what was
@@ -13,7 +14,7 @@ belong to no single feature.
 ## 0. Before anything else
 
 ```sh
-git fetch && git checkout integration
+git fetch && git checkout develop
 tools/matrix ps2                    # builds every example; size and instruction checks
 tools/matrix pc --release           # the same column as the Mac's, on Linux
 tools/matrix web --release

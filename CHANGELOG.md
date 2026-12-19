@@ -8,6 +8,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Housekeeping
 
+- Branches: features are merged into `develop`, and `develop` into `main` after the
+  console run. CI runs on a push to either and on pull requests into either; a
+  feature branch on its own no longer starts a run.
 - Clippy is clean across the workspace, with and without the `window` and `debug`
   features, and CI now fails on a clippy warning (`-D warnings`). Where a finding is
   the design (a Bevy system's many parameters, loops kept as they were timed on a

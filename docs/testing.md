@@ -245,7 +245,8 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## What CI runs
 
-`.github/workflows/ci.yml`, on every push and pull request:
+`.github/workflows/ci.yml`, on every push to `develop` or `main` (a merge is one) and on
+every pull request into either; a feature branch on its own runs nothing:
 
 | Job | Commands |
 |---|---|

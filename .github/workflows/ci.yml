@@ -7,10 +7,14 @@
 # PlayStation 2 are run by hand before a release (see CONTRIBUTING.md).
 name: CI
 
+# When: a push to `develop` or `main` (which is what a merge is), and a pull request
+# into either. A feature branch on its own runs nothing: it is checked when it meets
+# `develop`. (To run it for some other branch by hand: the "Run workflow" button.)
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:

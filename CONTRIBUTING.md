@@ -36,6 +36,14 @@ Tests on the PlayStation 2 itself are not part of CI, and no emulator stands in 
 them. If you have no console, say so in the pull request: a maintainer runs the console
 tests before the change is released. **A release is only tagged after the console run.**
 
+## Branches
+
+- `main` is what has been released or is about to be: it only takes merges from
+  `develop`, after the console run.
+- `develop` is where features meet: a feature branch (`feat/...`, `fix/...`) is merged
+  into it, and CI runs on every such merge.
+- A feature branch on its own runs no CI. Open the pull request into `develop`.
+
 ## Before you open a pull request
 
 ```sh
