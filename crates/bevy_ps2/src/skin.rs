@@ -127,10 +127,7 @@ fn bend(world: &mut World, state: &mut crate::jobs::State, _: core::time::Durati
             list.push((entity, skin.corners.clone(), skin.ball.0, skin.ball.1));
         }
     });
-    // Entities mostly come in the order they were made, which is the order wanted.
-    if !list.is_sorted_by_key(|(entity, ..)| *entity) {
-        list.sort_unstable_by_key(|(entity, ..)| *entity);
-    }
+    crate::jobs::in_entity_order(&mut list, |(entity, ..)| *entity);
     if let Some(extra) = crate::render::extra(world) {
         extra.bent = list;
     }

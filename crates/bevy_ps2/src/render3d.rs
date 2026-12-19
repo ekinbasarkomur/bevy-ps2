@@ -192,13 +192,8 @@ fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::t
                 .map(|(entity, scroll)| (entity, scroll.offset)),
         );
     });
-    // Entities mostly come in the order they were made, which is the order wanted.
-    if !clear.is_sorted() {
-        clear.sort_unstable();
-    }
-    if !scrolls.is_sorted_by_key(|(entity, _)| *entity) {
-        scrolls.sort_unstable_by_key(|(entity, _)| *entity);
-    }
+    crate::jobs::in_entity_order(&mut clear, |entity| *entity);
+    crate::jobs::in_entity_order(&mut scrolls, |(entity, _)| *entity);
     if let Some(extra) = crate::render::extra(world) {
         extra.effects = FrameEffects {
             on: fog.is_some() || !scrolls.is_empty(),

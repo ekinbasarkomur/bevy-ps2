@@ -972,7 +972,7 @@ pub(crate) fn draw(
             let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
             // Fog and moving textures: looked up per mesh only in a game that has either.
             let effects_of = |entity: Entity| frame_effects.of(entity);
-            let effects = frame_effects.on.then(|| crate::render3d::Effects {
+            let effects = frame_effects.on.then_some(crate::render3d::Effects {
                 fog: frame_effects.fog,
                 of: &effects_of,
             });

@@ -1097,11 +1097,7 @@ impl Loading {
                         })
                         .collect();
                     let mut by_name: Vec<u16> = (0..parsed.objects.len() as u16).collect();
-                    by_name.sort_unstable_by(|&a, &b| {
-                        parsed.objects[a as usize]
-                            .name
-                            .cmp(&parsed.objects[b as usize].name)
-                    });
+                    by_name.sort_unstable_by(|&a, &b| name_order(&parsed.objects, a, b));
                     let scene = SceneId(scenes.scenes.push(SceneData {
                         materials,
                         meshes: core::mem::take(&mut job.meshes),
@@ -1851,6 +1847,14 @@ impl Scenes {
     }
 }
 
+/// Which of two objects' names comes first. (A function of its own, and never made part
+/// of its caller: the sort that uses it is otherwise 20 KB of program, the comparison
+/// of two names copied into its every step.)
+#[inline(never)]
+fn name_order(objects: &[Object], a: u16, b: u16) -> core::cmp::Ordering {
+    objects[a as usize].name.cmp(&objects[b as usize].name)
+}
+
 /// The job an unload has asked for, if the plugin has not taken it yet.
 pub(crate) fn requested(world: &mut World) -> crate::jobs::Request {
     let mut scenes = world.get_resource_mut::<Scenes>()?;
@@ -2400,7 +2404,7 @@ mod tests {
             })
             .collect();
         let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
-        by_name.sort_unstable_by(|&a, &b| objects[a as usize].name.cmp(&objects[b as usize].name));
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
         SceneData {
             materials: Vec::new(),
             meshes: Vec::new(),

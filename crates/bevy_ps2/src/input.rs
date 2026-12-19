@@ -14,6 +14,7 @@
 use crate::record::Recording;
 use alloc::string::String;
 use bevy_app::AppExit;
+use bevy_ecs::message::MessageCursor;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{
     AxisSettings, ButtonAxisSettings, ButtonSettings, GamepadAxis, GamepadButton,
@@ -217,6 +218,16 @@ impl Slot {
 #[derive(Resource)]
 pub struct Controllers {
     slots: [Slot; 2],
+    /// How far `rumble` has read Bevy's rumble requests and `AppExit`s.
+    heard: Heard,
+}
+
+/// What `rumble` has read so far, and the requests of the frame it is carrying out.
+#[derive(Default)]
+struct Heard {
+    requests: MessageCursor<GamepadRumbleRequest>,
+    exits: MessageCursor<AppExit>,
+    asked: alloc::vec::Vec<GamepadRumbleRequest>,
 }
 
 impl Controllers {
@@ -227,6 +238,7 @@ impl Controllers {
         let open = |port| Slot::new(drivers.then(|| Pad::open(port).ok()).flatten());
         Controllers {
             slots: [open(0), open(1)],
+            heard: Heard::default(),
         }
     }
 
@@ -454,14 +466,30 @@ pub fn read_controller(
 /// Carries out Bevy's `GamepadRumbleRequest`s: adds up the rumbles running on each
 /// controller, tells its motors when that changes, and stops them when a rumble's time
 /// is up or the game ends. Runs last thing every frame.
-pub fn rumble(
-    mut controllers: ResMut<Controllers>,
-    mut requests: MessageReader<GamepadRumbleRequest>,
-    mut exits: MessageReader<AppExit>,
-    time: Res<Time>,
-) {
-    let slots = &mut controllers.bypass_change_detection().slots;
-    for request in requests.read() {
+///
+/// It takes the whole world, and keeps its own place in the two lists of messages:
+/// written as a system with parameters of its own it is 7 KB more of program, in every
+/// game, for the code Bevy makes for each such system.
+pub fn rumble(world: &mut World) {
+    let Some(mut controllers) = world.get_resource_mut::<Controllers>() else {
+        return;
+    };
+    let mut heard = core::mem::take(&mut controllers.bypass_change_detection().heard);
+    if let Some(requests) = world.get_resource::<Messages<GamepadRumbleRequest>>() {
+        // Nothing is asked in most frames, and then nothing is copied. (The list keeps
+        // its room from one frame to the next.)
+        heard.asked.extend(heard.requests.read(requests).cloned());
+    }
+    let leaving = world
+        .get_resource::<Messages<AppExit>>()
+        .is_some_and(|exits| heard.exits.read(exits).count() > 0);
+    let delta = world.get_resource::<Time>().map(Time::delta);
+    let Some(mut controllers) = world.get_resource_mut::<Controllers>() else {
+        return;
+    };
+    let controllers = controllers.bypass_change_detection();
+    let slots = &mut controllers.slots;
+    for request in heard.asked.drain(..) {
         let gamepad = Some(request.gamepad());
         let Some(slot) = slots
             .iter_mut()
@@ -469,7 +497,7 @@ pub fn rumble(
         else {
             continue;
         };
-        match request {
+        match &request {
             GamepadRumbleRequest::Add {
                 duration,
                 intensity,
@@ -488,7 +516,6 @@ pub fn rumble(
             GamepadRumbleRequest::Stop { .. } => slot.rumbles = [NO_RUMBLE; RUMBLES],
         }
     }
-    let leaving = exits.read().count() > 0;
     for slot in slots.iter_mut() {
         if leaving {
             slot.rumbles = [NO_RUMBLE; RUMBLES];
@@ -498,9 +525,10 @@ pub fn rumble(
         }
         slot.drive(motors(&slot.rumbles));
         for rumble in &mut slot.rumbles {
-            rumble.left = rumble.left.saturating_sub(time.delta());
+            rumble.left = rumble.left.saturating_sub(delta.unwrap_or_default());
         }
     }
+    controllers.heard = heard;
     if leaving {
         // The controller is not read again after the last frame: say it now.
         ps2_pad::stop_rumble();
@@ -576,6 +604,7 @@ mod tests {
         app.add_plugins(bevy_input::InputPlugin)
             .insert_resource(Controllers {
                 slots: [Slot::new(None), Slot::new(None)],
+                heard: Heard::default(),
             })
             .add_systems(First, read_controller);
         app

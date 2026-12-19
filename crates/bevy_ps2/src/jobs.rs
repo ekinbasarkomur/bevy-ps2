@@ -120,8 +120,15 @@ fn enlist_at(world: &mut DeferredWorld, when: When, kind: TypeId, rank: u8, run:
         // Before the plugin was added (a resource inserted ahead of it, say), or in a
         // world without it: the list is made now, and the plugin keeps it.
         None => world.commands().queue(move |world: &mut World| {
-            let mut jobs = world.get_resource_or_insert_with(Jobs::default);
-            add(&mut jobs.0[when as usize], kind, rank, run);
+            if !world.contains_resource::<Jobs>() {
+                world.insert_resource(Jobs::default());
+            }
+            add(
+                &mut world.resource_mut::<Jobs>().0[when as usize],
+                kind,
+                rank,
+                run,
+            );
         }),
     }
 }
@@ -177,6 +184,26 @@ pub fn with<P: SystemParam + 'static>(
         Err(_) => return,
     }
     state.apply(world);
+}
+
+/// Puts a list a job has made for the renderer in the order of its entities' numbers,
+/// to be searched by entity. Entities mostly come out of a query in that order, and
+/// then this only looks. (Otherwise a short sort of its own: the standard library's is
+/// several kilobytes for each kind of list.)
+pub fn in_entity_order<T>(list: &mut [T], entity: impl Fn(&T) -> Entity) {
+    if list.is_sorted_by_key(&entity) {
+        return;
+    }
+    // Shell's sort, with the gaps of Ciura.
+    for gap in [701, 301, 132, 57, 23, 10, 4, 1] {
+        for start in gap..list.len() {
+            let mut at = start;
+            while at >= gap && entity(&list[at - gap]) > entity(&list[at]) {
+                list.swap(at - gap, at);
+                at -= gap;
+            }
+        }
+    }
 }
 
 /// Runs one list's jobs.

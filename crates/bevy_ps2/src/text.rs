@@ -242,10 +242,7 @@ fn list(world: &mut World, state: &mut crate::jobs::State, _: core::time::Durati
         // Grows until it has held the most styles there have been at once.
         styles.push((entity, *style));
     });
-    // Entities mostly come in the order they were made, which is the order wanted.
-    if !styles.is_sorted_by_key(|(entity, _)| *entity) {
-        styles.sort_unstable_by_key(|(entity, _)| *entity);
-    }
+    crate::jobs::in_entity_order(&mut styles, |(entity, _)| *entity);
     if let Some(flat) = crate::render::flat(world) {
         flat.styles = styles;
     }
