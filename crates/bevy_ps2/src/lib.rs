@@ -95,6 +95,7 @@ mod audio;
 mod autosave;
 mod billboard;
 mod camera;
+mod climb;
 mod collide;
 #[cfg(any(feature = "debug", test))]
 mod debug;
@@ -124,6 +125,7 @@ mod self_play;
 mod sheet;
 mod skin;
 mod small_app;
+mod spring;
 mod store;
 mod sweep;
 mod text;
@@ -144,6 +146,7 @@ pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
 };
+pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 #[cfg(feature = "debug")]
 pub use debug::{
@@ -185,6 +188,7 @@ pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
 pub use small_app::small_app;
+pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};

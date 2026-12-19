@@ -685,7 +685,7 @@ pub fn vault_check(
 
 /// Whether the character's capsule, a little slimmer and lifted off the floor, has room
 /// with its feet at `feet`.
-fn fits(collision: &Collision, feet: Vec3, body: &Climber) -> bool {
+pub(crate) fn fits(collision: &Collision, feet: Vec3, body: &Climber) -> bool {
     let half = (body.height * 0.5 - body.radius).max(0.0);
     !collision.overlap_capsule(
         feet + Vec3::Y * (half + body.radius + 0.02),
@@ -696,7 +696,12 @@ fn fits(collision: &Collision, feet: Vec3, body: &Climber) -> bool {
 
 /// Where the feet land going over the ledge at `top`: on top if the floor goes on and
 /// there is room; else beyond a thin wall, on the far side's ground.
-fn landing(collision: &Collision, top: Vec3, normal: Vec3, body: &Climber) -> Option<(Vec3, bool)> {
+pub(crate) fn landing(
+    collision: &Collision,
+    top: Vec3,
+    normal: Vec3,
+    body: &Climber,
+) -> Option<(Vec3, bool)> {
     let spot = top - normal * (body.radius + 0.1);
     if let Some(y) = collision.ground(Vec3::new(spot.x, top.y + 0.1, spot.z), 0.2)
         && (y - top.y).abs() < 0.15
@@ -711,6 +716,16 @@ fn landing(collision: &Collision, top: Vec3, normal: Vec3, body: &Climber) -> Op
         let below = collision.ground(Vec3::new(spot.x, top.y - 0.05, spot.z), 0.0);
         if below.is_none_or(|y| y < top.y - 0.2) {
             let far = top - normal * (d + body.radius + 0.05);
+            // Over the top to there, just above it, nothing in the way: else the ground
+            // "falls away" only because the spot is inside something solid (a shelf on a
+            // wall, whose far side is the wall's inside).
+            let over = top + Vec3::Y * 0.1;
+            if collision
+                .segment(over + normal * 0.05, Vec3::new(far.x, over.y, far.z))
+                .is_some()
+            {
+                return None;
+            }
             let y = collision.ground(Vec3::new(far.x, top.y - 0.05, far.z), 0.0)?;
             let feet = Vec3::new(far.x, y, far.z);
             return fits(collision, feet, body).then_some((feet, false));
