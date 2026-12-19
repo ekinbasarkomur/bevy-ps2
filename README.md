@@ -279,6 +279,7 @@ yet.*
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
 | `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
+| `bilin` | A measuring program for smoothed textures, which the engine does not have: probes drawn smoothed and with their texture coordinates, to be dumped from a console and fitted (`tools/fit-bilinear.py`). Not run on a console yet | 3 | not yet |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
 
 "Checks" is the number of checks in the example's PC run (a console run can have one

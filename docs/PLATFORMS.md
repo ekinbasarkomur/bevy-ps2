@@ -132,6 +132,9 @@ a build with nothing set is unchanged.
   step between a PC and a console until `examples/blends` has been run on a console
   ([what is not confirmed](effects.md#what-is-not-confirmed)). A game that uses
   neither mode is not affected.
+- **Smooth (bilinear) textures are not offered**, on any platform. The software chip
+  holds a candidate for them that was **not measured on a console** and that nothing
+  in the engine turns on; `examples/bilin` is the measurement it waits for.
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory

@@ -133,7 +133,11 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      without fog costs what it does now; how the chip steps fog across a triangle is
      to be measured.
   4. Scrolling texture coordinates (see above).
-  5. Bilinear filtering for meshes, if its arithmetic can be measured.
+  5. Bilinear filtering for meshes, if its arithmetic can be measured. **Prepared,
+     not measured, not offered:** the measuring program (`examples/bilin`, 51 probes),
+     a fitting script (`tools/fit-bilinear.py`) and a candidate in the software model
+     that no game can reach are written (unreleased). The session on a console decides:
+     if the fit does not converge, the feature is left out.
   6. A picture as the sky; point and spot lights; a blob shadow that bends over an edge.
 - Loose ends of what is done: Pebble Rally's frame got about 2.5 % longer with the
   coloured-light work (6.45 to 6.60 ms) and the cause is not known; `dusk` has
@@ -262,6 +266,8 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   (`examples/triangle` has the console's checksum everywhere); texture coordinates and
   depth across a triangle are next.
 - **Smoother textures.** Bilinear filtering and mipmaps, modelled exactly off-console.
+  Bilinear filtering is prepared for its measurement (see 0.10.x above); nothing of
+  it can be used yet.
 - **4-bit and 16-bit textures**, and a frame mode with half-height buffers, which would
   free 1.25 MB of video memory.
 - **A 32-bit PC build**, so heap use on a PC matches the console byte for byte; today the
