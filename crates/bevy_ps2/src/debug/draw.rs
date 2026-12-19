@@ -282,6 +282,21 @@ impl DebugDraw {
         });
     }
 
+    /// The grab points ([`Ledges`](crate::Ledges)) with a point within `reach` metres of
+    /// `centre`: each a line along the edge, with a short tick out of the wall from its
+    /// middle.
+    pub fn ledges(&mut self, ledges: &crate::Ledges, centre: Vec3, reach: f32, color: Color) {
+        for near in ledges.near(centre, reach) {
+            let Some(ledge) = ledges.get(near.ledge) else {
+                continue;
+            };
+            let (start, end) = (Vec3::from(ledge.start), Vec3::from(ledge.end));
+            self.push(start, end, color, false);
+            let middle = (start + end) * 0.5;
+            self.push(middle, middle + Vec3::from(ledge.out) * 0.2, color, false);
+        }
+    }
+
     /// Where a sweep stopped: the shape where it touches (a capsule of `radius` and
     /// `half_height`, a ball if that is 0), a cross on the point touched, and a short
     /// line out of the surface along the normal.

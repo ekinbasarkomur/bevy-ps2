@@ -36,6 +36,36 @@ Work for 0.12.0.
   of the floor under them across a 13° slope and with one foot on each of two steps,
   the hips lowered by the step, both knees bending forwards, both feet placed while
   marching. Builds for the console (2,034 KiB of RAM); **not run on one yet**.
+- **Grab points (ledges) and vaulting: `Ledges`, `vault_check`.** The asset converter
+  finds the edges a character can take hold of in a `COL_` collection (a floor within
+  37° of level over a wall within 20° of upright, sharing the edge; the ground at least
+  0.5 m below in front; 1.8 m of room above, 0.3 m in; at least 0.3 m long), cuts them
+  into 4 m squares and writes them at the very end of the file, after the collision
+  cell, ending in their length and "LDGE"; it prints the count, and `--report` lists
+  it per file. In Blender, `NoGrab` on an object keeps its edges out, `Ledge` makes the
+  open edges of its floors count; `--ledge-top`, `--ledge-wall`, `--ledge-length`,
+  `--ledge-drop`, `--ledge-headroom` and `--ledge-cell` change the rule. Same input,
+  same bytes. In the game, `Ledges::load("<level>")` reads them (the scene loader stops
+  before them, so a game that never asks has neither their bytes in memory nor any of
+  this code), `Ledges::find` finds the same in a level made in code (on FFNano's
+  island both give 128 pieces, 200.2 m), `Ledges::near(point, reach)` looks only at the
+  squares within reach and allocates nothing, and `vault_check(collision, ledges,
+  feet, facing, &Climber)` says whether the ledge in front can be vaulted (onto it, or
+  over a thin wall: `Vault`) or grabbed (`Grab`: where to hang, and where to stand
+  after climbing up). `DebugDraw::ledges` draws them. Measured on a PC (Apple M-series,
+  release, not a console): `near` within 1 m on FFNano's island 0.03 µs, `vault_check`
+  0.06 µs on average over 10 000 points; on a console both are expected to stay well
+  under the plan's 50 µs, not measured. Sizes against `develop` built on the same Mac:
+  console `hello` unchanged, `quads` +1,536 and `rally` +2,176 bytes, web `hello`
+  unchanged, `quads` +177 and `rally` −2,031 bytes, none of it grab code (no symbol of
+  it is in them: the compiler's layout moved with one more module). The converted
+  `COL_` files of the examples grow by 0 to 1.9 KB. Guide:
+  [Grab points and vaulting](docs/collision.md#2d-grab-points-and-vaulting).
+- **`examples/ledges`**: a character walks along a row of blocks made in code, vaults a
+  fence (0.8 m) and a block (1.1 m), grabs a 2.1 m block, hangs and pulls itself up
+  (✕), lets go with □ or ○, and finds no ledge on a block under a low roof. 11 checks,
+  passing on the PC and the web. Builds for the console (1,991 KiB of RAM); **not run on
+  one yet**.
 
 - **Collision questions for things that move** (`docs/collision.md`, sections 2b and
   2c; `examples/sweeps`). Beside `ground`, `push_out`, `ray` and `segment`, which are
