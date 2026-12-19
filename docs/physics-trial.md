@@ -33,8 +33,8 @@ The player rolls one larger, heavier ball (0.35 m, 4 kg) through them.
 
 | | Console | PC window and web |
 |---|---|---|
-| Roll the ball | Left stick or d-pad | Arrows or W A S D |
-| Jump | ✕ | Z |
+| Roll the ball | Left stick or d-pad | W A S D or arrows |
+| Jump | ✕ | Space |
 | Fewer / more bodies (10, 25, 50, 100) | L1 / R1 | Q / E |
 | Build the scene again | START | Enter |
 
@@ -299,7 +299,7 @@ To play, or to watch it play itself and read the figures at 100 bodies:
 The self-test runs first; touch the controller to skip it. L1 and R1 change the body
 count, and the log prints a line a second.
 
-On a PC: `./x pc trial-own --run` (a window; the keyboard is the controller),
+On a PC: `./x pc trial-own --run` (a window; the keyboard and mouse are the controller),
 `./x pc trial-own --test`, `./x web trial-own --test`.
 
 ### What the Rapier branch changes outside its own files

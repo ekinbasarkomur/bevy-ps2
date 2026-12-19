@@ -32,6 +32,7 @@
   </div>
   <div id="side">
     <p id="keys"></p>
+    <p><button id="self-play" title="Start the game again and let it play by itself, as its test does (F1); again: start it again for you">Play by itself</button></p>
     <pre id="log">loading…</pre>
   </div>
 </div>
@@ -45,7 +46,23 @@ const name = address.get("game") || "quads";
 const log = document.getElementById("log");
 const print = (text) => { log.textContent += text + "\n"; log.scrollTop = log.scrollHeight; };
 log.textContent = "";
-document.getElementById("keys").textContent = `${name} — ${KEYS_HELP}`;
-await play({ name, canvas: document.getElementById("screen"), state: document.getElementById("state"), print, audio: webAudio(),
-             sizes: { ram: address.get("ram"), vram: address.get("vram") } });
+document.getElementById("keys").textContent = `${name} — ${KEYS_HELP}. Click the picture to give the game the mouse; Esc gives it back.`;
+// The game waits for the player; F1 or the button starts it again playing by itself (the
+// way its test runs), and again for the player.
+const audio = webAudio(), fetched = new Map(), button = document.getElementById("self-play");
+let player = null, starts = 0;
+async function start(selfPlay) {
+    const mine = ++starts;
+    player?.stop();
+    log.textContent = "";
+    button.textContent = selfPlay ? "Play it yourself" : "Play by itself";
+    const state = document.getElementById("state");
+    state.textContent = ""; state.className = ""; state.title = "";
+    const started = await play({ name, canvas: document.getElementById("screen"), state, print, audio, fetched, selfPlay,
+                                 onSelfPlay: start, sizes: { ram: address.get("ram"), vram: address.get("vram") } });
+    if (mine !== starts) return started.stop();
+    player = started;
+}
+button.onclick = () => { button.blur(); start(!(player?.selfPlay ?? false)); };
+await start(false);
 </script>

@@ -1,4 +1,4 @@
-//! The window: the TV, and the keyboard that is the controller.
+//! The window: the TV, and the keyboard and mouse that are the controller.
 //!
 //! Two threads take part. The game runs on its own thread (see `ps2_rt::platform::run`),
 //! and some systems only let a program's first thread own a window, so the window and
@@ -6,15 +6,22 @@
 //! the picture into [`FRAME`] ([`show`]), waits as long as a TV would make it wait, and
 //! then waits until the window has shown that picture ([`shown`]): every frame is shown
 //! once, and a machine too slow to keep up slows the game down, as a console does,
-//! instead of dropping pictures. The keys held go the other way, in [`BUTTONS`], and
-//! become the state of the controller in port 1, as they do on the web page.
+//! instead of dropping pictures. The keys held go the other way, in [`BUTTONS`] and
+//! [`LEFT`], with the mouse's movement in [`MOVED`], and become the state of the
+//! controller in port 1, as they do on the web page (the layout: [`keys`]).
+//!
+//! The mouse: a click in the window takes it (the cursor hides over the window), and Esc
+//! gives it back; Esc with the mouse free closes the window. The window library cannot
+//! keep the pointer inside the window, so at the screen's edge the mouse stops turning
+//! the stick. F1 starts the game again playing by itself, or again for the player (see
+//! [`crate::self_play`]): the program runs itself anew with `PS2_SELF_PLAY` set or not.
 //!
 //! For checking without eyes: `PS2_WINDOW_FRAMES=<n>` closes the window after n frames,
 //! and whenever the window closes one line says how many frames it showed and how much
 //! sound went out.
 #![cfg_attr(test, allow(dead_code))]
 use super::{keys, picture, sound};
-use minifb::{Key, ScaleMode, Window, WindowOptions};
+use minifb::{Key, KeyRepeat, MouseButton, MouseMode, ScaleMode, Window, WindowOptions};
 use ps2_pad::{Buttons, Input};
 use std::sync::atomic::{AtomicU8, AtomicU16, Ordering::Relaxed};
 use std::sync::{Condvar, Mutex};
@@ -59,6 +66,12 @@ const GONE: u8 = 2;
 
 /// The buttons whose keys are held down, as the window last saw them.
 static BUTTONS: AtomicU16 = AtomicU16::new(0);
+/// The left stick as W A S D hold it: x in the low byte, y in the high one.
+static LEFT: AtomicU16 = AtomicU16::new(0);
+/// Pixels the mouse has moved (while the game has it) since the game last looked, and
+/// the right stick that movement makes (see [`keys::aim`]).
+static MOVED: Mutex<(f32, f32)> = Mutex::new((0.0, 0.0));
+static AIM: Mutex<(f32, f32)> = Mutex::new((0.0, 0.0));
 
 /// Asks the program's first thread to open the window, and sends the game's sound to
 /// the sound device.
@@ -102,11 +115,19 @@ pub fn shown() {
     }
     drop(frame);
     if STATE.load(Relaxed) == OPEN {
-        // A keyboard is always plugged in, and has no sticks.
+        // A keyboard is always plugged in. The mouse turns the right stick: what it moved
+        // since the last frame.
+        let moved = core::mem::take(&mut *MOVED.lock().unwrap());
+        let aim = {
+            let mut aim = AIM.lock().unwrap();
+            *aim = keys::aim(*aim, moved);
+            *aim
+        };
+        let [x, y] = LEFT.load(Relaxed).to_le_bytes();
         ps2_pad::host::set(Some(Input {
             buttons: Buttons(BUTTONS.load(Relaxed)),
-            left: (0, 0),
-            right: (0, 0),
+            left: (x as i8, y as i8),
+            right: (keys::raw(aim.0), keys::raw(aim.1)),
         }));
     }
 }
@@ -122,16 +143,118 @@ fn key(name: &str) -> Option<Key> {
         "KeyS" => Key::S,
         "KeyA" => Key::A,
         "KeyD" => Key::D,
-        "KeyZ" => Key::Z,
-        "KeyX" => Key::X,
+        "Space" => Key::Space,
         "KeyC" => Key::C,
         "KeyV" => Key::V,
+        "KeyF" => Key::F,
         "KeyQ" => Key::Q,
         "KeyE" => Key::E,
+        "ShiftLeft" => Key::LeftShift,
         "Enter" => Key::Enter,
-        "ShiftRight" => Key::RightShift,
+        "Tab" => Key::Tab,
+        "F1" => Key::F1,
         _ => return None,
     })
+}
+
+/// The mouse button the tables call `name`.
+fn mouse(name: &str) -> Option<MouseButton> {
+    Some(match name {
+        "MouseLeft" => MouseButton::Left,
+        "MouseMiddle" => MouseButton::Middle,
+        "MouseRight" => MouseButton::Right,
+        _ => return None,
+    })
+}
+
+/// Who has the mouse: the game (the cursor hidden over the window) or the rest of the
+/// screen.
+#[derive(Default)]
+struct Mouse {
+    taken: bool,
+    /// The click that took it is still held: it presses nothing.
+    taking: bool,
+    at: Option<(f32, f32)>,
+}
+
+const MOUSE_BUTTONS: [MouseButton; 3] =
+    [MouseButton::Left, MouseButton::Middle, MouseButton::Right];
+
+impl Mouse {
+    /// Looks at the mouse once: takes it on a click, notes its movement. False if Esc
+    /// should close the window (the mouse was free).
+    fn look(&mut self, window: &mut Window) -> bool {
+        let any_down = MOUSE_BUTTONS
+            .iter()
+            .any(|&button| window.get_mouse_down(button));
+        let over = window.get_unscaled_mouse_pos(MouseMode::Discard).is_some();
+        if window.is_key_pressed(Key::Escape, KeyRepeat::No) {
+            if !self.taken {
+                return false;
+            }
+            self.taken = false;
+            window.set_cursor_visibility(true);
+        } else if !self.taken && any_down && over && window.is_active() {
+            self.taken = true;
+            self.taking = true;
+            self.at = None;
+            window.set_cursor_visibility(false);
+        }
+        if !any_down {
+            self.taking = false;
+        }
+        let at = window.get_unscaled_mouse_pos(MouseMode::Pass);
+        if self.taken
+            && let (Some(was), Some(now)) = (self.at, at)
+        {
+            let mut moved = MOVED.lock().unwrap();
+            moved.0 += now.0 - was.0;
+            moved.1 += now.1 - was.1;
+        }
+        self.at = at;
+        true
+    }
+
+    /// Whether the mouse button the tables call `name` presses its button now.
+    fn down(&self, window: &Window, name: &str) -> bool {
+        self.taken
+            && !self.taking
+            && mouse(name).is_some_and(|button| window.get_mouse_down(button))
+    }
+}
+
+/// F1: the program again, from its start, playing by itself if it did not, and for the
+/// player if it did.
+fn start_again() -> ! {
+    let asked = crate::self_play_asked();
+    ps2_rt::println!(
+        "F1: starting again {}",
+        if asked {
+            "for the player"
+        } else {
+            "playing by itself"
+        }
+    );
+    let exe = std::env::current_exe().expect("this program's file");
+    let mut command = std::process::Command::new(exe);
+    command.args(std::env::args_os().skip(1));
+    if asked {
+        command.env_remove("PS2_SELF_PLAY");
+    } else {
+        command.env("PS2_SELF_PLAY", "1");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        let error = command.exec();
+        ps2_rt::println!("could not start again: {error}");
+        ps2_rt::platform::exit(1)
+    }
+    #[cfg(not(unix))]
+    {
+        let status = command.status().map(|s| s.code().unwrap_or(1)).unwrap_or(1);
+        std::process::exit(status)
+    }
 }
 
 /// The program's first thread: the window, from opening it until it closes or the game
@@ -167,7 +290,13 @@ fn run() {
     // The game sets the pace; the window only follows.
     window.set_target_fps(0);
     let _sound = sound::open();
-    ps2_rt::println!("{name} — {} · Esc: quit", keys::HELP);
+    ps2_rt::println!(
+        "{name} — {} · click: the mouse is the game's, Esc: let it go · Esc again: quit",
+        keys::HELP
+    );
+    if crate::self_play_asked() {
+        ps2_rt::println!("{name} plays by itself (F1: start again for the player)");
+    }
     set_state(OPEN);
 
     let mut last = std::vec![0u32; WIDTH * HEIGHT];
@@ -175,10 +304,14 @@ fn run() {
     let mut scaled = Vec::new();
     let mut size = (0, 0);
     let mut shown = 0u64;
+    let mut mouse = Mouse::default();
     ps2_rt::platform::at_exit(report);
     while ps2_rt::platform::game_running() {
-        if !window.is_open() || window.is_key_down(Key::Escape) || limit == Some(shown) {
+        if !window.is_open() || !mouse.look(&mut window) || limit == Some(shown) {
             ps2_rt::platform::exit(0);
+        }
+        if window.is_key_pressed(Key::F1, KeyRepeat::No) {
+            start_again();
         }
         // A new picture, if the game has one within a few milliseconds; the window's
         // events must be looked at that often anyway.
@@ -209,8 +342,12 @@ fn run() {
         } else {
             window.update();
         }
-        let held = keys::buttons(|name| key(name).is_some_and(|key| window.is_key_down(key)));
-        BUTTONS.store(held.0, Relaxed);
+        let down = |name: &str| {
+            key(name).is_some_and(|key| window.is_key_down(key)) || mouse.down(&window, name)
+        };
+        BUTTONS.store(keys::buttons(down).0, Relaxed);
+        let (x, y) = keys::left_stick(down);
+        LEFT.store(u16::from_le_bytes([x as u8, y as u8]), Relaxed);
         if fresh {
             // One picture at a time: the game hands over the next only after this.
             shown += 1;
@@ -236,10 +373,17 @@ fn report() {
 
 #[cfg(test)]
 mod tests {
+    use super::keys::{KEYS, SELF_PLAY_KEY, STICK_KEYS};
+
     #[test]
-    fn every_key_in_the_map_is_on_this_keyboard() {
-        for (name, _) in super::keys::KEYS {
-            assert!(super::key(name).is_some(), "{name}");
+    fn every_key_in_the_map_is_on_this_keyboard_or_mouse() {
+        let names = KEYS.iter().map(|(name, _)| *name);
+        for name in names.chain(STICK_KEYS.iter().map(|(name, _)| *name)) {
+            assert!(
+                super::key(name).is_some() || super::mouse(name).is_some(),
+                "{name}"
+            );
         }
+        assert!(super::key(SELF_PLAY_KEY).is_some());
     }
 }
