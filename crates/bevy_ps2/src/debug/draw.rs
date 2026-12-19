@@ -255,7 +255,12 @@ impl DebugDraw {
         self.sphere(centre + up, radius, color);
         self.sphere(centre - up, radius, color);
         for side in [Vec3::X, Vec3::Z, -Vec3::X, -Vec3::Z] {
-            self.push(centre - up + side * radius, centre + up + side * radius, color, false);
+            self.push(
+                centre - up + side * radius,
+                centre + up + side * radius,
+                color,
+                false,
+            );
         }
     }
 

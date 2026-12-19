@@ -883,7 +883,12 @@ mod tests {
         let mut small = Vec::new();
         for i in 0..20 {
             let x = i as f32 * 1.2;
-            small.extend(face([x, 0.0, 1.2], [x + 1.2, 0.0, 1.2], [x + 1.2, 0.0, 0.0], [x, 0.0, 0.0]));
+            small.extend(face(
+                [x, 0.0, 1.2],
+                [x + 1.2, 0.0, 1.2],
+                [x + 1.2, 0.0, 0.0],
+                [x, 0.0, 0.0],
+            ));
         }
         assert_eq!(Collision::suggested_cell(&small), 1.5);
         let grid = Collision::from_triangles_with_cell(small.clone(), 1.5);
@@ -894,16 +899,28 @@ mod tests {
         for x in [0.1, 3.3, 7.9, 12.0, 23.9] {
             let p = Vec3::new(x, 1.0, 0.6);
             assert_eq!(grid.ground(p, 0.3), usual.ground(p, 0.3));
-            assert_eq!(grid.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0), usual.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0));
+            assert_eq!(
+                grid.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0),
+                usual.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0)
+            );
             assert_eq!(
                 grid.sweep_ball(p, p - Vec3::Y * 2.0, 0.3),
                 usual.sweep_ball(p, p - Vec3::Y * 2.0, 0.3)
             );
         }
         // Nonsense falls back to 4 m; too small is kept at half a metre.
-        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), f32::NAN).cell_size(), 4.0);
-        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), 0.1).cell_size(), 4.0);
-        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), 100.0).cell_size(), 32.0);
+        assert_eq!(
+            Collision::from_triangles_with_cell(Vec::new(), f32::NAN).cell_size(),
+            4.0
+        );
+        assert_eq!(
+            Collision::from_triangles_with_cell(Vec::new(), 0.1).cell_size(),
+            4.0
+        );
+        assert_eq!(
+            Collision::from_triangles_with_cell(Vec::new(), 100.0).cell_size(),
+            32.0
+        );
         assert_eq!(Collision::suggested_cell(&[]), 4.0);
     }
 
@@ -944,7 +961,10 @@ mod tests {
             };
             let mut points = Vec::new();
             for _ in 0..2000 {
-                let (x, z) = (low.x + random() * (high.x - low.x), low.z + random() * (high.z - low.z));
+                let (x, z) = (
+                    low.x + random() * (high.x - low.x),
+                    low.z + random() * (high.z - low.z),
+                );
                 let p = Vec3::new(x, high.y + 1.0, z);
                 // On the ground where there is some.
                 let y = grids[0].ground(p, 0.0).unwrap_or(low.y);
@@ -958,12 +978,21 @@ mod tests {
             std::println!("|---|---|---|---|---|---|");
             type Ask = fn(&Collision, Vec3, Vec3) -> u32;
             let questions: [(&str, Ask); 6] = [
-                ("ground", |c, p, _| c.ground(p + Vec3::Y, 0.3).is_some() as u32),
-                ("push_out", |c, p, _| (c.push_out(p + Vec3::Y * 0.65, 0.35).x > 0.0) as u32),
-                ("steep ray (8 m down)", |c, p, _| c.ray(p + Vec3::Y * 8.0, -Vec3::Y, 10.0).is_some() as u32),
-                ("flat ray (16 m)", |c, p, f| c.ray(p + Vec3::Y * 1.0, f, 16.0).is_some() as u32),
+                ("ground", |c, p, _| {
+                    c.ground(p + Vec3::Y, 0.3).is_some() as u32
+                }),
+                ("push_out", |c, p, _| {
+                    (c.push_out(p + Vec3::Y * 0.65, 0.35).x > 0.0) as u32
+                }),
+                ("steep ray (8 m down)", |c, p, _| {
+                    c.ray(p + Vec3::Y * 8.0, -Vec3::Y, 10.0).is_some() as u32
+                }),
+                ("flat ray (16 m)", |c, p, f| {
+                    c.ray(p + Vec3::Y * 1.0, f, 16.0).is_some() as u32
+                }),
                 ("ball sweep (0.35, 0.5 m)", |c, p, f| {
-                    c.sweep_ball(p + Vec3::Y * 0.6, p + Vec3::Y * 0.6 + f * 0.5, 0.35).is_some() as u32
+                    c.sweep_ball(p + Vec3::Y * 0.6, p + Vec3::Y * 0.6 + f * 0.5, 0.35)
+                        .is_some() as u32
                 }),
                 ("capsule sweep (0.35 / 0.55, 0.5 m)", |c, p, f| {
                     c.sweep_capsule(p + Vec3::Y * 0.95, p + Vec3::Y * 0.95 + f * 0.5, 0.35, 0.55)
@@ -973,7 +1002,8 @@ mod tests {
             for (name, ask) in questions {
                 let mut answers = [0u32; 2];
                 for (which, grid) in grids.iter().enumerate() {
-                    let (mut cells, mut tris, mut most_cells, mut most_tris) = (0u64, 0u64, 0u32, 0u32);
+                    let (mut cells, mut tris, mut most_cells, mut most_tris) =
+                        (0u64, 0u64, 0u32, 0u32);
                     for &(p, f) in &points {
                         let before = CollisionStats::total();
                         answers[which] += ask(grid, p, f);

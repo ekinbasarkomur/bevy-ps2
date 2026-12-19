@@ -1320,7 +1320,9 @@ impl Scenes {
     /// A level's collision from its triangles, with the converter's cell if asked for.
     fn collision_from(&self, triangles: Vec<[Vec3; 3]>, cell: Option<f32>) -> Collision {
         match cell {
-            Some(cell) if self.converter_cells => Collision::from_triangles_with_cell(triangles, cell),
+            Some(cell) if self.converter_cells => {
+                Collision::from_triangles_with_cell(triangles, cell)
+            }
             _ => Collision::from_triangles(triangles),
         }
     }
@@ -2056,7 +2058,7 @@ impl Collision {
         // In half metres, rounded up (the clamp first keeps it a small whole number).
         let halves = (median.max(widest / 64.0) * 2.0).clamp(2.0, 16.0);
         let whole = halves as u32;
-        (whole + (whole as f32) .lt(&halves) as u32) as f32 / 2.0
+        (whole + (whole as f32).lt(&halves) as u32) as f32 / 2.0
     }
 
     /// The side of this collision's lookup cells, in metres.
@@ -2456,7 +2458,11 @@ mod tests {
     fn a_collision_file_names_its_cell() {
         // An empty scene, an empty list of events, and the converter's cell.
         let mut file = alloc::vec::Vec::from(*b"P2SC");
-        file.extend([3u16, 0, 0, 0, 0, 0, 0].iter().flat_map(|n| n.to_le_bytes()));
+        file.extend(
+            [3u16, 0, 0, 0, 0, 0, 0]
+                .iter()
+                .flat_map(|n| n.to_le_bytes()),
+        );
         let plain = file.clone();
         file.extend(0u16.to_le_bytes());
         file.extend(b"CELL");
@@ -2466,9 +2472,7 @@ mod tests {
         assert_eq!(parse(&plain).unwrap().cell, None);
         // Used only when the game asks.
         let mut scenes = Scenes::default();
-        let floor = || {
-            alloc::vec![[Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), Vec3::X]]
-        };
+        let floor = || alloc::vec![[Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), Vec3::X]];
         assert_eq!(scenes.collision_from(floor(), Some(1.5)).cell_size(), 4.0);
         scenes.use_converter_cells(true);
         assert_eq!(scenes.collision_from(floor(), Some(1.5)).cell_size(), 1.5);

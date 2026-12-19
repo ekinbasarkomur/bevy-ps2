@@ -20,6 +20,8 @@ out from PC measurements, not measured.
 |---|---|---|
 | A floor and walls from Blender | a `COL_` collection, [`Collision`](reference.md#collision) | none until asked |
 | Line of sight, shots, a camera that stays out of walls | `Collision::ray`, `Collision::segment` | the triangles in the lookup cells the line crosses |
+| Something that moves and must not pass through walls: a ball, a body, a camera | `Collision::sweep_ball`, `Collision::sweep_capsule` ([section 2b](#2b-sweeps-things-that-move)) | the triangles under the move |
+| How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
@@ -98,6 +100,87 @@ for you when it is given the level.)
 Rays see the level only. They do not see `Collider`s: for "did the shot hit an enemy",
 compare the hit's distance with the enemies along the line yourself, or move a small
 collider along the shot and let it overlap.
+
+## 2b. Sweeps: things that move
+
+A ray is a point moving along a line. A **sweep** is a shape moving along a line: where
+does a ball of this size, going from here to there, first touch the level? Ask before
+you move, and go no further than the answer: the shape cannot pass through a wall,
+however thin the wall and however fast the shape.
+
+```rust
+// A ball of 0.4 m, this frame's move.
+let to = at + velocity * seconds;
+match collision.sweep_ball(at, to, 0.4) {
+    None => at = to, // nothing in the way
+    Some(hit) => {
+        // Up to the touch, less a hair, so the next sweep starts outside the wall.
+        at += (to - at).normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+        // A bounce: turn the velocity about the surface's direction.
+        velocity -= hit.normal * (2.0 * velocity.dot(hit.normal));
+    }
+}
+```
+
+A [`SweepHit`](reference.md#sweephit) says how far along the move the touch is
+(`time`, 0 to 1, and `distance` in metres), where the shape's middle is then
+(`centre`), the point it touches (`point`), the direction from the surface towards the
+shape (`normal`), and which triangle it was.
+
+`sweep_capsule(from, to, radius, half_height)` is the same for an upright capsule: a
+ball of `radius` round every point from `half_height` below its middle to as far
+above. That is the usual shape of a body: a capsule 1.8 m tall and 0.7 m wide is
+`radius` 0.35, `half_height` 0.55, with its middle 0.9 m above the feet. Its round
+bottom rides over a pebble that a box would catch on, and meets a step's edge a little
+round from its front.
+
+**Collide and slide.** A body that stops dead at every wall is no fun to steer. At a
+touch, keep what is left of the move without the part that goes into the surface, and
+sweep that; two or three passes a frame are enough:
+
+```rust
+let mut motion = wish * speed * seconds;
+for _ in 0..3 {
+    let Some(hit) = collision.sweep_capsule(at, at + motion, 0.35, 0.55) else {
+        at += motion;
+        break;
+    };
+    at += motion.normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+    let rest = motion * (1.0 - hit.time);
+    motion = rest - hit.normal * rest.dot(hit.normal).min(0.0);
+}
+```
+
+Things to know:
+
+- Surfaces count from both sides.
+- A shape that already overlaps a surface at `from` (pushed there by something else)
+  touches it at time 0 if it moves further in, and passes it by if it moves away or
+  along it. So a ball resting on a floor can roll along it, and a body pushed a little
+  into a wall can step back out.
+- The capsule stands upright and stays so. A lying or turning capsule is not there.
+- A sweep looks at every lookup cell under the box round the whole move: a step of a
+  body or a camera costs little; one across the whole level costs as much as the level.
+
+`examples/sweeps` bounces a ball round a small level and walks a capsule into a step
+and along a beam this way, and checks that neither ever ends a frame inside anything.
+
+## 2c. The nearest surface, and overlaps
+
+```rust
+// How far is the nearest surface, looking no further than 2 m?
+if let Some(near) = collision.closest_point(head, 2.0) {
+    // near.point, near.distance, near.normal (towards `head`)
+}
+
+// Crouched under a ledge: is there room to stand up?
+let can_stand = !collision.overlap_capsule(standing_middle, 0.35, 0.55);
+```
+
+`overlap_ball` is the same for a ball, and `overlap_ball_into(centre, radius, &mut
+list)` gives the numbers of the triangles a ball overlaps (`collision.triangle(number)`
+has their corners), into a list you keep, so nothing is allocated once it is large
+enough. Touching is not overlapping.
 
 ## 3. Colliders and layers
 
@@ -276,8 +359,92 @@ Its limits, so you can build levels around them:
 **Collision** keeps its triangles in a grid of 4 m squares seen from above, at most 64
 squares a side (larger levels still work; their far ends share the last squares) and at
 most 65 535 triangles. `ground`, `push_out` and a character look only at the squares
-they stand on; a ray looks at the squares it crosses and stops at the first hit. A tall
-level with many floors above each other has all of them in the same squares.
+they stand on; a ray looks at the squares it crosses and stops at the first hit; a
+sweep, `closest_point` and the overlaps look at the squares under the box round the
+shape (and its move). A tall level with many floors above each other has all of them
+in the same squares.
+
+**What the questions cost, while the game runs.** [`CollisionStats`](reference.md#collisionstats)
+counts every question, the squares it looked into and the triangles it found there,
+for all levels together, as running totals. Take the totals at the start of a frame and
+subtract (`CollisionStats::total().since(earlier)`) for that frame's share;
+`examples/sweeps` shows it on screen. With the `frame-log` feature the frame log prints
+the frame's `collision_queries`, `collision_cells` and `collision_triangles` beside the
+times. A game that asks no questions pays nothing for this.
+
+**Debug drawing** (the `debug` feature, [Debugging](debugging.md)): besides the `level`
+flag, which draws a small level whole and the squares round the camera of a large one,
+`DebugDraw::collision_near(&collision, centre, reach, colour)` draws the triangles near
+any point, `capsule` draws a capsule, and `sweep_hit(&hit, radius, half_height,
+colour)` where a sweep stopped.
+
+### Choosing the cell size
+
+A question looks at every triangle in the squares it touches, so squares much larger
+than a level's triangles make each question try many triangles, and squares much
+smaller cost memory and gain little: the research behind this (in the plan for the
+physics work, section 3.10) found that the right square is about the size of the
+level's triangles.
+
+So the asset converter chooses a square for each `COL_` file: the middle (median) of
+its triangles' sizes seen from above (for each triangle the larger of how far it
+reaches along x and along z), rounded up to half a metre, kept between 1 and 8 m, and
+no smaller than the level's width over 64. It writes it at the end of the file (where
+an older engine stops reading), prints it while converting, and `./x pc <game>
+--report` lists it with how full the squares are with it and with 4 m:
+
+```text
+gltf2scene:   collision: lookup cell 1.5 m (triangles 1.15 m across, the middle size);
+  5x17 cells of 1.5 m, at most 18 triangles in one, 8.0 in each that has any; at the usual
+  4 m, 2x7 cells of 4 m, at most 38 triangles in one, 16.6 in each that has any
+```
+
+**The engine still uses 4 m unless the game asks**, with
+`scenes.use_converter_cells(true)` before loading its levels (nothing a game does
+today changes). A level built in code can ask too:
+`Collision::from_triangles_with_cell(triangles, Collision::suggested_cell(&triangles))`.
+The answers are the same either way, to the last bit; only the work changes.
+
+Measured on a PC (Apple M-series laptop, the `cell_sizes` test in
+`crates/bevy_ps2/src/sweep.rs`, 2,000 questions of each kind spread over the level, on
+the ground where there is ground). "Memory" is the grid as the console would hold it
+(12 bytes a square, 2 a triangle's place in a square, 36 a triangle; what the allocator
+adds is not counted). Cells and triangles are those each question looked at, the mean
+and the most. **Console: expected, not measured.**
+
+| Level | Question | Cell | Memory | Cells | Triangles | PC time |
+|---|---|---|---|---|---|---|
+| The Pond of `hopper` and `levels` (136 triangles about 1.2 m across) | ground | 4 m | 5.4 KiB | 1.0 / 1 | 18.2 / 38 | 0.05 µs |
+| | | 1.5 m | 6.8 KiB | 1.0 / 1 | 6.6 / 18 | 0.02 µs |
+| | push_out | 4 m | | 2.6 / 8 | 47.0 / 198 | 0.29 µs |
+| | | 1.5 m | | 4.2 / 8 | 28.3 / 120 | 0.16 µs |
+| | flat ray, 16 m | 4 m | | 2.1 / 6 | 38.9 / 130 | 0.34 µs |
+| | | 1.5 m | | 4.1 / 15 | 26.8 / 162 | 0.24 µs |
+| | ball sweep, 0.5 m | 4 m | | 1.4 / 4 | 25.5 / 99 | 0.13 µs |
+| | | 1.5 m | | 2.6 / 4 | 17.3 / 60 | 0.10 µs |
+| FFNano's island (1,812 triangles, middle size 6.2 m, small ones packed in places) | ground | 4 m | 101.3 KiB | 1.0 / 1 | 7.4 / 58 | 0.06 µs |
+| | | 6.5 m | 83.0 KiB | 1.0 / 1 | 11.7 / 80 | 0.09 µs |
+| | push_out | 4 m | | 2.8 / 8 | 20.4 / 196 | 0.08 µs |
+| | | 6.5 m | | 2.5 / 8 | 29.0 / 306 | 0.11 µs |
+| | flat ray, 16 m | 4 m | | 5.4 / 8 | 39.6 / 193 | 0.34 µs |
+| | | 6.5 m | | 3.7 / 6 | 43.1 / 203 | 0.39 µs |
+| | ball sweep, 0.5 m | 4 m | | 1.6 / 4 | 11.6 / 98 | 0.16 µs |
+| | | 6.5 m | | 1.3 / 4 | 15.7 / 153 | 0.16 µs |
+| | capsule sweep, 0.5 m | 4 m | | 1.6 / 4 | 11.6 / 98 | 0.98 µs |
+| | | 6.5 m | | 1.3 / 4 | 15.7 / 153 | 1.02 µs |
+
+What it says: for a level of even, small triangles (the pond) the converter's square
+helps everything (30 to 60 % fewer triangles tried, 1.4 KiB more). For a level whose
+triangles are of very different sizes (the island: large flat ground, small detail
+packed together) the middle size is too large a square: it saves 18 KiB but every
+question tries 20 to 60 % more triangles. That is why 4 m stays the default and the
+converter's square is asked for, not given: check the report's "at most ... in one"
+for your level first. (A better rule for mixed levels, such as a smaller share than
+the middle, or squares of different sizes per tile, is not decided yet.) The `scene`
+example's Hamlet, with triangles of 3.2 m, gets 3.5 m and changes little.
+
+A capsule sweep costs about six ball sweeps: it tries the triangle stretched up and
+down, eight triangles for each one.
 
 **Colliders** are sorted from left to right (along x) each frame and each is compared
 only with those that begin before it ends. Measured on a PC (an Apple M-series
