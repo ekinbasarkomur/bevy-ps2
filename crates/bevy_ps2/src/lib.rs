@@ -40,7 +40,11 @@
 //!   [`Fade`] between screens and a [`TextBox`] that types text out;
 //! - **display options**: [`DisplaySettings`] chooses PAL or NTSC, a clock that steps
 //!   one TV frame per update ([`Clock::Frame`]) and a 16:9 picture ([`Aspect::Wide`]);
-//! - **measurements**: [`FrameStats`] says what the last frame cost.
+//! - **measurements**: [`FrameStats`] says what the last frame cost;
+//! - **debugging**, with the crate's `debug` feature and `DebugPlugin` added: lines,
+//!   shapes and labels drawn over the picture (`DebugDraw`), an overlay of frame time
+//!   bars (`DebugOverlay`), a camera to fly round with (`FlyCamera`) and a clock that
+//!   stops, steps and slows (`DebugTime`).
 //!
 //! ```ignore
 //! #![no_std]
@@ -82,6 +86,8 @@ mod audio;
 mod autosave;
 mod camera;
 mod collide;
+#[cfg(any(feature = "debug", test))]
+mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
@@ -118,6 +124,10 @@ pub use camera::{
     Swing, View,
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
+#[cfg(feature = "debug")]
+pub use debug::{
+    DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
+};
 pub use input::{Controllers, DeadZone, Port};
 pub use levels::Levels;
 pub use options::{Aspect, Clock, DisplaySettings};

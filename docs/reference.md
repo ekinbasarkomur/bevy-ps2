@@ -35,6 +35,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
+| [Debugging](#debugging) | [`DebugPlugin`](#debugplugin) · [`DebugDraw`](#debugdraw) · [`DebugOverlay`](#debugoverlay) · [`OverlayReadout`](#overlayreadout) · [`FlyCamera`](#flycamera) · [`DebugTime`](#debugtime) · [`DebugKeys`](#debugkeys) |
 | [Menus and HUDs](#menus-and-huds) | [`UiPlugin`](#uiplugin) · [`UiInput`](#uiinput) · [`UiActions`](#uiactions) · [`Menu`](#menu) · [`MenuItem`](#menuitem) · [`Widget`](#widget) · [`MenuStyle`](#menustyle) · [`MenuChosen`](#menuchosen) · [`MenuChanged`](#menuchanged) · [`MenuBack`](#menuback) · [`NineSlice`](#nineslice) · [`Bar`](#bar) · [`Anchor`](#anchor) · [`SafeArea`](#safearea) · [`Fade`](#fade) · [`FadeCovered`](#fadecovered) · [`FadeFinished`](#fadefinished) · [`TextBox`](#textbox) · [`TextBoxFinished`](#textboxfinished) |
 
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
@@ -2298,3 +2299,167 @@ commands.spawn((
 ### `TextBoxFinished`
 
 Message: the player dismissed the last page of the text box `entity`.
+
+## Debugging
+
+Described step by step in [Debugging a running game](debugging.md). `examples/debugs`
+uses every type here. They exist only with the crate's `debug` feature
+(`bevy_ps2 = { workspace = true, features = ["debug"] }`). **None of them has been run
+on a console yet**; they pass their checks on a PC and on the web.
+
+### `DebugPlugin`
+
+The plugin for everything in this group; `Ps2Plugin` does not include it.
+
+```rust
+App::new().add_plugins((Ps2Plugin, DebugPlugin))
+```
+
+It adds the resources [`DebugDraw`](#debugdraw), [`DebugOverlay`](#debugoverlay),
+[`FlyCamera`](#flycamera), [`DebugTime`](#debugtime) and [`DebugKeys`](#debugkeys),
+and five systems that return at once while nothing is in use: the clock is set in
+`First` (before Bevy moves its clocks on), the button combinations are read in
+`PreUpdate`, the fly camera moves and colliders are outlined in `PostUpdate`, and the
+drawing is done in `Last`, after the frame's own picture and before it is shown.
+
+### `DebugDraw`
+
+Resource. Lines, shapes and labels for one frame: asked for every frame from any
+system, drawn after the scene, then forgotten.
+
+```rust
+fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) {
+    for at in &players {
+        debug.cuboid(at.translation + Vec3::Y, Vec3::new(0.4, 1.0, 0.4), Color(0, 255, 0));
+        debug.label(at.translation + Vec3::Y * 2.2, "PLAYER", Color(255, 255, 255));
+    }
+}
+```
+
+| Field | |
+|---|---|
+| `enabled: bool` | `false`: nothing is drawn, and what is asked for is forgotten at once. `true` |
+| `depth_test: bool` | `false`: lines are over everything. `true`: lines in the 3D world are hidden by nearer things. `false` |
+| `colliders: bool` | Draw every [`Collider`](#collider) each frame: boxes and balls as the overlap pass sees them |
+| `level: bool` | Draw the triangles of every level's [`Collision`](#collision): all of a level of up to 300, otherwise those round the camera |
+| `collider_color`, `trigger_color`, `level_color: Color` | The colours of those: green, yellow, blue |
+
+| Method | |
+|---|---|
+| `line(a, b, color)` | A line in the 3D world, one pixel wide |
+| `ray(from, direction, color)` | A line as long as `direction`, with a dot at its far end |
+| `point(at, color)` | A dot three pixels across |
+| `cross(at, size, color)` | Three lines along the axes, each `size` long |
+| `aabb(low, high, color)`, `cuboid(centre, half, color)` | The twelve edges of a box along the world's axes |
+| `circle(centre, across, up, radius, color)` | Sixteen lines in the plane of the two directions |
+| `sphere(centre, radius, color)` | Three circles |
+| `grid(centre, size, step, color)` | A level square `size` metres a side, a line every `step` |
+| `label(at, text, color)`, `label_args(at, color, format_args!(..))` | Text centred over a point, built-in font, at most 32 characters; the second does not allocate |
+| `line_2d(a, b, color)`, `rect_2d(centre, size, color)`, `label_2d(at, text, color)` | In the 2D world: pixels, as a [`Quad`](#quad)'s position, scrolled by the `Camera2d` |
+| `DebugDraw::with_capacity(lines, labels)`, `set_capacity(lines, labels)`, `capacity()` | Room for a frame's lines and labels: 2048 and 64 unless changed. Setting it allocates, once |
+| `queued()` | Lines and labels asked for so far this frame |
+| `drawn()`, `dropped()` | What the last frame drew (the ones in view), and how many it left out for lack of room |
+
+A line is two flat triangles (the software model of the graphics chip has no line
+rasteriser). Nothing is allocated per frame.
+
+### `DebugOverlay`
+
+Resource. The panel of frame time bars and counts.
+
+| Field | |
+|---|---|
+| `shown: bool` | `false` until set, or SELECT + L1 + R1 |
+| `anchor: Anchor` | Where the panel is: [`Anchor::TOP_LEFT`](#anchor), inside the [`SafeArea`](#safearea) |
+
+`readout()` is what it last showed, an [`OverlayReadout`](#overlayreadout).
+`DebugOverlay::SIZE` is the panel's size in pixels (232 by 143), and `PANEL`, `TRACK`,
+`BAR`, `OVER` and `BUDGET` are its colours. Hidden, it costs nothing; it has no
+entities of its own.
+
+### `OverlayReadout`
+
+What the [`DebugOverlay`](#debugoverlay) showed when it was last drawn.
+
+| Field | |
+|---|---|
+| `rect: (i32, i32, i32, i32)` | The panel on screen, pixels from the top left: left, top, right, bottom |
+| `micros: [u32; 9]` | What each bar stands for: `work_micros`, then [`Profile`](#profile)'s `early`, `update`, `late`, `collect`, `cpu`, `vu1_queue`, `vu1_wait`, then `draw_2d_micros` |
+| `bars: [i32; 9]` | How long each bar was drawn, in pixels; the budget is at 96 and the track ends at 120 |
+| `budget_micros: u32` | 20 000 at 50 Hz, 16 667 at 60 Hz |
+| `triangles`, `vu1_meshes`, `cpu_meshes`, `culled_meshes: u32` | As in [`FrameStats`](#framestats) and its profile |
+| `heap_used`, `heap_peak: usize` | Bytes allocated now, and at most |
+| `vram_free_kb: u32` | `Display::free_texture_kb` |
+| `entities`, `archetypes: u32` | Entities (without those Bevy keeps resources on); Bevy's archetypes |
+| `cost_micros: u32` | What debug drawing took in the frame before, this panel included |
+
+`track(phase)` is where a bar's track is on screen and `budget_x()` the column of the
+budget line, for a test that reads the picture back.
+
+### `FlyCamera`
+
+Resource. A camera to look round a level with: it takes over from where the picture
+is drawn and leaves the game's cameras alone.
+
+```rust
+fn look_around(mut fly: ResMut<FlyCamera>) {
+    fly.active = true;      // or SELECT + L2 + R2
+    fly.speed = 12.0;
+}
+```
+
+| Field | |
+|---|---|
+| `active: bool` | Flying. While it is, a [`Camera3d`](#camera3d) of its own with `CameraPriority(i32::MAX)` exists |
+| `speed: f32`, `boost: f32` | Metres a second at full stick (6), and how many times faster with the boost button (4) |
+| `turn_speed: f32` | Radians a second at full stick (2) |
+| `freeze: bool` | Pause the game's clock while flying, so the sticks do not also move the player. `true` |
+| `boost_button: GamepadButton` | `RightTrigger2` (R2) |
+| `invert: bool` | Stick up looks down |
+| `position: Vec3`, `yaw: f32`, `pitch: f32` | Where it is and which way it looks (as [`FirstPerson`](#firstperson)); set when it takes over, yours to change |
+
+The left stick moves it the way it looks and sideways, the right stick turns it, L1
+and R1 take it down and up. It moves by `Time<Real>`. `entity()` is its camera while
+it flies; `rotation()`, `look_along(rotation)` and `fly(left, right, lift, boosted,
+seconds)` are its arithmetic, for moving it yourself. Without a 3D camera in the game
+it does nothing.
+
+### `DebugTime`
+
+Resource. Stops, steps and slows the game's clock, which is Bevy's `Time<Virtual>`.
+
+```rust
+fn stop_here(mut clock: ResMut<DebugTime>) {
+    clock.pause();          // SELECT + START
+    clock.step(1);          // one frame more: SELECT + d-pad right
+    clock.set_speed(0.25);  // slow motion: SELECT + d-pad down
+    clock.resume();
+}
+```
+
+| Method | |
+|---|---|
+| `pause()`, `resume()`, `toggle()`, `is_paused()` | From the next frame on |
+| `step(frames)` | Lets the clock run for exactly that many frames, then it is stopped |
+| `set_speed(speed)`, `speed()` | 1 is as ever; multiplies a speed the game set itself |
+
+Everything that reads `Time` stops or slows (the game's systems, fixed steps, tweens,
+animations, cameras); everything that reads `Time<Real>` goes on ([`UiPlugin`](#uiplugin)'s
+menus and fades, the [`FlyCamera`](#flycamera)). Systems still run each frame. When
+all of it is off again, `Time<Virtual>` is put back as the game had it.
+
+### `DebugKeys`
+
+Resource. The button combinations, each a set of buttons that fires when its last one
+goes down; `&[]` switches one off. The game sees the buttons too.
+
+| Field | Default |
+|---|---|
+| `port: Port` | `Port::ONE` |
+| `overlay: &'static [GamepadButton]` | SELECT + L1 + R1 |
+| `colliders` | SELECT + L1 + □: `DebugDraw::colliders` and `level` together |
+| `fly` | SELECT + L2 + R2 |
+| `pause` | SELECT + START |
+| `step` | SELECT + d-pad right |
+| `slow` | SELECT + d-pad down |
+| `slow_speed: f32` | The speed of that slow motion: 0.25 |

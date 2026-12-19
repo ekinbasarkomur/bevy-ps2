@@ -24,6 +24,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [2D games](2d.md) | Sprite sheets and animation, mirrored sprites, tile maps with collision, a scrolling camera with parallax and a HUD, text lined up and wrapped, fonts from a picture: step by step |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad (buttons, toggles, sliders, scrolling lists), nine-slice panels, bars, anchors and the TV's safe area, fades between screens, the pause pattern, a text box that types: step by step |
 | [Display options](display.md) | PAL or NTSC at the start, a clock that steps one TV frame per update (the same run every time), a 16:9 picture: step by step |
+| [Debugging a running game](debugging.md) | Lines, shapes and labels drawn over the picture, colliders and level collision shown, the frame time overlay and what each bar means, a camera to fly round with, pause, single frames and slow motion; keeping it out of a release: step by step |
 | [Reference](reference.md) | Every type of the `bevy_ps2` plugin: components, resources, what their fields mean, a snippet each |
 | [Time, tweens and random numbers](time.md) | The frame's time at 50 and 60 Hz, Bevy's timers and fixed steps, delays, cooldowns, tweens along easing curves, a seeded random number generator |
 | [Input](input.md) | The controllers as Bevy `Gamepad`s; which keys stand in for which buttons in a browser; a second controller, rumble, an action map, recorded input for tests |

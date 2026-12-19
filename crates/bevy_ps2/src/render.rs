@@ -397,6 +397,13 @@ impl Display {
         self.screen.free_texture_blocks() / 4
     }
 
+    /// The screen, the packet being built and the built-in font, for drawing straight
+    /// to the screen once the frame's own drawing is done.
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn debug_parts(&mut self) -> (&Screen, &mut Packet, &Font) {
+        (&self.screen, &mut self.packet, &self.font)
+    }
+
     /// Kilobytes of video memory there are in all, the screen's own buffers included:
     /// 4096 on a console. More only on a PC or the web, when the program was started with
     /// more for an experiment (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's

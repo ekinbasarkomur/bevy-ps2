@@ -44,7 +44,9 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 | `vu1_wait_micros` | Many triangles, or many large ones: the vector unit and the graphics chip are the limit | Fewer triangles; less overdraw |
 | `culled_meshes` | (A count, not a cost: meshes out of view, skipped for almost nothing) | Splitting a level into pieces lets more of it be skipped |
 
-`examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
+To see these as bars on the TV while the game runs, add `DebugPlugin` and press
+SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not run on a
+console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
 out on your own console what a scene of a given size costs.
 
 ## What things cost
@@ -220,7 +222,8 @@ agrees with it.
 ## A way of working
 
 1. Build the scene; run it on the PC or the web for correctness and memory.
-2. Run it on the console early, with `FrameStats` printed or on screen.
+2. Run it on the console early, with `FrameStats` printed or on screen (the
+   [debug overlay](debugging.md#3-the-overlay) shows it as bars).
 3. If `work_micros` is over budget, read `profile`, change the one thing it points at,
    and measure again.
 4. Write the number down. The changelog of this project is, in large part, a list of

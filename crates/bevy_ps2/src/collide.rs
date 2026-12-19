@@ -243,6 +243,18 @@ impl Collider {
         self
     }
 
+    /// Where the shape is this frame, as the overlap pass sees it: the corners of the
+    /// box around it and, for a ball, its radius (the ball's middle is the box's).
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn extent(&self, at: &GlobalTransform) -> (Vec3, Vec3, Option<f32>) {
+        let solid = Solid::new(Entity::PLACEHOLDER, self, at);
+        (
+            solid.low,
+            solid.high,
+            (solid.radius >= 0.0).then_some(solid.radius),
+        )
+    }
+
     /// Whether this collider at `at` and `other` at `other_at` overlap right now.
     /// Layers are not looked at. For a question outside the once-a-frame pass: would
     /// this fit there?
