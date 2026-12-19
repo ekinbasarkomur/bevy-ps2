@@ -1815,7 +1815,8 @@ question looks only at the squares near the point it asks about. The guide is
 
 | Method | |
 |---|---|
-| `Ledges::of(&collision)` | The ones the asset converter wrote into a level's `COL_` file (empty if none). Allocates: once, when the level starts |
+| `Ledges::load(name)` | The ones the asset converter wrote into the level's `COL_` file, `collision/COL_<name>.scn` (empty if none). Reads the file again and allocates: once, when the level starts |
+| `Ledges::from_file(&bytes)` | The same from a `COL_` file's contents already in memory (`include_bytes!`) |
 | `Ledges::find(&collision, &LedgeRules::default())` | Finds them in a level made in code, by the converter's rule. Slow on a large level; once |
 | `Ledges::from_ledges(list, cell)` | Ledges of your own ([`Ledge`](#ledge)), put in squares of `cell` metres |
 | `near(point, reach)` | Each ledge with a point within `reach` metres of `point`, as a [`LedgePoint`](#ledgepoint). Allocates nothing |
@@ -1827,7 +1828,7 @@ question looks only at the squares near the point it asks about. The guide is
 struct Grabs(Ledges);
 
 // When the level has loaded:
-commands.insert_resource(Grabs(Ledges::of(scenes.collision(level).unwrap())));
+commands.insert_resource(Grabs(Ledges::load("Island")));
 
 // While climbing: the ledges within an arm's reach of the hands.
 for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }

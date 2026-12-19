@@ -2,7 +2,7 @@
 //!
 //! - **grab points** ([`Ledges`]): the edges a character can take hold of, where a floor
 //!   meets a wall below it with room above. A level from Blender gets them from the asset
-//!   converter ([`Ledges::of`]); this one is made in code, so it finds its own once at
+//!   converter ([`Ledges::load`]); this one is made in code, so it finds its own once at
 //!   the start ([`Ledges::find`]). The block under the low roof has none: there is no
 //!   room to climb onto it;
 //! - **the vault check** ([`vault_check`]): when ✕ is pressed, "is there a ledge in

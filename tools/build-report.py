@@ -129,21 +129,19 @@ def collision_cell(path):
     """The lookup-cell figures at the end of a converted COL_ file (tools/gltf2scene.py,
     collision_grid), or None: (cell, middle triangle size, (across, deep, most, mean) with
     that cell, the same with 4 m, grab points (pieces, bytes) or None). The grab points,
-    if any, come after the cell: "LDGE", u32 length, that many bytes."""
+    if any, come after the cell and end the file: the data, u32 its length, "LDGE"."""
     data = open(path, "rb").read()
-    at, ledges = len(data) - 32, None
-    if at < 0 or data[at : at + 4] != b"CELL":
-        # Grab points after it: look for the cell whose block ends the file.
-        at = data.rfind(b"CELL")
-        while at >= 0:
-            tail = data[at + 32 : at + 40]
-            if len(tail) == 8 and tail[:4] == b"LDGE" and at + 40 + struct.unpack_from("<I", tail, 4)[0] == len(data):
-                ledges = (struct.unpack_from("<H", data, at + 40 + 16)[0], len(data) - at - 32)
-                break
-            at = data.rfind(b"CELL", 0, at)
-        if at < 0:
+    ledges = None
+    if data[-4:] == b"LDGE" and len(data) >= 8:
+        length = struct.unpack_from("<I", data, len(data) - 8)[0]
+        start = len(data) - 8 - length
+        if start < 0 or length < 18:
             return None
-    cell, median, a0, d0, m0, mean0, a1, d1, m1, mean1 = struct.unpack_from("<2f3Hf3Hf", data, at + 4)
+        ledges = (struct.unpack_from("<H", data, start + 16)[0], length + 8)
+        data = data[:start]
+    if len(data) < 32 or data[-32:-28] != b"CELL":
+        return None
+    cell, median, a0, d0, m0, mean0, a1, d1, m1, mean1 = struct.unpack_from("<2f3Hf3Hf", data, len(data) - 28)
     return cell, median, (a0, d0, m0, mean0), (a1, d1, m1, mean1), ledges
 
 
@@ -273,7 +271,7 @@ def main():
             )
             print(
                 f"  collision {name}: "
-                + (f"{ledges[0]} grab points (ledge pieces), {ledges[1]:,} bytes (Ledges::of)" if ledges else "no grab points")
+                + (f"{ledges[0]} grab points (ledge pieces), {ledges[1]:,} bytes (Ledges::load)" if ledges else "no grab points")
             )
         print(
             f"  video memory: 4,096 KB; on a PAL console {kb(free_blocks(512, False))} are free for textures in 2D "

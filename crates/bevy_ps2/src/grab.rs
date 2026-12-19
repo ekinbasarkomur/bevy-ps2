@@ -13,7 +13,10 @@
 //!
 //! # The data in a `COL_` file
 //!
-//! After the collision cell (see `scene.rs`): "LDGE", u32 bytes that follow, then
+//! After the collision cell (see `scene.rs`), at the very end of the file: the data
+//! below, then u32 its length in bytes, then "LDGE". So it is found from the end, and
+//! the scene loader, which stops at the cell, never reads it: a game that loads levels
+//! but never asks for ledges has none of this code and none of the bytes in memory.
 //!
 //! ```text
 //! f32 side of a square in metres, f32 origin x, f32 origin z (the squares' corner),
@@ -84,7 +87,7 @@ pub struct LedgePoint {
 /// A level's grab points, by square of the ground for quick lookup.
 ///
 /// ```ignore
-/// let ledges = Ledges::of(scenes.collision(level).unwrap()); // once, when the level starts
+/// let ledges = Ledges::load("Island"); // once, when the level starts
 /// for near in ledges.near(hands, 0.6) { /* near.point, near.normal, near.height */ }
 /// ```
 #[derive(Clone, Debug, Default)]
@@ -136,11 +139,33 @@ const INSET: f32 = 0.3;
 const SAMPLE: f32 = 0.25;
 
 impl Ledges {
-    /// The grab points the asset converter wrote into a level's `COL_` file. Empty for
-    /// a level without any (also one made in code: see [`Ledges::find`]) and for data
-    /// that is cut short. Allocates: call it when the level starts, not every frame.
-    pub fn of(collision: &Collision) -> Ledges {
-        decode(&collision.ledge_data).unwrap_or_default()
+    /// The grab points the asset converter wrote into the `COL_` file of the level
+    /// `name` (`assets/collision/COL_<name>.scn`, the file
+    /// [`Scenes::load_level`](crate::Scenes::load_level) reads for its collision): the
+    /// file is read again for them. Empty if there is no such file, if it has none, or
+    /// if they are cut short. Reads a file and allocates: once, when the level starts.
+    pub fn load(name: &str) -> Ledges {
+        ps2_rt::fs::asset(&alloc::format!("collision/COL_{name}.scn"))
+            .map(|file| Ledges::from_file(&file))
+            .unwrap_or_default()
+    }
+
+    /// The grab points at the end of a converted `COL_` file's contents (for a file
+    /// built into the program with `include_bytes!`, or read by the game). Empty if it
+    /// has none or they are cut short.
+    pub fn from_file(file: &[u8]) -> Ledges {
+        // The end of the file: the data, u32 its length, "LDGE".
+        let Some((rest, b"LDGE")) = file.split_last_chunk::<4>() else {
+            return Ledges::default();
+        };
+        let Some((data, length)) = rest.split_last_chunk::<4>() else {
+            return Ledges::default();
+        };
+        let length = u32::from_le_bytes(*length) as usize;
+        data.len()
+            .checked_sub(length)
+            .and_then(|start| decode(&data[start..]))
+            .unwrap_or_default()
     }
 
     /// Finds the grab points among a level's triangles by the converter's rule: for a
@@ -851,20 +876,31 @@ mod tests {
 
     #[test]
     fn ledges_read_from_a_file_are_the_same() {
-        let mut collision = level(&[(Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 1.0, 1.0))]);
+        let collision = level(&[(Vec3::new(-1.0, 0.0, -1.0), Vec3::new(1.0, 1.0, 1.0))]);
         let found = Ledges::find(&collision, &LedgeRules::default());
-        assert!(Ledges::of(&collision).is_empty());
-        collision.ledge_data = encode(&found);
-        let read = Ledges::of(&collision);
+        // The end of a COL_ file: whatever came before, the data, its length, "LDGE".
+        let file = |data: &[u8]| {
+            let mut file = alloc::vec![1u8, 2, 3];
+            file.extend(data);
+            file.extend((data.len() as u32).to_le_bytes());
+            file.extend(b"LDGE");
+            file
+        };
+        let read = Ledges::from_file(&file(&encode(&found)));
         assert_eq!(read.ledges, found.ledges);
         assert_eq!(read.first, found.first);
-        // Cut short, or with squares out of order: nothing, rather than wrong ledges.
-        collision.ledge_data.pop();
-        assert!(Ledges::of(&collision).is_empty());
+        // None there, cut short, or with squares out of order: nothing, rather than
+        // wrong ledges.
+        assert!(Ledges::from_file(&[1, 2, 3]).is_empty());
+        assert!(Ledges::from_file(b"LDGE").is_empty());
+        let mut short = encode(&found);
+        short.pop();
+        assert!(Ledges::from_file(&file(&short)).is_empty());
         let mut wrong = encode(&found);
         wrong[18] = 0xff;
-        collision.ledge_data = wrong;
-        assert!(Ledges::of(&collision).is_empty());
+        assert!(Ledges::from_file(&file(&wrong)).is_empty());
+        // A file that is not there.
+        assert!(Ledges::load("Nowhere").is_empty());
     }
 
     /// Not a check: the grab points in a converted `COL_` file, against the same rule
@@ -878,8 +914,9 @@ mod tests {
             return;
         };
         let bytes = std::fs::read(&path).expect("a converted COL_ file");
-        let collision = crate::scene::level_from_file(&bytes).unwrap();
-        let read = Ledges::of(&collision);
+        let (triangles, _) = crate::scene::collision_file(&bytes).unwrap();
+        let collision = Collision::from_triangles(triangles);
+        let read = Ledges::from_file(&bytes);
         let found = Ledges::find(&collision, &LedgeRules::default());
         let metres = |l: &Ledges| l.iter().map(Ledge::length).sum::<f32>();
         std::println!(

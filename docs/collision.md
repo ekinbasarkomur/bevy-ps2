@@ -197,8 +197,9 @@ can be stood on meets a wall below it. The asset converter finds them in a level
   roof is none: there is nowhere to climb to);
 - what is left is at least 0.3 m long.
 
-It writes them into the file square by square of the ground (4 m squares), after the
-collision cell, where an older engine stops reading, and prints how many it found:
+It writes them at the end of the file, square by square of the ground (4 m squares),
+after the collision cell, where the scene loader stops reading, and prints how many it
+found:
 
 ```text
 gltf2scene:   ledges: 128 pieces, 200.2 m in all, in 10x13 squares of 4 m (4384 bytes)
@@ -218,9 +219,9 @@ character moves:
 #[derive(Resource)]
 struct Grabs(Ledges);
 
-// Once, when the level has loaded (a level made in code: Ledges::find(&collision,
-// &LedgeRules::default()), by the same rule).
-commands.insert_resource(Grabs(Ledges::of(scenes.collision(level).unwrap())));
+// Once, when the level has loaded: its COL_ file is read again for them (a level made
+// in code: Ledges::find(&collision, &LedgeRules::default()), by the same rule).
+commands.insert_resource(Grabs(Ledges::load("Island")));
 
 // The ✕ button: vault, grab, or an ordinary jump.
 if pad.just_pressed(GamepadButton::South) {
@@ -245,9 +246,10 @@ says how big the character is and what it can reach; the default is 1.8 m tall a
 vaults ledges 0.5 to 1.3 m above its feet. It is a pure function: it moves nothing,
 and the move itself (an arc, hanging, pulling up) is the game's.
 
-`Ledges::near` looks only at the squares within its reach and allocates nothing; a
-game that never asks pays for nothing but the ledges' bytes in its `COL_` files (under
-2 KB in each example's level). With the `debug` feature,
+`Ledges::near` looks only at the squares within its reach and allocates nothing. A
+game that never asks pays nothing: the scene loader does not read them, so they are
+not in memory and none of this code is in the program; only its `COL_` files are a
+little larger on the disc (under 2 KB in each example's level). With the `debug` feature,
 `DebugDraw::ledges(&ledges, centre, reach, colour)` draws the ledges near a point, each
 with a tick out of its wall.
 

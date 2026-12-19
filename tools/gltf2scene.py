@@ -882,10 +882,12 @@ def cut_into_squares(ledges, cell):
 
 
 def ledge_block(ledges):
-    """The grab points as written after a COL_ file's cell figures: "LDGE", u32 bytes that
-    follow; f32 square side, f32 origin x, z; u16 squares across, deep; u16 ledges; for
-    each square and one more, u16 its first ledge; then each ledge: 3 f32 start, 3 f32
-    end, f32 outward x, z (along the ground, length 1)."""
+    """The grab points as written at the end of a COL_ file, after its cell figures:
+    f32 square side, f32 origin x, z; u16 squares across, deep; u16 ledges; for each
+    square and one more, u16 its first ledge; then each ledge: 3 f32 start, 3 f32 end,
+    f32 outward x, z (along the ground, length 1). Then u32 the length of all that, and
+    "LDGE": the engine finds them from the end of the file, and its scene loader, which
+    stops after the cell, never reads them (crates/bevy_ps2/src/grab.rs)."""
     cell, low_x, low_z, across, deep, pieces = ledges
     body = struct.pack("<3f3H", cell, low_x, low_z, across, deep, len(pieces))
     first, at = [], 0
@@ -896,7 +898,7 @@ def ledge_block(ledges):
     body += struct.pack(f"<{len(first)}H", *first)
     for _, a, b, out in pieces:
         body += struct.pack("<8f", *a, *b, *out)
-    return b"LDGE" + struct.pack("<I", len(body)) + body
+    return body + struct.pack("<I", len(body)) + b"LDGE"
 
 
 def describe_ledges(ledges):
