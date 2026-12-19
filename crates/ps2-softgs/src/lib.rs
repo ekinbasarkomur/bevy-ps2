@@ -10,7 +10,8 @@
 //! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
 //! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit and 8-bit palette
 //! textures (placed in video memory block by block as on the console), scissoring, the XY
-//! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
+//! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer; fog
+//! on triangles (from documentation, not measured yet: see `fogged`).
 //! Not yet: other blend modes, texture filtering, other pixel formats.
 //!
 //! More video memory than a console has, for experiments off-console: the model can be
@@ -28,7 +29,8 @@
 //! The texel a textured triangle shows at each pixel follows the console's arithmetic as
 //! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced bit for bit.
 //! Not exact yet: the last bit of a texture gradient in about one triangle in twenty, and
-//! depth across a triangle, which has not been measured.
+//! depth across a triangle, which has not been measured. Fog has not been measured at
+//! all: neither how the chip steps a triangle's fog values nor how it rounds the mix.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
@@ -47,12 +49,14 @@ mod gp {
     pub const RGBAQ: u8 = 0x01;
     pub const ST: u8 = 0x02;
     pub const UV: u8 = 0x03;
+    pub const XYZF2: u8 = 0x04;
     pub const TEX0_1: u8 = 0x06;
     pub const CLAMP_1: u8 = 0x08;
     pub const TEX1_1: u8 = 0x14;
     pub const XYZ2: u8 = 0x05;
     pub const XYOFFSET_1: u8 = 0x18;
     pub const PRMODECONT: u8 = 0x1A;
+    pub const FOGCOL: u8 = 0x3D;
     pub const TEXFLUSH: u8 = 0x3F;
     pub const SCISSOR_1: u8 = 0x40;
     pub const ALPHA_1: u8 = 0x42;
@@ -93,6 +97,24 @@ struct Vertex {
     v: i32,
     /// Texture coordinate for 3D, divided by depth: s/w, t/w and 1/w.
     stq: [f32; 3],
+    /// How much of the vertex's own colour is left under fog: 255 all of it, 0 none.
+    fog: u8,
+}
+
+/// A colour under fog: `f` parts of the colour itself and the rest fog, per channel;
+/// alpha is left as it is.
+///
+/// NOT MEASURED on a console. The mix is the one the open documentation of the chip
+/// gives (ps2tek's GS notes, after the GS manual's description of fogging):
+/// `(colour * F + fog colour * (0x100 - F)) >> 8`, applied after the texture and before
+/// the alpha test and blending. Not known from measurement: whether the chip really
+/// divides by 256 and cuts (PCSX2's hardware renderer mixes with F / 255 instead), so
+/// with `F` = 255 a channel can come out one lower than it went in here.
+fn fogged(rgba: u32, f: u32, fog_color: u32) -> u32 {
+    let mix = |shift: u32| {
+        (((rgba >> shift & 0xFF) * f + (fog_color >> shift & 0xFF) * (0x100 - f)) >> 8) << shift
+    };
+    mix(0) | mix(8) | mix(16) | (rgba & 0xFF00_0000)
 }
 
 /// How a real GS blends the corner values across a triangle, measured on a console: 52
@@ -490,6 +512,10 @@ pub struct SoftGs {
     /// The last ST written, and Q from the last RGBAQ.
     st: (f32, f32),
     q: f32,
+    /// The fog value of the last position written with one (XYZF2), and the fog's
+    /// colour (FOGCOL: R, G, B from the low byte).
+    fog: u8,
+    fog_color: u32,
     /// Depth buffer: start in video memory (in pixels of 32 bits), or none set up yet.
     depth_start: Option<usize>,
     depth_write: bool,
@@ -548,6 +574,8 @@ impl SoftGs {
             uv: (0, 0),
             st: (0.0, 0.0),
             q: 1.0,
+            fog: 0,
+            fog_color: 0,
             depth_start: None,
             depth_write: false,
             depth_test: false,
@@ -621,6 +649,18 @@ impl SoftGs {
                                     slot(0) & 0xFFFF | (slot(1) & 0xFFFF) << 16 | slot(2) << 32,
                                     q >> 111 & 1 == 0,
                                 ),
+                                // Packed position with fog: X, Y (16 bits each), then Z
+                                // (24 bits) and the fog value (8 bits), each of which
+                                // starts at bit 4 of its slot. Bit 111 as above.
+                                0x4 => {
+                                    self.fog = (slot(3) >> 4 & 0xFF) as u8;
+                                    self.vertex(
+                                        slot(0) & 0xFFFF
+                                            | (slot(1) & 0xFFFF) << 16
+                                            | (slot(2) >> 4 & 0xFF_FFFF) << 32,
+                                        q >> 111 & 1 == 0,
+                                    )
+                                }
                                 other => {
                                     panic!("softgs: packed GIF register {other:#x} is not modelled")
                                 }
@@ -786,6 +826,12 @@ impl SoftGs {
                 self.transfer.done = 0;
             }
             gp::XYZ2 => self.vertex(value, true),
+            // Position with fog: Z has 24 bits here, and the top byte is the fog value.
+            gp::XYZF2 => {
+                self.fog = (value >> 56) as u8;
+                self.vertex(value & 0x00FF_FFFF_FFFF_FFFF, true);
+            }
+            gp::FOGCOL => self.fog_color = value as u32 & 0xFF_FFFF,
             gp::XYOFFSET_1 => {
                 self.offset = ((value & 0xFFFF) as i32, (value >> 32 & 0xFFFF) as i32)
             }
@@ -890,15 +936,21 @@ impl SoftGs {
             u: self.uv.0,
             v: self.uv.1,
             stq: [self.st.0, self.st.1, self.q],
+            fog: self.fog,
         };
         self.queue[self.queued] = v;
         self.queued += 1;
         let gouraud = self.prim >> 3 & 1 == 1;
         let textured = self.prim >> 4 & 1 == 1;
         let blended = self.prim >> 6 & 1 == 1;
+        let fogged = self.prim >> 5 & 1 == 1;
         assert!(
-            self.prim >> 5 & 1 == 0 && self.prim >> 7 & 1 == 0,
-            "softgs: fog and antialiasing are not modelled"
+            self.prim >> 7 & 1 == 0,
+            "softgs: antialiasing is not modelled"
+        );
+        assert!(
+            !fogged || self.prim & 7 == 3,
+            "softgs: fog is modelled on triangles only"
         );
         let uv_coordinates = self.prim >> 8 & 1 == 1;
         assert!(
@@ -920,7 +972,7 @@ impl SoftGs {
             (3, 3) => {
                 let [a, b, c] = self.queue;
                 if draw {
-                    self.triangle(a, b, c, gouraud, textured, blended);
+                    self.triangle(a, b, c, gouraud, textured, blended, fogged);
                 }
                 self.queued = 0;
             }
@@ -1070,7 +1122,9 @@ impl SoftGs {
         }
     }
 
-    /// A triangle, with colours blended between the corners when `gouraud` is set.
+    /// A triangle, with colours blended between the corners when `gouraud` is set, and
+    /// mixed with the fog's colour by the corners' fog values when `fog` is.
+    #[allow(clippy::too_many_arguments)]
     fn triangle(
         &mut self,
         a: Vertex,
@@ -1079,6 +1133,7 @@ impl SoftGs {
         gouraud: bool,
         textured: bool,
         blended: bool,
+        fog: bool,
     ) {
         // Twice the signed area, in 1/256 pixel². Zero means a degenerate triangle.
         let edge = |p: Vertex, q: Vertex, x: i64, y: i64| {
@@ -1104,6 +1159,16 @@ impl SoftGs {
         let shading = gouraud.then(|| Shading::new([a, b, c]));
         // Texture coordinates follow the console's own arithmetic too.
         let texturing = textured.then(|| Texturing::new([a, b, c]));
+        // The fog value is stepped across the triangle the way a colour channel is.
+        // AN ASSUMPTION, to be measured on a console: the chip may well step it with a
+        // precision of its own. (It is stepped whether or not the colours are.)
+        let fog = fog.then(|| {
+            let as_colour = |v: Vertex| Vertex {
+                rgba: v.fog as u32,
+                ..v
+            };
+            Shading::new([as_colour(a), as_colour(b), as_colour(c)])
+        });
         // Make the winding consistent so "inside" is always the positive side.
         let (b, c) = if area < 0 { (c, b) } else { (b, c) };
         area = area.abs();
@@ -1160,6 +1225,10 @@ impl SoftGs {
                     part(0) | part(8) << 8 | part(16) << 16 | part(24) << 24
                 } else {
                     rgba
+                };
+                let rgba = match &fog {
+                    Some(fog) => fogged(rgba, fog.at(x, y) & 0xFF, self.fog_color),
+                    None => rgba,
                 };
                 // Depth is blended between the corners like colour is.
                 let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
@@ -1324,6 +1393,7 @@ mod tests {
                 u: 0,
                 v: 0,
                 stq: [f32::from_bits(s), f32::from_bits(t), f32::from_bits(q)],
+                fog: 0,
             }));
             for &(x, y, u, v) in pixels {
                 let (got_u, got_v) = texturing.at(x, y, 8, 8);
@@ -1492,6 +1562,53 @@ mod tests {
         gs.write_register(gp::TEST_1, 1 << 16 | 1 << 17);
         triangle(&mut gs, 0, 0x80FF_FFFF);
         assert_eq!(gs.displayed(512)[10 * 640 + 10], 0x80FF_FFFF);
+    }
+
+    /// Fog as the documentation describes it (not measured on a console): a corner's fog
+    /// value says how much of its own colour is left, and the values are stepped across
+    /// the triangle. Alpha is not fogged, and a triangle drawn without the fog bit is not.
+    #[test]
+    fn fog_mixes_towards_the_fog_colour_by_each_corners_value() {
+        let mut gs = gs();
+        gs.write_register(gp::FOGCOL, 0x40_80_C0);
+        let triangle = |gs: &mut SoftGs, prim: u64, y: u64, f: [u64; 3]| {
+            gs.write_register(gp::PRIM, prim);
+            gs.write_register(gp::RGBAQ, 0x8000_00FF);
+            for (i, (x, dy)) in [(0u64, 0u64), (256, 0), (0, 64)].into_iter().enumerate() {
+                gs.write_register(gp::XYZF2, x * 16 | ((y + dy) * 16) << 16 | f[i] << 56);
+            }
+        };
+        // No fog left at all, all of it, and from none to all across 256 pixels.
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 0, [0, 0, 0]);
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 100, [255, 255, 255]);
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 200, [255, 0, 255]);
+        // The fog bit off: the values are ignored.
+        triangle(&mut gs, 3 | 1 << 3, 300, [0, 0, 0]);
+        let fb = gs.displayed(512);
+        assert_eq!(fb[10 * 640 + 10], 0x8040_80C0);
+        // (0xFF * 255 + 0xC0 * 1) >> 8 = 0xFE; (0x80 * 1) >> 8 = 0.
+        assert_eq!(fb[110 * 640 + 10], 0x8000_00FE);
+        assert_eq!(fb[310 * 640 + 10], 0x8000_00FF);
+        let red = |x: usize| fb[201 * 640 + x] & 0xFF;
+        assert!(red(4) > red(64) && red(64) > red(128) && red(128) > red(200));
+        assert!(red(2) >= 0xFC && (0xDC..=0xE0).contains(&red(128)) && red(250) <= 0xC4);
+    }
+
+    /// The packed form of a position with fog, as the vector unit's programs send it:
+    /// Z and the fog value each start at bit 4 of their slot.
+    #[test]
+    fn packed_position_with_fog() {
+        let mut gs = gs();
+        gs.write_register(gp::FOGCOL, 0x00_FF_00);
+        let corner = |x: u128, y: u128, f: u128| x * 16 | (y * 16) << 32 | (f << 4) << 96;
+        gs.run_packet(&[
+            3 | 1 << 15 | 1 << 46 | (3 | 1 << 5) << 47 | 1 << 60 | 0x4 << 64,
+            corner(0, 0, 128),
+            corner(64, 0, 128),
+            corner(0, 64, 128),
+        ]);
+        // (0xFF * 128) >> 8 = 0x7F.
+        assert_eq!(gs.displayed(512)[10 * 640 + 10] & 0xFF_FFFF, 0x00_7F_00);
     }
 
     /// Found on a real console: a packet without the end-of-packet mark draws fine but
