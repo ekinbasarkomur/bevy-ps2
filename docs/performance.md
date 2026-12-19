@@ -239,10 +239,14 @@ When adding a feature: no `add_systems` in `Ps2Plugin::build` for it, no query f
 component in `render::draw`; a job, enlisted by the component. `tools/size-guard.py`
 fails in CI when `quads` grows ([Testing](testing.md#what-ci-runs)).
 
-**Bevy's own share.** About 2 MB of every game is Bevy and what it is built on. 400 KB
-of that is one thing: `App::new()` makes Bevy's list of reflected types and enters the
+**Bevy's own share.** About 2 MB of every game was Bevy and what it is built on. 400 KB
+of that was one thing: `App::new()` makes Bevy's list of reflected types and enters the
 number types and `String` in it, with the code that reads, writes and compares each.
-Nothing in a `no_std` game calls it. [`bevy_ps2::small_app()`](reference.md#small_app)
+Nothing in a `no_std` game calls it. Reflection is now off unless a game turns on
+`bevy_ps2`'s `reflect` feature (bevy_input needed a one-line fix for that, in
+`patches/bevy_input`): without it, `App::new()` makes no list, and `rally` went from
+2,824 KiB to 2,397 KiB, `quads` from 2,348 KiB to 1,919 KiB. What follows describes a
+build with the feature on. [`bevy_ps2::small_app()`](reference.md#small_app)
 is the same `App` with the list empty: `quads` built with it has 1,675,132 bytes of
 code instead of 2,088,748. `gleamway`, the largest example, uses it (4,324 KiB before,
 over the budget; 3,709 KiB with both changes). `App::new()` stays the default in

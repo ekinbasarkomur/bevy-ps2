@@ -27,6 +27,14 @@ run.
   Before, an unstable sort was free to reorder solid meshes, and where two solid
   surfaces shared a depth the picture depended on it.
 
+### Changed
+- **Bevy's reflection is off**, and about 430 KiB less of every console program
+  (`rally` 2,824 KiB to 2,397 KiB, `quads` 2,348 KiB to 1,919 KiB). bevy_input 0.20.1
+  did not build its gamepad module without reflection, because of one import without a
+  `cfg`; `patches/bevy_input` fixes that line. A game that uses `App::register_type` or
+  `#[derive(Reflect)]` turns on the new `reflect` feature of bevy_ps2. Without it,
+  `small_app()` is the same as `App::new()`.
+
 ### Added
 - **Tools for measuring program size and frame time.** The `frame-log` feature of
   bevy_ps2 sums every timing counter of `FrameStats` over the frames named by

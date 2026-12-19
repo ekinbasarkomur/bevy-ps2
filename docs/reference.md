@@ -88,6 +88,11 @@ bevy_ps2::small_app().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
 `App::register_type` still works on it. What is missing are the entries `App::new()`
 makes by itself, for the number types and `String`.
 
+Reflection is off unless a game turns on `bevy_ps2`'s `reflect` feature. Without it
+`App::new()` makes no list of reflected types at all, is already as small, and
+`small_app()` is the same as `App::new()`; `App::register_type` and `#[derive(Reflect)]`
+need the feature.
+
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
 game's ID. [`AutosavePlugin`](#autosaveplugin) and [`SettingsPlugin`](#settingsplugin)
 are plugins of their own, for the games that want them.
