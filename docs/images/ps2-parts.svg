@@ -76,7 +76,7 @@
   <text x="498" y="200" font-size="11" font-weight="bold">SIF</text>
   <rect x="520" y="40" width="240" height="80" rx="4" fill="#eef7ee" stroke="#2a6e2a" stroke-width="2"/>
   <text x="640" y="64" text-anchor="middle" font-weight="bold">I/O processor (IOP)</text>
-  <text x="640" y="85" text-anchor="middle">R3000, 36.864 MHz</text>
+  <text x="640" y="85" text-anchor="middle">R3000A, 36.864 MHz</text>
   <text x="640" y="106" text-anchor="middle">2 MB RAM; runs the drivers</text>
 
   <line x1="575" y1="120" x2="575" y2="150" stroke="#111" stroke-width="1.5"/>

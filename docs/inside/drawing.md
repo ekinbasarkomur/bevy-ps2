@@ -118,7 +118,8 @@ start of the next triangle in turns and never waits. A second program,
 cycles a triangle, and runs only for the meshes that need it.
 
 **Cutting at the edge.** A triangle that crosses the edge of the view must be cut,
-because the GS can address only 1023 pixels round the screen's centre and a corner
+because the GS cannot draw a triangle more than 2047 pixels across (below), so the
+engine keeps every corner within 1023 pixels of the screen's centre, and a corner
 behind the camera cannot be projected at all. One VU1 instruction, `clipw`, tests a
 corner against all the edges at once. Triangles wholly outside are dropped there;
 meshes that cross an edge are also gone through on the CPU, which cuts only the

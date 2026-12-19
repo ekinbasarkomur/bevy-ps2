@@ -119,7 +119,7 @@ to borrow from. How the engine divides it is in
 
 ### Caches and the scratchpad
 
-Main memory is slow compared with the core: reading from it takes tens of cycles. So
+Main memory is slow compared with the core: reading from it takes about 40 cycles. So
 the core keeps copies of what it used lately in small, fast memories called
 **caches**:
 
@@ -346,8 +346,8 @@ colours.
 - **Fog**: mix each pixel with one fog colour by an amount given per corner.
 - **Test** each pixel's depth and its alpha, and skip it (cut-outs such as leaves).
 
-It does all that very fast: the figure Sony published in 1999 is about 2.4 billion
-untextured pixels a second. A full PAL screen is 327,680 pixels.
+It does all that very fast: Sony's own figure is about 2.4 billion pixels a second
+without a texture, and 1.2 billion with one. A full PAL screen is 327,680 pixels.
 
 ### What the GS cannot do
 
@@ -369,9 +369,9 @@ untextured pixels a second. A full PAL screen is 327,680 pixels.
 
 ## The I/O processor (IOP) and the sound chip
 
-The **IOP** is a second, smaller processor: a MIPS **R3000** at 36.864 MHz with **2 MB**
+The **IOP** is a second, smaller processor: a MIPS **R3000A** at 36.864 MHz with **2 MB**
 of its own memory. It is in essence the processor of the first PlayStation, which is
-how a PS2 plays PS1 discs. In PS2 games it runs the *drivers*: small programs (`.irx`
+how a PS2 plays PS1 discs (in PS1 mode it slows to that console's 33.8688 MHz). In PS2 games it runs the *drivers*: small programs (`.irx`
 files) that talk to:
 
 - the **controllers** and **memory cards**;
@@ -480,16 +480,21 @@ Everything here is from open sources, never from Sony's development kit:
   every time marked as measured ([changelog](../CHANGELOG.md),
   [performance](performance.md)).
 - **[ps2tek](https://psi-rockin.github.io/ps2tek/)**, the open technical reference of
-  the PS2's hardware: the clocks of the GS and the IOP, the sizes of the caches, the
-  scratchpad and the vector units' memories, the DMA channels, the three GIF paths, the
-  GS's formats and features.
+  the PS2's hardware: the clocks of the core, the bus and the IOP, the sizes of main
+  memory, the caches, the scratchpad and the vector units' memories, main memory's delay
+  (about 40 cycles), the DMA channels, the three GIF paths, the GS's video memory,
+  formats, features and largest texture (1024 × 1024), the FPU's compares and missing
+  NaN, and the textured fill rate (1.2 billion pixels a second).
 - **[PS2SDK](https://github.com/ps2dev/ps2sdk)**, the open development kit the engine
   links with: the IOP's drivers and the kernel calls.
 - **[PCSX2](https://github.com/PCSX2/pcsx2)**, the open-source PS2 emulator, whose
-  source shows how the FPU clamps instead of producing infinity and NaN.
-- The fill rate is the figure Sony announced with the console in 1999; it is the one
-  number here that is a manufacturer's claim, not something measured or read from
-  hardware documentation.
+  source shows how the FPU clamps instead of producing infinity and NaN, and names the
+  core's and the IOP's clocks (294.912 and 36.864 MHz, in `pcsx2/Common.h`).
+- **[Wikipedia's PS2 technical specifications](https://en.wikipedia.org/wiki/PlayStation_2_technical_specifications)**,
+  used only where the open references above say nothing: the GS's clock (147.456 MHz),
+  the untextured fill rate (2.4 billion pixels a second), the IOP's model (R3000A) and
+  the SPU2's 48 voices (ps2tek shows the two halves of 24). The fill rates are Sony's
+  own claims, not something measured or read from hardware documentation.
 
 ## Where to go next
 
