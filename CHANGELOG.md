@@ -7,6 +7,33 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Blend modes.** Not run on a console yet, and one part of it is not measured
+  either: see the last point. A new example, `mixes` (41 checks on PC and web), and a
+  new page, [Effects](docs/effects.md).
+  - `Blend`, a component beside a `Quad`, a `Sprite` or a `Mesh3d`: `Over` (the
+    default, what everything did so far), `Add` (the thing times its alpha is added to
+    what is behind it: glows, fire, sparks) and `Subtract` (taken away from it: dark
+    smoke, shade). An entity without it is drawn as before, and a game that uses no
+    `Blend` sends the graphics chip exactly what it sent before.
+  - A mesh with `Add` or `Subtract` is see-through whatever its `alpha_mode`: drawn
+    after the solid meshes, farthest first, with the depth test on and depth writing
+    off. It works on the vector unit and on the CPU's clipping path. The mode is one
+    register of the chip; before changing it for a mesh the engine waits for the
+    vector unit to draw what is queued (its batches cannot carry the setting), so
+    glows that follow each other share the wait.
+  - From Blender: the custom property `Blend` = `add` or `subtract` on an object gives
+    its meshes the component. No change to the scene file format.
+  - `ps2-gs`: `regs::ALPHA_ADD`, `regs::ALPHA_SUBTRACT`, `Screen::blending` and
+    `Screen::rect_blended`.
+  - The software graphics chip implements the ALPHA register's formula,
+    `((A - B) * C >> 7) + D`, with every documented choice of A, B, C (source alpha,
+    destination alpha, the fixed value) and D, and COLCLAMP (stop at 0 and 255, or wrap
+    around). **This arithmetic is from the chip's public documentation, not measured
+    on a console**, except for ordinary transparency, which was measured before and
+    comes out unchanged. A new measuring program, `examples/blends` (14 grids of 512
+    blended cells, each compared with the formula), is the measurement to run on a
+    console; until then a picture with `Add` or `Subtract` is the model's, and `mixes`
+    prints its checksum as such.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.

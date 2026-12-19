@@ -116,10 +116,17 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - **Put off to the next version**, in this order. Each needs its arithmetic measured on
   a console and built into the software model first, so that PC and console draw the
   same pixels:
-  1. Blend modes: additive (light, fire, glows), then subtractive, for rectangles,
-     sprites and meshes. Begun and not finished: the local branch `wip/blend-modes`
-     holds unverified code and two examples (`mixes`, `glow`); check it against a
-     console before using any of it.
+  1. ~~Blend modes: additive (light, fire, glows), then subtractive, for rectangles,
+     sprites and meshes.~~ Written (unreleased): the `Blend` component, from Blender
+     by a custom property, `examples/mixes`, [Effects](effects.md). **Not run on a
+     console, and the order above was not kept:** the software model's arithmetic for
+     the two new modes is from the chip's documentation, not from a measurement. The
+     measuring program is written (`examples/blends`); running it on a console and
+     correcting the model where they differ is what is left. Also left: a way to
+     carry the mode in a vector-unit batch, so that changing it between meshes does
+     not wait for the vector unit. (An older, unverified attempt is on the local
+     branch `wip/blend-modes` of the machine with the console, with two examples,
+     `mixes` and `glow`; compare it with this one there before deleting it.)
   2. Particles as an engine feature: an emitter of fixed size, no allocation per
      frame, drawn in one batch (`examples/sparks` does it by hand today).
   3. Fog by distance, as a variant of the vector-unit programs so that a batch

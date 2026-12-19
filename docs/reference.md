@@ -197,7 +197,8 @@ on PC and web (`examples/tiles`) and **have not been run on a console yet**.
 
 ### `Quad`
 
-Component. A filled rectangle.
+Component. A filled rectangle. Solid; with a [`Blend`](#blend) beside it, its colour is
+added to or taken away from what is behind it instead.
 
 | Field | |
 |---|---|
@@ -216,7 +217,8 @@ commands.spawn((
 
 ### `Sprite`
 
-Component. A textured rectangle, blended over what is behind it by the texture's alpha.
+Component. A textured rectangle, blended over what is behind it by the texture's alpha
+(or, with a [`Blend`](#blend) beside it, added to it or taken away from it).
 
 | Field | |
 |---|---|
@@ -238,6 +240,48 @@ commands.spawn((
 
 `examples/sprites` (sizes, tints, opacity), `examples/forage` (animation frames),
 `examples/pictures` (pictures from files).
+
+### `Blend`
+
+Component, beside a [`Quad`](#quad), a [`Sprite`](#sprite) or a [`Mesh3d`](#mesh3d): how
+it is mixed with what is already drawn behind it. An entity without it is drawn as
+always. The guide is [Effects](effects.md#glow-additive-and-subtractive-blending).
+
+| Variant | What the screen gets | |
+|---|---|---|
+| `Over` | the thing over the background, by its alpha | The default: what every entity without a `Blend` does. A `Quad` is solid |
+| `Add` | background + thing × alpha | Light on light: glows, fire, sparks, beams. Black adds nothing; each channel stops at full brightness |
+| `Subtract` | background − thing × alpha | Dark smoke, shade, ink. Black takes nothing; each channel stops at zero |
+
+The alpha is 1 for a `Quad` (make its colour darker for less), the texture's alpha times
+`opacity` for a `Sprite` or a `Mesh3d`.
+
+```rust
+// A glow from a picture, on top of the 2D scene.
+commands.spawn((
+    Sprite::new(glow, Vec2::splat(96.0)),
+    Blend::Add,
+    Transform::from_xyz(120.0, -30.0, 5.0),
+));
+
+// The light around a lamp, in 3D.
+let mut halo = Mesh3d::new(ball, Color(120, 90, 30));
+halo.unlit = true;
+commands.spawn((halo, Blend::Add, Transform::from_xyz(2.0, 1.5, -3.0)));
+```
+
+A mesh with `Add` or `Subtract` is see-through whatever its `alpha_mode`: drawn after
+the solid meshes, farthest first, hidden by solid things in front of it, and hiding
+nothing itself (it does not write depth). In a Blender scene, the object's custom
+property `Blend` = `add` or `subtract` gives its meshes this component.
+
+Where the mode changes from one thing drawn to the next, one register is written; for
+meshes the engine first waits for the vector unit to finish what is queued.
+
+**Not run on a console yet**, and the arithmetic of `Add` and `Subtract` in the
+software graphics chip is from the chip's documentation, **not measured on a
+console**: see [what is not confirmed](effects.md#what-is-not-confirmed).
+`examples/mixes` checks all three modes on PC and web.
 
 ### `Flip`
 
@@ -685,7 +729,7 @@ children follow their parents), lit by the [`Light`](#light), or by the
 | `texture: Option<TextureId>` | `None` | A picture wrapped over the mesh, which needs texture coordinates |
 | `smooth: bool` | false | Shade smoothly across faces (round things) instead of each face flat |
 | `alpha_mode: AlphaMode` | `Opaque` | What alpha does; see below |
-| `opacity: u8` | 255 | How solid the mesh is; matters with `AlphaMode::Blend` |
+| `opacity: u8` | 255 | How solid the mesh is; matters with `AlphaMode::Blend`, or with a [`Blend`](#blend) of `Add` or `Subtract` beside the mesh (how much is added or taken away) |
 | `repeat: bool` | true | Texture coordinates outside 0..1 tile the texture (true) or stop at its edge |
 | `double_sided: bool` | false | Draw triangles seen from behind too |
 | `unlit: bool` | false | Baked: ignore every light and show the colour, the corner colours and the texture exactly as they are |
@@ -712,6 +756,9 @@ What a mesh does with alpha (the texture's alpha times the mesh's opacity).
 | `Opaque` | Alpha is ignored. The fastest; the default |
 | `Cutout(u8)` | Pixels with alpha below the number are left out, the rest are solid: leaves, fences. Costs almost nothing |
 | `Blend` | Pixels are mixed over what is behind them: glass, water. Such meshes are drawn last, farthest first |
+
+To add a mesh to what is behind it (a glow) or take it away (shade) instead of mixing
+it over, put the [`Blend`](#blend) component beside the `Mesh3d`.
 
 ### `ObjError`
 

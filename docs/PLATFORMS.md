@@ -124,6 +124,14 @@ a build with nothing set is unchanged.
   the last bit of a texture gradient is wrong in about one triangle in twenty, and depth
   across a triangle has not been measured against a console yet. Examples with textured meshes
   therefore have tolerant checks and no reference checksum.
+- **Blend modes.** Ordinary transparency is drawn by the software chip exactly as the
+  console draws it (measured). The other two modes, `Blend::Add` and `Blend::Subtract`,
+  are drawn with arithmetic taken **from the chip's public documentation, not measured
+  on a console**: the formula `((A - B) * C >> 7) + D`, the rounding of its product,
+  and where a result above 255 or below 0 stops. A glow can therefore differ by a
+  step between a PC and a console until `examples/blends` has been run on a console
+  ([what is not confirmed](effects.md#what-is-not-confirmed)). A game that uses
+  neither mode is not affected.
 - **Files.** `host:` works everywhere for reading: over the network on a console, from the run
   folder on a PC, and on the web for the files in the example's `assets/` folder, which the
   page loads before the game starts. Writing works on the console and the PC only. Memory

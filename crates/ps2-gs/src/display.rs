@@ -347,6 +347,34 @@ impl Screen {
             .reg(gp::XYZ2, self.xyz(x1, y1));
     }
 
+    /// How everything blended that is drawn after this is mixed with the picture: one of
+    /// [`regs::ALPHA_SOURCE_OVER`] (what the screen starts with, and what all drawing
+    /// here expects to find), [`regs::ALPHA_ADD`] and [`regs::ALPHA_SUBTRACT`]. Whoever
+    /// changes it puts source-over back when done.
+    pub fn blending(&self, p: &mut Packet, alpha: u64) {
+        p.reg(gp::ALPHA_1, alpha);
+    }
+
+    /// A filled rectangle like [`Screen::rect`], mixed with what is already there by the
+    /// mode set with [`Screen::blending`] and by `alpha` (128 = the colour in full).
+    #[allow(clippy::too_many_arguments)]
+    pub fn rect_blended(
+        &self,
+        p: &mut Packet,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        color: Rgb,
+        alpha: u8,
+    ) {
+        let rgba = color.pixel() as u64 & 0xFF_FFFF | (alpha as u64) << 24;
+        p.reg(gp::PRIM, regs::PRIM_SPRITE | regs::PRIM_BLEND)
+            .reg(gp::RGBAQ, rgba | (1.0f32.to_bits() as u64) << 32)
+            .reg(gp::XYZ2, self.xyz(x0, y0))
+            .reg(gp::XYZ2, self.xyz(x1, y1));
+    }
+
     /// A triangle with a colour per corner, blended across its surface.
     pub fn triangle(&self, p: &mut Packet, v: [Vertex; 3]) {
         p.reg(gp::PRIM, regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD);

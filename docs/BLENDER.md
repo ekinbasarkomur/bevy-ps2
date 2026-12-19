@@ -118,7 +118,7 @@ the way a Bevy camera looks), and their code turns them from there.
 ## Behaviour: custom properties
 
 A custom property on an **object** (Object properties tab → Custom Properties → New)
-arrives with it. Five are understood by the engine and become components:
+arrives with it. Six are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
@@ -127,6 +127,7 @@ arrives with it. Five are understood by the engine and become components:
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
 | `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
+| `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
@@ -200,6 +201,7 @@ is not carried over: put it on the object.
 | Vertex colours (colour attribute) | Multiplied into the colour |
 | A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](#baked-light) |
 | Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
+| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](#glows) |
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective) | `Camera3d` |
 | Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](#coloured-lights) |
@@ -265,6 +267,34 @@ are still used, but the game's lights shine on top of them. That is right for a 
 character or prop, and wrong for a level whose colours already are its light.
 
 `examples/dusk` is a level made this way (`art/Yard.blend`).
+
+## Glows
+
+A flame, a lamp's halo or a beam of light does not cover what is behind it: its light
+is added to it. Blender has no material setting that says so and survives the export,
+so the rule is one custom property on the **object**:
+
+> **`Blend`** = **`add`** (Object properties → Custom Properties → New; click the gear,
+> name it `Blend`, set its type to **String** and its value to `add`).
+
+Every mesh of that object is then added to what is behind it
+([`Blend::Add`](reference.md#blend)). `subtract` takes it away instead, for dark smoke
+or a patch of shade. Three things go with it:
+
+- Give the object's material an **Emission** shader (see [Baked light](#baked-light)),
+  so that it shows its own colour whatever the game's lights do.
+- Black adds nothing, so a glow needs no alpha: paint or texture it bright in the
+  middle and black at the rim. Its base colour's alpha (or the texture's) still scales
+  how much is added.
+- The object is see-through to the engine whatever the material's render method says:
+  drawn after the solid things, hidden by what is in front of it, and hiding nothing.
+  Several materials on the object all glow; split the object if only a part should.
+
+Blender's viewport shows such an object as an ordinary solid one: what it will look
+like is seen in the game (`./x pc <game> --run`). This rule is checked by a unit test
+of the scene reader, not yet by an exported `.blend`, and blending by adding has not
+been run on a console yet (see
+[Effects](effects.md#glow-additive-and-subtractive-blending)).
 
 ## Coloured lights
 

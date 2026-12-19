@@ -441,6 +441,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
+name = "blends"
+version = "0.10.1"
+dependencies = [
+ "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
 name = "block2"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1276,6 +1284,19 @@ dependencies = [
  "web-time",
  "winapi",
  "x11-dl",
+]
+
+[[package]]
+name = "mixes"
+version = "0.10.1"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-gs",
+ "ps2-rt",
 ]
 
 [[package]]

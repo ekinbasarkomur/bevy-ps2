@@ -123,8 +123,8 @@ pub use ps2_image::Image;
 pub use random::Rng;
 pub use record::{Recording, RecordingError};
 pub use render::{
-    Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax, Profile,
-    Quad, Sprite, Text, TextureId,
+    Blend, Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax,
+    Profile, Quad, Sprite, Text, TextureId,
 };
 pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
