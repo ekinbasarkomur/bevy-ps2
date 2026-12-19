@@ -26,9 +26,9 @@ is the compiler and linker.
 | Status | Rows |
 |---|---|
 | built, run on a console | 17 |
-| built, not run on a console | 12 |
-| partly built | 30 |
-| not built | 46 |
+| built, not run on a console | 15 |
+| partly built | 29 |
+| not built | 44 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
 | **total** | **105** |
 
@@ -37,9 +37,9 @@ By page:
 | Page | Rows | Run on a console | Not run on a console | Partly | Not built |
 |---|---|---|---|---|---|
 | [The main CPU](cpu-and-memory.md) (measuring, code and data) | 19 | 5 | 4 | 7 | 3 |
-| [Collision](collision.md) | 13 | 1 | 3 | 2 | 7 |
+| [Collision](collision.md) | 13 | 1 | 5 | 1 | 6 |
 | [Physics](physics.md) | 9 | 0 | 0 | 0 | 9 |
-| [Animation](animation.md) | 5 | 1 | 0 | 2 | 2 |
+| [Animation](animation.md) | 5 | 1 | 1 | 2 | 1 |
 | [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
 | [The graphics chip](gs.md) | 18 | 2 | 1 | 8 | 7 |
@@ -85,9 +85,9 @@ By page:
 | Height map | [collision](collision.md#height-map) | EE, converter | not built | searched `heightmap`, `heightfield` | — | `heap::used`, `peak` |
 | Storing triangles small | [collision](collision.md#storing-triangles-small) | EE, converter | not built | `Vec<[Vec3; 3]>`, 36 bytes a triangle (`scene.rs`) | — | `heap::used`; none for collision's own memory |
 | Internal edge fix | [collision](collision.md#internal-edge-fix) | converter, EE | not built | searched `internal edge`, `edge flag`, `seam` | — | `DebugDraw`; contacts not exposed |
-| Sphere and capsule sweep | [collision](collision.md#sphere-and-capsule-sweep) | EE | not built | searched `sweep_sphere`, `capsule`; `Shape` has `Sphere` and `Cuboid`; being built on `feat/collision-queries` | — | — |
-| Kinematic character controller | [collision](collision.md#kinematic-character-controller) | EE | partly built | `Character` (`collide.rs`), 0.11.0, not run on a console | **differs**: one ball at the waist, no sweeps, real time | none (inside `update_micros`) |
-| Camera collision | [collision](collision.md#camera-collision) | EE | built, not run on a console | `FollowCamera` with `walls` (`camera.rs`); `console-todo/camera.md` | **differs**: a segment, not a ball; an exponential blend, not a spring | — |
+| Sphere and capsule sweep | [collision](collision.md#sphere-and-capsule-sweep) | EE | built, not run on a console | `sweep.rs`; `examples/sweeps` (0.12.0 work) | — | — |
+| Kinematic character controller | [collision](collision.md#kinematic-character-controller) | EE | built, not run on a console | `Character` (`collide.rs`), 0.11.0; `CharacterShape::Capsule` with the three sweeps, `max_drop`, crouching, `examples/walker` (0.12.0 work), not run on a console | **differs**: the ball is the default; four slide passes, not ten; the edge guard slides along x or z; real time | none (inside `update_micros`) |
+| Camera collision | [collision](collision.md#camera-collision) | EE | built, not run on a console | `FollowCamera` with `walls` (`camera.rs`); `.ball(radius)` and `.spring()`, `examples/walker` (0.12.0 work); `console-todo/camera.md` | **differs**: by default a segment and an exponential blend; the ball and the spring are opt-in | — |
 | Grid for moving objects | [collision](collision.md#grid-for-moving-objects) | EE, converter | not built | searched `spatial hash`, `SpatialGrid`, `uniform grid` | — | none |
 | Finding collider pairs: sort and sweep on one axis | [collision](collision.md#finding-collider-pairs-sort-and-sweep-on-one-axis) | EE | built, not run on a console | `overlaps` (`collide.rs`), 256 pairs | **differs**: a full sort each frame on a fixed x axis | `Overlaps::dropped()`, `pairs().len()` |
 | Layers, masks and trigger volumes | [collision](collision.md#layers-masks-and-trigger-volumes) | EE, Blender | built, not run on a console | `Collider.layers`, `mask`, `trigger` (`collide.rs`); [Collision](../collision.md#3-colliders-and-layers) | — | — |
@@ -118,7 +118,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 |---|---|---|---|---|---|---|
 | Skinning, and moving it off the CPU | [animation](animation.md#skinning-and-moving-it-off-the-cpu) | EE, VU0 macro; VU1 later | partly built | `skin.rs`: one bend a position, two bones a corner; sums on VU0, `puppet` 3,970 → 3,434 µs a frame *(console)*; nothing on VU1; bent whether seen or not | — | `late_micros`; none for skinning alone |
 | Character made of rigid parts | [animation](animation.md#character-made-of-rigid-parts) | EE, VU1 | built, run on a console | object animation, `examples/scene` on a console (changelog 0.9.0); `BoneAttachment` not run on a console | — | `late_micros`, `vu1_meshes` |
-| Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | not built | searched `two bone`, `inverse kin`, `solve_ik`, `foot plac` | — | none |
+| Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | built, not run on a console | `ik.rs` (`two_bone_ik`, `FootIk`); `examples/feet` (0.12.0 work) | — | none |
 | Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0, not run on a console; no pose written by code | — | inside `late_micros` |
 | Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | not built | no rate by distance; skinned meshes bent every frame; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
 

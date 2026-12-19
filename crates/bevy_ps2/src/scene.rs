@@ -89,6 +89,10 @@
 //!            metres, then figures for `--report` only (f32 the triangles' middle size;
 //!            u16 cells across, deep, most triangles in one, f32 mean; the same three
 //!            u16 and f32 for cells of 4 m). Older readers stop before it.
+//! ledges:    only in a `COL_` file that has grab points, after the cell: the grab
+//!            points (laid out as `grab.rs` says), then u32 their length in bytes, then
+//!            "LDGE", so that they are found from the end of the file. This reader
+//!            stops before them: only [`Ledges::load`](crate::Ledges::load) reads them.
 //! ```
 use crate::Color;
 use crate::collide::{Collider, Shape};
@@ -2470,6 +2474,12 @@ mod tests {
         file.extend([0u8; 24]);
         assert_eq!(parse(&file).unwrap().cell, Some(1.5));
         assert_eq!(parse(&plain).unwrap().cell, None);
+        // Grab points after the cell change nothing here.
+        let mut with_ledges = file.clone();
+        with_ledges.extend([7u8, 8, 9]);
+        with_ledges.extend(3u32.to_le_bytes());
+        with_ledges.extend(b"LDGE");
+        assert_eq!(parse(&with_ledges).unwrap().cell, Some(1.5));
         // Used only when the game asks.
         let mut scenes = Scenes::default();
         let floor = || alloc::vec![[Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), Vec3::X]];

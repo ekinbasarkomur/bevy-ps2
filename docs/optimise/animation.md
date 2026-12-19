@@ -7,8 +7,8 @@ matrix sums of bending on the vector unit VU0; moving it to VU1 is the next step
 
 **Status:** of the 5 techniques here, 1 is built and run on a console (characters made
 of rigid parts), 2 are partly built (skinning, with its matrix work on VU0 measured on a
-console; mixing two animations) and 2 are not built (two-bone inverse kinematics,
-updating far characters less often). The guides for what exists are
+console; mixing two animations), 1 is built but not run on a console (two-bone inverse
+kinematics, 0.12.0 work) and 1 is not built (updating far characters less often). The guides for what exists are
 [More for models](../models.md) and [Vector maths on VU0](../vu0.md).
 
 **Where the numbers come from.** The VU0 skinning figures were **measured on a console**
@@ -106,8 +106,8 @@ knee must be, without any inverse cosine.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **not built** |
-| Evidence | searched `two bone`, `inverse kin`, `ik`, `solve_ik`, `foot plac`: nothing; `ps2_rt::float` has no `acos` or `asin` ([floats](cpu-and-memory.md#floats-f32-only-the-hardware-square-root-fast-trigonometry)) |
+| Our status | **built, not run on a console** |
+| Evidence | `two_bone_ik` and `FootIk` ([`ik.rs`](../../crates/bevy_ps2/src/ik.rs)), without `acos`; `examples/feet`; [More for models](../models.md); changelog, Unreleased |
 | Reach for it | a hand that must touch a grip, feet that float above or sink into a slope; no counter |
 
 **How it works.** An arm is two bones (upper arm `a`, forearm `b`) and three points:
