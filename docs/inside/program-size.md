@@ -11,10 +11,11 @@ use for its levels, and at 4 MiB the build stops.
 
 **Where things stand.** What sections 1 to 3 describe is merged on `develop`.
 Everything from [section 4](#4-the-experiments) on is **experiments: tried, results so
-far**. Each sits on a branch of its own and none is merged yet. The first console
-measurements are in ([section 5](#what-the-console-measured)): optimising everything
-for size makes a frame a third slower, while keeping the frame's own code fast costs
-under a tenth. A few runs are still to come.
+far**. Each sits on a branch of its own and none is merged yet. The console has
+measured them all ([section 5](#what-the-console-measured)): the four Bevy-side changes
+make programs a quarter smaller and a frame slightly faster; optimising everything for
+size makes a frame a third slower, while keeping the frame's own code fast costs 6 to
+9 %. Which to take is being decided.
 
 Every size on this page was measured with the console's real toolchain and link,
 **on a Mac** unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB
@@ -351,21 +352,29 @@ little generic code to save on.)
 
 ### What the console measured
 
-The first console runs are in (**measured on a PlayStation 2**, one run of each; a
-second run of the starting point, to show how much a run varies by itself, is still to
-come). The figure is Pebble Rally's work per frame, the mean of 600 frames (frames 100
-to 700 of a race with nobody at the controller), split into the parts the engine's own
-counters time. The programs' sizes on the console machine match the Mac's to 1 or 2 KiB.
+**Measured on a PlayStation 2.** The figure is Pebble Rally's work per frame, the mean
+of 600 frames (frames 100 to 700 of a race with nobody at the controller). The starting
+point was run three times, first, in the middle and last: its mean moved by at most
+25 µs (0.35 %) between runs, so a difference of a few tenths of a millisecond is real.
+The programs' sizes on the console machine are byte for byte the Mac's.
 
-| Setting | Work per frame | Drawing in 3D | The game's and Bevy's systems | The CPU's clipping path |
-|---|---|---|---|---|
-| Starting point (`opt-level = 2`) | 7.15 ms | 4.34 ms | 2.09 ms | 0.98 ms |
-| `opt-level = "z"` | 9.68 ms (+35 %) | 5.89 ms | not recorded | 1.58 ms |
-| `"z"` and `codegen-units = 1` | 9.57 ms (+34 %) | 5.93 ms | not recorded | 1.55 ms |
-| `"z"`, the frame's code kept fast | 7.76 ms (+8.6 %) | 4.41 ms | 2.57 ms | 1.13 ms |
+| Setting | `rally` | `quads` | `gleamway` | Work per frame | Against the start |
+|---|---|---|---|---|---|
+| Starting point (`opt-level = 2`), three runs | 2823 KiB | 2350 | 3708 | 7.15 / 7.13 / 7.15 ms | |
+| The four Bevy-side changes, `opt-level = 2` | 2111 | 1633 | 3400 | 6.96 ms | −2.5 % |
+| `opt-level = "z"` | 1585 | 1356 | 1955 | 9.68 ms | +34 % |
+| `"z"` and `codegen-units = 1` | 1483 | 1264 | 1816 | 9.57 ms | +34 % |
+| `"z"`, the frame's code kept fast | 1626 | 1388 | 1998 | 7.76 ms | +8.6 % |
+| the same, with all of `bevy_ps2` kept fast | 2192 | | | 7.48 ms | +4.7 % |
+| The four changes and `"z"` with the frame's code kept fast | 1288 | 1049 | 1900 | 7.60 ms | +6.4 % |
 
-All four passed rally's 8 checks on the console, with the same mean number of triangles
-(1043), so each draws the same race.
+Split by the engine's counters, for the first runs: drawing in 3D took 4.34 ms at the
+start, 5.89 ms with `"z"`, 4.41 ms with the frame's code kept fast; the game's and
+Bevy's systems 2.09 ms at the start and 2.57 ms with the frame's code kept fast; the
+CPU's clipping path 0.98, 1.58 and 1.13 ms.
+
+Every run passed rally's 8 checks on the console with the same mean number of
+triangles (1043): each draws the same race.
 
 What it says, in plain words:
 
@@ -377,13 +386,18 @@ What it says, in plain words:
   smaller again, the same frame time as `"z"`.
 - **Keeping the frame's code fast gets most of it back**: the program is almost as small
   as with `"z"` (1626 KiB against 1586), and drawing in 3D is within 0.07 ms of the
-  starting point. What remains, about 0.6 ms, is in two places that are still compiled
-  for size: Bevy's own per-frame work (scheduling the systems, running queries: +0.48
-  ms) and the CPU's clipping path for triangles at the edge of the screen (+0.15 ms). A
-  run with the whole of `bevy_ps2` compiled for speed is queued, to see how much of that
-  comes back and at what cost in size.
-- A frame has 20 ms (50 Hz) or 16.7 ms (60 Hz): all four leave room, but the time is
-  the game's, and a setting that takes a third of it back for nothing is not the right
+  starting point. What remains, about 0.6 ms, is in two places still compiled for size:
+  Bevy's own per-frame work (scheduling the systems, running queries: +0.48 ms) and the
+  CPU's clipping path (+0.15 ms). Compiling the whole of `bevy_ps2` for speed brings it
+  to +4.7 %, but the program grows by 566 KiB, most of the saving.
+- **The four Bevy-side changes make a frame faster, not slower**: 0.18 ms less (seven
+  times what a run varies by itself), with `rally` 25 % smaller. Less of Bevy runs each
+  frame (no input plugin's systems, no time plugin's extra system, no observer).
+- **Together with the size setting**, `rally` is 1288 KiB, 54 % smaller than at the
+  start, and a frame takes 7.60 ms. All of that time is the compiler setting's: 0.64 ms
+  more than the four changes alone, for 823 KiB less.
+- A frame has 20 ms (50 Hz) or 16.7 ms (60 Hz): every setting leaves room, but the time
+  is the game's, and a setting that takes a third of it for nothing is not the right
   default.
 
 **`codegen-units = 1`.** The compiler normally splits each crate into pieces and
@@ -460,28 +474,30 @@ console with this patch yet).
 **Results so far.** +2 KiB. Nothing uses VU0 yet; this prepares for it. VU0 work is
 planned, so this patch is meant to stay.
 
-## 7. Results so far, and what is being measured
+## 7. All the results
 
-Program sizes, **measured on a Mac**; the last column is **measured on a console**
-(Pebble Rally's mean work per frame over frames 100 to 700 of a race, with nobody at
-the controller; one run each). Rows without a time are not measured yet. The v0.10.1
-figure was taken another way (the frame time the example prints, not a mean of 600
-frames), so it does not compare exactly with the others.
+Program sizes in KiB, **measured on a Mac** (the console machine's builds are the same
+to the byte where both were measured); frame times **measured on a console** (Pebble
+Rally's mean work per frame over frames 100 to 700). The v0.10.1 time was taken another
+way (the frame time the example prints, not a mean of 600 frames), so it does not
+compare exactly with the others.
 
 | Setting | `rally` | `quads` | `gleamway` | Frame time of `rally` on a console |
 |---|---|---|---|---|
-| v0.10.1 | 2647 | 2316 | | 6.6 ms (measured) |
+| v0.10.1 | 2647 | 2316 | | 6.6 ms |
 | Every feature up front | 3099 | 2922 | 4324 | |
-| Jobs, `small_app`, no builder's paths (`develop`) | 2824 | 2348 | 3707 || 7.15 ms |
+| Jobs, `small_app`, no builder's paths (`develop`) | 2824 | 2348 | 3707 | 7.15 ms |
 | Reflection off | 2397 | 1919 | 3695 | |
 | Time plugin in place | 2749 | 2275 | | |
 | Input plugin in place | 2692 | 2216 | | |
-| Parent check left out | −96 | −96 | | |
-| The four together | 2109 | 1631 | 3399 | |
-| `opt-level = "z"` | 1586 | 1357 | 1956 || 9.68 ms |
-| `"z"`, `codegen-units = 1` | 1483 | 1263 | 1816 || 9.57 ms |
-| `"z"`, the frame's code kept fast | 1626 | 1387 | 1998 || 7.76 ms |
-| `Transform` with `#[repr(C)]` | +2 | | | |
+| Parent check left out | 2728 | 2251 | | |
+| The four together | 2109 | 1631 | 3399 | 6.96 ms |
+| `opt-level = "z"` | 1586 | 1357 | 1956 | 9.68 ms |
+| `"z"`, `codegen-units = 1` | 1483 | 1263 | 1816 | 9.57 ms |
+| `"z"`, the frame's code kept fast | 1626 | 1387 | 1998 | 7.76 ms |
+| The same, all of `bevy_ps2` kept fast | 2192 | | | 7.48 ms |
+| The four together and `"z"` with the frame's code kept fast | 1288 | 1049 | 1900 | 7.60 ms |
+| `Transform` with `#[repr(C)]` | +2 | +2 | | |
 
 All in KiB of the 4096 a program may take. An empty cell is not recorded.
 
