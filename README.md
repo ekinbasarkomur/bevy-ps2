@@ -47,6 +47,7 @@ from Blender.
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
 | Menus and HUDs (`UiPlugin`): d-pad menus with toggles, sliders and scrolling lists, nine-slice panels, bars, anchors inside the TV's safe area, fades between screens, a text box that types | 🔶 | ✅ | ✅ | `examples/screens`, [docs/ui.md](docs/ui.md); the console build compiles but has not been run on a console yet |
+| Debugging tools (`DebugPlugin`, behind the `debug` feature): lines, shapes and labels over the picture, colliders and level collision shown, a frame time overlay, a fly camera, pause, single frames and slow motion | 🔶 | ✅ | ✅ | `examples/debugs`, [docs/debugging.md](docs/debugging.md); compiles for the console, **not run on one yet**. A game that does not ask for it has none of the code |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
@@ -247,6 +248,7 @@ yet.*
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
 | `cameras` | Cameras: one that follows a character and comes forward rather than look through a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker and a name over the character's head, a ray from the screen onto the ground | 20 | not yet |
+| `debugs` | The debugging tools on a small level: lines, boxes, balls, a grid and labels drawn over it, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion; worked by a recording | 41 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |

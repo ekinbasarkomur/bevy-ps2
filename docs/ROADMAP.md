@@ -157,6 +157,15 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   offered, which is why it waits. Single-view games must stay byte for byte as they are.
 
 ### 0.10.x — Tools that tell you things
+- ~~**Debugging in the running game.**~~ Written (after 0.10.1), checked on PC and
+  web: `DebugPlugin` behind the `debug` feature, with debug drawing (`DebugDraw`),
+  a collider and level collision view, a frame time overlay (`DebugOverlay`), a fly
+  camera and pause, single frames and slow motion; see [debugging.md](debugging.md)
+  and `examples/debugs`. Still to do: run it on a console (what a screen of debug
+  lines and the overlay cost there; whether thin-quad lines look right on a tube TV).
+  Not done: time per system (Bevy's diagnostics are not in its `no_std` part, and it
+  would mean wrapping every system), the graphics chip's own line primitive (to be
+  measured on a console first), boxes turned with their entity.
 - A build report: triangles, textures, video memory in real blocks, budget warnings;
   errors for misspelt custom properties and props that do not exist.
 - Static level geometry merged into view-sized pieces by the converter, each with its own

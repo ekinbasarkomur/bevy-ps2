@@ -144,6 +144,7 @@ at the output above the line. On a console the log is kept next to the program
 | Faces missing, seen from one side only | Normals point the wrong way, or the material needs backface culling off: [common mistakes](BLENDER.md#common-mistakes) |
 | Surfaces far away flicker through each other | `far / near` of the camera is too large for a 16-bit depth buffer |
 | A hole in a large floor near the camera | A triangle wider than 2047 pixels is not drawn by the graphics chip; the engine cuts to a guard band, but subdivide very large faces |
+| Something is not where you think it is: a collider, a trigger, a spawn point | Draw it. `DebugPlugin` shows every collider and the level's collision at SELECT + L1 + □ and lets you fly round the level: [Debugging a running game](debugging.md) |
 | Text shows `?` | The built-in font has capitals, digits and punctuation from space to underscore only |
 | A texture looks blocky | Textures are not smoothed (bilinear filtering is on the roadmap) |
 | Text or a meter is off the bottom of the screen on some consoles | An NTSC picture is 448 lines, a PAL one 512. Place things relative to `display.screen.height`, and keep within ±200 of the middle |

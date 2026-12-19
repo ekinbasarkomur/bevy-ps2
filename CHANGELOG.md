@@ -7,6 +7,31 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Debugging tools.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console; what it costs there is unmeasured. A new
+  example, `debugs` (41 checks), and a new guide, [Debugging a running
+  game](docs/debugging.md). All of it is behind the new `debug` feature of `bevy_ps2`
+  and the opt-in `DebugPlugin`: a game that asks for neither is the same size to the
+  byte (`quads` for the web: 2 988 238 bytes before and after).
+  - `DebugDraw`: lines, rays, dots, crosses, boxes, circles, balls, grids and labels
+    for one frame, in the 3D world or in 2D, drawn after the scene; over everything
+    or, with `depth_test`, hidden by what is nearer. Room for 2048 lines and 64 labels
+    is set aside once; nothing is allocated per frame and what does not fit is
+    counted. Two flags show every `Collider` (triggers in another colour) and the
+    triangles of the level's `Collision`. A line is two flat triangles: the software
+    model of the graphics chip has no line rasteriser, and none is added unmeasured.
+  - `DebugOverlay`: a panel with a bar for the frame's work and for each part of
+    `FrameStats::profile` against the 20 ms / 16.7 ms budget, and triangles, meshes on
+    the vector unit and the CPU, memory in use and at most, free video memory and
+    entities. Placed with an `Anchor` inside the `SafeArea`. Hidden it costs nothing;
+    it has no entities. `OverlayReadout` has its numbers.
+  - `FlyCamera`: a free camera that takes over from the picture's viewpoint (left
+    stick moves, right stick looks, L1/R1 down/up, R2 faster) and freezes the game
+    underneath unless told not to.
+  - `DebugTime`: pause, a step of exactly N frames and slow motion, through Bevy's
+    `Time<Virtual>`; what reads `Time<Real>` (the UI kit) goes on.
+  - `DebugKeys`: the button combinations (SELECT + L1 + R1 for the overlay, and five
+    more), each settable or switched off.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.
