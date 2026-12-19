@@ -13,8 +13,10 @@
 //! `docs/collision.md` is the guide.
 use crate::scene::{CELL, Collision};
 use alloc::vec::Vec;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::message::{Message, MessageWriter};
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
 use bevy_transform::components::GlobalTransform;
 use ps2_rt::float::sqrt;
@@ -190,6 +192,7 @@ pub enum Shape {
 /// `layers`, and they are not both triggers. Both are 1 unless set: everything
 /// notices everything.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[component(on_add = enlist)]
 pub struct Collider {
     pub shape: Shape,
     /// The shape's middle, from the entity's own place, in the entity's own space.
@@ -448,13 +451,25 @@ impl Overlaps {
     }
 }
 
+/// The first collider of a game puts [`overlaps`] on the plugin's list of late jobs
+/// (see [`crate::jobs`]): once every collider has its place in the world. A game
+/// without colliders has none of that code.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Collider>(&mut world, |world, state, _| {
+        crate::jobs::with::<Overlapping>(world, state, overlaps);
+    });
+}
+
+/// What [`overlaps`] reads and changes.
+type Overlapping<'w, 's> = (
+    ResMut<'w, Overlaps>,
+    Query<'w, 's, (Entity, &'static Collider, &'static GlobalTransform)>,
+    MessageWriter<'w, OverlapStarted>,
+    MessageWriter<'w, OverlapEnded>,
+);
+
 /// Finds this frame's overlapping pairs and says which began and which ended.
-pub(crate) fn overlaps(
-    mut state: ResMut<Overlaps>,
-    colliders: Query<(Entity, &Collider, &GlobalTransform)>,
-    mut started: MessageWriter<OverlapStarted>,
-    mut ended: MessageWriter<OverlapEnded>,
-) {
+pub(crate) fn overlaps((mut state, colliders, mut started, mut ended): Overlapping) {
     // A game without colliders pays for this line only.
     if colliders.is_empty() && state.pairs.is_empty() {
         return;

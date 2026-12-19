@@ -4,12 +4,20 @@
 //! [`SpriteSheet`]. The numbers are allocated once, when the map is made. Each frame the
 //! renderer sends only the tiles that are on screen, as one run of sprites.
 use crate::Color;
+use crate::jobs;
+use crate::render::{PACKET_LIMIT, Place, half, half_color, placed};
 use crate::sheet::SpriteSheet;
-use alloc::boxed::Box;
+use crate::store::Store;
 use alloc::vec;
+use alloc::vec::Vec;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
-use bevy_math::Vec2;
+use bevy_ecs::world::DeferredWorld;
+use bevy_math::{Vec2, Vec3};
+use bevy_platform::sync::Arc;
 use bevy_transform::components::Transform;
+use core::time::Duration;
+use ps2_gs::{Packet, Screen, Texture};
 
 /// The highest tile number a map can hold.
 pub const MAX_TILE: u16 = 1023;
@@ -25,6 +33,7 @@ pub const MAX_CELLS: usize = 65536;
 /// [`crate::Parallax`].
 #[derive(Component, Clone, Debug)]
 #[require(Transform)]
+#[component(on_add = enlist)]
 pub struct TileMap {
     /// The texture and the grid of tile pictures in it. Tile number `n` is frame `n - 1`.
     pub sheet: SpriteSheet,
@@ -37,7 +46,9 @@ pub struct TileMap {
     columns: u32,
     rows: u32,
     /// One number per cell, row by row from the top.
-    tiles: Box<[u16]>,
+    /// (Shared with the copy of the map the renderer is handed each frame, which is
+    /// let go once the frame is drawn: the cells are not copied for it.)
+    tiles: Arc<Vec<u16>>,
     /// One bit per tile number: whether that kind of tile blocks the way.
     solid: [u32; (MAX_TILE as usize + 1) / 32],
 }
@@ -67,7 +78,7 @@ impl TileMap {
             opacity: 255,
             columns,
             rows,
-            tiles: vec![0; cells].into_boxed_slice(),
+            tiles: Arc::new(vec![0; cells]),
             solid: [0; (MAX_TILE as usize + 1) / 32],
         }
     }
@@ -96,6 +107,7 @@ impl TileMap {
             return Err(TileMapError::TooLarge);
         }
         let mut map = TileMap::new(sheet, tile_size, columns, rows);
+        let tiles = Arc::make_mut(&mut map.tiles);
         for (row, line) in lines().enumerate() {
             let row = row as u32;
             if fields(line) != columns {
@@ -109,7 +121,7 @@ impl TileMap {
                     .ok()
                     .filter(|tile| *tile <= MAX_TILE)
                     .ok_or(TileMapError::BadNumber { row, column })?;
-                map.tiles[(row * columns + column) as usize] = tile;
+                tiles[(row * columns + column) as usize] = tile;
             }
         }
         Ok(map)
@@ -170,7 +182,9 @@ impl TileMap {
     /// Puts tile number `tile` (0 = nothing) in a cell. Outside the map nothing happens.
     pub fn set_tile(&mut self, column: u32, row: u32, tile: u16) {
         if column < self.columns && row < self.rows {
-            self.tiles[(row * self.columns + column) as usize] = tile.min(MAX_TILE);
+            // (In place, unless a copy of the map still shares the cells.)
+            let tiles = Arc::make_mut(&mut self.tiles);
+            tiles[(row * self.columns + column) as usize] = tile.min(MAX_TILE);
         }
     }
 
@@ -248,6 +262,95 @@ impl TileMap {
         let (r0, r1) = span(corner.1, self.tile_size.1, self.rows, screen.1);
         (c0, r0, c1, r1)
     }
+}
+
+/// A tile map as its job lists it for the renderer: the map (sharing its cells), where
+/// its top-left corner is in the 2D world, and how much of the camera's movement it
+/// follows.
+pub(crate) struct Listed {
+    pub map: TileMap,
+    pub at: Vec3,
+    pub follows: Vec2,
+}
+
+/// [`draw`], through a pointer.
+pub(crate) type Draw =
+    fn(&TileMap, (i32, i32), &Screen, &mut Packet, &Store<(Texture, u32, u32)>) -> u32;
+
+/// The first tile map of a game puts [`list`] on the plugin's list of late jobs (see
+/// [`crate::jobs`]): a game without one has no code for drawing one.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    jobs::enlist_late::<TileMap>(&mut world, list);
+}
+
+/// The tile maps' job: lists them for the renderer, once each has its place.
+fn list(world: &mut World, state: &mut jobs::State, _: Duration) {
+    let Some(flat) = crate::render::flat(world) else {
+        return;
+    };
+    flat.draw_map = Some(draw);
+    let mut maps = core::mem::take(&mut flat.maps);
+    maps.clear();
+    jobs::each::<(&TileMap, Place)>(world, state, |(map, place)| {
+        let (at, _, follows) = placed(place);
+        // Grows until it has held the most maps there have been at once.
+        maps.push(Listed {
+            map: map.clone(),
+            at,
+            follows,
+        });
+    });
+    if let Some(flat) = crate::render::flat(world) {
+        flat.maps = maps;
+    }
+}
+
+/// Draws the part of a map that is on screen, with its top-left corner at (x, y) in
+/// screen pixels. Returns how many tiles that was.
+fn draw(
+    map: &TileMap,
+    (x, y): (i32, i32),
+    screen: &Screen,
+    packet: &mut Packet,
+    textures: &Store<(Texture, u32, u32)>,
+) -> u32 {
+    // (A texture that has been unloaded: nothing to show.)
+    let Some((texture, ..)) = textures.get(map.sheet.texture.0) else {
+        return 0;
+    };
+    let (tint, alpha) = (half_color(map.tint), half(map.opacity));
+    let (width, height) = (map.tile_size.0 as i32, map.tile_size.1 as i32);
+    let on_screen = (screen.width as i32, screen.height as i32);
+    let (first_column, first_row, columns, rows) = map.visible((x, y), on_screen);
+    // One run of sprites for the whole map: the texture and colour are sent
+    // once (again after the packet has been sent off, to be safe).
+    let (mut begun, mut drawn) = (false, 0);
+    for row in first_row..rows {
+        let top = y + row as i32 * height;
+        for column in first_column..columns {
+            let tile = map.tile(column, row);
+            if tile == 0 {
+                continue;
+            }
+            if !begun {
+                screen.sprites_begin(packet, texture, tint, alpha);
+                begun = true;
+            }
+            let left = x + column as i32 * width;
+            screen.sprites_add(
+                packet,
+                (left, top, left + width, top + height),
+                map.sheet.region(tile as u32 - 1),
+                (false, false),
+            );
+            drawn += 1;
+            if packet.quadwords() > PACKET_LIMIT {
+                packet.send();
+                begun = false;
+            }
+        }
+    }
+    drawn
 }
 
 #[cfg(test)]

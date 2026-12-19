@@ -2,22 +2,38 @@
 //!
 //! A system added to the schedule is part of every game's program, used or not: 10 to
 //! 20 KB for each kind of query it makes, measured on the web build (as eight queries in
-//! two systems, tweens, delays and cooldowns added 118 KB to a game without any). So
-//! they are not systems. Each is a *job*: a function that
-//! goes over the components of one type. A job is put on the list by a hook that runs
-//! when the first component of its type is added to an entity, and the plugin's one
-//! system here ([`run`]) calls the jobs on the list.
+//! two systems, tweens, delays and cooldowns added 118 KB to a game without any; with
+//! some twenty features each a system of its own, every console program was 600 KB
+//! larger). So they are not systems. Each is a *job*: a function that is handed the
+//! world. A job is put on the list the first time a game uses what it is for, and the
+//! plugin's three systems here call the jobs on their lists.
+//!
+//! What "uses" means decides whether the code is in the program at all. The linker
+//! keeps a function only if something that is kept names it, so a job must be named
+//! only by what a game itself names:
+//! - a component's `on_add` hook ([`enlist`], [`enlist_late`]): the hook is part of the
+//!   program only if some code in it names the component;
+//! - a method of a resource that the game calls (`Levels::switch_to`, `Actions::bind`,
+//!   `Scenes::unload_since`): the method leaves the job in the resource, and
+//!   [`run_early`] or [`run`] takes it from there ([`Request`]).
+//!
+//! Nothing the plugin always does may name such a component or job: one query for it
+//! in a system of the plugin, and every game has the code again.
 //!
 //! So a game that never makes a `Tween<Tint>` has no code for one, and a game that uses
-//! none of this pays for two systems that each look at an empty list.
+//! none of this pays for three systems that each look at an empty list, and for three
+//! looks a frame at whether a resource has left a job.
 //!
-//! There are two lists. Most jobs move things, so they run before transforms are passed
-//! down to children ([`run`]). A *late* job runs after that ([`run_late`]), when every
-//! entity's place in the world is known: the cameras' shake and blends are one.
+//! There are three lists. *Early* jobs run in `PreUpdate`, after Bevy has taken in the
+//! frame's input and before the game's `Update` ([`run_early`]). Most jobs move things,
+//! so they run after `Update` and before transforms are passed down to children
+//! ([`run`]). A *late* job runs after that ([`run_late`]), when every entity's place in
+//! the world is known: the cameras' shake and blends are one.
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_ecs::query::{IterQueryData, QueryState};
+use bevy_ecs::system::{SystemParam, SystemParamItem, SystemState};
 use bevy_ecs::world::DeferredWorld;
 use bevy_time::Time;
 use core::any::{Any, TypeId};
@@ -32,41 +48,97 @@ pub type Job = fn(&mut World, &mut State, Duration);
 struct Entry {
     /// The component type the job is for: one job for each.
     kind: TypeId,
+    /// Jobs with a lower number run first; among equals, the one listed first.
+    rank: u8,
     run: Job,
     state: State,
 }
 
-/// The jobs of the component types this game has used so far.
-#[derive(Resource, Default)]
-pub struct Jobs(Vec<Entry>);
+/// Where in the frame a list of jobs runs.
+#[derive(Clone, Copy)]
+enum When {
+    Early = 0,
+    Update = 1,
+    Late = 2,
+}
 
-/// The late jobs: the same, for after transforms have been passed down.
+/// The jobs of what this game has used so far, by when they run.
 #[derive(Resource, Default)]
-pub struct LateJobs(Vec<Entry>);
+pub struct Jobs([Vec<Entry>; 3]);
+
+/// The plugin's three systems, for ordering other systems against them.
+#[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Step {
+    /// [`run_early`].
+    Early,
+    /// [`run`].
+    Update,
+    /// [`run_late`].
+    Late,
+}
+
+/// A job that a resource's method has asked for, until the plugin's system takes it.
+/// (The method has the resource and not the world, so it cannot put the job on the
+/// list itself.)
+pub type Request = Option<Job>;
+
+/// The rank of most jobs: they run in the order their components first appeared.
+const LAST: u8 = u8::MAX;
+/// Ranks of the jobs that others build on, which run first whenever they were listed:
+/// animations pose the objects of scenes, then `Rotate` turns them, and only then do
+/// tweens, attachments and cameras move things (the order these had as systems).
+pub const ANIMATE: u8 = 0;
+pub const ROTATE: u8 = 1;
+/// And of the late jobs: meshes are bent to their bones before anything else looks at
+/// where things are.
+pub const BEND: u8 = 0;
 
 /// Puts the job for components of type `T` on the list, unless it is there. Called from
-/// `T`'s `on_add` hook. Without the plugin there is no list, and nothing happens.
+/// `T`'s `on_add` hook.
 pub fn enlist<T: 'static>(world: &mut DeferredWorld, run: Job) {
-    if let Some(mut jobs) = world.get_resource_mut::<Jobs>() {
-        add::<T>(&mut jobs.0, run);
-    }
+    enlist_at(world, When::Update, TypeId::of::<T>(), LAST, run);
 }
 
 /// The same for a late job, which runs once every entity's `GlobalTransform` is set.
 pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
-    if let Some(mut jobs) = world.get_resource_mut::<LateJobs>() {
-        add::<T>(&mut jobs.0, run);
+    enlist_at(world, When::Late, TypeId::of::<T>(), LAST, run);
+}
+
+/// [`enlist`] for a job that runs before the others: `rank` is [`ANIMATE`] or [`ROTATE`].
+pub fn enlist_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
+    enlist_at(world, When::Update, TypeId::of::<T>(), rank, run);
+}
+
+/// [`enlist_late`] for a job that runs before the others: `rank` is [`BEND`].
+pub fn enlist_late_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
+    enlist_at(world, When::Late, TypeId::of::<T>(), rank, run);
+}
+
+fn enlist_at(world: &mut DeferredWorld, when: When, kind: TypeId, rank: u8, run: Job) {
+    match world.get_resource_mut::<Jobs>() {
+        Some(mut jobs) => add(&mut jobs.0[when as usize], kind, rank, run),
+        // Before the plugin was added (a resource inserted ahead of it, say), or in a
+        // world without it: the list is made now, and the plugin keeps it.
+        None => world.commands().queue(move |world: &mut World| {
+            let mut jobs = world.get_resource_or_insert_with(Jobs::default);
+            add(&mut jobs.0[when as usize], kind, rank, run);
+        }),
     }
 }
 
-fn add<T: 'static>(jobs: &mut Vec<Entry>, run: Job) {
-    let kind = TypeId::of::<T>();
+fn add(jobs: &mut Vec<Entry>, kind: TypeId, rank: u8, run: Job) {
     if jobs.iter().all(|entry| entry.kind != kind) {
-        jobs.push(Entry {
-            kind,
-            run,
-            state: None,
-        });
+        // After every job of its rank and of the ranks before it.
+        let at = jobs.partition_point(|entry| entry.rank <= rank);
+        jobs.insert(
+            at,
+            Entry {
+                kind,
+                rank,
+                run,
+                state: None,
+            },
+        );
     }
 }
 
@@ -86,34 +158,70 @@ pub fn each<D: IterQueryData + 'static>(
     }
 }
 
-/// The plugin's system: runs the jobs, after the game's `Update` systems.
-pub fn run(world: &mut World) {
-    if world.resource::<Jobs>().0.is_empty() {
+/// For a job that is written as a system: calls `run` with the system parameters `P`.
+/// What they keep between frames (queries, `Local`s, where a message reader is) is kept
+/// in `state`; commands are carried out as soon as `run` returns.
+pub fn with<P: SystemParam + 'static>(
+    world: &mut World,
+    state: &mut State,
+    run: impl for<'w, 's> FnOnce(SystemParamItem<'w, 's, P>),
+) {
+    let state = state.get_or_insert_with(|| Box::new(SystemState::<P>::new(world)));
+    let Some(state) = state.downcast_mut::<SystemState<P>>() else {
+        return;
+    };
+    // (A resource it needs is not there, in a world without the whole plugin: nothing
+    // to do.)
+    match state.get_mut(world) {
+        Ok(params) => run(params),
+        Err(_) => return,
+    }
+    state.apply(world);
+}
+
+/// Runs one list's jobs.
+fn run_list(world: &mut World, when: When) {
+    if world.resource::<Jobs>().0[when as usize].is_empty() {
         return;
     }
     let delta = world.resource::<Time>().delta();
     let mut next = 0;
     // By number, and with the job's state taken out while it runs: the job has the whole
     // world, the list included.
-    while let Some(entry) = world.resource_mut::<Jobs>().0.get_mut(next) {
+    while let Some(entry) = world.resource_mut::<Jobs>().0[when as usize].get_mut(next) {
         let (job, mut state) = (entry.run, entry.state.take());
         job(world, &mut state, delta);
-        world.resource_mut::<Jobs>().0[next].state = state;
+        world.resource_mut::<Jobs>().0[when as usize][next].state = state;
         next += 1;
     }
 }
 
+/// Moves a job a resource has asked for onto a list. `R` is only the name it is
+/// listed under.
+fn take<R: 'static>(world: &mut World, request: Request, when: When) {
+    if let Some(job) = request {
+        let mut jobs = world.resource_mut::<Jobs>();
+        add(&mut jobs.0[when as usize], TypeId::of::<R>(), LAST, job);
+    }
+}
+
+/// The plugin's first system: runs the early jobs, before the game's `Update` systems.
+pub fn run_early(world: &mut World) {
+    let asked = crate::levels::requested(world);
+    take::<crate::Levels>(world, asked, When::Early);
+    let asked = crate::actions::requested(world);
+    take::<crate::Actions>(world, asked, When::Early);
+    run_list(world, When::Early);
+}
+
+/// The plugin's system: runs the jobs, after the game's `Update` systems.
+pub fn run(world: &mut World) {
+    let asked = crate::scene::requested(world);
+    take::<crate::Scenes>(world, asked, When::Update);
+    run_list(world, When::Update);
+}
+
 /// The plugin's other system: runs the late jobs, after transforms have been passed down.
 pub fn run_late(world: &mut World) {
-    if world.resource::<LateJobs>().0.is_empty() {
-        return;
-    }
-    let delta = world.resource::<Time>().delta();
-    let mut next = 0;
-    while let Some(entry) = world.resource_mut::<LateJobs>().0.get_mut(next) {
-        let (job, mut state) = (entry.run, entry.state.take());
-        job(world, &mut state, delta);
-        world.resource_mut::<LateJobs>().0[next].state = state;
-        next += 1;
-    }
+    run_list(world, When::Late);
 }

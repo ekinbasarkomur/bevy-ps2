@@ -42,7 +42,9 @@ use crate::Color;
 use crate::render::{Blend, TextureId};
 use crate::store::{Store, StoreMark};
 use alloc::vec::Vec;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
@@ -51,14 +53,15 @@ use ps2_gs::{Packet, Screen};
 mod point_light;
 mod shadow_fit;
 mod sky_picture;
+pub(crate) use point_light::Lamp;
 pub use point_light::PointLight;
-pub(crate) use point_light::{Lamp, collect as collect_lamps};
-pub(crate) use shadow_fit::fit as fit_shadow;
 pub use sky_picture::SkyPicture;
-pub(crate) use sky_picture::draw as draw_sky_picture;
 /// What the plugin's opt-in pieces add to a frame's 3D picture. Their jobs fill it in
-/// (see [`crate::jobs`]); in a game that uses none of them it stays empty.
-#[derive(Resource, Default)]
+/// (see [`crate::jobs`]) before the frame is drawn; in a game that uses none of them it
+/// stays empty. It is part of the [`Display`](crate::Display), and the renderer reads
+/// it from there: the renderer itself names none of these pieces' components, resources
+/// or functions, which is what keeps their code out of a game without them.
+#[derive(Default)]
 pub(crate) struct Extra3d {
     /// More meshes to draw: the copies of every [`Instances`](crate::Instances).
     pub objects: Vec<(Mesh3d, GlobalTransform, Entity)>,
@@ -66,6 +69,208 @@ pub(crate) struct Extra3d {
     /// by the billboards' own job, so that the code is only in a game that has some.)
     pub billboards: Vec<crate::billboard::Item>,
     pub draw_billboards: Option<crate::billboard::Draw>,
+    /// The frame's [`BlobShadow`]s, and what draws the fitted ones.
+    pub shadows: Vec<Shadow>,
+    pub draw_fan: Option<DrawFan>,
+    /// The frame's [`PointLight`]s (none without an [`Ambient`]), and what folds them
+    /// into a mesh's lights.
+    pub lamps: Vec<Lamp>,
+    pub lights_for: Option<LightsFor>,
+    /// The frame's [`Fog`] and moving textures.
+    pub effects: FrameEffects,
+    /// The [`SkyPicture`], and what draws it.
+    pub sky_picture: Option<(SkyPicture, DrawSkyPicture)>,
+    /// The [`Sky`], and what draws it.
+    pub sky: Option<(Sky, DrawSky)>,
+    /// The coloured lights, in the world: what [`Ambient`] and the [`Sun`]s say.
+    pub coloured: Option<Lights>,
+    /// The meshes bent by their bones this frame (see [`crate::skin`]), in the order
+    /// of their entities' numbers. Emptied when the frame is drawn.
+    pub bent: Vec<crate::skin::Bent>,
+}
+
+/// [`draw_sky`], through a pointer.
+pub(crate) type DrawSky = fn(&Screen, &mut Packet, &Sky, &Camera3d, &Transform);
+
+/// The first time a game inserts a [`Sky`], this goes on the plugin's list of late jobs
+/// (see [`crate::jobs`]): it hands the renderer the sky as it is this frame (none, once
+/// the resource has been removed) and what draws it.
+fn enlist_sky(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Sky>(&mut world, |world, _, _| {
+        let sky = world.get_resource::<Sky>().copied();
+        if let Some(extra) = crate::render::extra(world) {
+            extra.sky = sky.map(|sky| (sky, draw_sky as DrawSky));
+        }
+    });
+}
+
+/// The same for [`Ambient`]: the job works out the frame's coloured lights, once every
+/// [`Sun`] has its place in the world. Each sun shines along its entity's own −z axis.
+fn enlist_coloured(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Ambient>(&mut world, |world, state, _| {
+        let ambient = world.get_resource::<Ambient>().copied();
+        let mut coloured = None;
+        if let Some(ambient) = ambient {
+            type Suns<'w, 's> = Query<'w, 's, (&'static Sun, &'static GlobalTransform)>;
+            crate::jobs::with::<Suns>(world, state, |suns| {
+                coloured = Some(coloured_lights(
+                    &ambient,
+                    suns.iter()
+                        .map(|(sun, at)| (*sun, at.affine().matrix3 * bevy_math::Vec3A::NEG_Z))
+                        .map(|(sun, direction)| (sun, direction.into())),
+                ));
+            });
+        }
+        if let Some(extra) = crate::render::extra(world) {
+            extra.coloured = coloured;
+        }
+    });
+}
+
+/// [`shadow_fit::draw`], through a pointer.
+pub(crate) type DrawFan = fn(&Screen, &mut Packet, &shadow_fit::Fan, Mat4) -> u32;
+/// [`point_light::lights_for`], through a pointer.
+pub(crate) type LightsFor = fn(&Lights, &[Lamp], Vec3, f32, Mat3) -> Lights;
+/// [`sky_picture::draw`], through a pointer.
+pub(crate) type DrawSkyPicture =
+    fn(&Screen, &mut Packet, &SkyPicture, (&ps2_gs::Texture, u32, u32), &Camera3d, &Transform, f32);
+
+/// What a game's [`Fog`], [`NoFog`]s and [`UvScroll`]s say for this frame, listed by
+/// their job. The lists are in the order of the entities' numbers, to be searched.
+#[derive(Default)]
+pub(crate) struct FrameEffects {
+    /// Whether there is fog or any moving texture: only then are meshes looked up here.
+    pub on: bool,
+    pub fog: Option<ps2_gs::vu1::Fog>,
+    /// The entities fog leaves alone.
+    pub clear: Vec<Entity>,
+    /// What is added to the texture coordinates of each entity that has a [`UvScroll`].
+    pub scrolls: Vec<(Entity, Vec2)>,
+}
+
+impl FrameEffects {
+    /// For an entity: whether fog leaves it alone, and what is added to its texture
+    /// coordinates.
+    pub fn of(&self, entity: Entity) -> (bool, Vec2) {
+        let clear = !self.clear.is_empty() && self.clear.binary_search(&entity).is_ok();
+        let scroll = match self
+            .scrolls
+            .binary_search_by(|(other, _)| other.cmp(&entity))
+        {
+            Ok(found) => self.scrolls[found].1,
+            Err(_) => Vec2::ZERO,
+        };
+        (clear, scroll)
+    }
+}
+
+/// The job of a game with [`Fog`] or a [`UvScroll`]: lists them for the renderer.
+/// (`Effects` is only the name it is listed under.)
+fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let fog = world.get_resource::<Fog>().map(Fog::for_gs);
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    let (mut clear, mut scrolls) = (
+        core::mem::take(&mut extra.effects.clear),
+        core::mem::take(&mut extra.effects.scrolls),
+    );
+    clear.clear();
+    scrolls.clear();
+    type Listed<'w, 's> = (
+        Query<'w, 's, Entity, With<NoFog>>,
+        Query<'w, 's, (Entity, &'static UvScroll)>,
+    );
+    crate::jobs::with::<Listed>(world, state, |(clear_of_fog, scrolling)| {
+        // (Only under fog does it matter what fog leaves alone.)
+        if fog.is_some() {
+            clear.extend(clear_of_fog.iter());
+        }
+        scrolls.extend(
+            scrolling
+                .iter()
+                .map(|(entity, scroll)| (entity, scroll.offset)),
+        );
+    });
+    // Entities mostly come in the order they were made, which is the order wanted.
+    if !clear.is_sorted() {
+        clear.sort_unstable();
+    }
+    if !scrolls.is_sorted_by_key(|(entity, _)| *entity) {
+        scrolls.sort_unstable_by_key(|(entity, _)| *entity);
+    }
+    if let Some(extra) = crate::render::extra(world) {
+        extra.effects = FrameEffects {
+            on: fog.is_some() || !scrolls.is_empty(),
+            fog,
+            clear,
+            scrolls,
+        };
+    }
+}
+
+fn enlist_effects(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<FrameEffects>(&mut world, collect_effects);
+}
+
+/// The job of a game with a [`BlobShadow`]: finds the ground under each for the
+/// renderer.
+fn collect_shadows(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    extra.draw_fan = Some(shadow_fit::draw);
+    let mut shadows = core::mem::take(&mut extra.shadows);
+    shadows.clear();
+    type Shadowed<'w, 's> = (
+        Query<'w, 's, (&'static BlobShadow, &'static GlobalTransform)>,
+        Res<'w, crate::scene::Scenes>,
+    );
+    crate::jobs::with::<Shadowed>(world, state, |(blobs, scenes)| {
+        for (blob, at) in &blobs {
+            let position = at.translation();
+            let surface = match blob.ground {
+                Some(height) => Some((height, bevy_math::Vec3::Y)),
+                // (A floor up to knee height above the entity's origin still counts
+                // as under it.)
+                None => scenes.surface_under(position, 0.3),
+            };
+            let Some((height, normal)) = surface else {
+                continue;
+            };
+            // Fainter the higher the entity is, gone at `reach`.
+            let above = (position.y - height).max(0.0);
+            let share = 1.0 - above / blob.reach.max(1e-3);
+            let alpha = (blob.darkness as f32 * share * 0.5) as i32;
+            if alpha <= 0 || blob.radius <= 0.0 {
+                continue;
+            }
+            shadows.push(Shadow {
+                centre: bevy_math::Vec3::new(position.x, height, position.z),
+                normal,
+                radius: blob.radius,
+                alpha: alpha.min(128) as u8,
+                // Laid over the ground point by point, if asked for: the ground is
+                // then looked up around the rim too.
+                fan: (blob.fitted && blob.ground.is_none()).then(|| {
+                    shadow_fit::fit(
+                        position,
+                        blob.radius,
+                        (blob.darkness as f32 * 0.5, blob.reach),
+                        (height, normal),
+                        &mut |point| scenes.ground_under(point, 0.3),
+                    )
+                }),
+            });
+        }
+    });
+    if let Some(extra) = crate::render::extra(world) {
+        extra.shadows = shadows;
+    }
+}
+
+fn enlist_shadows(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<BlobShadow>(&mut world, collect_shadows);
 }
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
@@ -723,6 +928,7 @@ impl Sun {
 /// Inserting this resource switches lighting from the one white [`Light`] to coloured
 /// lights: the [`Sun`]s plus this. Meshes with [`Mesh3d::unlit`] are not affected.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_add = enlist_coloured)]
 pub struct Ambient {
     pub sky: Color,
     pub ground: Color,
@@ -752,6 +958,7 @@ impl Ambient {
 /// off things that stand in front.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[require(Transform)]
+#[component(on_add = enlist_shadows)]
 pub struct BlobShadow {
     /// The patch's radius in metres.
     pub radius: f32,
@@ -803,6 +1010,7 @@ impl BlobShadow {
 /// It is drawn first, as a few shaded bands across the screen, and costs next to
 /// nothing. The horizon is drawn level: a camera that rolls keeps a level sky.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_add = enlist_sky)]
 pub struct Sky {
     /// Straight overhead, and everything higher than 30 degrees above the horizon.
     pub top: Color,
@@ -837,6 +1045,7 @@ impl Sky {
 ///
 /// Written from the open documentation of the graphics chip; not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
+#[component(on_add = enlist_effects)]
 pub struct Fog {
     pub color: Color,
     /// Where the fog begins and where nothing else is left, in metres from the camera.
@@ -879,6 +1088,7 @@ pub struct NoFog;
 ///
 /// Not run on a console yet.
 #[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+#[component(on_add = enlist_scroll)]
 pub struct UvScroll {
     /// Turns of the texture a second, across and down.
     pub speed: Vec2,
@@ -905,16 +1115,24 @@ fn wrapped(value: f32) -> f32 {
     if part < 1.0 { part } else { 0.0 }
 }
 
+/// The first moving texture of a game puts [`scroll`] on the plugin's list (see
+/// [`crate::jobs`]).
+fn enlist_scroll(mut world: DeferredWorld, context: HookContext) {
+    crate::jobs::enlist::<UvScroll>(&mut world, scroll);
+    enlist_effects(world, context);
+}
+
 /// Moves every [`UvScroll`] along by its speed, and keeps its offset within one turn.
-pub(crate) fn scroll(time: Res<bevy_time::Time>, mut moving: Query<&mut UvScroll>) {
-    for mut scroll in &mut moving {
+fn scroll(world: &mut World, state: &mut crate::jobs::State, delta: core::time::Duration) {
+    let seconds = delta.as_secs_f32();
+    crate::jobs::each::<&mut UvScroll>(world, state, |mut scroll| {
         // (An offset the game wrote itself is brought into 0..1 here as well.)
-        let at = scroll.offset + scroll.speed * time.delta_secs();
+        let at = scroll.offset + scroll.speed * seconds;
         let at = Vec2::new(wrapped(at.x), wrapped(at.y));
         if at != scroll.offset {
             scroll.offset = at;
         }
-    }
+    });
 }
 
 /// What a frame's fog and moving textures do to its meshes. Only made in a game that
@@ -1107,9 +1325,11 @@ pub(crate) fn draw_meshes<'a>(
     light: &Light,
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
-    // The frame's point lights, which each mesh under coloured lights folds into its own.
-    lamps: &[Lamp],
-    shadows: &[Shadow],
+    // The frame's point lights, which each mesh under coloured lights folds into its
+    // own, and what does that (both from the point lights' own job).
+    (lamps, lights_for): (&[Lamp], Option<LightsFor>),
+    // The frame's shadows, and what draws a fitted one.
+    shadows: (&[Shadow], Option<DrawFan>),
     // Fog and moving textures, in a game that has them.
     effects: Option<&Effects>,
     objects: &mut [Object],
@@ -1172,7 +1392,7 @@ pub(crate) fn draw_meshes<'a>(
     let mut mixing = Blend::Over;
     // Shadows lie on the solid things and under the see-through ones: they are drawn
     // once, between the two.
-    let mut shadows_waiting = !shadows.is_empty();
+    let mut shadows_waiting = !shadows.0.is_empty();
     let shadow_fog = effects.and_then(|effects| effects.fog);
     // How many of `others` have been drawn.
     let mut others_drawn = 0;
@@ -1342,13 +1562,14 @@ pub(crate) fn draw_meshes<'a>(
         let light_in_model =
             light_there / ps2_rt::float::sqrt(light_there.length_squared()).max(1e-12);
         // Coloured lights, for every mesh that is not baked.
-        let lights = coloured.filter(|_| !object.unlit).map(|lights| {
-            if lamps.is_empty() {
-                lights_in_model(lights, back)
-            } else {
-                point_light::lights_for(lights, lamps, middle, radius, back)
-            }
-        });
+        let lights = coloured
+            .filter(|_| !object.unlit)
+            .map(|lights| match lights_for {
+                Some(lights_for) if !lamps.is_empty() => {
+                    lights_for(lights, lamps, middle, radius, back)
+                }
+                _ => lights_in_model(lights, back),
+            });
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {
@@ -1779,7 +2000,7 @@ fn draw_shadows(
     screen: &Screen,
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
-    shadows: &[Shadow],
+    (shadows, draw_fan): (&[Shadow], Option<DrawFan>),
     to_clip: Mat4,
     // Under fog a shadow fades with distance as the ground it lies on does.
     fog: Option<&ps2_gs::vu1::Fog>,
@@ -1799,8 +2020,8 @@ fn draw_shadows(
     let (cos, sin) = (0.866_025_4, 0.5);
     let mut drawn = 0;
     for shadow in shadows {
-        if let Some(fan) = &shadow.fan {
-            drawn += shadow_fit::draw(screen, packet, fan, to_clip);
+        if let (Some(fan), Some(draw_fan)) = (&shadow.fan, draw_fan) {
+            drawn += draw_fan(screen, packet, fan, to_clip);
             continue;
         }
         // Two directions along the ground, at right angles to each other.

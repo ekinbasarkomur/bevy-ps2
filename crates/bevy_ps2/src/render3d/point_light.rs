@@ -9,9 +9,11 @@
 use super::{direct, lights_in_model};
 use crate::Color;
 use alloc::vec::Vec;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Mat3, Vec3};
-use bevy_transform::components::Transform;
+use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::Lights;
 
 /// A light at a place, that shines in all directions and fades with distance: a
@@ -30,6 +32,7 @@ use ps2_gs::vu1::Lights;
 /// around: use two suns at most where point lights matter.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[require(Transform)]
+#[component(on_add = enlist)]
 pub struct PointLight {
     /// The light's colour.
     pub color: Color,
@@ -59,6 +62,37 @@ pub(crate) struct Lamp {
     /// Red, green and blue as multipliers, at the light itself.
     color: [f32; 3],
     range: f32,
+}
+
+/// The first point light of a game puts [`list`] on the plugin's list of late jobs
+/// (see [`crate::jobs`]): a game without one has none of this file's code.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<PointLight>(&mut world, list);
+}
+
+/// The point lights' job: lists them for the renderer, once each has its place in the
+/// world. Only meshes under coloured lights take them: without an
+/// [`Ambient`](super::Ambient) the list stays empty.
+fn list(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let coloured = world.contains_resource::<super::Ambient>();
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    extra.lights_for = Some(lights_for);
+    let mut lamps = core::mem::take(&mut extra.lamps);
+    lamps.clear();
+    if coloured {
+        type Lit<'w, 's> = Query<'w, 's, (&'static PointLight, &'static GlobalTransform)>;
+        crate::jobs::with::<Lit>(world, state, |lights| {
+            collect(
+                &mut lamps,
+                lights.iter().map(|(light, at)| (*light, at.translation())),
+            );
+        });
+    }
+    if let Some(extra) = crate::render::extra(world) {
+        extra.lamps = lamps;
+    }
 }
 
 /// Lists the frame's point lights; the ones that give no light are left out.

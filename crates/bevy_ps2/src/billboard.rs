@@ -23,7 +23,6 @@ use crate::Color;
 use crate::camera::View;
 use crate::jobs::{self, State};
 use crate::render::TextureId;
-use crate::render3d::Extra3d;
 use crate::sheet::SpriteAnimation;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
@@ -202,7 +201,7 @@ type Shown = (
 /// Hands the renderer every [`Billboard`] for this frame, and moves the sprite
 /// animations of billboards on.
 fn collect(world: &mut World, state: &mut State, delta: Duration) {
-    let Some(mut extra) = world.get_resource_mut::<Extra3d>() else {
+    let Some(extra) = crate::render::extra(world) else {
         return;
     };
     extra.draw_billboards = Some(draw);
@@ -236,7 +235,7 @@ fn collect(world: &mut World, state: &mut State, delta: Duration) {
             depth: 0,
         });
     });
-    if let Some(mut extra) = world.get_resource_mut::<Extra3d>() {
+    if let Some(extra) = crate::render::extra(world) {
         extra.billboards = items;
     }
 }

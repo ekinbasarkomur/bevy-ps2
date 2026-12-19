@@ -11,12 +11,9 @@
 use crate::Color;
 use crate::camera::{CameraPriority, View};
 use crate::options::{Aspect, Clock, DisplaySettings};
-use crate::render3d::{
-    Ambient, BlobShadow, Camera3d, Fog, Light, Mesh3d, Meshes, NoFog, Shadow, Sky, Sun, UvScroll,
-};
+use crate::render3d::{Camera3d, Light, Mesh3d, Meshes};
 use crate::store::{Store, StoreMark};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
-use crate::tilemap::TileMap;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
@@ -203,6 +200,12 @@ pub struct Display {
     /// (Here, and not a resource of its own: one more parameter of the drawing system
     /// makes every game larger.)
     pub(crate) particles: crate::particles::Queue,
+    /// What the other opt-in pieces have listed for this frame, 3D and 2D; empty in a
+    /// game without them. (Here for the same reason.)
+    pub(crate) extra: crate::render3d::Extra3d,
+    pub(crate) flat: Extra2d,
+    /// What the game had decided about the screen when it was opened, if anything.
+    pub(crate) asked: Option<DisplaySettings>,
 }
 
 /// The textures and fonts a [`Display`] held at some moment, and the video memory they
@@ -235,6 +238,9 @@ impl Display {
             textures: Store::default(),
             fonts: Store::default(),
             particles: Default::default(),
+            extra: Default::default(),
+            flat: Default::default(),
+            asked: None,
         }
     }
 
@@ -535,21 +541,88 @@ pub(crate) enum Item {
     /// The text itself is looked up again when drawing, to avoid copying strings every
     /// frame. (x, y) is its top-left corner.
     Text { entity: Entity, x: i32, y: i32 },
-    /// Text with a [`TextStyle`]: (x, y) is where its entity is, in screen pixels.
-    StyledText { entity: Entity, x: f32, y: f32 },
-    /// The map is looked up again when drawing; (x, y) is its top-left corner.
-    TileMap { entity: Entity, x: i32, y: i32 },
+    /// Text with a [`TextStyle`], which is the one with this number in this frame's
+    /// list of them: (x, y) is where its entity is, in screen pixels.
+    StyledText {
+        entity: Entity,
+        style: usize,
+        x: f32,
+        y: f32,
+    },
+    /// The tile map with this number in this frame's list; (x, y) is its top-left corner.
+    TileMap { index: usize, x: i32, y: i32 },
     /// The particles of a 2D emitter: a batch of this frame's `particles::Queue`.
     Particles { batch: usize },
 }
 
 /// What says where a 2D entity is: its own `Transform`, how much of the camera's
 /// movement it follows, and, if it has a parent, its place in the world.
-type Place = (
+pub(crate) type Place = (
     &'static Transform,
     Option<&'static Parallax>,
     Option<(&'static ChildOf, &'static GlobalTransform)>,
 );
+
+/// What a query for a [`Place`] gives for one entity.
+pub(crate) type PlaceItem<'a> = (
+    &'a Transform,
+    Option<&'a Parallax>,
+    Option<(&'a ChildOf, &'a GlobalTransform)>,
+);
+
+/// Where a 2D entity is in the 2D world and how it is scaled (its own `Transform`, or
+/// with a parent its place after the parent's), and how much of the camera's movement
+/// it follows.
+pub(crate) fn placed((own, parallax, parent): PlaceItem) -> (Vec3, Vec3, Vec2) {
+    let (at, scale) = match parent {
+        Some((_, world)) => {
+            let world = world.compute_transform();
+            (world.translation, world.scale)
+        }
+        None => (own.translation, own.scale),
+    };
+    (at, scale, parallax.map_or(Vec2::ONE, |parallax| parallax.0))
+}
+
+/// What the plugin's opt-in 2D pieces add to a frame. Their jobs fill it in (see
+/// [`crate::jobs`]) before the frame is drawn; in a game that uses none of them it stays
+/// empty. Like [`Extra3d`](crate::render3d::Extra3d), it is how the renderer draws
+/// things whose components and code it does not name.
+#[derive(Default)]
+pub(crate) struct Extra2d {
+    /// The [`TextStyle`] of each entity that has one, in the order of the entities'
+    /// numbers, and what draws a text with one.
+    pub styles: Vec<(Entity, TextStyle)>,
+    pub draw_styled: Option<DrawStyled>,
+    /// The frame's tile maps, and what draws one. Emptied when the frame is drawn.
+    pub maps: Vec<crate::tilemap::Listed>,
+    pub draw_map: Option<crate::tilemap::Draw>,
+}
+
+/// [`draw_styled_text`], through a pointer.
+pub(crate) type DrawStyled = fn(
+    &Screen,
+    &mut Packet,
+    &Font,
+    &Store<(Texture, u32, u32)>,
+    &Store<PictureFont>,
+    &Text,
+    &TextStyle,
+    (f32, f32),
+);
+
+/// For the jobs of the opt-in 3D pieces: where they leave things for the renderer.
+/// `None` in a world without the plugin.
+pub(crate) fn extra(world: &mut World) -> Option<&mut crate::render3d::Extra3d> {
+    let display = world.get_resource_mut::<Display>()?;
+    Some(&mut display.into_inner().extra)
+}
+
+/// The same for the opt-in 2D pieces.
+pub(crate) fn flat(world: &mut World) -> Option<&mut Extra2d> {
+    let display = world.get_resource_mut::<Display>()?;
+    Some(&mut display.into_inner().flat)
+}
 
 /// Everything 2D there is to draw, and the camera that scrolls it.
 type Flat<'w, 's> = (
@@ -564,16 +637,8 @@ type Flat<'w, 's> = (
             Place,
         ),
     >,
-    Query<'w, 's, (Entity, &'static Text, Option<&'static TextStyle>, Place)>,
-    Query<'w, 's, (Entity, &'static TileMap, Place)>,
+    Query<'w, 's, (Entity, &'static Text, Place)>,
     Res<'w, Camera2d>,
-);
-
-/// The list of 3D things to draw, kept between frames, and what the opt-in parts
-/// (`Instances`, `Billboard`) add to it.
-type Solid<'w, 's> = (
-    Local<'s, Vec<crate::render3d::Object>>,
-    ResMut<'w, crate::render3d::Extra3d>,
 );
 
 /// The cameras there are to draw from, and the viewpoint that was chosen.
@@ -592,17 +657,17 @@ type Viewpoints<'w, 's> = (
 );
 
 /// The GS treats 128 as "unchanged"; our colours treat 255 as that.
-fn half(v: u8) -> u8 {
+pub(crate) fn half(v: u8) -> u8 {
     v / 2 + (v & 1)
 }
 
-fn half_color(color: Color) -> Color {
+pub(crate) fn half_color(color: Color) -> Color {
     ps2_gs::Rgb(half(color.0), half(color.1), half(color.2))
 }
 
 /// Draws a [`Text`] that has a [`TextStyle`]. (x, y) is where its entity is on screen.
 #[allow(clippy::too_many_arguments)]
-fn draw_styled_text(
+pub(crate) fn draw_styled_text(
     screen: &Screen,
     packet: &mut Packet,
     built_in: &Font,
@@ -691,33 +756,12 @@ pub(crate) const PACKET_LIMIT: usize = 30_000;
 pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
-    (quads, sprites, texts, maps, camera_2d): Flat,
+    (quads, sprites, texts, camera_2d): Flat,
     (cameras, mut view): Viewpoints,
     objects: Query<(Entity, &Mesh3d, &GlobalTransform, Option<&Blend>)>,
-    skins: Query<&crate::skin::Skin>,
-    (mut objects_3d, mut extra): Solid,
+    mut objects_3d: Local<Vec<crate::render3d::Object>>,
     mut meshes: ResMut<Meshes>,
-    (light, ambient, suns, sky, fog): (
-        Res<Light>,
-        Option<Res<Ambient>>,
-        Query<(&Sun, &GlobalTransform)>,
-        Option<Res<Sky>>,
-        Option<Res<Fog>>,
-    ),
-    (blobs, scenes, mut shadows): (
-        Query<(&BlobShadow, &GlobalTransform)>,
-        Res<crate::scene::Scenes>,
-        Local<Vec<Shadow>>,
-    ),
-    (clear_of_fog, scrolling, sky_picture): (
-        Query<(), With<NoFog>>,
-        Query<&UvScroll>,
-        Option<Res<crate::render3d::SkyPicture>>,
-    ),
-    (point_lights, mut lamps): (
-        Query<(&crate::render3d::PointLight, &GlobalTransform)>,
-        Local<Vec<crate::render3d::Lamp>>,
-    ),
+    light: Res<Light>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -733,30 +777,39 @@ pub(crate) fn draw(
         vu1_tried,
         aspect,
         particles,
+        extra,
+        flat,
         ..
     } = &mut *display;
+    // What the opt-in pieces have listed for this frame: all empty in a game without them.
+    let crate::render3d::Extra3d {
+        objects: instances,
+        billboards,
+        draw_billboards,
+        shadows,
+        draw_fan,
+        lamps,
+        lights_for,
+        effects: frame_effects,
+        sky_picture,
+        sky,
+        coloured,
+        bent,
+    } = extra;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
     // with a parent its place after the parent's. Then the camera moves it, by whole pixels.
     let scroll = camera_2d.position;
-    let place = |(own, parallax, parent): (
-        &Transform,
-        Option<&Parallax>,
-        Option<(&ChildOf, &GlobalTransform)>,
-    )| {
-        let (mut at, scale) = match parent {
-            Some((_, world)) => {
-                let world = world.compute_transform();
-                (world.translation, world.scale)
-            }
-            None => (own.translation, own.scale),
-        };
+    let scrolled = |mut at: Vec3, follows: Vec2| {
         if scroll != Vec2::ZERO {
-            let follows = parallax.map_or(Vec2::ONE, |parallax| parallax.0);
             at.x -= bevy_math::ops::round(scroll.x * follows.x);
             at.y -= bevy_math::ops::round(scroll.y * follows.y);
         }
-        (at, scale)
+        at
+    };
+    let place = |place: PlaceItem| {
+        let (at, scale, follows) = placed(place);
+        (scrolled(at, follows), scale)
     };
     // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
     let rect = |(at, scale): (Vec3, Vec3), size: Vec2| {
@@ -790,12 +843,21 @@ pub(crate) fn draw(
             },
         ));
     }
-    for (entity, text, style, at) in &texts {
+    for (entity, text, at) in &texts {
         let at = place(at);
+        // Its `TextStyle`, in a game that has any: from the styles' own job.
+        let style = match flat.styles.is_empty() {
+            true => None,
+            false => flat
+                .styles
+                .binary_search_by(|(other, _)| other.cmp(&entity))
+                .ok(),
+        };
         let item = match style {
             // Laid out when it is drawn, around the point its entity is at.
-            Some(_) => Item::StyledText {
+            Some(style) => Item::StyledText {
                 entity,
+                style,
                 x: half_w + at.0.x,
                 y: half_h - at.0.y,
             },
@@ -807,13 +869,14 @@ pub(crate) fn draw(
         };
         order.push((at.0.z, item));
     }
-    for (entity, _, at) in &maps {
-        let (at, _) = place(at);
+    // The tile maps, in a game that has any: from their own job.
+    for (index, listed) in flat.maps.iter().enumerate() {
+        let at = scrolled(listed.at, listed.follows);
         let (x, y) = (
             bevy_math::ops::floor(half_w + at.x) as i32,
             bevy_math::ops::floor(half_h - at.y) as i32,
         );
-        order.push((at.z, Item::TileMap { entity, x, y }));
+        order.push((at.z, Item::TileMap { index, x, y }));
     }
     // What the emitters' job has listed for this frame, in a game that has emitters.
     for (batch, listed) in particles.batches.iter().enumerate() {
@@ -874,15 +937,17 @@ pub(crate) fn draw(
     stats.triangles = match camera {
         Some(camera) => {
             let (lens, eye) = (camera.lens(), camera.eye());
-            if let Some(sky) = sky.as_deref() {
-                crate::render3d::draw_sky(screen, packet, sky, &lens, &eye);
+            // The sky's colours, in a game that has a `Sky`.
+            if let Some((sky, draw)) = sky {
+                draw(screen, packet, sky, &lens, &eye);
             }
-            // A picture over the sky's colours (not one whose texture has been unloaded).
-            if let Some(picture) = sky_picture.as_deref()
+            // A picture over the sky's colours, in a game that has one (not one whose
+            // texture has been unloaded).
+            if let Some((picture, draw)) = sky_picture
                 && let Some((texture, width, height)) = textures.get(picture.texture.0)
             {
                 let texture = (texture, *width, *height);
-                crate::render3d::draw_sky_picture(
+                draw(
                     screen,
                     packet,
                     picture,
@@ -897,87 +962,20 @@ pub(crate) fn draw(
                 (*mesh, *at, entity, blend.copied().unwrap_or_default())
             }));
             // The copies of meshes that are not entities (none, in most games).
-            let extra = extra.bypass_change_detection();
             objects_3d.extend(
-                extra
-                    .objects
+                instances
                     .iter()
                     .map(|&(mesh, at, entity)| (mesh, at, entity, Blend::default())),
             );
-            stats.instances = extra.objects.len() as u32;
-            // Coloured lights, if the game has asked for them: each sun shines along its
-            // entity's own −z axis.
-            let coloured = ambient.as_deref().map(|ambient| {
-                crate::render3d::coloured_lights(
-                    ambient,
-                    suns.iter()
-                        .map(|(sun, at)| (*sun, at.affine().matrix3 * bevy_math::Vec3A::NEG_Z))
-                        .map(|(sun, direction)| (sun, direction.into())),
-                )
-            });
-            // Point lights, which only meshes under coloured lights take.
-            lamps.clear();
-            if coloured.is_some() {
-                let lights = point_lights.iter();
-                crate::render3d::collect_lamps(
-                    &mut lamps,
-                    lights.map(|(light, at)| (*light, at.translation())),
-                );
-            }
-            // Shadows: where the ground is under each entity that has one.
-            shadows.clear();
-            for (blob, at) in &blobs {
-                let position = at.translation();
-                let surface = match blob.ground {
-                    Some(height) => Some((height, bevy_math::Vec3::Y)),
-                    // (A floor up to knee height above the entity's origin still counts
-                    // as under it.)
-                    None => scenes.surface_under(position, 0.3),
-                };
-                let Some((height, normal)) = surface else {
-                    continue;
-                };
-                // Fainter the higher the entity is, gone at `reach`.
-                let above = (position.y - height).max(0.0);
-                let share = 1.0 - above / blob.reach.max(1e-3);
-                let alpha = (blob.darkness as f32 * share * 0.5) as i32;
-                if alpha <= 0 || blob.radius <= 0.0 {
-                    continue;
-                }
-                shadows.push(Shadow {
-                    centre: bevy_math::Vec3::new(position.x, height, position.z),
-                    normal,
-                    radius: blob.radius,
-                    alpha: alpha.min(128) as u8,
-                    // Laid over the ground point by point, if asked for: the ground is
-                    // then looked up around the rim too.
-                    fan: (blob.fitted && blob.ground.is_none()).then(|| {
-                        crate::render3d::fit_shadow(
-                            position,
-                            blob.radius,
-                            (blob.darkness as f32 * 0.5, blob.reach),
-                            (height, normal),
-                            &mut |point| scenes.ground_under(point, 0.3),
-                        )
-                    }),
-                });
-            }
+            stats.instances = instances.len() as u32;
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
             // Fog and moving textures: looked up per mesh only in a game that has either.
-            let effects_of = |entity: Entity| {
-                (
-                    clear_of_fog.contains(entity),
-                    scrolling
-                        .get(entity)
-                        .map_or(bevy_math::Vec2::ZERO, |scroll| scroll.offset),
-                )
-            };
-            let effects =
-                (fog.is_some() || !scrolling.is_empty()).then(|| crate::render3d::Effects {
-                    fog: fog.as_deref().map(Fog::for_gs),
-                    of: &effects_of,
-                });
+            let effects_of = |entity: Entity| frame_effects.of(entity);
+            let effects = frame_effects.on.then(|| crate::render3d::Effects {
+                fog: frame_effects.fog,
+                of: &effects_of,
+            });
             let triangles = crate::render3d::draw_meshes(
                 screen,
                 packet,
@@ -987,15 +985,20 @@ pub(crate) fn draw(
                 &texture_of,
                 &light,
                 coloured.as_ref(),
-                &lamps,
-                &shadows,
+                // Point lights and shadows, with what works them out: from their own
+                // jobs, in a game that has them.
+                (lamps, *lights_for),
+                (shadows, *draw_fan),
                 effects.as_ref(),
                 &mut objects_3d,
+                // The meshes bent by bones, in a game that has any: from their own job.
                 &|entity| {
-                    skins.get(entity).ok().map(|skin| {
-                        let (centre, radius) = skin.ball();
-                        (skin.corners(), centre, radius)
-                    })
+                    if bent.is_empty() {
+                        return None;
+                    }
+                    let found = bent.binary_search_by(|(other, ..)| other.cmp(&entity));
+                    let (_, corners, centre, radius) = &bent[found.ok()?];
+                    Some((corners.as_slice(), *centre, *radius))
                 },
                 &mut clip_space,
                 &mut outside,
@@ -1017,10 +1020,10 @@ pub(crate) fn draw(
                 },
             );
             // Billboards, in a game that has any, over the finished 3D picture.
-            stats.billboards = match extra.draw_billboards {
-                Some(draw) if !extra.billboards.is_empty() => {
+            stats.billboards = match draw_billboards {
+                Some(draw) if !billboards.is_empty() => {
                     let texture_of = |id: TextureId| textures.get(id.0).copied();
-                    draw(screen, packet, camera, &texture_of, &mut extra.billboards)
+                    draw(screen, packet, camera, &texture_of, billboards)
                 }
                 _ => 0,
             };
@@ -1076,13 +1079,22 @@ pub(crate) fn draw(
                 screen.sprites_add(packet, *rect, region, *flip);
             }
             Item::Text { entity, x, y } => {
-                if let Ok((_, text, ..)) = texts.get(*entity) {
+                if let Ok((_, text, _)) = texts.get(*entity) {
                     font.draw(screen, packet, &text.text, *x, *y, text.scale, text.color);
                 }
             }
-            Item::StyledText { entity, x, y } => {
-                if let Ok((_, text, Some(style), _)) = texts.get(*entity) {
-                    draw_styled_text(screen, packet, font, textures, fonts, text, style, (*x, *y));
+            Item::StyledText {
+                entity,
+                style,
+                x,
+                y,
+            } => {
+                if let (Ok((_, text, _)), Some((_, style)), Some(draw)) = (
+                    texts.get(*entity),
+                    flat.styles.get(*style),
+                    flat.draw_styled,
+                ) {
+                    draw(screen, packet, font, textures, fonts, text, style, (*x, *y));
                 }
             }
             Item::Particles { batch } => {
@@ -1094,44 +1106,9 @@ pub(crate) fn draw(
                         time::micros(time::cycles().wrapping_sub(started));
                 }
             }
-            Item::TileMap { entity, x, y } => {
-                let Ok((_, map, _)) = maps.get(*entity) else {
-                    continue;
-                };
-                let Some((texture, ..)) = textures.get(map.sheet.texture.0) else {
-                    continue;
-                };
-                let (tint, alpha) = (half_color(map.tint), half(map.opacity));
-                let (width, height) = (map.tile_size.0 as i32, map.tile_size.1 as i32);
-                let on_screen = (screen.width as i32, screen.height as i32);
-                let (first_column, first_row, columns, rows) = map.visible((*x, *y), on_screen);
-                // One run of sprites for the whole map: the texture and colour are sent
-                // once (again after the packet has been sent off, to be safe).
-                let mut begun = false;
-                for row in first_row..rows {
-                    let top = y + row as i32 * height;
-                    for column in first_column..columns {
-                        let tile = map.tile(column, row);
-                        if tile == 0 {
-                            continue;
-                        }
-                        if !begun {
-                            screen.sprites_begin(packet, texture, tint, alpha);
-                            begun = true;
-                        }
-                        let left = x + column as i32 * width;
-                        screen.sprites_add(
-                            packet,
-                            (left, top, left + width, top + height),
-                            map.sheet.region(tile as u32 - 1),
-                            (false, false),
-                        );
-                        stats.tiles += 1;
-                        if packet.quadwords() > PACKET_LIMIT {
-                            packet.send();
-                            begun = false;
-                        }
-                    }
+            Item::TileMap { index, x, y } => {
+                if let (Some(listed), Some(draw)) = (flat.maps.get(*index), flat.draw_map) {
+                    stats.tiles += draw(&listed.map, (*x, *y), screen, packet, textures);
                 }
             }
         }
@@ -1143,6 +1120,11 @@ pub(crate) fn draw(
         screen.blending(packet, Blend::Over.register());
     }
     packet.send_and_finish();
+    // (The maps listed share their cells with the maps themselves until here: a map
+    // changed after this is changed in place.)
+    flat.maps.clear();
+    // (The same for the triangles of bent meshes.)
+    bent.clear();
     stats.draw_2d_micros = time::micros(time::cycles().wrapping_sub(started_2d));
 }
 

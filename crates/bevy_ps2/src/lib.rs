@@ -186,6 +186,7 @@ pub use ui::{
 
 use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
+use bevy_ecs::world::World;
 
 /// Everything needed to run a Bevy app on the PS2. See the crate documentation.
 ///
@@ -210,11 +211,11 @@ impl Plugin for Ps2Plugin {
         ));
         // What the game has decided about the screen, if anything.
         let asked = app.world().get_resource::<DisplaySettings>().copied();
-        app.insert_resource(options::Asked(asked));
         let settings = asked.unwrap_or_default();
         #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
         let settings = options::from_environment(settings);
-        let display = render::Display::new(settings);
+        let mut display = render::Display::new(settings);
+        display.asked = asked;
         if settings.clock == Clock::Frame {
             options::use_frame_clock(app, display.screen.region);
         }
@@ -225,89 +226,77 @@ impl Plugin for Ps2Plugin {
             camera::half_screen(&display),
             display.aspect().ratio(),
         ));
+        // The list of jobs, unless something inserted ahead of the plugin has made it.
+        if !app.world().contains_resource::<jobs::Jobs>() {
+            app.insert_resource(jobs::Jobs::default());
+        }
+        // (`insert_resource` and not `init_resource`, which is 1 KB more of program for
+        // each type.)
         app.insert_resource(display)
-            .init_resource::<ClearColor>()
-            .init_resource::<FrameStats>()
-            .init_resource::<Meshes>()
-            .init_resource::<render3d::Extra3d>()
-            .init_resource::<Scenes>()
-            .init_resource::<Levels>()
-            .init_resource::<Audio>()
-            .init_resource::<Light>()
-            .init_resource::<Actions>()
-            .init_resource::<Rng>()
-            .init_resource::<jobs::Jobs>()
-            .init_resource::<jobs::LateJobs>()
-            .init_resource::<Overlaps>()
+            .insert_resource(ClearColor::default())
+            .insert_resource(FrameStats::default())
+            .insert_resource(Meshes::default())
+            .insert_resource(Scenes::default())
+            .insert_resource(Levels::default())
+            .insert_resource(Audio::default())
+            .insert_resource(Light::default())
+            .insert_resource(Actions::default())
+            .insert_resource(Rng::default())
+            .insert_resource(Overlaps::default())
             .add_message::<OverlapStarted>()
             .add_message::<OverlapEnded>()
-            .init_resource::<Camera2d>()
+            .insert_resource(Camera2d::default())
             .add_message::<SpriteAnimationFinished>()
             .add_message::<AnimationEvent>()
             .insert_resource(input::Controllers::open())
             .add_systems(First, input::read_controller)
-            .add_systems(
-                bevy_app::PreUpdate,
-                actions::update.after(bevy_input::InputSystems),
-            )
             .add_systems(bevy_app::PreUpdate, render::stamp_pre_update)
             .add_systems(
                 bevy_app::PostUpdate,
                 render::stamp_post_update
-                    .before(scene::animate)
-                    .before(scene::rotate)
-                    .before(jobs::run)
-                    .before(sheet::animate)
+                    .before(jobs::Step::Update)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
-            // After the game's own Update systems, before transforms are passed down to children.
-            // `jobs::run` moves tweens, delays and cooldowns, in a game that has any.
-            .add_systems(
-                bevy_app::PostUpdate,
-                (scene::animate, scene::rotate, jobs::run)
-                    .before(bevy_transform::TransformSystems::Propagate),
-            )
-            // Levels come and go at the start of a frame, so the game's own systems see a
-            // new level complete; what an unload left behind is despawned before the
-            // frame is drawn. Both systems return at once unless a level is being switched
-            // or something was unloaded, and neither is ordered against anything: no
-            // extra point at which commands are applied.
-            .add_systems(bevy_app::PreUpdate, levels::run)
-            .add_systems(bevy_app::PostUpdate, scene::despawn_unloaded)
-            // Sprite animations: after the game's Update, so a change made there shows at once.
-            .add_systems(bevy_app::PostUpdate, sheet::animate)
-            // Moving textures: a step along, after the game's Update.
-            .add_systems(bevy_app::PostUpdate, render3d::scroll)
-            .add_systems(
-                Last,
-                (render::draw, audio::emit, audio::play, render::present).chain(),
-            )
-            .add_systems(Last, input::rumble)
-            // Once every bone has its place for the frame, bend the meshes that follow bones.
-            .add_systems(
-                bevy_app::PostUpdate,
-                skin::bend.after(bevy_transform::TransformSystems::Propagate),
-            )
-            // Once every camera has its place: which one is in use, blended and shaken
-            // (in a game that has asked for either).
-            .add_systems(
-                bevy_app::PostUpdate,
-                jobs::run_late.after(bevy_transform::TransformSystems::Propagate),
-            )
-            // And once every collider has its place: what overlaps what.
-            .add_systems(
-                bevy_app::PostUpdate,
-                collide::overlaps.after(bevy_transform::TransformSystems::Propagate),
-            )
-            .set_runner(runner::run);
+            .add_systems(Last, (render::draw, audio::play, render::present).chain())
+            .add_systems(Last, input::rumble);
+        // Everything else the plugin can do each frame is a job, on a list only in a
+        // game that uses it: see `jobs`. Levels come and go and actions are worked out
+        // at the start of a frame, once Bevy has taken in its input; animations, tweens,
+        // timers and the like move after the game's own `Update` systems, before
+        // transforms are passed down to children; and what needs every entity's place
+        // in the world (bones, cameras, colliders, sounds in the world, and what the
+        // renderer is handed: lights, shadows, tile maps) runs after that.
+        // (As pointers to functions, the three share the code Bevy makes for a system.)
+        app.add_systems(
+            bevy_app::PreUpdate,
+            (jobs::run_early as fn(&mut World))
+                .in_set(jobs::Step::Early)
+                .after(bevy_input::InputSystems),
+        )
+        .add_systems(
+            bevy_app::PostUpdate,
+            (jobs::run as fn(&mut World))
+                .in_set(jobs::Step::Update)
+                .before(bevy_transform::TransformSystems::Propagate),
+        )
+        .add_systems(
+            bevy_app::PostUpdate,
+            (jobs::run_late as fn(&mut World))
+                .in_set(jobs::Step::Late)
+                .after(bevy_transform::TransformSystems::Propagate),
+        );
+        app.set_runner(runner::run);
     }
 
     /// Runs when the app starts. Settings that arrived after the screen was opened did
     /// nothing: say so instead of leaving the game to wonder.
     fn finish(&self, app: &mut App) {
         let now = app.world().get_resource::<DisplaySettings>().copied();
-        let opened_with = app.world_mut().remove_resource::<options::Asked>();
-        if opened_with.is_some_and(|asked| asked.0 != now) {
+        let opened_with = app
+            .world()
+            .get_resource::<Display>()
+            .map(|display| display.asked);
+        if opened_with.is_some_and(|asked| asked != now) {
             ps2_rt::println!(
                 "DisplaySettings was inserted after Ps2Plugin: too late, the screen is open. Insert it first"
             );

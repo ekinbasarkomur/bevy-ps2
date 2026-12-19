@@ -301,7 +301,7 @@ fn loudest<'a>(samples: impl Iterator<Item = &'a i16>) -> i16 {
 /// or despawning the entity stops the sound.
 #[derive(Component, Clone, Copy, Debug)]
 #[require(Transform)]
-#[component(on_remove = silence)]
+#[component(on_add = enlist, on_remove = silence)]
 pub struct SoundEmitter {
     pub sound: SoundId,
     /// How loud it is right at the listener, 0..=255.
@@ -376,6 +376,23 @@ impl SoundEmitter {
 #[require(Transform)]
 pub struct SoundListener;
 
+/// The first emitter of a game puts [`emit`] on the plugin's list of late jobs (see
+/// [`crate::jobs`]): once every emitter and listener has its place in the world, before
+/// the frame's sound is mixed. A game without emitters has none of that code.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<SoundEmitter>(&mut world, |world, state, _| {
+        crate::jobs::with::<Emitters>(world, state, emit);
+    });
+}
+
+/// What [`emit`] reads and changes.
+type Emitters<'w, 's> = (
+    ResMut<'w, Audio>,
+    Query<'w, 's, (&'static mut SoundEmitter, &'static GlobalTransform)>,
+    Query<'w, 's, &'static GlobalTransform, With<SoundListener>>,
+    Query<'w, 's, &'static GlobalTransform, With<Camera3d>>,
+);
+
 /// An emitter is going away: its sound stops (over a few milliseconds, so it does not click).
 fn silence(mut world: DeferredWorld, context: HookContext) {
     let voice = world
@@ -388,12 +405,7 @@ fn silence(mut world: DeferredWorld, context: HookContext) {
 
 /// Sets the volume and the side of every emitter's sound from where it is relative to the
 /// listener. Runs once per frame, before the mix; does nothing in a game without emitters.
-pub(crate) fn emit(
-    mut audio: ResMut<Audio>,
-    mut emitters: Query<(&mut SoundEmitter, &GlobalTransform)>,
-    listeners: Query<&GlobalTransform, With<SoundListener>>,
-    cameras: Query<&GlobalTransform, With<Camera3d>>,
-) {
+pub(crate) fn emit((mut audio, mut emitters, listeners, cameras): Emitters) {
     if emitters.is_empty() {
         return;
     }
