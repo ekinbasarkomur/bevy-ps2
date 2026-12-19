@@ -30,6 +30,7 @@ declare -A SKIP_WEB=(
     [shades]="a measuring program for a console: it writes pictures, it has no checks"
     [texels]="a measuring program for a console: it writes pictures, it has no checks"
     [gamepad]="has a frame loop of its own, which a web page cannot run (it reports, then never returns)"
+    [blends]="a measuring program for a console: it writes its results to files, which a web page cannot"
 )
 declare -A SKIP_PS2=()
 
