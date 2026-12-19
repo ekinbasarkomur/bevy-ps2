@@ -45,8 +45,9 @@ sum.
 1. *Measure.* Run the same scene with and without the character and compare
    `late_micros`, or give the engine a counter of its own for skinning (it has none).
 2. *Fewer corners.* A mesh's corners multiply at hard edges (each face wants its own
-   normal) and at texture seams. A character of 876 triangles with 2,268 corners has
-   several times what it needs: a smooth, well-made mesh has about half as many corners as
+   normal) and at texture seams. A character of 876 triangles with 2,268 corners (the
+   first game's hero, by that game's own count, not rechecked here) has several times
+   what it needs: a smooth, well-made mesh has about half as many corners as
    triangles. Smooth shading and fewer seams in Blender bring the number down with no
    code.
 3. *Fewer bones a corner.* Two instead of four halves the work.

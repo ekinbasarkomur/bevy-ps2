@@ -76,6 +76,10 @@ first run to a disc image, assuming you know none of them.
 | Page | What is in it |
 |---|---|
 | [Optimising for the console](optimise/README.md) | A catalog of ways to make a game faster or smaller on a PS2: how to use it, the frame counters, from a symptom to the technique that treats it, what cannot be done on this hardware |
+| [The main CPU and its memory](optimise/cpu-and-memory.md) | How to measure (counters, meters on the TV, timing a function, recorded input), then the caches, the hot path, data in arrays, the scratchpad, floats, the fixed step, spreading work over frames, Bevy's own cost |
+| [Collision and queries](optimise/collision.md) | The level's grid and other structures, sweeps, the character controller, the camera, collider pairs, layers and triggers, several floors |
+| [Physics](optimise/physics.md) | Why our own engine, the solver, sleeping, contacts, sweeps against tunnelling, springs, ragdolls of points and sticks, a car on rays |
+| [Animation and characters](optimise/animation.md) | Skinning, characters of rigid parts, two-bone inverse kinematics, blending, far characters updated less |
 | [Vector unit 1: geometry](optimise/vu1.md) | The work done for every triangle: batches, culling, clipping, double buffering, strips, copies, levels of detail, impostors, grass, particles |
 | [Vector unit 0: the CPU's helper](optimise/vu0.md) | Macro mode, which the engine uses, and micro mode, which it does not yet |
 | [The graphics chip](optimise/gs.md) | Video memory, palettes, filling, blend modes, fog, shadows, decals, baked light, sky, noise, bloom, water, 2D, split screen |

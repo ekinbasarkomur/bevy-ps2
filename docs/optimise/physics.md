@@ -73,7 +73,7 @@ prototype is the fastest of the two that ran, and neither fits 50 bodies of that
 into the 2 to 4 ms a game has for physics.
 
 **Used in:** games of the time went both ways. Psi-Ops: The Mindgate Conspiracy (PS2 and
-Xbox) used the Havok 2 engine (Midway's release, 14 June 2004), and Destroy All Humans!
+Xbox) used Havok (Midway's release, 14 June 2004), and Destroy All Humans!
 used Havok (Game Developer, 2005). Hitman: Codename 47 wrote its own physics, built on
 particles, for "cloth, plants, rigid bodies, and for making dead human bodies fall"
 ([Psi-Ops 2004, Destroy All Humans! 2005, Jakobsen](#sources)).
@@ -112,7 +112,9 @@ from one frame to the next ("this contact is that one from last frame").
 apart" term to the speed rule: a fraction of the depth (0.2 in Bullet and in the
 prototype). The prototype ignores overlaps under a slop of 0.01 m, so that resting
 bodies do not jitter. Bullet's own solver setting for this slop is 0 by default
-(`m_linearSlop`).
+(`m_linearSlop`); Bullet's 0.02 m is another number, the distance at which a contact
+point is dropped (`gContactBreakingThreshold`), and its split impulse acts only beyond
+0.04 m of overlap.
 
 **Used in:** Erin Catto's GDC 2006 talk, "Fast and Simple Physics using Sequential
 Impulses", presents the method with Box2D; Bullet's solver is

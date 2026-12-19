@@ -10,7 +10,7 @@ you want an effect and need to know what it costs.
 
 **Status:** of the eighteen techniques here, two are in the engine and run on a console
 (the 16-bit depth rule, the blob shadow), one is built and only run on a PC and the web
-(blend modes), nine are partly built and six are not built. The
+(blend modes), eight are partly built and seven are not built. The
 [status table](status.md) has them all.
 
 **Where the numbers come from.** *(console)*: measured on a PlayStation 2, from the
@@ -186,8 +186,9 @@ them few, and give all effects one shared budget of particles.
   `vu1_wait_micros`; nothing counts filling.
 - **Used in:** Sony's 2003 talk: "Often stalls on big polygons – Subdivide when possible
   (e.g. particles)" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf),
-  slide 20). The shared budget comes from a video about a later game and was not
-  checked; no PS2 game is named.
+  slide 20). The shared budget is SimonDev's account of a later game's prototype: "I put a hacky
+  throttle on the effects … pulled from a shared budget"
+  ([SimonDev, optimisation](cpu-and-memory.md#sources)); no PS2 game is named.
 
 **Why it happens.** A solid pixel is written once; what is behind it fails the depth
 test. A see-through pixel must be read, mixed and written back, and ten layers mean the
@@ -481,7 +482,7 @@ reflection and layers.
 - **Our status:** **not built.** `UvScroll` is the only piece of it
   ([scrolling texture coordinates](vu1.md#scrolling-texture-coordinates)).
 - **Used in:** Primal's sea: "a real-time rendered parabolic environment map and
-  refracted undersea view" ([SIGGRAPH 2003 talk](https://history.siggraph.org/learning/the-primal-seas-water-on-playstation2));
+  refracted undersea view" ([SIGGRAPH 2003 sketch](https://web.archive.org/web/2012/http://www.technology.scee.net/files/presentations/siggraph2003/PrimalSeasSketches.pdf));
   SWAT used separate passes for lights over the scenery, by its developer's account
   ([Matt Godbolt](https://www.xania.org/201003/swat-ps2-renderer)).
 

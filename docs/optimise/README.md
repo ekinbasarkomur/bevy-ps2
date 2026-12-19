@@ -20,10 +20,10 @@ One page per place where the work runs:
 
 | Page | What is in it |
 |---|---|
-| The main CPU and its memory (`cpu-and-memory.md`) | The caches, keeping hot code small and data in arrays, floats, the fixed step, spreading work over frames, Bevy's own cost |
-| Collision and queries (`collision.md`) | The level's grid, rays and sweeps, the character controller, the camera, colliders and triggers |
-| Physics (`physics.md`) | A solver of our own, sleeping, contacts, springs, ragdolls of points and sticks, a car on rays |
-| Animation and characters (`animation.md`) | Skinning, characters of rigid parts, two-bone IK, blending, far characters updated less |
+| [The main CPU and its memory](cpu-and-memory.md) | Ways to measure; the caches, keeping hot code small and data in arrays, floats, the fixed step, spreading work over frames, Bevy's own cost |
+| [Collision and queries](collision.md) | The level's grid, rays and sweeps, the character controller, the camera, colliders and triggers |
+| [Physics](physics.md) | A solver of our own, sleeping, contacts, springs, ragdolls of points and sticks, a car on rays |
+| [Animation and characters](animation.md) | Skinning, characters of rigid parts, two-bone IK, blending, far characters updated less |
 | [Vector unit 1: geometry](vu1.md) | Batches, culling, clipping, double buffering, strips, instancing, levels of detail, impostors, grass, particles |
 | [Vector unit 0: the CPU's helper](vu0.md) | Macro mode (in the engine) and micro mode (not yet) |
 | [The graphics chip](gs.md) | Video memory, palettes, filling, blend modes, fog, shadows, decals, baked light, sky, noise, bloom, water, 2D, split screen |
@@ -31,26 +31,17 @@ One page per place where the work runs:
 | [Program size](program-size.md) | Making the program smaller, why unused code stays, chaining and overlays |
 | [The status table](status.md) | Every technique, its status and the evidence, on one page |
 
-<!-- optimise-1: link the first four rows when cpu-and-memory.md, collision.md, physics.md and animation.md are merged -->
-
 New words are explained in the [glossary](../glossary.md).
 
 ## How to use it
 
 Every technique here makes something faster *and* the engine more complicated. One
-that does not gain is only complication. So the work is a loop:
-
-1. **Write down the symptom and its number.** "On the island, a frame is 23 ms, 9 ms of
-   it waiting for VU1."
-2. **Run the same scene twice** with the same recorded input
-   ([Input](../input.md)) and see how much the number moves between runs. A gain
-   smaller than that is not a gain.
-3. **Find the symptom** in the table below and read the technique it points to.
-4. **Make one change.**
-5. **Measure again**, the same way. Write the mean and the worst frame separately.
-6. **Keep it only if it gained.** Otherwise undo it.
-7. **Write it down.** In this project the [changelog](../../CHANGELOG.md) is the record:
-   what was tried, before, after, kept or not.
+that does not gain is only complication. So the work is a loop: write down the symptom
+and its number; run the same scene twice with the same recorded input to see how much
+the number moves on its own; find the symptom in [the table below](#from-symptom-to-technique);
+make **one** change; measure again the same way, mean and worst frame apart; keep it
+only if it gained; and write it down in the [changelog](../../CHANGELOG.md). The full
+routine, with an example, is [the way to try an optimisation](cpu-and-memory.md#the-way-to-try-an-optimisation).
 
 Try the kinds of change in this order: first remove plain waste; then give the hardware
 data in the form it likes (in arrays, predictable); then do not do the work at all
@@ -95,8 +86,7 @@ heap by owner; the time of one read from a disc; the worst frame while the game 
 ## From symptom to technique
 
 Start here when something is wrong. "Counter" is what to look at first; "In the engine"
-says whether that counter exists. Techniques on the pages not yet in this book are named
-without a link.
+says whether that counter exists.
 
 | Symptom | Counter | In the engine | Read |
 |---|---|---|---|
@@ -104,43 +94,26 @@ without a link.
 | The CPU waits long for VU1 | `vu1_wait_micros`; turn off see-through surfaces and particles and measure again: if it drops, the limit is filling; if not, triangles | yes | Filling: [fewer see-through surfaces](gs.md#fewer-see-through-surfaces-and-a-particle-budget), [a narrow frame buffer](gs.md#a-narrow-frame-buffer-half-height-buffers). Triangles: [levels of detail](vu1.md#levels-of-detail), [impostors](vu1.md#impostors-and-billboards), [double buffering](vu1.md#double-buffering-in-vu1-memory), [early kick](vu1.md#early-kick) |
 | Many meshes | `vu1_queue_micros`, `collect_micros`, `vu1_meshes` | yes | [Merging static pieces](vu1.md#merging-static-pieces), [instancing](vu1.md#instancing) |
 | Meshes are cut on the CPU | `cpu_micros`, `cpu_meshes`; `cpu_reasons`: near plane, mirrored, or the edge | yes; fog and scrolling share reason 1 with "mirrored" | [The ground in tiles](vu1.md#cutting-the-ground-into-tiles-and-applying-negative-scale), [clipping and the guard band](vu1.md#clipping-and-the-guard-band) |
-| Animation and the hierarchy are dear | `late_micros`; remove the character and look at the difference | yes; bones not on their own | Skinning, characters of rigid parts (animation page); [VU0](vu0.md) |
-| Game code is dear | `update_micros`; time your systems one by one with `ps2_rt::time::measure` | yes; no time per system | The main CPU page; collision page |
-| Rays and collision are dear | The number of queries and one query's time | **no** | The level's grid, spreading work over frames (collision and CPU pages) |
-| The physics step is dear | Awake bodies and contacts | **no** (no physics in the engine) | Sleeping, rolling friction, fewer contacts (physics page) |
-| The character catches on triangle edges | Debug drawing of contact normals | `DebugDraw` yes; contacts are not exposed | Internal edges (collision page) |
-| A fast body goes through a wall | The distance it moves in one step | **no** | Swept sphere guard, fixed step (physics and CPU pages) |
+| Animation and the hierarchy are dear | `late_micros`; remove the character and look at the difference | yes; bones not on their own | [Skinning](animation.md#skinning-and-moving-it-off-the-cpu), [characters of rigid parts](animation.md#character-made-of-rigid-parts), [far characters less often](animation.md#updating-far-characters-less-often-fewer-animation-keys); [VU0](vu0.md) |
+| Game code is dear | `update_micros`; time your systems one by one with `ps2_rt::time::measure` | yes; no time per system | [Keeping the hot path small](cpu-and-memory.md#keeping-the-hot-path-small), [data in arrays](cpu-and-memory.md#keeping-data-in-contiguous-arrays), [floats](cpu-and-memory.md#floats-f32-only-the-hardware-square-root-fast-trigonometry), [Bevy's own cost](cpu-and-memory.md#bevys-own-cost-and-using-it-cheaply) |
+| Rays and collision are dear | The number of queries and one query's time | **no** | [The level's grid](collision.md#grid-for-level-collision), [spreading work over frames](cpu-and-memory.md#spreading-work-over-frames), [layers and masks](collision.md#layers-masks-and-trigger-volumes) |
+| The physics step is dear | Awake bodies and contacts | **no** (no physics in the engine) | [Sleeping](physics.md#sleeping), [rolling friction](physics.md#rolling-friction), [fewer contacts](physics.md#limiting-contacts-and-shrinking-the-solvers-data) |
+| The character catches on triangle edges | Debug drawing of contact normals | `DebugDraw` yes; contacts are not exposed | [The internal edge fix](collision.md#internal-edge-fix) |
+| A fast body goes through a wall | The distance it moves in one step | **no** | [Swept-sphere guard](physics.md#swept-sphere-guard), [fixed timestep](cpu-and-memory.md#fixed-timestep) |
 | The heap fills | Who holds the memory | totals only (`heap::used`, `peak`) | [Loading with marks](memory-and-loading.md#loading-and-unloading-levels-with-marks), [a level in tiles](memory-and-loading.md#a-level-in-tiles), [smaller vertex data](vu1.md#smaller-vertex-data) |
 | Video memory fills | Textures' and buffers' share | `free_texture_kb()`, the build report | [Palette textures](gs.md#palette-textures-8-bit-and-4-bit), [a narrow frame buffer](gs.md#a-narrow-frame-buffer-half-height-buffers), [uploading textures within the frame](gs.md#uploading-textures-within-the-frame-sorting-by-texture) |
 | The program does not fit in 4 MiB | A map of the program | `size-by-crate.py`, `elf-size`, the size guard | [Making the program smaller](program-size.md#making-the-program-smaller), [chaining and overlays](program-size.md#program-chaining-and-code-overlays) |
 | The game stutters while loading | One read's time | **no** | [Streaming](memory-and-loading.md#streaming-the-world), [a reader thread](memory-and-loading.md#a-reader-thread) |
-| The console gives a different result from the PC | — | — | Float differences and tests with a tolerance (CPU page); [why the same sum can come out different](../vu0.md#why-the-same-sum-can-come-out-different) |
-| The mean is fine, but a frame is dropped now and then | The worst frame | only in the frame log | Watching the worst frame (below); no allocation in a step, spreading work over frames (CPU page) |
+| The console gives a different result from the PC | — | — | [Float differences and tolerant tests](cpu-and-memory.md#float-differences-and-tolerant-tests); [why the same sum can come out different](../vu0.md#why-the-same-sum-can-come-out-different) |
+| The mean is fine, but a frame is dropped now and then | The worst frame | only in the frame log | [Watching the worst frame](cpu-and-memory.md#watching-the-worst-frame), [no allocation during a step](cpu-and-memory.md#no-allocation-during-a-step), [spreading work over frames](cpu-and-memory.md#spreading-work-over-frames) |
 
 ## Ways to measure
 
-The catalog's chapter on measuring, with each tool's status (also in the
-[status table](status.md)):
-
-- **The frame counters** (`FrameStats`): **built, run on a console.** [Above](#the-frame-counters).
-- **Bars on the TV, debug drawing, pausing the frame, a fly camera** (`DebugPlugin`):
-  **built, not run on a console.** [Debugging a running game](../debugging.md).
-- **Timing one function** (`ps2_rt::time::measure`): **built, run on a console** (it timed
-  the [physics trial](../physics-trial.md)). Go from the top down: systems first, then the
-  steps inside the dearest one.
-- **Counting without a console** (an R5900 interpreter that counts instructions and cache
-  misses): **not built** in this repository; it lives in the research. Its times are
-  estimates and on a console turned out up to 2.3 times too low for a prototype; use it
-  for "is this 10,000 instructions or 2,000" and "where do the misses come from", not for
-  times.
-- **A table of unit costs** (what each thing costs on a console, to plan a scene):
-  **partly built**: [What things cost](../performance.md#what-things-cost). Missing: a
-  ray, a sphere sweep, a bent corner, a particle, a full-screen see-through layer.
-- **Watching the worst frame**: **partly built.** The frame log prints the largest of
-  each counter over a run; nothing keeps the worst of the last few seconds while a game
-  plays.
-- **Replaying recorded input** (`Recording`, `Controllers::record`, `play`): **built,
-  not run on a console.** [Input](../input.md).
+The tools to find the number before and after a change are a chapter of the
+[main CPU page](cpu-and-memory.md#measuring): the frame counters, the meters and debug
+drawing on the TV, timing one function, counting instructions in the R5900 interpreter,
+a table of unit costs, watching the worst frame, and replaying recorded input. Each has
+its status there and in the [status table](status.md#the-main-cpu-measuring).
 
 ## What does not carry over to this hardware
 
@@ -155,7 +128,7 @@ deciding them, so their status is **not built**.
 | Ray marching, drawing with distance functions | One ray per pixel, stepped until it meets a surface | Nothing for drawing. The idea lives on in collision: "distance to a ball = distance to its centre − its radius" is a distance function, and a smooth minimum helps blend animations and cameras |
 | Decals wrapped on curved surfaces at run time | Cutting triangles on the CPU for every decal | [A lined-up rectangle, or a baked decal](gs.md#decals) |
 | Fluid simulation | Thousands of particles finding their neighbours every step | Water in layers ([multi-pass](gs.md#multi-pass-drawing-and-water)) |
-| A physical ragdoll with limited joints | Its solver is dear and unsteady | A ragdoll of points and sticks (physics page) |
+| A physical ragdoll with limited joints | Its solver is dear and unsteady | [A ragdoll of points and sticks](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) |
 | Hundreds of awake rigid bodies | 50 bodies took 7.48 ms on average, 100 bodies 18.1 ms, with our own trial engine *(console)* ([The physics trial](../physics-trial.md)) | Sleeping, and a budget of about 16 awake bodies a level |
 | Bloom by transform, motion blur, screen-space shadows | All need a program per pixel | [Bloom from a small buffer](gs.md#bloom) |
 
@@ -186,7 +159,7 @@ Every number in this catalog says how it was found, and no mark is ever upgraded
 | Wrench docs | Notes on Ratchet & Clank's formats and renderers, [chaoticgd/wrench](https://github.com/chaoticgd/wrench/tree/master/docs) |
 | Shadow of the Colossus interview | "The Graphic Designers Tell It Straight", parts [2](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-2/) and [3](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-3/) |
 | Grand Theft Auto III | Obbe Vermeij's [posts](https://gist.github.com/WillPresley/d57d48b3d5f7f7b4bde4a2a3547c7de6) and [80.lv's article](https://80.lv/articles/gta-3-developer-explained-why-he-had-to-slow-players-down/) |
-| Primal | Andrew Ostler, "The Primal Seas: Water on PlayStation 2", SIGGRAPH 2003, [abstract](https://history.siggraph.org/learning/the-primal-seas-water-on-playstation2) |
+| Primal | Andrew Ostler, "The Primal Seas: Water on PlayStation 2", SIGGRAPH 2003 sketch, [the whole sketch](https://web.archive.org/web/2012/http://www.technology.scee.net/files/presentations/siggraph2003/PrimalSeasSketches.pdf) (an archived copy) and [its listing](https://history.siggraph.org/learning/the-primal-seas-water-on-playstation2) |
 | tyraX | [Pull request 315](https://github.com/doctorspider42/tyraX/pull/315): its physics solver on VU0 |
 
 Two documents the research leaned on could not be read (George Bain, "PS2 Optimisations",

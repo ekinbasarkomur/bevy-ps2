@@ -324,7 +324,7 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
   "needs a vector-unit program that takes several matrices per batch"
   ([Roadmap](../ROADMAP.md#more-for-models-unreleased-not-run-on-a-console-yet)).
   Counter: `FrameStats::instances`.
-- **Used in:** Ratchet & Clank: "Tie Renderer: Used for drawing large instanced geometry … Also inherited from Naughty Dog", each instance with its own matrix ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md), [shrubs](https://github.com/chaoticgd/wrench/blob/master/docs/shrub_renderer.md)); Jak and Daxter uploads "the actual matrix … to VU1 per instance" (OpenGOAL source, `engine/gfx/tie/tie-h.gc`).
+- **Used in:** Ratchet & Clank: "Tie Renderer: Used for drawing large instanced geometry … Also inherited from Naughty Dog", each instance with its own matrix ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md), [shrubs](https://github.com/chaoticgd/wrench/blob/master/docs/shrub_renderer.md)); Jak and Daxter uploads "the actual matrix … to VU1 per instance" ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/tie/tie-h.gc`).
 
 **How it works.**
 
@@ -356,7 +356,7 @@ path widen them to floats on the way into VU1.
 
 1. Merge duplicate corners.
 2. Keep positions as 16-bit integers plus a scale and an offset for the mesh; texture
-   coordinates as 16 bits; normals in two bytes.
+   coordinates as 16 bits; normals as small integers too.
 3. The data path's unpack command (VIF) widens 8- or 16-bit integers to 32 bits as it
    copies them. The mesh stays small in memory; VU1 still sees full-size numbers.
 4. The program turns each integer into a float and multiplies by the scale: a few cycles
@@ -465,7 +465,7 @@ camera.
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
   [Effects](../effects.md#particles).
-- **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own (OpenGOAL source, `engine/gfx/sprite/sprite.gc`).
+- **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/sprite/sprite.gc`).
 
 **How it works (the catalog's way).** A particle is a position, a size and a colour.
 VU1 turns the point into a screen position and adds four corners around it, half the

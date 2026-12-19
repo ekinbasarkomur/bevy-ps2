@@ -14,7 +14,7 @@ not built; they are being built on the branch `feat/collision-queries`.
 
 **Where the numbers come from.** The comparison of collision structures was **counted
 in the R5900 interpreter, not on a console**: instructions and cache misses of code
-built for the console, turned into time by a model that has come out up to 2.5 times
+built for the console, turned into time by a model that has come out up to 2.3 times
 too low (see [Counting without a console](cpu-and-memory.md#counting-without-a-console-the-r5900-interpreter)).
 Read those times as estimates and their ratios as likely, not certain. The colliders'
 times were measured on a PC; the console times for them are expected, not measured.
@@ -24,7 +24,8 @@ times were measured on a PC; the console times for them are expected, not measur
 ## Why a structure is needed
 
 The plainest answer to "what is under my feet?" is to test every triangle of the level.
-An island of 4,596 triangles makes one ray 4,596 tests; twenty rays a frame, ninety
+An island of 4,596 triangles (the first game's island, by that game's own count, not
+rechecked here) makes one ray 4,596 tests; twenty rays a frame, ninety
 thousand.
 
 The idea of every structure below: divide the world into regions beforehand, and ask
@@ -452,7 +453,7 @@ The repository's rule is the same as the research's. Its limits: a box collider 
 turn (it stays in line with the world's axes), rays do not see colliders, colliders push
 nothing.
 
-**Used in:** Bullet (`m_collisionFilterGroup`, `m_collisionFilterMask`, as `int`s),
+**Used in:** Bullet (`m_collisionFilterGroup`, `m_collisionFilterMask`, two 32-bit `int`s; the 16 bits here are this engine's choice),
 Rapier (`InteractionGroups` with `memberships` and `filter`) and Jolt (object layers
 with `ShouldCollide`, and a `GroupFilterTable`) all have groups and masks. Bullet's
 `btGhostObject` keeps the list of what overlaps it, but gives no enter and exit events

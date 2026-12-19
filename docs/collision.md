@@ -312,7 +312,7 @@ the [optimisation catalog](optimise/collision.md) ran the same queries against t
 triangles in six structures, in code built for the console, in an interpreter that
 counts instructions and cache misses (`experiments/sim-level` in the research folder).
 The times below are those counts turned into time by a model that has come out up to
-2.5 times too low on a console; read them as estimates, and their ratios as likely but
+2.3 times too low on a console; read them as estimates, and their ratios as likely but
 not certain. All six structures gave the same hits. 1,000 queries each:
 
 - a **steep ray** from 8 m up (a ground or foot ray),

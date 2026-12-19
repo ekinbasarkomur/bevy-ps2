@@ -18,7 +18,8 @@ pages it links to. A word missing here is likely explained where it is first use
 | DMA, VIF | The data path that carries data from main memory to the vector units | [Vector unit 1](optimise/vu1.md#the-path-of-a-mesh) |
 | Cache | A small, fast copy of memory inside the processor | [The PlayStation 2, explained](ps2-explained.md#caches-and-the-scratchpad) |
 | Instruction cache, data cache | The two caches of the main CPU: 16 KB for code, 8 KB for data | [The PlayStation 2, explained](ps2-explained.md#caches-and-the-scratchpad) |
-| Cache miss, cache hit | What was looked for is not in the cache (the CPU goes to main memory and waits), or is | [The PlayStation 2, explained](ps2-explained.md#caches-and-the-scratchpad) |
+| Cache miss, cache hit | What was looked for is not in the cache (the CPU goes to main memory and waits), or is | [The main CPU](optimise/cpu-and-memory.md#what-a-cache-miss-is) |
+| Scratchpad | 16 KB of fast memory inside the main CPU that the program fills itself | [The main CPU](optimise/cpu-and-memory.md#the-scratchpad) |
 | Quadword | 16 bytes: the unit the vector units' memory is counted in | [Vector maths on VU0](vu0.md#why-vec3-and-vec3a-matter) |
 | Video memory (VRAM) | The graphics chip's 4 MB: screen buffers and textures | [Memory budgets](performance.md#memory-budgets) |
 | Frame buffer | The memory that holds the picture being drawn | [The graphics chip](optimise/gs.md#a-narrow-frame-buffer-half-height-buffers) |
@@ -71,36 +72,36 @@ pages it links to. A word missing here is likely explained where it is first use
 | Term | Meaning | Explained in |
 |---|---|---|
 | Ray, raycast | A line from a point in a direction; what does it hit first | [Collision and movement](collision.md#2-rays) |
-| Sweep (shape cast) | Sliding a shape along a path to find where it first touches | [Cameras](camera.md#2-keeping-it-out-of-walls) |
-| Grid | A search structure that cuts the world into equal squares | [Collision and movement](collision.md#6-costs-and-limits) |
+| Sweep (shape cast) | Sliding a shape along a path to find where it first touches | [Collision and queries](optimise/collision.md#sphere-and-capsule-sweep) |
+| Grid | A search structure that cuts the world into equal squares | [Collision and queries](optimise/collision.md#grid-for-level-collision) |
 | Cell | One square of a grid | [Collision and movement](collision.md#6-costs-and-limits) |
-| Bounding volume hierarchy (BVH) | A search structure of boxes inside boxes | [Collision and movement](collision.md) |
+| Bounding volume hierarchy (BVH) | A search structure of boxes inside boxes | [Collision and queries](optimise/collision.md#quantised-bounding-volume-tree) |
 | Quantise | Keep a number in fewer bits | [Vector unit 1](optimise/vu1.md#smaller-vertex-data) |
-| Height field | Ground kept as a grid of heights | [Collision and movement](collision.md) |
-| Internal edge | The shared edge of two triangles on a flat surface; can make things catch | [Collision and movement](collision.md) |
+| Height field | Ground kept as a grid of heights | [Collision and queries](optimise/collision.md#height-map) |
+| Internal edge | The shared edge of two triangles on a flat surface; can make things catch | [Collision and queries](optimise/collision.md#internal-edge-fix) |
 | Character controller | Code that moves the player by hand, outside physics | [Collision and movement](collision.md#5-the-character-controller) |
 | Trigger volume | A space that stops nothing and reports what enters | [Collision and movement](collision.md#4-triggers-from-blender) |
 | Layer, mask | Bits that choose what collides with what | [Collision and movement](collision.md#3-colliders-and-layers) |
 | Contact | A point where two bodies touch | [The physics trial](physics-trial.md) |
-| Solver | The loop that makes contacts keep their rules | [The physics trial](physics-trial.md) |
+| Solver | The loop that makes contacts keep their rules | [Physics](optimise/physics.md#sequential-impulses-how-the-solver-works) |
 | Iteration | One pass of the solver over all contacts | [The physics trial](physics-trial.md) |
 | Impulse | A sudden push the solver gives a body | [The physics trial](physics-trial.md) |
-| Sequential impulses | A solver that fixes contacts one by one, again and again | [The physics trial](physics-trial.md) |
-| Warm starting | Starting the solver from last frame's answer | [The physics trial](physics-trial.md) |
-| Sleeping | Taking a body that has stopped out of the simulation | [The physics trial](physics-trial.md) |
-| Island | A group of bodies touching each other; they sleep and wake together | [The physics trial](physics-trial.md) |
-| Rolling friction | A rule that slows a rolling body's turning | [The physics trial](physics-trial.md) |
+| Sequential impulses | A solver that fixes contacts one by one, again and again | [Physics](optimise/physics.md#sequential-impulses-how-the-solver-works) |
+| Warm starting | Starting the solver from last frame's answer | [Physics](optimise/physics.md#sequential-impulses-how-the-solver-works) |
+| Sleeping | Taking a body that has stopped out of the simulation | [Physics](optimise/physics.md#sleeping) |
+| Island | A group of bodies touching each other; they sleep and wake together | [Physics](optimise/physics.md#sleeping) |
+| Rolling friction | A rule that slows a rolling body's turning | [Physics](optimise/physics.md#rolling-friction) |
 | Joint, constraint | A rule that ties two bodies together | [The physics trial](physics-trial.md) |
-| Fixed timestep | Physics always stepping by the same time | [Time, tweens and random numbers](time.md) |
-| Critically damped spring | A spring that reaches its target fastest without overshooting | [Roadmap](ROADMAP.md#phases) |
+| Fixed timestep | Physics always stepping by the same time | [The main CPU](optimise/cpu-and-memory.md#fixed-timestep) |
+| Critically damped spring | A spring that reaches its target fastest without overshooting | [Physics](optimise/physics.md#critically-damped-spring) |
 
 ## Animation
 
 | Term | Meaning | Explained in |
 |---|---|---|
 | Bone | One piece of a character's skeleton | [From Blender to the PS2](BLENDER.md#bones) |
-| Skinning | Moving a mesh's corners with its bones | [Vector maths on VU0](vu0.md#where-the-engine-uses-vu0) |
-| Inverse kinematics (IK) | Finding the elbow's and shoulder's angles from where the hand must go | [Roadmap](ROADMAP.md#phases) |
+| Skinning | Moving a mesh's corners with its bones | [Animation and characters](optimise/animation.md#skinning-and-moving-it-off-the-cpu) |
+| Inverse kinematics (IK) | Finding where the elbow or knee must be from where the hand or foot must go | [Animation and characters](optimise/animation.md#two-bone-inverse-kinematics) |
 | Animation blending | Joining two poses by a weight | [More for models](models.md#3-mixing-two-animations) |
 | Keyframe | A moment where an animation's pose is stored | [From Blender to the PS2](BLENDER.md#animations) |
 
@@ -116,5 +117,5 @@ pages it links to. A word missing here is likely explained where it is first use
 | Program chaining | Splitting a game into separate programs that load each other | [Program size](optimise/program-size.md#program-chaining-and-code-overlays) |
 | Code overlay | Swapping a piece of code in memory for another | [Program size](optimise/program-size.md#program-chaining-and-code-overlays) |
 | Converter (asset pipeline) | The tools that turn Blender's output into files the console reads | [From Blender to the PS2](BLENDER.md) |
-| Hot path, hot loop | Code that runs many times every frame | [Performance](performance.md#game-code) |
+| Hot path, hot loop | Code that runs many times every frame | [The main CPU](optimise/cpu-and-memory.md#keeping-the-hot-path-small) |
 | Budget | The time or memory set aside for a job | [Performance](performance.md) |

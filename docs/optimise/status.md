@@ -23,40 +23,104 @@ is the compiler and linker.
 
 ## Counts
 
-Of the rows on this page so far (the four pages of the first half are still to come):
-
 | Status | Rows |
 |---|---|
-| built, run on a console | 12 |
-| built, not run on a console | 7 |
-| partly built | 23 |
-| not built | 25 |
+| built, run on a console | 17 |
+| built, not run on a console | 12 |
+| partly built | 30 |
+| not built | 46 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
-| **total** | **67** |
+| **total** | **105** |
 
-## Measuring, and what does not carry over
+By page:
+
+| Page | Rows | Run on a console | Not run on a console | Partly | Not built |
+|---|---|---|---|---|---|
+| [The main CPU](cpu-and-memory.md) (measuring, code and data) | 19 | 5 | 4 | 7 | 3 |
+| [Collision](collision.md) | 13 | 1 | 3 | 2 | 7 |
+| [Physics](physics.md) | 9 | 0 | 0 | 0 | 9 |
+| [Animation](animation.md) | 5 | 1 | 0 | 2 | 2 |
+| [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
+| [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
+| [The graphics chip](gs.md) | 18 | 2 | 1 | 8 | 7 |
+| [Memory and loading](memory-and-loading.md) | 10 | 0 | 2 | 4 | 4 |
+| [Program size](program-size.md) | 3 | 2 | 0 | 0 | 1 |
+| [What does not carry over](README.md#what-does-not-carry-over-to-this-hardware) | 7 | 0 | 0 | 0 | 7 |
+
+## The main CPU: measuring
 
 | Technique | Page | Runs on | Status | Evidence | Differs | Counter |
 |---|---|---|---|---|---|---|
-| The way to try an optimisation | [How to use it](README.md#how-to-use-it) | — | partly built | [Performance](../performance.md#a-way-of-working): measure, change one thing, measure again, write it down. Missing: two runs to see the noise; mean and worst written apart | the record is the changelog | — |
-| Frame counters | [The frame counters](README.md#the-frame-counters) | EE | built, run on a console | `FrameStats`, `Profile` (`crates/bevy_ps2/src/render.rs:440-516`); changelog 0.10.0 | the engine has more than the catalog lists; still no bone time of its own | `work_micros` |
-| Bars on the TV, debug drawing, pause, fly camera | [Ways to measure](README.md#ways-to-measure) | EE, GS | built, not run on a console | `DebugPlugin` ([Debugging](../debugging.md)); changelog 0.11.0 | merged (the catalog says on a branch) | — |
-| Timing one function | [Ways to measure](README.md#ways-to-measure) | EE | built, run on a console | `ps2_rt::time::measure`; [the physics trial](../physics-trial.md) | — | `update_micros` |
-| Counting without a console (R5900 interpreter) | [Ways to measure](README.md#ways-to-measure) | tools | not built | in the research, not in this repository | — | — |
-| A table of unit costs | [Ways to measure](README.md#ways-to-measure) | — | partly built | [What things cost](../performance.md#what-things-cost); no ray, sweep, bent corner, particle, full-screen layer | — | — |
-| Watching the worst frame | [Ways to measure](README.md#ways-to-measure) | EE | partly built | the frame log's `max` ([Measuring a whole run](../performance.md#measuring-a-whole-run)) | over a fixed run, not a rolling window | frame log |
-| Replaying recorded input | [Ways to measure](README.md#ways-to-measure) | EE | built, not run on a console | `Recording` (`crates/bevy_ps2/src/record.rs`); `examples/players` | — | — |
-| Volumetric clouds | [Does not carry over](README.md#what-does-not-carry-over-to-this-hardware) | — | not built | none in the repository | — | — |
-| Ray marching, distance-function drawing | same | — | not built | none | — | — |
-| Decals wrapped at run time | same | — | not built | none | — | — |
-| Fluid simulation | same | — | not built | none | — | — |
-| Ragdoll with limited joints | same | — | not built | [The physics trial](../physics-trial.md): no joints | — | — |
-| Hundreds of awake rigid bodies | same | — | not built | trial engine: 50 bodies 7.48 ms, 100 bodies 18.1 ms a step *(console)* | — | — |
-| Bloom by transform, motion blur, screen-space shadows | same | — | not built | none | — | — |
+| The way to try an optimisation | [cpu](cpu-and-memory.md#the-way-to-try-an-optimisation) | — | partly built | [Performance](../performance.md#a-way-of-working): measure, change one thing, measure again, write it down. Missing: two runs to see the noise; mean and worst written apart | the record is the changelog | — |
+| Frame counters | [cpu](cpu-and-memory.md#frame-counters) | EE | built, run on a console | `FrameStats`, `Profile` (`crates/bevy_ps2/src/render.rs:440-516`); changelog 0.10.0; the list in [the frame counters](README.md#the-frame-counters) | the engine has more than the catalog lists; still no bone time of its own | `work_micros` |
+| On-screen meters, debug drawing, pausing the frame, the fly camera | [cpu](cpu-and-memory.md#on-screen-meters-debug-drawing-pausing-the-frame) | EE, GS | built, not run on a console | `DebugPlugin` ([Debugging](../debugging.md)); changelog 0.11.0 | merged (the catalog says on a branch) | — |
+| Timing one function | [cpu](cpu-and-memory.md#timing-one-function) | EE | built, run on a console | `ps2_rt::time::measure`; [the physics trial](../physics-trial.md) | — | `update_micros` |
+| Counting without a console: the R5900 interpreter | [cpu](cpu-and-memory.md#counting-without-a-console-the-r5900-interpreter) | tools | not built | in the research, not in this repository | — | — |
+| Unit cost table | [cpu](cpu-and-memory.md#unit-cost-table) | — | partly built | [What things cost](../performance.md#what-things-cost); no ray, sweep, bent corner, particle, full-screen layer | — | — |
+| Watching the worst frame | [cpu](cpu-and-memory.md#watching-the-worst-frame) | EE | partly built | the frame log's `max` ([Measuring a whole run](../performance.md#measuring-a-whole-run)) | **differs**: over a fixed run, not a rolling window | frame log |
+| Replaying recorded input | [cpu](cpu-and-memory.md#replaying-recorded-input) | EE | built, not run on a console | `Recording` (`crates/bevy_ps2/src/record.rs`); `examples/players` | — | — |
 
-## The main CPU, collision, physics, animation
+## The main CPU: code and data
 
-<!-- rows from optimise-1 -->
+| Technique | Page | Runs on | Status | Evidence | Differs | Counter |
+|---|---|---|---|---|---|---|
+| What a cache miss is | [cpu](cpu-and-memory.md#what-a-cache-miss-is) | EE | partly built | explained in [Caches and the scratchpad](../ps2-explained.md#caches-and-the-scratchpad); nothing counts misses | — | none for misses |
+| Keeping the hot path small | [cpu](cpu-and-memory.md#keeping-the-hot-path-small) | EE, build | partly built | 22 frame functions `#[optimize(speed)]` ([Build settings](../build-settings.md)); rare paths `#[inline(never)]`; jobs (`jobs.rs`); no check of a loop's size against 16 KB | — | none for instruction-cache misses |
+| Keeping data in contiguous arrays | [cpu](cpu-and-memory.md#keeping-data-in-contiguous-arrays) | EE | partly built | `Overlaps` in one array (`collide.rs`); `Vec3A` in hot data | **differs**: the level's grid keeps a list per cell, not two flat arrays | none for data misses |
+| The scratchpad | [cpu](cpu-and-memory.md#the-scratchpad) | EE | not built | searched `scratchpad`, `0x70000000` | — | none |
+| No allocation during a step | [cpu](cpu-and-memory.md#no-allocation-during-a-step) | EE | built, not run on a console | the rule ([Performance](../performance.md#game-code)); fixed capacities in `Overlaps`, `DebugDraw`, emitters, the frame log | **differs**: the physics trial's contact lists grow in a step (up to 7.5 KiB *(console)*) | `heap::used`, `peak`; no count of allocations |
+| Floats: f32 only, the hardware square root, fast trigonometry | [cpu](cpu-and-memory.md#floats-f32-only-the-hardware-square-root-fast-trigonometry) | EE | built, run on a console | `ps2_rt::float` (`float.rs`); changelog 0.8.0; `examples/selftest`; one push-out in `scene.rs` still takes Bevy's square root | — | — |
+| Float differences and tolerant tests | [cpu](cpu-and-memory.md#float-differences-and-tolerant-tests) | EE | built, run on a console | [Testing](../testing.md#writing-checks); the physics trial's checksums *(console)* | — | — |
+| Fixed timestep | [cpu](cpu-and-memory.md#fixed-timestep) | EE | built, not run on a console | `Clock::Frame` (`options.rs`), changelog 0.11.0; not the default | **differs**: real time is the default; `Character::walk` takes the seconds that passed | none for how far a body moves in a step |
+| Spreading work over frames | [cpu](cpu-and-memory.md#spreading-work-over-frames) | EE | not built | searched `stagger`, `round robin`, `frame % `; a game can do it itself | — | none for queries |
+| Refusing when over budget | [cpu](cpu-and-memory.md#refusing-when-over-budget) | EE | partly built | `Overlaps::dropped()`, `DebugDraw::dropped()`, emitters' capacity; no physics budget | — | `Overlaps::dropped()`, `DebugDraw::dropped()` |
+| Bevy's own cost, and using it cheaply | [cpu](cpu-and-memory.md#bevys-own-cost-and-using-it-cheaply) | EE, build | built, run on a console | [What things cost](../performance.md#what-things-cost) (`ecs-bench`, empty frame 297 µs *(console)*); changelog 0.10.0 (transforms), 0.11.0 (reflection off, about 430 KiB of a console program, measured on a Mac) | the catalog's 0.5 MB for reflection is an old estimate | `early_micros`, `late_micros` |
+
+## Collision and queries
+
+| Technique | Page | Runs on | Status | Evidence | Differs | Counter |
+|---|---|---|---|---|---|---|
+| Grid for level collision | [collision](collision.md#grid-for-level-collision) | EE | built, run on a console | `Collision` (`scene.rs`): 4 m cells; `ground`, `push_out` in `scene` *(console)*; rays and segments 0.11.0, not run on a console | **differs**: a list per cell, built on the console, cell fixed at 4 m | none for queries or triangles a cell |
+| Quantised bounding-volume tree | [collision](collision.md#quantised-bounding-volume-tree) | EE, converter | partly built | only in the physics trial, float nodes of 32 bytes, built at start-up (`own.rs`) | **differs**: not quantised, not built in the converter | a converter report of triangles a cell (not built) |
+| Height map | [collision](collision.md#height-map) | EE, converter | not built | searched `heightmap`, `heightfield` | — | `heap::used`, `peak` |
+| Storing triangles small | [collision](collision.md#storing-triangles-small) | EE, converter | not built | `Vec<[Vec3; 3]>`, 36 bytes a triangle (`scene.rs`) | — | `heap::used`; none for collision's own memory |
+| Internal edge fix | [collision](collision.md#internal-edge-fix) | converter, EE | not built | searched `internal edge`, `edge flag`, `seam` | — | `DebugDraw`; contacts not exposed |
+| Sphere and capsule sweep | [collision](collision.md#sphere-and-capsule-sweep) | EE | not built | searched `sweep_sphere`, `capsule`; `Shape` has `Sphere` and `Cuboid`; being built on `feat/collision-queries` | — | — |
+| Kinematic character controller | [collision](collision.md#kinematic-character-controller) | EE | partly built | `Character` (`collide.rs`), 0.11.0, not run on a console | **differs**: one ball at the waist, no sweeps, real time | none (inside `update_micros`) |
+| Camera collision | [collision](collision.md#camera-collision) | EE | built, not run on a console | `FollowCamera` with `walls` (`camera.rs`); `console-todo/camera.md` | **differs**: a segment, not a ball; an exponential blend, not a spring | — |
+| Grid for moving objects | [collision](collision.md#grid-for-moving-objects) | EE, converter | not built | searched `spatial hash`, `SpatialGrid`, `uniform grid` | — | none |
+| Finding collider pairs: sort and sweep on one axis | [collision](collision.md#finding-collider-pairs-sort-and-sweep-on-one-axis) | EE | built, not run on a console | `overlaps` (`collide.rs`), 256 pairs | **differs**: a full sort each frame on a fixed x axis | `Overlaps::dropped()`, `pairs().len()` |
+| Layers, masks and trigger volumes | [collision](collision.md#layers-masks-and-trigger-volumes) | EE, Blender | built, not run on a console | `Collider.layers`, `mask`, `trigger` (`collide.rs`); [Collision](../collision.md#3-colliders-and-layers) | — | — |
+| Rays that see colliders, and the surface type | [collision](collision.md#rays-that-see-colliders-and-the-surface-type) | EE, converter | not built | [Collision: rays](../collision.md#2-rays): "Rays see the level only"; searched `surface type`, `material_id` | — | none |
+| Levels with several floors | [collision](collision.md#levels-with-several-floors) | EE, converter | not built | cells hold every floor's triangles (`scene.rs`) | — | none per cell |
+
+## Physics
+
+The engine has no physics: every row is **not built** in `bevy_ps2`. The
+[physics trial](../physics-trial.md) (`crates/physics-trial`, run on a console, not
+offered to games) has three of them in its prototype; the evidence column says which.
+
+| Technique | Page | Runs on | Status | Evidence | Differs | Counter |
+|---|---|---|---|---|---|---|
+| Why our own physics engine | [physics](physics.md#why-our-own-physics-engine) | EE | not built | three engines measured in the trial *(console)*; no decision written down | — | the trial's step time; none in `FrameStats` |
+| Sequential impulses | [physics](physics.md#sequential-impulses-how-the-solver-works) | EE | not built | the trial's prototype has it, run on a console (`own.rs`): 8 passes, warm started | — | awake bodies and contacts (trial only) |
+| Sleeping | [physics](physics.md#sleeping) | EE | not built | the trial's prototype has it, with one combined threshold | **differs**: the combined threshold the catalog warns of | awake bodies (trial only) |
+| Rolling friction | [physics](physics.md#rolling-friction) | EE | not built | the trial's prototype damps every body's spin by 0.995 a step | **differs**: every body, touching or not | awake bodies (trial only) |
+| Limiting contacts and shrinking the solver's data | [physics](physics.md#limiting-contacts-and-shrinking-the-solvers-data) | EE | not built | the trial's contact record is 120 bytes, no cap | — | contacts (trial only) |
+| Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
+| Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | not built | searched `critically`, `damped`, `spring`; cameras ease with `lerp` | — | none |
+| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | not built | searched `verlet`, `ragdoll`, `rope`, `cloth` | — | none |
+| Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
+
+## Animation and characters
+
+| Technique | Page | Runs on | Status | Evidence | Differs | Counter |
+|---|---|---|---|---|---|---|
+| Skinning, and moving it off the CPU | [animation](animation.md#skinning-and-moving-it-off-the-cpu) | EE, VU0 macro; VU1 later | partly built | `skin.rs`: one bend a position, two bones a corner; sums on VU0, `puppet` 3,970 → 3,434 µs a frame *(console)*; nothing on VU1; bent whether seen or not | — | `late_micros`; none for skinning alone |
+| Character made of rigid parts | [animation](animation.md#character-made-of-rigid-parts) | EE, VU1 | built, run on a console | object animation, `examples/scene` on a console (changelog 0.9.0); `BoneAttachment` not run on a console | — | `late_micros`, `vu1_meshes` |
+| Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | not built | searched `two bone`, `inverse kin`, `solve_ik`, `foot plac` | — | none |
+| Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0, not run on a console; no pose written by code | — | inside `late_micros` |
+| Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | not built | no rate by distance; skinned meshes bent every frame; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
 
 ## Vector unit 1
 
@@ -135,6 +199,20 @@ Of the rows on this page so far (the four pages of the first half are still to c
 | Why an unused feature's code stays | [size](program-size.md#why-an-unused-features-code-stays) | build, EE | built, run on a console | jobs (`crates/bevy_ps2/src/jobs.rs`); [Program size, section 2](../inside/program-size.md#2-the-fix-features-become-jobs) | merged (the catalog says on a branch) | size guard |
 | Program chaining and code overlays | [size](program-size.md#program-chaining-and-code-overlays) | EE | not built | searched `LoadExecPS2`, `ExecPS2` | — | `elf-size` |
 
+## What does not carry over
+
+The catalog's own verdict; the repository has no record deciding them.
+
+| Technique | Page | Runs on | Status | Evidence | Differs | Counter |
+|---|---|---|---|---|---|---|
+| Volumetric clouds | [README](README.md#what-does-not-carry-over-to-this-hardware) | — | not built | none in the repository | — | — |
+| Ray marching, distance-function drawing | same | — | not built | none | — | — |
+| Decals wrapped at run time | same | — | not built | none | — | — |
+| Fluid simulation | same | — | not built | none | — | — |
+| Ragdoll with limited joints | same | — | not built | [The physics trial](../physics-trial.md): no joints | — | — |
+| Hundreds of awake rigid bodies | same | — | not built | trial engine: 50 bodies 7.48 ms, 100 bodies 18.1 ms a step *(console)* | — | — |
+| Bloom by transform, motion blur, screen-space shadows | same | — | not built | none | — | — |
+
 ## Phase 1 pieces
 
 The [roadmap](../ROADMAP.md#phases)'s Phase 1, the parkour core of the first game, is six
@@ -143,7 +221,7 @@ branches that night:
 
 | Piece | State | What there is | What is missing |
 |---|---|---|---|
-| 1. Collision queries | partly built | `Collision::ray`, `segment`, `ground`, `push_out`; colliders, layers and masks; triggers; tests of rays ([Collision](../collision.md)); none run on a console | ball and capsule sweeps; overlap of a shape at rest; the level's closest point; a grid per tile with its cell chosen by the converter; a count of queries in `FrameStats`; 100 rays under 2 ms on a console |
+| 1. Collision queries | partly built | `Collision::ray`, `segment`, `ground`, `push_out`; colliders, layers and masks; triggers; tests of rays ([Collision](../collision.md)); `ground` and `push_out` ran on a console in `scene` ([the grid](collision.md#grid-for-level-collision)), the rest not | ball and capsule sweeps; overlap of a shape at rest; the level's closest point; a grid per tile with its cell chosen by the converter; a count of queries in `FrameStats`; 100 rays under 2 ms on a console |
 | 2. Character and camera | partly built | `Character` (a ball at the waist, steps, slopes, ground snapping), `FollowCamera` that keeps out of walls with a segment ([Cameras](../camera.md#2-keeping-it-out-of-walls)); the mouse as the right stick; none run on a console | a capsule; a ledge guard; crouching with a test overhead; moving platforms; the camera's ball sweep; counters |
 | 3. Pose tools, two-bone IK | partly built | blending two animations (`AnimationBlend`); bones are entities | two-bone IK; a place to write bones after the animation; feet placed by rays |
 | 4. Grab points | not built | — | the converter's scan of `Climbable` edges; a grid of points per tile; vaulting (game side) |

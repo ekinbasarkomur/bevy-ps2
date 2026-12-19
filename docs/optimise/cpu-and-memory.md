@@ -19,8 +19,8 @@ missing most is a counter for the worst frame while a game plays, and the scratc
 - *counted in the R5900 interpreter*: the research behind this catalog ran code built
   for the console on a Mac, in an interpreter that counts instructions and cache misses
   (see [Counting without a console](#counting-without-a-console-the-r5900-interpreter)).
-  A count turned into time is an *estimate*, and it has come out up to 2.5 times too
-  low;
+  A count turned into time is an *estimate*, and on a console it has come out up to
+  2.3 times too low;
 - *estimate*: worked out, not run.
 
 "Used in" names only games and libraries for which a source was read; the sources are
@@ -607,7 +607,7 @@ What Bevy itself costs on this CPU, and the rules that follow.
 |---|---|
 | Runs on | main CPU; some at build time |
 | Our status | **built, run on a console** |
-| Evidence | [Performance: what things cost](../performance.md#what-things-cost) (`ecs-bench`, measured on a console); changelog 0.10.0 (transforms passed down only where something moved: the racing game 0.4 ms less a frame); changelog 0.11.0 (Bevy's reflection off, about 430 KiB, measured on a console) |
+| Evidence | [Performance: what things cost](../performance.md#what-things-cost) (`ecs-bench`, measured on a console); changelog 0.10.0 (transforms passed down only where something moved: the racing game 0.4 ms less a frame); changelog 0.11.0 (Bevy's reflection off, about 430 KiB of a console program, its size measured on a Mac) |
 | Reach for it | `early_micros` high; `late_micros` high with moving deep trees |
 
 Measured on a console: an empty frame 297 µs; 5,000 entities through one system
@@ -623,7 +623,7 @@ Measured on a console: an empty frame 297 µs; 5,000 entities through one system
 
 **The research is out of date here.** It quotes the roadmap's estimate of about 0.5 MB
 for `bevy_input`'s gamepad support pulling in reflection; the repository has since
-turned reflection off and measured about 430 KiB saved on a console
+turned reflection off and saved about 430 KiB of a console program (measured on a Mac)
 ([Program size](../inside/program-size.md)).
 
 ---
