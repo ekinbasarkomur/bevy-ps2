@@ -4,7 +4,8 @@ Where the picture is drawn from: a camera that follows the player and stays out 
 walls, one that watches from a corner, one on a rail, first person; a shake, a glide
 from one camera to another; a name over a character's head and a ray from the screen
 into the world. Each part is independent; add the ones you want. `examples/cameras`
-uses all of them and is the place to copy from:
+uses all of them and is the place to copy from (`examples/walker` for tilting, aiming
+over the shoulder, a ball against walls and a spring):
 
 ```sh
 ./x pc cameras --run     # or: ./x web cameras --run, ./x ps2 cameras --release --run
@@ -103,6 +104,45 @@ fn walk(cameras: Query<&Transform, With<FollowCamera>>, /* ... */) {
 The player is followed where its `Transform` puts it this frame. A target that is a
 child of something else is followed where it was drawn last frame.
 
+**Tilting with the stick.** Give it a tilt speed and the right stick's up and down tilt
+it too: pushed up, the view looks up (the camera goes down), within `pitch_limits`
+(radians above the point it looks at; −0.35 to 1.2 unless changed). `pitch` is how far
+it is tilted from where `height` puts it; set it yourself to tilt it from the game.
+
+```rust
+FollowCamera::new(player).stick(Port::ONE).tilt(1.5) // radians a second at full stick
+```
+
+**Aiming over the shoulder.** Set `aim` to 1 while the aim button is held and to 0
+when it is let go; the camera eases to its aiming place and back (`aiming` says how far
+it is, `aim_speed` how quickly it goes). There it is `aim_distance` metres from the point
+it looks at, and that point is `shoulder` metres to the right of the target, so the
+player stands to the left of the middle of the picture:
+
+```rust
+// At setup: 1.8 m from a point half a metre to the right.
+FollowCamera::new(player).aim_place(1.8, 0.5)
+
+// Each frame:
+fn aim(gamepads: Query<&Gamepad>, mut cameras: Query<&mut FollowCamera>) {
+    let held = gamepads.iter().any(|pad| pad.pressed(GamepadButton::LeftTrigger2));
+    for mut camera in &mut cameras {
+        camera.aim = if held { 1.0 } else { 0.0 };
+    }
+}
+```
+
+A `Swing::Free` camera keeps its side in `yaw` while it aims (its place no longer says
+which side it is on), and takes it from its place again when it is back.
+
+**A spring.** `.spring()` eases the camera with a critically damped spring instead of
+closing a share of the gap each frame: it starts and stops gently, and never goes past
+where it wants to be. `speed` is then how stiff the spring is (8 settles in about half a
+second). The spring's speed is kept in `velocity`. Because the camera lags where it is
+going, work out "forwards" for walking from the camera's `yaw`, not from its
+`Transform`: a direction taken from the eased place bends a straight push into a curve
+(the first game found this walking straight at a wall).
+
 ## 2. Keeping it out of walls
 
 Give the follow camera the level's collision and it does not look through walls: when
@@ -131,6 +171,38 @@ scenes.set_collision(level, Collision::from_triangles(triangles_without_the_door
 Coming forward is a cut, not a glide: the picture jumps to the near side of the wall,
 which is what keeps the wall from ever being drawn across the player. The camera minds
 the level only, not [`Collider`](reference.md#collider)s.
+
+**A ball rather than a line.** In a room's corner a line from the head to the camera
+can pass while the camera itself is an inch from both walls, and the picture's near edge
+then cuts into them: their inside shows. Give the camera a radius and it sweeps a ball
+that size instead ([`Collision::sweep_ball`](collision.md#2b-sweeps-things-that-move)),
+from the head to the shoulder point when it aims and from there to the camera, and stops
+a hair short of the first touch:
+
+```rust
+let lens = Camera3d { near: 0.3, ..Camera3d::default() };
+commands.spawn((lens, FollowCamera::new(player).walls(level).ball(0.3)));
+```
+
+The lens's `near` distance, or a little more, is the right radius. `margin` is not used
+then: the ball is the margin, and the camera may come right up to the head. When it does
+(a wall right behind the player), hide the player rather than show its inside:
+
+```rust
+fn hide(mut commands: Commands, cameras: Query<&Transform, With<FollowCamera>>,
+        players: Query<(Entity, &Transform, Has<Hidden>), (With<Player>, Without<FollowCamera>)>) {
+    let (Ok(eye), Ok((player, at, hidden))) = (cameras.single(), players.single()) else { return };
+    let near = eye.translation.distance(at.translation + Vec3::Y * 0.9) < 0.8;
+    if near && !hidden {
+        commands.entity(player).insert(Hidden);
+    } else if !near && hidden {
+        commands.entity(player).remove::<Hidden>();
+    }
+}
+```
+
+[`Hidden`](reference.md#hidden) leaves the entity's meshes and all those under it out of
+the picture; its shadow stays. `examples/walker` does all of this.
 
 ## 3. A fixed camera
 
@@ -339,6 +411,8 @@ measured without a console, so it waits for one.
   handful of numbers on the camera's entity.
 - A follow camera with `walls` asks the level one question a frame (the triangles in
   the lookup cells between the player and the camera). Without `walls` it asks none.
+  With a `ball` it is a sweep (two while it aims), which looks at every lookup cell
+  under the box round the move: a little dearer than the line.
 - `CameraShake` and `CameraBlend` add one job that looks at every camera once a frame,
   after transforms have been passed down. A game with neither does not have that job.
 - Cameras are placed after `Update` and before transforms are passed down, with the

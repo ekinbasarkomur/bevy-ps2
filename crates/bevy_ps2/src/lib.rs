@@ -148,7 +148,9 @@ pub use camera::{
     Swing, View,
 };
 pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
-pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
+pub use collide::{
+    Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
+};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
@@ -177,8 +179,8 @@ pub use render::{
 pub use render3d::PointLight;
 pub use render3d::SkyPicture;
 pub use render3d::{
-    AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
-    NoFog, ObjError, Sky, Sun, UvScroll,
+    AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
+    Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};

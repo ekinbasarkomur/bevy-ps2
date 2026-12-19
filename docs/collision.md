@@ -500,7 +500,9 @@ fast it is going up.
 
 Its limits, so you can build levels around them:
 
-- Walls are felt by the one ball. A wall lower than `waist − radius` is not felt (keep
+- Walls are felt by the one ball (with the default shape; a
+  [capsule](#a-capsule-crouching-and-a-ledge-guard) feels them from the feet to the
+  head). A wall lower than `waist − radius` is not felt (keep
   `step` at least that high, or the character walks into a ledge it cannot climb), and
   neither is a beam above `waist + radius`: it walks under it whatever its `height`.
 - It does not see `Collider`s, moving platforms or other characters.
@@ -517,6 +519,72 @@ Its limits, so you can build levels around them:
 
 `examples/hopper` (jumping across a pond), `examples/scene` and the starter from
 `./x new` all move this way.
+
+### A capsule, crouching and a ledge guard
+
+Four more fields, each off unless you set it, so a character made as above moves
+exactly as it always did:
+
+```rust
+Character {
+    shape: CharacterShape::Capsule, // feel the level with a capsule from feet to head
+    max_drop: Some(1.0),            // do not walk off a drop of more than a metre
+    crouch_height: 1.0,             // how tall it is crouched
+    ..Character::default()
+}
+```
+
+| Field | Default | |
+|---|---|---|
+| `shape` | `CharacterShape::Ball` | `Ball`: the ball at the waist, as above. `Capsule`: an upright capsule `radius` wide from the feet to `height`, moved by [sweeps](#2b-sweeps-things-that-move) |
+| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a step that would drop the feet more than that, or over nothing |
+| `crouching` | `false` | Set by [`crouch`](reference.md#character): `crouch_height` is then how tall it is |
+| `crouch_height` | 1.0 | How tall it is while crouching |
+| `held_at_ledge` | | Read it: whether the ledge guard held the character back in the last walk |
+
+**The capsule** moves in the three stages of Bullet's character controller: up by
+`step` (a ceiling stops it sooner), forward with up to four sweeps that slide along
+what they touch (up a slope it can walk on, along a wall), then down by what it went up
+plus a step to find the floor. If the raised move is blocked and the move without the
+step goes further (a crouched character under a beam), it takes that one. Unlike the
+ball it feels a low wall and a beam at head height, and a sweep cannot pass through a
+thin wall however fast it goes. Its round bottom rests on the edge of a ledge until its
+middle is well past it, so on an edge its feet are a little below the floor; without a
+ledge guard it then slides off. It costs about five times what the ball costs (measured
+on a PC, below).
+
+**Crouching**: `character.crouch(collision, feet, held)` crouches while `held` is true
+and, when it is let go, stands up only if a capsule a little narrower than the
+character fits from above its steps to its full `height`
+([`overlap_capsule`](#2c-the-nearest-surface-and-overlaps)). Under a low roof it stays
+down. A jump while crouched stands it up first if there is room, and is not made if
+there is not. Read `character.crouching` to choose the speed and the animation;
+`current_height()` is how tall it is now. Both shapes crouch: the ball's ceiling test
+then stops at `crouch_height`, the capsule is that tall.
+
+**The ledge guard** looks at the floor under where the feet would go, from a step above
+where they are. A walk that would put them over a drop deeper than `max_drop`, or over
+nothing, is refused; the part of the move along x, and then along z (the larger first),
+is tried instead, so a character pushed at an edge along one of the level's axes
+slides along it. On an edge at an angle to the axes it stops rather than slides. A jump
+is never held back, nor is a character already in the air.
+
+```rust
+let crouched = character.crouch(collision, at.translation, gamepad.pressed(GamepadButton::East));
+let speed = if crouched { 2.5 } else { 4.0 };
+at.translation = character.walk(collision, at.translation, velocity * speed, jump, seconds);
+if character.held_at_ledge { /* a sound, a wobble */ }
+```
+
+`examples/walker` uses all three.
+
+**What a walk costs**, measured on a PC (Apple M4, release build, `cargo test -p
+bevy_ps2 --release -- --ignored --nocapture what_a_walk_costs`; a level of twelve
+triangles, back and forth over a kerb and against a high step): the ball about 0.1 µs a
+walk, the capsule about 0.5 µs; the ledge guard adds one floor lookup (and, when it
+refuses, one or two more moves). On the console: expected, not measured. A capsule
+walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts them
+([Costs and limits](#6-costs-and-limits)).
 
 ## 6. Costs and limits
 

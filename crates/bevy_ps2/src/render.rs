@@ -797,6 +797,8 @@ pub(crate) fn draw(
         sky,
         coloured,
         bent,
+        hidden,
+        drop_hidden,
     } = extra;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
@@ -970,6 +972,10 @@ pub(crate) fn draw(
                     .map(|&(mesh, at, entity)| (mesh, at, entity, Blend::default())),
             );
             stats.instances = instances.len() as u32;
+            // What is hidden, in a game that has hidden anything.
+            if let Some(drop_hidden) = drop_hidden {
+                drop_hidden(&mut objects_3d, hidden);
+            }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
             let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
             // Fog and moving textures: looked up per mesh only in a game that has either.
