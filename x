@@ -5,6 +5,7 @@
 #   ./x new <name>               start your own game in games/<name>/ from a template
 #   ./x new <path>               ... or in a folder of its own anywhere, e.g. ~/games/mygame
 #   ./x gallery [--run]          every example on one web site, with its code → target/gallery/
+#   ./x gallery --docs [--run]   only the book (docs/ as web pages) → target/gallery/docs/
 #
 # <game> is a folder in games/ (your own) or examples/ (the engine's), given by name, or
 # the path of a game that lives outside this repository (a path has a "/" in it; "." is

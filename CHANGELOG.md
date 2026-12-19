@@ -140,6 +140,16 @@ run.
     the picture, the end message) is now a module that the gallery's pages use too.
     The page of `./x web <game> --run` behaves as before; a web build is now three
     files beside the program (`index.html`, `ps2.js`, `player.js`).
+  - **The book as a documentation site.** On the site, `docs/` is a book of its own
+    pages (`docs/index.html`, `docs/<page>.html`): a sidebar of categories and pages in
+    reading order, built from `docs/README.md`; the page's headings beside it; previous
+    and next at the bottom; a search over every page's titles, headings and first words,
+    from an index written with the site; light or dark as the system is; a copy button
+    on each code sample; usable on a phone. A path such as `examples/dusk` written in a
+    guide now links to the example's page. `./x gallery --docs` writes only the book, in
+    about a second. `docs/README.md` is in five categories (Start here; How Bevy runs on
+    a PS2; Making a game; Testing and shipping; Reference and project), with four new
+    pages begun in the first two.
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,
   `embers` (34 checks on PC and web), and a new section,

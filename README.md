@@ -227,6 +227,16 @@ and serves one site: a page of cards, and a page for each example with the game
 running, its code, its files and its 3D models to turn round
 ([The examples' gallery](docs/gallery.md)).
 
+To read the documentation as a web site on your own computer:
+
+```sh
+./x gallery --docs --run   # only the book: builds it in seconds, serves http://localhost:8000/docs/
+./x gallery --run          # the gallery and the book together (builds every example: slower)
+```
+
+Both stay running until you press Ctrl+C. The pages are plain files in `target/gallery/`,
+so any web server can host them.
+
 Every example with a ✅ under "Console" has passed its checks on a real PlayStation 2
 (PAL, SCPH-70004), run by hand over the network.
 
