@@ -50,6 +50,7 @@ from Blender.
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
 | Blend modes: rectangles, sprites and meshes added to what is behind them (glows, fire) or taken away from it (shade) | 🔶 | ✅ | ✅ | `examples/mixes`, [docs/effects.md](docs/effects.md); compiles for the console, **not run on one yet**, and the PC's arithmetic for these two modes is from the chip's documentation, not measured on a console |
+| Particles: emitters of a fixed size in 2D and 3D (a rate, bursts, one-shots), one run of rectangles each, no entity per particle | 🔶 | ✅ | ✅ | `examples/embers`, [docs/effects.md](docs/effects.md#particles); compiles for the console, **not run on one yet**, so its times there are not known |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
 | Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
@@ -246,6 +247,7 @@ yet.*
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
 | `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
 | `mixes` | Blend modes: rectangles, sprites and meshes mixed over, added to and taken away from what is behind them, every one checked against the graphics chip's blend formula | 41 | not yet |
+| `embers` | Particles from the engine's `Emitter`: a fountain, a burst on demand, a one-shot, with and without a picture, in 2D and 3D behind and in front of a wall and a pane of glass; pixels read back, and the cost of 200, 500 and 1000 particles printed | 34 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
 | `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
