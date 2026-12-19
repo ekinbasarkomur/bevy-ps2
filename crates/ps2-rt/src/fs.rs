@@ -264,9 +264,9 @@ mod imp {
         if let Some((_, data)) = files.iter().find(|(n, _)| n == name) {
             return Ok(data.to_vec());
         }
-        // Nothing stored, or the empty item a removed file leaves on an older page.
+        // Less than nothing: there is no such file. (Nothing: an empty one.)
         let size = unsafe { ps2_stored_size(name.as_ptr(), name.len()) };
-        if size <= 0 {
+        if size < 0 {
             return Err(Error(-1));
         }
         let mut data = alloc::vec![0u8; size as usize];
@@ -289,16 +289,16 @@ mod imp {
 
     /// Deletes a file the game wrote. One that is not there is an error.
     ///
-    /// The page is asked to store nothing under the name, which it takes as "remove it"
-    /// (an older page keeps an empty item, which reads as missing): no page needs a new
-    /// function for this.
+    /// The page is asked to store nothing, from no address, under the name, which it
+    /// takes as "remove it": no page needs a new function for this. (An empty file is
+    /// nothing from a real address.)
     #[allow(static_mut_refs)]
     pub fn remove(path: &str) -> Result<(), Error> {
         let name = local(path)?;
-        if unsafe { ps2_stored_size(name.as_ptr(), name.len()) } <= 0 {
+        if unsafe { ps2_stored_size(name.as_ptr(), name.len()) } < 0 {
             return Err(Error(-1));
         }
-        unsafe { ps2_store(name.as_ptr(), name.len(), name.as_ptr(), 0) };
+        unsafe { ps2_store(name.as_ptr(), name.len(), core::ptr::null(), 0) };
         unsafe { STORED.retain(|stored| stored != name) };
         Ok(())
     }
@@ -322,7 +322,7 @@ mod imp {
         }
         for stored in unsafe { &STORED } {
             let size = unsafe { ps2_stored_size(stored.as_ptr(), stored.len()) };
-            if let (true, Some(name)) = (size > 0, inside(stored)) {
+            if let (true, Some(name)) = (size >= 0, inside(stored)) {
                 let size = size as u32;
                 entries.push(Entry { name, size });
             }

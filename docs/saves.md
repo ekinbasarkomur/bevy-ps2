@@ -324,9 +324,10 @@ fn saved(mut done: MessageReader<Autosaved>) {
 
 On the web, deleting and listing work without any new function the page has to offer:
 a page with an older `ps2.js` still loads a newer game. With such a page a deleted save
-leaves an empty item behind (it reads as missing), and `list()` knows only what was
-written since the page was opened; slots do not depend on `list()`. One consequence on
-every page: the web cannot hold an empty save, since storing nothing means "delete".
+leaves an empty item behind (it reads as an empty file, not as a missing one), and
+`list()` knows only what was written since the page was opened; slots do not depend on
+`list()`. An empty file can be stored: the page tells "store nothing" (an empty file)
+from "remove" by whether the game gives an address with it.
 
 ## Rules for a memory card
 

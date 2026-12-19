@@ -18,7 +18,7 @@
 //
 // Deleting and listing saves needed no new import, so a page with an older copy of this
 // file still loads newer games: a save is deleted by storing nothing under its name
-// (ps2_store with a length of 0), and the names in storage are handed over through an
+// (ps2_store with a length of 0 and no address), and the names in storage are handed over through an
 // export that an older page simply does not call.
 
 // How a game ends, and how the page and the runner learn of it: it calls ps2_exit(status)
@@ -80,8 +80,9 @@ export async function load(bytes, { print = console.log, now = () => performance
                 const bytes = new Uint8Array(game.exports.memory.buffer, data, dataLen);
                 const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
                 try {
-                    // Nothing to store: the game deletes the save.
-                    if (dataLen === 0 && store.removeItem) store.removeItem(`ps2:${text(name, nameLen)}`);
+                    // Nothing, from no address: the game deletes the save. (Nothing from a
+                    // real address is an empty file.)
+                    if (dataLen === 0 && data === 0 && store.removeItem) store.removeItem(`ps2:${text(name, nameLen)}`);
                     else store.setItem(`ps2:${text(name, nameLen)}`, hex);
                     return 0;
                 } catch { return -1; } // full, or not allowed
