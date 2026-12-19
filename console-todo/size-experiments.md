@@ -132,7 +132,7 @@ run drew something else and its times do not compare.
 ## Build settings on `develop` (`./x ps2 rally --release --opt=all`)
 
 `develop` at `fab518c`, where the default is the four Bevy-side changes and the compiler
-setting is chosen with `--opt` ([docs/build-settings.md](../docs/build-settings.md)).
+setting is chosen with `--opt` (`docs/build-settings.md` on `develop`).
 Console run on 2026-12-19, same machine and image as above:
 
 ```sh
