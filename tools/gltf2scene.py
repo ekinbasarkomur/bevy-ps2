@@ -22,6 +22,10 @@ What is carried over:
   - cameras (field of view, near, far) and sun lights (direction, colour, strength:
     1.0 in Blender is full brightness)
   - animations of objects moving, turning and scaling
+  - animation events: a custom property `Event.<animation>.<name>` of any object, whose
+    value is a time or a list of times in seconds into that animation. (Also a custom
+    property of an action, by the event's name alone, where the exporter writes those:
+    it does in its "Actions" animation mode, not in "NLA Tracks".)
   - custom properties of objects (numbers, on/off, text): the game reads them to give
     objects behaviour
   - armatures: bones and each corner's two strongest bone weights
@@ -138,6 +142,9 @@ def properties_of(node, notes):
     if not isinstance(extras, dict):
         return out
     for key, value in extras.items():
+        # `Event.<animation>.<name>` is an animation event, not a property of the object.
+        if key.startswith("Event.") and key.count(".") >= 2:
+            continue
         # A property written as a small table with one entry ({"speed": 2}) counts as
         # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
         if isinstance(value, dict) and len(value) == 1:
@@ -151,6 +158,40 @@ def properties_of(node, notes):
         else:
             notes.append(f"object '{node.get('name')}': property '{key}' is neither a number nor text, left out")
     return out[:255]
+
+
+def events_of(name, extras, number, duration, notes):
+    """The events of one animation among some custom properties: a property that is a
+    number, or a list of numbers, is an event by the property's name at those times, in
+    seconds from the start of the animation. `number` is the animation's."""
+    out = []
+    for key, value in extras.items():
+        times = value if isinstance(value, list) else [value]
+        if not times or any(isinstance(t, bool) or not isinstance(t, (int, float)) for t in times):
+            notes.append(f"animation '{name}': event '{key}' is not a time or a list of times, left out")
+            continue
+        for time in times:
+            if time < 0 or time > duration:
+                notes.append(
+                    f"animation '{name}': event '{key}' at {time:g} s is outside "
+                    f"the animation (0 to {duration:g} s) and will never be sent"
+                )
+            out.append(struct.pack("<Hf", number, float(time)) + text(key))
+    return out
+
+
+def object_events(nodes):
+    """The animation events written as custom properties of objects,
+    `Event.<animation>.<name>`: for each animation's name, its events and their times."""
+    found = {}
+    for node in nodes:
+        extras = node.get("extras")
+        for key, value in extras.items() if isinstance(extras, dict) else []:
+            if key.startswith("Event.") and key.count(".") >= 2:
+                # The animation's own name may have dots in it (`Walk.001`).
+                animation, event = key[len("Event.") :].rsplit(".", 1)
+                found.setdefault(animation, {})[event] = value
+    return found
 
 
 def convert_texture(gltf, image_index, max_size, out_folder, name):
@@ -362,7 +403,8 @@ def convert(path, out_folder, max_size=256, prefix=""):
         nodes_out.append(out)
 
     # Animations: for each animated object, its keyframes for position, rotation and scale.
-    animations_out = []
+    animations_out, events_out = [], []
+    declared = object_events(nodes)
     for animation in doc.get("animations", []):
         channels, duration = [], 0.0
         for channel in animation["channels"]:
@@ -387,9 +429,16 @@ def convert(path, out_folder, max_size=256, prefix=""):
             channels.append(out)
             duration = max(duration, times[-1] if times else 0.0)
         if channels:
+            name = animation.get("name", "")
+            extras = animation.get("extras")
+            for events in (extras if isinstance(extras, dict) else {}, declared.pop(name, {})):
+                events_out += events_of(name, events, len(animations_out), duration, notes)
             animations_out.append(
                 text(animation.get("name", "")) + struct.pack("<fH", duration, len(channels)) + b"".join(channels)
             )
+
+    for name in declared:
+        notes.append(f"events for an animation '{name}', which is not in this file, left out")
 
     # Armatures: for each bone, its object and the matrix that takes a corner from the
     # mesh's rest pose into that bone's own space (16 numbers, column by column).
@@ -422,6 +471,10 @@ def convert(path, out_folder, max_size=256, prefix=""):
         out += text(name) + struct.pack("<B", 1 if repeat else 0)
     out += b"".join(materials_out) + b"".join(meshes_out) + b"".join(nodes_out) + b"".join(animations_out)
     out += b"".join(skins_out)
+    # Events come last, and only in a file that has any: a file without them is the
+    # same as before there were events.
+    if events_out:
+        out += struct.pack("<H", len(events_out)) + b"".join(events_out)
 
     target = os.path.join(out_folder, stem + ".scn")
     open(target, "wb").write(out)
@@ -429,7 +482,9 @@ def convert(path, out_folder, max_size=256, prefix=""):
     print(
         f"gltf2scene: {target}: {len(nodes_out)} objects, {len(meshes_out)} meshes, {triangles_total} triangles, "
         f"{len(texture_files)} textures ({texture_bytes // 1024} KB of video memory), "
-        f"{len(animations_out)} animations, {len(skins_out)} armatures, {len(out)} bytes"
+        f"{len(animations_out)} animations, {len(skins_out)} armatures, "
+        + (f"{len(events_out)} animation events, " if events_out else "")
+        + f"{len(out)} bytes"
     )
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
