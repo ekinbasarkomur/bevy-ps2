@@ -79,6 +79,8 @@
 //!            u16 keys, keys x f32 times, keys x (3 or 4) f32 values
 //! armature:  u16 bones, each: u16 object, 16 f32 (the matrix from the mesh's rest pose
 //!            into the bone's space, column by column)
+//! events:    only in a file that has any, after the last armature: u16 count, each:
+//!            u16 animation, f32 time in seconds, text name (see [`AnimationEvent`])
 //! ```
 use crate::Color;
 use crate::collide::{Collider, Shape};
@@ -123,12 +125,12 @@ struct Material {
     alpha_mode: AlphaMode,
 }
 
-struct Object {
+pub(crate) struct Object {
     name: String,
     parent: Option<usize>,
     meshes: core::ops::Range<usize>,
     kind: u8,
-    transform: Transform,
+    pub(crate) transform: Transform,
     extra: [f32; 4],
     properties: Vec<(String, Value)>,
     /// The armature that bends this object's mesh, if one does.
@@ -217,10 +219,111 @@ enum Property {
     Scale,
 }
 
-struct Clip {
+pub(crate) struct Clip {
     name: String,
-    length: f32,
+    pub(crate) length: f32,
     channels: Vec<Channel>,
+    /// Moments in the animation that the game is told about (see [`AnimationEvent`]):
+    /// seconds and a name, in the order of their times.
+    pub(crate) events: Vec<(f32, String)>,
+}
+
+/// What an animation says about one object at one moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Posed {
+    Position(Vec3),
+    Rotation(Quat),
+    Scale(Vec3),
+}
+
+impl Clip {
+    /// Every object the animation moves, as it stands `at` seconds in: `set` is called
+    /// with the object's number and its position, rotation or scale.
+    #[inline]
+    pub(crate) fn pose(&self, at: f32, mut set: impl FnMut(usize, Posed)) {
+        for channel in &self.channels {
+            let Some((from, to, blend)) = keys_around(&channel.times, at, channel.step) else {
+                continue;
+            };
+            let v = &channel.values;
+            match channel.what {
+                Property::Rotation => {
+                    let key = |k: usize| {
+                        Quat::from_xyzw(v[k * 4], v[k * 4 + 1], v[k * 4 + 2], v[k * 4 + 3])
+                    };
+                    let (a, b) = (key(from), key(to));
+                    // Blend along the shorter way round, then bring the length back to 1.
+                    // (Cheaper than a true spherical blend and indistinguishable between
+                    // keys as close together as an exporter writes them.)
+                    let b = if a.dot(b) < 0.0 { -b } else { b };
+                    set(
+                        channel.object,
+                        Posed::Rotation((a + (b - a) * blend).normalize()),
+                    );
+                }
+                what => {
+                    let key = |k: usize| Vec3::new(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]);
+                    let value = key(from) + (key(to) - key(from)) * blend;
+                    set(
+                        channel.object,
+                        if what == Property::Position {
+                            Posed::Position(value)
+                        } else {
+                            Posed::Scale(value)
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+impl Posed {
+    /// Puts the value into a transform.
+    #[inline]
+    pub(crate) fn apply(self, transform: &mut Transform) {
+        match self {
+            Posed::Position(value) => transform.translation = value,
+            Posed::Rotation(value) => transform.rotation = value,
+            Posed::Scale(value) => transform.scale = value,
+        }
+    }
+}
+
+/// The time an animation of `length` seconds is at after `moved` more seconds (less,
+/// if negative): around again at either end if it repeats, stopped there if not.
+#[inline]
+pub(crate) fn advance(time: f32, moved: f32, length: f32, repeat: bool) -> f32 {
+    let mut at = time + moved;
+    if length > 0.0 && (at > length || at < 0.0) {
+        at = if repeat {
+            // Wrap around without a division-heavy modulo: animations rarely skip laps.
+            let mut wrapped = at;
+            while wrapped > length {
+                wrapped -= length;
+            }
+            while wrapped < 0.0 {
+                wrapped += length;
+            }
+            wrapped
+        } else {
+            at.clamp(0.0, length)
+        };
+    }
+    at
+}
+
+/// The stretch of an animation that one frame played: for finding the events in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Span {
+    /// Where the animation was, in seconds, and how far it then moved (backwards if
+    /// negative; not wrapped around).
+    pub from: f32,
+    pub moved: f32,
+    /// The animation had just been started: the moment `from` itself counts too.
+    pub first: bool,
+    /// Counts the frames that played something, so that no stretch is looked at twice.
+    pub stamp: u32,
 }
 
 struct SceneData {
@@ -500,6 +603,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             name,
             length,
             channels,
+            events: Vec::new(),
         });
     }
     let mut armatures = Vec::with_capacity(skin_count);
@@ -536,6 +640,17 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             }
         }
     }
+    // Animation events: only a file that has some carries on after the armatures.
+    if !r.0.is_empty() {
+        for _ in 0..r.u16()? {
+            let (clip, time) = (r.u16()? as usize, r.f32()?);
+            let name = r.text()?;
+            clips
+                .get_mut(clip)
+                .ok_or(SceneError::Format)?
+                .add_event(time, name);
+        }
+    }
     Ok(Parsed {
         textures,
         materials,
@@ -544,6 +659,32 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         clips,
         armatures,
     })
+}
+
+impl Clip {
+    /// Notes an event, keeping the list in the order of its times.
+    fn add_event(&mut self, time: f32, name: String) {
+        let place = self.events.partition_point(|(known, _)| *known <= time);
+        self.events.insert(place, (time, name));
+    }
+}
+
+impl SceneData {
+    /// One mesh of the scene as it is drawn: with its material's colour, texture and
+    /// settings.
+    fn part(&self, &(mesh, material, has_normals): &(MeshId, usize, bool)) -> Mesh3d {
+        let material = &self.materials[material];
+        let mut part = Mesh3d::new(mesh, material.color);
+        part.texture = material.texture.map(|(texture, _)| texture);
+        part.repeat = material.texture.is_none_or(|(_, repeat)| repeat);
+        // Exported normals already say which edges are hard and which are round.
+        part.smooth = has_normals;
+        part.alpha_mode = material.alpha_mode;
+        part.opacity = material.opacity;
+        part.double_sided = material.double_sided;
+        part.unlit = material.unlit;
+        part
+    }
 }
 
 impl Parsed {
@@ -1157,14 +1298,14 @@ impl Scenes {
     }
 
     /// A scene's objects; none for a scene that has been unloaded.
-    fn objects_of(&self, scene: SceneId) -> &[Object] {
+    pub(crate) fn objects_of(&self, scene: SceneId) -> &[Object] {
         self.scenes
             .get(scene.0)
             .map_or(&[], |data| &data.objects[..])
     }
 
     /// A scene's animations; none for a scene that has been unloaded.
-    fn clips_of(&self, scene: SceneId) -> &[Clip] {
+    pub(crate) fn clips_of(&self, scene: SceneId) -> &[Clip] {
         self.scenes.get(scene.0).map_or(&[], |data| &data.clips[..])
     }
 
@@ -1198,6 +1339,110 @@ impl Scenes {
             .map_or(0.0, |clip| clip.length)
     }
 
+    /// Declares an event in an animation: a moment, `time` seconds in, that the game is
+    /// told about with an [`AnimationEvent`] each time a player with
+    /// [`AnimationEvents`](crate::AnimationEvents) plays through it (a footstep, the
+    /// frame a blow lands). Events made in Blender arrive with the file; this is for
+    /// the others. False if there is no such animation.
+    pub fn add_animation_event(
+        &mut self,
+        scene: SceneId,
+        animation: usize,
+        time: f32,
+        name: &str,
+    ) -> bool {
+        let clip = self
+            .scenes
+            .get_mut(scene.0)
+            .and_then(|data| data.clips.get_mut(animation));
+        match clip {
+            Some(clip) => {
+                clip.add_event(time, String::from(name));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// An animation's events in the order of their times: seconds and name.
+    pub fn animation_events(
+        &self,
+        scene: SceneId,
+        animation: usize,
+    ) -> impl Iterator<Item = (f32, &str)> {
+        self.clips_of(scene)
+            .get(animation)
+            .map_or(&[][..], |clip| &clip.events[..])
+            .iter()
+            .map(|(time, name)| (*time, name.as_str()))
+    }
+
+    /// The name of the event an [`AnimationEvent`] is about ("" once its scene has been
+    /// unloaded).
+    pub fn event_name(&self, event: &crate::AnimationEvent) -> &str {
+        self.clips_of(event.scene)
+            .get(event.animation)
+            .and_then(|clip| clip.events.get(event.event))
+            .map_or("", |(_, name)| name.as_str())
+    }
+
+    /// Finds the objects that are a coarser version of another by their names, and
+    /// sets them up: for an object `Tree`, an object `Tree_LOD1` (and `Tree_LOD2`,
+    /// `Tree_LOD3`) is the same thing with fewer triangles, shown instead from some
+    /// distance on. `Tree`'s entity gets a [`Lod`](crate::Lod) with those meshes, and
+    /// the `_LOD` objects are no longer drawn themselves. The distance at which each
+    /// takes over is its custom property `LodDistance` in metres; without one, 20 m
+    /// for `_LOD1`, 40 m for `_LOD2`, 60 m for `_LOD3`.
+    ///
+    /// `player` is the [`AnimationPlayer`] of the root the scene was spawned under.
+    /// Returns how many objects got a `Lod`. Both objects must have one material (the
+    /// coarser mesh is drawn with the finer one's material); others are left as they
+    /// are. The system [`lods_from_names`](crate::lods_from_names) calls this for
+    /// every scene that is spawned.
+    pub fn apply_lods(&self, player: &AnimationPlayer, commands: &mut Commands) -> usize {
+        let Some(data) = self.scenes.get(player.scene.0) else {
+            return 0;
+        };
+        let single = |object: &Object| object.meshes.len() == 1 && !is_unseen(object);
+        let mut made = 0;
+        for (number, object) in data.objects.iter().enumerate() {
+            if !single(object) || crate::lod::coarser_name(&object.name).is_some() {
+                continue;
+            }
+            let Some(entity) = player.entity(number) else {
+                continue;
+            };
+            let mut lod = crate::Lod::new(data.meshes[object.meshes.start].0);
+            for level in 1..crate::Lod::LEVELS {
+                let name = format!("{}_LOD{level}", object.name);
+                let Some(coarser) = self.object_named(player.scene, &name) else {
+                    break;
+                };
+                let other = &data.objects[coarser];
+                if !single(other) {
+                    break;
+                }
+                let distance = other
+                    .properties
+                    .iter()
+                    .find_map(|(name, value)| match value {
+                        Value::Number(metres) if name == "LodDistance" => Some(*metres),
+                        _ => None,
+                    })
+                    .unwrap_or(20.0 * level as f32);
+                lod = lod.then(data.meshes[other.meshes.start].0, distance);
+                if let Some(coarser) = player.entity(coarser) {
+                    commands.entity(coarser).remove::<Mesh3d>();
+                }
+            }
+            if lod.levels().len() > 1 {
+                commands.entity(entity).insert(lod);
+                made += 1;
+            }
+        }
+        made
+    }
+
     /// The number of the object called `name` in Blender (file order, as
     /// [`AnimationPlayer::entity`] counts). Names are looked up in a sorted list made
     /// when the scene was loaded: no walk over the objects, let alone over entities.
@@ -1214,6 +1459,18 @@ impl Scenes {
     /// entities are this copy's: a scene can be spawned many times).
     pub fn entity_named(&self, player: &AnimationPlayer, name: &str) -> Option<Entity> {
         player.entity(self.object_named(player.scene, name)?)
+    }
+
+    /// The mesh of the object called `name` as [`Scenes::spawn`] would draw it, with
+    /// its material: for drawing it yourself, many times over with
+    /// [`Instances`](crate::Instances) or from afar with a [`Lod`](crate::Lod), without
+    /// spawning the scene. For an object with several materials, the first one's part.
+    /// `None` if there is no such object or it has no mesh that is drawn.
+    pub fn mesh_named(&self, scene: SceneId, name: &str) -> Option<Mesh3d> {
+        let data = self.scenes.get(scene.0)?;
+        let object = &data.objects[self.object_named(scene, name)?];
+        let part = data.meshes.get(object.meshes.start)?;
+        (!object.meshes.is_empty() && !is_unseen(object)).then(|| data.part(part))
     }
 
     /// Where object number `object` is in its scene: its own transform after all its
@@ -1409,17 +1666,8 @@ impl Scenes {
             } else {
                 &data.meshes[object.meshes.clone()]
             };
-            for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
-                let material = &data.materials[material];
-                let mut part = Mesh3d::new(mesh, material.color);
-                part.texture = material.texture.map(|(texture, _)| texture);
-                part.repeat = material.texture.is_none_or(|(_, repeat)| repeat);
-                // Exported normals already say which edges are hard and which are round.
-                part.smooth = has_normals;
-                part.alpha_mode = material.alpha_mode;
-                part.opacity = material.opacity;
-                part.double_sided = material.double_sided;
-                part.unlit = material.unlit;
+            for (n, part) in parts.iter().enumerate() {
+                let part = data.part(part);
                 let part = if n == 0 {
                     commands.entity(entity).insert(part).id()
                 } else {
@@ -1527,6 +1775,8 @@ impl Scenes {
             speed: 1.0,
             repeat: true,
             fresh: false,
+            span: Span::default(),
+            driven: false,
         });
     }
 }
@@ -1787,10 +2037,10 @@ pub(crate) fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 /// Plays a scene's animations on the entities spawned for it. Lives on the scene's root.
 #[derive(Component)]
 pub struct AnimationPlayer {
-    scene: SceneId,
+    pub(crate) scene: SceneId,
     /// The entity of each object, in file order.
-    entities: Vec<Entity>,
-    animation: Option<usize>,
+    pub(crate) entities: Vec<Entity>,
+    pub(crate) animation: Option<usize>,
     /// Seconds into the animation.
     pub time: f32,
     /// 1 is normal speed, 2 twice as fast, 0 paused, negative backwards.
@@ -1799,7 +2049,12 @@ pub struct AnimationPlayer {
     pub repeat: bool,
     /// An animation has just been started: before its first pose, every object goes
     /// back to how it stands in the file.
-    fresh: bool,
+    pub(crate) fresh: bool,
+    /// What the last frame played, for [`AnimationEvents`](crate::AnimationEvents).
+    pub(crate) span: Span,
+    /// An [`AnimationBlend`](crate::AnimationBlend) on the same entity moves and poses
+    /// this player: [`animate`] leaves it alone.
+    pub(crate) driven: bool,
 }
 
 impl AnimationPlayer {
@@ -1842,6 +2097,8 @@ impl AnimationPlayer {
             speed: 1.0,
             repeat: true,
             fresh: false,
+            span: Span::default(),
+            driven: false,
         }
     }
 
@@ -1863,25 +2120,20 @@ pub(crate) fn animate(
         let Some(data) = scenes.scenes.get(player.scene.0) else {
             continue;
         };
+        if player.driven {
+            continue;
+        }
         let Some(clip) = player.animation.and_then(|index| data.clips.get(index)) else {
             continue;
         };
-        let mut at = player.time + time.delta_secs() * player.speed;
-        if clip.length > 0.0 && (at > clip.length || at < 0.0) {
-            at = if player.repeat {
-                // Wrap around without a division-heavy modulo: animations rarely skip laps.
-                let mut wrapped = at;
-                while wrapped > clip.length {
-                    wrapped -= clip.length;
-                }
-                while wrapped < 0.0 {
-                    wrapped += clip.length;
-                }
-                wrapped
-            } else {
-                at.clamp(0.0, clip.length)
-            };
-        }
+        let moved = time.delta_secs() * player.speed;
+        let at = advance(player.time, moved, clip.length, player.repeat);
+        player.span = Span {
+            from: player.time,
+            moved,
+            first: player.fresh,
+            stamp: player.span.stamp.wrapping_add(1),
+        };
         player.time = at;
         if player.fresh {
             player.fresh = false;
@@ -1891,41 +2143,15 @@ pub(crate) fn animate(
                 }
             }
         }
-        for channel in &clip.channels {
-            let Some(mut transform) = player
+        clip.pose(at, |object, value| {
+            if let Some(mut transform) = player
                 .entities
-                .get(channel.object)
+                .get(object)
                 .and_then(|&entity| transforms.get_mut(entity).ok())
-            else {
-                continue;
-            };
-            let Some((from, to, blend)) = keys_around(&channel.times, at, channel.step) else {
-                continue;
-            };
-            let v = &channel.values;
-            match channel.what {
-                Property::Rotation => {
-                    let key = |k: usize| {
-                        Quat::from_xyzw(v[k * 4], v[k * 4 + 1], v[k * 4 + 2], v[k * 4 + 3])
-                    };
-                    let (a, b) = (key(from), key(to));
-                    // Blend along the shorter way round, then bring the length back to 1.
-                    // (Cheaper than a true spherical blend and indistinguishable between
-                    // keys as close together as an exporter writes them.)
-                    let b = if a.dot(b) < 0.0 { -b } else { b };
-                    transform.rotation = (a + (b - a) * blend).normalize();
-                }
-                what => {
-                    let key = |k: usize| Vec3::new(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]);
-                    let value = key(from) + (key(to) - key(from)) * blend;
-                    if what == Property::Position {
-                        transform.translation = value;
-                    } else {
-                        transform.scale = value;
-                    }
-                }
+            {
+                value.apply(&mut transform);
             }
-        }
+        });
     }
 }
 
@@ -2159,6 +2385,78 @@ mod tests {
         // Two textures, two batches, putting it together, and the level's collision.
         assert_eq!(parts, 6);
         assert!(job.stage == Stage::Textures && job.raw.len() == 3);
+    }
+
+    /// A scene file with one object and one animation of one key, as `tools/gltf2scene.py`
+    /// writes it.
+    fn small_file() -> Vec<u8> {
+        let mut file = Vec::new();
+        file.extend(b"P2SC");
+        // Version; no textures, materials or meshes; one object, one animation; no armatures.
+        for count in [3u16, 0, 0, 0, 1, 1, 0] {
+            file.extend(count.to_le_bytes());
+        }
+        // The object: "Hip", no parent, no meshes, an empty, no armature.
+        file.extend(b"\x03Hip");
+        file.extend((-1i16).to_le_bytes());
+        file.extend([0u8; 4]);
+        file.extend([0u8, 0]);
+        for value in [0.0f32, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0] {
+            file.extend(value.to_le_bytes());
+        }
+        file.extend([0u8; 16]);
+        file.push(0);
+        // The animation: "Walk", one second, one channel: the object's position, one key.
+        file.extend(b"\x04Walk");
+        file.extend(1.0f32.to_le_bytes());
+        file.extend(1u16.to_le_bytes());
+        file.extend(0u16.to_le_bytes());
+        file.extend([0u8, 0]);
+        file.extend(1u16.to_le_bytes());
+        for value in [0.0f32, 1.0, 2.0, 3.0] {
+            file.extend(value.to_le_bytes());
+        }
+        file
+    }
+
+    #[test]
+    fn a_file_may_end_with_animation_events() {
+        // Without any, the file ends after the armatures, as it always did.
+        let parsed = parse(&small_file()).ok().unwrap();
+        assert!(parsed.clips.len() == 1 && parsed.clips[0].events.is_empty());
+        // Two events, written out of order: they are kept in the order of their times.
+        let mut file = small_file();
+        file.extend(2u16.to_le_bytes());
+        for (time, name) in [(0.75f32, &b"\x04Step"[..]), (0.25, &b"\x03Hit"[..])] {
+            file.extend(0u16.to_le_bytes());
+            file.extend(time.to_le_bytes());
+            file.extend(name);
+        }
+        let parsed = parse(&file).ok().unwrap();
+        let events: Vec<(f32, &str)> = parsed.clips[0]
+            .events
+            .iter()
+            .map(|(time, name)| (*time, name.as_str()))
+            .collect();
+        assert_eq!(events, [(0.25, "Hit"), (0.75, "Step")]);
+        // An event of an animation that is not there, or a file cut short: an error.
+        let mut wrong = small_file();
+        wrong.extend(1u16.to_le_bytes());
+        wrong.extend(5u16.to_le_bytes());
+        wrong.extend(0.5f32.to_le_bytes());
+        wrong.extend(b"\x03Hit");
+        assert!(matches!(parse(&wrong), Err(SceneError::Format)));
+        file.truncate(file.len() - 2);
+        assert!(matches!(parse(&file), Err(SceneError::Format)));
+    }
+
+    #[test]
+    fn the_time_wraps_round_or_stops_at_the_ends() {
+        assert_eq!(advance(0.5, 0.25, 2.0, true), 0.75);
+        assert_eq!(advance(1.75, 0.5, 2.0, true), 0.25);
+        assert_eq!(advance(0.25, -0.5, 2.0, true), 1.75);
+        assert_eq!(advance(1.75, 0.5, 2.0, false), 2.0);
+        assert_eq!(advance(0.25, -0.5, 2.0, false), 0.0);
     }
 
     #[test]

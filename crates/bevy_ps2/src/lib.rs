@@ -20,6 +20,11 @@
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
+//! - **more for models**: pictures that face the camera ([`Billboard`]), coarser
+//!   meshes from a distance ([`Lod`]), many copies of a mesh from one entity
+//!   ([`Instances`]), two animations mixed ([`AnimationBlend`]), events at moments in
+//!   an animation ([`AnimationEvent`]) and things that follow a bone
+//!   ([`BoneAttachment`]);
 //! - **levels that come and go**: [`Levels`] unloads one level and loads the next a
 //!   part each frame ([`Loading`]), behind a loading screen;
 //! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
@@ -76,8 +81,11 @@
 extern crate alloc;
 
 mod actions;
+mod animation;
+mod attach;
 mod audio;
 mod autosave;
+mod billboard;
 mod camera;
 mod collide;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
@@ -86,8 +94,10 @@ extern crate std;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
 mod input;
+mod instances;
 mod jobs;
 mod levels;
+mod lod;
 mod random;
 mod record;
 mod render;
@@ -108,15 +118,20 @@ pub mod tween;
 mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
+pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
+pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
+pub use billboard::Billboard;
 pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
+pub use instances::Instances;
 pub use levels::Levels;
+pub use lod::{Lod, lods_from_names};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
@@ -180,6 +195,7 @@ impl Plugin for Ps2Plugin {
             .init_resource::<ClearColor>()
             .init_resource::<FrameStats>()
             .init_resource::<Meshes>()
+            .init_resource::<render3d::Extra3d>()
             .init_resource::<Scenes>()
             .init_resource::<Levels>()
             .init_resource::<Audio>()
@@ -193,6 +209,7 @@ impl Plugin for Ps2Plugin {
             .add_message::<OverlapEnded>()
             .init_resource::<Camera2d>()
             .add_message::<SpriteAnimationFinished>()
+            .add_message::<AnimationEvent>()
             .insert_resource(input::Controllers::open())
             .add_systems(First, input::read_controller)
             .add_systems(
