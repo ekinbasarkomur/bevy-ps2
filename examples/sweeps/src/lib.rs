@@ -357,8 +357,8 @@ fn hud(stats: Res<FrameStats>, story: Res<Story>, mut texts: Query<&mut Text, Wi
         return;
     };
     text.text = format!(
-        "BOUNCES {}   QUERIES {}  CELLS {}  TRIANGLES {}",
-        story.bounces, story.work.queries, story.work.cells, story.work.triangles
+        "QUERIES {}  CELLS {}  TRIANGLES {}",
+        story.work.queries, story.work.cells, story.work.triangles
     );
 }
 
