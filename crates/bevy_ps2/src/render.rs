@@ -817,6 +817,17 @@ pub(crate) fn draw(
                     normal,
                     radius: blob.radius,
                     alpha: alpha.min(128) as u8,
+                    // Laid over the ground point by point, if asked for: the ground is
+                    // then looked up around the rim too.
+                    fan: (blob.fitted && blob.ground.is_none()).then(|| {
+                        crate::render3d::fit_shadow(
+                            position,
+                            blob.radius,
+                            (blob.darkness as f32 * 0.5, blob.reach),
+                            (height, normal),
+                            &mut |point| scenes.ground_under(point, 0.3),
+                        )
+                    }),
                 });
             }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));

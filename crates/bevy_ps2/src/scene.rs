@@ -1166,6 +1166,16 @@ impl Scenes {
             .max_by(|a, b| a.0.total_cmp(&b.0))
     }
 
+    /// The height of the floor under `point` in any loaded level (the highest, if
+    /// levels overlap): [`Scenes::surface_under`] without the direction, which saves a
+    /// square root. (For a [`BlobShadow`](crate::BlobShadow) that follows the ground.)
+    pub(crate) fn ground_under(&self, point: Vec3, step: f32) -> Option<f32> {
+        self.scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref()?.ground(point, step))
+            .max_by(f32::total_cmp)
+    }
+
     /// Number of objects in a scene.
     pub fn object_count(&self, scene: SceneId) -> usize {
         self.objects_of(scene).len()
