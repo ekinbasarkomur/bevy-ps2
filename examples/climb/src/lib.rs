@@ -357,7 +357,7 @@ fn run(
     let mut feet = at.translation;
     // What ✕ would do now (asked every frame only to show it and for the script).
     story.offer = match runner.doing {
-        Doing::Walking { fall } if fall == 0.0 => {
+        Doing::Walking { fall: 0.0 } => {
             vault_check(collision, ledges, feet, runner.facing, &rules.body)
         }
         _ => None,
