@@ -69,18 +69,52 @@ brackets for `work`).
 
 | Branch | rally KiB | quads KiB | gleamway KiB | work µs | draw_3d µs | systems µs | vu1_wait µs | triangles | checks |
 |---|---|---|---|---|---|---|---|---|---|
-| base | | | | | | | | | |
-| reflect | | | | | | | | | |
-| time | | | | | | | | | |
-| input | | | | | | | | | |
-| transform-check | | | | | | | | | |
-| opt-z | | | | | | | | | |
-| opt-z-cgu1 | | | | | | | | | |
-| opt-z-hot | | | | | | | | | |
-| opt-z-hot (bevy_ps2 at 2) | | | — | | | | | | |
-| transform-layout | | | | | | | | | |
-| combined | | | | | | | | | |
-| base (again) | | | | | | | | | |
+| base | 2,823 | 2,350 | 3,708 | 7,146 (18,503) | 4,340 | 2,091 | 797 | 1,043.4 | 8 of 8 |
+| reflect | not run: no branch `exp/size-reflect` on GitHub | | | | | | | | |
+| time | not run: no branch `exp/size-time` on GitHub | | | | | | | | |
+| input | not run: no branch `exp/size-input` on GitHub | | | | | | | | |
+| transform-check | not run: no branch `exp/size-transform-check` on GitHub | | | | | | | | |
+| opt-z | 1,585 | 1,356 | 1,955 | 9,682 (22,287) | 5,894 | 2,964 | 798 | 1,043.1 | 8 of 8 |
+| opt-z-cgu1 | 1,483 | 1,264 | 1,816 | 9,574 (21,865) | 5,926 | 2,851 | 797 | 1,043.1 | 8 of 8 |
+| opt-z-hot | 1,626 | 1,388 | 1,998 | 7,764 (19,348) | 4,407 | 2,571 | 796 | 1,043.4 | 8 of 8 |
+| opt-z-hot (bevy_ps2 at 2) | 2,192 * | — | — | 7,479 (19,131) | 4,364 | 2,383 | 798 | 1,043.4 | 8 of 8 |
+| transform-layout | not run: no branch `exp/size-transform-layout` on GitHub | | | | | | | | |
+| combined | 1,288 | 1,049 | 1,900 | 7,600 (18,987) | 4,324 | 2,495 | 799 | 1,043.4 | 8 of 8 |
+| base (again) | 2,823 | 2,350 | 3,708 | 7,129 (18,395) | 4,340 | 2,091 | 797 | 1,043.4 | 8 of 8 |
+
+Measured on the console machine on 2026-12-19 (PAL slim, SCPH-70004; the Pi's toolchain
+image `ps2dev-local`, built from an older `ps2dev/ps2dev:latest`, not the digest in
+`docker/Dockerfile`). Branches as on GitHub then: base `8a9e9dc`, opt-z `729ee81`,
+opt-z-cgu1 `502a524`, opt-z-hot `db4df79`, combined `ab33783`. One run per row. Sizes are
+the plain release build's `elf-size` line (with the frame log the program is 3 to 5 KiB
+larger). `*` is the frame-log build's size, the only build of that row.
+
+- **A run repeats itself closely.** The two base runs differ by 16 µs in `work` (0.2 %)
+  and by less than 1 µs in `draw_3d`; sizes are identical. The differences below are the
+  builds', not the runs'.
+- **Optimising everything for size** (opt-z, opt-z-cgu1) halves the programs (rally
+  2,823 to 1,585 and 1,483 KiB) and costs 2.4 to 2.5 ms of work a frame (+34 %), most of
+  it in `draw_3d` (+1.55 ms) and `systems` (+0.76 to 0.87 ms). `vu1_wait` does not move.
+- **opt-z-hot** keeps opt-z's size (rally 1,626 KiB) and gives back most of the time:
+  `draw_3d` is within 66 µs of base; `work` is 618 µs (+8.6 %) over base, of which
+  `systems` is 480 µs.
+- **opt-z-hot with all of bevy_ps2 at opt-level 2** gives back another 284 µs (7,479 µs,
+  +4.7 % over base; `systems` 2,383) for 561 KiB more program than opt-z-hot (2,192
+  against 1,631 KiB for rally, both with the frame log).
+- **combined** is the smallest of all (rally 1,288, quads 1,049, gleamway 1,900 KiB: 54 %,
+  55 % and 49 % less than base) at 454 µs (+6.4 %) more work than base: `draw_3d` equals
+  base's (-16 µs) and `systems` is +404 µs.
+- **gleamway fits the 4,096 KiB budget on every branch**, base included (3,708 KiB). On
+  `develop` at `5cc454f` it was 4,314 KiB.
+- `triangles` is 1,043.4 on every row but opt-z and opt-z-cgu1 (1,043.1): the same race
+  everywhere. The worst `work` (18 to 22 ms) is one of the first frames of the range, in
+  `systems`/`early`; the rest of the race stays near the mean.
+- Where combined's size goes, rally, base to combined (`tools/size-by-crate.py`, KiB):
+  core -181.5, erased_serde -118.3, bevy_ps2 -92.6, hashbrown -80.3, bevy_app -76.9,
+  bevy_input -73.5, bevy_time -52.4, alloc -29.6, padding between symbols -27.8,
+  bevy_transform -10.4, rally -9.7, serde_core -8.8, indexmap -8.3; bevy_platform +4.8.
+- Not run: the rows whose branch did not exist on GitHub (named in the table), and the
+  full console test of every example on exp/size-combined (dropped on request).
 
 The `triangles` mean should be close to the base row's (on the Mac, PC and web both give
 1041.7; the console's clock is real time, so it may differ a little): far from it, the
