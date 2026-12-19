@@ -96,6 +96,9 @@ function tick(now) {
     sendRumble(now);
     const picture = game.picture();
     if (canvas.width !== width) { canvas.width = width; canvas.height = height; }
+    // A game that draws for a wide TV says so (older games have no such export: 4:3).
+    const shape = picture.wide ? "16 / 9" : "4 / 3";
+    if (canvas.style.aspectRatio !== shape) canvas.style.aspectRatio = shape;
     ctx.putImageData(new ImageData(picture.rgba, width, height), 0, 0);
 }
 requestAnimationFrame(tick);
