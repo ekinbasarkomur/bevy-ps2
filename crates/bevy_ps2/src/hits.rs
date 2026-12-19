@@ -16,6 +16,11 @@
 //! pass keeps them sorted from left to right, so a question only tests those whose x
 //! range it crosses. A game that never asks has none of this code.
 //!
+//! Every function here is `#[inline]`, so that it is compiled only into a game that
+//! calls it. Without that, the module's mere presence changed how the rest of the
+//! plugin was split up and inlined, and `rally`, which asks none of this, came out
+//! 17 KB larger on the web (measured on a Mac, 20 December 2026).
+//!
 //! `docs/collision.md` is the guide.
 //!
 //! [`Collider`]: crate::Collider
@@ -54,6 +59,7 @@ impl HitFilter {
     };
 
     /// Only the colliders on these layers.
+    #[inline]
     pub const fn mask(mask: u16) -> HitFilter {
         HitFilter {
             mask,
@@ -63,12 +69,14 @@ impl HitFilter {
     }
 
     /// The same, not seeing `entity`.
+    #[inline]
     pub const fn skipping(mut self, entity: Entity) -> HitFilter {
         self.skip = Some(entity);
         self
     }
 
     /// The same, seeing triggers too.
+    #[inline]
     pub const fn with_triggers(mut self) -> HitFilter {
         self.triggers = true;
         self
@@ -83,6 +91,7 @@ impl HitFilter {
 }
 
 impl Default for HitFilter {
+    #[inline]
     fn default() -> HitFilter {
         HitFilter::ALL
     }
@@ -119,6 +128,7 @@ pub enum FirstHit {
 
 impl FirstHit {
     /// Metres from the start (see [`Hit::distance`], [`ColliderHit::distance`]).
+    #[inline]
     pub fn distance(&self) -> f32 {
         match self {
             FirstHit::Level(hit) => hit.distance,
@@ -127,6 +137,7 @@ impl FirstHit {
     }
 
     /// The point met.
+    #[inline]
     pub fn point(&self) -> Vec3 {
         match self {
             FirstHit::Level(hit) => hit.point,
@@ -135,6 +146,7 @@ impl FirstHit {
     }
 
     /// The direction the surface met faces, length 1.
+    #[inline]
     pub fn normal(&self) -> Vec3 {
         match self {
             FirstHit::Level(hit) => hit.normal,
@@ -143,6 +155,7 @@ impl FirstHit {
     }
 
     /// The entity whose collider was met; `None` for the level.
+    #[inline]
     pub fn entity(&self) -> Option<Entity> {
         match self {
             FirstHit::Level(_) => None,
@@ -170,6 +183,7 @@ pub struct HitOnce {
 
 impl HitOnce {
     /// `true` the first time an entity is named after a reset, `false` after that.
+    #[inline]
     pub fn first_time(&mut self, entity: Entity) -> bool {
         if self.hit.contains(&entity) {
             return false;
@@ -179,16 +193,19 @@ impl HitOnce {
     }
 
     /// Whether this entity has been hit since the last reset.
+    #[inline]
     pub fn contains(&self, entity: Entity) -> bool {
         self.hit.contains(&entity)
     }
 
     /// The entities hit since the last reset, in the order they were first hit.
+    #[inline]
     pub fn hit(&self) -> &[Entity] {
         &self.hit
     }
 
     /// Forgets them all: a new swing. Keeps its memory.
+    #[inline]
     pub fn reset(&mut self) {
         self.hit.clear();
     }
@@ -218,6 +235,7 @@ fn count(shapes: u32) {
 
 impl HitStats {
     /// The totals so far.
+    #[inline]
     pub fn total() -> HitStats {
         HitStats {
             queries: COUNTS[0].load(Relaxed),
@@ -226,6 +244,7 @@ impl HitStats {
     }
 
     /// What was counted between `earlier` and these totals.
+    #[inline]
     pub fn since(self, earlier: HitStats) -> HitStats {
         HitStats {
             queries: self.queries.wrapping_sub(earlier.queries),
@@ -244,6 +263,7 @@ impl Overlaps {
     ///
     /// The level is not looked at: a collider behind a wall is still met. Ask
     /// [`Overlaps::first_hit`] for "whatever is first".
+    #[inline]
     pub fn ray_colliders(
         &self,
         from: Vec3,
@@ -265,6 +285,7 @@ impl Overlaps {
     /// overlaps one at `from` meets it at distance 0.
     ///
     /// As with [`Overlaps::ray_colliders`] the level is not looked at.
+    #[inline]
     pub fn sweep_ball_colliders(
         &self,
         from: Vec3,
@@ -310,6 +331,7 @@ impl Overlaps {
     /// The first thing a ray meets, the level's `level` (if there is one) or a collider
     /// that `filter` sees. The collider is asked first, so the level is only searched
     /// as far as it.
+    #[inline]
     pub fn first_hit(
         &self,
         level: Option<&Collision>,
@@ -328,6 +350,7 @@ impl Overlaps {
 
     /// The first thing a ball of `radius` moving from `from` to `to` meets: the level
     /// (if there is one) or a collider. See [`Overlaps::sweep_ball_colliders`].
+    #[inline]
     pub fn first_ball_hit(
         &self,
         level: Option<&Collision>,
@@ -339,6 +362,7 @@ impl Overlaps {
         self.first_along(level, from, to, radius.max(0.0), filter)
     }
 
+    #[inline]
     fn first_along(
         &self,
         level: Option<&Collision>,
@@ -380,6 +404,7 @@ impl Overlaps {
     /// `centre` into `out`, which is emptied first (a punch, an explosion's reach).
     /// Nothing is allocated while `out` has room. Walls are not looked at: ask
     /// [`Collision::segment`] from the centre to each if they should shield.
+    #[inline]
     pub fn hits_in_ball(
         &self,
         centre: Vec3,
@@ -399,6 +424,7 @@ impl Overlaps {
     /// frame and this frame as `a` and `b`, so nothing between them is missed. For a
     /// swing in front of a character without a blade, a capsule from the chest to a
     /// point an arm's length ahead.
+    #[inline]
     pub fn hits_in_capsule(
         &self,
         a: Vec3,
@@ -422,6 +448,7 @@ impl Overlaps {
     }
 
     /// The colliders `filter` sees whose boxes overlap the box from `low` to `high`.
+    #[inline]
     fn near(&self, low: Vec3A, high: Vec3A, filter: HitFilter) -> impl Iterator<Item = &Solid> {
         let (low, high) = (Vec3::from(low), Vec3::from(high));
         // Sorted by their low x: the first that begins past `high.x` ends the search.
@@ -442,6 +469,7 @@ impl View {
     /// The line starts at the camera. A third-person shot is then fired from the gun
     /// towards the point found (or towards the far end, when nothing is there), so that
     /// what is between the gun and the target is not missed.
+    #[inline]
     pub fn aimed_at(
         &self,
         overlaps: &Overlaps,
@@ -459,6 +487,7 @@ impl View {
 /// then (of any length; nothing when the middle is on the surface). 0 when it overlaps
 /// at the start. With `along` nothing, whether the ball overlaps.
 #[optimize(speed)]
+#[inline]
 fn swept(solid: &Solid, from: Vec3A, along: Vec3A, radius: f32) -> Option<(f32, Vec3A)> {
     let centre = Vec3A::from(solid.centre);
     if solid.radius >= 0.0 {
@@ -564,6 +593,7 @@ fn ball(from: Vec3A, along: Vec3A, centre: Vec3A, radius: f32) -> Option<f32> {
 
 /// How far along (0..=1) a point moving from `from` by `along` first comes within
 /// `radius` of the edge from `start`, `length` metres along the world axis `axis`.
+#[inline]
 fn edge(
     from: Vec3A,
     along: Vec3A,
