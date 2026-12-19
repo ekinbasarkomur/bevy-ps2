@@ -18,13 +18,14 @@ What came of them:
 - Not run on the console: `transform-layout`, and each of the four changes on its own
   (their branches had not reached the console's copy of the repository).
 
-Still to measure on a console, when there is time: `size`, `size-one-unit` and
-`size-fast-engine` with the four changes (only `default` and `size-fast-frame` were
-measured with them). One run does it:
+All five settings with the four changes were then timed in one run (console/size-results,
+4ecf6a9; docs/build-settings.md has the table). That run showed no verdicts: the frame
+log ended the program at frame 400, before rally checks at frame 450. The log now lets
+the game go on, so one more run shows both, and then this file can go:
 
 ```sh
 PS2_FRAME_LOG=100..400 ./x ps2 rally --release --opt=all --test --features=bevy_ps2/frame-log
 ```
 
-(The log ends at frame 400, before rally's `PS2TEST` line at frame 450 ends the run.)
-Note each program's `frame-log work_micros` line and the table's sizes.
+Every setting must print `PS2TEST status=0` (the table's test column says PASS for all
+five) and a `frame-log work_micros` line close to the table in docs/build-settings.md.

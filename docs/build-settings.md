@@ -50,53 +50,60 @@ for speed already.)
 
 Pebble Rally (`examples/rally`), a release build: its size as `elf-size` prints it, and
 a frame's work (the CPU's time for a frame, `work` of [`FrameStats`](reference.md#framestats))
-as the mean over frames 100 to 700 of the same race, measured with the
-[frame log](performance.md#measuring-a-whole-run) on a PAL console. The same build ran
-three times; its frame's work moved by at most 25 µs between runs.
+as the mean over frames 100 to 400 of the same race, measured with the
+[frame log](performance.md#measuring-a-whole-run) on a PAL console, all five settings in
+one `--opt=all` run. The `default` program ran three times and its frame's work moved by
+at most 8 µs between runs.
 
-The engine has four changes on Bevy's side of it that make every program smaller
-(reflection off, the time plugin's work done in place, the controllers filling in
-`Gamepad` without Bevy's input plugin, no parent check for `GlobalTransform`; see the
-[changelog](../CHANGELOG.md)). The console timed two settings with them; the other
-three were timed before them, and with them are only built so far:
+| Setting | Size | A frame's work | Drawing in 3D | The game's systems | Cutting at the screen's edge |
+|---|---|---|---|---|---|
+| `default` | 2117 KiB | **6.88 ms** | 4.19 ms | 2.01 ms | 0.97 ms |
+| `size` | 1283 KiB (−39 %) | 8.16 ms (+19 %) | 4.56 ms | 2.81 ms | 1.18 ms |
+| `size-one-unit` | 1229 KiB (−42 %) | **7.53 ms (+9 %)** | 4.20 ms | 2.53 ms | 1.02 ms |
+| `size-fast-frame` | 1292 KiB (−39 %) | 7.60 ms (+10 %) | 4.36 ms | 2.47 ms | 1.12 ms |
+| `size-fast-engine` | 1822 KiB (−14 %) | 7.15 ms (+4 %) | 4.19 ms | 2.24 ms | 0.99 ms |
 
-| Setting | Size now | A frame's work now, on a console | Before the four changes, on a console |
-|---|---|---|---|
-| `default` | 2109 KiB | **6.96 ms** | 2823 KiB, 7.15 ms |
-| `size` | 1278 KiB | not measured | 1585 KiB, 9.68 ms (+35 %) |
-| `size-one-unit` | 1226 KiB | not measured | 1483 KiB, 9.57 ms (+34 %) |
-| `size-fast-frame` | 1289 KiB | **7.60 ms** (+9 %) | 1626 KiB, 7.76 ms (+9 %) |
-| `size-fast-engine` | 1805 KiB | not measured | 2192 KiB, 7.48 ms (+5 %) |
+The console's own builds are a few KiB larger than this Mac's (`./x ps2 rally --release
+--opt=all` here: 2109, 1278, 1226, 1289 and 1805 KiB). The other two examples, in KiB,
+built here:
 
-"Size now" is from `./x ps2 rally --release --opt=all` on the engine as it is (a
-program is the same size on every machine); the console's own builds of the timed two
-were 2111 and 1288 KiB. The other two examples measured on the console, in KiB:
+| Setting | `quads` | `gleamway` |
+|---|---|---|
+| `default` | 1631 | 3399 |
+| `size` | 1043 | |
+| `size-one-unit` | 1000 | |
+| `size-fast-frame` | 1050 | 1900 |
+| `size-fast-engine` | 1389 | |
 
-| Setting | `quads` now | `quads` before | `gleamway` now | `gleamway` before |
-|---|---|---|---|---|
-| `default` | 1633 | 2350 | 3400 | 3708 |
-| `size` | | 1356 | | 1955 |
-| `size-one-unit` | | 1264 | | 1816 |
-| `size-fast-frame` | 1049 | 1388 | 1900 | 1998 |
+The time a setting costs depends on the game: a game whose frame goes mostly to drawing
+loses less than one that runs much code of its own each frame. Build yours in all of
+them and look.
 
-Every program passed its checks in every setting (`rally` drew the same race each time).
-What a setting costs in time depends on the game: a game whose frame goes mostly to
-drawing loses less in `size-fast-frame` than one that runs much code of its own each
-frame, unless that code is marked as above. Build yours in all of them and look.
+**A surprise:** `size-one-unit` is both the smallest and, of the three small ones, the
+fastest; its 3D drawing is as fast as `default`'s. Compiled as one piece, the compiler
+sees whole crates at once and keeps the drawing loops together. Before the engine's four
+changes on Bevy's side of it (reflection off, the time plugin's work done in place, the
+controllers filling in `Gamepad` without Bevy's input plugin, no parent check for
+`GlobalTransform`; see the [changelog](../CHANGELOG.md)) the order was the other way
+round. Measured then, over frames 100 to 700 (a longer stretch of the race, so not
+comparable number for number): `default` 2823 KiB and 7.15 ms; `size` 9.68 ms
+(+35 %); `size-one-unit` 9.57 ms (+34 %); `size-fast-frame` 7.76 ms (+9 %);
+`size-fast-engine` 7.48 ms (+5 %).
 
 ## Which to choose
 
 - **`default`**, unless the program is too large. The fastest frame.
-- **`size-fast-frame`** when the program is over the 4 MiB budget, or the memory it
-  takes is wanted for levels: about 40 % smaller for a frame about 9 % slower in rally.
-  It is hardly larger than `size` (11 KiB in rally) and far faster. Mark your own
-  per-frame functions `#[optimize(speed)]` to win some of the time back.
-- **`size-fast-engine`**: between the two. Faster than `size-fast-frame`, but
-  optimising all of `bevy_ps2` for speed also makes all the Bevy code it uses larger
-  (516 KiB in rally).
-- **`size`** and **`size-one-unit`**: the smallest programs, a third slower in rally
-  before the four changes. For a game whose frame has time to spare and whose program
-  is still too large.
+- **`size-one-unit`** when the program is over the 4 MiB budget, or the memory it takes
+  is wanted for levels: about 40 % smaller for a frame about 9 % slower in rally. It
+  takes longer to build, so use `default` while working and this for the build you ship
+  and test.
+- **`size-fast-engine`**: between the two. Only 4 % slower, but optimising all of
+  `bevy_ps2` for speed also makes all the Bevy code it uses larger (about 530 KiB in
+  rally).
+- **`size-fast-frame`** and **`size`**: kept to compare with. In rally they are no
+  smaller than `size-one-unit` and slower. In a game of your own,
+  `#[optimize(speed)]` on its per-frame functions works in `size-fast-frame` and may
+  change that; measure.
 
 ## Building and testing in each
 
@@ -138,8 +145,8 @@ setting, not `all`.
 To compare frame times as well, add the [frame log](performance.md#measuring-a-whole-run):
 `--features=bevy_ps2/frame-log` works with `--opt` as with any build. A `--test` run
 ends at the game's `PS2TEST` line, so let the log end before that frame
-(`PS2_FRAME_LOG=100..400` for rally, which prints its verdict at frame 450), or run the
-programs one by one with `ps2client execee`.
+(`PS2_FRAME_LOG=100..400` for rally, which prints its verdict at frame 450): each run
+then prints the log's block and the game's own verdict.
 
 CI builds `hello`, `quads` and `rally` in every setting, and every example in the
 default one ([Testing](testing.md#running-tests)).

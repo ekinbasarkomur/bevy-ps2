@@ -53,7 +53,7 @@ out on your own console what a scene of a given size costs.
 
 One frame's numbers jump about. To compare two builds of the same game (a change to the
 engine, another [build setting](build-settings.md)), the `frame-log` feature of bevy_ps2 sums every
-counter above over a fixed run of frames, prints one block and ends the program:
+counter above over a fixed run of frames and prints one block; the game then goes on:
 
 ```sh
 PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log
@@ -73,10 +73,10 @@ gets a line, and so do the counts `triangles`, `cpu_meshes`, `vu1_meshes`,
 `culled_meshes` and `particles`, so a run that drew something else shows. Counting
 allocates nothing and changes nothing on screen; without the feature none of it is in
 the program. The game must keep going by itself to frame TO with nobody at the
-controller (`rally`'s computer drivers do). Its own `PS2TEST` line, if it prints one
-earlier, ends a `--test` run there: end the log before it, or run the program directly
-instead (on a PC `target/release/<game>` from `target/assets/<game>/`; on the console
-`ps2client execee`, see `console-todo/size-experiments.md`). Only a console's numbers
+controller (`rally`'s computer drivers do). Its own `PS2TEST` line ends a `--test` run,
+so end the log before that frame (`rally` checks at frame 450: `100..400`) and the run
+gives both the block and the game's verdict. Run without `--test`, the game keeps going
+after the block until you stop it. Only a console's numbers
 mean anything; on a PC and the web the block only shows that the log works. The size
 experiments of [Build settings](build-settings.md#what-each-costs-measured-on-a-console)
 were timed with it on a console.
@@ -287,8 +287,8 @@ file itself and needs nothing but Python. Read-only data is mostly in constants 
 a symbol, so most of it is listed as "(between symbols)".
 
 A console program can also be made smaller by the compiler: `./x ps2 <game> --release
---opt=size-fast-frame` optimises it for size except the code a frame spends its time in,
-about 40 % smaller for a frame about 9 % slower in `rally`. [Build settings for the
+--opt=size-one-unit` optimises it for size and compiles each crate as one piece: about
+40 % smaller for a frame about 9 % slower in `rally`. [Build settings for the
 console](build-settings.md) has every setting, what each costs measured on a console,
 and how to build a game in all of them at once.
 

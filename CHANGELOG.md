@@ -56,8 +56,10 @@ run.
   time in) and `size-fast-engine`, each a cargo file in `tools/build-settings/`.
   `--opt=all` builds a game in every setting, keeps each program as
   `<game>-<setting>.elf`, prints a table of their sizes, and with `--test` runs each on
-  the console in turn. Measured on a console, `rally` in `size-fast-frame` is 1,288 KiB
-  for 7.60 ms of work a frame (2,111 KiB, 6.96 ms in `default`). 22 functions of
+  the console in turn. Measured on a console over frames 100 to 400, `rally` takes 6.88 ms of
+  work a frame in `default` (2,117 KiB), 7.15 ms in `size-fast-engine` (1,822 KiB),
+  7.53 ms in `size-one-unit` (1,229 KiB), 7.60 ms in `size-fast-frame` (1,292 KiB) and
+  8.16 ms in `size` (1,283 KiB). 22 functions of
   bevy_ps2 that a frame spends its time in are marked `#[optimize(speed)]` for it; in
   `default` they change nothing. PC and web builds refuse `--opt`. A game in its own
   repository takes it through its own `./x`. CI builds `hello`, `quads` and `rally` in
@@ -65,8 +67,8 @@ run.
   [Build settings for the console](docs/build-settings.md).
 - **Tools for measuring program size and frame time.** The `frame-log` feature of
   bevy_ps2 sums every timing counter of `FrameStats` over the frames named by
-  `PS2_FRAME_LOG=FROM..TO` (default `100..700`), prints them as one block and ends the
-  program; off (the default), nothing of it is compiled in. `./x` passes cargo features
+  `PS2_FRAME_LOG=FROM..TO` (default `100..700`), prints them as one block and lets the game
+  go on, so a `--test` run gives the block and the game's verdict; off (the default), nothing of it is compiled in. `./x` passes cargo features
   on with `--features=<list>`. `tools/size-by-crate.py` lists a console program's size
   by crate, or the difference between two programs. See docs/performance.md. The frame
   log timed the build settings above on a console.

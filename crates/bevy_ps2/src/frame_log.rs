@@ -1,6 +1,6 @@
 //! The frame log: every timing counter of [`FrameStats`] summed over a fixed run of
-//! frames, printed as one block, and then the program ends. For comparing two builds
-//! of the same game on a console (docs/performance.md, "Measuring a whole run").
+//! frames, printed as one block; the game then goes on, so a test that checks later still
+//! gives its verdict. For comparing two builds of the same game on a console (docs/performance.md, "Measuring a whole run").
 //!
 //! Only in a build with the `frame-log` feature of bevy_ps2. The frames are chosen when
 //! the game is built: `PS2_FRAME_LOG=100..700` (the default) counts the frames from the
@@ -100,6 +100,7 @@ fn values(stats: &FrameStats) -> [u32; NAMES.len()] {
 /// Sums and largest values so far.
 #[derive(Default)]
 pub(crate) struct Totals {
+    printed: bool,
     frames: u32,
     sums: [u64; NAMES.len()],
     max: [u32; NAMES.len()],
@@ -140,9 +141,9 @@ pub(crate) fn run(stats: Res<FrameStats>, mut totals: Local<Totals>) {
     // `frame` counts frames presented: the one just shown is number `frame`.
     if stats.frame >= RANGE.0 && stats.frame < RANGE.1 {
         totals.add(values(&stats));
-    } else if stats.frame >= RANGE.1 {
+    } else if stats.frame >= RANGE.1 && !totals.printed {
         totals.print();
-        ps2_rt::platform::exit(0);
+        totals.printed = true;
     }
 }
 
