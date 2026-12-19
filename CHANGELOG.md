@@ -24,9 +24,10 @@ Work for 0.12.0.
   limbs matches the textbook `acos` answer, worked out in double precision, within
   0.1 mm (the same answer in single precision was itself off by 0.4 mm in one case near a
   straight limb). It is a job ranked after every other (`jobs::POSE`): a game without
-  a `FootIk` has none of its code. Console builds (on a Mac): `hello` unchanged,
-  `quads` and `rally` 4,224 bytes smaller than `develop`'s from the same machine (the
-  linker's layout; nothing of the IK is in them). Its cost on a console is expected
+  a `FootIk` has none of its code. Sizes against `develop` built on the same Mac:
+  console `hello` unchanged, `quads` and `rally` 4,224 bytes smaller; web `hello`
+  unchanged, `quads` 5,705 and `rally` 6,287 bytes smaller (the compiler's layout
+  after the jobs' ranks changed; nothing of the IK is in them). Its cost on a console is expected
   to be a few hundred float operations a character a frame, not measured. Guide:
   [More for models](docs/models.md#7-feet-on-the-ground).
 - **`examples/feet`**: a figure of boxes on nine bones (made by
