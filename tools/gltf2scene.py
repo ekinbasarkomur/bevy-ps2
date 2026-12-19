@@ -286,9 +286,12 @@ def convert(path, out_folder, max_size=256, prefix=""):
 
     # Meshes: each glTF primitive becomes one mesh; a glTF mesh is a run of them.
     meshes_out, mesh_runs = [], []
+    # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
+    geometry = []
     triangles_total = 0
     for mesh in doc.get("meshes", []):
         first = len(meshes_out)
+        geometry.append([])
         for primitive in mesh["primitives"]:
             if primitive.get("mode", 4) != 4:
                 notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
@@ -335,6 +338,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
             out += b"".join(struct.pack("<4B", j0, j1, w0, 0) for j0, j1, w0 in weights)
             out += struct.pack(f"<{len(indices)}H", *indices)
             meshes_out.append(out)
+            geometry[-1].append((positions, indices))
             triangles_total += len(indices) // 3
         mesh_runs.append((first, len(meshes_out) - first))
 
@@ -474,8 +478,14 @@ def convert(path, out_folder, max_size=256, prefix=""):
     out += b"".join(skins_out)
     # Events come last, and only in a file that has any: a file without them is the
     # same as before there were events.
-    if events_out:
+    grid = None
+    if stem.startswith("COL_"):
+        grid = collision_grid(world_triangles(nodes, order, parent_of, geometry))
+    if events_out or grid:
         out += struct.pack("<H", len(events_out)) + b"".join(events_out)
+    # A COL_ file ends with the lookup cell its triangles want (see collision_grid).
+    if grid:
+        out += b"CELL" + struct.pack("<2f3Hf3Hf", grid["cell"], grid["median"], *grid["chosen"], *grid["fixed"])
 
     target = os.path.join(out_folder, stem + ".scn")
     open(target, "wb").write(out)
@@ -487,9 +497,113 @@ def convert(path, out_folder, max_size=256, prefix=""):
         + (f"{len(events_out)} animation events, " if events_out else "")
         + f"{len(out)} bytes"
     )
+    if grid:
+        print(
+            f"gltf2scene:   collision: lookup cell {grid['cell']:g} m (triangles {grid['median']:.2f} m across, "
+            f"the middle size); {describe_grid(grid['chosen'], grid['cell'])}; at the usual 4 m, "
+            f"{describe_grid(grid['fixed'], 4.0)}"
+        )
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
     return target
+
+
+def trs_matrix(node):
+    """An object's own transform as a 4x4 matrix (rows of columns: m[row][column])."""
+    x, y, z, w = node.get("rotation", [0, 0, 0, 1])
+    sx, sy, sz = node.get("scale", [1, 1, 1])
+    tx, ty, tz = node.get("translation", [0, 0, 0])
+    rotation = [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+    ]
+    return [
+        [rotation[0][0] * sx, rotation[0][1] * sy, rotation[0][2] * sz, tx],
+        [rotation[1][0] * sx, rotation[1][1] * sy, rotation[1][2] * sz, ty],
+        [rotation[2][0] * sx, rotation[2][1] * sy, rotation[2][2] * sz, tz],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+
+
+def multiply(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def world_triangles(nodes, order, parent_of, geometry):
+    """Every triangle of the scene's meshes in the scene's space, as the engine builds a
+    level's collision from them (crates/bevy_ps2/src/scene.rs, Parsed::triangles)."""
+    world, triangles = {}, []
+    for index in order:
+        node = nodes[index]
+        own = trs_matrix(node)
+        parent = parent_of.get(index)
+        world[index] = multiply(world[parent], own) if parent is not None else own
+        if "mesh" not in node:
+            continue
+        m = world[index]
+        for positions, indices in geometry[node["mesh"]]:
+            moved = [
+                tuple(m[r][0] * p[0] + m[r][1] * p[1] + m[r][2] * p[2] + m[r][3] for r in range(3))
+                for p in positions
+            ]
+            triangles += [(moved[indices[i]], moved[indices[i + 1]], moved[indices[i + 2]]) for i in range(0, len(indices) - 2, 3)]
+    return triangles[:65535]
+
+
+def grid_of(triangles, cell):
+    """How the engine's lookup grid holds `triangles` with cells of `cell` metres (as
+    Collision::from_triangles_with_cell builds it): (cells across, cells deep, the most
+    triangles in one cell, the mean of the cells that hold any)."""
+    xs = [c[0] for t in triangles for c in t]
+    zs = [c[2] for t in triangles for c in t]
+    low_x, low_z = min(xs), min(zs)
+
+    def at(v):
+        return min(int(max(v, 0.0) / cell), 63)
+
+    across, deep = at(max(xs) - low_x) + 1, at(max(zs) - low_z) + 1
+    counts = [0] * (across * deep)
+    for t in triangles:
+        x0, x1 = at(min(c[0] for c in t) - low_x), min(at(max(c[0] for c in t) - low_x), across - 1)
+        z0, z1 = at(min(c[2] for c in t) - low_z), min(at(max(c[2] for c in t) - low_z), deep - 1)
+        for z in range(z0, z1 + 1):
+            for x in range(x0, x1 + 1):
+                counts[z * across + x] += 1
+    filled = [n for n in counts if n]
+    return across, deep, max(counts), sum(filled) / max(1, len(filled))
+
+
+def collision_grid(triangles):
+    """The lookup cell for a level's collision: about the size of its triangles (the
+    research behind it: a cell much larger than the triangles makes every question try
+    many of them; a much smaller one costs memory and gains little). The rule: the middle
+    (median) of the triangles' sizes seen from above (the larger of how far each reaches
+    along x and along z), rounded up to half a metre, kept between 1 and 8 m, and no
+    smaller than the level's size over 64 (the grid holds 64 cells a side). The engine
+    uses it only when the game asks (`Scenes::use_converter_cells`)."""
+    if not triangles:
+        return None
+    sizes = sorted(max(max(c[0] for c in t) - min(c[0] for c in t), max(c[2] for c in t) - min(c[2] for c in t)) for t in triangles)
+    median = sizes[len(sizes) // 2]
+    xs = [c[0] for t in triangles for c in t]
+    zs = [c[2] for t in triangles for c in t]
+    widest = max(max(xs) - min(xs), max(zs) - min(zs))
+    cell = math.ceil(max(median, widest / 64.0) * 2.0) / 2.0
+    cell = min(8.0, max(1.0, cell))
+    chosen, fixed = grid_of(triangles, cell), grid_of(triangles, 4.0)
+    return {
+        "cell": cell,
+        "median": median,
+        # (cells across, cells deep, most triangles in a cell, mean in a cell that has any)
+        "chosen": chosen,
+        "fixed": fixed,
+    }
+
+
+def describe_grid(grid, cell):
+    across, deep, most, mean = grid
+    return f"{across}x{deep} cells of {cell:g} m, at most {most} triangles in one, {mean:.1f} in each that has any"
 
 
 if __name__ == "__main__":

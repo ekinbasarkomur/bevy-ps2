@@ -8,6 +8,8 @@ every build.
 It reads the asset files as ./x prepared them (target/assets/<game>/, see tools/assets.py),
 not their sources, so the numbers are those of what the game loads:
   - meshes: triangles in each mesh of each scene file (`.scn`) and `.obj`, and in total
+  - collision (`collision/COL_*.scn`): the lookup cell the converter chose for each, and
+    how full the cells are with it and with the usual 4 m (tools/gltf2scene.py)
   - textures (`.qoi`): size, how the engine stores it (8-bit palette if it has at most 256
     colours, else 32-bit) and the video memory it takes, counted in the GS's blocks of
     256 bytes exactly as crates/ps2-gs/src/texture.rs counts them
@@ -122,6 +124,17 @@ def scene_meshes(path):
     return list(zip(names, triangles))
 
 
+def collision_cell(path):
+    """The lookup-cell figures at the end of a converted COL_ file (tools/gltf2scene.py,
+    collision_grid), or None: (cell, middle triangle size, (across, deep, most, mean) with
+    that cell, the same with 4 m)."""
+    data = open(path, "rb").read()
+    if len(data) < 32 or data[-32:-28] != b"CELL":
+        return None
+    cell, median, a0, d0, m0, mean0, a1, d1, m1, mean1 = struct.unpack_from("<2f3Hf3Hf", data, len(data) - 28)
+    return cell, median, (a0, d0, m0, mean0), (a1, d1, m1, mean1)
+
+
 def obj_triangles(path):
     """Triangles of an .obj file: a face of n corners is n - 2 of them."""
     total = 0
@@ -146,7 +159,7 @@ def main():
         sys.exit(__doc__)
     folder, full = folders[0], "full" in options
 
-    meshes, textures, notes, warnings = [], [], [], []
+    meshes, textures, notes, warnings, cells = [], [], [], [], []
     sound = sounds = total = files = 0
     for root, inside, names in os.walk(folder) if os.path.isdir(folder) else []:
         inside.sort()
@@ -159,6 +172,8 @@ def main():
             try:
                 if extension == ".scn":
                     meshes += [(relative, mesh, count) for mesh, count in scene_meshes(path)]
+                    if name.startswith("COL_") and collision_cell(path):
+                        cells.append((relative, collision_cell(path)))
                 elif extension == ".obj":
                     meshes.append((relative, "", obj_triangles(path)))
                 elif extension == ".qoi":
@@ -237,6 +252,13 @@ def main():
             if rest:
                 print(f"    {f'and {len(rest)} smaller':<{wide}}  {'':<{sizes}}  {'':<7}  {kb(sum(t[3] for t in rest)):>9}")
             print(f"    {'total, ' + str(len(textures)) + (' textures' if len(textures) > 1 else ' texture'):<{wide}}  {'':<{sizes}}  {'':<7}  {kb(video):>9}")
+        for name, (cell, median, chosen, usual) in cells:
+            print(
+                f"  collision {name}: lookup cell {cell:g} m if the game asks for it (Scenes::use_converter_cells), "
+                f"for triangles {median:.2f} m across (the middle size): {chosen[0]}x{chosen[1]} cells, at most {chosen[2]} "
+                f"triangles in one, {chosen[3]:.1f} in each that has any; with the usual 4 m: {usual[0]}x{usual[1]} cells, "
+                f"at most {usual[2]}, {usual[3]:.1f}"
+            )
         print(
             f"  video memory: 4,096 KB; on a PAL console {kb(free_blocks(512, False))} are free for textures in 2D "
             f"and {kb(free_blocks(512, True))} in 3D (NTSC: {kb(free_blocks(448, False))} and {kb(free_blocks(448, True))})"

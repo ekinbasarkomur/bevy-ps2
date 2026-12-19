@@ -877,6 +877,140 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_cell_of_its_own() {
+        // Triangles 1.2 m across: the suggestion rounds up to 1.5 m.
+        let mut small = Vec::new();
+        for i in 0..20 {
+            let x = i as f32 * 1.2;
+            small.extend(face([x, 0.0, 1.2], [x + 1.2, 0.0, 1.2], [x + 1.2, 0.0, 0.0], [x, 0.0, 0.0]));
+        }
+        assert_eq!(Collision::suggested_cell(&small), 1.5);
+        let grid = Collision::from_triangles_with_cell(small.clone(), 1.5);
+        assert_eq!(grid.cell_size(), 1.5);
+        assert_eq!(grid.size, (17, 1));
+        // The answers are the same as with 4 m cells.
+        let usual = Collision::from_triangles(small);
+        for x in [0.1, 3.3, 7.9, 12.0, 23.9] {
+            let p = Vec3::new(x, 1.0, 0.6);
+            assert_eq!(grid.ground(p, 0.3), usual.ground(p, 0.3));
+            assert_eq!(grid.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0), usual.ray(p, Vec3::new(0.3, -1.0, 0.1), 5.0));
+            assert_eq!(
+                grid.sweep_ball(p, p - Vec3::Y * 2.0, 0.3),
+                usual.sweep_ball(p, p - Vec3::Y * 2.0, 0.3)
+            );
+        }
+        // Nonsense falls back to 4 m; too small is kept at half a metre.
+        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), f32::NAN).cell_size(), 4.0);
+        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), 0.1).cell_size(), 4.0);
+        assert_eq!(Collision::from_triangles_with_cell(Vec::new(), 100.0).cell_size(), 32.0);
+        assert_eq!(Collision::suggested_cell(&[]), 4.0);
+    }
+
+    /// Not a check: the same questions against a level's collision with 4 m cells and
+    /// with the converter's cell, for docs/collision.md. Give the converted `COL_` files:
+    /// `COLLISION_BENCH=a.scn:b.scn cargo test -p bevy_ps2 --release -- --ignored
+    /// --nocapture cell_sizes`
+    #[test]
+    #[ignore]
+    fn cell_sizes() {
+        let Ok(files) = std::env::var("COLLISION_BENCH") else {
+            std::println!("COLLISION_BENCH is not set: nothing to measure");
+            return;
+        };
+        for path in files.split(':') {
+            let bytes = std::fs::read(path).expect("a converted COL_ file");
+            let (triangles, chosen) = crate::scene::collision_file(&bytes).unwrap();
+            let chosen = chosen.unwrap_or_else(|| Collision::suggested_cell(&triangles));
+            std::println!(
+                "\n{path}: {} triangles; converter's cell {chosen} m (suggested at run time: {} m)",
+                triangles.len(),
+                Collision::suggested_cell(&triangles)
+            );
+            let grids = [
+                Collision::from_triangles(triangles.clone()),
+                Collision::from_triangles_with_cell(triangles.clone(), chosen),
+            ];
+            // The questions: everywhere over the level, from a fixed scramble.
+            let (mut low, mut high) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            for t in &triangles {
+                low = low.min(t[0].min(t[1]).min(t[2]));
+                high = high.max(t[0].max(t[1]).max(t[2]));
+            }
+            let mut seed = 5u32;
+            let mut random = move || {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (seed >> 8) as f32 / (1 << 24) as f32
+            };
+            let mut points = Vec::new();
+            for _ in 0..2000 {
+                let (x, z) = (low.x + random() * (high.x - low.x), low.z + random() * (high.z - low.z));
+                let p = Vec3::new(x, high.y + 1.0, z);
+                // On the ground where there is some.
+                let y = grids[0].ground(p, 0.0).unwrap_or(low.y);
+                let turn = random() * core::f32::consts::TAU;
+                let flat = Vec3::new(ps2_rt::float::cos(turn), 0.0, ps2_rt::float::sin(turn));
+                points.push((Vec3::new(x, y, z), flat));
+            }
+            std::println!(
+                "| question | cell | memory | cells mean / most | triangles mean / most | PC time |"
+            );
+            std::println!("|---|---|---|---|---|---|");
+            type Ask = fn(&Collision, Vec3, Vec3) -> u32;
+            let questions: [(&str, Ask); 6] = [
+                ("ground", |c, p, _| c.ground(p + Vec3::Y, 0.3).is_some() as u32),
+                ("push_out", |c, p, _| (c.push_out(p + Vec3::Y * 0.65, 0.35).x > 0.0) as u32),
+                ("steep ray (8 m down)", |c, p, _| c.ray(p + Vec3::Y * 8.0, -Vec3::Y, 10.0).is_some() as u32),
+                ("flat ray (16 m)", |c, p, f| c.ray(p + Vec3::Y * 1.0, f, 16.0).is_some() as u32),
+                ("ball sweep (0.35, 0.5 m)", |c, p, f| {
+                    c.sweep_ball(p + Vec3::Y * 0.6, p + Vec3::Y * 0.6 + f * 0.5, 0.35).is_some() as u32
+                }),
+                ("capsule sweep (0.35 / 0.55, 0.5 m)", |c, p, f| {
+                    c.sweep_capsule(p + Vec3::Y * 0.95, p + Vec3::Y * 0.95 + f * 0.5, 0.35, 0.55)
+                        .is_some() as u32
+                }),
+            ];
+            for (name, ask) in questions {
+                let mut answers = [0u32; 2];
+                for (which, grid) in grids.iter().enumerate() {
+                    let (mut cells, mut tris, mut most_cells, mut most_tris) = (0u64, 0u64, 0u32, 0u32);
+                    for &(p, f) in &points {
+                        let before = CollisionStats::total();
+                        answers[which] += ask(grid, p, f);
+                        let work = CollisionStats::total().since(before);
+                        (cells, tris) = (cells + work.cells as u64, tris + work.triangles as u64);
+                        most_cells = most_cells.max(work.cells);
+                        most_tris = most_tris.max(work.triangles);
+                    }
+                    let rounds = 20;
+                    let start = std::time::Instant::now();
+                    let mut sum = 0;
+                    for _ in 0..rounds {
+                        for &(p, f) in &points {
+                            sum += ask(grid, core::hint::black_box(p), f);
+                        }
+                    }
+                    core::hint::black_box(sum);
+                    let nanos = start.elapsed().as_nanos() as f64 / (rounds * points.len()) as f64;
+                    let memory = grid.cells.len() * 12
+                        + grid.cells.iter().map(|c| c.len() * 2).sum::<usize>()
+                        + grid.triangles.len() * 36;
+                    let n = points.len() as f64;
+                    std::println!(
+                        "| {name} | {} m | {:.1} KiB | {:.1} / {most_cells} | {:.1} / {most_tris} | {:.2} µs |",
+                        grid.cell,
+                        memory as f64 / 1024.0,
+                        cells as f64 / n,
+                        tris as f64 / n,
+                        nanos / 1000.0
+                    );
+                }
+                // Both grids give the same answers.
+                assert_eq!(answers[0], answers[1], "{name}");
+            }
+        }
+    }
+
     /// The slow and sure answer: every triangle, each tried in full.
     fn slow_sweep(triangles: &[[Vec3; 3]], from: Vec3, to: Vec3, r: f32, half: f32) -> Option<f32> {
         let (p, d) = (Vec3A::from(from), Vec3A::from(to - from));
