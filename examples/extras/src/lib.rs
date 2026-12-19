@@ -60,6 +60,14 @@ const HIDDEN: Color = Color(255, 255, 0);
 const FRAME_A: Color = Color(255, 0, 0);
 const FRAME_B: Color = Color(0, 0, 255);
 
+/// How much of a card's height is its colour: the 14 texels inside the clear rim of
+/// the 16 (see [`card`]).
+const CARD_INSIDE: f32 = 14.0 / 16.0;
+/// How many rows a card's colour may be off the height it should have, on screen: its
+/// two ends are rounded to whole rows (up to one row between them), and so are the
+/// edges of its rim inside (up to one more).
+const ROWS_OFF: f32 = 2.0;
+
 /// The camera goes round the middle of the scene for this long, from one side to the
 /// other; then it stands still.
 const ROUND_SECONDS: f32 = 3.0;
@@ -130,6 +138,9 @@ struct Seen {
     soft_mixed: u32,
     /// The upright cards' height on screen against the facing card's, per look.
     lean: Vec<f32>,
+    /// What it should be by the camera's slope, per look, and the least and most
+    /// that rounding to whole rows may make the measured one.
+    expected: Vec<(f32, f32, f32)>,
     most_billboards: u32,
     flicker: [bool; 2],
     /// The rock: every frame's distance and level, and the triangles drawn at each level.
@@ -534,7 +545,9 @@ fn checks(
             // Every card shows its colour at its middle and most of the way to each
             // of its four edges: it is turned to the camera, wherever that is.
             let mut whole = true;
-            let mut heights = (0.0, 0.0);
+            // Per metre of height, the upright card's and the facing card's: measured,
+            // expected, and how far rounding may move the measured one.
+            let mut heights = ([0.0; 3], [0.0; 3]);
             for (billboard, card, at) in &cards {
                 let size = billboard.size;
                 let (across, along) = if billboard.upright {
@@ -562,16 +575,37 @@ fn checks(
                         .filter(|&y| snap.pixel(x, y) & 0xFF_FFFF == card.0.pixel() & 0xFF_FFFF)
                         .count() as f32;
                     let depth = (middle - eye.translation).dot(eye.rotation * Vec3::NEG_Z);
-                    let per_metre = rows * depth / size.y;
+                    // What the engine draws: a sprite as tall as a card facing the camera
+                    // at the middle's distance (the column through the middle, from one
+                    // end to the other along the camera's up: both ends at that
+                    // distance), times how much the card's own up leans away from the
+                    // camera's. Of that, the colour is the inside of the rim.
+                    let half_height = up * (size.y / 2.0);
+                    let facing = match (
+                        view.world_to_screen(middle + half_height),
+                        view.world_to_screen(middle - half_height),
+                    ) {
+                        (Some(top), Some(bottom)) => top.y - bottom.y,
+                        _ => 0.0,
+                    };
+                    let expected = facing * along.dot(up).abs() * CARD_INSIDE;
+                    let per_metre = |rows: f32| rows * depth / size.y;
+                    let height = [per_metre(rows), per_metre(expected), per_metre(ROWS_OFF)];
                     if billboard.upright {
-                        heights.0 = per_metre;
+                        heights.0 = height;
                     } else {
-                        heights.1 = per_metre;
+                        heights.1 = height;
                     }
                 }
             }
             seen.cards_whole += whole as u32;
-            seen.lean.push(heights.0 / heights.1);
+            let ((upright, facing), (u, f)) = (heights, (heights.0[2], heights.1[2]));
+            seen.lean.push(upright[0] / facing[0]);
+            seen.expected.push((
+                upright[1] / facing[1],
+                (upright[1] - u) / (facing[1] + f),
+                (upright[1] + u) / (facing[1] - f),
+            ));
             // The one inside the box is behind the box's side: the box's colour.
             if let Ok(at) = inside.single() {
                 let pixel = pixel_at(&view, &snap, at.translation());
@@ -660,13 +694,15 @@ fn checks(
     // ------------------------------------------------ the checks
     let mut t = Checks::new();
     println!(
-        "frame {}: {} billboards, {} copies, {} triangles, work {} us; leans {:?}",
+        "frame {}: {} billboards, {} copies, {} triangles, work {} us; leans {:?}, \
+         expected {:?}",
         stats.frame,
         seen.most_billboards,
         seen.instances,
         stats.triangles,
         stats.work_micros,
-        seen.lean
+        seen.lean,
+        seen.expected
     );
     t.check(
         "every card faces the camera all the way round",
@@ -681,10 +717,18 @@ fn checks(
         seen.soft_mixed == 3,
     );
     // The camera looks down at about 30 degrees: an upright card is that much shorter
-    // than one that faces it fully (the cosine is 0.87).
+    // than one that faces it fully (the cosine is 0.87). Each look's measure is within
+    // what rounding to whole rows allows of the expected one, and even the most that
+    // rounding allows is below 1: a card that turned fully to the camera would fail.
     t.check(
-        "an upright billboard is shorter seen from above",
-        seen.lean.len() == 3 && seen.lean.iter().all(|lean| *lean > 0.82 && *lean < 0.92),
+        "an upright billboard is as much shorter seen from above as the camera's slope",
+        seen.lean.len() == 3
+            && seen.expected.len() == 3
+            && seen
+                .lean
+                .iter()
+                .zip(&seen.expected)
+                .all(|(lean, (_, low, high))| lean >= low && lean <= high && *high < 1.0),
     );
     t.check(
         "a billboard shows a sprite animation's frames",
