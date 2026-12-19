@@ -15,13 +15,16 @@
 //!
 //! The art is drawn in code, so the example needs no picture files.
 //!
-//! Left stick or d-pad: walk. ✕: jump. (Web: arrows or A D, Z.)
+//! Left stick or d-pad: walk. ✕: jump. (Keyboard, on the web and in the PC's window: A D
+//! or arrows, Space.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and a script walks the
 //! chick to the wall, where it looks about and turns back. While it does, every frame
 //! counts as a fiftieth of a second whatever the clock says (Bevy's
 //! `TimeUpdateStrategy`), so that the automatic checks see the same picture, to the
-//! pixel, on every machine. Then the clock runs again and the chick is yours.
+//! pixel, on every machine. Then the clock runs again and the chick is yours. In the
+//! PC's window and on the web page the chick is yours and the clock runs from the start;
+//! F1 (or "Play by itself" on the page) starts the program again, playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec, vec::Vec};
@@ -397,10 +400,13 @@ fn main() {
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .init_resource::<Intent>()
-        // The script's clock: one PAL frame a frame. `control` hands time back.
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-            20,
-        )))
+        // The script's clock: one PAL frame a frame. `control` hands time back. A player
+        // gets the real clock from the start.
+        .insert_resource(if bevy_ps2::self_play() {
+            TimeUpdateStrategy::ManualDuration(Duration::from_millis(20))
+        } else {
+            TimeUpdateStrategy::Automatic
+        })
         .add_systems(Startup, setup)
         .add_systems(Update, (control, walk, follow, hud).chain())
         .add_systems(First, checks)
@@ -578,7 +584,7 @@ fn control(
     mut clock: ResMut<TimeUpdateStrategy>,
 ) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: to the right until the chick has looked about at the wall, then back.
         intent.walk = if scene.turned { -1.0 } else { 1.0 };
         return;
@@ -730,7 +736,7 @@ fn checks(
     chicks: Query<(&Transform, &Chick, &Flip, &SpriteAnimation)>,
     clouds: Query<&Transform, With<Cloud>>,
 ) {
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let (Some(scene), Ok((meadow, meadow_at)), Ok((hills, _)), Ok((at, chick, flip, _))) =

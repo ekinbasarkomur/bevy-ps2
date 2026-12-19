@@ -20,10 +20,12 @@
 //!   (25 a second here, whatever the TV's frame rate) and beats of a repeating Bevy
 //!   `Timer` (4 a second).
 //!
-//! ✕: fire. (Web: Z.)
+//! ✕: fire. (Keyboard, on the web and in the PC's window: Space.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and ✕ counts as held,
-//! so that the automatic checks see the same thing every time.
+//! so that the automatic checks see the same thing every time. In the PC's window and on
+//! the web page ✕ is the player's from the start; F1 (or "Play by itself" on the page)
+//! starts the program again, playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -305,7 +307,7 @@ fn turned(angle: f32) -> Quat {
 }
 
 fn button(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut fire: ResMut<Fire>) {
-    fire.0 = stats.frame <= CHECK_FRAME
+    fire.0 = (stats.frame <= CHECK_FRAME && bevy_ps2::self_play())
         || gamepads
             .iter()
             .any(|gamepad| gamepad.pressed(GamepadButton::South));
@@ -477,7 +479,7 @@ fn checks(
     ),
     (delays, launchers): (Query<&Delay>, Query<&Cooldown>),
 ) {
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();
