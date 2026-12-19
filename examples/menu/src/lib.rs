@@ -17,11 +17,14 @@
 //! whole user interface is [`Text`] and two [`Quad`]s.
 //!
 //! D-pad or left stick: move and change values. ✕: choose. △ or ○: back. START: pause.
-//! (Web: arrows, Z, V or C, Enter.)
+//! (Keyboard, on the web and in the PC's window: arrows or W A S D, Space, F or V, Enter.)
 //!
 //! For the first frames a [`Recording`] plays in place of the controller: through the
 //! options, into the game, pause, and back out. At frame [`CHECK_FRAME`] the automatic
-//! checks compare the screens it passed through with the ones it should have.
+//! checks compare the screens it passed through with the ones it should have. In the
+//! PC's window and on the web page nothing plays: the menus are the player's from the
+//! first frame. F1 (or "Play by itself" on the page) starts the game again with the
+//! recording.
 //!
 //! `bevy_state` is the one dependency this example adds to the engine's list. It builds
 //! for the console without `std` and without reflection (see `Cargo.toml`). It is not
@@ -137,6 +140,9 @@ fn main() {
 /// OPTIONS, choose. Options: volume up twice, down to TRAIL, switch it off, back.
 /// Title: PLAY. Game: pause after a second. Paused: RESUME. Game: pause again, QUIT.
 fn script(mut controllers: ResMut<Controllers>) {
+    if !bevy_ps2::self_play() {
+        return;
+    }
     use GamepadButton::{DPadDown, DPadRight, North, South, Start};
     // (frame, button): each is pressed for one frame.
     let presses = [
@@ -380,7 +386,7 @@ fn checks(
     lines: Query<&Text, With<Line>>,
     drifters: Query<(), With<Drifter>>,
 ) {
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

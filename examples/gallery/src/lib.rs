@@ -23,10 +23,13 @@
 //! game's own, `Stand`, which the code finds through [`Scenes::objects`].
 //!
 //! D-pad left/right or L1/R1: previous and next prop. ✕: stop and start the turning.
-//! Left stick: turn it by hand. (Web: arrows or Q/E, Z.)
+//! Left stick: turn it by hand. (Keyboard, on the web and in the PC's window: left and
+//! right arrows or Q/E, Space, A and D to turn.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and the props are shown
-//! one after another, while the automatic checks note what they see.
+//! one after another, while the automatic checks note what they see. In the PC's window
+//! and on the web page the gallery is the player's from the first frame instead; F1 (or
+//! "Play by itself" on the page) starts it again, showing the props by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec::Vec};
@@ -171,7 +174,7 @@ fn browse(
         return;
     };
     let mut step = 0;
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: the next prop every `SHOW_FRAMES` frames.
         if stats.frame > 0 && stats.frame.is_multiple_of(SHOW_FRAMES) {
             step = 1;
@@ -269,7 +272,7 @@ fn checks(
             .iter()
             .any(|player| player.playing() == Some(0) && player.time > 0.1);
     }
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();
