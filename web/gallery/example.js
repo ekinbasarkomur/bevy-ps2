@@ -147,9 +147,9 @@ function tree(root, list, label, note) {
         buttons.set(key(file), [button]);
     }
 }
-tree($("tree"), files.filter((file) => file.group === "source"), `examples/${name}/`);
-const built = files.filter((file) => file.group === "built");
-if (built.length) tree($("tree"), built, "built/", "what the build made of assets/: the files the game loads");
+// What can be looked at here: the example's own files. (Blender's files cannot be shown,
+// and what the build makes of assets/ is seen through the assets themselves.)
+tree($("tree"), files.filter((file) => file.group === "source" && !/\.blend1?$/.test(file.path)), `examples/${name}/`);
 
 // The tabs: the code, which is what most readers came for.
 for (const file of files.filter((f) => f.group === "source" && f.kind === "code" && (f.path.startsWith("src/") || !f.path.includes("/")))) {
@@ -261,7 +261,7 @@ function showModel(file, pad) {
     stage.appendChild(element("p", "hint", "Drag: turn it round · wheel: nearer and farther · with the keyboard (click the picture first): arrows turn, Q and E move in and out."));
 
     const side = box.appendChild(element("div"));
-    if (file.source) side.append(element("p", "dim", `What Blender exported. The build turns it into built/${file.scene}, which is what the game loads and what is shown here.`));
+    if (file.source) side.append(element("p", "dim", `What Blender exported. The build turns it into a .scn file, which is what the game loads and what is shown here.`));
     const count = (n, one, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
     const rows = [
         ["triangles", `${figures.triangles.toLocaleString()} in ${count(figures.meshes, "mesh", "meshes")}, ${figures.corners.toLocaleString()} corners`],

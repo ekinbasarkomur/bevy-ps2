@@ -71,9 +71,10 @@ name, the description or a tag; the tags beside it filter by one tag.
   one the header names, or the one README's feature table names in the example's row,
   or else the guide that mentions the example most.
 - **Code and files**: a tree of the example's folder on the left and the open file on
-  the right. The code files are also tabs across the top. Under the example's own
-  folder the tree has `built/`: what the build made of `assets/`, which are the files
-  the game loads (see [Assets and file names](assets.md)).
+  the right. The code files are also tabs across the top. The tree shows what can be
+  looked at: code, pictures, sounds and models. What the build makes of `assets/` (see
+  [Assets and file names](assets.md)) is not listed on its own; a model is shown as the
+  scene file built from it.
 
 What opens a file depends on what it is:
 
@@ -83,7 +84,7 @@ What opens a file depends on what it is:
 | `.qoi` (the engine's picture format), `.png` | The picture, enlarged without smoothing, on squares that show where it is see-through; its size, its colours, how the console stores it and the video memory it takes |
 | `.wav` | A player, with its length and format |
 | `.scn` (a scene the game loads) and the `.glb` it was made from | The model in 3D, with its figures beside it |
-| `.blend` | Its name and size only: it is not copied into the site |
+| `.blend` | Not listed and not copied into the site: a page cannot show it |
 | anything else | Its size and its first 256 bytes |
 
 The address keeps the open file (`&file=src/car.rs`, `&file=built:levels/LVL_Circuit.scn`),
@@ -208,7 +209,8 @@ already built.
   `./x web --run` gives; it has been listened to by nobody in CI.
 - **The viewer shows a scene, not a material editor.** No wireframe, no list of
   objects to switch on and off, no light to move. An `.obj` file is shown as text.
-- **Blender files are not opened.** A `.blend` is listed with its size.
+- **Blender files are left out.** A `.blend` cannot be shown on a page, so the tree does
+  not list it (and with it the `art/` folder, where an example keeps nothing else).
 - **Code is coloured, not understood.** The colouring knows what a token is; there
   are no links from a name to where it is defined.
 - **Not run on a console**, and nothing to run there: the gallery is for the browser.

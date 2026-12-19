@@ -569,7 +569,7 @@ def describe_file(path, relative, site_folder, built_folder, group):
             entry.update(width=head[0], height=head[1])
             entry["details"] += [["size", f"{head[0]}x{head[1]} pixels"], ["stored as", head[2]]]
         if group == "source" and relative.startswith("assets/"):
-            entry["details"].append(["in the build", "converted to a .qoi file of at most 255 colours (tools/assets.py); see it under built/"])
+            entry["details"].append(["in the build", "converted to a .qoi file of at most 255 colours (tools/assets.py)"])
     elif extension == ".wav":
         entry.update(kind="sound", details=[["format", "WAV"]])
         try:
