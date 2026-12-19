@@ -89,6 +89,10 @@
 //!            metres, then figures for `--report` only (f32 the triangles' middle size;
 //!            u16 cells across, deep, most triangles in one, f32 mean; the same three
 //!            u16 and f32 for cells of 4 m). Older readers stop before it.
+//! ledges:    only in a `COL_` file that has grab points, right after the cell: "LDGE",
+//!            u32 bytes that follow, then the grab points by square of the ground (read
+//!            by [`Ledges`](crate::Ledges); the layout is in `grab.rs`). Older readers
+//!            stop before it.
 //! ```
 use crate::Color;
 use crate::collide::{Collider, Shape};
@@ -388,6 +392,9 @@ struct Parsed {
     armatures: Vec<Armature>,
     /// The lookup cell the converter chose, in a `COL_` file.
     cell: Option<f32>,
+    /// The grab points a `COL_` file carries, as written (empty if none): read only if
+    /// the game asks for them ([`Ledges::of`](crate::Ledges::of)).
+    ledges: Vec<u8>,
 }
 
 /// Every scene that is loaded.
@@ -677,6 +684,14 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         [b'C', b'E', b'L', b'L', a, b, c, d, ..] => Some(f32::from_le_bytes([*a, *b, *c, *d])),
         _ => None,
     };
+    // After the cell's 32 bytes, the grab points: "LDGE", u32 length, that many bytes.
+    let ledges = match r.0.get(32..) {
+        Some([b'L', b'D', b'G', b'E', a, b, c, d, rest @ ..]) if cell.is_some() => {
+            let length = u32::from_le_bytes([*a, *b, *c, *d]) as usize;
+            rest.get(..length).ok_or(SceneError::Format)?.to_vec()
+        }
+        _ => Vec::new(),
+    };
     Ok(Parsed {
         textures,
         materials,
@@ -685,6 +700,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         clips,
         armatures,
         cell,
+        ledges,
     })
 }
 
@@ -753,6 +769,18 @@ pub(crate) fn collision_file(file: &[u8]) -> Result<(Vec<[Vec3; 3]>, Option<f32>
     let mut triangles = Vec::new();
     parsed.triangles(|_| true, &mut triangles);
     Ok((triangles, parsed.cell))
+}
+
+/// A level's collision as [`Scenes::load_level`] builds it from a `COL_` file alone,
+/// with its grab points: for the tests in `grab.rs`.
+#[cfg(test)]
+pub(crate) fn level_from_file(file: &[u8]) -> Result<Collision, SceneError> {
+    let parsed = parse(file)?;
+    let mut triangles = Vec::new();
+    parsed.triangles(|_| true, &mut triangles);
+    let mut collision = Collision::from_triangles(triangles);
+    collision.ledge_data = parsed.ledges;
+    Ok(collision)
 }
 
 /// What an object's `Blend` property asks for: a glow (the text `add`) or shade
@@ -1169,15 +1197,16 @@ impl Loading {
                         }
                     };
                     let mut triangles = Vec::new();
-                    let mut cell = None;
+                    let (mut cell, mut ledges) = (None, Vec::new());
                     if let Some(file) = file {
                         let parsed = parse(&file)?;
                         parsed.triangles(|_| true, &mut triangles);
-                        cell = parsed.cell;
+                        (cell, ledges) = (parsed.cell, parsed.ledges);
                     }
                     triangles.append(&mut job.own);
                     let scene = job.scene.unwrap();
-                    let collision = scenes.collision_from(triangles, cell);
+                    let mut collision = scenes.collision_from(triangles, cell);
+                    collision.ledge_data = ledges;
                     if let Some(data) = scenes.scenes.get_mut(scene.0) {
                         data.collision = Some(collision);
                     }
@@ -1278,16 +1307,17 @@ impl Scenes {
     /// scene: the files are read once more for their triangles.
     fn collision_of_loaded(&mut self, scene: SceneId, name: &str) -> Result<(), SceneError> {
         let mut triangles = Vec::new();
-        let mut cell = None;
+        let (mut cell, mut ledges) = (None, Vec::new());
         if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
             let parsed = parse(&file)?;
             parsed.triangles(|_| true, &mut triangles);
-            cell = parsed.cell;
+            (cell, ledges) = (parsed.cell, parsed.ledges);
         }
         let file =
             ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
         parse(&file)?.triangles(is_collider, &mut triangles);
-        let collision = self.collision_from(triangles, cell);
+        let mut collision = self.collision_from(triangles, cell);
+        collision.ledge_data = ledges;
         if let Some(data) = self.scenes.get_mut(scene.0) {
             data.collision = Some(collision);
         }
@@ -1976,6 +2006,9 @@ pub struct Collision {
     pub(crate) size: (usize, usize),
     /// Side of a lookup cell in metres: [`CELL`] unless chosen otherwise.
     pub(crate) cell: f32,
+    /// The grab points of the level's `COL_` file as the converter wrote them, read only
+    /// by [`Ledges::of`](crate::Ledges::of). Empty in a level made in code.
+    pub(crate) ledge_data: Vec<u8>,
 }
 
 /// Side of a lookup cell in metres, unless a level asks for another
@@ -2031,6 +2064,7 @@ impl Collision {
             origin: low,
             size,
             cell: cell_size,
+            ledge_data: Vec::new(),
         }
     }
 
@@ -2470,6 +2504,15 @@ mod tests {
         file.extend([0u8; 24]);
         assert_eq!(parse(&file).unwrap().cell, Some(1.5));
         assert_eq!(parse(&plain).unwrap().cell, None);
+        assert!(parse(&file).unwrap().ledges.is_empty());
+        // Grab points after the cell are kept as they are; cut short, the file is wrong.
+        let mut with_ledges = file.clone();
+        with_ledges.extend(b"LDGE");
+        with_ledges.extend(3u32.to_le_bytes());
+        with_ledges.extend([7u8, 8, 9]);
+        assert_eq!(parse(&with_ledges).unwrap().ledges, [7, 8, 9]);
+        with_ledges.pop();
+        assert!(parse(&with_ledges).is_err());
         // Used only when the game asks.
         let mut scenes = Scenes::default();
         let floor = || alloc::vec![[Vec3::ZERO, Vec3::new(0.0, 0.0, 1.0), Vec3::X]];
@@ -2661,6 +2704,7 @@ mod tests {
             clips: Vec::new(),
             armatures: Vec::new(),
             cell: None,
+            ledges: Vec::new(),
         });
         // Two textures, two batches, putting it together, and the level's collision.
         assert_eq!(parts, 6);

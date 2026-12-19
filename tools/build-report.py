@@ -9,7 +9,8 @@ It reads the asset files as ./x prepared them (target/assets/<game>/, see tools/
 not their sources, so the numbers are those of what the game loads:
   - meshes: triangles in each mesh of each scene file (`.scn`) and `.obj`, and in total
   - collision (`collision/COL_*.scn`): the lookup cell the converter chose for each, and
-    how full the cells are with it and with the usual 4 m (tools/gltf2scene.py)
+    how full the cells are with it and with the usual 4 m; how many grab points (ledges)
+    it holds (tools/gltf2scene.py)
   - textures (`.qoi`): size, how the engine stores it (8-bit palette if it has at most 256
     colours, else 32-bit) and the video memory it takes, counted in the GS's blocks of
     256 bytes exactly as crates/ps2-gs/src/texture.rs counts them
@@ -127,12 +128,23 @@ def scene_meshes(path):
 def collision_cell(path):
     """The lookup-cell figures at the end of a converted COL_ file (tools/gltf2scene.py,
     collision_grid), or None: (cell, middle triangle size, (across, deep, most, mean) with
-    that cell, the same with 4 m)."""
+    that cell, the same with 4 m, grab points (pieces, bytes) or None). The grab points,
+    if any, come after the cell: "LDGE", u32 length, that many bytes."""
     data = open(path, "rb").read()
-    if len(data) < 32 or data[-32:-28] != b"CELL":
-        return None
-    cell, median, a0, d0, m0, mean0, a1, d1, m1, mean1 = struct.unpack_from("<2f3Hf3Hf", data, len(data) - 28)
-    return cell, median, (a0, d0, m0, mean0), (a1, d1, m1, mean1)
+    at, ledges = len(data) - 32, None
+    if at < 0 or data[at : at + 4] != b"CELL":
+        # Grab points after it: look for the cell whose block ends the file.
+        at = data.rfind(b"CELL")
+        while at >= 0:
+            tail = data[at + 32 : at + 40]
+            if len(tail) == 8 and tail[:4] == b"LDGE" and at + 40 + struct.unpack_from("<I", tail, 4)[0] == len(data):
+                ledges = (struct.unpack_from("<H", data, at + 40 + 16)[0], len(data) - at - 32)
+                break
+            at = data.rfind(b"CELL", 0, at)
+        if at < 0:
+            return None
+    cell, median, a0, d0, m0, mean0, a1, d1, m1, mean1 = struct.unpack_from("<2f3Hf3Hf", data, at + 4)
+    return cell, median, (a0, d0, m0, mean0), (a1, d1, m1, mean1), ledges
 
 
 def obj_triangles(path):
@@ -252,12 +264,16 @@ def main():
             if rest:
                 print(f"    {f'and {len(rest)} smaller':<{wide}}  {'':<{sizes}}  {'':<7}  {kb(sum(t[3] for t in rest)):>9}")
             print(f"    {'total, ' + str(len(textures)) + (' textures' if len(textures) > 1 else ' texture'):<{wide}}  {'':<{sizes}}  {'':<7}  {kb(video):>9}")
-        for name, (cell, median, chosen, usual) in cells:
+        for name, (cell, median, chosen, usual, ledges) in cells:
             print(
                 f"  collision {name}: lookup cell {cell:g} m if the game asks for it (Scenes::use_converter_cells), "
                 f"for triangles {median:.2f} m across (the middle size): {chosen[0]}x{chosen[1]} cells, at most {chosen[2]} "
                 f"triangles in one, {chosen[3]:.1f} in each that has any; with the usual 4 m: {usual[0]}x{usual[1]} cells, "
                 f"at most {usual[2]}, {usual[3]:.1f}"
+            )
+            print(
+                f"  collision {name}: "
+                + (f"{ledges[0]} grab points (ledge pieces), {ledges[1]:,} bytes (Ledges::of)" if ledges else "no grab points")
             )
         print(
             f"  video memory: 4,096 KB; on a PAL console {kb(free_blocks(512, False))} are free for textures in 2D "
