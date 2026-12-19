@@ -8,7 +8,10 @@ five chapters it leads to, tell what this repository had to do to make the one r
 the other.
 
 It is written for someone who knows none of the three: not the PS2, not Rust, not
-Bevy. Every chapter goes step by step, and every step is told the same way:
+Bevy. If you want the basics first, three short pages come before this one:
+[the PlayStation 2, explained](ps2-explained.md), [Rust in brief](rust-in-brief.md) and
+[Bevy in brief](bevy-in-brief.md). Every chapter goes step by step, and every step is
+told the same way:
 
 | Part | What it says |
 |---|---|
