@@ -182,11 +182,18 @@ fn setup(
     let faces = vec![[0, 2, 1], [0, 3, 2], [1, 2, 4], [0, 5, 3]];
     triangles.extend(faces.iter().map(|face| face.map(|i| corners[i as usize])));
     let slope = meshes.add(Mesh::new(corners, faces));
-    commands.spawn((Mesh3d::new(slope, Color(140, 170, 110)), Transform::IDENTITY));
+    commands.spawn((
+        Mesh3d::new(slope, Color(140, 170, 110)),
+        Transform::IDENTITY,
+    ));
     let collision = Collision::from_triangles(triangles);
     // The character starts on the slope: on the floor under where it stands.
     let start = Vec3::new(ON_SLOPE.x, 5.0, ON_SLOPE.z);
-    let start = Vec3::new(start.x, collision.ground(start, 0.0).unwrap_or(0.0), start.z);
+    let start = Vec3::new(
+        start.x,
+        collision.ground(start, 0.0).unwrap_or(0.0),
+        start.z,
+    );
     let level = scenes.add_collision(collision);
 
     // The character: spawned under an entity of our own, whose `Transform` is where its
@@ -307,8 +314,8 @@ fn walk(
     }
     if let Ok(mut camera) = cameras.single_mut() {
         let look = at.translation + Vec3::new(0.0, 0.6, 0.0);
-        *camera = Transform::from_translation(look + Vec3::new(1.6, 0.8, 2.8))
-            .looking_at(look, Vec3::Y);
+        *camera =
+            Transform::from_translation(look + Vec3::new(1.6, 0.8, 2.8)).looking_at(look, Vec3::Y);
     }
 }
 
