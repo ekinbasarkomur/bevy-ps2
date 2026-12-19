@@ -24,8 +24,10 @@ use std::vec::Vec;
 /// The largest picture a PS2 shows here: PAL.
 const WIDTH: usize = 640;
 const HEIGHT: usize = 512;
-/// The window's size when it opens: one and a half times the picture's width, at 4:3.
+/// The window's size when it opens: one and a half times the picture's width, at 4:3;
+/// as high and 16:9 for a game that draws for a wide TV.
 const OPENS_AT: (usize, usize) = (960, 720);
+const OPENS_WIDE_AT: (usize, usize) = (1280, 720);
 
 /// The picture on its way from the game to the window.
 struct Frame {
@@ -151,7 +153,10 @@ fn run() {
         scale_mode: ScaleMode::Stretch,
         ..WindowOptions::default()
     };
-    let mut window = match Window::new(&name, OPENS_AT.0, OPENS_AT.1, options) {
+    // (A game that asks for a wide picture has done so by now: before its screen opened.)
+    let mut wide = ps2_gs::host::wide();
+    let opens_at = if wide { OPENS_WIDE_AT } else { OPENS_AT };
+    let mut window = match Window::new(&name, opens_at.0, opens_at.1, options) {
         Ok(window) => window,
         Err(error) => {
             ps2_rt::println!("no window ({error}): the game runs without one");
@@ -194,9 +199,12 @@ fn run() {
             fresh
         };
         let now = window.get_size();
-        if (fresh || now != size) && now.0 > 0 && now.1 > 0 {
+        // The shape can change while the game runs, as a TV's setting can.
+        let reshaped = wide != ps2_gs::host::wide();
+        wide = ps2_gs::host::wide();
+        if (fresh || reshaped || now != size) && now.0 > 0 && now.1 > 0 {
             size = now;
-            picture::scale(&last, from, &mut scaled, size);
+            picture::scale(&last, from, &mut scaled, size, picture::shape(wide));
             let _ = window.update_with_buffer(&scaled, size.0, size.1);
         } else {
             window.update();

@@ -36,6 +36,8 @@
 //! - **menus and HUDs**, with [`UiPlugin`] added: [`Menu`]s worked with the d-pad,
 //!   [`NineSlice`] panels, [`Bar`]s, [`Anchor`]s that keep clear of the TV's edges, a
 //!   [`Fade`] between screens and a [`TextBox`] that types text out;
+//! - **display options**: [`DisplaySettings`] chooses PAL or NTSC, a clock that steps
+//!   one TV frame per update ([`Clock::Frame`]) and a 16:9 picture ([`Aspect::Wide`]);
 //! - **measurements**: [`FrameStats`] says what the last frame cost.
 //!
 //! ```ignore
@@ -85,6 +87,7 @@ extern crate std;
 pub mod desktop;
 mod input;
 mod jobs;
+mod options;
 mod random;
 mod record;
 mod render;
@@ -112,7 +115,9 @@ pub use camera::{
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
+pub use options::{Aspect, Clock, DisplaySettings};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
+pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use random::Rng;
@@ -147,6 +152,9 @@ use bevy_app::{App, First, Last, Plugin};
 use bevy_ecs::schedule::IntoScheduleConfigs;
 
 /// Everything needed to run a Bevy app on the PS2. See the crate documentation.
+///
+/// The TV standard, the clock and the shape of the picture are the console's own, real
+/// time and 4:3 unless the game has inserted a [`DisplaySettings`] before adding this.
 pub struct Ps2Plugin;
 
 impl Plugin for Ps2Plugin {
@@ -164,12 +172,22 @@ impl Plugin for Ps2Plugin {
             bevy_input::InputPlugin,
             transform::Ps2TransformPlugin,
         ));
-        let display = render::Display::new();
+        // What the game has decided about the screen, if anything.
+        let asked = app.world().get_resource::<DisplaySettings>().copied();
+        app.insert_resource(options::Asked(asked));
+        let settings = asked.unwrap_or_default();
+        #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+        let settings = options::from_environment(settings);
+        let display = render::Display::new(settings);
+        if settings.clock == Clock::Frame {
+            options::use_frame_clock(app, display.screen.region);
+        }
         // Until a frame has been drawn: a camera at the origin.
         app.insert_resource(View::of(
             Camera3d::default(),
             bevy_transform::components::Transform::IDENTITY,
             camera::half_screen(&display),
+            display.aspect().ratio(),
         ));
         app.insert_resource(display)
             .init_resource::<ClearColor>()
@@ -234,5 +252,17 @@ impl Plugin for Ps2Plugin {
                 collide::overlaps.after(bevy_transform::TransformSystems::Propagate),
             )
             .set_runner(runner::run);
+    }
+
+    /// Runs when the app starts. Settings that arrived after the screen was opened did
+    /// nothing: say so instead of leaving the game to wonder.
+    fn finish(&self, app: &mut App) {
+        let now = app.world().get_resource::<DisplaySettings>().copied();
+        let opened_with = app.world_mut().remove_resource::<options::Asked>();
+        if opened_with.is_some_and(|asked| asked.0 != now) {
+            ps2_rt::println!(
+                "DisplaySettings was inserted after Ps2Plugin: too late, the screen is open. Insert it first"
+            );
+        }
     }
 }
