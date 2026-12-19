@@ -19,7 +19,8 @@
 //! motion.
 //!
 //! For the first frames a recording presses those for you, so that the automatic checks
-//! see the same thing on every machine (`script.rs`).
+//! see the same thing on every machine (`script.rs`). After it, a yellow cross moves
+//! across the level by the game's clock: something to pause, step and slow.
 #![no_std]
 extern crate alloc;
 use alloc::vec::Vec;

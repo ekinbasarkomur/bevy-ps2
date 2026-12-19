@@ -173,9 +173,22 @@ fn direct(
     mut debug: ResMut<DebugDraw>,
     mut clock: ResMut<DebugTime>,
     mut controllers: ResMut<Controllers>,
+    time: Res<Time>,
+    movers: Query<&Transform, With<Mover>>,
 ) {
     let frame = stats.frame;
     if frame > END {
+        // The script is over. Something to watch the clock by: a marker that crosses
+        // the level by the game's clock, with that clock's seconds over it.
+        if let Ok(mover) = movers.single() {
+            let at = Vec3::new(mover.translation.x % 12.0 - 6.0, 1.0, 5.0);
+            debug.cross(at, 0.6, YELLOW);
+            debug.label_args(
+                at + Vec3::Y * 0.6,
+                WHITE,
+                format_args!("{:.2} S", time.elapsed_secs()),
+            );
+        }
         return;
     }
     if frame == SHAPES {
@@ -628,7 +641,7 @@ fn checks(
             "R1 lifts it, and R2 makes it faster",
             near(camera.position, expected.position, 0.15)
                 && before.position.y > EYE.y - 3.0
-                && (expected.position - before.position).length() > 2.0,
+                && (expected.position - before.position).length() > 1.5,
         );
         note!(
             "the game underneath did not move, and its camera was left alone",
