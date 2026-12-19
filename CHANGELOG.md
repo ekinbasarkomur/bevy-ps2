@@ -132,6 +132,57 @@ Work for 0.12.0.
   (✕), lets go with □ or ○, and finds no ledge on a block under a low roof. 11 checks,
   passing on the PC and the web. Builds for the console (1,991 KiB of RAM); **not run on
   one yet**.
+- **A critically damped spring: `Spring`.** Moves a value towards a target as fast as
+  it can without passing it, with the spring's exact solution (one `exp` a step), so the
+  same for any length of frame and stable however stiff: `Spring::new(omega)`,
+  `Spring::half_life(s)`, `Spring::settling(s)` (99 % of the way), `step(&mut value,
+  &mut velocity, target, seconds)` for `f32`, `Vec2`, `Vec3`, `Vec3A`, `Vec4`,
+  `rotate` for a `Quat`, and `at(seconds) -> SpringStep` for a fixed step. Unit tests:
+  from rest it never passes its target (four stiffnesses, four frame lengths, 2,000
+  steps each); half way and 99 % in the times it says; one step of 0.6 s and 300 steps
+  of 2 ms end within 0.1 mm; following a moving target it stays behind it. Plain
+  arithmetic, no system. (`FollowCamera`'s spring, from the camera work, has its own
+  step with an approximated `exp`; it could use this one.)
+- **Climbing: `Climb`, `ClimbInput`, `ClimbRules`, `ClimbState`.** From a `Grab` of
+  `vault_check`, `Climb::start` takes hold of the ledge; each frame `update` reads the
+  controls and moves the character: along the ledge (on to the next piece where the
+  converter cut it), up to a ledge above within reach (straight up or, with the stick,
+  up and across), over the top onto `Grab::up_to`, or off it. The body hangs from the
+  hands on a `Spring` (out from the wall below them, pushed further out past anything
+  that sticks out), each move swept through the level and sliding along what it
+  touches; the hands hold the ledge `grip` to each side, no further than its end, and
+  move to a new hold on their own spring. `ClimbState` (`Hanging`, `Shuffling`,
+  `ReachingUp`, `PullingUp`, `ClimbedUp`, `Dropped`) is for the game's animation and its
+  own state machine. Plain data and a method: a game without one has none of its code.
+  Five unit tests (hanging without passing the hang point, along a ledge across a cut
+  and stopping at its end, up and over, letting go, the same at 50 and 60 frames a
+  second). Measured on a PC (Apple M-series, release, not a console): at most 8 µs a
+  frame in `examples/climb`; on a console expected well under 0.1 ms, not measured.
+  Guide: [Climbing](docs/collision.md#2e-climbing-the-body-on-a-spring).
+- **Hands on points: `HandIk`.** Arms turned at the shoulder and elbow
+  (`two_bone_ik`) so each hand reaches a point the game sets each frame (`targets`),
+  the elbows bending backwards and out; arms named with `Leg` (an arm without a hand
+  bone: `Leg::without_foot(upper, fore, hand_length)`). A job ranked with `FootIk`
+  after the animations: a game without one has none of its code. Guide:
+  [More for models](docs/models.md#8-hands-on-points).
+- **`examples/climb`**: a figure of boxes on thirteen bones (made by
+  `examples/climb/make-assets.py`, arms without hand bones, no climbing animation)
+  grabs a shelf on a wall made in code, lets go, grabs it again, moves along it across
+  the cut between two ledge pieces, reaches up and across to the top of the wall and
+  pulls itself up. 9 checks, passing on the PC and the web: the body never more than
+  1 mm past where its spring pulls it (0.0 mm measured), the climb's hands on the ledge
+  within 1 cm while hanging (0.0), the figure's hands within 3 cm of them (7.3 mm), it
+  ends standing on top. Builds for the console (2,145 KiB of RAM); **not run on one
+  yet**.
+- `vault_check`: a vault or a climb over the top "beyond a thin wall" now needs a clear
+  line over the top to where the feet land. A shelf on a thick wall offered a landing
+  inside the wall. `examples/ledges` and its unit tests are unchanged.
+- Sizes of the three guarded programs with climbing, springs and `HandIk` against
+  `develop` (c3a6245) built on the same Mac: console `hello` unchanged, `quads`
+  +5,248 and `rally` +4,736 bytes, none of it climbing code (no symbol of it is in
+  them; the difference is the compiler inlining `render::draw` and the transform
+  systems differently), web `hello` unchanged, `quads` −6,892 and `rally` −6,888
+  bytes. All within the size guard's margins.
 
 - **Collision questions for things that move** (`docs/collision.md`, sections 2b and
   2c; `examples/sweeps`). Beside `ground`, `push_out`, `ray` and `segment`, which are

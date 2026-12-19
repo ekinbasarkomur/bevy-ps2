@@ -1,0 +1,16 @@
+[package]
+name = "climb"
+description = "Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up; the body hangs from the hands on a critically damped spring, the hands held to the ledge by two-bone IK."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

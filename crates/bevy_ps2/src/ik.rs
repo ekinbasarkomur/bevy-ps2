@@ -36,7 +36,7 @@ fn sqrt(value: f32) -> f32 {
 
 /// `v` made length 1, or `None` if it is too short to have a direction.
 #[inline]
-fn direction(v: Vec3A) -> Option<Vec3A> {
+pub(crate) fn direction(v: Vec3A) -> Option<Vec3A> {
     let squared = v.length_squared();
     (squared > 1e-12).then(|| v * (1.0 / sqrt(squared)))
 }
@@ -133,7 +133,7 @@ pub fn turn_in_parent(turn: Quat, parent: Quat) -> Quat {
 }
 
 /// The rotation part of a place in the world, without its scale.
-fn rotation_of(place: &Affine3A) -> Quat {
+pub(crate) fn rotation_of(place: &Affine3A) -> Quat {
     let m = place.matrix3;
     let unit = |v: Vec3A| v * (1.0 / sqrt(v.length_squared()).max(1e-12));
     Quat::from_mat3a(&Mat3A::from_cols(
@@ -345,7 +345,10 @@ type Placing<'w, 's> = (
 
 /// Where `entity` is in the world now, from the `Transform`s of it and its parents
 /// (their `GlobalTransform`s are last frame's until transforms are passed down).
-fn world_of(entity: Entity, places: &Query<(&mut Transform, Option<&ChildOf>)>) -> Affine3A {
+pub(crate) fn world_of(
+    entity: Entity,
+    places: &Query<(&mut Transform, Option<&ChildOf>)>,
+) -> Affine3A {
     let mut place = Affine3A::IDENTITY;
     let mut at = Some(entity);
     // (A limit, in case of a loop.)
@@ -360,7 +363,10 @@ fn world_of(entity: Entity, places: &Query<(&mut Transform, Option<&ChildOf>)>) 
     place
 }
 
-fn parent_of(entity: Entity, places: &Query<(&mut Transform, Option<&ChildOf>)>) -> Option<Entity> {
+pub(crate) fn parent_of(
+    entity: Entity,
+    places: &Query<(&mut Transform, Option<&ChildOf>)>,
+) -> Option<Entity> {
     places.get(entity).ok()?.1.map(ChildOf::parent)
 }
 

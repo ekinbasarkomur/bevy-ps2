@@ -23,6 +23,7 @@ out from PC measurements, not measured.
 | Something that moves and must not pass through walls: a ball, a body, a camera | `Collision::sweep_ball`, `Collision::sweep_capsule` ([section 2b](#2b-sweeps-things-that-move)) | the triangles under the move |
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
 | Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
+| Hanging from a ledge, along it, up to the next, over the top | [`Climb`](reference.md#climb), with the body on a [`Spring`](reference.md#spring) ([section 2e](#2e-climbing-the-body-on-a-spring)) | a sweep a frame; a few tests when the hands move |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
 | A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
@@ -262,8 +263,89 @@ on a block under a low roof.
 ./x pc ledges --test     # or: ./x web ledges --run
 ```
 
-**Not yet:** climbing along a ledge, from one to the next, and up and down a wall (the
-next piece, with the body on a spring); ledges on things that move.
+**Not yet:** ledges on things that move.
+
+## 2e. Climbing: the body on a spring
+
+Once a character hangs from a ledge (a [`Grab`](reference.md#grab) from
+`vault_check`), a [`Climb`](reference.md#climb) moves it: along the ledge hand over
+hand, up to a ledge above, over the top onto the floor, or off it. The game keeps the
+`Climb` in its own component, hands it the controls once a frame, and puts the
+character where it says:
+
+```rust
+// ✕ pressed while walking, with a ledge to grab in front:
+if let Some(LedgeMove::Grab(grab)) = vault_check(collision, &ledges, feet, facing, &rules.body)
+    && let Some(climb) = Climb::start(&grab, collision, &ledges, feet, &rules)
+{
+    player.climb = Some(climb);
+}
+
+// Every frame while climbing:
+let input = ClimbInput {
+    side: stick.x,             // along the ledge: + is the character's right
+    up: stick.y,               // with ✕: reach for a ledge above (and to the side)
+    jump: pad.just_pressed(GamepadButton::South), // ✕: pull up, or reach
+    let_go: pad.just_pressed(GamepadButton::West), // □: let go
+};
+match climb.update(collision, &ledges, input, &rules, STEP) {
+    ClimbState::ClimbedUp => { /* walking again, standing at climb.feet() */ }
+    ClimbState::Dropped => { /* falling from climb.feet(), at climb.velocity() */ }
+    _ => {} // Hanging, Shuffling, ReachingUp, PullingUp: pick the animation by it
+}
+transform.translation = climb.feet();
+hand_ik.targets = climb.hands().map(Some); // the arms, with HandIk
+```
+
+**The body on a spring.** The hands hold a point of the ledge. From it the place the
+feet should hang is worked out: `hands_up` below the hands and a radius out from the
+wall (pushed further out, up to half a metre, if something sticks out of the wall
+below; standing on a floor between, if the ledge is low). The body is pulled there by
+a [`Spring`](reference.md#spring), a critically damped one: it gets there as fast as
+it can without ever swinging past, and the same however long the frames are (the
+spring's exact solution is used, not a step-by-step sum, so a stiff spring or a long
+frame cannot make it blow up). So when the hands move, along the ledge or up to the
+next one, the body follows smoothly and a little behind. Each move of the body is swept
+through the level as a capsule and slides along what it touches. Pulling up is the same
+spring in two parts: up beside the wall until the feet are above the edge, then in onto
+the floor (`Grab::up_to`).
+
+**Along the ledge.** The converter cuts long ledges into pieces where its 4 m squares
+meet; at the end of a piece the hands go on to one that carries on from it (within
+`join`, facing the same way, at the same height). At the real end of a ledge, or where
+there is no room for the body further on, the hands stop. Each hand holds the ledge
+`grip` to its side of the middle, no further than the ledge's end.
+
+**Up to the next ledge.** With the stick up and ✕, the nearest ledge above within
+`reach_up` (and to the side within `reach_side`, set back into the wall by up to
+`reach_in`) facing the same way, with room to hang from it, is taken: the hands move
+to it on their own (faster) spring, the body follows on its spring, and the state is
+`ReachingUp` until it has arrived. The stick to one side aims the reach that way. By
+the converter's rule a ledge needs 1.8 m of room above it, so two ledges straight above
+one another within an arm's reach do not happen; a ledge above is beside the one held,
+or set back.
+
+**What it costs.** No allocation. A frame of hanging still is two spring steps and one
+capsule sweep; moving along a ledge adds a lookup of ledges and up to seven capsule
+tests (room to hang), and reaching up a lookup and a few tests for each ledge near.
+On the PC `examples/climb` measured at most 8 µs a frame in a release build; on a
+console it is expected to be well under 0.1 ms, not measured. A game without a `Climb`
+has none of its code: it is plain data and a method, no system.
+
+`examples/climb` has a figure grab a shelf on a wall, let go, grab it again, move along
+it across the cut between two pieces, reach up and across to the top of the wall, and
+pull itself up, with its hands held to the ledge by [`HandIk`](reference.md#handik).
+Its checks: the body never passes where its spring pulls it (within 1 mm), the hands
+are on the ledge while hanging (1 cm), the figure's hands where the climb put them
+(3 cm), and it ends standing on top.
+
+```sh
+./x pc climb --test     # or: ./x web climb --run
+```
+
+**Not yet:** climbing down from a floor onto a ledge below; round corners (the hands
+stop where a ledge turns); jumping from ledge to ledge across a gap; freeing one arm to
+act. The body hangs straight down from the hold: it does not swing.
 
 ## 3. Colliders and layers
 
