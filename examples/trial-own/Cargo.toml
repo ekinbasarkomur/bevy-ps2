@@ -1,0 +1,12 @@
+[package]
+name = "trial-own"
+description = "The physics trial on the project's own prototype engine: a yard of boxes and balls, and what a step costs."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+physics-trial = { path = "../../crates/physics-trial" }

@@ -473,6 +473,56 @@ dependencies = [
 ]
 
 [[package]]
+name = "bullet-collision"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1986e0f38f4d37dc11b767b89bb92fdf7fba7fa1ec627ee40419f051b019e554"
+dependencies = [
+ "bullet-math",
+]
+
+[[package]]
+name = "bullet-dynamics"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61d161480f6a8ea71f2bfe5004b0a20dc36be15f73f836a8220bcd2ea77de6bb"
+dependencies = [
+ "bullet-collision",
+ "bullet-math",
+]
+
+[[package]]
+name = "bullet-inverse-dynamics"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0a5a2d0c79b8a842329e73c4f5761d85354da9c8b28a3125c8b8339bfcb1dc3b"
+dependencies = [
+ "bullet-math",
+]
+
+[[package]]
+name = "bullet-math"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2c3fe590ff957f552a5da32d1e545ec7269cdb0b832c4844785301636c55e4ec"
+dependencies = [
+ "glam",
+ "libm",
+]
+
+[[package]]
+name = "bullet-physics"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e6d199e64614bb0aa5968ca36ffebd17748054b047a54c7295f5fff4efc86a7"
+dependencies = [
+ "bullet-collision",
+ "bullet-dynamics",
+ "bullet-inverse-dynamics",
+ "bullet-math",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1583,6 +1633,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "physics-trial"
+version = "0.10.1"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "pictures"
 version = "0.10.1"
 dependencies = [
@@ -2238,6 +2301,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
 dependencies = [
  "winnow",
+]
+
+[[package]]
+name = "trial-bullet"
+version = "0.10.1"
+dependencies = [
+ "bevy_ps2",
+ "bullet-physics",
+ "physics-trial",
+ "ps2-rt",
+]
+
+[[package]]
+name = "trial-own"
+version = "0.10.1"
+dependencies = [
+ "bevy_ps2",
+ "physics-trial",
+ "ps2-rt",
 ]
 
 [[package]]

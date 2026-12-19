@@ -1,0 +1,14 @@
+[package]
+name = "trial-bullet"
+description = "The physics trial on bullet-physics, a Rust port of Bullet: a yard of boxes and balls, and what a step costs."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+physics-trial = { path = "../../crates/physics-trial" }
+# As published, without `std`: its maths comes from `libm`.
+bullet-physics = { version = "0.3.0", default-features = false, features = ["f32", "libm"] }
