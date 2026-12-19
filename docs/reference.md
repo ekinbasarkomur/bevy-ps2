@@ -22,7 +22,7 @@ bevy_math = { version = "0.20", default-features = false }
 
 | Group | Types |
 |---|---|
-| [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) |
+| [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
@@ -71,7 +71,22 @@ What it sets up:
 | Input | Bevy's `InputPlugin`; the controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port); Bevy's `GamepadRumbleRequest` drives their motors |
 | Transforms | `GlobalTransform` for every entity, passed down from parents each frame (skipping trees in which nothing moved) |
 | Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
-| Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones; drawing, sound, rumble and the wait for the next frame in `Last` |
+| Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones, overlaps, sound in space and the lists the renderer draws from (tile maps, styled text, shadows, lamps, fog, sky); drawing, sound, rumble and the wait for the next frame in `Last` |
+| Only what is used | The work of a feature starts when the game first uses it: when the first entity gets the component (an `AnimationPlayer`, a `Collider`, a `TileMap`, a `Fog`...), or at the first call (`Levels::switch_to`, `Actions::bind`). Until then the feature takes no time in a frame, and its code is not in the program ([Performance](performance.md#what-a-game-pays-for-what-it-does-not-use)) |
+
+### `small_app`
+
+`bevy_ps2::small_app()` is `App::new()` without Bevy's list of reflected types: the
+same schedules and messages, and about 400 KB less of program on the console. For a
+game that comes near the 4 MiB a program may take; see
+[Performance](performance.md#what-a-game-pays-for-what-it-does-not-use).
+
+```rust
+bevy_ps2::small_app().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+```
+
+`App::register_type` still works on it. What is missing are the entries `App::new()`
+makes by itself, for the number types and `String`.
 
 [`Saves`](#saves-1) is the one resource a game inserts itself, because it needs the
 game's ID. [`AutosavePlugin`](#autosaveplugin) and [`SettingsPlugin`](#settingsplugin)

@@ -120,6 +120,7 @@ mod saves;
 mod scene;
 mod sheet;
 mod skin;
+mod small_app;
 mod store;
 mod text;
 mod tilemap;
@@ -174,6 +175,7 @@ pub use scene::{
 };
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
+pub use small_app::small_app;
 pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};
 pub use timers::{Cooldown, Delay};
