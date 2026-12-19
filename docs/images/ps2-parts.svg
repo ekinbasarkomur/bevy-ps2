@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 530" width="780" height="530" font-family="sans-serif" font-size="13" fill="#111">
+  <title>The parts of the PlayStation 2 and the paths between them</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111"/>
+    </marker>
+  </defs>
+  <rect width="780" height="530" fill="#fff"/>
+
+  <!-- The Emotion Engine -->
+  <rect x="30" y="30" width="440" height="390" rx="8" fill="#eef3fb" stroke="#35557f" stroke-width="2"/>
+  <text x="250" y="50" text-anchor="middle" font-weight="bold">Emotion Engine (EE), 294.912 MHz</text>
+
+  <rect x="50" y="60" width="200" height="120" rx="4" fill="#fff" stroke="#111"/>
+  <text x="150" y="84" text-anchor="middle" font-weight="bold">R5900 core (MIPS)</text>
+  <text x="150" y="106" text-anchor="middle">runs your game</text>
+  <text x="150" y="126" text-anchor="middle">FPU: f32 only, no NaN</text>
+  <text x="150" y="146" text-anchor="middle">caches: 16 KB code, 8 KB data</text>
+  <text x="150" y="166" text-anchor="middle">16 KB scratchpad</text>
+
+  <rect x="290" y="60" width="160" height="70" rx="4" fill="#fff" stroke="#111"/>
+  <text x="370" y="84" text-anchor="middle" font-weight="bold">VU0</text>
+  <text x="370" y="104" text-anchor="middle">vector unit 0</text>
+  <text x="370" y="122" text-anchor="middle">4 KB program, 4 KB data</text>
+  <line x1="250" y1="95" x2="290" y2="95" stroke="#111" stroke-width="1.5"/>
+  <text x="270" y="89" text-anchor="middle" font-size="10">COP2</text>
+
+  <line x1="45" y1="215" x2="450" y2="215" stroke="#35557f" stroke-width="5"/>
+  <text x="250" y="207" text-anchor="middle" font-size="12">main bus, 128 bits</text>
+  <line x1="150" y1="180" x2="150" y2="215" stroke="#111" stroke-width="1.5"/>
+  <line x1="370" y1="130" x2="370" y2="215" stroke="#111" stroke-width="1.5"/>
+
+  <rect x="60" y="245" width="140" height="60" rx="4" fill="#fff" stroke="#111"/>
+  <text x="130" y="270" text-anchor="middle" font-weight="bold">DMA controller</text>
+  <text x="130" y="290" text-anchor="middle">10 channels</text>
+  <line x1="130" y1="215" x2="130" y2="245" stroke="#111" stroke-width="1.5"/>
+
+  <rect x="230" y="245" width="70" height="60" rx="4" fill="#fff" stroke="#111"/>
+  <text x="265" y="280" text-anchor="middle" font-weight="bold">VIF1</text>
+  <line x1="265" y1="215" x2="265" y2="245" stroke="#111" stroke-width="1.5"/>
+  <line x1="300" y1="275" x2="318" y2="275" stroke="#111" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="320" y="245" width="130" height="60" rx="4" fill="#fff" stroke="#111"/>
+  <text x="385" y="268" text-anchor="middle" font-weight="bold">VU1</text>
+  <text x="385" y="288" text-anchor="middle">16 KB + 16 KB</text>
+
+  <rect x="230" y="345" width="220" height="55" rx="4" fill="#fff" stroke="#111"/>
+  <text x="340" y="368" text-anchor="middle" font-weight="bold">GIF</text>
+  <text x="340" y="388" text-anchor="middle">the graphics chip's door</text>
+
+  <line x1="410" y1="305" x2="410" y2="343" stroke="#b03030" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="416" y="330" font-size="11" fill="#b03030" font-weight="bold">PATH1</text>
+  <line x1="265" y1="305" x2="265" y2="343" stroke="#666" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <text x="271" y="330" font-size="11" fill="#555" font-weight="bold">PATH2</text>
+  <polyline points="130,305 130,372 228,372" fill="none" stroke="#2a6e2a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="138" y="392" font-size="11" fill="#2a6e2a" font-weight="bold">PATH3 (DMA channel 2)</text>
+
+  <!-- Main memory -->
+  <line x1="45" y1="215" x2="45" y2="455" stroke="#35557f" stroke-width="5"/>
+  <rect x="30" y="455" width="200" height="55" rx="4" fill="#fff" stroke="#111" stroke-width="1.5"/>
+  <text x="130" y="478" text-anchor="middle" font-weight="bold">Main RAM</text>
+  <text x="130" y="498" text-anchor="middle">32 MB: code, data, everything</text>
+
+  <!-- Graphics -->
+  <line x1="450" y1="372" x2="518" y2="372" stroke="#111" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="520" y="330" width="240" height="85" rx="4" fill="#fbf3e6" stroke="#8a5a14" stroke-width="2"/>
+  <text x="640" y="354" text-anchor="middle" font-weight="bold">Graphics Synthesizer (GS)</text>
+  <text x="640" y="376" text-anchor="middle">4 MB video memory</text>
+  <text x="640" y="398" text-anchor="middle">147.456 MHz, draws pixels</text>
+  <line x1="640" y1="415" x2="640" y2="453" stroke="#111" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="580" y="455" width="120" height="45" rx="4" fill="#fff" stroke="#111"/>
+  <text x="640" y="483" text-anchor="middle" font-weight="bold">TV</text>
+
+  <!-- I/O -->
+  <polyline points="450,215 492,215 492,80 518,80" fill="none" stroke="#111" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <text x="498" y="200" font-size="11" font-weight="bold">SIF</text>
+  <rect x="520" y="40" width="240" height="80" rx="4" fill="#eef7ee" stroke="#2a6e2a" stroke-width="2"/>
+  <text x="640" y="64" text-anchor="middle" font-weight="bold">I/O processor (IOP)</text>
+  <text x="640" y="85" text-anchor="middle">R3000, 36.864 MHz</text>
+  <text x="640" y="106" text-anchor="middle">2 MB RAM; runs the drivers</text>
+
+  <line x1="575" y1="120" x2="575" y2="150" stroke="#111" stroke-width="1.5"/>
+  <rect x="520" y="150" width="110" height="60" rx="4" fill="#fff" stroke="#111"/>
+  <text x="575" y="175" text-anchor="middle" font-weight="bold">SPU2</text>
+  <text x="575" y="195" text-anchor="middle">sound, 2 MB</text>
+
+  <line x1="702" y1="120" x2="702" y2="150" stroke="#111" stroke-width="1.5"/>
+  <rect x="645" y="150" width="115" height="150" rx="4" fill="#fff" stroke="#111"/>
+  <text x="702" y="174" text-anchor="middle">controllers</text>
+  <text x="702" y="198" text-anchor="middle">memory cards</text>
+  <text x="702" y="222" text-anchor="middle">DVD drive</text>
+  <text x="702" y="246" text-anchor="middle">USB</text>
+  <text x="702" y="270" text-anchor="middle">network</text>
+</svg>
