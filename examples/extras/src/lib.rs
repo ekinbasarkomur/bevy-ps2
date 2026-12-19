@@ -27,7 +27,10 @@
 //!   are counted ([`AnimationEvents`]); a small box rides on its fin
 //!   ([`BoneAttachment`]).
 //!
-//! The first nine seconds are a script, with the automatic checks at its end. Before
+//! The first nine seconds are a script, with the automatic checks at its end. In the PC's
+//! window and on the web page the same script plays without the checks and the
+//! measurement, and nothing is held still at its end; F1 (or "Play by itself" on the
+//! page) starts it again as the tests run it. Before
 //! reporting, the example measures what 500 copies of the crate cost as 500 entities, as
 //! one `Instances` and as one mesh ([`Mesh::repeated`]), and prints all three. Nothing here reads the controller.
 #![no_std]
@@ -333,7 +336,7 @@ fn direct(
     // Once the checks are due, everything that moves is held at a fixed moment, so
     // that the last picture is the same on every run (a PC's frames are not all
     // exactly as long as each other).
-    if now >= CHECK_AT {
+    if now >= CHECK_AT && bevy_ps2::self_play() {
         if player.speed != 0.0 {
             (player.speed, player.time) = (0.0, 0.5);
         }
@@ -423,7 +426,7 @@ fn checks(
         return;
     };
     let now = script.seconds;
-    if stats.frame < 2 || seen.phase == 9 {
+    if stats.frame < 2 || seen.phase == 9 || !bevy_ps2::self_play() {
         return;
     }
     let seen = &mut *seen;

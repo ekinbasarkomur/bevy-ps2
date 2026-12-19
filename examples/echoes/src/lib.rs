@@ -14,10 +14,14 @@
 //!   two bars are the levels of the left and the right speaker ([`Audio::levels`]).
 //!
 //! D-pad up/down: pick a volume control. Left/right: change it. ✕: the other tune.
-//! □: the hum on and off. (Web: arrows, Z, C; sound starts after the first key press.)
+//! □: the hum on and off. (Keyboard, on the web and in the PC's window: arrows, Space,
+//! C; on the web, sound starts after the first key press.)
 //!
-//! For the first [`CHECK_FRAME`] frames the controller is ignored and a script goes
-//! through all of it, while the automatic checks listen to the mix.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames the controller
+//! is ignored and a script goes through all of it, while the automatic checks listen to
+//! the mix. In the PC's window and on the web page the buttons are the player's from
+//! the start, with the music on and the sound circling as the script leaves them; F1 (or
+//! "Play by itself" on the page) starts it again with the script.
 #![no_std]
 extern crate alloc;
 use alloc::format;
@@ -174,7 +178,7 @@ fn setup(mut commands: Commands, mut audio: ResMut<Audio>) {
 fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut<Intent>) {
     *intent = Intent::default();
     let frame = stats.frame;
-    if frame <= CHECK_FRAME {
+    if frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script. Music: a tune fades in, the menu halves it and restores it, the
         // other tune is crossfaded in, then the music fades out.
         match frame {
@@ -201,6 +205,11 @@ fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut
         if frame == CHECK_FRAME {
             (intent.swap_tune, intent.spawn_circling) = (true, true);
         }
+        return;
+    }
+    if frame == 2 && !bevy_ps2::self_play() {
+        // Where a person plays: at once what the script leaves on for the player.
+        (intent.swap_tune, intent.spawn_circling) = (true, true);
         return;
     }
     let Some(gamepad) = gamepads.iter().next() else {
@@ -393,6 +402,9 @@ fn checks(
     mut heard: Local<Heard>,
 ) {
     let Some(desk) = desk else { return };
+    if !bevy_ps2::self_play() {
+        return;
+    }
     let (peak, levels) = (audio.peak(), audio.levels());
     let hum_playing = desk.hum.is_some_and(|hum| audio.is_playing(hum));
     match stats.frame {

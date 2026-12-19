@@ -18,9 +18,13 @@
 //! says (Bevy's `TimeUpdateStrategy`), so the particles are the same, one for one, on
 //! every machine and in every run. After the picture has been checked the example
 //! measures what 200, 500 and 1000 particles cost, in 2D and in 3D, and prints it.
-//! Then the scene comes back and the clock runs again.
+//! Then the scene comes back and the clock runs again. That is on the console and in the
+//! tests; in the PC's window and on the web page there are no checks and no
+//! measurements: the clock runs and the controller is the player's from the start. F1
+//! (or "Play by itself" on the page) starts it again as the tests run it.
 //!
-//! Left stick or d-pad: move the fountain. ✕: a burst. (Web: arrows, Z.)
+//! Left stick or d-pad: move the fountain. ✕: a burst. (Keyboard, on the web and in the
+//! PC's window: A D or left and right arrows, Space.)
 //!
 //! Particles are added to the picture (`Blend::Add`). On a PC and the web that
 //! arithmetic is the software model's, taken from the graphics chip's public
@@ -467,6 +471,11 @@ fn checks(
 ) {
     let Some(parts) = parts else { return };
     if story.free {
+        return;
+    }
+    if !bevy_ps2::self_play() {
+        // A person plays: no checks, and the clock and the controller are theirs at once.
+        story.free = true;
         return;
     }
     let live = |emitter: Result<&Emitter, _>| emitter.map_or(usize::MAX, |emitter| emitter.live());
