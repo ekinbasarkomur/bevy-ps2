@@ -303,7 +303,9 @@ struct LoadingBar;
 
 fn main() {
     println!("gleamway");
-    App::new()
+    // (Not `App::new()`: this game is large, and Bevy's list of reflected types is
+    // 400 KB of program it never reads. See docs/performance.md.)
+    bevy_ps2::small_app()
         .add_plugins((
             Ps2Plugin,
             UiPlugin,

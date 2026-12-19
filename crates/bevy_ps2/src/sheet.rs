@@ -4,9 +4,12 @@
 //! [`SpriteSheet`] says how the grid is laid out, so that a picture can be named by its
 //! number; a [`SpriteAnimation`] shows a run of those pictures one after another on its
 //! entity's [`Sprite`].
+use crate::jobs;
 use crate::render::{Sprite, TextureId};
 use crate::tween::Repeat;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec2;
 use bevy_time::Time;
 
@@ -109,6 +112,7 @@ impl Frames {
 /// The public fields may be changed at any time: `paused` to hold the picture, `speed`
 /// to run faster or slower. To show other frames, call [`SpriteAnimation::play`].
 #[derive(Component, Clone, Copy, Debug)]
+#[component(on_add = enlist)]
 pub struct SpriteAnimation {
     pub sheet: SpriteSheet,
     pub frames: Frames,
@@ -239,6 +243,23 @@ impl SpriteAnimation {
 pub struct SpriteAnimationFinished {
     pub entity: Entity,
 }
+
+/// The first animation of a game puts [`animate`] on the plugin's list (see
+/// [`crate::jobs`]): a game without one has none of that code.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    jobs::enlist::<SpriteAnimation>(&mut world, |world, state, _| {
+        jobs::with::<Animating>(world, state, |(time, sprites, finished)| {
+            animate(time, sprites, finished)
+        });
+    });
+}
+
+/// What [`animate`] reads and changes.
+type Animating<'w, 's> = (
+    Res<'w, Time>,
+    Query<'w, 's, (Entity, &'static mut SpriteAnimation, &'static mut Sprite)>,
+    MessageWriter<'w, SpriteAnimationFinished>,
+);
 
 /// Moves every sprite animation on by the frame's time and shows the frame that is due.
 pub(crate) fn animate(

@@ -59,6 +59,11 @@ and one for particles: time `rally` again after those, too.
 
 ## 3. Sizes
 
+[program-size.md](program-size.md) has the session: every Bevy game had grown by
+600 KiB and `gleamway` was over the budget; the plugin now registers only what every
+game needs. Its frame times (the empty frame, `rally`) are to be measured there too.
+The table below is the growth as it was first seen, feature by feature.
+
 A game that uses none of the new features should not have grown. On the web it did, a
 little; measure the console's ELF sizes against v0.10.1 for `quads`, `cubes` and
 `rally`:

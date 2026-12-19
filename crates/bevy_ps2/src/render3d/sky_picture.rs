@@ -7,7 +7,9 @@
 //! nearest-texel sampling that is exact, so nothing shimmers while the camera turns.
 use super::Camera3d;
 use crate::render::TextureId;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
 use bevy_transform::components::Transform;
 use ps2_gs::{Packet, Screen};
@@ -25,6 +27,7 @@ use ps2_gs::{Packet, Screen};
 /// which is right in the middle of the screen and a little slow at its sides. That suits
 /// what is far away; it is not a sky box.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_add = enlist)]
 pub struct SkyPicture {
     /// The picture, loaded like any texture. Its left and right edges should fit
     /// together: they meet where the picture comes round.
@@ -54,6 +57,21 @@ impl SkyPicture {
 }
 
 /// Where the copies of the picture go on screen this frame, in pixels.
+/// The first time a game inserts a [`SkyPicture`], [`show`] goes on the plugin's list
+/// of late jobs (see [`crate::jobs`]): a game without one has none of this file's code.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<SkyPicture>(&mut world, show);
+}
+
+/// The sky picture's job: hands the renderer the picture as it is this frame (none,
+/// once the resource has been removed) and what draws it.
+fn show(world: &mut World, _: &mut crate::jobs::State, _: core::time::Duration) {
+    let picture = world.get_resource::<SkyPicture>().copied();
+    if let Some(extra) = crate::render::extra(world) {
+        extra.sky_picture = picture.map(|picture| (picture, draw as super::DrawSkyPicture));
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Strip {
     /// The left edge of the first copy: at or left of the screen's left edge, by less

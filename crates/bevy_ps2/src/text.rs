@@ -6,7 +6,9 @@
 //! the game runs: lines are found again each time they are needed, as slices of the text.
 use crate::Color;
 use crate::render::TextureId;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 
 /// The first and last characters a [`FontId`] font has pictures for: space to `~`.
 const FIRST: u32 = 32;
@@ -43,6 +45,7 @@ pub enum VAlign {
 /// How a [`crate::Text`] on the same entity is laid out and drawn. Everything is off by
 /// default; set the fields you want and leave the rest to `..Default::default()`.
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[component(on_add = enlist)]
 pub struct TextStyle {
     pub align: Align,
     pub valign: VAlign,
@@ -217,6 +220,31 @@ impl<'a> Iterator for Lines<'a> {
         }
         self.rest = None;
         Some((text, width))
+    }
+}
+
+/// The first [`TextStyle`] of a game puts [`list`] on the plugin's list of late jobs
+/// (see [`crate::jobs`]): a game without one has no code for laying text out.
+fn enlist(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<TextStyle>(&mut world, list);
+}
+
+/// The styles' job: lists every entity's [`TextStyle`] for the renderer, in the order
+/// of the entities' numbers.
+fn list(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let Some(flat) = crate::render::flat(world) else {
+        return;
+    };
+    flat.draw_styled = Some(crate::render::draw_styled_text);
+    let mut styles = core::mem::take(&mut flat.styles);
+    styles.clear();
+    crate::jobs::each::<(Entity, &TextStyle)>(world, state, |(entity, style)| {
+        // Grows until it has held the most styles there have been at once.
+        styles.push((entity, *style));
+    });
+    crate::jobs::in_entity_order(&mut styles, |(entity, _)| *entity);
+    if let Some(flat) = crate::render::flat(world) {
+        flat.styles = styles;
     }
 }
 

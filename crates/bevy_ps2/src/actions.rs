@@ -27,9 +27,11 @@
 //! [`Actions::MAX_BINDINGS`] bindings each, for two players), so nothing is allocated,
 //! and a game that binds nothing pays nothing.
 use crate::input::Port;
+use crate::jobs;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::Vec2;
+use core::time::Duration;
 
 /// One thing a player can do, by number: `const JUMP: Action = Action(0);`. Numbers run
 /// from 0 to [`Actions::MAX_ACTIONS`] − 1; give each of the game's actions its own.
@@ -254,6 +256,9 @@ impl ActionMap {
 #[derive(Resource, Default)]
 pub struct Actions {
     players: [ActionMap; 2],
+    /// What works the actions out every frame, from the first binding until the plugin
+    /// has taken it (see [`crate::jobs`]): a game without bindings has none of that code.
+    job: jobs::Request,
 }
 
 impl Actions {
@@ -265,6 +270,7 @@ impl Actions {
     /// Adds a binding to an action for both players. False if it did not fit for one
     /// of them (see [`ActionMap::bind`]).
     pub fn bind(&mut self, action: Action, binding: Binding) -> bool {
+        self.job = Some(job);
         let [one, two] = &mut self.players;
         one.bind(action, binding) & two.bind(action, binding)
     }
@@ -276,8 +282,24 @@ impl Actions {
 
     /// The same, for changing that player's bindings.
     pub fn player_mut(&mut self, port: Port) -> &mut ActionMap {
+        self.job = Some(job);
         &mut self.players[port.index()]
     }
+}
+
+/// The job a binding has asked for, if the plugin has not taken it yet.
+pub(crate) fn requested(world: &mut World) -> jobs::Request {
+    let mut actions = world.get_resource_mut::<Actions>()?;
+    actions.bypass_change_detection().job.take()
+}
+
+/// [`update`] as an early job.
+fn job(world: &mut World, state: &mut jobs::State, _: Duration) {
+    jobs::with::<(ResMut<Actions>, Query<(&Gamepad, &Port)>)>(
+        world,
+        state,
+        |(actions, gamepads)| update(actions, gamepads),
+    );
 }
 
 /// Works out the actions from this frame's controllers. Runs in `PreUpdate`, after

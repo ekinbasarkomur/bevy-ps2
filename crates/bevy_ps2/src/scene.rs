@@ -96,8 +96,10 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Mat4, Quat, Vec2, Vec3};
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -190,6 +192,7 @@ pub struct SpawnPoint;
 
 /// Turns the object about its own up axis (custom property `Rotate`).
 #[derive(Component, Clone, Copy, Debug)]
+#[component(on_add = enlist_rotate)]
 pub struct Rotate {
     /// Radians a second; negative turns the other way.
     pub speed: f32,
@@ -386,6 +389,9 @@ pub struct Scenes {
     by_path: Vec<(String, SceneId)>,
     /// How many times something has been unloaded: tells [`despawn_unloaded`] to look.
     unloads: u32,
+    /// What despawns the entities of unloaded scenes, from the first unload until the
+    /// plugin has taken it (see [`crate::jobs`]).
+    sweep: crate::jobs::Request,
 }
 
 /// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
@@ -1091,11 +1097,7 @@ impl Loading {
                         })
                         .collect();
                     let mut by_name: Vec<u16> = (0..parsed.objects.len() as u16).collect();
-                    by_name.sort_unstable_by(|&a, &b| {
-                        parsed.objects[a as usize]
-                            .name
-                            .cmp(&parsed.objects[b as usize].name)
-                    });
+                    by_name.sort_unstable_by(|&a, &b| name_order(&parsed.objects, a, b));
                     let scene = SceneId(scenes.scenes.push(SceneData {
                         materials,
                         meshes: core::mem::take(&mut job.meshes),
@@ -1627,6 +1629,7 @@ impl Scenes {
         meshes.unload_since(mark.meshes);
         display.unload_since(mark.display);
         self.unloads = self.unloads.wrapping_add(1);
+        self.sweep = Some(sweep);
     }
 
     /// Loads the prop `PROP_<name>` (once: later calls return the same scene).
@@ -1842,6 +1845,35 @@ impl Scenes {
             driven: false,
         });
     }
+}
+
+/// Which of two objects' names comes first. (A function of its own, and never made part
+/// of its caller: the sort that uses it is otherwise 20 KB of program, the comparison
+/// of two names copied into its every step.)
+#[inline(never)]
+fn name_order(objects: &[Object], a: u16, b: u16) -> core::cmp::Ordering {
+    objects[a as usize].name.cmp(&objects[b as usize].name)
+}
+
+/// The job an unload has asked for, if the plugin has not taken it yet.
+pub(crate) fn requested(world: &mut World) -> crate::jobs::Request {
+    let mut scenes = world.get_resource_mut::<Scenes>()?;
+    scenes.bypass_change_detection().sweep.take()
+}
+
+/// What [`despawn_unloaded`] reads.
+type Sweeping<'w, 's> = (
+    Commands<'w, 's>,
+    Res<'w, Scenes>,
+    Local<'s, u32>,
+    Query<'w, 's, (Entity, &'static AnimationPlayer)>,
+);
+
+/// [`despawn_unloaded`] as a job: after the game's `Update`, before the frame is drawn.
+fn sweep(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    crate::jobs::with::<Sweeping>(world, state, |(commands, scenes, seen, players)| {
+        despawn_unloaded(commands, scenes, seen, players)
+    });
 }
 
 /// After an unload: despawns every entity that carries the [`AnimationPlayer`] of a
@@ -2099,6 +2131,7 @@ pub(crate) fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 
 /// Plays a scene's animations on the entities spawned for it. Lives on the scene's root.
 #[derive(Component)]
+#[component(on_add = enlist_animate)]
 pub struct AnimationPlayer {
     pub(crate) scene: SceneId,
     /// The entity of each object, in file order.
@@ -2169,6 +2202,40 @@ impl AnimationPlayer {
     pub fn scene(&self) -> SceneId {
         self.scene
     }
+}
+
+/// The first [`AnimationPlayer`] of a game puts [`animate`] on the plugin's list (see
+/// [`crate::jobs`]), ahead of the jobs that move things: a game that spawns no scene
+/// has none of that code.
+fn enlist_animate(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_first::<AnimationPlayer>(
+        &mut world,
+        crate::jobs::ANIMATE,
+        |world, state, _| {
+            crate::jobs::with::<Animating>(world, state, |(time, scenes, players, transforms)| {
+                animate(time, scenes, players, transforms)
+            });
+        },
+    );
+}
+
+/// What [`animate`] reads and changes.
+type Animating<'w, 's> = (
+    Res<'w, Time>,
+    Res<'w, Scenes>,
+    Query<'w, 's, &'static mut AnimationPlayer>,
+    Query<'w, 's, &'static mut Transform>,
+);
+
+/// The same for [`rotate`], which runs after animations.
+fn enlist_rotate(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_first::<Rotate>(&mut world, crate::jobs::ROTATE, |world, state, _| {
+        type Turning<'w, 's> = (
+            Res<'w, Time>,
+            Query<'w, 's, (&'static Rotate, &'static mut Transform)>,
+        );
+        crate::jobs::with::<Turning>(world, state, |(time, turning)| rotate(time, turning));
+    });
 }
 
 /// Moves every playing animation forward and poses its objects.
@@ -2337,7 +2404,7 @@ mod tests {
             })
             .collect();
         let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
-        by_name.sort_unstable_by(|&a, &b| objects[a as usize].name.cmp(&objects[b as usize].name));
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
         SceneData {
             materials: Vec::new(),
             meshes: Vec::new(),

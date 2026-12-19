@@ -83,11 +83,6 @@ pub(crate) fn frame_period(region: Region) -> Duration {
     Duration::from_nanos(1_000_000_000 / region.hz() as u64)
 }
 
-/// What [`DisplaySettings`] said when the screen was opened, to notice one that comes
-/// too late.
-#[derive(Resource)]
-pub(crate) struct Asked(pub Option<DisplaySettings>);
-
 /// PC: the same choices from the environment, for trying a game another way without
 /// changing it. `PS2_CLOCK=frame` or `real`, `PS2_ASPECT=wide` or `standard`; they win
 /// over what the game asked for. (The TV standard has `PS2_REGION`, which only decides

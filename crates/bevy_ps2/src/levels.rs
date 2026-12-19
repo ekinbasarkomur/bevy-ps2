@@ -24,12 +24,16 @@
 //! [`Scenes::unload_since`] for why it is all or nothing). What should stay for the whole
 //! game (the player's character, the font, the pictures of the user interface) is loaded
 //! before the first switch.
+use crate::jobs;
 use crate::render::Display;
 use crate::render3d::Meshes;
 use crate::scene::{LoadMark, Loading, SceneError, SceneId, Scenes};
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
+use core::any::Any;
+use core::time::Duration;
 
 /// The level in play.
 struct Current {
@@ -50,10 +54,15 @@ pub struct Levels {
     wanted: Option<(Option<String>, Vec<String>)>,
     /// A switch under way: the level's name, what is being loaded now, the props still
     /// to load after that, and the level's scene once it is in.
-    loading: Option<Switch>,
+    /// (Behind a pointer that does not say what it points to: what takes a half-loaded
+    /// level apart is then only part of a game that switches levels.)
+    loading: Option<Box<dyn Any + Send + Sync>>,
     fresh: bool,
     error: Option<SceneError>,
     switches: u32,
+    /// What carries switches out, from the first one asked for until the plugin has
+    /// taken it (see [`crate::jobs`]): a game that never switches has none of that code.
+    job: jobs::Request,
 }
 
 struct Switch {
@@ -74,6 +83,7 @@ impl Levels {
     /// [`Levels::scene`] is `None`. Asking for the level that is in play loads it afresh.
     pub fn switch_to(&mut self, name: &str) -> &mut Self {
         self.wanted = Some((Some(String::from(name)), Vec::new()));
+        self.job = Some(job);
         self
     }
 
@@ -90,6 +100,7 @@ impl Levels {
     /// Takes the level in play away without loading another.
     pub fn unload(&mut self) {
         self.wanted = Some((None, Vec::new()));
+        self.job = Some(job);
     }
 
     /// While a switch is asked for or under way: how much of the new level is loaded,
@@ -98,7 +109,7 @@ impl Levels {
         if self.wanted.is_some() {
             return Some(0.0);
         }
-        let switch = self.loading.as_ref()?;
+        let switch = self.loading.as_ref()?.downcast_ref::<Switch>()?;
         let (done, total) = switch.count;
         Some((done as f32 + switch.loading.progress()) / total as f32)
     }
@@ -143,6 +154,33 @@ impl Levels {
     }
 }
 
+/// The job a switch has asked for, if the plugin has not taken it yet.
+pub(crate) fn requested(world: &mut World) -> jobs::Request {
+    let mut levels = world.get_resource_mut::<Levels>()?;
+    levels.bypass_change_detection().job.take()
+}
+
+/// What [`run`] reads and changes.
+type Switching<'w, 's> = (
+    Commands<'w, 's>,
+    ResMut<'w, Levels>,
+    ResMut<'w, Scenes>,
+    ResMut<'w, Display>,
+    ResMut<'w, Meshes>,
+);
+
+/// [`run`] as an early job: at the start of a frame, so the game's own systems see a new
+/// level complete.
+fn job(world: &mut World, state: &mut jobs::State, _: Duration) {
+    jobs::with::<Switching>(
+        world,
+        state,
+        |(commands, levels, scenes, display, meshes)| {
+            run(commands, levels, scenes, display, meshes)
+        },
+    );
+}
+
 /// Carries out switches: unloads, then loads a part a frame, then spawns the level.
 /// Returns at once when no switch is asked for or under way.
 pub(crate) fn run(
@@ -171,19 +209,22 @@ pub(crate) fn run(
         levels.loading = name.map(|name| {
             // (Props are taken off the end of the list: turn it round.)
             props.reverse();
-            Switch {
+            Box::new(Switch {
                 loading: Loading::level(&name),
                 name,
                 count: (0, 1 + props.len() as u32),
                 props,
                 level: None,
-            }
+            }) as Box<dyn Any + Send + Sync>
         });
         // The new level's first part comes in the next frame: this one is drawn with
         // the old level gone.
         return;
     }
     let Some(switch) = &mut levels.loading else {
+        return;
+    };
+    let Some(switch) = switch.downcast_mut::<Switch>() else {
         return;
     };
     match switch.loading.step(&mut scenes, &mut display, &mut meshes) {
@@ -195,9 +236,10 @@ pub(crate) fn run(
                 switch.loading = Loading::prop(&prop);
                 return;
             }
-            let switch = levels.loading.take().unwrap();
+            let name = core::mem::take(&mut switch.name);
+            levels.loading = None;
             levels.current = Some(Current {
-                name: switch.name,
+                name,
                 scene: level,
                 root: scenes.spawn(level, &mut commands),
             });

@@ -58,7 +58,7 @@ impl Plugin for UiPlugin {
                 PreUpdate,
                 (read, (menu::navigate, textbox::advance, fade::run))
                     .chain()
-                    .after(crate::actions::update),
+                    .after(crate::jobs::Step::Early),
             )
             // After the game's `Update`: what it spawned or changed shows at once.
             .add_systems(

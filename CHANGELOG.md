@@ -530,6 +530,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
+- **`bevy_ps2::small_app()`**: Bevy's `App` without its list of reflected types, 400 KB
+  less of program than `App::new()`. For a game near the console's 4 MiB; `gleamway`
+  uses it, and with the change above is under the budget again. See the [reference](docs/reference.md#small_app).
+- **A size guard.** `tools/size-guard.py` fails when `hello` (no Bevy), `quads` (the
+  smallest game with the plugin) or `rally` (a 3D game) is larger than its recorded
+  size by more than its margin; which of the three grew says where to look. CI runs
+  it for the web's sizes and for the console's. It is a check
+  beside the 4 MiB budget, which is unchanged. See
+  [Testing](docs/testing.md#the-size-guard).
+
 ### Research (nothing here is offered to games)
 - **Bilinear filtering: prepared for its measurement, not measured, not offered.**
   The rule for the graphics chip is that its arithmetic is measured on a console
@@ -598,6 +608,25 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   its middle is in: a wall just across a cell's edge is felt as soon as it is touched.
 
 ### Fixed
+- **A game has code only for what it uses.** Each of the features above had added its
+  systems to `Ps2Plugin`, and a system is in the program whether or not it ever has
+  work: every Bevy game had become about 600 KiB larger on the console (`quads` from
+  2316 to 2922 KiB), and `gleamway`, at 4324 KiB, was over the 4 MiB a program may
+  take. The plugin now registers only what every game needs. A feature's work is put
+  on a list of jobs when the game first uses it: when the first entity gets the
+  component, or at the first call of `Levels::switch_to`, `Actions::bind` or
+  `Scenes::unload_since`. The renderer draws optional things from lists those jobs
+  fill, and no longer asks for their components. The code of `quads` is 2,080,788
+  bytes, from 2,660,020 (2,063,628 in 0.10.1); `rally` 2,560,532 from 2,837,876. As
+  linked programs: `quads` 2349 KiB, `rally` 2825, `menu` 3009, `gleamway` 3709.
+  Nothing a game shows has changed, and no type or method was removed. Two things
+  moved in the frame: the lists the renderer draws from are filled in `PostUpdate`
+  after transforms, so a system in `Last` that changes a `TileMap`, `TextStyle`,
+  `Fog`, `Sky`, `BlobShadow` or `PointLight` is seen a frame later; and sound in space
+  is placed there too, no longer between drawing and playing. Not run or timed on a
+  console yet:
+  [console-todo/program-size.md](console-todo/program-size.md). See
+  [Performance](docs/performance.md#what-a-game-pays-for-what-it-does-not-use).
 - `./x new` works on macOS (it used a `sed` option that only GNU sed has).
 - `./x` with a misspelt game name listed `README.md` among the games.
 - The mesh loop of a console build has the shape it had in 0.10.0. Since blob shadows,

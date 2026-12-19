@@ -11,7 +11,7 @@
 //! renderer is handed the finished list. Every copy is still checked against the view
 //! on its own and skipped when it is out of sight.
 use crate::jobs::{self, State};
-use crate::render3d::{Extra3d, Mesh3d};
+use crate::render3d::Mesh3d;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
@@ -135,7 +135,7 @@ fn enlist(mut world: DeferredWorld, _: HookContext) {
 /// Hands the renderer every copy of every [`Instances`] for this frame.
 fn collect(world: &mut World, state: &mut State, _: Duration) {
     // The renderer's list is taken out while the entities are gone through.
-    let Some(mut extra) = world.get_resource_mut::<Extra3d>() else {
+    let Some(extra) = crate::render::extra(world) else {
         return;
     };
     let mut objects = core::mem::take(&mut extra.objects);
@@ -152,7 +152,7 @@ fn collect(world: &mut World, state: &mut State, _: Duration) {
             objects.extend(known.world.iter().map(|place| (mesh, *place, entity)));
         },
     );
-    if let Some(mut extra) = world.get_resource_mut::<Extra3d>() {
+    if let Some(extra) = crate::render::extra(world) {
         extra.objects = objects;
     }
 }

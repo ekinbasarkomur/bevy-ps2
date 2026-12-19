@@ -91,7 +91,7 @@ mod tests {
 
     /// The page's tables, read out of its source: `NAME = { key: value, ... }`.
     fn page_table(name: &str) -> Vec<(String, String)> {
-        let page = include_str!("../../../../web/index.html");
+        let page = include_str!("../../../../web/player.js");
         let start = page.find(&std::format!("const {name} = {{")).expect(name);
         let body = &page[start..];
         let body = &body[body.find('{').unwrap() + 1..body.find('}').unwrap()];
