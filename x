@@ -143,12 +143,19 @@ else
     fi
     # Cargo settings for a game outside the workspace, written into its target/: the
     # engine's crates come from this checkout (in place of the git repository the game's
-    # Cargo.toml names), and the build profiles are the workspace's.
+    # Cargo.toml names), Bevy's patched crates are the engine's, and the build profiles
+    # are the workspace's.
     {
         for crate in crates/*/; do
             crate=$(basename "$crate")
             url=$(sed -n "s/^$crate *= *{.*git *= *\"\([^\"]*\)\".*/\1/p" "$HOME_DIR/Cargo.toml" | head -n 1)
             [ -z "$url" ] || printf 'patch."%s".%s = { path = "%s" }\n' "$url" "$crate" "$ENGINE/crates/$crate"
+        done
+        # Bevy crates the engine patches (patches/<crate>, see its PATCH.md): a dependency's
+        # own [patch] does not reach the game that uses it, so the game gets them here.
+        for crate in patches/*/; do
+            [ -f "$crate/Cargo.toml" ] || continue
+            printf 'patch.crates-io.%s = { path = "%s" }\n' "$(basename "$crate")" "$ENGINE/${crate%/}"
         done
         awk '/^\[/ { on = /^\[profile\./ } on' Cargo.toml
     } > "$T/bevy-ps2.toml"
