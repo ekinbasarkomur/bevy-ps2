@@ -46,6 +46,18 @@ use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
 
+/// What the plugin's opt-in pieces add to a frame's 3D picture. Their jobs fill it in
+/// (see [`crate::jobs`]); in a game that uses none of them it stays empty.
+#[derive(Resource, Default)]
+pub(crate) struct Extra3d {
+    /// More meshes to draw: the copies of every [`Instances`](crate::Instances).
+    pub objects: Vec<(Mesh3d, GlobalTransform, Entity)>,
+    /// The frame's [`Billboard`](crate::Billboard)s, and what draws them. (Named here
+    /// by the billboards' own job, so that the code is only in a game that has some.)
+    pub billboards: Vec<crate::billboard::Item>,
+    pub draw_billboards: Option<crate::billboard::Draw>,
+}
+
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
 pub struct Mesh {
     positions: Vec<Vec3>,
@@ -326,6 +338,44 @@ impl Mesh {
             colors.extend(core::iter::repeat_n(*color, mesh.triangles.len()));
         }
         Mesh::new(positions, triangles).with_face_colors(colors)
+    }
+
+    /// One mesh made of a copy of this one at each of `places`: for scenery that never
+    /// moves and is seen together, such as a patch of grass or a pile of crates. Texture
+    /// coordinates, colours and smooth-shading directions are kept.
+    ///
+    /// Each mesh that is drawn has a fixed cost, whatever its size, and this is the
+    /// way round it: a hundred copies of a four-triangle tuft drawn as one mesh are
+    /// four hand-offs to the vector unit instead of a hundred. The price is memory, 144
+    /// bytes a triangle for every copy once it is drawn, and that the copies are in view
+    /// or out of it together: make one such mesh for each patch of ground, not one
+    /// for the whole level. For copies that move, see [`Instances`](crate::Instances).
+    ///
+    /// Panics if the copies together have more than 65 535 positions. (A copy scaled
+    /// unevenly keeps its shading directions as they were, only turned.)
+    pub fn repeated(&self, places: &[Transform]) -> Mesh {
+        let count = self.positions.len() * places.len();
+        assert!(count <= u16::MAX as usize, "65 535 positions at most");
+        let (mut positions, mut normals) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        let mut triangles = Vec::with_capacity(self.triangles.len() * places.len());
+        for place in places {
+            let base = positions.len() as u16;
+            positions.extend(self.positions.iter().map(|p| place.transform_point(*p)));
+            normals.extend(self.corner_normals.iter().map(|n| place.rotation * *n));
+            triangles.extend(self.triangles.iter().map(|t| t.map(|i| i + base)));
+        }
+        let all = |list: &Vec<Color>| list.repeat(places.len());
+        let mut mesh = Mesh::new(positions, triangles).with_normals(normals);
+        if !self.uvs.is_empty() {
+            mesh = mesh.with_uvs(self.uvs.repeat(places.len()));
+        }
+        if !self.corner_colors.is_empty() {
+            mesh = mesh.with_corner_colors(all(&self.corner_colors));
+        }
+        if !self.face_colors.is_empty() {
+            mesh = mesh.with_face_colors(all(&self.face_colors));
+        }
+        mesh
     }
 
     /// Reads a model in Wavefront OBJ format, the plain-text format every 3D program can
@@ -1858,6 +1908,37 @@ mod tests {
         assert_eq!((fog.at(30.0), fog.at(500.0)), (0, 0));
         assert!((126..=128).contains(&fog.at(20.0)));
         assert!(fog.at(12.0) > fog.at(18.0));
+    }
+
+    #[test]
+    fn a_mesh_is_repeated_at_each_place() {
+        let cube = Mesh::cube(1.0).with_uvs(alloc::vec![Vec2::new(0.25, 0.75); 8]);
+        let places = [
+            Transform::from_xyz(10.0, 0.0, 0.0),
+            Transform::from_xyz(0.0, 0.0, -4.0)
+                .with_rotation(bevy_math::Quat::from_rotation_y(
+                    core::f32::consts::FRAC_PI_2,
+                ))
+                .with_scale(Vec3::splat(2.0)),
+        ];
+        let both = cube.repeated(&places);
+        assert_eq!((both.positions.len(), both.triangle_count()), (16, 24));
+        // The second copy's triangles name the second copy's positions.
+        assert!(both.triangles[12..].iter().flatten().all(|&i| i >= 8));
+        assert_eq!(both.uvs.len(), 16);
+        // The first copy is the cube moved; the second is turned and twice the size.
+        assert!(near(both.positions[0].to_array(), [9.5, -0.5, -0.5]));
+        let far = both.positions[8..]
+            .iter()
+            .map(|p| p.x.abs())
+            .fold(0.0, f32::max);
+        assert!((far - 1.0).abs() < 1e-4);
+        // A face of the turned copy faces the turned way, and still outwards.
+        let (first, turned) = (both.normals[0], both.normals[12]);
+        assert!(near(first.to_array(), [1.0, 0.0, 0.0]));
+        assert!(near(turned.to_array(), [0.0, 0.0, -1.0]));
+        // The ball holds both copies.
+        assert!(both.radius > 5.0);
     }
 
     #[test]

@@ -447,6 +447,14 @@ pub struct FrameStats {
     /// of each mesh in view (the vector unit drops the ones facing away or outside), plus
     /// the pieces the CPU cut from triangles that cross the edge of the view.
     pub triangles: u32,
+    /// [`Billboard`](crate::Billboard)s drawn in the last frame: the ones in view.
+    pub billboards: u32,
+    /// Copies of [`Instances`](crate::Instances) handed to the renderer in the last
+    /// frame, in view or not (their triangles are counted in `triangles`).
+    pub instances: u32,
+    /// Entities with a [`Lod`](crate::Lod) that showed a coarser mesh than their
+    /// finest in the last frame.
+    pub lod_reduced: u32,
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
     pub draw_2d_micros: u32,
@@ -545,6 +553,13 @@ type Flat<'w, 's> = (
     Query<'w, 's, (Entity, &'static Text, Option<&'static TextStyle>, Place)>,
     Query<'w, 's, (Entity, &'static TileMap, Place)>,
     Res<'w, Camera2d>,
+);
+
+/// The list of 3D things to draw, kept between frames, and what the opt-in parts
+/// (`Instances`, `Billboard`) add to it.
+type Solid<'w, 's> = (
+    Local<'s, Vec<crate::render3d::Object>>,
+    ResMut<'w, crate::render3d::Extra3d>,
 );
 
 /// The cameras there are to draw from, and the viewpoint that was chosen.
@@ -664,7 +679,7 @@ pub(crate) fn draw(
     (cameras, mut view): Viewpoints,
     objects: Query<(Entity, &Mesh3d, &GlobalTransform, Option<&Blend>)>,
     skins: Query<&crate::skin::Skin>,
-    mut objects_3d: Local<Vec<crate::render3d::Object>>,
+    (mut objects_3d, mut extra): Solid,
     mut meshes: ResMut<Meshes>,
     (light, ambient, suns, sky, fog): (
         Res<Light>,
@@ -825,6 +840,15 @@ pub(crate) fn draw(
             objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
                 (*mesh, *at, entity, blend.copied().unwrap_or_default())
             }));
+            // The copies of meshes that are not entities (none, in most games).
+            let extra = extra.bypass_change_detection();
+            objects_3d.extend(
+                extra
+                    .objects
+                    .iter()
+                    .map(|&(mesh, at, entity)| (mesh, at, entity, Blend::default())),
+            );
+            stats.instances = extra.objects.len() as u32;
             // Coloured lights, if the game has asked for them: each sun shines along its
             // entity's own −z axis.
             let coloured = ambient.as_deref().map(|ambient| {
@@ -878,7 +902,7 @@ pub(crate) fn draw(
                     fog: fog.as_deref().map(Fog::for_gs),
                     of: &effects_of,
                 });
-            crate::render3d::draw_meshes(
+            let triangles = crate::render3d::draw_meshes(
                 screen,
                 packet,
                 vu1,
@@ -899,7 +923,16 @@ pub(crate) fn draw(
                 &mut clip_space,
                 &mut outside,
                 &mut profile,
-            )
+            );
+            // Billboards, in a game that has any, over the finished 3D picture.
+            stats.billboards = match extra.draw_billboards {
+                Some(draw) if !extra.billboards.is_empty() => {
+                    let texture_of = |id: TextureId| textures.get(id.0).copied();
+                    draw(screen, packet, camera, &texture_of, &mut extra.billboards)
+                }
+                _ => 0,
+            };
+            triangles
         }
         None => 0,
     };

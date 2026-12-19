@@ -75,6 +75,24 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
 
+### More for models (unreleased, not run on a console yet)
+- Done on PC and web: `Billboard` (a picture that faces the camera, one sprite of the
+  graphics chip each, depth-tested), `Lod` (coarser meshes by distance, from `_LOD1`
+  names in Blender, with hysteresis), `AnimationBlend` (cross-fade and held blend of two
+  animations), `AnimationEvents` (named moments from Blender custom properties or from
+  code, sent as messages), `BoneAttachment`, `Instances` (many copies from one entity)
+  and `Mesh::repeated` (many copies as one mesh). Guide: [More for models](models.md);
+  example: `extras`.
+- To do on a console: run `extras`; see that a billboard's depth agrees with the meshes
+  around it (the sprite's one depth is worked out on the CPU, the meshes' on the vector
+  unit); measure 500 copies as entities, as `Instances` and as one mesh.
+- Known limits: `Instances` saves the entities but not the per-copy hand-off to the
+  vector unit (that needs a vector-unit program that takes several matrices per batch);
+  billboards are drawn after see-through meshes and stay upright when the camera rolls;
+  two animations mixed, not more; two bones per corner (four need a new file version
+  and a slower bending loop); level of detail by name only for objects with one
+  material, and not for boned meshes.
+
 ### Levels and loading (unreleased, not run on a console yet)
 - Done on PC and web: unloading everything loaded since a mark (scenes, meshes,
   textures, fonts, video memory), ids that go stale instead of dangling, `Levels` to

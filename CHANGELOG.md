@@ -131,6 +131,37 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   controller is plugged in, a `Recording` plays the whole game and the checks watch
   it. [A whole small game](docs/showcase.md) is the tour of it. Its disc ID is
   `SLUS_990.30`.
+- **More for models.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console. A new example, `extras` (19 checks), and a new
+  guide, [More for models](docs/models.md). Each part is a component that brings its
+  own code: a game that uses none of them is the size it was.
+  - `Billboard`: a picture in the 3D world that faces the camera, fully or upright
+    (`.standing()`), cut out or soft, hidden by what is in front of it; shows a
+    `SpriteAnimation`'s frames if the entity has one. Drawn as one sprite of the
+    graphics chip (five register writes) rather than two triangles through the vector
+    unit. `FrameStats::billboards`.
+  - `Lod`: up to three coarser meshes by distance, with hysteresis so that nothing
+    flickers at the edge. From Blender by name with no change to the file format:
+    `Rock_LOD1` beside `Rock`, the distance in a custom property `LodDistance`; the
+    system `lods_from_names` (or `Scenes::apply_lods`) sets it up.
+    `FrameStats::lod_reduced`.
+  - `AnimationBlend`: a second animation mixed into the player's, held at a weight
+    (`hold`) or faded in over a time until it has taken over (`cross_fade`), optionally
+    kept in step with the first.
+  - `AnimationEvents` and the `AnimationEvent` message: named moments in an animation.
+    From Blender as custom properties `Event.<animation>.<name>` (pose markers are not
+    exported by Blender's glTF exporter), or from code with
+    `Scenes::add_animation_event`. Scene files gain an optional list of events at their
+    end; a file without events is byte for byte what it was, and the version is still 3.
+  - `BoneAttachment`: an entity made the child of a bone by its Blender name.
+  - `Instances`: many copies of a mesh from one entity with a fixed capacity, each
+    culled on its own. `Mesh::repeated`: many copies as one mesh, for scenery that
+    never moves. `Scenes::mesh_named`. Measured on a PC only (500 crates): as entities
+    417 µs of queueing for 593 meshes, as `Instances` 397 µs, as one mesh 105 µs for 94
+    meshes. `Instances` saves the entities, not the per-copy hand-off.
+    `FrameStats::instances`.
+  - Not done: more than two bones per corner. It cannot be had without slowing every
+    boned mesh; what it takes is written in the guide.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.

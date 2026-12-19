@@ -28,6 +28,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
@@ -210,6 +211,9 @@ Resource. Counts and timings of the previous frame, for on-screen meters and che
 | `period_micros: u32` | Microseconds between the last two frames: the real frame period |
 | `quads`, `sprites`, `texts: u32` | How many of each were drawn |
 | `tiles: u32` | Tiles of [`TileMap`](#tilemap)s drawn: the ones on screen that are not empty |
+| `billboards: u32` | [`Billboard`](#billboard)s drawn: the ones in view |
+| `instances: u32` | Copies handed to the renderer by [`Instances`](#instances), before the view check |
+| `lod_reduced: u32` | Entities with a [`Lod`](#lod) that show a coarser mesh than their finest |
 | `triangles: u32` | 3D triangles handed to the graphics hardware: every triangle of each mesh in view (the vector unit drops the ones facing away or outside), plus the pieces the CPU cut from triangles that cross the edge of the view |
 | `draw_3d_micros`, `draw_2d_micros: u32` | The part of `work_micros` spent drawing 3D and 2D |
 | `profile: Profile` | Where the time went, in more detail |
@@ -795,6 +799,7 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `Mesh::new(positions, triangles)` | From corner positions and triangles (three `u16` indices each, counter-clockwise seen from outside) |
 | `Mesh::from_obj(text)` | From a Wavefront OBJ file's text: positions, texture coordinates and faces |
 | `Mesh::merged(&[(mesh, offset, color)])` | Several meshes as one, each part with its own colour |
+| `mesh.repeated(&[Transform]) -> Mesh` | One mesh made of a copy of this one at each place, for scenery that never moves: one fixed cost per 110 triangles instead of one per copy. See [Many copies](models.md#6-many-copies) |
 
 | Builder method | |
 |---|---|
@@ -1089,6 +1094,11 @@ Resource. Every scene that is loaded.
 | `load_prop(name, ..) -> Result<SceneId, SceneError>` | `props/PROP_<name>`, once |
 | `spawn_prop(name, transform, &mut commands, ..) -> Result<Entity, SceneError>` | One more copy of that prop at a place; all copies share its meshes and textures |
 | `is_loaded(scene) -> bool`, `len()` | |
+| `mesh_named(scene, name) -> Option<Mesh3d>` | The mesh of that object as the scene draws it (its first material), to draw more of it yourself: for [`Instances`](#instances) |
+| `add_animation_event(scene, animation, time, name) -> bool` | Declares an event `time` seconds into an animation; see [`AnimationEvents`](#animationevents). False if there is no such animation |
+| `animation_events(scene, animation)` | That animation's events in the order of their times: (seconds, name) |
+| `event_name(&event) -> &str` | The name of the event an [`AnimationEvent`](#animationevent) is about |
+| `apply_lods(&player, &mut commands) -> usize` | Gives a spawned scene's objects their [`Lod`](#lod)s from their names; what [`lods_from_names`](#lods_from_names) calls |
 | `mark(&display, &meshes) -> LoadMark` | Notes everything that is loaded now |
 | `unload_since(mark, &mut display, &mut meshes)` | Unloads everything loaded since the mark: scenes, meshes, textures, fonts. See [Levels and loading](#levels-and-loading) |
 
@@ -1199,6 +1209,185 @@ it rather than these two unless you want something else. Rays are described unde
 within 60° of level and as wall otherwise. A surface is floor whichever way it faces,
 so the underside of a slab is "ground" for a point below it: give `ground` a point at
 or above the feet, never far below.
+
+## More for models
+
+Billboards, level of detail, mixed animations, events, bones to hang things on, many
+copies. The guide is [More for models](models.md); `examples/extras` uses all of it.
+**Not run on a console yet.** Each of these enlists its own work when the first one is
+spawned: a game without them has no code for them.
+
+### `Billboard`
+
+Component. A picture in the 3D world that faces the camera, at the entity's
+`Transform`; hidden by whatever is in front of it. Drawn as one sprite of the graphics
+chip, after all meshes.
+
+| Member | |
+|---|---|
+| `Billboard::new(texture, size: Vec2)` | The whole texture, `size` metres wide and high, centred on the entity, facing the camera fully, cut out where the texture is less than half opaque |
+| `.standing()` | Upright in the world, bottom edge on the entity's place: a tree |
+| `.region((left, top, right, bottom))` | Only this part of the texture, in texels |
+| `.soft()` | Mixed over what is behind it instead of cut out: smoke, a glow |
+| `texture: TextureId`, `size: Vec2` | `size` is in metres, times the entity's scale |
+| `region: Option<(u32, u32, u32, u32)>` | `None` = all of the texture |
+| `tint: Color`, `opacity: u8` | Multiplies the texture's colour; 255 = as opaque as the texture says |
+| `offset: Vec2` | Where the picture is relative to the entity, in widths and heights: (0, 0) centred, (0, 0.5) standing on it |
+| `upright: bool` | Turn only about the vertical axis (shorter seen from above), or face the camera fully |
+| `cutout: Option<u8>` | Pixels with alpha below this are left out and the rest hide what is behind them. `None`: soft; drawn after the others, farthest first, hiding nothing |
+
+```rust
+commands.spawn((
+    Billboard::new(tree_texture, Vec2::new(2.0, 3.0)).standing(),
+    Transform::from_xyz(4.0, 0.0, -12.0),
+));
+```
+
+With a [`SpriteAnimation`](#spriteanimation) on the same entity and no `Sprite`, the
+billboard shows that animation's frames. It stays upright on screen when the camera
+rolls, and no light falls on it.
+
+### `Lod`
+
+Component, beside a [`Mesh3d`](#mesh3d). Swaps `Mesh3d::mesh` by the entity's distance
+from the camera (the camera of the frame before, to the entity's origin).
+
+| Member | |
+|---|---|
+| `Lod::new(finest: MeshId)` | Starts with the mesh shown up close |
+| `.then(mesh, distance)` | A coarser mesh, shown from `distance` metres on. Up to three (`Lod::LEVELS` is 4, the finest included), in rising order of distance |
+| `hysteresis: f32` | How far past a distance the switch happens, as a share of it. 0.1 by default: with 20 m, coarser from 22 m, finer again inside 18 m |
+| `levels() -> &[(MeshId, f32)]` | The meshes with their distances, finest first |
+| `level() -> usize` | The one showing now: 0 is the finest |
+
+```rust
+commands.spawn((
+    Mesh3d::new(tree, Color(255, 255, 255)),
+    Lod::new(tree).then(tree_coarse, 15.0).then(tree_coarsest, 40.0),
+    Transform::from_xyz(4.0, 0.0, -30.0),
+));
+```
+
+Only the mesh changes: colour, texture and the rest of the `Mesh3d` stay.
+
+### `lods_from_names`
+
+A system, not added by the plugin. In `Update` it gives every scene that is spawned its
+[`Lod`](#lod)s from the names of its objects (`Rock_LOD1` beside `Rock`; see
+[Level of detail from names](BLENDER.md#level-of-detail)), in the frame after the spawn.
+It calls `Scenes::apply_lods`.
+
+```rust
+app.add_systems(Update, bevy_ps2::lods_from_names);
+```
+
+### `Instances`
+
+Component. Many copies of one mesh from one entity. Each copy's place is relative to
+the entity's `Transform`; each is checked against the view on its own and drawn as a
+`Mesh3d` would be. It saves the entities, not the per-copy hand-off to the vector unit:
+see [Many copies](models.md#6-many-copies) for what to use when.
+
+| Member | |
+|---|---|
+| `Instances::new(mesh: Mesh3d, capacity)` | Room for `capacity` copies; never grows |
+| `Instances::at(mesh, &[Transform])` | Exactly these copies |
+| `mesh: Mesh3d` | What every copy looks like |
+| `push(place) -> Option<usize>` | One more copy; its number, or `None` when full |
+| `set(index, place)` | Moves a copy |
+| `swap_remove(index)` | Takes a copy out; the last one takes its number |
+| `clear()`, `places() -> &[Transform]`, `len()`, `is_empty()`, `capacity()` | |
+
+```rust
+let mut posts = Instances::new(Mesh3d::new(post, Color(120, 90, 60)), 64);
+for n in 0..40 {
+    posts.push(Transform::from_xyz(n as f32 * 1.5, 0.0, 0.0));
+}
+commands.spawn((posts, Transform::default()));
+```
+
+Does not combine with [`Lod`](#lod) or [`Skin`](#skin).
+
+### `AnimationBlend`
+
+Component, on the entity with the [`AnimationPlayer`](#animationplayer). Mixes a second
+animation into the one the player plays.
+
+| Member | |
+|---|---|
+| `AnimationBlend::new()` | Nothing mixed in yet; the player plays as without it |
+| `.in_step()` | The same with `in_step` set |
+| `hold(animation, weight)` | Mixes `animation` in at `weight` (0 = the player's alone, 1 = this one alone) and keeps it there. Calling it again with the same animation only changes the weight |
+| `cross_fade(animation, seconds)` | Fades `animation` in over that time; at the end the player plays it alone and nothing is mixed |
+| `clear()` | Stops mixing at once |
+| `animation() -> Option<usize>`, `fading() -> bool` | What is mixed in; whether a cross-fade is under way |
+| `time`, `speed: f32`, `repeat: bool` | The second animation's, as the player's own. `speed` is not used while `in_step` is set |
+| `weight: f32` | The second animation's share of the pose; a cross-fade moves it |
+| `in_step: bool` | Keep the second animation as far through its length as the player's is through its own |
+
+```rust
+fn run(scenes: Res<Scenes>, mut heroes: Query<(&AnimationPlayer, &mut AnimationBlend)>) {
+    for (player, mut blend) in &mut heroes {
+        if let Some(run) = scenes.animation(player.scene(), "Run") {
+            blend.cross_fade(run, 0.25);
+        }
+    }
+}
+```
+
+Positions and scales are mixed along a straight line, rotations the shorter way round.
+
+### `AnimationEvents`
+
+Component, on the entity with the [`AnimationPlayer`](#animationplayer):
+`AnimationEvents::default()`. With it, an [`AnimationEvent`](#animationevent) is sent
+each time the animation plays through one of its events. With an
+[`AnimationBlend`](#animationblend) too, the events are those of whichever animation
+has more than half the weight.
+
+### `AnimationEvent`
+
+Message. An animation has played through one of its events (from
+[Blender](BLENDER.md#animation-events) or `Scenes::add_animation_event`).
+
+| Field | |
+|---|---|
+| `entity: Entity` | The entity with the `AnimationPlayer` |
+| `scene: SceneId`, `animation: usize` | Which animation |
+| `event: usize` | The event's number among that animation's, in the order of their times. `Scenes::event_name(&event)` gives its name |
+
+```rust
+fn footsteps(scenes: Res<Scenes>, mut events: MessageReader<AnimationEvent>) {
+    for event in events.read() {
+        if scenes.event_name(event) == "Step" { /* play the footstep */ }
+    }
+}
+```
+
+Sent when the animation's time passes the event, forwards or backwards, each time round
+a repeating animation; one at time 0 also when the animation starts. At most a frame
+late.
+
+### `BoneAttachment`
+
+Component. Makes its entity a child of a bone (or any named object) of a spawned scene,
+the first frame that object can be found; the entity's `Transform` is then relative to
+the bone, whose own y axis runs along it.
+
+| Member | |
+|---|---|
+| `BoneAttachment::new(root, bone)` | `root` is the entity the scene was spawned on or under; `bone` the name in Blender |
+| `.in_metres()` | Keep the `Transform` in metres even if the armature is scaled |
+| `root: Entity`, `bone`, `in_metres: bool` | |
+| `bone_entity() -> Option<Entity>` | The bone's entity once attached |
+
+```rust
+commands.spawn((
+    Mesh3d::new(sword, Color(200, 200, 210)),
+    BoneAttachment::new(hero, "Hand.R"),
+    Transform::from_xyz(0.0, 0.1, 0.0),
+));
+```
 
 ## Levels and loading
 

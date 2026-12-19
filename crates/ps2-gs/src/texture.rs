@@ -424,6 +424,89 @@ impl Screen {
     }
 }
 
+impl Screen {
+    /// Starts a run of sprites that stand in the 3D scene (see [`Screen::sprites_3d_add`]):
+    /// each has a depth and is hidden by what is nearer. Call between
+    /// [`Screen::begin_3d`] and [`Screen::begin_2d`].
+    ///
+    /// Every sprite is mixed over the picture by its alpha. With `cutout` its pixels
+    /// below that alpha are left out and the rest write their depth, so such sprites
+    /// can be drawn in any order; without, no depth is written and the sprites should
+    /// come from the farthest to the nearest.
+    pub fn sprites_3d_begin(&self, p: &mut Packet, texture: &Texture, cutout: Option<u8>) {
+        p.reg_far(gp::TEX0_1, texture.tex0(), texture.far())
+            .reg(gp::CLAMP_1, 1 | 1 << 2)
+            .reg(
+                gp::TEST_1,
+                crate::regs::TEST_NEARER | crate::regs::test_alpha_at_least(cutout.unwrap_or(1)),
+            )
+            .reg(gp::ZBUF_1, self.zbuf(cutout.is_some()))
+            .reg(
+                gp::PRIM,
+                crate::regs::PRIM_SPRITE
+                    | crate::regs::PRIM_TEXTURED
+                    | crate::regs::PRIM_BLEND
+                    | crate::regs::PRIM_UV,
+            );
+    }
+
+    /// One sprite of a run begun with [`Screen::sprites_3d_begin`]: `dst`, `src` and
+    /// `flip` as for [`Screen::sprites_add`], at one `depth` all over (0 is the
+    /// farthest, 65535 the nearest), with its own `tint` and `alpha` (128 = unchanged).
+    ///
+    /// `dst` may reach outside the screen, as far as it likes: the part on the screen
+    /// is drawn. (The graphics chip itself cannot be given a corner more than about
+    /// 1700 pixels off the screen.) Returns whether anything of it was on the screen.
+    #[allow(clippy::too_many_arguments)]
+    pub fn sprites_3d_add(
+        &self,
+        p: &mut Packet,
+        dst: (i32, i32, i32, i32),
+        src: (u32, u32, u32, u32),
+        flip: (bool, bool),
+        depth: u32,
+        tint: Rgb,
+        alpha: u8,
+    ) -> bool {
+        let (u0, u1) = texture_span(src.0, src.2, dst.2 - dst.0, flip.0);
+        let (v0, v1) = texture_span(src.1, src.3, dst.3 - dst.1, flip.1);
+        let across = cut_span((dst.0, dst.2), (u0, u1), self.width as i32);
+        let down = cut_span((dst.1, dst.3), (v0, v1), self.height as i32);
+        let (Some((x0, x1, u0, u1)), Some((y0, y1, v0, v1))) = (across, down) else {
+            return false;
+        };
+        let color =
+            tint.0 as u64 | (tint.1 as u64) << 8 | (tint.2 as u64) << 16 | (alpha as u64) << 24;
+        let z = (depth.min(0xFFFF) as u64) << 32;
+        p.reg(gp::RGBAQ, color | (1.0f32.to_bits() as u64) << 32)
+            .reg(gp::UV, u0 | v0 << 16)
+            .reg(gp::XYZ2, self.xyz(x0, y0) | z)
+            .reg(gp::UV, u1 | v1 << 16)
+            .reg(gp::XYZ2, self.xyz(x1, y1) | z);
+        true
+    }
+}
+
+/// The part of a sprite's side that is on a screen `size` pixels wide: the side runs
+/// from pixel `ends.0` to `ends.1` and shows the texture from `texture.0` to
+/// `texture.1` (in 1/16 texel). Returns the pixels and texture coordinates of what is
+/// left, or `None` if nothing is.
+fn cut_span(ends: (i32, i32), texture: (u64, u64), size: i32) -> Option<(i32, i32, u64, u64)> {
+    let (from, to) = (ends.0.max(0), ends.1.min(size));
+    if from >= to {
+        return None;
+    }
+    if (from, to) == ends {
+        return Some((from, to, texture.0, texture.1));
+    }
+    // The texture coordinate at a pixel between the ends, on the straight line the
+    // chip itself draws between them.
+    let (first, last) = (texture.0 as i64, texture.1 as i64);
+    let length = (ends.1 - ends.0) as i64;
+    let at = |pixel: i32| (first + (last - first) * (pixel - ends.0) as i64 / length).max(0) as u64;
+    Some((from, to, at(from), at(to)))
+}
+
 /// Texture coordinates, in 1/16 texel, for the two ends of a sprite that shows texels
 /// `from..to` over `pixels` pixels.
 ///
@@ -460,6 +543,28 @@ fn texture_span(from: u32, to: u32, pixels: i32, mirrored: bool) -> (u64, u64) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_sprite_reaching_off_the_screen_keeps_its_texels_in_place() {
+        use super::cut_span;
+        // Wholly on the screen: as it was.
+        assert_eq!(cut_span((10, 74), (8, 1032), 640), Some((10, 74, 8, 1032)));
+        // Wholly off it: nothing.
+        assert_eq!(cut_span((-80, -16), (8, 1032), 640), None);
+        assert_eq!(cut_span((640, 700), (8, 1032), 640), None);
+        // Half off the left edge: the right half of the texture is left.
+        assert_eq!(
+            cut_span((-32, 32), (0, 1024), 640),
+            Some((0, 32, 512, 1024))
+        );
+        // A quarter off the right edge, far larger than the chip could be given.
+        assert_eq!(
+            cut_span((-9360, 640), (0, 1600), 640),
+            Some((0, 640, 1497, 1600))
+        );
+        // Mirrored: the texture runs down, and still does.
+        assert_eq!(cut_span((-32, 32), (1024, 0), 640), Some((0, 32, 512, 0)));
+    }
+
     use super::*;
 
     #[test]
