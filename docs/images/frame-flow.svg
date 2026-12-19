@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="620" viewBox="0 0 720 620" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1a1a1a">
+  <title>Where a frame goes on the console</title>
+  <desc>On the main CPU (EE): the game's systems, the engine's jobs and transforms, then the bevy_ps2 renderer. It writes 3D batches and 2D packets into main memory. DMA carries the 3D batches through VIF1 to the VU1 program, which sends finished triangles to the GS, and the 2D packets through the GIF to the GS. The GS draws into video memory; at the vertical blank the finished buffer is shown on the TV.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="720" height="620" fill="#ffffff"/>
+  <text x="360" y="26" text-anchor="middle" font-size="18" font-weight="bold">One frame: 20 ms on PAL, 16.7 ms on NTSC</text>
+
+  <!-- EE area -->
+  <rect x="20" y="42" width="680" height="236" rx="8" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="34" y="64" font-weight="bold" fill="#3a6ea5">EE, the main CPU (294 MHz)</text>
+
+  <rect x="40" y="76" width="200" height="62" rx="6" fill="#ffffff" stroke="#3a6ea5" stroke-width="1.5"/>
+  <text x="140" y="100" text-anchor="middle" font-weight="bold">Game systems</text>
+  <text x="140" y="122" text-anchor="middle" font-size="13">Update: your code</text>
+  <line x1="240" y1="107" x2="268" y2="107" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="270" y="76" width="200" height="62" rx="6" fill="#ffffff" stroke="#3a6ea5" stroke-width="1.5"/>
+  <text x="370" y="100" text-anchor="middle" font-weight="bold">Jobs, transforms</text>
+  <text x="370" y="122" text-anchor="middle" font-size="13">PostUpdate: bevy_ps2</text>
+  <line x1="470" y1="107" x2="498" y2="107" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="500" y="76" width="180" height="62" rx="6" fill="#ffffff" stroke="#3a6ea5" stroke-width="1.5"/>
+  <text x="590" y="100" text-anchor="middle" font-weight="bold">Renderer: draw</text>
+  <text x="590" y="122" text-anchor="middle" font-size="13">Last: bevy_ps2</text>
+
+  <line x1="560" y1="138" x2="250" y2="176" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="610" y1="138" x2="560" y2="176" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- in RAM -->
+  <rect x="40" y="178" width="380" height="84" rx="6" fill="#ffffff" stroke="#777777" stroke-width="1.5"/>
+  <text x="56" y="200" font-weight="bold">3D: batches of up to 110 triangles</text>
+  <text x="56" y="222" font-size="13">16 quadwords of settings each (matrix, light);</text>
+  <text x="56" y="242" font-size="13">the triangles named by reference, laid out once</text>
+  <rect x="440" y="178" width="240" height="84" rx="6" fill="#ffffff" stroke="#777777" stroke-width="1.5"/>
+  <text x="456" y="200" font-weight="bold">2D: a packet</text>
+  <text x="456" y="222" font-size="13">register writes, 16 bytes</text>
+  <text x="456" y="242" font-size="13">each: quads, sprites, text</text>
+
+  <!-- DMA -->
+  <line x1="230" y1="262" x2="230" y2="310" stroke="#1a1a1a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="560" y1="262" x2="560" y2="430" stroke="#1a1a1a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="240" y="294" font-size="13" font-weight="bold">DMA (VIF1)</text>
+  <text x="570" y="294" font-size="13" font-weight="bold">DMA (GIF)</text>
+  <text x="570" y="312" font-size="13">the CPU goes on</text>
+  <text x="570" y="330" font-size="13">with other work</text>
+
+  <!-- VU1 -->
+  <rect x="40" y="312" width="380" height="96" rx="6" fill="#eef7ee" stroke="#3d8b3d" stroke-width="1.5"/>
+  <text x="56" y="336" font-weight="bold">VU1: the vector unit (16 KB of memory)</text>
+  <text x="56" y="358" font-size="13">program mesh.vsm, 70 cycles a triangle: transform,</text>
+  <text x="56" y="378" font-size="13">divide by distance, light, drop what faces away</text>
+  <text x="56" y="398" font-size="13">or lies outside, convert; then XGKICK to the GS</text>
+  <line x1="230" y1="408" x2="330" y2="430" stroke="#1a1a1a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- GS -->
+  <rect x="240" y="432" width="440" height="84" rx="6" fill="#fdf3e6" stroke="#b5771f" stroke-width="1.5"/>
+  <text x="256" y="456" font-weight="bold">GS: the graphics chip, 4 MB of video memory</text>
+  <text x="256" y="478" font-size="13">draws triangles, sprites, rectangles into the hidden</text>
+  <text x="256" y="498" font-size="13">screen buffer; a depth buffer; the textures</text>
+  <line x1="460" y1="516" x2="460" y2="548" stroke="#1a1a1a" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- TV -->
+  <rect x="300" y="550" width="320" height="52" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="2"/>
+  <text x="460" y="572" text-anchor="middle" font-weight="bold">The TV</text>
+  <text x="460" y="592" text-anchor="middle" font-size="13">present: wait for vertical blank, flip</text>
+
+  <!-- CPU edge note -->
+  <rect x="40" y="432" width="180" height="84" rx="6" fill="#ffffff" stroke="#777777" stroke-width="1.5" stroke-dasharray="5,4"/>
+  <text x="52" y="454" font-size="13" font-weight="bold">At the edge of the view</text>
+  <text x="52" y="474" font-size="13">the CPU cuts the triangles</text>
+  <text x="52" y="494" font-size="13">that cross it: they go</text>
+  <text x="52" y="512" font-size="13">to the GS in a packet</text>
+</svg>
