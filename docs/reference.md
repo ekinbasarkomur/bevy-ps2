@@ -25,7 +25,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
@@ -561,6 +561,7 @@ costs least, with its light **baked**: painted or baked into vertex colours in B
 and shown as it is ([`Mesh3d::unlit`](#mesh3d); see
 [Baked light](BLENDER.md#baked-light)). And what moves through such a level can be lit
 in colour, by [`Sun`](#sun)s and an [`Ambient`](#ambient). `examples/dusk` does both.
+A [`PointLight`](#pointlight) adds a lantern's light to the lit meshes near it.
 
 ### `Sun`
 
@@ -618,6 +619,36 @@ reach twice the texture's own brightness. Coloured lighting runs a second progra
 the vector unit, 82 cycles a triangle instead of 70; baked meshes and games without an
 `Ambient` keep the first.
 
+### `PointLight`
+
+Component. A light at its entity's place that shines in all directions and fades with
+distance: a lantern, a torch. **Not run on a console yet.** Guide:
+[Point lights for moving things](lighting.md#point-lights-for-moving-things).
+
+| Field | Default (`PointLight::new(color, range)`) | |
+|---|---|---|
+| `color: Color` | | The light's colour |
+| `brightness: f32` | 1 | Its strength right at the light: 1 shows a surface that faces it in its full colour; may be more |
+| `range: f32` | | The distance in metres at which it has faded to nothing; at half of it a quarter is left |
+
+```rust
+commands.spawn((
+    PointLight { brightness: 2.0, ..PointLight::new(Color(255, 170, 60), 5.0) },
+    Transform::from_xyz(2.0, 1.0, 3.0),
+));
+```
+
+It lights the meshes [`Sun`](#sun)s light (not [`unlit`](#mesh3d) ones, and only once
+an [`Ambient`](#ambient) exists). Each mesh takes **one** amount of light from it,
+worked out at the mesh's middle: `color x brightness x (1 - distance / range)²`, from
+the light's side. All point lights in reach of a mesh become one directional light for
+it, in a place no sun uses; what has no side (lights on opposite sides, a light inside
+the mesh's own ball, or all three places taken by suns) is added to the light from all
+around at half strength. Right for things much smaller than `range` (up to about a
+third of it across), wrong for big meshes, which brighten all over. The vector unit's
+program and its inputs are the ones coloured lights always used. Cost: per lit mesh in
+view, a distance for every point light and a few sums for each one in reach.
+
 ### `BlobShadow`
 
 Component. A soft, round, dark patch on the ground under the entity: the cheapest
@@ -629,6 +660,7 @@ shadow there is, and enough to make a moving thing sit in the world.
 | `darkness: u8` | 150 | How dark its middle is: 0 nothing, 255 black. It fades to nothing at the rim |
 | `reach: f32` | 4 | The height above the ground at which the shadow has faded away |
 | `ground: Option<f32>` | `None` | `None`: the floor is found in the collision of the levels loaded with `Scenes::load_level`. `Some(height)`: a flat floor at that height, for a game without one |
+| `fitted: bool` | `false` | Lay the patch over the ground point by point (see below); `BlobShadow::new(radius).fitted()` sets it. Does nothing with a `ground` given |
 
 ```rust
 commands.spawn((
@@ -647,6 +679,16 @@ not bend over an edge: at the rim of a platform part of it hangs in the air, whi
 this size is hard to see. Each shadow costs one floor look-up and twelve triangles on
 the main CPU, and the first one in a frame makes the vector unit finish its queue
 early; a dozen are cheap, hundreds are not what this is for.
+
+A **fitted** shadow (`BlobShadow::new(0.6).fitted()`; **not run on a console yet**)
+looks the floor up under eight points of its rim too, and twice more along each of
+those spokes that has left the middle's floor. It runs on across a change of slope, is
+cut off at a ledge, and lies on the treads of a stair in pieces; ground on another
+level gets its piece if it is within `reach` below the entity, fainter the lower it
+is. 9 to 25 floor look-ups instead of 1, and 8 triangles on open ground (40 at the
+very most). It misses what is narrower than a quarter of its radius and stops up to
+that far short of an edge. See
+[A shadow under moving things](lighting.md#3-a-shadow-under-moving-things).
 
 ### `Sky`
 
@@ -670,6 +712,32 @@ triangles, whatever the level. A camera that looks a little down, as most do, se
 the first 10 to 20 degrees above the horizon, so the colour between `horizon` and `top`
 is most of what shows: pick `horizon` for the mood. The horizon is drawn level; a camera
 that rolls keeps a level sky.
+
+### `SkyPicture`
+
+Resource. A picture as the sky: a wide strip drawn over the [`Sky`](#sky)'s colours
+(or the [`ClearColor`](#clearcolor)), behind everything 3D. It slides sideways as the
+camera turns, comes round again, and follows the horizon up and down. **Not run on a
+console yet.** Guide: [A picture as the sky](lighting.md#a-picture-as-the-sky).
+
+| Field | Default (`SkyPicture::new(texture)`) | |
+|---|---|---|
+| `texture: TextureId` | | The picture; its left and right edges should fit together. Transparent texels show the sky's colours |
+| `scale: u32` | 2 | Screen pixels per texel, a whole number |
+| `repeats: Option<u32>` | `None` | How many times the picture is seen in a full turn. `None`: the whole number nearest to the speed the world turns at (5 for 256 texels at scale 2 and a 60° camera) |
+| `horizon: Option<u32>` | `None` | The row of the picture, in texels from its top, that lies on the horizon. `None`: its bottom edge |
+
+```rust
+let hills = display.load_image_asset("hills.qoi").expect("the sky picture");
+commands.insert_resource(SkyPicture::new(hills));
+```
+
+Looking along −z, the middle of the picture is in the middle of the screen. It is two
+or three sprites, drawn first and without depth, moved by whole pixels: with a whole
+number of pixels to a texel the nearest-texel sampling is exact and nothing shimmers.
+A 256x128 picture with a palette takes 33 KB of video memory (256x64: 17 KB, 512x128:
+65 KB). It is a flat strip: it turns at one speed across the screen, and stays level
+when the camera rolls. A picture whose texture has been unloaded is not drawn.
 
 ### `Mesh`
 

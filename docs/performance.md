@@ -108,7 +108,9 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   only for the meshes they light. A `BlobShadow` is one floor look-up and twelve
   triangles on the main CPU; the first one in a frame also makes the vector unit finish
   what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
-  shadows, 4.5 ms a frame).
+  shadows, 4.5 ms a frame). A fitted shadow (`BlobShadow::fitted()`) is 9 to 25 floor
+  look-ups, and a `PointLight` is a distance per lit mesh in view: neither has been
+  measured on a console yet, so give fitted shadows to the few things that need them.
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.
