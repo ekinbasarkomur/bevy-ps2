@@ -34,6 +34,29 @@ its milestones are done.
 | 0.6.0 | **M11 Textures and text** | Textured, tinted and half-transparent sprites and a built-in font; the picture is identical on console, PC and web. |
 | 0.4.0 | **M8 2D render plugin** | 502 quads at full frame rate with double buffering; the picture matches a reference checksum. |
 
+## Phases
+
+The versions below say what each release holds. The phases say what the engine is being
+built *for*: the first game, FFNano, a third-person game of running, jumping and
+climbing on an island. Each phase ends with a measurement on a console. Times given here
+are targets, not measurements. Where each technique stands today is in the
+[status table](optimise/status.md); why each one helps is in
+[Optimising for the console](optimise/README.md).
+
+| Phase | Milestone | Ends when |
+|---|---|---|
+| 0 | **The first game on the console, measured.** FFNano builds against `develop` and runs on the PC, the web and the console, and prints its frame counters. | FFNano runs on a console, and its frame time and program size are written down as the baseline for everything after. |
+| 1 | **The parkour core.** Six pieces, in this order, each on its own branch and used in FFNano at once (state today: [Phase 1 pieces](optimise/status.md#phase-1-pieces)): | The island can be played from end to end on a console: running, jumping, vaulting, holding on and climbing; collision, the character, IK and the body together under 2 ms a frame (a target). |
+| | 1. *Collision queries*: rays, ball and capsule sweeps, overlaps and the closest point against the level; a count of queries and their time in `FrameStats`. | 100 rays under 2 ms on a console (a target). |
+| | 2. *Character and camera*: a capsule that slides along walls, climbs steps, keeps to slopes, sticks to the ground and stops at ledges; a third-person camera that keeps out of walls with a ball sweep. | A walk round a map of steps and slopes; controller and camera together under 0.5 ms (a target). |
+| | 3. *Pose tools*: two-bone inverse kinematics (shoulder, elbow, hand; hip, knee, foot), written over the animation; feet placed on the ground by a ray each. | The character's feet stand on a slope; a hand reaches a given point. |
+| | 4. *Grab points*: the converter finds edges of models marked `Climbable` and writes points along them; a game finds the points near it without allocating; vaulting. | The points show in the right places in the debug view; vaulting works. |
+| | 5. *A body on a spring*: a critically damped spring and a pendulum; one dynamic capsule with gravity and level collision, held to a grab point. | Climbing hand over hand works and stays steady at 50 and 60 Hz. |
+| | 6. *Hit queries*: a ray that also says which entity it hit; a capsule sweep for a blade between two frames. | A shot at the centre of the screen and a swing find their targets. |
+| After 1 | **Only when a measurement calls for it**, each with its counter: double buffering in VU1 memory and the early kick (`vu1_wait_micros` over 1 ms); levels of detail and impostors for open maps (`triangles`, `vu1_wait_micros`); skinning on VU1 (bones over budget after VU0); more users of VU0. | Each one shows a gain on a console, before and after, or is taken out again. |
+| 2 | **Physics bodies and ragdolls.** Rigid bodies with sleeping and a budget of awake bodies per level, joints, then ragdolls, rope and cloth made of points and sticks. | The bodies a level allows stay inside their time on a console, and all are asleep soon after they come to rest. |
+| 3 | **An open world.** The level cut into tiles, each with its mesh, collision, grab points and objects, streamed in by a reader thread as the player moves. | A world larger than memory is crossed on a console without a loading screen. |
+
 ## Next
 
 The order below comes from a round of research with reviews (how shipped PS2 games got
@@ -70,8 +93,11 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   0.10.0), a clock
   driven by the vertical blank (written as a choice, `Clock::Frame`: one fixed step per
   TV frame, the same game speed on PAL and NTSC, the same run every time; passes on a
-  PC and the web, not run on a console yet; see [Display options](display.md)),
-  `bevy_input` without reflection (about 0.5 MB of program, estimated).
+  PC and the web, not run on a console yet; see [Display options](display.md)).
+  ~~`bevy_input` without reflection (about 0.5 MB of program, estimated).~~ Done
+  (0.11.0): reflection is off, about 430 KiB less in every console program, one of
+  four parts of Bevy left out that made `rally` 2,823 → 2,111 KiB on a console; see
+  [Program size](inside/program-size.md#41-reflection-off).
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
 
