@@ -11,9 +11,10 @@ use for its levels, and at 4 MiB the build stops.
 
 **Where things stand.** What sections 1 to 3 describe is merged on `develop`.
 Everything from [section 4](#4-the-experiments) on is **experiments: tried, results so
-far**. Each sits on a branch of its own, none is merged, and the decision is waiting
-for the console: how long a frame takes with each setting is being measured on a
-console now.
+far**. Each sits on a branch of its own and none is merged yet. The first console
+measurements are in ([section 5](#what-the-console-measured)): optimising everything
+for size makes a frame a third slower, while keeping the frame's own code fast costs
+under a tenth. A few runs are still to come.
 
 Every size on this page was measured with the console's real toolchain and link,
 **on a Mac** unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB
@@ -348,6 +349,43 @@ the **console's** release build only: PC and web keep `opt-level = 2`.
 (`hello`, without Bevy, grows by 4 KiB with `"z"`, from 205 to 210: a small program has
 little generic code to save on.)
 
+### What the console measured
+
+The first console runs are in (**measured on a PlayStation 2**, one run of each; a
+second run of the starting point, to show how much a run varies by itself, is still to
+come). The figure is Pebble Rally's work per frame, the mean of 600 frames (frames 100
+to 700 of a race with nobody at the controller), split into the parts the engine's own
+counters time. The programs' sizes on the console machine match the Mac's to 1 or 2 KiB.
+
+| Setting | Work per frame | Drawing in 3D | The game's and Bevy's systems | The CPU's clipping path |
+|---|---|---|---|---|
+| Starting point (`opt-level = 2`) | 7.15 ms | 4.34 ms | 2.09 ms | 0.98 ms |
+| `opt-level = "z"` | 9.68 ms (+35 %) | 5.89 ms | not recorded | 1.58 ms |
+| `"z"` and `codegen-units = 1` | 9.57 ms (+34 %) | 5.93 ms | not recorded | 1.55 ms |
+| `"z"`, the frame's code kept fast | 7.76 ms (+8.6 %) | 4.41 ms | 2.57 ms | 1.13 ms |
+
+All four passed rally's 8 checks on the console, with the same mean number of triangles
+(1043), so each draws the same race.
+
+What it says, in plain words:
+
+- **`"z"` everywhere is too slow.** The program is 44 % smaller, but a frame takes a
+  third longer, most of it in drawing: the small functions the drawing loop calls for
+  every triangle are no longer built into it, and each call costs time. (A smaller
+  program fitting the CPU's 16 KB instruction cache better did not make up for it.)
+- **`codegen-units = 1` changes nothing that matters for speed**: about 100 KiB
+  smaller again, the same frame time as `"z"`.
+- **Keeping the frame's code fast gets most of it back**: the program is almost as small
+  as with `"z"` (1626 KiB against 1586), and drawing in 3D is within 0.07 ms of the
+  starting point. What remains, about 0.6 ms, is in two places that are still compiled
+  for size: Bevy's own per-frame work (scheduling the systems, running queries: +0.48
+  ms) and the CPU's clipping path for triangles at the edge of the screen (+0.15 ms). A
+  run with the whole of `bevy_ps2` compiled for speed is queued, to see how much of that
+  comes back and at what cost in size.
+- A frame has 20 ms (50 Hz) or 16.7 ms (60 Hz): all four leave room, but the time is
+  the game's, and a setting that takes a third of it back for nothing is not the right
+  default.
+
 **`codegen-units = 1`.** The compiler normally splits each crate into pieces and
 compiles them in parallel, which is faster but stops it from seeing the whole crate at
 once. With one piece, it finds more to share and drop: about 100 KiB more off `rally`,
@@ -424,23 +462,25 @@ planned, so this patch is meant to stay.
 
 ## 7. Results so far, and what is being measured
 
-Program sizes, **measured on a Mac**; the last column is **being measured on a
-console** now (Pebble Rally's mean work per frame over frames 100 to 700 of a race,
-with nobody at the controller), and will be filled in when the runs are done.
+Program sizes, **measured on a Mac**; the last column is **measured on a console**
+(Pebble Rally's mean work per frame over frames 100 to 700 of a race, with nobody at
+the controller; one run each). Rows without a time are not measured yet. The v0.10.1
+figure was taken another way (the frame time the example prints, not a mean of 600
+frames), so it does not compare exactly with the others.
 
 | Setting | `rally` | `quads` | `gleamway` | Frame time of `rally` on a console |
 |---|---|---|---|---|
 | v0.10.1 | 2647 | 2316 | | 6.6 ms (measured) |
 | Every feature up front | 3099 | 2922 | 4324 | |
-| Jobs, `small_app`, no builder's paths (`develop`) | 2824 | 2348 | 3707 | |
+| Jobs, `small_app`, no builder's paths (`develop`) | 2824 | 2348 | 3707 || 7.15 ms |
 | Reflection off | 2397 | 1919 | 3695 | |
 | Time plugin in place | 2749 | 2275 | | |
 | Input plugin in place | 2692 | 2216 | | |
 | Parent check left out | −96 | −96 | | |
 | The four together | 2109 | 1631 | 3399 | |
-| `opt-level = "z"` | 1586 | 1357 | 1956 | |
-| `"z"`, `codegen-units = 1` | 1483 | 1263 | 1816 | |
-| `"z"`, the frame's code kept fast | 1626 | 1387 | 1998 | |
+| `opt-level = "z"` | 1586 | 1357 | 1956 || 9.68 ms |
+| `"z"`, `codegen-units = 1` | 1483 | 1263 | 1816 || 9.57 ms |
+| `"z"`, the frame's code kept fast | 1626 | 1387 | 1998 || 7.76 ms |
 | `Transform` with `#[repr(C)]` | +2 | | | |
 
 All in KiB of the 4096 a program may take. An empty cell is not recorded.
