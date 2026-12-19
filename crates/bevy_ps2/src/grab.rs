@@ -220,7 +220,7 @@ impl Ledges {
                     }
                 }
             }
-            cuts.sort_by(f32::total_cmp);
+            cuts.sort_unstable_by(f32::total_cmp);
             for pair in cuts.windows(2) {
                 if pair[1] - pair[0] < 1e-6 {
                     continue;
@@ -235,7 +235,8 @@ impl Ledges {
             }
         }
         pieces.truncate(u16::MAX as usize);
-        pieces.sort_by_key(|&(square, _)| square);
+        // (Unstable: smaller code, and the order within a square does not matter.)
+        pieces.sort_unstable_by_key(|&(square, _)| square);
         let mut first = Vec::with_capacity(size.0 * size.1 + 1);
         let mut at = 0;
         for square in 0..=size.0 * size.1 {
@@ -928,6 +929,49 @@ mod tests {
             read.cell,
             found.len(),
             metres(&found)
+        );
+        // What the questions cost on this machine (not a console): `near` within 1 m,
+        // and `vault_check`, at points scattered over the ledges' squares.
+        let (low, size) = (
+            read.origin,
+            read.cell * Vec2::new(read.size.0 as f32, read.size.1 as f32),
+        );
+        let mut seed = 7u32;
+        let mut random = move || {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 8) as f32 / (1 << 24) as f32
+        };
+        let points: Vec<Vec3> = (0..10_000)
+            .map(|_| {
+                Vec3::new(
+                    low.x + size.x * random(),
+                    2.0 + 4.0 * random(),
+                    low.y + size.y * random(),
+                )
+            })
+            .collect();
+        let start = std::time::Instant::now();
+        let found_near: usize = points.iter().map(|&p| read.near(p, 1.0).count()).sum();
+        let near_time = start.elapsed().as_secs_f64() / points.len() as f64;
+        let start = std::time::Instant::now();
+        let moves = points
+            .iter()
+            .filter(|&&p| {
+                vault_check(
+                    &collision,
+                    &read,
+                    p - Vec3::Y * 2.0,
+                    Vec3::X,
+                    &Climber::default(),
+                )
+                .is_some()
+            })
+            .count();
+        let check_time = start.elapsed().as_secs_f64() / points.len() as f64;
+        std::println!(
+            "near(1 m): {:.2} us each, {found_near} ledge points found in all; vault_check: {:.2} us each, {moves} moves offered",
+            near_time * 1e6,
+            check_time * 1e6
         );
     }
 
