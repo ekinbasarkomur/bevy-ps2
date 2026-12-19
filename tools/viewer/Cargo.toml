@@ -1,0 +1,22 @@
+[package]
+name = "viewer"
+description = "Shows one scene file and lets the camera go round it: the 3D viewer of the web gallery."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# No tests of its own: tools/gallery.py --self-test runs it.
+test = false
+doctest = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
