@@ -28,6 +28,13 @@
 //!
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
 //! fills what is behind everything with colours that follow the horizon.
+//!
+//! # Fog
+//!
+//! The [`Fog`] resource fades every mesh into one colour with distance ([`NoFog`] on an
+//! entity leaves its mesh out). It has not been run on a console yet: there fogged
+//! meshes are drawn on the main CPU until the vector unit's two new programs have been
+//! assembled and checked (see `ps2_gs::vu1::fog_ready`).
 use crate::Color;
 use crate::render::TextureId;
 use crate::store::{Store, StoreMark};
@@ -721,6 +728,56 @@ impl Sky {
     }
 }
 
+/// Fog by distance: every mesh fades into `color` the further it is from the camera.
+/// Nearer than `start` (in metres) there is none; from `end` on a mesh is the fog's
+/// colour and nothing else. Insert the resource to switch fog on, remove it to switch
+/// it off.
+///
+/// Baked meshes are fogged like lit ones. The [`Sky`] is not: give the fog the sky's
+/// horizon colour and the far end of a level melts into the horizon. 2D things are not
+/// fogged either, and an entity with [`NoFog`] is left out.
+///
+/// The distance is measured straight ahead of the camera (depth), not along the line of
+/// sight, as on most consoles of the time: turning the camera on the spot can change
+/// the fog at the edges of the picture a little.
+///
+/// Written from the open documentation of the graphics chip; not run on a console yet.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+pub struct Fog {
+    pub color: Color,
+    /// Where the fog begins and where nothing else is left, in metres from the camera.
+    pub start: f32,
+    pub end: f32,
+}
+
+impl Fog {
+    pub fn new(color: Color, start: f32, end: f32) -> Self {
+        Fog { color, start, end }
+    }
+
+    /// The fog as the graphics crate takes it.
+    pub(crate) fn for_gs(&self) -> ps2_gs::vu1::Fog {
+        ps2_gs::vu1::Fog {
+            color: [self.color.0, self.color.1, self.color.2],
+            start: self.start,
+            end: self.end,
+        }
+    }
+}
+
+/// On an entity with a [`Mesh3d`]: the [`Fog`] leaves this mesh alone. For things that
+/// must stay readable at any distance (a beacon, a pickup's marker), and for a sky dome
+/// or far mountains modelled as meshes.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NoFog;
+
+/// What a frame's fog does to its meshes. Only made in a game that has fog.
+pub(crate) struct Effects<'a> {
+    pub fog: Option<ps2_gs::vu1::Fog>,
+    /// For an entity: whether fog leaves it alone.
+    pub of: &'a dyn Fn(Entity) -> bool,
+}
+
 /// Draws the [`Sky`] over the whole screen, before anything 3D.
 pub(crate) fn draw_sky(
     screen: &Screen,
@@ -903,6 +960,8 @@ pub(crate) fn draw_meshes<'a>(
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
     shadows: &[Shadow],
+    // Fog, in a game that has it.
+    effects: Option<&Effects>,
     objects: &mut [(Mesh3d, GlobalTransform, Entity)],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     // With the ball that holds them this frame (centre and radius, in the mesh's space).
@@ -953,6 +1012,7 @@ pub(crate) fn draw_meshes<'a>(
     // Shadows lie on the solid things and under the see-through ones: they are drawn
     // once, between the two.
     let mut shadows_waiting = !shadows.is_empty();
+    let shadow_fog = effects.and_then(|effects| effects.fog);
     for (object, transform, entity) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
@@ -963,7 +1023,14 @@ pub(crate) fn draw_meshes<'a>(
         let blended = object.alpha_mode == AlphaMode::Blend;
         if blended && shadows_waiting {
             shadows_waiting = false;
-            drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+            drawn += draw_shadows(
+                screen,
+                packet,
+                vu1,
+                shadows,
+                guard_view_projection,
+                shadow_fog.as_ref(),
+            );
             state = Some((None, false));
         }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
@@ -1020,12 +1087,21 @@ pub(crate) fn draw_meshes<'a>(
         // Completely in view: the vector unit does everything, from data prepared once.
         // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        let on_vu1 = inside && !mirrored && vu1.is_some();
+        // Fog (see `Effects`).
+        let fog = match effects {
+            None => None,
+            Some(effects) => effects.fog.filter(|_| !(effects.of)(*entity)),
+        };
+        // It needs programs of its own on the vector unit, which a console does not
+        // have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the whole mesh,
+        // as it does for any mesh when the vector unit is missing.
+        let unit_can = fog.is_none() || ps2_gs::vu1::fog_ready();
+        let on_vu1 = inside && !mirrored && vu1.is_some() && unit_can;
         // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
         // every triangle that is wholly inside and skips the rest, and the CPU then cuts
         // and draws only those. (See-through meshes stay with the CPU alone: a triangle
         // both happen to draw would be mixed in twice.)
-        let shared = !inside && !mirrored && !blended && vu1.is_some();
+        let shared = !inside && !mirrored && !blended && vu1.is_some() && unit_can;
         if !on_vu1 {
             // Why this mesh is cut on the CPU: the first plane its ball reaches.
             let why = if reach[0] {
@@ -1135,6 +1211,7 @@ pub(crate) fn draw_meshes<'a>(
                 see_through: blended,
                 skip_outside: true,
                 lights: lights.as_ref(),
+                fog,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
             let corners = corners.as_deref().unwrap_or(&[]);
@@ -1172,6 +1249,10 @@ pub(crate) fn draw_meshes<'a>(
         }
         if let Some(texture) = &texture {
             screen.bind_texture(packet, texture, object.repeat);
+        }
+        if let Some(fog) = &fog {
+            let [red, green, blue] = fog.color;
+            screen.fog_color(packet, ps2_gs::Rgb(red, green, blue));
         }
         let wanted = (
             match object.alpha_mode {
@@ -1308,7 +1389,11 @@ pub(crate) fn draw_meshes<'a>(
                     corner(polygon.corners[i]),
                     corner(polygon.corners[i + 1]),
                 ];
-                if plain {
+                if let Some(fog) = &fog {
+                    // Each corner's fog value from its depth, with the vector unit's sum.
+                    let values = corners.map(|c| fog.at(c.w));
+                    screen.triangle_3d_fogged(packet, corners, values, texture.is_some(), blended);
+                } else if plain {
                     let c = corners.map(|c| (c.x, c.y, c.depth));
                     screen.triangle_3d(packet, c, corners[0].color);
                 } else {
@@ -1324,7 +1409,14 @@ pub(crate) fn draw_meshes<'a>(
         profile.cpu_micros += micros(cycles().wrapping_sub(started));
     }
     if shadows_waiting {
-        drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+        drawn += draw_shadows(
+            screen,
+            packet,
+            vu1,
+            shadows,
+            guard_view_projection,
+            shadow_fog.as_ref(),
+        );
     }
     // Everything 3D must have reached the GS before 2D is drawn over it. (2D sets the
     // tests and depth writing it needs itself: see `Screen::begin_2d`.)
@@ -1420,6 +1512,8 @@ fn draw_shadows(
     vu1: &mut Option<Vu1>,
     shadows: &[Shadow],
     to_clip: Mat4,
+    // Under fog a shadow fades with distance as the ground it lies on does.
+    fog: Option<&ps2_gs::vu1::Fog>,
 ) -> u32 {
     // What the shadows fall on must be on screen first: the triangles still waiting in
     // the packet and in the vector unit's queue.
@@ -1447,9 +1541,16 @@ fn draw_shadows(
         let across = normal.cross(along);
         let middle = shadow.centre + normal * SHADOW_LIFT;
         // The corner's alpha travels where a mesh's corner has its red.
-        let point = |at: Vec3, alpha: f32| Point {
-            clip: to_clip * at.extend(1.0),
-            extra: [alpha, 0.0, 0.0, 0.0, 0.0],
+        let point = |at: Vec3, alpha: f32| {
+            let clip = to_clip * at.extend(1.0);
+            let alpha = match fog {
+                Some(fog) => alpha * fog.at(clip.w) as f32 / 255.0,
+                None => alpha,
+            };
+            Point {
+                clip,
+                extra: [alpha, 0.0, 0.0, 0.0, 0.0],
+            }
         };
         let centre = point(middle, shadow.alpha as f32);
         let (mut x, mut y) = (1.0f32, 0.0f32);
@@ -1611,6 +1712,16 @@ mod tests {
 
     fn near(a: [f32; 3], b: [f32; 3]) -> bool {
         (0..3).all(|i| (a[i] - b[i]).abs() < 1e-3)
+    }
+
+    #[test]
+    fn fog_begins_at_start_and_is_complete_at_end() {
+        let fog = Fog::new(Color(1, 2, 3), 10.0, 30.0).for_gs();
+        assert_eq!(fog.color, [1, 2, 3]);
+        assert_eq!((fog.at(0.0), fog.at(10.0)), (255, 255));
+        assert_eq!((fog.at(30.0), fog.at(500.0)), (0, 0));
+        assert!((126..=128).contains(&fog.at(20.0)));
+        assert!(fog.at(12.0) > fog.at(18.0));
     }
 
     #[test]

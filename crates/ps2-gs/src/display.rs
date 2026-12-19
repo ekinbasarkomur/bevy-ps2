@@ -326,6 +326,57 @@ impl Screen {
         }
     }
 
+    /// Sets the colour of fog for the triangles of [`Screen::triangle_3d_fogged`].
+    pub fn fog_color(&self, p: &mut Packet, color: Rgb) {
+        p.reg(gp::FOGCOL, color.pixel() as u64 & 0xFF_FFFF);
+    }
+
+    /// [`Screen::triangle_3d_shaded`] under fog: `fog` says, per corner, how much of its
+    /// own colour is left, from 255 (all of it) to 0 (only the fog's colour, set with
+    /// [`Screen::fog_color`]). The chip steps the value across the triangle.
+    ///
+    /// Written from the open documentation of the chip; not run on a console yet.
+    pub fn triangle_3d_fogged(
+        &self,
+        p: &mut Packet,
+        corners: [Corner; 3],
+        fog: [u8; 3],
+        textured: bool,
+        blended: bool,
+    ) {
+        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | regs::PRIM_FOG;
+        if textured {
+            prim |= regs::PRIM_TEXTURED;
+        }
+        if blended {
+            prim |= regs::PRIM_BLEND;
+        }
+        p.reg(gp::PRIM, prim);
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        for (c, fog) in corners.into_iter().zip(fog) {
+            let q = 1.0 / c.w;
+            if textured {
+                p.reg(
+                    gp::ST,
+                    (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
+                );
+            }
+            p.reg(
+                gp::RGBAQ,
+                c.color.pixel() as u64 & 0xFF_FFFF
+                    | (c.alpha as u64) << 24
+                    | (q.to_bits() as u64) << 32,
+            );
+            let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
+            // The position with fog: depth has 24 bits here, the fog value the top 8.
+            p.reg(
+                gp::XYZF2,
+                fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32 | (fog as u64) << 56,
+            );
+        }
+    }
+
     /// A triangle in 3D, one flat colour. Each corner is (x, y, depth): x and y in 1/16
     /// pixel from the top-left of the screen, depth from 0 (farthest) to 65535 (nearest).
     pub fn triangle_3d(&self, p: &mut Packet, corners: [(i32, i32, u32); 3], color: Rgb) {

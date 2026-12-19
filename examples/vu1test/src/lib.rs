@@ -4,10 +4,16 @@
 //! the Rust reference, and checks the picture. Then the same for the second program,
 //! the one with coloured lights, on five triangles of its own.
 //!
+//! The two programs with fog and moving texture points (`mesh_fog.vsm`,
+//! `mesh_lit_fog.vsm`) have their batches here too, compared with their references on a
+//! console once the programs are assembled and loaded there; until then that step says
+//! that it is skipped. On PC and web the reference is the program, and the step checks
+//! nothing.
+//!
 //! Each step prints before it starts, so a problem shows where it happened.
 #![no_std]
 extern crate alloc;
-use ps2_gs::vu1::{Batch, Lights, Setup, Vu1, corner, reference, reference_lit};
+use ps2_gs::vu1::{Batch, Fog, Lights, Setup, Vu1, corner, reference, reference_lit};
 use ps2_gs::{Packet, Rgb, Screen, readback::Snapshot};
 use ps2_rt::{println, test::Checks};
 
@@ -49,6 +55,7 @@ fn main() {
         see_through: false,
         skip_outside: true,
         lights: None,
+        fog: None,
     };
     let mut batch = Batch::new(&screen, &setup);
     // A triangle from three positions, one normal and one colour (0..1 per channel).
@@ -224,6 +231,113 @@ fn main() {
                 }
             }
         }
+    }
+
+    // The two programs with fog and moving texture points. Depth must differ between
+    // corners for fog to differ: this matrix makes a corner's w half a unit more than
+    // its z (and the guard keeps doing what it does).
+    let [g0, g1, g2, g3] = identity;
+    let deep = [
+        g0,
+        g1,
+        [0, 1, 2, 3].map(|i| g2[i] + g3[i]),
+        g3.map(|v| v * 0.5),
+    ];
+    // Where a corner must be put to be seen at (x, y) of the −1..1 screen at depth z.
+    let seen_at = |x: f32, y: f32, z: f32| [x * (0.5 + z), y * (0.5 + z), z];
+    let fog_setup = Setup {
+        matrix: deep,
+        // No fog up to w = 0.6, nothing but fog from w = 1.4.
+        fog: Some(Fog {
+            color: [200, 200, 200],
+            start: 0.6,
+            end: 1.4,
+        }),
+        ..setup
+    };
+    for lit in [false, true] {
+        let setup = Setup {
+            lights: lit.then_some(&lights),
+            ..fog_setup
+        };
+        let mut fogged = Batch::new(&screen, &setup);
+        // Left of the middle, above the lit triangle: one corner nearer than the fog
+        // begins (its value stops at 255), one halfway into it, one beyond its end (0).
+        fogged.triangles(&triangle(
+            [
+                seen_at(-0.95, 0.25, 0.05),
+                seen_at(-0.65, 0.25, 0.5),
+                seen_at(-0.8, 0.5, 1.0),
+            ],
+            [0.0, 0.0, 1.0],
+            [1.0, 1.0, 1.0],
+        ));
+        // The same place, listed clockwise: faces away, so its last corner carries
+        // the "do not draw" bit and its fog value in one word.
+        fogged.triangles(&triangle(
+            [
+                seen_at(-0.95, 0.25, 0.5),
+                seen_at(-0.8, 0.5, 0.5),
+                seen_at(-0.65, 0.25, 0.5),
+            ],
+            [0.0, 0.0, 1.0],
+            [1.0, 1.0, 1.0],
+        ));
+        // One corner far off to the side: skipped.
+        fogged.triangles(&triangle(
+            [
+                seen_at(-0.95, 0.25, 0.5),
+                seen_at(9.0, 0.25, 0.5),
+                seen_at(-0.8, 0.5, 0.5),
+            ],
+            [0.0, 0.0, 1.0],
+            [1.0, 1.0, 1.0],
+        ));
+        fogged.finish();
+        let expected_fogged = fogged.expected();
+        let name = if lit { "mesh_lit_fog" } else { "mesh_fog" };
+        if !ps2_gs::vu1::fog_ready() {
+            println!(
+                "skipped: {name}.vsm is not assembled and loaded yet (see console-todo/fog.md)"
+            );
+            continue;
+        }
+        #[cfg(not(target_arch = "mips64"))]
+        println!("{name}: here its reference is the program; compared on a console only");
+        #[cfg(target_arch = "mips64")]
+        {
+            println!("running {name} on {} triangles", fogged.len());
+            let ran = vu1.draw(&mut fogged) && vu1.flush();
+            let idle = vu1.wait();
+            let output_at = if lit {
+                ps2_gs::vu1::LIT_FOG_OUTPUT
+            } else {
+                ps2_gs::vu1::FOG_OUTPUT
+            };
+            let output = vu1.memory(output_at, expected_fogged.len());
+            let same = output == expected_fogged;
+            let (ran_it, equal) = if lit {
+                (
+                    "VU1 ran the batch with coloured lights and fog",
+                    "the program with coloured lights and fog equals its reference",
+                )
+            } else {
+                (
+                    "VU1 ran the batch with fog",
+                    "the program with fog equals its reference",
+                )
+            };
+            t.check(ran_it, ran && idle);
+            t.check(equal, same);
+            if !same {
+                for (i, (got, want)) in output.iter().zip(&expected_fogged).enumerate() {
+                    if got != want {
+                        println!("  {name} output[{i}] = {got:#034x}, reference {want:#034x}");
+                    }
+                }
+            }
+        }
+        let _ = &expected_fogged;
     }
 
     p.send_and_finish();

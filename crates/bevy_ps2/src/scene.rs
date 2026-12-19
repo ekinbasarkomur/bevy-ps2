@@ -40,7 +40,7 @@
 //!
 //! # Behaviour: custom properties
 //!
-//! A custom property on an object in Blender arrives with it. Five are understood here
+//! A custom property on an object in Blender arrives with it. These are understood here
 //! and become components (a property's value is its one parameter):
 //!
 //! | Property | Value | Component |
@@ -50,6 +50,7 @@
 //! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
 //! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
+//! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
@@ -83,7 +84,9 @@
 use crate::Color;
 use crate::collide::{Collider, Shape};
 use crate::render::{Display, DisplayMark, ImageError, TextureId};
-use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, Sun};
+use crate::render3d::{
+    AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, NoFog, Sun,
+};
 use crate::store::{Store, StoreMark};
 use alloc::format;
 use alloc::string::String;
@@ -1409,6 +1412,9 @@ impl Scenes {
             } else {
                 &data.meshes[object.meshes.clone()]
             };
+            // Fog that stays away (a custom property): it belongs on every entity that
+            // draws a part of the object.
+            let no_fog = object.properties.iter().any(|(key, _)| key == "NoFog");
             for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
                 let material = &data.materials[material];
                 let mut part = Mesh3d::new(mesh, material.color);
@@ -1427,6 +1433,9 @@ impl Scenes {
                         .spawn((part, Transform::IDENTITY, ChildOf(entity)))
                         .id()
                 };
+                if no_fog {
+                    commands.entity(part).insert(NoFog);
+                }
                 if let Some(armature) = object.armature {
                     bent.push((part, armature));
                 }
@@ -1460,7 +1469,7 @@ impl Scenes {
                 }
                 _ => {}
             }
-            // Custom properties: all of them for the game to read, and the five the
+            // Custom properties: all of them for the game to read, and the ones the
             // engine knows as components.
             if !object.properties.is_empty() {
                 let properties = Properties(object.properties.clone());
