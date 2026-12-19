@@ -361,6 +361,49 @@ not come to rest on the bumps. On the console, where the report expects each awa
 body to cost the others several times more, this may or may not carry over; it is one
 of the things to look at there.
 
+## The research's comparison: counted in the R5900 interpreter
+
+**Counted in the R5900 interpreter, not measured on a console.** Before this trial, the
+physics engine report behind it compared the candidates without a console: each was
+built for the console and run on a Mac in an interpreter that counts instructions and
+cache misses, and the counts were turned into time by a model fitted to three console
+runs. Its own words: right within a factor of two. On the console (above) the
+prototype came out 2.3 times slower than its estimate at 50 bodies, so read these as
+"at least this much". Its scene was not this yard.
+
+Estimated milliseconds a step, a falling pile, mean:
+
+| Engine | 10 bodies | 50 bodies | Program it adds | One ray against the level |
+|---|---|---|---|---|
+| The prototype | 0.9 | 4.2 | 107 KiB | 36 µs |
+| `bullet-physics` | 3.9 | 17 | 822 KiB | 6 ms |
+| Rapier, patched | 9.6 | 34 | 2,656 KiB | 25 µs |
+
+What else it found, besides the numbers:
+
+- **Rapier pays for its size.** At 10 bodies it ran 4.5 times the prototype's
+  instructions with 95 times its instruction-cache misses; about half to 60 % of its
+  estimated time was waiting on misses. Its use of `f64` in a step was negligible.
+- **Rapier and Parry do not build for the console as published**: they need
+  `alloc::sync::Arc`, which a CPU without compare-and-swap does not have. 107 changed
+  lines in 24 files of four crates made them build and run.
+- **Avian and `bevy_rapier` cannot be used**: both need the whole `bevy` crate with the
+  standard library.
+- **No C or C++ engine passes the three-platform rule**: the web build has no C library,
+  and Jolt has no MIPS support. Bullet and ODE could work on the console and a PC only.
+- **`bullet-physics`'s ray is slow because of one fault of the port**: its tree opens
+  every node until the first hit, missed or not (99.77 % of a ray's instructions were in
+  that one function). Bullet's own tree skips a missed node. The one-line fix was not
+  applied or measured, which is why this trial never asks it for a ray.
+- **No floats give the same answer on the console and a PC.** Under a model of the
+  console's FPU, the prototype's pile differed within 100 steps; tests compare PC with
+  web exactly and the console with tolerances (as above).
+
+Which structure to keep a level's triangles in (a grid or a tree) was counted the same
+way: [Collision and movement](collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
+How the techniques of a physics engine fit this console, one by one, is in the
+[optimisation catalog](optimise/physics.md).
+
 ## What to change in the prototype, if it is the one that stays
 
 Not done here: the engine is the one the report measured.

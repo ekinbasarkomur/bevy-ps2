@@ -304,3 +304,61 @@ once and is kept. Nothing is allocated per frame; a message that is written take
 place in Bevy's own queue.
 
 A game with no `Collider` pays for one empty query a frame.
+
+### Which structure for level collision: counted in the R5900 interpreter
+
+**Counted in the R5900 interpreter, not measured on a console.** The research behind
+the [optimisation catalog](optimise/collision.md) ran the same queries against the same
+triangles in six structures, in code built for the console, in an interpreter that
+counts instructions and cache misses (`experiments/sim-level` in the research folder).
+The times below are those counts turned into time by a model that has come out up to
+2.3 times too low on a console; read them as estimates, and their ratios as likely but
+not certain. All six structures gave the same hits. 1,000 queries each:
+
+- a **steep ray** from 8 m up (a ground or foot ray),
+- a **flat ray** running up to 16 m sideways near the ground (a line of sight, a camera),
+- a **box** of half a metre on the ground (a body's box): how many triangles the
+  structure hands over for the exact test.
+
+A ground of 10,082 triangles of 1 m:
+
+| Structure | Memory | Steep ray | Flat ray | Triangles for a box |
+|---|---|---|---|---|
+| Tree of float boxes, 32-byte nodes (the physics trial's kind) | 246 KiB | 36 µs | 52 µs | 9.7 |
+| Quantised tree, 16-byte nodes, no stack | 123 KiB | 31 µs | 56 µs | 9.7 |
+| Grid, 4 m cells (this engine's size) | 32 KiB | 40 µs | 91 µs | 62.8 |
+| Grid, 2 m cells | 49 KiB | 19 µs | 56 µs | 28.2 |
+| Grid, 1 m cells | 99 KiB | 12 µs | 47 µs | 17.9 |
+
+A coarse ground of 1,568 triangles of 4 m over 112 m, close to a game island whose
+ground was reduced to about 1,500 triangles:
+
+| Structure | Memory | Steep ray | Flat ray | Triangles for a box |
+|---|---|---|---|---|
+| Tree of float boxes | 32.0 KiB | 27 µs | 37 µs | 6.8 |
+| Quantised tree, no stack | 16.0 KiB | 22 µs | 34 µs | 6.8 |
+| Grid, 8 m | 7.8 KiB | 14 µs | 24 µs | 20.1 |
+| Grid, 4 m | 15.5 KiB | 8.0 µs | 17 µs | 10.1 |
+| Grid, 2 m | 40.3 KiB | 6.4 µs | 17 µs | 7.2 |
+| Grid, 1 m | 126.4 KiB | 6.3 µs | 22 µs | 6.9 |
+
+The 1 m ground with 49 pillars 20 m tall added (17,922 triangles) did not change the
+order: a grid of 1 or 2 m still beat the trees on steep rays.
+
+What the counts say:
+
+- **The cell should be about the size of the level's triangles.** On 1 m triangles the
+  4 m grid is the slowest choice for rays; 2 m halves a steep ray for 17 KiB more. On
+  4 m triangles 4 m is right: 2 m gains 20 % on a steep ray for 2.6 times the memory,
+  and 1 m nothing more.
+- **With cells the size of the triangles, the grid beats every tree on steep rays**, by
+  1.6 to 3.4 times, and ties on flat ones, in less memory.
+- **A grid hands a body 2 to 6 times as many triangles** as a tree. Finding them is
+  nearly free (under 1 µs), but each is then tested exactly; for piles of bodies this
+  has to be counted again with the exact test.
+- **Quantising the tree halves its memory at no cost in time**, and walking it without a
+  stack is not slower.
+- Not tried: a level that mixes very large and very small triangles.
+
+This engine's cell is fixed at 4 m today, right for a level of 4 m triangles. The ratios
+want one console check (a ray example) before they are trusted.
