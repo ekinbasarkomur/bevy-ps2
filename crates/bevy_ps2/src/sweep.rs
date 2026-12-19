@@ -140,7 +140,15 @@ impl Collision {
     /// spans several of them is handed over once, in the first of them it is in), with
     /// its number. `each` returns false to stop.
     #[inline]
-    fn each_in(&self, rect: Rect, mut each: impl FnMut(usize, [Vec3A; 3]) -> bool) {
+    fn each_in(&self, rect: Rect, each: impl FnMut(usize, [Vec3A; 3]) -> bool) {
+        let (looked, found) = self.visit(rect, each);
+        count(1, looked, found);
+    }
+
+    /// [`Collision::each_in`] without counting: returns the cells looked into and the
+    /// triangles found in them.
+    #[inline]
+    fn visit(&self, rect: Rect, mut each: impl FnMut(usize, [Vec3A; 3]) -> bool) -> (u32, u32) {
         let (x0, x1, z0, z1) = rect;
         let (mut looked, mut found) = (0u32, 0u32);
         'all: for z in z0..=z1 {
@@ -170,7 +178,22 @@ impl Collision {
                 }
             }
         }
-        count(1, looked, found);
+        (looked, found)
+    }
+
+    /// Calls `each` once with every triangle that has a part in the box `centre` ±
+    /// `reach`; not counted in [`CollisionStats`] (for drawing).
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn each_near(&self, centre: Vec3, reach: Vec3, mut each: impl FnMut([Vec3; 3])) {
+        let (low, high) = (Vec3A::from(centre - reach), Vec3A::from(centre + reach));
+        if let Some(rect) = self.rect(low, high) {
+            self.visit(rect, |_, [a, b, c]| {
+                if !(a.min(b).min(c).cmpgt(high).any() || low.cmpgt(a.max(b).max(c)).any()) {
+                    each([a.into(), b.into(), c.into()]);
+                }
+                true
+            });
+        }
     }
 
     /// Where a ball of `radius` moving in a straight line from `from` to `to` first
