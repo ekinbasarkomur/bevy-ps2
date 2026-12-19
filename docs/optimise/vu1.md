@@ -1,0 +1,517 @@
+# Vector unit 1: geometry
+
+Part of [Optimising for the console](README.md). This page is about the work done for
+every triangle: the console's **vector unit 1** (VU1) and the path that carries meshes
+to it. Read it when the [frame counters](README.md#the-frame-counters) say the time goes
+to `vu1_wait_micros`, `vu1_queue_micros`, `collect_micros` or `cpu_micros`.
+
+**Status:** of the eighteen techniques here, four are in the engine and run on a
+console (batches, sending by reference, culling, clipping); two are built and only run
+on a PC and the web (levels of detail, particles); seven are partly built; five are not
+built. The [status table](status.md) has them all
+in one place.
+
+**Where the numbers come from.** A figure marked *(console)* was measured on a real
+PlayStation 2 and is in the [changelog](../CHANGELOG.md) or [Performance](../performance.md).
+*(PC)* was measured on a PC and says something only about proportions. *(estimate)* is
+worked out, not measured. *(hand count)* is cycles counted in a program's listing.
+
+## The path of a mesh
+
+Four parts of the console work on a 3D frame, one after the other, like a conveyor belt:
+
+```
+ main CPU (EE)            data path (DMA, VIF)        VU1                 graphics chip (GS)
+ ┌──────────────┐        ┌──────────────────┐      ┌───────────────┐     ┌───────────────┐
+ │ game, bones, │ packet │ carries the mesh │      │ small program:│     │ paints pixels:│
+ │ "draw this   ├───────►│ into VU1's 16 KB ├─────►│ transform,    ├────►│ texture, depth│
+ │ mesh, with   │        │ of data memory   │      │ light, cull   │     │ blend, write  │
+ │ this matrix" │        └──────────────────┘      └───────────────┘     └───────────────┘
+ └──────────────┘
+```
+
+If one part is slow, the ones before it wait. That is why `vu1_wait_micros`, the time the
+main CPU waits at the end of a frame, says "VU1 *or* the graphics chip could not keep
+up", not which. Turn off see-through surfaces and particles and measure again: if the
+wait drops, the graphics chip's filling is the limit ([GS](gs.md)); if not, it is the
+triangles (this page).
+
+## VU1 program and batches
+
+VU1 runs a small hand-written program that transforms, lights and culls every triangle,
+fed in batches small enough to fit in its memory.
+
+- **Runs on:** VU1, fed by the data path; the main CPU writes each batch's header.
+- **For:** every solid mesh in view.
+- **Our status:** **built, run on a console.** At most 110 triangles a batch
+  (`MAX_TRIANGLES` in `crates/ps2-gs/src/vu1.rs:28`), 16 quadwords of settings per batch,
+  70 cycles a triangle (82 with coloured lights), 900 lit triangles in 2.5 ms a frame
+  *(console)*; see [Performance](../performance.md#3d) and
+  [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1).
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** VU1 does arithmetic on four floats at once and has 16 KB for its
+program (2,048 instructions) and 16 KB for data (1,024 *quadwords*, 16 bytes each). A
+mesh is drawn like this:
+
+1. The main CPU writes a small header for each batch: the matrix, the light, and where
+   the mesh's corners are in main memory (16 quadwords).
+2. The data path copies a batch of corners into VU1's data memory. The memory is small,
+   so a mesh is cut into batches of at most 110 triangles.
+3. The program multiplies every corner by the matrix, divides by depth, lights it, drops
+   the triangles that face away or are wholly out of view, and sends the rest to the
+   graphics chip.
+
+**What it costs.** 70 cycles a triangle is the program's arithmetic. In the example of
+900 lit triangles that is about 0.2 ms *(calculation: 900 × 70 cycles)* of a 2.5 ms
+frame *(console)*. The rest is writing headers, moving data, filling pixels and waiting.
+So "fewer triangles" may gain less than expected: look at which counter holds the time
+first.
+
+**How the repository differs.** The catalog describes the CPU waiting for VU1 before it
+sends each next batch. Here the CPU queues every batch of the frame into one DMA chain
+and waits once, at the end (`crates/bevy_ps2/src/render3d.rs:1868-1872`). Both ways
+are written here; only a measurement of a frame with many batches would tell which
+waits less on this engine.
+
+## Sending data without copying
+
+Each mesh's corners are laid out once, when it loads, in the form VU1 wants; each frame
+the CPU only says where they are.
+
+- **Runs on:** the data path (DMA reads main memory by itself) and the main CPU.
+- **For:** every mesh; it keeps the CPU and its 8 KB data cache out of moving corners.
+- **Our status:** **built, run on a console.** The DMA chain names each mesh's corners
+  with a reference tag (`REF`, `crates/ps2-gs/src/vu1.rs:952`); a mesh is prepared once
+  (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+```
+ every frame, the CPU writes:            main memory, written once at load:
+ ┌───────────────────────────┐           ┌──────────────────────────────┐
+ │ header (matrix, light)    │           │ mesh A: corners in VU1 form  │
+ │ REF  → mesh A, 110 tris   ├─────────► │ ...                          │
+ │ header                    │           │ mesh B: corners in VU1 form  │
+ │ REF  → mesh B, 64 tris    ├─────────► │ ...                          │
+ └───────────────────────────┘           └──────────────────────────────┘
+```
+
+**Gains and costs.** No copying of corners, so the CPU's time per mesh is a few
+quadwords whatever the mesh's size. The cost: the data must not change until the frame
+has been drawn. Corners that change each frame (a bent character's) are written again
+each frame.
+
+## Frustum culling
+
+A mesh whose bounding ball is wholly outside the view is never sent.
+
+- **Runs on:** main CPU.
+- **For:** levels and scenes larger than the view.
+- **Our status:** **built, run on a console** (the test); the converter splitting a level
+  into view-sized pieces is **not built** (`docs/ROADMAP.md`, "Static level geometry
+  merged into view-sized pieces"). Counter: `Profile::culled_meshes`.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** When a mesh loads, a ball around it is worked out. Each frame the ball
+is tested against the six planes of the view (a cut-off pyramid). If it is wholly
+outside any one plane, none of the mesh's triangles is sent: six dot products drop
+hundreds of triangles.
+
+**The catch.** It only helps when the level is in pieces. A level that is one mesh has a
+ball that is always in view, and nothing is ever skipped. Splitting a level is the
+artist's job today ([Performance](../performance.md#3d)).
+
+## Clipping and the guard band
+
+The graphics chip can draw well beyond the screen's edge, so most triangles that cross
+the edge need no cutting at all; only the few that cross the near distance or the far
+edge of that wide band are cut, on the main CPU.
+
+- **Runs on:** VU1 (the test), main CPU (the cutting).
+- **For:** every mesh at the edge of the view.
+- **Our status:** **built, run on a console.** Counters: `cpu_micros`, `cpu_meshes`,
+  `cpu_reasons`. Known limits ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)):
+  the cut pieces do not go back through VU1; a see-through mesh at the edge and a
+  mirrored mesh are drawn on the CPU alone.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+```
+ ┌──────────────────────────────────────────┐  guard band: about 1023 pixels from the
+ │                                          │  centre each way; the chip itself throws
+ │        ┌──────────────────┐              │  away pixels that fall off the screen
+ │        │      screen      │   ◄─ a triangle crossing the screen's edge but inside
+ │        │                  │      the band is drawn whole, no cutting
+ │        └──────────────────┘              │
+ └──────────────────────────────────────────┘
+   a triangle crossing the band's edge, or the near distance, must be cut
+```
+
+1. One VU1 instruction, `clipw`, gives six bits per corner: inside or outside each
+   plane. The engine feeds it a matrix that makes those planes mean "near", "far" and
+   "the edges of the band".
+2. With those bits each triangle is wholly inside (draw it), wholly outside (drop it) or
+   crossing (leave it to the CPU).
+3. A corner behind the camera gives nonsense when divided by depth, which is why the
+   near distance must be cut and not just guarded.
+
+[Architecture](../ARCHITECTURE.md#the-vector-unit-vu1) has the details of the engine's
+program.
+
+## Cutting the ground into tiles and applying negative scale
+
+Rules for the artist that keep meshes off the CPU's cutting path.
+
+- **Runs on:** Blender (the rule); the counters are in the engine.
+- **For:** `cpu_micros` high.
+- **Our status:** **partly built.** The rules are written
+  ([Performance](../performance.md#3d), [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take),
+  [Effects](../effects.md#4-cut-long-surfaces-into-pieces)) and the counters exist; the
+  converter does not cut the ground into tiles itself.
+- **Used in:** <!-- sources: pending -->
+
+**Why it happens.** A big ground mesh under the camera always reaches the near distance,
+so the whole mesh counts as "at the edge" and the CPU goes through all of it.
+
+**What to do.** Cut the ground into tiles of 10 to 20 metres, so that only a few cross
+the near distance at once. Apply a negative scale in Blender (Apply Scale) instead of
+leaving it on the object: a mirrored mesh is drawn on the CPU. Keep see-through meshes
+small. Measured: cutting the ground of the walk-around example costs 0.3 ms
+*(console)*.
+
+## Merging static pieces
+
+Things that never move and are seen together become one mesh, so they pay one mesh's
+fixed cost.
+
+- **Runs on:** Blender or the converter; in code, `Mesh::repeated`.
+- **For:** many small meshes: `collect_micros`, `vu1_queue_micros`, `vu1_meshes` high.
+- **Our status:** **partly built.** By hand in Blender; `Mesh::repeated` joins copies of
+  one mesh into one (`crates/bevy_ps2/src/render3d.rs:568`; 500 crates as one mesh
+  105 µs against 417 µs as entities *(PC)*); the converter splitting a level into
+  view-sized pieces is not built.
+- **Used in:** <!-- sources: pending -->
+
+**Why it helps.** Each mesh pays a fixed fee: a place in the list, the view test, a
+16-quadword header, starting the program. In Pebble Rally, 105 meshes cost 0.8 ms of
+headers alone *(console)*.
+
+**The balance.** Do not make everything one mesh, or culling stops working. Merge "what
+is seen together at one glance". [More for models](../models.md#6-many-copies) shows
+`Mesh::repeated`.
+
+**How the repository differs.** The catalog only knows merging in Blender; the
+repository also merges copies in code.
+
+## Double buffering in VU1 memory
+
+VU1's data memory is split in two halves: VU1 works on one batch while the data path
+fills the other.
+
+- **Runs on:** VU1 and the data path.
+- **For:** the CPU or the data path waiting for VU1 between batches.
+- **Our status:** **not built.** Every batch goes to address 0, with no second buffer
+  (`crates/ps2-gs/src/vu1.rs:980-982`). Planned "when the vector unit becomes the limit"
+  ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
+- **When to reach for it:** `vu1_wait_micros` above about 1 ms in a frame with many
+  triangles. The counter exists.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+```
+ VU1 data memory        batch 1      batch 2      batch 3
+ ┌─────────┬─────────┐
+ │ half A  │ half B  │  A: VU1 works   A: loading   A: VU1 works
+ │         │         │  B: loading     B: VU1 works B: loading
+ └─────────┴─────────┘
+```
+
+The data path has two ready-made commands for this (a base address and an offset that
+swap each batch), so loading and working overlap.
+
+**Gains and costs.** Less waiting. But each batch holds half as much (about 55 triangles
+instead of 110), so there are twice as many batches and twice the fixed fees per batch.
+A scene of many small meshes could get slower.
+
+## Early kick
+
+Send the frame's drawing and start the next frame's game logic at once, while VU1 and
+the graphics chip draw.
+
+- **Runs on:** main CPU, VU1 and the graphics chip, side by side.
+- **For:** the CPU idle while the frame is drawn.
+- **Our status:** **not built.** The engine sends the frame and waits for it inside the
+  same frame (`crates/bevy_ps2/src/render3d.rs:1868`). Planned ("Start drawing while the
+  CPU is still busy", [Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
+- **When to reach for it:** a large `vu1_wait_micros` while the game's systems are also
+  large. There is no counter for overlap across two frames.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+```
+ today:      [ game ][ packets ][ wait for VU1 and GS ]  [ game ][ packets ][ wait ]
+ early kick: [ game ][ packets ][ game, next frame    ][ packets ][ game ...
+                               [ VU1 and GS draw this frame ]
+```
+
+The screen buffers are swapped at the next vertical blank, as now.
+
+**Costs.** The shape of the frame changes, and what is being drawn must not be touched
+by the next frame's logic (a bent character's corners, for one). The picture is one
+frame late.
+
+## Triangle strips
+
+Send each new corner once: in a strip, every corner after the first two makes a triangle
+with the two before it.
+
+- **Runs on:** the converter (making strips) and VU1 (a program that reads them).
+- **For:** vertex work: `vu1_wait_micros`, `triangles`.
+- **Our status:** **not built.** Searched for "strip" in `crates/ps2-gs/src`,
+  `crates/bevy_ps2/src` and `tools/gltf2scene.py`: only the sky picture's strip of
+  sprites. Planned "once art is smooth-shaded enough to gain from them"
+  ([Roadmap](../ROADMAP.md#010x--tools-that-tell-you-things)).
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** A hundred triangles as a list are 300 corners; as one strip, 102.
+Fewer corners: less data and fewer transforms. The roadmap gives 1.5 times for
+flat-shaded meshes and up to 2.9 times for smooth ones *(how this was found is not
+written down; take it as an estimate)*. Flat shading gains less because each face has
+its own normal, so its corners cannot be shared.
+
+**Costs.** The converter must cut meshes into strips, and the program must mark where
+each strip starts.
+
+## Program variants per material
+
+One VU1 program for each combination of features, all loaded at once; each batch calls
+only what it needs.
+
+- **Runs on:** VU1.
+- **For:** a feature (fog, coloured light, bones) costing every mesh, even those without
+  it.
+- **Our status:** **partly built.** Two programs are assembled and run on a console:
+  `mesh` (70 cycles a triangle) and `mesh_lit` (82). Two more, `mesh_fog` and
+  `mesh_lit_fog`, are written but not assembled (`crates/ps2-gs/vu/`;
+  `FOG_PROGRAMS = None` in `crates/ps2-gs/src/vu1.rs:923`); their cost is 73 and 85
+  cycles *(hand count)*. No counter for cycles a triangle while a game runs.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** A batch's header names the program that runs it (`Setup::lights` in
+the engine). A mesh without fog does not pay the fog program's three extra cycles.
+
+**Costs.** The variants multiply: three features that can each be on or off are eight
+programs, and all must fit in 2,048 instructions. If they do not, the programs are
+swapped per level.
+
+## Instancing
+
+Draw one mesh in many places without copying it: first by sharing its memory, then by
+keeping its corners in VU1 and sending only a new matrix for each copy.
+
+- **Runs on:** main CPU (level 1); VU1 (level 2).
+- **For:** many copies of the same thing: trees, crates, rocks.
+- **Our status:** **partly built.** Level 1 is built and not run on a console:
+  `Scenes::spawn_prop` (`crates/bevy_ps2/src/scene.rs:1652`), the `Instances` component
+  (`crates/bevy_ps2/src/instances.rs:38`) and `Mesh::repeated`. Level 2 is not built: it
+  "needs a vector-unit program that takes several matrices per batch"
+  ([Roadmap](../ROADMAP.md#more-for-models-unreleased-not-run-on-a-console-yet)).
+  Counter: `FrameStats::instances`.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+1. *Shared memory.* Copies point at the same corner data and texture. Each copy is still
+   its own batch, and its corners are carried to VU1 again for each copy.
+2. *True instancing.* The corners go into VU1's memory once and stay there; for each
+   copy only a new matrix is sent and the program started again. The data moved no longer
+   grows with the number of copies. The mesh must fit in one batch.
+
+**How the repository differs.** The catalog does not know `Instances`: one entity that
+holds many copies, with a fixed capacity, each copy culled on its own
+([More for models](../models.md#6-many-copies)). It saves entities, not the hand-off to
+VU1 per copy.
+
+## Smaller vertex data
+
+Store positions and texture coordinates as 16-bit or 8-bit integers, and let the data
+path widen them to floats on the way into VU1.
+
+- **Runs on:** the converter (packing), the data path (widening), VU1 (scaling).
+- **For:** meshes filling the heap and the data path (144 bytes a triangle today).
+- **Our status:** **not built.** Only the 32-bit unpack (`UNPACK_V4_32`) is used
+  (`crates/ps2-gs/src/vu1.rs:986`, `:1092`, `:1146`). Counters: `ps2_rt::heap::used()`
+  and the [build report](../performance.md#the-build-report) give the totals, not a
+  figure per vertex format.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.**
+
+1. Merge duplicate corners.
+2. Keep positions as 16-bit integers plus a scale and an offset for the mesh; texture
+   coordinates as 16 bits; normals in two bytes.
+3. The data path's unpack command (VIF) widens 8- or 16-bit integers to 32 bits as it
+   copies them. The mesh stays small in memory; VU1 still sees full-size numbers.
+4. The program turns each integer into a float and multiplies by the scale: a few cycles
+   more.
+
+**Costs.** Precision: at 16 bits, a 65-metre mesh has steps of 1 mm *(calculation)*,
+plenty for most meshes. The widening by the data path has not been checked for this
+project; try it before relying on it.
+
+## Levels of detail
+
+Several versions of an object, from fine to coarse; the further away it is, the coarser
+the version drawn.
+
+- **Runs on:** main CPU (the choice); Blender (the versions).
+- **For:** far objects that cost as many triangles as near ones.
+- **Our status:** **built, not run on a console.** `Lod` (`crates/bevy_ps2/src/lod.rs:40`),
+  from `_LOD1` names in Blender, with a `LodDistance` and hysteresis; only for objects of
+  one material, not for boned meshes. Counter: `FrameStats::lod_reduced`. Guide:
+  [More for models](../models.md#2-level-of-detail).
+- **Used in:** <!-- sources: pending -->
+
+**Why it works on this console.** VU1 spends the same 70 cycles on a triangle whether it
+covers one pixel or a thousand, and the graphics chip has a set-up cost per triangle.
+Halving the triangles of a far object halves its VU1 time, with no visible change.
+
+**How to do it.** Make the coarser versions in Blender (Decimate) and name them by the
+rule. Put the switching distance near where the fog thickens, so the jump is hidden.
+Use a nearer distance coming in than going out (hysteresis), so an object at the border
+does not flicker between versions.
+
+**Costs.** Memory for each version, and the artist's time.
+
+**How the repository differs.** The catalog says the engine does not have it; it does,
+in the catalog's design (names, hysteresis).
+
+## Impostors and billboards
+
+Replace a far object with a picture of it on one rectangle that always faces the
+camera.
+
+- **Runs on:** the graphics chip (one sprite); the converter or Blender (the picture).
+- **For:** very far objects whose coarsest mesh is still too much.
+- **Our status:** **partly built.** `Billboard` (`crates/bevy_ps2/src/billboard.rs:51`),
+  a picture that faces the camera, with frames from a sheet; not run on a console.
+  Pictures of a model taken from one or eight angles are not built. Counter:
+  `FrameStats::billboards`. Guide: [More for models](../models.md#1-billboards).
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** Take a picture of the object ahead of time and put it on a rectangle
+turned towards the camera. From afar it looks the same. A better version takes pictures
+from several angles and shows the nearest one as the camera goes round; on this console,
+eight pictures and the nearest chosen is the sensible form.
+
+**Gains and costs.** Two triangles instead of hundreds. Costs: texture memory, an alpha
+test for the edges, and it looks flat close up.
+
+**How the repository differs.** `Billboard` is drawn as one sprite of the graphics chip
+(five register writes), not as a textured rectangle through VU1.
+
+## Grass
+
+Thousands of blades, each a few numbers in a record; a VU1 program builds each blade's
+shape, bend and wind.
+
+- **Runs on:** VU1 (blades), the converter (placing the records).
+- **For:** fields of grass that cannot be stored as meshes or made on the CPU.
+- **Our status:** **not built** (searched "grass": only text in the docs).
+- **Used in:** <!-- sources: pending -->
+
+**How it works** (the way described for a modern game; on this console it is an
+untried assessment):
+
+1. The world is cut into tiles, each with the grass's density, height and colour. Grass
+   is drawn and culled tile by tile.
+2. Each blade is one record: position, direction, height, bend. No corners are stored.
+3. Blades sit on a grid, each moved by a small random amount, so the cover is even and
+   still looks natural.
+4. The program works out each corner from its number along the blade (base to tip,
+   left or right edge); the blade narrows to the tip.
+5. Each blade is turned by its own angle and bent forward by an amount that grows with
+   height.
+6. Wind: a few values per tile, worked out on the CPU, blended across the tile by the
+   program (VU1 cannot read a texture). Small bends need no sine: moving a corner
+   forward by the square of its height is nearly the same.
+7. Colour by corner: dark at the base, light at the tip.
+8. Near tiles: five corners a blade (three triangles); far tiles: three (one).
+
+**Costs.** A new VU1 program and blade placing in the converter. About 150 to 250 cycles
+a blade, 1,000 blades 0.5 to 0.9 ms of VU1 arithmetic *(estimate)*; the real limit may
+be the graphics chip filling thousands of thin, overlapping triangles. No alpha test is
+needed.
+
+**How the repository differs.** The repository's written route for grass is many copies
+of a mesh (`Instances`, `Mesh::repeated`), not a grass program.
+
+## Particles and camera-facing quads
+
+Send each particle as one point and let a program grow it into a rectangle facing the
+camera.
+
+- **Runs on:** in the catalog, VU1; in the engine, the main CPU and the graphics chip.
+- **For:** smoke, sparks, fire.
+- **Our status:** **built, not run on a console.** `Emitter`
+  (`crates/bevy_ps2/src/particles.rs:100`): the CPU moves each particle and sends a run of
+  graphics-chip sprites, three register writes each (five with a picture). Counters:
+  `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
+  [Effects](../effects.md#particles).
+- **Used in:** <!-- sources: pending -->
+
+**How it works (the catalog's way).** A particle is a position, a size and a colour.
+VU1 turns the point into a screen position and adds four corners around it, half the
+size left, right, up and down: built in screen space, the rectangle faces the camera by
+itself. The graphics chip's sprite needs only two corners (top left, bottom right).
+Moving particles (position plus speed, speed plus gravity, life minus one) is plain
+array work on the CPU.
+
+**How the repository differs.** The engine does not use VU1 here: the CPU works out each
+particle and sends sprites straight to the graphics chip. Moving particles on VU0 was
+considered and decided against ([Vector maths on VU0](../vu0.md#where-the-engine-uses-vu0)).
+Which way is cheaper on a console is not measured.
+
+## Scrolling texture coordinates
+
+Add a small offset to the texture coordinates each frame, so the picture slides over the
+surface: water, lava, clouds.
+
+- **Runs on:** VU1 in the plan; the main CPU on a console today.
+- **For:** surfaces that should flow.
+- **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs:1087`)
+  works on a PC and the web. On a console a scrolled mesh is drawn by the main CPU,
+  because the two VU1 programs with the offset are not assembled
+  ([Effects](../effects.md#water-and-other-moving-textures)). Scrolled meshes are counted
+  in `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
+- **Used in:** <!-- sources: pending -->
+
+**How it works.** The offset goes in the batch's header; the program adds it to each
+corner's texture coordinates: one addition a corner, and the mesh's data never changes.
+Two layers scrolled at different speeds and directions give water depth.
+
+## Splitting large triangles, avoiding tiny ones
+
+Keep triangles near the camera a few metres across, and do not make tiny or long thin
+ones.
+
+- **Runs on:** Blender and the converter (a rule).
+- **For:** wrong-looking fog and light over long surfaces; wasted VU1 time on tiny
+  triangles.
+- **Our status:** **partly built.** The rule is written (4 m ground pieces in
+  [Effects](../effects.md#4-cut-long-surfaces-into-pieces), 10 to 20 m tiles in
+  [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take)); the converter has no step
+  for it. No counter.
+- **Used in:** <!-- sources: pending -->
+
+**Why.** Light and fog are worked out at the corners and spread in a straight line across
+the triangle. A triangle from your feet to the horizon has "no fog" at one corner and
+"full fog" at another, and the straight blend between looks wrong. Cut long surfaces
+every few metres (the fog guide says 4 m). On the other side, tiny and long thin
+triangles waste VU1's fixed time per triangle. The balance on this console: triangles a
+few metres across near the camera, larger ones far away.
