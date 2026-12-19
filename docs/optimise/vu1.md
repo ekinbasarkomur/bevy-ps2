@@ -12,9 +12,11 @@ built. The [status table](status.md) has them all
 in one place.
 
 **Where the numbers come from.** A figure marked *(console)* was measured on a real
-PlayStation 2 and is in the [changelog](../CHANGELOG.md) or [Performance](../performance.md).
+PlayStation 2 and is in the [changelog](../../CHANGELOG.md) or [Performance](../performance.md).
 *(PC)* was measured on a PC and says something only about proportions. *(estimate)* is
 worked out, not measured. *(hand count)* is cycles counted in a program's listing.
+"Used in" names only games and documents whose source was read (on 2026-12-19); see
+[Sources](README.md#sources).
 
 ## The path of a mesh
 
@@ -48,7 +50,7 @@ fed in batches small enough to fit in its memory.
   70 cycles a triangle (82 with coloured lights), 900 lit triangles in 2.5 ms a frame
   *(console)*; see [Performance](../performance.md#3d) and
   [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk: "VU1 Usage • Should run almost 100% of the time" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 20).
 
 **How it works.** VU1 does arithmetic on four floats at once and has 16 KB for its
 program (2,048 instructions) and 16 KB for data (1,024 *quadwords*, 16 bytes each). A
@@ -84,7 +86,7 @@ the CPU only says where they are.
 - **Our status:** **built, run on a console.** The DMA chain names each mesh's corners
   with a reference tag (`REF`, `crates/ps2-gs/src/vu1.rs:952`); a mesh is prepared once
   (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Ratchet & Clank: "Static data can be left in memory between frames" ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md)).
 
 **How it works.**
 
@@ -112,7 +114,7 @@ A mesh whose bounding ball is wholly outside the view is never sent.
 - **Our status:** **built, run on a console** (the test); the converter splitting a level
   into view-sized pieces is **not built** (`docs/ROADMAP.md`, "Static level geometry
   merged into view-sized pieces"). Counter: `Profile::culled_meshes`.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk says only "Use culling if possible" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 22); bounding balls are not described.
 
 **How it works.** When a mesh loads, a ball around it is worked out. Each frame the ball
 is tested against the six planes of the view (a cut-off pyramid). If it is wholly
@@ -135,7 +137,7 @@ edge of that wide band are cut, on the main CPU.
   `cpu_reasons`. Known limits ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)):
   the cut pieces do not go back through VU1; a see-through mesh at the edge and a
   mirrored mesh are drawn on the CPU alone.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk: test each object, then each triangle, against the guard band, and clip against the screen only what needs it ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 22).
 
 **How it works.**
 
@@ -171,7 +173,7 @@ Rules for the artist that keep meshes off the CPU's cutting path.
   ([Performance](../performance.md#3d), [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take),
   [Effects](../effects.md#4-cut-long-surfaces-into-pieces)) and the counters exist; the
   converter does not cut the ground into tiles itself.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** no sourced example.
 
 **Why it happens.** A big ground mesh under the camera always reaches the near distance,
 so the whole mesh counts as "at the edge" and the CPU goes through all of it.
@@ -193,7 +195,7 @@ fixed cost.
   one mesh into one (`crates/bevy_ps2/src/render3d.rs:568`; 500 crates as one mesh
   105 µs against 417 µs as entities *(PC)*); the converter splitting a level into
   view-sized pieces is not built.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** no sourced example.
 
 **Why it helps.** Each mesh pays a fixed fee: a place in the list, the view test, a
 16-quadword header, starting the program. In Pebble Rally, 105 meshes cost 0.8 ms of
@@ -218,7 +220,7 @@ fills the other.
   ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
 - **When to reach for it:** `vu1_wait_micros` above about 1 ms in a frame with many
   triangles. The counter exists.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Jak and Daxter: "Typically the VU programs have 4 buffers … both are double buffered", so loading, transforming and sending run at the same time ([OpenGOAL notes on tfrag](https://opengoal.dev/docs/porting-info/drawable_and_tfrag/porting_tfrag)).
 
 **How it works.**
 
@@ -249,7 +251,7 @@ the graphics chip draw.
   CPU is still busy", [Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
 - **When to reach for it:** a large `vu1_wait_micros` while the game's systems are also
   large. There is no counter for overlap across two frames.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk asks for VU1 to "run almost 100% of the time" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 20); the frame shape of an early kick itself is not described there.
 
 **How it works.**
 
@@ -276,7 +278,7 @@ with the two before it.
   `crates/bevy_ps2/src` and `tools/gltf2scene.py`: only the sky picture's strip of
   sprites. Planned "once art is smooth-shaded enough to gain from them"
   ([Roadmap](../ROADMAP.md#010x--tools-that-tell-you-things)).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Jak and Daxter's level renderer, also used in Ratchet & Clank: "The different LOD levels are converted to triangle strips" ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/tfrag_renderer.md)).
 
 **How it works.** A hundred triangles as a list are 300 corners; as one strip, 102.
 Fewer corners: less data and fewer transforms. The roadmap gives 1.5 times for
@@ -300,7 +302,7 @@ only what it needs.
   `mesh_lit_fog`, are written but not assembled (`crates/ps2-gs/vu/`;
   `FOG_PROGRAMS = None` in `crates/ps2-gs/src/vu1.rs:923`); their cost is 73 and 85
   cycles *(hand count)*. No counter for cycles a triangle while a game runs.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Ratchet & Clank has a separate VU1 renderer per kind of object (moby, shrub, sky, tfrag, tie) ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md)); that is per kind of object, not per material feature.
 
 **How it works.** A batch's header names the program that runs it (`Setup::lights` in
 the engine). A mesh without fog does not pay the fog program's three extra cycles.
@@ -322,7 +324,7 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
   "needs a vector-unit program that takes several matrices per batch"
   ([Roadmap](../ROADMAP.md#more-for-models-unreleased-not-run-on-a-console-yet)).
   Counter: `FrameStats::instances`.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Ratchet & Clank: "Tie Renderer: Used for drawing large instanced geometry … Also inherited from Naughty Dog", each instance with its own matrix ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md), [shrubs](https://github.com/chaoticgd/wrench/blob/master/docs/shrub_renderer.md)); Jak and Daxter uploads "the actual matrix … to VU1 per instance" (OpenGOAL source, `engine/gfx/tie/tie-h.gc`).
 
 **How it works.**
 
@@ -348,7 +350,7 @@ path widen them to floats on the way into VU1.
   (`crates/ps2-gs/src/vu1.rs:986`, `:1092`, `:1146`). Counters: `ps2_rt::heap::used()`
   and the [build report](../performance.md#the-build-report) give the totals, not a
   figure per vertex format.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk: "Pack the geometry – e.g. V3_16 for vertex data" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 24); Jak and Daxter's level data is widened by the data path's unpack modes ([OpenGOAL notes](https://opengoal.dev/docs/porting-info/drawable_and_tfrag/porting_tfrag)).
 
 **How it works.**
 
@@ -375,7 +377,7 @@ the version drawn.
   from `_LOD1` names in Blender, with a `LodDistance` and hysteresis; only for objects of
   one material, not for boned meshes. Counter: `FrameStats::lod_reduced`. Guide:
   [More for models](../models.md#2-level-of-detail).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** [Jak and Daxter](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-) ("several complex level-of-detail (LOD) schemes"); [Shadow of the Colossus](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-2/) ("The further away from the player a model is, the less polygons it has"); Grand Theft Auto: Vice City loaded the detailed versions of buildings only when the player was not flying, by its technical director's account ([80.lv](https://80.lv/articles/gta-3-developer-explained-why-he-had-to-slow-players-down/)).
 
 **Why it works on this console.** VU1 spends the same 70 cycles on a triangle whether it
 covers one pixel or a thousand, and the graphics chip has a set-up cost per triangle.
@@ -402,7 +404,7 @@ camera.
   a picture that faces the camera, with frames from a sheet; not run on a console.
   Pictures of a model taken from one or eight angles are not built. Counter:
   `FrameStats::billboards`. Guide: [More for models](../models.md#1-billboards).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** no sourced example of flat pictures for far objects.
 
 **How it works.** Take a picture of the object ahead of time and put it on a rectangle
 turned towards the camera. From afar it looks the same. A better version takes pictures
@@ -423,7 +425,7 @@ shape, bend and wind.
 - **Runs on:** VU1 (blades), the converter (placing the records).
 - **For:** fields of grass that cannot be stored as meshes or made on the CPU.
 - **Our status:** **not built** (searched "grass": only text in the docs).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** no PS2 game; the method is from a talk on a modern game, retold in a video, not checked.
 
 **How it works** (the way described for a modern game; on this console it is an
 untried assessment):
@@ -463,7 +465,7 @@ camera.
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
   [Effects](../effects.md#particles).
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own (OpenGOAL source, `engine/gfx/sprite/sprite.gc`).
 
 **How it works (the catalog's way).** A particle is a position, a size and a colour.
 VU1 turns the point into a screen position and adds four corners around it, half the
@@ -489,7 +491,7 @@ surface: water, lava, clouds.
   because the two VU1 programs with the offset are not assembled
   ([Effects](../effects.md#water-and-other-moving-textures)). Scrolled meshes are counted
   in `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** no sourced example.
 
 **How it works.** The offset goes in the batch's header; the program adds it to each
 corner's texture coordinates: one addition a corner, and the mesh's data never changes.
@@ -507,7 +509,7 @@ ones.
   [Effects](../effects.md#4-cut-long-surfaces-into-pieces), 10 to 20 m tiles in
   [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take)); the converter has no step
   for it. No counter.
-- **Used in:** <!-- sources: pending -->
+- **Used in:** Sony's 2003 talk: VU1 "often stalls on big polygons – Subdivide when possible"; "Keep polygons GS friendly – 32 pixels wide" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slides 20, 27).
 
 **Why.** Light and fog are worked out at the corners and spread in a straight line across
 the triangle. A triangle from your feet to the horizon has "no fog" at one corner and
