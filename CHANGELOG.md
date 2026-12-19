@@ -6,8 +6,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
-To be released as 0.11.0 (the workspace's version already says so) after its console
-run.
+Work for 0.12.0.
+
+## [0.11.0] - not released yet
+
+Frozen on the branch `release/0.11.0`, which is released after its console run; only
+fixes for it go there.
 
 ### Housekeeping
 
@@ -1250,7 +1254,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/release/0.11.0...HEAD
+[0.11.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...release/0.11.0
 [0.10.1]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...v0.9.0
