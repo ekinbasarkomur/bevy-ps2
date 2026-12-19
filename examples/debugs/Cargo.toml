@@ -1,0 +1,25 @@
+[package]
+name = "debugs"
+description = "The debugging tools: lines, shapes and labels drawn over a small level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion; worked by a recording."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# The debugging tools. Built without it (`--no-default-features`) this is the same
+# level with none of them compiled in: it prints the checksum of the picture that the
+# full build compares its own untouched picture with.
+debug = ["bevy_ps2/debug"]
