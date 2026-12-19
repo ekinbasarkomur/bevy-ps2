@@ -1,0 +1,42 @@
+# Build settings for the console only: `./x ps2` passes this file to cargo (--config),
+# over the workspace's [profile.*]. PC and web builds do not read it.
+#
+# The console has 32 MB of RAM and a program must fit in 4 MiB of it, so the console
+# build is optimised for size ("z"). Most of a game's code (Bevy's scheduling, plugin
+# set-up, reflection) runs once or seldom, and is about 40 % smaller so.
+#
+# The code a frame spends its time in is still optimised for speed:
+# - here, the small crates whose code runs every frame, whole;
+# - in bevy_ps2, single functions marked `#[optimize(speed)]` (drawing, skinning,
+#   collision, transforms, animation). Not the whole crate: as "2" bevy_ps2 also makes
+#   all the Bevy code it instantiates (systems, queries, plugin set-up) larger, about
+#   600 KiB in Pebble Rally.
+# Per-crate levels hold under link-time optimisation: each function keeps its crate's
+# setting (LLVM's optsize/minsize attributes) when all crates are merged.
+#
+# (A function from these crates that Rust instantiates or inlines in another crate, a
+# generic or an #[inline] one, takes that crate's setting: most of glam does.)
+
+[profile.release]
+opt-level = "z"
+
+# The graphics chip's packets and the vector unit's batches: every triangle and sprite.
+[profile.release.package.ps2-gs]
+opt-level = 2
+
+# The heap (every allocation), the float helpers and the clock (read for the frame's
+# timings).
+[profile.release.package.ps2-rt]
+opt-level = 2
+
+# Vector and matrix maths, the part not built into its callers.
+[profile.release.package.glam]
+opt-level = 2
+
+# Bevy's own transform systems, which run every frame (small).
+[profile.release.package.bevy_transform]
+opt-level = 2
+
+# memcpy, memset and memmove: every packet and every copied Vec goes through them.
+[profile.release.package.compiler_builtins]
+opt-level = 2

@@ -573,6 +573,7 @@ pub(crate) type PlaceItem<'a> = (
 /// Where a 2D entity is in the 2D world and how it is scaled (its own `Transform`, or
 /// with a parent its place after the parent's), and how much of the camera's movement
 /// it follows.
+#[optimize(speed)]
 pub(crate) fn placed((own, parallax, parent): PlaceItem) -> (Vec3, Vec3, Vec2) {
     let (at, scale) = match parent {
         Some((_, world)) => {
@@ -753,6 +754,7 @@ pub(crate) const PACKET_LIMIT: usize = 30_000;
 /// Builds and sends the frame: clear, then everything from back to front.
 // A Bevy system: its parameters are what it reads.
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+#[optimize(speed)]
 pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
