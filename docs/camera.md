@@ -138,7 +138,10 @@ which side it is on), and takes it from its place again when it is back.
 **A spring.** `.spring()` eases the camera with a critically damped spring instead of
 closing a share of the gap each frame: it starts and stops gently, and never goes past
 where it wants to be. `speed` is then how stiff the spring is (8 settles in about half a
-second). The spring's speed is kept in `velocity`.
+second). The spring's speed is kept in `velocity`. Because the camera lags where it is
+going, work out "forwards" for walking from the camera's `yaw`, not from its
+`Transform`: a direction taken from the eased place bends a straight push into a curve
+(the first game found this walking straight at a wall).
 
 ## 2. Keeping it out of walls
 
