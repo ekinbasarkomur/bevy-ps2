@@ -242,7 +242,11 @@ impl Plugin for Ps2Plugin {
         // Every entity gets a GlobalTransform: its place in the world after its parents'
         // transforms, which is what the renderer draws from. (Bevy's TransformPlugin with
         // a propagation system that skips what did not move: see `transform`.)
-        app.add_plugins((bevy_input::InputPlugin, transform::Ps2TransformPlugin));
+        // (Not Bevy's InputPlugin: `input::read_controller` fills in the `Gamepad`s
+        // itself, and only the two gamepad messages a game uses are kept.)
+        app.add_plugins(transform::Ps2TransformPlugin)
+            .add_message::<bevy_input::gamepad::GamepadConnectionEvent>()
+            .add_message::<bevy_input::gamepad::GamepadRumbleRequest>();
         // What the game has decided about the screen, if anything.
         let asked = app.world().get_resource::<DisplaySettings>().copied();
         let settings = asked.unwrap_or_default();
@@ -295,17 +299,16 @@ impl Plugin for Ps2Plugin {
             .add_systems(Last, input::rumble);
         // Everything else the plugin can do each frame is a job, on a list only in a
         // game that uses it: see `jobs`. Levels come and go and actions are worked out
-        // at the start of a frame, once Bevy has taken in its input; animations, tweens,
-        // timers and the like move after the game's own `Update` systems, before
+        // at the start of a frame, once the controllers have been read (in `First`);
+        // animations, tweens, timers and the like move after the game's own `Update`
+        // systems, before
         // transforms are passed down to children; and what needs every entity's place
         // in the world (bones, cameras, colliders, sounds in the world, and what the
         // renderer is handed: lights, shadows, tile maps) runs after that.
         // (As pointers to functions, the three share the code Bevy makes for a system.)
         app.add_systems(
             bevy_app::PreUpdate,
-            (jobs::run_early as fn(&mut World))
-                .in_set(jobs::Step::Early)
-                .after(bevy_input::InputSystems),
+            (jobs::run_early as fn(&mut World)).in_set(jobs::Step::Early),
         )
         .add_systems(
             bevy_app::PostUpdate,

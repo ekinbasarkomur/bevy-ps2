@@ -244,14 +244,13 @@ the second. It is measured on the stick as a whole, so directions are not bent t
 the axes. The start is `DeadZone::NONE`: sticks are reported as the controller sends
 them, which is what the examples that do their own thresholding expect.
 
-Bevy has a filter of its own, `GamepadSettings`, and it is not the tool for this. Its
-dead zone only changes the values in `GamepadAxisChangedEvent`; `Gamepad::left_stick()`
-and `get(axis)` return what came in. It also drops changes smaller than 0.01, and one
-step of a PS2 stick is 1/127 = 0.008, so a stick moved by one step, back to the centre
-for instance, would not be seen. For those reasons the plugin gives each controller's
-entity settings that pass everything through, and does the dead zone itself. A game can
-still replace the `GamepadSettings` component on the entity; it stays while the
-controller is out.
+Bevy has a filter of its own, `GamepadSettings`, and the plugin does not use it. The
+plugin does not add Bevy's `InputPlugin`: it writes each controller's buttons and sticks
+straight into its `Gamepad`, as they come (with the dead zone above taken out), and any
+button with a value above 0 counts as pressed. A `GamepadSettings` component on the
+entity (Bevy adds a default one with the `Gamepad`) changes nothing, and Bevy's other
+gamepad messages (`GamepadEvent`, `GamepadButtonChangedEvent` and the like) are not
+sent: `GamepadConnectionEvent` and `GamepadRumbleRequest` are the two there are.
 
 ## Pressure-sensitive buttons
 
