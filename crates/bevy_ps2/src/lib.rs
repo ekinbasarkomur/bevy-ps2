@@ -103,6 +103,7 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod ik;
 mod input;
 mod instances;
 mod jobs;
@@ -146,6 +147,7 @@ pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overla
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
 };
+pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
 pub use levels::Levels;

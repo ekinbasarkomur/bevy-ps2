@@ -8,6 +8,35 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 Work for 0.12.0.
 
+### Added
+- **Feet on the ground: `FootIk`, and two-bone IK (`two_bone_ik`).** Put a `FootIk` on
+  the entity a character was spawned under, naming its hips and its legs' bones, and
+  every frame, after the animations and blends, each foot is put on the floor under it
+  (in every loaded level's collision), the hips come down when a foot must reach lower,
+  and each thigh and shin is turned so the ankle gets there, the knee bending as the
+  animation bends it (or towards `pole` where the leg is straight) and the foot kept
+  level. `weight` fades it in and out; `Leg::without_foot` serves armatures that end
+  at the shins. `two_bone_ik(root, mid, end, target, pole)` is the arithmetic on its
+  own, for any two bones, and `turn_in_parent` turns its answer into a bone's
+  rotation. No `acos` or `asin`: the law of cosines on squared lengths, the knee's
+  offset by Heron's product (which keeps its digits when the limb is nearly straight),
+  and the turns built from two frames of directions. A unit test of 20 000 random
+  limbs matches the textbook `acos` answer, worked out in double precision, within
+  0.1 mm (the same answer in single precision was itself off by 0.4 mm in one case near a
+  straight limb). It is a job ranked after every other (`jobs::POSE`): a game without
+  a `FootIk` has none of its code. Sizes against `develop` built on the same Mac:
+  console `hello` unchanged, `quads` and `rally` 4,224 bytes smaller; web `hello`
+  unchanged, `quads` 5,705 and `rally` 6,287 bytes smaller (the compiler's layout
+  after the jobs' ranks changed; nothing of the IK is in them). Its cost on a console is expected
+  to be a few hundred float operations a character a frame, not measured. Guide:
+  [More for models](docs/models.md#7-feet-on-the-ground).
+- **`examples/feet`**: a figure of boxes on nine bones (made by
+  `examples/feet/make-assets.py`, with "Stand" and "March") across a slope and on
+  stairs made in code. 11 checks, passing on the PC and the web: both soles within 3 cm
+  of the floor under them across a 13° slope and with one foot on each of two steps,
+  the hips lowered by the step, both knees bending forwards, both feet placed while
+  marching. Builds for the console (2,034 KiB of RAM); **not run on one yet**.
+
 ## [0.11.0] - not released yet
 
 Frozen on the branch `release/0.11.0`, which is released after its console run; only

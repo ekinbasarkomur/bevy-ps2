@@ -1556,6 +1556,68 @@ commands.spawn((
 ));
 ```
 
+### `FootIk`
+
+Component, on the entity a character was spawned under (the one with its
+[`AnimationPlayer`](#animationplayer)), whose `Transform` is where its feet are on flat
+ground. Every frame, after the animations and blends, it puts each foot on the floor
+under it (in every loaded level's collision), lowers the hips when a foot must reach
+lower, and turns each thigh and shin with [`two_bone_ik`](#two_bone_ik). The guide is
+[More for models](models.md#7-feet-on-the-ground); `examples/feet` shows it. Not run on
+a console yet.
+
+| Member | |
+|---|---|
+| `FootIk::new(pelvis, [left, right])` | `pelvis` is the bone that carries both legs (Blender name); each [`Leg`](#leg) names its bones |
+| `.reach(lift, drop)`, `.pole(direction)` | The same with `max_lift` and `max_drop`, or `pole`, set |
+| `pelvis: Option<Cow<str>>` | `None`: the hips stay where the animation has them |
+| `legs: [Leg; 2]` | |
+| `pole: Vec3` | Which way the knees bend where the animation holds a leg straight, in the character's axes. +z by default |
+| `max_lift`, `max_drop: f32` | How far up and down a foot may be moved, in metres. 0.5 each by default |
+| `weight: f32` | 0: the animation alone; 1 (the default): feet fully on the floor |
+| `follow: f32` | How quickly the feet follow a change of floor, as a rate a second (15). 0: at once |
+| `solved() -> u8` | Feet placed last frame |
+| `rise() -> [f32; 2]` | How far each foot is moved now, in metres, before `weight` |
+| `bones_found() -> Option<bool>` | Whether every bone named was found; `None` before the scene is spawned. A missing bone is also printed once |
+
+### `Leg`
+
+The bones of one leg of a [`FootIk`](#footik), by their Blender names.
+
+| Member | |
+|---|---|
+| `Leg::new(hip, knee, ankle)` | Thigh, shin and foot bones |
+| `Leg::without_foot(hip, knee, shin)` | For an armature without foot bones: the leg ends `shin` along the shin bone (its own y axis) from the knee |
+| `hip`, `knee: Cow<str>`, `ankle: Ankle` | |
+
+### `Ankle`
+
+Where a [`Leg`](#leg) ends: `Ankle::Bone(name)` (a foot bone, which keeps the turn the
+animation gives it in the world, so it stays level), or `Ankle::AlongShin(length)`.
+
+### `two_bone_ik`
+
+Function. `two_bone_ik(root, mid, end, target, pole) -> (Quat, Quat)`: how to turn a
+two-bone limb so that its end reaches `target`. All five are `Vec3A` in the world: the
+three joints as they are now (shoulder, elbow, wrist; hip, knee, ankle), the point to
+reach, and a direction the middle joint should bend towards (only its part across the
+line from `root` to `target` counts). The two turns are in the world's axes: the first
+turns the whole limb about `root`, the second then turns the lower bone about the middle
+joint's new place. Out of reach, the limb points straight at the target; too close, it
+folds as far as it can; the bones keep their lengths. No `acos` or `asin`.
+
+```rust
+let (first, second) = two_bone_ik(shoulder, elbow, wrist, door_handle, Vec3A::NEG_Z);
+upper_arm.rotation = turn_in_parent(first, upper_arm_parent_rotation) * upper_arm.rotation;
+forearm.rotation = turn_in_parent(second, first * forearm_parent_rotation) * forearm.rotation;
+```
+
+### `turn_in_parent`
+
+Function. `turn_in_parent(turn, parent) -> Quat`: a turn in the world's axes as a bone
+whose parent is turned `parent` in the world must take it: put it before the bone's own
+`Transform::rotation`.
+
 ## Levels and loading
 
 The guide is [Levels and loading](levels.md); `examples/levels` uses all of this.

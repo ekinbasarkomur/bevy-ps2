@@ -1,9 +1,10 @@
 # More for models
 
 Billboards, level of detail, animation blending and events, attaching to bones, many
-copies. Each is a component of its own; add the ones you want. A game that adds none of
-them has no code for them and pays nothing. `examples/extras` uses all of them and is
-the place to copy from:
+copies, feet on the ground. Each is a component of its own; add the ones you want. A
+game that adds none of them has no code for them and pays nothing. `examples/extras`
+uses the first six and is the place to copy from (feet on the ground have an example of
+their own, `examples/feet`):
 
 ```sh
 ./x pc extras --run        # or: ./x web extras --run, ./x ps2 extras --run
@@ -21,6 +22,7 @@ is worked out, not measured.
 | A footstep sound on the right frame | `AnimationEvents` | a comparison per event per frame |
 | A sword in a hand | `BoneAttachment` | nothing after the first frame: it becomes a child of the bone |
 | Hundreds of the same thing | `Instances`, or `Mesh::repeated` | see [step 6](#6-many-copies) |
+| Feet that stand on steps and slopes | `FootIk` (or `two_bone_ik` on any two bones) | two floor lookups and two small solves per character per frame (no `acos`; a few hundred float operations) |
 
 ## 1. Billboards
 
@@ -318,6 +320,71 @@ transform pass) and the one mesh to save most of the queueing.
 
 `FrameStats::instances` counts the copies handed to the renderer (before the view
 check).
+
+## 7. Feet on the ground
+
+An animation is made on flat ground. On a step, one foot of a standing character hangs
+in the air and the other sinks into the stair. A `FootIk` mends that every frame, after
+the animation (and any `AnimationBlend`) has posed the bones and before the mesh is bent
+to them. Put it on the entity the character was spawned under, the one whose
+`Transform` is where its feet are:
+
+```rust
+let hero = commands.spawn(Transform::from_translation(start)).id();
+scenes.spawn_under(strider, hero, &mut commands);
+commands.entity(hero).insert(
+    FootIk::new(
+        "Hips",                                      // the bone that carries both legs
+        [
+            Leg::new("Thigh.L", "Shin.L", "Foot.L"), // thigh, shin, foot: Blender names
+            Leg::new("Thigh.R", "Shin.R", "Foot.R"),
+        ],
+    )
+    .reach(0.35, 0.35),                              // a foot moves at most 35 cm up or down
+);
+```
+
+Each frame, for each leg:
+
+1. the floor under the ankle is looked up in every loaded level's collision (a level
+   from Blender, or one handed over with `Scenes::add_collision`);
+2. the foot is to go up or down by how far that floor is above or below the character's
+   own (its `Transform`), within the reach; where there is no floor it stays as the
+   animation has it;
+3. if a foot has to go down, the hips go down by as much, so that leg can reach;
+4. the thigh and shin are turned (`two_bone_ik`, below) so the ankle comes to its new
+   place. The knee bends the way the animation bends it; where the animation holds the
+   leg straight, towards `pole` (forwards, +z, by default). The foot keeps the turn the
+   animation gives it, so it stays level.
+
+The animation's own steps are kept: a marching foot rises from the step it is on, not
+from the floor the character stands on. Changes of the floor under a foot are followed
+smoothly (`follow`, 15 a second by default), and `weight` mixes the whole with the
+animation's own pose: set it towards 0 in a jump and back to 1 on landing. Nothing is
+piled up from frame to frame: what the animation does not pose again is put back first.
+
+An armature without foot bones (FFNano's skeleton ends at the shins) names the end of
+the leg as a point along the shin: `Leg::without_foot("UpperLeg.L", "LowerLeg.L", 0.38)`.
+
+`solved()` says how many feet were placed last frame, `rise()` how far each was moved.
+
+**Two bones, any bones.** `two_bone_ik(root, mid, end, target, pole)` is the arithmetic
+on its own: three joints in the world (shoulder, elbow, wrist), the point to reach, and a
+direction for the elbow. It gives two turns in the world's axes: the first turns the
+whole limb about `root`, the second the lower bone about the middle joint's new place.
+`turn_in_parent(turn, parent_rotation)` makes a turn in the world into what to put
+before a bone's own `Transform::rotation`. Out of reach the limb points straight at the
+target; too close, it folds as far as it can. It uses no `acos` or `asin` (on the
+console each would be a long call to a software routine): the law of cosines on squared
+lengths, and the turns built from directions. It matches the textbook `acos` answer to
+within a tenth of a millimetre (a unit test of 20 000 random limbs against it, worked out
+in double precision).
+
+**Cost.** For a character: two floor lookups, about a dozen places worked out from the
+bones' parents, two solves (each a few square roots and two 3×3 frames made into
+rotations), and the bones' rotations changed, which also makes Bevy pass their
+transforms down again. A few hundred float operations a character; **not measured on a
+console yet**. A game without a `FootIk` has none of its code.
 
 ## The example
 
