@@ -20,6 +20,8 @@
 //! - **scenes from Blender**: [`Scenes`] loads levels, props and characters with their
 //!   materials, animations ([`AnimationPlayer`]), bones ([`Skin`]), collision
 //!   ([`Collision`]) and custom properties ([`Properties`]);
+//! - **levels that come and go**: [`Levels`] unloads one level and loads the next a
+//!   part each frame ([`Loading`]), behind a loading screen;
 //! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps;
@@ -85,6 +87,7 @@ extern crate std;
 pub mod desktop;
 mod input;
 mod jobs;
+mod levels;
 mod random;
 mod record;
 mod render;
@@ -95,6 +98,7 @@ mod saves;
 mod scene;
 mod sheet;
 mod skin;
+mod store;
 mod text;
 mod tilemap;
 mod time;
@@ -112,24 +116,25 @@ pub use camera::{
 };
 pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
 pub use input::{Controllers, DeadZone, Port};
+pub use levels::Levels;
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use random::Rng;
 pub use record::{Recording, RecordingError};
 pub use render::{
-    Camera2d, ClearColor, Display, Flip, FrameStats, ImageError, Parallax, Profile, Quad, Sprite,
-    Text, TextureId,
+    Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax, Profile,
+    Quad, Sprite, Text, TextureId,
 };
 pub use render3d::{
-    AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, ObjError, Sky,
-    Sun,
+    AlphaMode, Ambient, BlobShadow, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
+    ObjError, Sky, Sun,
 };
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
 pub use scene::{
-    AnimationPlayer, ColliderMarker, Collision, PropSpawn, Properties, Rotate, SceneError, SceneId,
-    Scenes, SpawnPoint, Value,
+    AnimationPlayer, ColliderMarker, Collision, LoadMark, Loading, PropSpawn, Properties, Rotate,
+    SceneError, SceneId, Scenes, SpawnPoint, Value,
 };
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
@@ -176,6 +181,7 @@ impl Plugin for Ps2Plugin {
             .init_resource::<FrameStats>()
             .init_resource::<Meshes>()
             .init_resource::<Scenes>()
+            .init_resource::<Levels>()
             .init_resource::<Audio>()
             .init_resource::<Light>()
             .init_resource::<Actions>()
@@ -210,6 +216,13 @@ impl Plugin for Ps2Plugin {
                 (scene::animate, scene::rotate, jobs::run)
                     .before(bevy_transform::TransformSystems::Propagate),
             )
+            // Levels come and go at the start of a frame, so the game's own systems see a
+            // new level complete; what an unload left behind is despawned before the
+            // frame is drawn. Both systems return at once unless a level is being switched
+            // or something was unloaded, and neither is ordered against anything: no
+            // extra point at which commands are applied.
+            .add_systems(bevy_app::PreUpdate, levels::run)
+            .add_systems(bevy_app::PostUpdate, scene::despawn_unloaded)
             // Sprite animations: after the game's Update, so a change made there shows at once.
             .add_systems(bevy_app::PostUpdate, sheet::animate)
             .add_systems(

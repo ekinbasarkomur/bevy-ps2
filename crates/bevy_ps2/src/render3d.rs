@@ -30,6 +30,7 @@
 //! fills what is behind everything with colours that follow the horizon.
 use crate::Color;
 use crate::render::TextureId;
+use crate::store::{Store, StoreMark};
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
@@ -449,12 +450,19 @@ pub enum ObjError {
 }
 
 /// A mesh stored in [`Meshes`].
+///
+/// Once the mesh has been unloaded ([`Meshes::unload_since`]) the id is stale: a
+/// [`Mesh3d`] that still has it is not drawn, and the id never comes to mean another mesh.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct MeshId(usize);
+pub struct MeshId(u32);
 
 /// All meshes of the game.
 #[derive(Resource, Default)]
-pub struct Meshes(Vec<Mesh>);
+pub struct Meshes(Store<Mesh>);
+
+/// The meshes a [`Meshes`] held at some moment; see [`Meshes::mark`].
+#[derive(Clone, Copy, Debug)]
+pub struct MeshMark(StoreMark);
 
 impl Meshes {
     /// Loads one of the game's model files (OBJ) by name; see `ps2_rt::fs::asset`.
@@ -465,12 +473,32 @@ impl Meshes {
     }
 
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
-        self.0.push(mesh);
-        MeshId(self.0.len() - 1)
+        MeshId(self.0.push(mesh))
     }
 
+    /// The mesh, or `None` once it has been unloaded.
     pub fn get(&self, mesh: MeshId) -> Option<&Mesh> {
         self.0.get(mesh.0)
+    }
+
+    /// How many meshes are loaded.
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.len() == 0
+    }
+
+    /// Notes which meshes are loaded now, for [`Meshes::unload_since`].
+    pub fn mark(&self) -> MeshMark {
+        MeshMark(self.0.mark())
+    }
+
+    /// Unloads every mesh added since `mark` was taken, with what was prepared from it
+    /// for the vector unit. Their [`MeshId`]s are stale from now on.
+    pub fn unload_since(&mut self, mark: MeshMark) {
+        self.0.unload_since(mark.0);
     }
 }
 
@@ -869,7 +897,8 @@ pub(crate) fn draw_meshes<'a>(
     vu1: &mut Option<Vu1>,
     camera: &crate::camera::View,
     meshes: &mut Meshes,
-    textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
+    // `None` for a texture that has been unloaded.
+    textures: &dyn Fn(TextureId) -> Option<ps2_gs::Texture>,
     light: &Light,
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
@@ -889,10 +918,7 @@ pub(crate) fn draw_meshes<'a>(
     // (Distance to the middle of each mesh, not to its origin: a piece of a level
     // modelled in place has its origin wherever the level's is.)
     let distance = |o: &(Mesh3d, GlobalTransform, Entity)| {
-        let middle = meshes
-            .0
-            .get(o.0.mesh.0)
-            .map_or(Vec3::ZERO, |mesh| mesh.centre);
+        let middle = meshes.get(o.0.mesh).map_or(Vec3::ZERO, |mesh| mesh.centre);
         (o.1.transform_point(middle) - eye.translation).length_squared()
     };
     objects.sort_unstable_by(|a, b| {
@@ -1062,10 +1088,14 @@ pub(crate) fn draw_meshes<'a>(
             let channel = |v: u8| (v as f32 * amount + 0.5).min(255.0) as u8;
             ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
         };
-        let texture = object
-            .texture
-            .filter(|_| !mesh.uvs.is_empty())
-            .map(textures);
+        let texture = match object.texture.filter(|_| !mesh.uvs.is_empty()) {
+            Some(id) => match textures(id) {
+                Some(texture) => Some(texture),
+                // Its texture has been unloaded: the mesh is not drawn.
+                None => continue,
+            },
+            None => None,
+        };
         // Smooth or textured meshes need a colour (and texture point) per corner: the CPU
         // path does those. Flat, untextured ones can go to the vector unit.
         let plain = !object.smooth

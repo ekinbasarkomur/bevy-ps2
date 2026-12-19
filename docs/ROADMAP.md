@@ -73,6 +73,21 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
 
+### Levels and loading (unreleased, not run on a console yet)
+- Done on PC and web: unloading everything loaded since a mark (scenes, meshes,
+  textures, fonts, video memory), ids that go stale instead of dangling, `Levels` to
+  switch with one call, `Loading` to bring a level in a part each frame behind a
+  loading screen, entities found by their Blender names, named spawn points, markers
+  and templates (`Scenes::spawn_prop`). Guide: [Levels and loading](levels.md);
+  example: `levels`, which goes round two levels six times and finds memory (from the
+  third round on, to the byte), video memory and entity counts the same each time.
+- To do on a console: run `levels`; time a level's parts from a disc and over the
+  development link; see that `rally` and `scene` cost what they did.
+- Known limits: one read of 64 KB or one texture still stops the picture (a reader
+  thread would cure it; see music below); unloading is everything since a mark, never
+  one thing from the middle; sounds are not unloaded; the same prop asked for by two
+  levels is read again with each.
+
 ### Collision and movement (unreleased, not run on a console yet)
 - Done on PC and web: rays and segments against a level (`Collision::ray`,
   `Collision::segment`), collision from triangles in code, `Collider`s (ball, box) with
@@ -160,7 +175,8 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - A build report: triangles, textures, video memory in real blocks, budget warnings;
   errors for misspelt custom properties and props that do not exist.
 - Static level geometry merged into view-sized pieces by the converter, each with its own
-  bounding ball; levels that can be unloaded (`bevy_state` for menus and levels).
+  bounding ball. (~~Levels that can be unloaded~~: written, see
+  [Levels and loading](#levels-and-loading-unreleased-not-run-on-a-console-yet).)
 - Triangle strips, once art is smooth-shaded enough to gain from them (flat-shaded
   meshes gain 1.5x, smooth ones up to 2.9x).
 

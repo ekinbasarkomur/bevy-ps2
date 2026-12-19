@@ -11,6 +11,7 @@
 use crate::Color;
 use crate::camera::{CameraPriority, View};
 use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
+use crate::store::{Store, StoreMark};
 use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
 use crate::tilemap::TileMap;
 use alloc::string::String;
@@ -32,13 +33,16 @@ pub struct Quad {
 }
 
 /// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
+///
+/// Once the texture has been unloaded ([`Display::unload_since`]) the id is stale:
+/// whatever still uses it is not drawn, and the id never comes to mean another texture.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct TextureId(usize);
+pub struct TextureId(pub(crate) u32);
 
 impl TextureId {
     /// A handle that names no texture, for tests of code that only passes handles on.
     #[cfg(test)]
-    pub(crate) fn for_tests(number: usize) -> Self {
+    pub(crate) fn for_tests(number: u32) -> Self {
         TextureId(number)
     }
 }
@@ -148,9 +152,18 @@ pub struct Display {
     vu1_tried: bool,
     /// Each texture with the size of the picture in it (which can be smaller than the
     /// texture, whose sides must be powers of two).
-    textures: Vec<(Texture, u32, u32)>,
+    textures: Store<(Texture, u32, u32)>,
     /// Fonts made from pictures; see [`Display::load_font`].
-    fonts: Vec<PictureFont>,
+    fonts: Store<PictureFont>,
+}
+
+/// The textures and fonts a [`Display`] held at some moment, and the video memory they
+/// took; see [`Display::mark`].
+#[derive(Clone, Copy, Debug)]
+pub struct DisplayMark {
+    textures: StoreMark,
+    fonts: StoreMark,
+    video: ps2_gs::TextureMark,
 }
 
 impl Display {
@@ -164,8 +177,8 @@ impl Display {
             font,
             vu1: None,
             vu1_tried: false,
-            textures: Vec::new(),
-            fonts: Vec::new(),
+            textures: Store::default(),
+            fonts: Store::default(),
         }
     }
 
@@ -177,9 +190,8 @@ impl Display {
     /// (A PC or web build started with more, for experiments, has more: see
     /// [`Display::video_memory_kb`].)
     pub fn load_texture(&mut self, width: u32, height: u32, pixels: &[u32]) -> TextureId {
-        self.textures
-            .push((self.screen.upload(width, height, pixels), width, height));
-        TextureId(self.textures.len() - 1)
+        let texture = self.screen.upload(width, height, pixels);
+        TextureId(self.textures.push((texture, width, height)))
     }
 
     /// Copies a decoded image into video memory for use by [`Sprite`]s and meshes. The image
@@ -200,8 +212,7 @@ impl Display {
                 .screen
                 .upload(padded.width, padded.height, &padded.pixels),
         };
-        self.textures.push((texture, image.width, image.height));
-        TextureId(self.textures.len() - 1)
+        TextureId(self.textures.push((texture, image.width, image.height)))
     }
 
     /// Reads a QOI image file (for example `host:hero.qoi` or `mass:/art/hero.qoi`) and loads
@@ -219,10 +230,41 @@ impl Display {
         Ok(self.load_image(&image))
     }
 
-    /// Width and height in pixels of the picture in a texture.
+    /// Width and height in pixels of the picture in a texture ((0, 0) for one that has
+    /// been unloaded).
     pub fn texture_size(&self, texture: TextureId) -> (u32, u32) {
-        let (_, width, height) = self.textures[texture.0];
-        (width, height)
+        self.textures
+            .get(texture.0)
+            .map_or((0, 0), |&(_, width, height)| (width, height))
+    }
+
+    /// Whether the texture is still loaded.
+    pub fn has_texture(&self, texture: TextureId) -> bool {
+        self.textures.get(texture.0).is_some()
+    }
+
+    /// Notes which textures and fonts are loaded now. [`Display::unload_since`] later
+    /// unloads everything loaded after this moment and gives its video memory back.
+    pub fn mark(&self) -> DisplayMark {
+        DisplayMark {
+            textures: self.textures.mark(),
+            fonts: self.fonts.mark(),
+            video: self.screen.texture_mark(),
+        }
+    }
+
+    /// Unloads every texture and font loaded since `mark` was taken; their video memory
+    /// is free again at once. Textures are stacked in video memory, so this is the one
+    /// way to unload: everything after a moment, never one from the middle. Load what
+    /// stays for the whole game first, take a mark, then load what comes and goes.
+    ///
+    /// The [`TextureId`]s and [`FontId`]s of what was unloaded are stale: a sprite, mesh
+    /// or tile map that still has one is not drawn, text falls back to the built-in font,
+    /// and the ids are never given to anything loaded later.
+    pub fn unload_since(&mut self, mark: DisplayMark) {
+        self.textures.unload_since(mark.textures);
+        self.fonts.unload_since(mark.fonts);
+        self.screen.free_textures_since(mark.video);
     }
 
     /// Makes a font from a texture that holds the characters from space to `~` (ASCII
@@ -241,12 +283,11 @@ impl Display {
             cell.0 * crate::text::FONT_COLUMNS <= width && cell.1 * 6 <= height,
             "a font's picture holds 16 by 6 cells"
         );
-        self.fonts.push(PictureFont {
+        FontId(self.fonts.push(PictureFont {
             texture,
             cell,
             widths: *widths,
-        });
-        FontId(self.fonts.len() - 1)
+        }))
     }
 
     /// Loads a picture as a texture and makes a font from it as [`Display::load_font`]
@@ -262,13 +303,13 @@ impl Display {
     /// the widest line, and all lines together. (For plain text pass
     /// `&TextStyle::default()`.)
     pub fn measure_text(&self, text: &str, scale: i32, style: &TextStyle) -> (i32, i32) {
-        let font = style.font.map(|font| &self.fonts[font.0]);
+        let font = style.font.and_then(|font| self.fonts.get(font.0));
         Metrics::of(font, scale).measure(text, style.wrap)
     }
 
     /// What laying text out needs to know about a font at a size.
     pub(crate) fn metrics(&self, font: Option<FontId>, scale: i32) -> Metrics<'_> {
-        Metrics::of(font.map(|font| &self.fonts[font.0]), scale)
+        Metrics::of(font.and_then(|font| self.fonts.get(font.0)), scale)
     }
 
     /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
@@ -441,13 +482,14 @@ fn draw_styled_text(
     screen: &Screen,
     packet: &mut Packet,
     built_in: &Font,
-    textures: &[(Texture, u32, u32)],
-    fonts: &[PictureFont],
+    textures: &Store<(Texture, u32, u32)>,
+    fonts: &Store<PictureFont>,
     text: &Text,
     style: &TextStyle,
     (x, y): (f32, f32),
 ) {
-    let picture = style.font.map(|font| &fonts[font.0]);
+    // (A font that has been unloaded: the built-in one.)
+    let picture = style.font.and_then(|font| fonts.get(font.0));
     let metrics = Metrics::of(picture, text.scale);
     let (_, height) = metrics.measure(&text.text, style.wrap);
     let top = match style.valign {
@@ -468,10 +510,13 @@ fn draw_styled_text(
             match picture {
                 None => built_in.draw(screen, packet, line, line_x, line_y, text.scale, color),
                 Some(font) => {
-                    let (texture, ..) = &textures[font.texture.0];
-                    screen.sprites_begin(packet, texture, half_color(color), 128);
+                    // (Its picture unloaded from under it: no characters to show.)
+                    let texture = textures.get(font.texture.0);
+                    if let Some((texture, ..)) = texture {
+                        screen.sprites_begin(packet, texture, half_color(color), 128);
+                    }
                     let mut pen = line_x;
-                    for c in line.chars() {
+                    for c in line.chars().filter(|_| texture.is_some()) {
                         let glyph = PictureFont::glyph(c);
                         let advance = font.widths[glyph as usize] as u32;
                         // No wider than its cell, or the next character would show.
@@ -719,7 +764,7 @@ pub(crate) fn draw(
                 });
             }
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
-            let texture_of = |id: TextureId| textures[id.0].0;
+            let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
             crate::render3d::draw_meshes(
                 screen,
                 packet,
@@ -753,7 +798,10 @@ pub(crate) fn draw(
                 screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
             }
             Item::Sprite { rect, sprite, flip } => {
-                let (texture, width, height) = &textures[sprite.texture.0];
+                // (A texture that has been unloaded: nothing to show.)
+                let Some((texture, width, height)) = textures.get(sprite.texture.0) else {
+                    continue;
+                };
                 let region = sprite.region.unwrap_or((0, 0, *width, *height));
                 let (tint, alpha) = (half_color(sprite.tint), half(sprite.opacity));
                 screen.sprites_begin(packet, texture, tint, alpha);
@@ -773,7 +821,9 @@ pub(crate) fn draw(
                 let Ok((_, map, _)) = maps.get(*entity) else {
                     continue;
                 };
-                let (texture, ..) = &textures[map.sheet.texture.0];
+                let Some((texture, ..)) = textures.get(map.sheet.texture.0) else {
+                    continue;
+                };
                 let (tint, alpha) = (half_color(map.tint), half(map.opacity));
                 let (width, height) = (map.tile_size.0 as i32, map.tile_size.1 as i32);
                 let on_screen = (screen.width as i32, screen.height as i32);

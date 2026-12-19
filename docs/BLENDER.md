@@ -122,7 +122,7 @@ arrives with it. Five are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
-| `SpawnPoint` | anything | `SpawnPoint` component: where the player starts |
+| `SpawnPoint` | anything; text names it | `SpawnPoint` component: where the player starts. A level with several names each (`SpawnPoint` = `north gate`) |
 | `Rotate` | speed in radians a second | `Rotate`: the object turns about its own up axis |
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
@@ -133,6 +133,38 @@ Every property, these and your own, is also in the entity's `Properties` compone
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
 its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
 `examples/hopper`, `Stand` in `examples/gallery`.
+
+### Markers and templates
+
+A **marker** is an object that says "something goes here" and nothing else: an empty
+(Add > Empty > Plain Axes) with a name. The game asks for it by that name, so the name
+is the contract between the level and the code:
+
+| In Blender | In the game |
+|---|---|
+| An empty named `Exit` | `scenes.marker(level, "Exit")`: where it is |
+| Empties named `Bat`, `Bat.001`, `Bat.002` (Blender numbers copies this way: duplicate with Shift+D) | `scenes.markers(level, "Bat")`: all of them, in the order of their names |
+| An empty with a `SpawnPoint` property whose value is the text `north gate` | `scenes.spawn_point(level, "north gate")` |
+| An empty with a `SpawnPoint` property of any other value, named `Start` | `scenes.spawn_point(level, "Start")` |
+
+Rules that keep this working:
+
+- Names are compared exactly, capitals included. `markers` matches the **start** of a
+  name: `markers(level, "Bat")` also finds an object called `Battery`. End a family's
+  name with a dot (`"Bat."`) if that can happen, and name the first one `Bat.000`.
+- A name is at most 255 bytes, and unique in its file (Blender sees to that).
+- Any object can be a marker, not only an empty: `examples/levels` puts a lantern on
+  every `Stone.` of its pond. A marker's rotation and scale arrive too.
+- A marker inside another object is given where it ends up in the level, after its
+  parents.
+
+A **template** is something made once and used many times from code: an enemy, a
+pickup. It is a prop: put it in a collection `PROP_Bat`, at the collection's origin,
+and export it like any other prop (`assets/props/PROP_Bat.glb`). The level does not
+mention it; the game calls `scenes.spawn_prop("Bat", place, ..)` for each marker.
+All copies share the prop's meshes and textures. (When the level itself should say
+which prop appears where, with no code, use `PropSpawn` on the empty instead.)
+[Levels and loading](levels.md#5-markers-and-templates-from-blender) has the code.
 
 **Triggers.** A trigger is a place that does something when it is walked into. The
 rule: one object per trigger, with a `Trigger` property, and the object's size is the

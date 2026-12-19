@@ -146,6 +146,26 @@ a zigzag, so "the first four blocks" of a page are its top-left corner, not its 
 blocks in the same order, so two textures that would overlap on the console overlap on the
 PC too.
 
+Textures are a stack: each is placed after the last, and memory comes back only from the
+top, down to a mark (`Screen::texture_mark`, `Screen::free_textures_since`). There is no
+list of free holes on purpose: with 4 MB and textures from 1 KB to 260 KB, holes would
+soon be too small for anything. That is where the rule for unloading comes from: a
+level's things are everything loaded since a mark, and they go together
+(see [Levels and loading](levels.md#3-the-rule-what-is-unloaded)).
+
+## Ids of things that can be unloaded
+
+Meshes, textures, fonts and scenes are named by small ids. A game that never unloads
+must not pay for the possibility, since the renderer looks a mesh and a texture up for
+every mesh drawn. So each kind is kept in two lists (`crates/bevy_ps2/src/store.rs`):
+until the first unload everything goes into the first, and an id is the place in it, as
+it always was. The first unload cuts that list back and closes it for good; what is
+loaded later goes into the second list, with ids that have the top bit set and carry
+the number of the unload they came after. A lookup tries the first list (one
+bounds-checked index, the same instructions as before); only an id that misses there is
+looked up in the second, where the number must match. A stale id therefore finds
+nothing, in either list, and nothing loaded later is ever found under it.
+
 ## Known harmless warning
 
 The linker reports "linking abicalls files with non-abicalls files" (`./x` hides it). The

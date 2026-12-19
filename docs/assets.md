@@ -71,12 +71,18 @@ disc. Do not rely on capitals to tell files apart.
 use ps2_rt::fs;
 let bytes = fs::read("host:settings.txt")?;      // a file on the development machine
 fs::write("host:dump.raw", &bytes)?;             // tests write pictures this way
-let mut file = fs::File::open("host:big.dat")?;  // piece by piece: read(&mut buffer), seek(position)
+let mut file = fs::File::open("host:big.dat")?;  // piece by piece: read(&mut buffer), seek(position), size()
 let entries = fs::list("host:dumps")?;           // the files in a folder: name and size
 fs::remove("host:dump.raw")?;                    // delete one
 ```
 
 `list` and `remove` have not been run on a console yet.
+
+`fs::open_asset(name)` opens one of the game's own files the same way, wherever the
+game was started from. Reading a file piece by piece is how a level is loaded behind a
+loading screen: 64 KB a frame, so that a frame can be drawn in between
+(see [Levels and loading](levels.md#4-a-loading-screen)). Each `read` still waits for
+the device.
 
 | Path | Console | PC | Web |
 |---|---|---|---|

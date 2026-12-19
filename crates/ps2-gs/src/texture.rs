@@ -12,8 +12,11 @@
 //! Alpha follows the GS's convention: 0x80 is opaque and 0 is fully transparent.
 //!
 //! Video memory is 4 MB in total. The screen buffers come first; textures are placed after
-//! them, one after another. [`Screen::free_textures`] gives all of it back at once (between
-//! levels, say). Running out is a panic, the same on every platform.
+//! them, one after another, like a stack. [`Screen::free_textures_since`] gives back what
+//! was uploaded after a [`Screen::texture_mark`] (a level's textures, say), and
+//! [`Screen::free_textures`] everything that is not kept. Memory comes back only from the
+//! top of the stack: with 4 MB and textures of every size, holes in the middle would soon
+//! be too small for anything. Running out is a panic, the same on every platform.
 //!
 //! A PC or web build can be started with more video memory than a PS2 has, for experiments
 //! (`PS2_VRAM_MB`, `?vram=`; see [`crate::host`]). The first 4 MB are then used exactly as
@@ -92,6 +95,20 @@ fn near(block: u32) -> u64 {
     return (block % VRAM_BLOCKS) as u64;
     #[cfg(target_arch = "mips64")]
     return block as u64;
+}
+
+/// How much video memory textures took at some moment; see [`Screen::texture_mark`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextureMark {
+    used: u32,
+    /// PC and web: the same for the memory past a PS2's 4 MB. Always 0 on a console.
+    far: u32,
+}
+
+/// Blocks in use after giving back everything above `mark`: never more than are in use
+/// (a mark from before an earlier release changes nothing), never fewer than are kept.
+fn released(used: u32, kept: u32, mark: u32) -> u32 {
+    mark.max(kept).min(used)
 }
 
 impl Texture {
@@ -190,6 +207,35 @@ impl Screen {
         {
             self.far.used = self.far.kept;
         }
+    }
+
+    /// How much video memory textures take now: hand it to
+    /// [`Screen::free_textures_since`] later to give back everything uploaded in between.
+    pub fn texture_mark(&self) -> TextureMark {
+        TextureMark {
+            used: self.texture_blocks_used,
+            #[cfg(not(target_arch = "mips64"))]
+            far: self.far.used,
+            #[cfg(target_arch = "mips64")]
+            far: 0,
+        }
+    }
+
+    /// Gives back the video memory of every texture uploaded since `mark` was taken
+    /// (never that of kept ones; see [`Screen::keep_textures`]). Their [`Texture`]
+    /// handles must not be used afterwards: they would show whatever is uploaded next.
+    pub fn free_textures_since(&mut self, mark: TextureMark) {
+        self.texture_blocks_used = released(
+            self.texture_blocks_used,
+            self.texture_blocks_kept,
+            mark.used,
+        );
+        #[cfg(not(target_arch = "mips64"))]
+        {
+            self.far.used = released(self.far.used, self.far.kept, mark.far);
+        }
+        #[cfg(target_arch = "mips64")]
+        let _ = mark.far;
     }
 
     /// Takes `blocks` of video memory for a `width` x `height` image, or panics if the
@@ -410,4 +456,19 @@ fn texture_span(from: u32, to: u32, pixels: i32, mirrored: bool) -> (u64, u64) {
         (1, 0)
     };
     ((to * 16 - first) as u64, (from * 16 - last) as u64)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn video_memory_comes_back_down_to_the_mark() {
+        // 100 blocks in use, 10 of them kept; the mark was taken at 40.
+        assert_eq!(released(100, 10, 40), 40);
+        // A mark below what is kept gives back down to the kept ones only.
+        assert_eq!(released(100, 10, 4), 10);
+        // A mark from before an earlier, deeper release gives nothing back.
+        assert_eq!(released(30, 10, 40), 30);
+    }
 }

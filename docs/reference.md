@@ -28,6 +28,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
+| [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) |
@@ -96,7 +97,9 @@ Resource. The screen and its textures.
 | `load_image(&Image) -> TextureId` | A decoded image of any size up to 512x512; one with at most 256 colours becomes a palette texture, a quarter of the size |
 | `load_image_asset(name) -> Result<TextureId, ImageError>` | One of the game's `.qoi` pictures, by its name in `assets/` |
 | `load_image_file(path) -> Result<TextureId, ImageError>` | A `.qoi` file by full path (`host:hero.qoi`, `mass:/art/hero.qoi`) |
-| `texture_size(texture) -> (u32, u32)` | The picture's width and height in pixels |
+| `texture_size(texture) -> (u32, u32)` | The picture's width and height in pixels; (0, 0) for a texture that has been unloaded |
+| `has_texture(texture) -> bool` | Whether the texture is still loaded |
+| `mark() -> DisplayMark`, `unload_since(mark)` | Unloads every texture and font loaded since the mark was taken and gives their video memory back; see [Levels and loading](#levels-and-loading) |
 | `load_font_image(&Image, cell) -> FontId` | A font from a picture of 16 by 6 cells of `cell` texels, widths measured from it; see [`FontId`](#fontid) |
 | `load_font(texture, cell, &widths) -> FontId` | The same from a texture, with the 95 widths given |
 | `measure_text(text, scale, &TextStyle) -> (i32, i32)` | Width and height in pixels a text takes with that style |
@@ -118,7 +121,8 @@ fn setup(mut commands: Commands, mut display: ResMut<Display>) {
 Video memory is 4 MB for everything. After the two screen buffers about 1.5 MB is left
 for textures in a 2D game and 0.9 MB in a 3D one (the depth buffer takes 640 KB).
 Running out panics with `out of video memory: …`, on every platform alike. Textures
-cannot be freed one by one.
+cannot be freed one by one, only all that were loaded since a mark
+(`Display::unload_since`, or a whole level's with [`Levels`](#levels)).
 
 ### `ClearColor`
 
@@ -444,7 +448,9 @@ let font = display.load_font(texture, (8, 10), &widths);
 ### `TextureId`
 
 Names a texture loaded through [`Display`](#display). Small and `Copy`: keep it in a
-resource or a component.
+resource or a component. Once its texture has been unloaded the id is stale: what uses
+it is not drawn, and it never comes to name another texture
+(see [the rule](levels.md#3-the-rule-what-is-unloaded)).
 
 ### `Image`
 
@@ -657,11 +663,14 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
 ```
 
 `add(mesh) -> MeshId`, `load_obj(name) -> Result<MeshId, ObjError>`,
-`get(id) -> Option<&Mesh>`.
+`get(id) -> Option<&Mesh>` (`None` once the mesh has been unloaded), `len()`, and
+`mark() -> MeshMark` with `unload_since(mark)`, which unloads every mesh added since
+the mark was taken (see [Levels and loading](#levels-and-loading)).
 
 ### `MeshId`
 
-Names a mesh in [`Meshes`](#meshes). `Copy`.
+Names a mesh in [`Meshes`](#meshes). `Copy`. Once its mesh has been unloaded the id is
+stale: a `Mesh3d` with it is not drawn, and it never comes to name another mesh.
 
 ### `Mesh3d`
 
@@ -895,7 +904,7 @@ side.
 
 ### `Scenes`
 
-Resource. Every scene loaded so far.
+Resource. Every scene that is loaded.
 
 | Method | |
 |---|---|
@@ -912,6 +921,16 @@ Resource. Every scene loaded so far.
 | `animations(scene)` | The names of its animations, in file order |
 | `animation(scene, name) -> Option<usize>` | The number of the animation called `name`, for `AnimationPlayer::play` |
 | `animation_length(scene, number) -> f32` | In seconds |
+| `object_named(scene, name) -> Option<usize>` | The number of the object with that Blender name (file order), from a sorted list: nothing is searched |
+| `entity_named(&player, name) -> Option<Entity>` | The entity spawned for that object; `player` is the `AnimationPlayer` on the root the scene was spawned under |
+| `marker(scene, name) -> Option<Transform>` | Where that object is in the scene, read from the file |
+| `markers(scene, prefix)` | Every object whose name starts with `prefix`, as (name, `Transform`), in the order of the names: `Crate`, `Crate.001`, ... |
+| `spawn_points(scene)`, `spawn_point(scene, name) -> Option<Transform>` | The objects with a `SpawnPoint` property; one's name is the property's text, or else the object's name |
+| `load_prop(name, ..) -> Result<SceneId, SceneError>` | `props/PROP_<name>`, once |
+| `spawn_prop(name, transform, &mut commands, ..) -> Result<Entity, SceneError>` | One more copy of that prop at a place; all copies share its meshes and textures |
+| `is_loaded(scene) -> bool`, `len()` | |
+| `mark(&display, &meshes) -> LoadMark` | Notes everything that is loaded now |
+| `unload_since(mark, &mut display, &mut meshes)` | Unloads everything loaded since the mark: scenes, meshes, textures, fonts. See [Levels and loading](#levels-and-loading) |
 
 ```rust
 fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
@@ -933,7 +952,9 @@ properties become [components](#behaviour-from-custom-properties).
 
 ### `SceneId`
 
-Names a loaded scene. `Copy`.
+Names a loaded scene. `Copy`. Once its scene has been unloaded the id is stale:
+`Scenes` answers `None`, 0 or nothing about it, spawning it gives an empty root, and it
+never comes to name another scene.
 
 ### `SceneError`
 
@@ -1018,6 +1039,87 @@ it rather than these two unless you want something else. Rays are described unde
 within 60° of level and as wall otherwise. A surface is floor whichever way it faces,
 so the underside of a slab is "ground" for a point below it: give `ground` a point at
 or above the feet, never far below.
+
+## Levels and loading
+
+The guide is [Levels and loading](levels.md); `examples/levels` uses all of this.
+Not run on a console yet.
+
+### `Levels`
+
+Resource. The level in play, and switching to another.
+
+| Method | |
+|---|---|
+| `switch_to(name) -> &mut Levels` | Asks for the level `LVL_<name>`. At the start of the next frame the level in play is despawned and unloaded, with everything loaded since the first `switch_to`; then the new one is loaded a part each frame and spawned |
+| `with_prop(name) -> &mut Levels` | With the level just asked for, also load `PROP_<name>` (for `Scenes::spawn_prop`) |
+| `unload()` | Takes the level away without loading another |
+| `progress() -> Option<f32>` | While a switch is asked for or under way: 0 to 1. `None` otherwise |
+| `is_loading() -> bool` | |
+| `scene() -> Option<SceneId>` | The level in play; `None` while there is none or one is loading |
+| `root() -> Option<Entity>` | Its root entity: what the game spawns as a child of it goes with the level |
+| `name() -> Option<&str>` | |
+| `just_loaded() -> bool` | True for the first frame in which the game's systems see a new level |
+| `switches() -> u32` | Levels brought in so far |
+| `error() -> Option<SceneError>` | Why the last switch failed, if it did; no level is in play then |
+
+```rust
+fn setup(mut levels: ResMut<Levels>) {
+    levels.switch_to("Island").with_prop("Coin");
+}
+
+fn loading_bar(levels: Res<Levels>, mut bars: Query<&mut Quad, With<Bar>>) {
+    if let (Some(done), Ok(mut bar)) = (levels.progress(), bars.single_mut()) {
+        bar.size.x = 400.0 * done;
+    }
+}
+```
+
+Everything loaded after the first `switch_to`, by the engine or by the game, belongs to
+a level and is unloaded at the next one: load what stays for the whole game first.
+
+### `Loading`
+
+A scene being loaded a part at a time, for a game that does not use `Levels`:
+`Loading::level(name)`, `Loading::scene(path)` or `Loading::prop(name)`, then
+`step(&mut scenes, &mut display, &mut meshes)` once a frame. `step` returns `Ok(None)`
+while there is more to do and `Ok(Some(scene))` when it is loaded; `progress()` is 0
+to 1. A part is 64 KB of a file, one texture, about 2000 triangles of meshes, or a
+level's collision. A part is not interrupted: one slow read still stops the picture.
+
+```rust
+#[derive(Resource)]
+struct Coming(Loading);
+
+fn load(mut coming: ResMut<Coming>, mut scenes: ResMut<Scenes>,
+        mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
+    if let Ok(Some(scene)) = coming.0.step(&mut scenes, &mut display, &mut meshes) {
+        // loaded: spawn it
+    }
+}
+```
+
+### `LoadMark`
+
+What was loaded at some moment (scenes, meshes, textures, fonts, video memory), from
+`Scenes::mark`. `Scenes::unload_since(mark, ..)` unloads everything loaded after it.
+`Copy`. Marks nest like a stack: unload the later one first.
+
+```rust
+let mark = scenes.mark(&display, &meshes);
+let boss = scenes.load("characters/CH_Boss.scn", &mut display, &mut meshes)?;
+// ... when the boss is beaten:
+scenes.unload_since(mark, &mut display, &mut meshes);
+```
+
+### `DisplayMark`
+
+The same for textures and fonts alone: `Display::mark()` and
+`Display::unload_since(mark)`. For a 2D game without scenes.
+
+### `MeshMark`
+
+The same for meshes alone: `Meshes::mark()` and `Meshes::unload_since(mark)`.
 
 ## Collision and movement
 
@@ -1205,7 +1307,10 @@ A property's value: `Value::Number(f32)` or `Value::Text(String)`.
 
 ### `SpawnPoint`
 
-Component, from the property `SpawnPoint` (any value): where the player starts.
+Component, from the property `SpawnPoint` (any value): where the player starts. A level
+with several gives each a name, the property's text (`SpawnPoint` = `north gate`), and
+the game asks for one: `scenes.spawn_point(level, "north gate")`, without waiting for
+the entities.
 
 ```rust
 fn place(spawn_points: Query<&GlobalTransform, With<SpawnPoint>>) {
@@ -1230,7 +1335,8 @@ level's [`Collision`](#collision) and is not drawn. For blocking something witho
 Component, from the property `PropSpawn` (a prop's name): `PropSpawn { prop }`. The
 collection `PROP_<prop>` is spawned as this entity's child when the level is, with an
 [`AnimationPlayer`](#animationplayer) on this entity if the prop has animations.
-Despawning the entity removes the prop.
+Despawning the entity removes the prop. To place props from code instead (enemies,
+pickups), see `Scenes::spawn_prop` and [markers and templates](levels.md#5-markers-and-templates-from-blender).
 
 ## Sound
 
