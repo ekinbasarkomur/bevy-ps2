@@ -288,6 +288,19 @@ impl FootIk {
         }
     }
 
+    /// The same with [`max_lift`](Self::max_lift) and [`max_drop`](Self::max_drop) set:
+    /// how far up and down (in metres) a foot may be moved to the floor.
+    pub fn reach(mut self, lift: f32, drop: f32) -> FootIk {
+        (self.max_lift, self.max_drop) = (lift, drop);
+        self
+    }
+
+    /// The same with [`pole`](Self::pole) set.
+    pub fn pole(mut self, pole: Vec3) -> FootIk {
+        self.pole = pole;
+        self
+    }
+
     /// How many feet were placed last frame (0 while the weight is 0, before the scene
     /// is spawned, or if a bone was not found).
     pub fn solved(&self) -> u8 {
