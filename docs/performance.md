@@ -150,9 +150,72 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
 | Video memory | 4 MB in all; about 1.5 MB for textures in 2D, 0.9 MB in 3D | `out of video memory: …` and a panic |
 
 `ps2_rt::heap::used()` and `peak()` report the heap; `Display::free_texture_kb()` the
-video memory left; `./x ps2` prints the program's size at every build. The same limits
+video memory left; `./x ps2` prints the program's size at every build, and every build
+prints [what the assets take](#the-build-report). The same limits
 are enforced on the PC and the web, so memory is the one budget you can check without
 a console ([Three platforms](PLATFORMS.md)).
+
+## The build report
+
+Every `./x <platform> <game>` build ends with one line about the game's assets, read
+from the files as they were prepared for the console (`target/assets/<game>/`):
+
+```text
+report for gallery: 11 meshes, 930 triangles; 2 textures, 4 KB of video memory (880 KB free for textures in 3D); assets 44 KB in 8 files  (--report lists them)
+```
+
+A game without asset files gets no line. With `--report` the lists are printed: the ten
+largest meshes and the twelve largest textures, the rest summed up.
+
+```text
+$ ./x pc gallery --report
+report for gallery:
+  meshes                                 triangles
+    props/PROP_Toadstool.scn  Toadstool        188
+    levels/LVL_Gallery.scn  Plinth             156
+    …
+    total, 11 meshes                           930
+  textures                    size   format   video memory
+    props/PROP_Crate.0.qoi    32x32  palette       2 KB
+    props/PROP_Fern.0.qoi     32x32  palette       2 KB
+    total, 2 textures                              4 KB
+  video memory: 4,096 KB; on a PAL console 1,520 KB are free for textures in 2D and 880 KB in 3D (NTSC: 1,840 KB and 1,280 KB)
+  assets: 44 KB in 8 files (a PS2 has 32.0 MB, 26.0 MB of it for the game's heap)
+```
+
+How to read it:
+
+- **Meshes** are those of scene files (`.scn`, named after the object that shows them;
+  `Buoy #2` is the second material of `Buoy`) and `.obj` files. The triangles are what
+  the files hold, not what a frame draws: an object placed ten times counts once here
+  and ten times in `FrameStats::triangles`.
+- **Textures**: a picture with at most 256 colours is stored with a palette, one byte a
+  pixel; any other takes four. The video memory is counted as the graphics chip hands it
+  out, in blocks of 256 bytes, so the numbers are those `Display::free_texture_kb()`
+  goes down by. `100x60 (in 128x64)` is a picture padded to the powers of two a texture
+  must have.
+- **Video memory** is 4 MB. The two screen buffers take 2,560 KB of it on a PAL console,
+  a 3D game's depth buffer 640 KB, the built-in font 16 KB. A game with meshes is
+  measured against the 3D figure, one without against the 2D one.
+- **Program**: on a `ps2` build, the RAM the program takes against its 4 MiB (the same
+  number `elf-size` prints, and fails the build over); on a `web` build, the size of the
+  `.wasm` file. A PC build has no size worth comparing.
+
+Warnings follow, on every build, with or without `--report`:
+
+| Warning | Meaning |
+|---|---|
+| `… is 600x300 (in 1024x512): larger than 512x512, the most a texture can be` | Loading that picture panics. Make it smaller |
+| `the textures take … of video memory and a console has … free` | They cannot all be loaded at once. Fewer colours (a palette takes a quarter), smaller pictures, or textures freed between levels (`Screen::free_textures` in `ps2-gs`) |
+| `the textures take …, close to the … free` | Over four fifths of the budget |
+| `the assets are …: more than the 26.0 MB heap` (or `close to`) | They cannot all be in memory at once. Music is played from its file and does not count against the heap, so this one may be a false alarm for a game with long music |
+| `the program takes … KiB, close to its budget` | Over nine tenths of the 4 MiB |
+
+The warnings assume that everything is loaded at the same time, and they never fail a
+build: a game with several levels may be fine with more than fits at once. The report
+works the same for a game [outside the repository](own-repository.md). It has not been
+compared with a console build's numbers yet; on the PC, `Display::free_texture_kb()`
+agrees with it.
 
 ## A way of working
 

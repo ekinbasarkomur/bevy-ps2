@@ -60,6 +60,16 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
     shape, through a new export (`ps2_frame_wide`) that an older page does not read.
   - On a PC, `PS2_CLOCK=frame|real` and `PS2_ASPECT=wide|standard` override the game's
     choice, for trying a game another way without changing it.
+- **A build report.** Every `./x` build ends with one line on what the game's assets
+  hold (meshes and triangles, textures and the video memory they take in the graphics
+  chip's own blocks, sound, bytes) and warns when a PS2's budget is exceeded or close:
+  video memory after the screen and depth buffers, a texture over 512x512, the assets
+  against the heap, the program against its 4 MiB. `--report` prints the lists
+  (`tools/build-report.py`; [Performance](docs/performance.md#the-build-report)). It
+  works for a game outside the repository too. Not compared with a console build yet.
+- **The web page says when a program has ended**: `The program ended (status N).`, or
+  `The program stopped with an error: …` after a panic or a crash, under the last
+  picture. `load()` in `web/ps2.js` gives the message as `error`.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.
@@ -348,6 +358,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
 ### Changed
+- The web page shows the picture and the game's output together without scrolling: side
+  by side in a wide window, the output below the picture in a narrow one, scrolling by
+  itself. The line with the keys has its own place above the output.
+- `docker/Dockerfile` names the `ps2dev/ps2dev` image by its digest (that of `latest` on
+  2026-12-19) instead of `latest`, so every build of the toolchain image has the same
+  PS2SDK. [Troubleshooting](docs/troubleshooting.md) says how to move to a newer one.
+  Not built here; the first build with it is the console machine's.
 - **`SaveError` has three more variants** (`NotFormatted`, `CardFull`, `Damaged`): a
   `match` on it that names every variant needs them. `Saves::store` asks the memory
   card for its state before writing (one more round trip to the card's driver), and a

@@ -180,3 +180,22 @@ distribute it: read [THIRD_PARTY.md](../THIRD_PARTY.md). This is not legal advic
 **Why Docker?** The PS2's C toolchain and PS2SDK come as a Docker image, which saves
 building GCC yourself. Rust compiles the game outside it; only the final link step and
 the disc image builder run in the container.
+
+**Which PS2SDK do I get?** `docker/Dockerfile` names the upstream `ps2dev/ps2dev` image by
+its digest, so everyone who builds the toolchain image gets the same compiler and PS2SDK,
+today and next year. To move to a newer one, find the digest that `latest` has now, put it
+in the `FROM` line with the date, rebuild the image and run the console checks again:
+
+```sh
+docker buildx imagetools inspect ps2dev/ps2dev:latest      # prints "Digest: sha256:..."
+```
+
+Without Docker, the registry answers the same question:
+
+```sh
+TOKEN=$(curl -s "https://auth.docker.io/token?service=registry.docker.io&scope=repository:ps2dev/ps2dev:pull" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])')
+curl -sI -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.oci.image.index.v1+json" \
+    -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+    https://registry-1.docker.io/v2/ps2dev/ps2dev/manifests/latest | grep -i docker-content-digest
+```

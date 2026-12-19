@@ -21,6 +21,12 @@
 // (ps2_store with a length of 0), and the names in storage are handed over through an
 // export that an older page simply does not call.
 
+// How a game ends, and how the page and the runner learn of it: it calls ps2_exit(status)
+// (a finished test, a panic: status 101) and then stops with a trap, or it traps without
+// a word (a crash). Either way `exited` of what load() returns holds the status from then
+// on, frame() returns false, and `error` holds the panic's or the crash's message (null
+// for a program that simply ended).
+//
 // `files` maps a name to its bytes; the game reads them as `host:<name>`.
 // `audio(samples, rate, channels)` receives each frame's sound; leave it out for silence.
 // `channels` is 1, or 2 when `samples` holds pairs (left, right).
@@ -40,8 +46,14 @@ export async function load(bytes, { print = console.log, now = () => performance
         const hex = store.getItem(`ps2:${text(ptr, len)}`);
         return hex === null ? null : Uint8Array.from(hex.match(/../g) ?? [], (pair) => parseInt(pair, 16));
     };
-    const game = { exited: null, exports: null };
+    const game = { exited: null, error: null, exports: null };
     let line = "";
+    // A panic prints "PANIC: ..." (often more than one line) and then the test's result.
+    const noted = (text) => {
+        if (text.startsWith("PANIC: ")) game.error = text.slice(7);
+        else if (game.error !== null && game.exited === null && !text.startsWith("PS2TEST")) game.error += " " + text;
+        print(text);
+    };
     const imports = {
         ps2: {
             ps2_print(ptr, len) {
@@ -49,7 +61,7 @@ export async function load(bytes, { print = console.log, now = () => performance
                 line += text;
                 let end;
                 while ((end = line.indexOf("\n")) >= 0) {
-                    print(line.slice(0, end));
+                    noted(line.slice(0, end));
                     line = line.slice(end + 1);
                 }
             },
@@ -113,7 +125,7 @@ export async function load(bytes, { print = console.log, now = () => performance
     // Runs `f`; a program that ends itself does so with a trap after calling ps2_exit.
     const guarded = (f) => {
         try { return f(); } catch (e) {
-            if (game.exited === null) { game.exited = 101; print(`crashed: ${e}`); }
+            if (game.exited === null) { game.exited = 101; game.error = `${e}`; print(`crashed: ${e}`); }
             return 0;
         }
     };

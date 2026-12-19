@@ -106,7 +106,7 @@ export PS2HOSTNAME=<console address>
 ./x ps2 rally --release --run               # play it on the TV
 ```
 
-`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso]` covers every mode.
+`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report]` covers every mode.
 [Getting started](docs/getting-started.md) goes through each step.
 
 ## Make your own game in five minutes
