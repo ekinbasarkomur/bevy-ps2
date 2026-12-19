@@ -7,6 +7,15 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **A whole small game, `examples/gleamway`** (33 checks; not run on a console yet:
+  it passes on a PC and on the web and compiles for the console). Two levels, a title
+  menu, options kept by `SettingsPlugin`, a save slot written by the autosave, a
+  character on a follow camera, a gate whose collision is replaced, a level change
+  behind a fade and a loading screen, a pause menu, sounds in groups, a `SoundEmitter`
+  and a crossfade. Written from the book alone, as a test of the book; when no
+  controller is plugged in, a `Recording` plays the whole game and the checks watch
+  it. [A whole small game](docs/showcase.md) is the tour of it. Its disc ID is
+  `SLUS_990.30`.
 - **Saves and settings.** Not run on a console yet: everything here passes on a PC and
   on the web and compiles for the console. A new example, `slots` (21 checks), and
   [Saves](docs/saves.md) rewritten as five steps.

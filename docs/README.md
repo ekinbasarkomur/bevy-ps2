@@ -9,6 +9,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 |---|---|
 | [Getting started](getting-started.md) | What to install, and the first run on a PC, in a browser and on a console |
 | [Your first game](first-game.md) | A small game built step by step from `./x new`, with its own checks |
+| [A whole small game](showcase.md) | `examples/gleamway`, a complete game of two levels: which of its functions uses which part of the engine |
 | [The examples](../README.md#examples) | One program per feature, and a few small complete games |
 
 ## Making a game

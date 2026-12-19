@@ -225,6 +225,7 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 | `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | 10 | ✅ |
 | `tiles` | **Tile Trot**: a side-scrolling scene; a tile map with collision, an animated and mirrored sprite, parallax, a HUD with wrapped, aligned and shadowed text in a font from a picture | 29 | not yet |
 | `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | 12 | ✅ |
+| `gleamway` | **Gleamway**: a whole game in two levels, as a tour of the newer parts: title menu, options kept as settings, a save slot with an autosave, a character on a follow camera, glints to collect, a gate whose collision is replaced, a level change behind a fade and a loading screen, a pause menu, sound groups, a humming thing in the world, music that crossfades. Without a controller it plays itself. [docs/showcase.md](docs/showcase.md) | 33 | not yet |
 
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
 
