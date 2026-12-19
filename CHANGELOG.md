@@ -32,7 +32,7 @@ Work for 0.12.0.
   friend on a layer the shot does not see, and stop at the wall in front of the third
   target; a shot into the sky that meets nothing; a blade swung from right to left that
   hits the two crates in front once each over several frames and not the one behind.
-  Scripted, 15 checks, passing on the PC and the web; compiles for the console, not run
+  Scripted, 14 checks, passing on the PC and the web; compiles for the console, not run
   on one.
 - **A capsule character, crouching and a ledge guard (`Character`, `CharacterShape`).**
   Four new fields on `Character`, each off unless set, so existing games move exactly as
