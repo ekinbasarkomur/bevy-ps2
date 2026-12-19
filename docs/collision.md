@@ -22,6 +22,7 @@ out from PC measurements, not measured.
 | Line of sight, shots, a camera that stays out of walls | `Collision::ray`, `Collision::segment` | the triangles in the lookup cells the line crosses |
 | Something that moves and must not pass through walls: a ball, a body, a camera | `Collision::sweep_ball`, `Collision::sweep_capsule` ([section 2b](#2b-sweeps-things-that-move)) | the triangles under the move |
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
+| Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
@@ -181,6 +182,85 @@ let can_stand = !collision.overlap_capsule(standing_middle, 0.35, 0.55);
 list)` gives the numbers of the triangles a ball overlaps (`collision.triangle(number)`
 has their corners), into a list you keep, so nothing is allocated once it is large
 enough. Touching is not overlapping.
+
+## 2d. Grab points and vaulting
+
+A **ledge** (a grab point) is an edge a character can take hold of: where a floor that
+can be stood on meets a wall below it. The asset converter finds them in a level's
+`COL_` collection while it converts it, by this rule:
+
+- the floor on top faces up (within about 37° of level) and the wall below is
+  upright (within about 20°), and they share the edge;
+- the ground in front of the wall is at least 0.5 m below the edge (lower is a step,
+  which a character walks up);
+- there is 1.8 m of room above the floor, 0.3 m in from the edge (a ledge under a low
+  roof is none: there is nowhere to climb to);
+- what is left is at least 0.3 m long.
+
+It writes them into the file square by square of the ground (4 m squares), after the
+collision cell, where an older engine stops reading, and prints how many it found:
+
+```text
+gltf2scene:   ledges: 128 pieces, 200.2 m in all, in 10x13 squares of 4 m (4384 bytes)
+```
+
+`./x pc <game> --report` lists the count for each `COL_` file. In Blender, `NoGrab` on
+an object of the `COL_` collection keeps its edges from ever being ledges, and `Ledge`
+makes the open edges of its floors count too (a plank with no sides of its own); see
+[From Blender to the PS2](BLENDER.md#grab-points). The converter's options
+`--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom` and
+`--ledge-cell` change the rule (numbers as in [`LedgeRules`](reference.md#ledgerules)).
+
+In the game, read them once when the level has loaded, and ask about them as the
+character moves:
+
+```rust
+#[derive(Resource)]
+struct Grabs(Ledges);
+
+// Once, when the level has loaded (a level made in code: Ledges::find(&collision,
+// &LedgeRules::default()), by the same rule).
+commands.insert_resource(Grabs(Ledges::of(scenes.collision(level).unwrap())));
+
+// The ✕ button: vault, grab, or an ordinary jump.
+if pad.just_pressed(GamepadButton::South) {
+    match vault_check(collision, &grabs.0, feet, facing, &Climber::default()) {
+        // Waist to chest high, with room to land: a short arc to vault.over_to (on top,
+        // or beyond a fence: vault.onto says which).
+        Some(LedgeMove::Vault(vault)) => {}
+        // Higher, up to 2.3 m above the feet: hang with the feet at grab.hang, the hands
+        // at grab.hands; grab.up_to is where to stand after climbing up, if there is room.
+        Some(LedgeMove::Grab(grab)) => {}
+        None => {}
+    }
+}
+
+// While hanging or climbing: the ledges within an arm's reach of the hands.
+for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }
+```
+
+`vault_check` takes the nearest ledge the character faces (within 60°) and can reach
+(its radius plus half a metre along the ground). A [`Climber`](reference.md#climber)
+says how big the character is and what it can reach; the default is 1.8 m tall and
+vaults ledges 0.5 to 1.3 m above its feet. It is a pure function: it moves nothing,
+and the move itself (an arc, hanging, pulling up) is the game's.
+
+`Ledges::near` looks only at the squares within its reach and allocates nothing; a
+game that never asks pays for nothing but the ledges' bytes in its `COL_` files (under
+2 KB in each example's level). With the `debug` feature,
+`DebugDraw::ledges(&ledges, centre, reach, colour)` draws the ledges near a point, each
+with a tick out of its wall.
+
+`examples/ledges` walks a character along a row of blocks made in code: it vaults a
+fence and a low block, grabs a high one, hangs and pulls itself up, and finds no ledge
+on a block under a low roof.
+
+```sh
+./x pc ledges --test     # or: ./x web ledges --run
+```
+
+**Not yet:** climbing along a ledge, from one to the next, and up and down a wall (the
+next piece, with the body on a spring); ledges on things that move.
 
 ## 3. Colliders and layers
 

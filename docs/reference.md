@@ -30,7 +30,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -1804,6 +1804,133 @@ fn cost(mut last: Local<CollisionStats>) {
 
 With the `frame-log` feature the frame log prints them as `collision_queries`,
 `collision_cells` and `collision_triangles`. A game that asks no questions pays nothing.
+
+### `Ledges`
+
+A level's grab points: the edges a character can take hold of, where a floor that can
+be stood on meets a wall below it, with the ground at least 0.5 m down in front of the
+wall and 1.8 m of room above the floor. Kept in squares of 4 m seen from above, so a
+question looks only at the squares near the point it asks about. The guide is
+[Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+
+| Method | |
+|---|---|
+| `Ledges::of(&collision)` | The ones the asset converter wrote into a level's `COL_` file (empty if none). Allocates: once, when the level starts |
+| `Ledges::find(&collision, &LedgeRules::default())` | Finds them in a level made in code, by the converter's rule. Slow on a large level; once |
+| `Ledges::from_ledges(list, cell)` | Ledges of your own ([`Ledge`](#ledge)), put in squares of `cell` metres |
+| `near(point, reach)` | Each ledge with a point within `reach` metres of `point`, as a [`LedgePoint`](#ledgepoint). Allocates nothing |
+| `nearest(point, reach)` | The nearest of those |
+| `len()`, `is_empty()`, `get(n)`, `iter()`, `cell_size()` | How many pieces; one by its number; all of them; the side of a square |
+
+```rust
+#[derive(Resource)]
+struct Grabs(Ledges);
+
+// When the level has loaded:
+commands.insert_resource(Grabs(Ledges::of(scenes.collision(level).unwrap())));
+
+// While climbing: the ledges within an arm's reach of the hands.
+for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }
+```
+
+A long ledge is cut where it crosses from one square into the next, so one edge in
+Blender can be several pieces. Nothing here runs unless the game calls it.
+
+### `Ledge`
+
+One straight piece of grab edge.
+
+| Field / method | |
+|---|---|
+| `start`, `end` | Its two ends (`Vec3A`); with the outside on the right, seen from above |
+| `out` | Out of the wall, away from the floor on top: level, length 1 |
+| `closest(point) -> (Vec3A, f32)` | Its point nearest `point`, and how far along (0 to 1) |
+| `length()`, `along()` | Metres from end to end; the direction from start to end |
+
+### `LedgePoint`
+
+A point on a ledge near a point asked about, from `Ledges::near`.
+
+| Field | |
+|---|---|
+| `point` | The ledge's point nearest the point asked about |
+| `normal` | Out of the wall (level, length 1): a character hanging there has its back this way |
+| `along` | Along the ledge (length 1): the way to shuffle while hanging |
+| `height` | The height of the floor on top there (`point.y`) |
+| `distance` | Metres from the point asked about |
+| `ledge` | Which piece (`Ledges::get`) |
+
+### `LedgeRules`
+
+What [`Ledges::find`](#ledges) counts as a ledge. The defaults are the converter's,
+whose `--ledge-...` options change them for a file (see
+[From Blender to the PS2](BLENDER.md#grab-points)).
+
+| Field | Default | |
+|---|---|---|
+| `top` | 0.8 | The least upward part of a floor's direction (within about 37° of level) |
+| `wall` | 0.35 | The most upward part of a wall's direction (within about 20° of upright) |
+| `min_length` | 0.3 | Metres: a shorter piece is no ledge |
+| `min_drop` | 0.5 | Metres from the edge down to the ground in front: less is a step |
+| `headroom` | 1.8 | Metres of room above the floor, 0.3 m in from the edge |
+| `cell` | 4.0 | Side of a lookup square, in metres |
+
+### `vault_check`
+
+`vault_check(&collision, &ledges, feet, facing, &climber) -> Option<LedgeMove>`: can a
+character standing with its feet at `feet`, facing `facing`, vault over or grab a ledge
+in front of it? It takes the nearest ledge the character faces (within 60°), within its
+radius plus `reach` of its feet along the ground, from `vault_low` to `grab_high` above
+them. Up to `vault_high` the answer is a [`Vault`](#vault), if there is room to land on
+top or beyond a wall no thicker than `over`; higher, a [`Grab`](#grab), if there is room
+to hang. A pure function: ask it when the jump button is pressed.
+
+```rust
+if pad.just_pressed(GamepadButton::South) {
+    match vault_check(collision, &ledges.0, feet, facing, &Climber::default()) {
+        Some(LedgeMove::Vault(vault)) => { /* a short arc from feet to vault.over_to */ }
+        Some(LedgeMove::Grab(grab)) => { /* hang: feet at grab.hang, hands at grab.hands */ }
+        None => { /* an ordinary jump */ }
+    }
+}
+```
+
+### `LedgeMove`
+
+What `vault_check` found: `LedgeMove::Vault(Vault)` or `LedgeMove::Grab(Grab)`.
+
+### `Vault`
+
+| Field | |
+|---|---|
+| `over_to` | Where the feet land: on top of the block, or on the far side of a fence |
+| `top` | The point of the ledge vaulted over (for a hand) |
+| `height` | How high the ledge is above the feet |
+| `normal` | Out of the wall, towards where the character stood |
+| `onto` | True when the feet land on top; false when beyond |
+
+### `Grab`
+
+| Field | |
+|---|---|
+| `hands` | Where the hands hold: the ledge's point |
+| `hang` | Where the feet are while hanging: `hands_up` below the hands (no lower than the feet were), a radius out from the wall |
+| `height` | How high the ledge is above the feet that asked |
+| `normal`, `along` | Out of the wall; along the ledge |
+| `up_to` | Where the feet stand after climbing up, if there is room on top (or beyond a thin wall) |
+
+### `Climber`
+
+A character's size and reach, for `vault_check`.
+
+| Field | Default | |
+|---|---|---|
+| `radius`, `height` | 0.35, 1.8 | Its capsule: radius, and feet to head |
+| `reach` | 0.5 | How far in front of its body the hands reach |
+| `vault_low`, `vault_high` | 0.5, 1.3 | Ledges this high above the feet are vaulted (waist to chest) |
+| `grab_high` | 2.3 | Higher ones, up to this, are grabbed |
+| `hands_up` | 2.0 | Feet to hands with the arms up, hanging |
+| `over` | 1.0 | The thickest wall vaulted over, in metres |
 
 ### `Collider`
 
