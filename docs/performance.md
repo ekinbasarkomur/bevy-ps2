@@ -273,14 +273,6 @@ lists the difference by crate and the 30 symbols that changed most. It reads the
 file itself and needs nothing but Python. Read-only data is mostly in constants without
 a symbol, so most of it is listed as "(between symbols)".
 
-A release build for the console is optimised for size, not speed
-([`tools/ps2-profile.toml`](../tools/ps2-profile.toml), which only `./x ps2` reads):
-most of a game's code runs once or seldom. What runs every frame is still optimised for
-speed: the crates `ps2-gs`, `ps2-rt`, `glam`, `bevy_transform` and the memory copies,
-and in `bevy_ps2` the functions marked `#[optimize(speed)]` (drawing, skinning,
-collision, transforms, animation). A function of your own game that a frame spends much
-time in can be marked the same way. PC and web builds are not affected.
-
 ## The build report
 
 Every `./x <platform> <game>` build ends with one line about the game's assets, read

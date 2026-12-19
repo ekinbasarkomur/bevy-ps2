@@ -55,7 +55,6 @@ type Node<'a> = (
 );
 
 /// Updates the `GlobalTransform` of every entity in a tree in which something changed.
-#[optimize(speed)]
 fn propagate(
     roots: Query<(Entity, Node), (Without<ChildOf>, With<Children>)>,
     nodes: Query<Node, With<ChildOf>>,

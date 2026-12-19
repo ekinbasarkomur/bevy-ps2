@@ -48,20 +48,6 @@ Copy back: the three `elf-size` lines, and everything the last `grep` prints (th
 `python3 tools/size-by-crate.py ~/size-runs/base/rally.elf ~/size-runs/<name>/rally.elf`
 says where a difference in size comes from.
 
-## Notes for single branches
-
-`opt-z-hot`: the recipe above, unchanged (the console's build settings are in
-`tools/ps2-profile.toml`, which `./x ps2` reads by itself). Sizes on the Mac: rally 1626,
-quads 1387, gleamway 1998 KiB. For comparison, if there is time, the same branch with
-the whole of bevy_ps2 also at speed (sizes of a near-identical build on the Mac: rally 2182, quads 1771, gleamway
-2953 KiB): add these two lines to the end of `tools/ps2-profile.toml`, run step 2 only,
-note the row as `opt-z-hot (bevy_ps2 at 2)`, then `git checkout tools/ps2-profile.toml`:
-
-```toml
-[profile.release.package.bevy_ps2]
-opt-level = 2
-```
-
 ## Results
 
 KiB as `elf-size` prints them; microseconds as means over frames 100-700 (max in
@@ -77,7 +63,6 @@ brackets for `work`).
 | opt-z | | | | | | | | | |
 | opt-z-cgu1 | | | | | | | | | |
 | opt-z-hot | | | | | | | | | |
-| opt-z-hot (bevy_ps2 at 2) | | | — | | | | | | |
 | transform-layout | | | | | | | | | |
 | combined | | | | | | | | | |
 | base (again) | | | | | | | | | |

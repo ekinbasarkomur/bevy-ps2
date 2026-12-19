@@ -1140,7 +1140,6 @@ pub(crate) struct Effects<'a> {
 }
 
 /// Draws the [`Sky`] over the whole screen, before anything 3D.
-#[optimize(speed)]
 pub(crate) fn draw_sky(
     screen: &Screen,
     packet: &mut Packet,
@@ -1274,7 +1273,6 @@ fn direct(v: Vec3) -> Vec3 {
 /// The lights as a mesh sees them: every direction brought into the mesh's own space
 /// (`back` undoes the mesh's turn and scale).
 #[inline(never)]
-#[optimize(speed)]
 fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
     let there = |v: [f32; 3]| direct(back * Vec3::from(v)).to_array();
     Lights {
@@ -1287,7 +1285,6 @@ fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
 /// The colour of the light that falls on a surface facing `normal`: red, green and blue
 /// as multipliers. The same sum the vector unit works out (see `vu/mesh_lit.vsm`).
 #[inline(never)]
-#[optimize(speed)]
 fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
     let facing = lights
         .towards
@@ -1312,7 +1309,6 @@ const GUARD: f32 = 3.0;
 /// A mesh that is completely inside the view goes to the vector unit ([`Vu1`]), which does
 /// the vertex maths; one that touches the edge of the view is transformed and cut on the CPU.
 #[allow(clippy::too_many_arguments)]
-#[optimize(speed)]
 pub(crate) fn draw_meshes<'a>(
     screen: &Screen,
     packet: &mut Packet,
@@ -1891,7 +1887,6 @@ pub(crate) struct Others<'a> {
 /// distance) away. Returns whether there were any; if so the graphics chip is left with
 /// no alpha test and depth writing off.
 #[inline(never)]
-#[optimize(speed)]
 fn draw_others(
     screen: &Screen,
     packet: &mut Packet,
@@ -1928,7 +1923,6 @@ fn draw_others(
 /// brightness, times the mesh's own colours (its triangle's and its corner's, if it has
 /// them).
 #[inline(never)]
-#[optimize(speed)]
 fn relight(
     polygon: &mut Polygon,
     lights: &Lights,
@@ -1963,7 +1957,6 @@ fn relight(
 }
 
 /// A corner that has been cut to the view, as the graphics chip wants it.
-#[optimize(speed)]
 fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
     let v = point.clip;
     let ndc = v.truncate() / v.w;
@@ -1998,7 +1991,6 @@ const SHADOW_NEARER: u32 = 24;
 /// Returns the number of triangles. Leaves the graphics chip with no alpha test and
 /// depth writing off.
 #[inline(never)]
-#[optimize(speed)]
 fn draw_shadows(
     screen: &Screen,
     packet: &mut Packet,
@@ -2096,7 +2088,6 @@ fn draw_shadows(
 /// One triangle of a shadow. A function of its own, so that the mesh loop's call to
 /// `triangle_3d_shaded` stays the only one and is built into that loop.
 #[inline(never)]
-#[optimize(speed)]
 fn shadow_triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
     screen.triangle_3d_shaded(packet, corners, false, true);
 }
@@ -2169,7 +2160,6 @@ struct Polygon {
 }
 
 impl Polygon {
-    #[optimize(speed)]
     fn triangle(a: Point, b: Point, c: Point) -> Self {
         let mut corners = [NOWHERE; 9];
         corners[..3].copy_from_slice(&[a, b, c]);
@@ -2218,7 +2208,6 @@ impl Polygon {
         *self = self.cut(plane);
     }
 
-    #[optimize(speed)]
     fn push(&mut self, corner: Point) {
         if self.len < self.corners.len() {
             self.corners[self.len] = corner;

@@ -248,7 +248,6 @@ impl Clip {
     /// Every object the animation moves, as it stands `at` seconds in: `set` is called
     /// with the object's number and its position, rotation or scale.
     #[inline]
-    #[optimize(speed)]
     pub(crate) fn pose(&self, at: f32, mut set: impl FnMut(usize, Posed)) {
         for channel in &self.channels {
             let Some((from, to, blend)) = keys_around(&channel.times, at, channel.step) else {
@@ -290,7 +289,6 @@ impl Clip {
 impl Posed {
     /// Puts the value into a transform.
     #[inline]
-    #[optimize(speed)]
     pub(crate) fn apply(self, transform: &mut Transform) {
         match self {
             Posed::Position(value) => transform.translation = value,
@@ -2241,7 +2239,6 @@ fn enlist_rotate(mut world: DeferredWorld, _: HookContext) {
 }
 
 /// Moves every playing animation forward and poses its objects.
-#[optimize(speed)]
 pub(crate) fn animate(
     time: Res<Time>,
     scenes: Res<Scenes>,

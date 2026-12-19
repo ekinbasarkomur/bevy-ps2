@@ -137,7 +137,6 @@ fn bend(world: &mut World, state: &mut crate::jobs::State, _: core::time::Durati
 // The loop as it was timed on a console.
 #[allow(clippy::chunks_exact_to_as_chunks)]
 #[inline]
-#[optimize(speed)]
 fn bend_one(
     skin: &mut Skin,
     meshes: &Meshes,

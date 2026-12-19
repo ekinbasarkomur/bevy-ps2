@@ -65,7 +65,6 @@ impl Collision {
 
     /// How far along `along` (0..=1) the line from `from` first meets a triangle, and
     /// that triangle's direction (not of length 1).
-    #[optimize(speed)]
     fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
         if self.triangles.is_empty() {
             return None;
@@ -153,7 +152,6 @@ impl Collision {
 
 /// Where the line from `from` to `from + along` crosses a triangle: how far along
 /// (0..=1) and the triangle's direction. From either side.
-#[optimize(speed)]
 fn meets(triangle: &[Vec3; 3], from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
     let [a, b, c] = *triangle;
     let (ab, ac) = (b - a, c - a);
@@ -329,7 +327,6 @@ impl Solid {
 }
 
 /// Whether two shapes overlap (touching counts).
-#[optimize(speed)]
 fn touch(a: &Solid, b: &Solid) -> bool {
     if a.low.cmpgt(b.high).any() || b.low.cmpgt(a.high).any() {
         return false;
@@ -472,7 +469,6 @@ type Overlapping<'w, 's> = (
 );
 
 /// Finds this frame's overlapping pairs and says which began and which ended.
-#[optimize(speed)]
 pub(crate) fn overlaps((mut state, colliders, mut started, mut ended): Overlapping) {
     // A game without colliders pays for this line only.
     if colliders.is_empty() && state.pairs.is_empty() {
