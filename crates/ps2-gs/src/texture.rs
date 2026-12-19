@@ -422,6 +422,63 @@ impl Screen {
             .reg(gp::UV, u1 | v1 << 16)
             .reg(gp::XYZ2, self.xyz(dst.2, dst.3));
     }
+
+    /// Starts a run of small rectangles that each have their own colour, alpha and
+    /// depth: particles. Follow it with one [`Screen::points_add`] for each. They are
+    /// mixed with the picture by the mode set with [`Screen::blending`]; with a texture,
+    /// each shows a part of it. Anything else drawn in between ends the run.
+    ///
+    /// A rectangle of the graphics chip is two corners with one depth and no
+    /// perspective, so a particle costs three register writes (colour, corner, corner)
+    /// and five with a texture (a texture point before each corner).
+    pub fn points_begin(&self, p: &mut Packet, texture: Option<&Texture>) {
+        let mut prim = crate::regs::PRIM_SPRITE | crate::regs::PRIM_BLEND;
+        if let Some(texture) = texture {
+            p.reg_far(gp::TEX0_1, texture.tex0(), texture.far());
+            prim |= crate::regs::PRIM_TEXTURED | crate::regs::PRIM_UV;
+        }
+        p.reg(gp::PRIM, prim);
+    }
+
+    /// One rectangle of a run begun with [`Screen::points_begin`].
+    ///
+    /// `dst` is (x0, y0, x1, y1) in SIXTEENTHS of a pixel from the top-left of the
+    /// screen, each between -1700 and 2300 pixels; `depth` runs from 0 (farthest) to
+    /// 65535 (nearest), as for a triangle, and is tested against the depth buffer the
+    /// way the current settings say. `rgba` is the colour and, in the top byte, the alpha
+    /// (128 = in full); with a texture the colour multiplies the texel and 128 leaves it
+    /// unchanged. `src` is the part of the texture, in texels, for a run with one.
+    pub fn points_add(
+        &self,
+        p: &mut Packet,
+        dst: (i32, i32, i32, i32),
+        depth: u32,
+        rgba: u32,
+        src: Option<(u32, u32, u32, u32)>,
+    ) {
+        let ox = (crate::display::CENTER - self.width as i32 / 2) * 16;
+        let oy = (crate::display::CENTER - self.height as i32 / 2) * 16;
+        let corner = |x: i32, y: i32| {
+            ((x + ox) as u64 & 0xFFFF)
+                | ((y + oy) as u64 & 0xFFFF) << 16
+                | (depth.min(0xFFFF) as u64) << 32
+        };
+        p.reg(gp::RGBAQ, rgba as u64 | (1.0f32.to_bits() as u64) << 32);
+        match src {
+            None => {
+                p.reg(gp::XYZ2, corner(dst.0, dst.1))
+                    .reg(gp::XYZ2, corner(dst.2, dst.3));
+            }
+            Some(src) => {
+                let (u0, u1) = texture_span(src.0, src.2, (dst.2 - dst.0) / 16, false);
+                let (v0, v1) = texture_span(src.1, src.3, (dst.3 - dst.1) / 16, false);
+                p.reg(gp::UV, u0 | v0 << 16)
+                    .reg(gp::XYZ2, corner(dst.0, dst.1))
+                    .reg(gp::UV, u1 | v1 << 16)
+                    .reg(gp::XYZ2, corner(dst.2, dst.3));
+            }
+        }
+    }
 }
 
 /// Texture coordinates, in 1/16 texel, for the two ends of a sprite that shows texels
