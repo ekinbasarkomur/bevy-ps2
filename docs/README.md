@@ -45,6 +45,7 @@ New here? Read the first two pages in order; the rest are for looking things up.
 | [A game in its own repository](own-repository.md) | A game in a folder of its own, outside the engine's: creating one, how it finds the engine, upgrading |
 | [Disc images and OPL](disc-images.md) | `--iso`, what is on the disc, starting it with a loader |
 | [Performance](performance.md) | The frame budget, `FrameStats::profile`, what is cheap and what is dear on this console |
+| [Vector maths on VU0](vu0.md) | What the console's vector unit 0 is, where the engine uses it, why `Vec3A` loads and `Vec3` must be copied, `ps2_rt::vu0` for a game's own maths |
 | [Troubleshooting](troubleshooting.md) | Panic and fault screens, build errors, the messages the tools print |
 
 ## How it works, and where it is going

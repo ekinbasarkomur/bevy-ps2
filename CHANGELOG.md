@@ -28,6 +28,28 @@ run.
   surfaces shared a depth the picture depended on it.
 
 ### Added
+- **Bevy's vector maths on the vector unit VU0.** Not run on a console yet: it passes on
+  a PC and on the web, links for the console and passes its instruction check; whether
+  VU0 gives exactly the FPU's results there and what it saves is
+  `console-todo/vu0.md`. See [Vector maths on VU0](docs/vu0.md).
+  - `ps2_rt::vu0`: `mat4_mul_mat4`, `mat4_mul_vec4`, `mat4_mul_points`,
+    `affine_mul_affine`, `affine_transform_point3a`, `transform_compose`, `vec3a_cross`
+    and `skin_point_normal`, each the same as one glam expression. On the console they
+    run on VU0 in macro mode (instructions written as `.word`s, held by a test to the
+    words of the ps2dev toolchain's GNU assembler), in glam's order of operations; on
+    PC and web they are that glam expression, so nothing changes there.
+  - Used by the engine on the console only where the data is already 16-byte aligned or
+    the work outweighs a copy: passing transforms down to children (a parent's
+    `GlobalTransform` times a child's `Transform`, loaded straight from the components),
+    skinned meshes (each bone's matrix, and every bent position and direction), and
+    meshes cut at the edge of the view (their positions into clip space).
+  - Bevy's `Transform` is `#[repr(C)]` (a patched `bevy_transform`, see
+    `patches/bevy_transform/PATCH.md`): translation at byte 0, rotation at 16, scale at
+    32, each loadable in one go. The size is unchanged.
+  - `selftest` compares every function with glam on the FPU and prints the largest
+    difference, and on the console the cycles each side takes.
+  - Console programs got a little smaller: puppet by 3 264 bytes, quads by 712, rally by
+    272.
 - **The examples' gallery.** `./x gallery --run` builds every example for the web and
   serves one static site from `target/gallery/`: a page of cards with a picture of each
   example (taken under Node while the site is built), and a page per example with the

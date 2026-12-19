@@ -42,7 +42,8 @@ bevy_math = { version = "0.20", default-features = false }
 Things a game uses that are *not* in this crate: Bevy's own `App`, `Commands`, `Query`,
 `Res`, `Time`, `Transform`, `GlobalTransform`, `Name`, `Gamepad` (see [Input](input.md));
 and from `ps2-rt`: `entry!`, `println!`, `test::Checks` (see [Testing](testing.md)),
-`fs` (see [Assets](assets.md)), `heap` and `float`.
+`fs` (see [Assets](assets.md)), `heap`, `float` and `vu0` (Bevy's vector maths on the
+console's vector unit, see [Vector maths on VU0](vu0.md)).
 
 ## The plugin
 

@@ -90,6 +90,7 @@ Chip arithmetic first, because other features rest on it:
 |---|---|
 | [blend-modes.md](blend-modes.md) | Additive and subtractive blending: measure the chip, compare with the software model. Compare with the older local branch `wip/blend-modes` before deleting that |
 | [fog.md](fog.md) | Fog and moving textures: assemble the two new vector-unit programs, compare with their references, measure the chip's fog |
+| [vu0.md](vu0.md) | Bevy's vector maths on VU0 (branch `feat/vu0`): selftest's VU0-against-FPU comparison, puppet and rally frame times before and after |
 | [bilinear.md](bilinear.md) | Bilinear sampling: run `bilin`, fit with `tools/fit-bilinear.py`; offered to games only if the fit converges |
 | [particles.md](particles.md) | Emitters: timings, depth against vector-unit meshes |
 | [sky-shadows-lights.md](sky-shadows-lights.md) | Sky picture, fitted shadows, point lights: timings and the look on a TV |
