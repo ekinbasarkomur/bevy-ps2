@@ -285,6 +285,7 @@ yet.*
 | `lantern` | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, a lantern that lights the crate beside it | 24 | not yet |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
+| `feet` | Feet on the ground: a character on stairs and a slope, each foot put on the floor under it by two-bone IK, the hips lowered, the knees bending forwards | 11 | not yet |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 | ✅ |
 | `music` | Music played from a file as it goes, with a sound effect over it | 6 | ✅ |
