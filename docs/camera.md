@@ -4,7 +4,7 @@ Where the picture is drawn from: a camera that follows the player and stays out 
 walls, one that watches from a corner, one on a rail, first person; a shake, a glide
 from one camera to another; a name over a character's head and a ray from the screen
 into the world. Each part is independent; add the ones you want. `examples/cameras`
-uses all of them and is the place to copy from (`examples/ledges` for tilting, aiming
+uses all of them and is the place to copy from (`examples/walker` for tilting, aiming
 over the shoulder, a ball against walls and a spring):
 
 ```sh
@@ -199,7 +199,7 @@ fn hide(mut commands: Commands, cameras: Query<&Transform, With<FollowCamera>>,
 ```
 
 [`Hidden`](reference.md#hidden) leaves the entity's meshes and all those under it out of
-the picture; its shadow stays. `examples/ledges` does all of this.
+the picture; its shadow stays. `examples/walker` does all of this.
 
 ## 3. A fixed camera
 

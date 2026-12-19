@@ -38,7 +38,7 @@ Work for 0.12.0.
 - **`Hidden`**: the entity's meshes and all those under it are not drawn while it is
   on (its shadow stays). For a camera that a wall has brought into the player's head.
   A job, as the other opt-in pieces: a game that never uses it has none of its code.
-- **`examples/ledges`**: a capsule character that is stopped by a beam standing,
+- **`examples/walker`**: a capsule character that is stopped by a beam standing,
   crouches under it and stays down until there is room, climbs eight stairs to a
   platform 2 m up, is held at the far edge and slides along it, jumps off; a camera
   that tilts with the stick and back, aims over the shoulder, never has its ball in a

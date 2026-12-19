@@ -1,4 +1,4 @@
-//! Ledges: a character and a third-person camera for a game on foot, on a small level
+//! Walker: a character and a third-person camera for a game on foot, on a small level
 //! made in code.
 //!
 //! - **the character** ([`Character`]) is an upright capsule
@@ -172,7 +172,7 @@ struct Story {
 }
 
 fn main() {
-    println!("ledges");
+    println!("walker");
     App::new()
         // The frame clock: every run moves by the same steps, so the checks can be tight.
         .insert_resource(DisplaySettings {

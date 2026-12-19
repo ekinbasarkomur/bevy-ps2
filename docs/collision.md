@@ -412,7 +412,7 @@ at.translation = character.walk(collision, at.translation, velocity * speed, jum
 if character.held_at_ledge { /* a sound, a wobble */ }
 ```
 
-`examples/ledges` uses all three.
+`examples/walker` uses all three.
 
 **What a walk costs**, measured on a PC (Apple M4, release build, `cargo test -p
 bevy_ps2 --release -- --ignored --nocapture what_a_walk_costs`; a level of twelve

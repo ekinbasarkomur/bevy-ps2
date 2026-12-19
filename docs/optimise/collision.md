@@ -271,7 +271,7 @@ step: step up, move and slide, step down.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../collision.md#a-capsule-crouching-and-a-ledge-guard), `examples/ledges`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
+| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../collision.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
 | Reach for it | a character that slides, tips over or creeps down slopes as a physics body; target 0.5 ms a frame (no counter for the controller: it is inside `update_micros`) |
 
 **How it works**, in the three stages of Bullet's controller:
@@ -338,7 +338,7 @@ Two subtleties:
 margin), not a ball, and eases out with an exponential blend (`lerp` by speed × seconds);
 it comes in at once (the cut is applied after the easing). `.ball(radius)` makes it
 sweep a ball, and `.spring()` eases with a critically damped spring, as described here
-([Cameras](../camera.md#2-keeping-it-out-of-walls), `examples/ledges`).
+([Cameras](../camera.md#2-keeping-it-out-of-walls), `examples/walker`).
 
 ---
 

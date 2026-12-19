@@ -1,5 +1,5 @@
 [package]
-name = "ledges"
+name = "walker"
 description = "A character that crouches under a beam, climbs stairs and will not walk off a high ledge, with a camera that tilts, aims over the shoulder, keeps a ball's width out of walls and hides the character when it comes into its head."
 edition.workspace = true
 version.workspace = true
