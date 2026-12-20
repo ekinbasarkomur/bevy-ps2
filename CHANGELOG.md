@@ -6,7 +6,11 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
-Work for 0.12.0.
+## [0.12.0] - 2026-12-20
+
+The parkour core: collision queries, a character and camera, feet and hands placed by
+IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and the web;
+**none of it has run on a console yet** (each entry says so).
 
 ### Added
 - **Hit queries: what a shot, a ball, a punch or a blade meets among the colliders, and
@@ -1463,7 +1467,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...v0.10.0

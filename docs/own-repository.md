@@ -75,8 +75,8 @@ cargo spells it:
 
 ```toml
 [dependencies]
-ps2-rt = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.11.0" }
-bevy_ps2 = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.11.0" }
+ps2-rt = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.12.0" }
+bevy_ps2 = { git = "https://github.com/ekinbasarkomur/bevy-ps2", tag = "v0.12.0" }
 ```
 
 A game needs more from the engine than its crates: the description of the PS2's CPU
