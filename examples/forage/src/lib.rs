@@ -1,18 +1,21 @@
 //! Dew Run: a beetle gathers dewdrops from a lawn before the morning is over.
 //!
 //! A small top-down game that shows [`Sprite`]s at work: a texture holding several
-//! animation frames side by side (a sprite sheet), one frame picked each moment with
-//! [`Sprite::region`]; sprites enlarged, drawn over quads and under text; a score and a
+//! animation frames side by side (a sprite sheet). The beetle's legs are moved by a
+//! [`SpriteAnimation`]; the drops' glint is picked by hand with [`Sprite::region`], to
+//! show what the animation does for you. Sprites enlarged, drawn over quads and under text; a score and a
 //! clock. The art is drawn in code, so the example needs no files: the beetle from two
 //! small pictures written as text and turned to face four ways, the dewdrop from a
 //! formula.
 //!
 //! Left stick or d-pad: walk. START: play again once the clock has run out.
-//! (Web: arrows or W A S D, Enter.)
+//! (Keyboard, on the web and in the PC's window: W A S D or arrows, Enter.)
 //!
-//! For the first [`CHECK_FRAME`] frames the controller is ignored and the beetle walks to
-//! the nearest drop by itself, so that the automatic checks see the same game on every
-//! machine. Then it is yours.
+//! On the console and in the tests, for the first [`CHECK_FRAME`] frames the controller
+//! is ignored and the beetle walks to the nearest drop by itself, so that the automatic
+//! checks see the same game on every machine. Then it is yours. In the PC's window and on
+//! the web page it is yours from the start; F1 (or "Play by itself" on the page) starts
+//! the game again with the beetle walking by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, vec, vec::Vec};
@@ -21,8 +24,8 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::Vec2;
 use bevy_ps2::{
-    Audio, ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Sound, SoundId, Sprite, Text,
-    TextureId,
+    Audio, ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Rng, Sound, SoundId, Sprite,
+    SpriteAnimation, SpriteSheet, Text, TextureId,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -163,8 +166,6 @@ fn drop_sheet() -> Vec<u32> {
 struct Beetle {
     /// 0 up, 1 right, 2 down, 3 left: which pair of frames is shown.
     facing: u32,
-    /// Seconds walked, which is what moves the legs.
-    walked: f32,
 }
 
 #[derive(Component)]
@@ -183,23 +184,15 @@ struct Round {
     score: u32,
     /// Seconds left.
     left: f32,
-    /// A number that changes every time a place is picked: see [`Round::place`].
-    seed: u32,
     /// Drops drunk one right after another make a rising run of notes.
     run: usize,
 }
 
-impl Round {
-    /// A place on the lawn, the same sequence of places in every run.
-    fn place(&mut self) -> Vec2 {
-        let mut next = |range: u32| {
-            self.seed ^= self.seed << 13;
-            self.seed ^= self.seed >> 17;
-            self.seed ^= self.seed << 5;
-            (self.seed % range) as f32
-        };
-        Vec2::new(next(520) - 260.0, next(300) - 150.0)
-    }
+/// A place on the lawn. The engine's [`Rng`], seeded in `main`, gives the same sequence
+/// of places in every run.
+fn place(rng: &mut Rng) -> Vec2 {
+    let mut next = |range: u32| (rng.next_u32() % range) as f32;
+    Vec2::new(next(520) - 260.0, next(300) - 150.0)
 }
 
 /// Where the beetle is asked to go this frame: a direction no longer than 1.
@@ -220,6 +213,7 @@ fn main() {
     App::new()
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(LAWN))
+        .insert_resource(Rng::new(0x9E37_79B9))
         .init_resource::<Intent>()
         .add_systems(Startup, setup)
         .add_systems(Update, (control, walk, gather, glisten, labels).chain())
@@ -227,18 +221,22 @@ fn main() {
         .run();
 }
 
-fn setup(mut commands: Commands, mut display: ResMut<Display>, mut audio: ResMut<Audio>) {
+fn setup(
+    mut commands: Commands,
+    mut display: ResMut<Display>,
+    mut audio: ResMut<Audio>,
+    mut rng: ResMut<Rng>,
+) {
     let beetle = display.load_texture(8 * FRAME, FRAME, &beetle_sheet());
     let drop = display.load_texture(2 * FRAME, FRAME, &drop_sheet());
-    let mut round = Round {
+    let round = Round {
         score: 0,
         left: MORNING,
-        seed: 0x9E37_79B9,
         run: 0,
     };
     // Darker patches of grass, behind everything (z below the sprites').
     for _ in 0..14 {
-        let at = round.place();
+        let at = place(&mut rng);
         commands.spawn((
             Quad {
                 size: Vec2::new(60.0, 36.0),
@@ -248,7 +246,7 @@ fn setup(mut commands: Commands, mut display: ResMut<Display>, mut audio: ResMut
         ));
     }
     for _ in 0..DROPS {
-        let at = round.place();
+        let at = place(&mut rng);
         commands.spawn((
             Drop,
             Sprite::new(drop, Vec2::splat(DROP_SIZE)),
@@ -256,14 +254,14 @@ fn setup(mut commands: Commands, mut display: ResMut<Display>, mut audio: ResMut
         ));
     }
     commands.spawn((
-        Beetle {
-            facing: 0,
-            walked: 0.0,
-        },
+        Beetle { facing: 0 },
         Sprite {
             region: Some((0, 0, FRAME, FRAME)),
             ..Sprite::new(beetle, Vec2::splat(BEETLE_SIZE))
         },
+        // Eight steps a second: two pictures, each for an eighth of a second. Which two
+        // is decided in `walk`.
+        SpriteAnimation::new(SpriteSheet::grid(beetle, FRAME, FRAME, 8, 1), 0, 1, 0.125),
         Transform::from_xyz(0.0, 0.0, 2.0),
     ));
     commands.insert_resource(round);
@@ -308,7 +306,7 @@ fn control(
     mut intent: ResMut<Intent>,
 ) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: walk straight to the nearest drop.
         let Ok(beetle) = beetles.single() else { return };
         let here = beetle.translation.truncate();
@@ -335,16 +333,16 @@ fn walk(
     time: Res<Time>,
     intent: Res<Intent>,
     round: Res<Round>,
-    mut beetles: Query<(&mut Transform, &mut Sprite, &mut Beetle)>,
+    mut beetles: Query<(&mut Transform, &mut SpriteAnimation, &mut Beetle)>,
 ) {
-    let Ok((mut at, mut sprite, mut beetle)) = beetles.single_mut() else {
+    let Ok((mut at, mut legs, mut beetle)) = beetles.single_mut() else {
         return;
     };
-    if round.left > 0.0 && intent.walk != Vec2::ZERO {
+    let walking = round.left > 0.0 && intent.walk != Vec2::ZERO;
+    if walking {
         let step = intent.walk * SPEED * time.delta_secs();
         at.translation.x = (at.translation.x + step.x).clamp(-FIELD.x, FIELD.x);
         at.translation.y = (at.translation.y + step.y).clamp(-FIELD.y, FIELD.y);
-        beetle.walked += time.delta_secs();
         beetle.facing = if intent.walk.x.abs() > intent.walk.y.abs() {
             if intent.walk.x > 0.0 { 1 } else { 3 }
         } else if intent.walk.y > 0.0 {
@@ -353,17 +351,20 @@ fn walk(
             2
         };
     }
-    // Eight steps a second: the pose is the eighths of a second walked, odd or even.
-    let pose = (beetle.walked * 8.0) as u32 % 2;
-    let left = (beetle.facing * 2 + pose) * FRAME;
-    sprite.region = Some((left, 0, left + FRAME, FRAME));
+    // The legs move only while the beetle does, through the two pictures for the way it faces.
+    if legs.paused == walking {
+        legs.paused = !walking;
+    }
+    legs.play(beetle.facing * 2, beetle.facing * 2 + 1);
 }
 
 /// Drinks the drops the beetle reaches (each comes back somewhere else) and runs the clock.
+#[allow(clippy::too_many_arguments)]
 fn gather(
     time: Res<Time>,
     intent: Res<Intent>,
     mut round: ResMut<Round>,
+    mut rng: ResMut<Rng>,
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
     beetles: Query<&Transform, (With<Beetle>, Without<Drop>)>,
@@ -382,7 +383,7 @@ fn gather(
         if drop.translation.truncate().distance_squared(here) > REACH * REACH {
             continue;
         }
-        let place = round.place();
+        let place = place(&mut rng);
         drop.translation.x = place.x;
         drop.translation.y = place.y;
         round.score += 1;
@@ -452,7 +453,7 @@ fn checks(
     {
         poses[(region.0 / FRAME) as usize] = true;
     }
-    if stats.frame != CHECK_FRAME {
+    if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let mut t = Checks::new();

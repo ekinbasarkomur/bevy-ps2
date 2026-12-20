@@ -1,0 +1,12 @@
+[package]
+name = "blends"
+description = "A measuring program: grids of blended pixels read back from a console, to check the blend arithmetic of the software model."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true

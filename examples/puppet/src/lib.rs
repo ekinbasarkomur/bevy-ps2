@@ -21,10 +21,12 @@
 //!
 //! D-pad left/right: previous and next animation. D-pad up/down: faster and slower
 //! (down past zero plays backwards). ✕: pause and resume. Left stick: turn the fish.
-//! (Web: arrows, Z.)
+//! (Keyboard, on the web and in the PC's window: arrows, Space, A and D.)
 //!
 //! For the first [`CHECK_FRAME`] frames the controller is ignored and a script goes
 //! through the animations, while the automatic checks measure how far the mesh bends.
+//! In the PC's window and on the web page it waits for the player instead; F1 (or "Play
+//! by itself" on the page) starts it again, playing by itself.
 #![no_std]
 extern crate alloc;
 use alloc::{format, string::String, vec::Vec};
@@ -139,7 +141,7 @@ fn direct(
     };
     let count = stage.animations.len();
     let mut step = None;
-    if stats.frame <= CHECK_FRAME {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: each animation for 40 frames, then a pause of 10 in the last one.
         match stats.frame {
             1 => step = Some(0),
@@ -168,6 +170,10 @@ fn direct(
         if stick.abs() > 0.2 {
             at.rotate_y(stick * 2.5 * time.delta_secs());
         }
+    }
+    if stats.frame == 1 && step.is_none() {
+        // Nobody plays the script: the player starts on the first animation too.
+        step = Some(0);
     }
     if let Some(step) = step {
         stage.current = (stage.current + step) % count;
@@ -227,6 +233,9 @@ fn checks(
     mut seen: Local<Seen>,
 ) {
     let Some(stage) = stage else { return };
+    if !bevy_ps2::self_play() {
+        return;
+    }
     let (Ok(player), Some(skin)) = (puppets.single(), skins.iter().next()) else {
         return;
     };

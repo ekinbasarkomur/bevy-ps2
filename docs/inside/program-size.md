@@ -1,0 +1,522 @@
+# 5. Program size
+
+Part of [How Bevy runs on a PlayStation 2](../bevy-on-ps2.md). Previous chapter:
+[One game, three platforms](three-platforms.md).
+
+This is the newest chapter of the story, and it is not finished. It is about a limit
+only the console has: **a program may take at most 4 MiB** of the PS2's 32 MiB
+([the budget](../bevy-on-ps2.md#the-machine-in-one-page)). On a PC nobody counts the
+megabytes of a game's code. On a PS2, every one of them is a megabyte the game cannot
+use for its levels, and at 4 MiB the build stops.
+
+**Where things stand.** What sections 1 to 3 describe is merged on `develop`.
+Everything from [section 4](#4-the-experiments) on is **experiments: tried, results so
+far**. Each sits on a branch of its own and none is merged yet. The console has
+measured them all ([section 5](#what-the-console-measured)): the four Bevy-side changes
+make programs a quarter smaller and a frame slightly faster; optimising everything for
+size makes a frame a third slower, while keeping the frame's own code fast costs 6 to
+9 %. Which to take is being decided.
+
+Every size on this page was measured with the console's real toolchain and link,
+**on a Mac** unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB
+of RAM"). None of the programs on this page has been run on a console yet, unless it
+says so. In every experiment the pictures' checksums on PC and web came out unchanged.
+
+## A few words first
+
+- **Code** (the `.text` part of a program) is the machine instructions. The rest is
+  fixed data: text, tables, the initial values of statics.
+- **The linker keeps a function only if something it keeps names it**, starting from
+  `main`. A function nothing calls is dropped. That is the whole lever of this chapter:
+  to leave code out, make sure nothing that is always kept names it.
+- **A generic function** (`fn largest<T>(list: &[T])`) is compiled once **for every
+  type it is used with**: `largest::<u8>`, `largest::<f32>` and `largest::<Vec3>` are
+  three separate copies in the program. Bevy's ECS is generic almost everywhere: every system and
+  every query has its own copies of the code that prepares and runs it.
+- **LTO**, link-time optimisation: in a release build the compiler looks at the whole
+  program at once, game, Bevy and engine, and can remove and merge across crates.
+
+## 1. The problem: every game carried every feature
+
+**What went wrong.** Between 0.10.1 and 0.11.0 the engine gained some twenty features:
+tweens, cameras, collision, levels, menus, particles, fog, debug drawing and more. Each
+did what a Bevy plugin usually does: it added its systems in `Ps2Plugin::build`, and the
+renderer's drawing system asked for its components in its queries.
+
+But `Ps2Plugin::build` and the drawing system are in every game. Whatever they name is
+therefore kept in every game, used or not. A game that never makes a tween still had
+the tween system, its queries and all their generic copies.
+
+**What was found.** The console builds grew, all of them, by about 600 KiB:
+
+| Program | v0.10.1 | With every feature registered up front |
+|---|---|---|
+| `quads` (the smallest game with the plugin) | 2316 KiB | 2922 KiB |
+| `rally` (a 3D game with a level from Blender) | 2647 KiB | 3099 KiB |
+| `menu` | 2666 KiB | 3563 KiB |
+| `gleamway` (the showcase game, new) | | **4324 KiB: over the 4096 KiB budget** |
+
+(From [`console-todo/program-size.md`](../../console-todo/program-size.md): the middle
+column is from CI's builds.)
+
+**How the cause was found.** The linker can write a *map*: a list of every function it
+kept and its size. The maps of `quads` before and after showed the code alone growing
+from 2,063,628 to 2,660,020 bytes, and the new bytes were the features' systems and
+their queries. `quads` uses none of those features. A Bevy system with its queries is
+5 to 30 KB of program ([Performance](../performance.md#what-a-game-pays-for-what-it-does-not-use));
+measured on the web build, the eight queries of tweens, delays and cooldowns alone
+added 118 KB to a game without any.
+
+## 2. The fix: features become jobs
+
+**What was done** (commit "a game has code only for what it uses", merged on
+`develop`). The plugin now registers only what every game needs: reading the
+controllers, drawing, sound, rumble. Every other feature's per-frame work is a
+**job**: a plain function that is handed the world. A job is put on a list **the first
+time the game uses the feature**, and three functions of the plugin run the lists each
+frame, in place of about twenty systems
+([`crates/bevy_ps2/src/jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)).
+
+"The first time the game uses it" is decided by what the game's own code names, so the
+linker sees it the same way:
+
+- **A component's `on_add` hook.** Bevy calls a component's hook when the component is
+  first added to an entity. The hook is part of the program only if some code names the
+  component. From [`crates/bevy_ps2/src/timers.rs`](../../crates/bevy_ps2/src/timers.rs):
+
+  ```rust
+  #[derive(Component, Clone, Debug)]
+  #[component(on_add = enlist_delays)]
+  pub struct Delay(Timer);
+
+  fn enlist_delays(mut world: DeferredWorld, _: HookContext) {
+      jobs::enlist::<Delay>(&mut world, tick_delays);
+  }
+
+  /// Moves every [`Delay`] component on by the frame's time.
+  fn tick_delays(world: &mut World, state: &mut State, delta: Duration) {
+      jobs::each::<&mut Delay>(world, state, |mut delay| {
+          if !delay.0.is_finished() || delay.0.just_finished() {
+              delay.0.tick(delta);
+          }
+      });
+  }
+  ```
+
+  A game that writes `Delay::new(2.0)` somewhere names `Delay`, and with it the hook,
+  the job and the query inside it. A game that never does has none of that code.
+- **A method a game calls.** `Levels::switch_to`, `Actions::bind` and
+  `Scenes::unload_since` leave their job in their resource, and the plugin's runner
+  picks it up.
+
+The renderer no longer asks for optional components either: the jobs hand it plain
+lists (styled texts, tile maps, shadows, lamps, bent skins) and the functions that draw
+them.
+
+The rule that keeps this true, in the module's own words: "Nothing the plugin always
+does may name such a component or job: one query for it in a system of the plugin, and
+every game has the code again."
+
+**What was found** (measured on a Mac):
+
+| Program | v0.10.1 | Every feature up front | With jobs |
+|---|---|---|---|
+| `quads` | 2316 KiB | 2922 KiB | **2349 KiB** |
+| `rally` | 2647 KiB | 3099 KiB | **2825 KiB** |
+| `menu` | 2666 KiB | 3563 KiB | **3009 KiB** |
+| `gleamway` | | 4324 KiB | **3709 KiB**, under the budget again |
+| `quads`, code only | 2,063,628 bytes | 2,660,020 bytes | 2,080,788 bytes |
+
+What `quads` still carries over 0.10.1, about 17 KB of code, is what cannot be told
+from the types a game names: messages and resources a game's own systems may ask for at
+any time, a second controller, sound groups, and the list of jobs itself. `rally`'s
+growth is its own: its level is read by the scene loader, which now builds colliders,
+props and the like from what the file says, and what a file says is not known when the
+program is linked.
+
+**What it costs in time.** Three tests a frame of "is anything on this list", three of
+"has a method asked for its job", and a call through a pointer where a feature draws.
+Nothing per triangle. The three runners replace some twenty systems that each did
+nothing, so the frame is expected to be *faster*; that has **not been measured on a
+console yet**.
+
+## 3. Three smaller things
+
+### `small_app()`: an `App` without its list of types
+
+`App::new()` starts Bevy's *type registry* (the list behind *reflection*, Bevy's way of
+looking into types while the program runs) and puts every number type and `String` on
+it, with the code to read, write and compare each. Nothing in a `no_std` game calls
+that code, but once the list is made, it is in the program: about 400 KB.
+`bevy_ps2::small_app()` is the same `App` with the list empty
+([Reference](../reference.md#small_app)):
+
+```rust
+bevy_ps2::small_app().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
+```
+
+`gleamway` uses it.
+
+### A size guard in CI
+
+The 4 MiB check only fails once a program is over it, long after the growth began. So
+[`tools/size-guard.py`](../../tools/size-guard.py) keeps the sizes of three programs
+and fails CI when one is larger than its figure by more than a small margin:
+
+| Program | What its growth says | Margin |
+|---|---|---|
+| `hello` | No Bevy: if only this grows, look in the runtime | 2 KiB |
+| `quads` | The smallest Bevy game: if this grows and `hello` does not, the plugin or Bevy put something into every game | 6 KiB |
+| `rally` | A 3D game: if only this grows, the scene loader or the 3D renderer did | 6 KiB |
+
+The margins are smaller than the smallest thing worth catching: one more system is 8 KB
+or more. The figures are recorded from CI's builds
+([`tools/size-guard.txt`](../../tools/size-guard.txt)); see
+[Testing](../testing.md#the-size-guard).
+
+### No builder's paths in a program
+
+A panic message names the source file it comes from, with its full path, and that path
+was the path on the machine that built it: a home folder, and with it a user name, in
+every program. `./x` now has the compiler write neutral names instead
+(`--remap-path-prefix`, in [`x`](../../x)):
+
+```sh
+REMAP=("$HOME=/home"
+       "${CARGO_HOME:-$HOME/.cargo}=/cargo"
+       "$(rustc --print sysroot)=/rustc"
+       "$ENGINE=/bevy-ps2")
+```
+
+A side effect the size guard needs: a program is now the same size on every machine.
+With this, the three programs below are 2824 KiB (`rally`), 2348 KiB (`quads`) and
+3707 KiB (`gleamway`): the starting point of every experiment that follows.
+
+## 4. The experiments
+
+With the jobs in, `quads` was back near its 0.10.1 size. But it was still more than
+half of the budget for a game that draws rectangles. Where did 2.3 MiB go? Each idea
+below was tried **on a branch of its own, from the same starting point** (`rally` 2824,
+`quads` 2348, `gleamway` 3707 KiB), built and measured on its own, so that each number
+says what that one change does. On all of them the PC and web checks pass and the
+reference checksums are unchanged. **None is merged.**
+
+### 4.1 Reflection off
+
+**The problem.** *Reflection* (the `bevy_reflect` crate) lets a program look into its
+types while it runs: list a struct's fields by name, read one, write one. Bevy's editor
+tools and its scene files use it. Nothing in this engine does. Yet it was on, and
+`small_app()` only emptied its list; the machinery itself stayed.
+
+**What was found.** Bevy's input crate, `bevy_input` 0.20.1, needs it on. Its gamepad
+code (which the engine needs for the controllers) has one line that uses a reflection
+type without the guard every other such line in the file has:
+
+```rust
+use bevy_ecs::{
+    // ...
+    reflect::ReflectMessage,    // exists only when reflection is on
+    // ...
+};
+```
+
+So `features = ["gamepad"]` does not build unless `bevy_reflect` is on as well, and
+turning it on in `bevy_input` turns it on in `bevy_app`, `bevy_ecs` and `bevy_math`
+too.
+
+**What was tried** (branch `exp/size-reflect`). A copy of `bevy_input` 0.20.1 in
+`patches/bevy_input`, with that one import moved behind the same guard as the rest
+(its `PATCH.md` has the whole diff):
+
+```rust
+#[cfg(feature = "bevy_reflect")]
+use bevy_ecs::reflect::ReflectMessage;
+```
+
+used in place of the published crate through the top `Cargo.toml`:
+
+```toml
+[patch.crates-io]
+bevy_input = { path = "patches/bevy_input" }
+```
+
+Reflection becomes a feature of `bevy_ps2`, `reflect`, off unless a game asks for it.
+
+**Results so far.** `rally` 2824 → 2397 KiB (**−427**), `quads` 2348 → 1919 KiB
+(**−429**). `bevy_reflect` (226 KiB) and `erased_serde` (118 KiB) leave the program,
+with `serde` and `typeid`. `gleamway` 3707 → 3695 KiB: it was on `small_app()` already.
+Bevy's own repository still had the unguarded import when this was checked
+(2026-12-19); the patch is the kind that could go upstream.
+
+### 4.2 Time without Bevy's time plugin
+
+**The problem.** Bevy's `TimePlugin` sets up four clocks, the fixed-step loop, delayed
+commands, and one system that only runs when the program exits, to quiet the queue of
+delayed commands. A console program never exits in the usual way.
+
+**What was tried** (branch `exp/size-time`). `Ps2Plugin` registers the same resources
+and systems itself, minus the exit-time one, with `insert_resource` instead of
+`init_resource`.
+
+That last part is a lesson of its own. `init_resource::<T>()` makes the value with
+`T::default()` *inside Bevy*, which compiles Bevy's generic code for `T` once more;
+`insert_resource(T::default())` makes it in the caller. On `develop` the plugin already
+says so in a comment: "`insert_resource` and not `init_resource`, which is 1 KB more of
+program for each type". Here it was about 35 KiB of the saving.
+
+**Results so far.** `rally` 2824 → 2749 KiB (**−75**), `quads` 2348 → 2275 KiB (**−73**).
+
+### 4.3 Input without Bevy's input plugin
+
+**The problem.** The plugin hands each controller change to Bevy as a raw event, and
+Bevy's `InputPlugin` turns raw events into the `Gamepad` component, with nine kinds of
+gamepad message and two systems.
+
+**What was tried** (branch `exp/size-input`). The engine writes each change straight
+into the `Gamepad` component itself, as Bevy's system would with the settings the
+plugin used, and registers only the two messages a game uses
+(`GamepadConnectionEvent` and `GamepadRumbleRequest`).
+
+**Results so far.** `rally` 2824 → 2692 KiB and `quads` 2348 → 2216 KiB (**−132**
+each). **What is lost:** `GamepadSettings` (Bevy's dead zones and thresholds) no longer
+changes anything; the engine's own `DeadZone` still works.
+
+### 4.4 Leaving out a warning nobody could see
+
+**The problem.** Bevy's transform plugin adds `ValidateParentHasComponentPlugin`: an
+*observer* (a function Bevy calls whenever a component is inserted) on every
+`GlobalTransform`, with a message and a system, only to print warning B0004 when a
+child's parent has no `GlobalTransform`. It prints through the `log` crate, and the
+engine installs no logger on any platform. The warning has never been shown.
+
+**What was found.** It was the program's only observer. Removing it removes Bevy's
+whole observer machinery from the program, not just the check.
+
+**What was tried** (branch `exp/size-transform-check`). The engine's transform plugin
+leaves it out; propagation is unchanged.
+
+**Results so far.** **−96 KiB** in `rally` and in `quads`.
+
+### The four together
+
+| Program | Start | All four |
+|---|---|---|
+| `rally` | 2824 KiB | **2109 KiB** |
+| `quads` | 2348 KiB | **1631 KiB** |
+| `gleamway` | 3707 KiB | **3399 KiB** |
+
+The parts overlap a little, so the sum of the four savings is slightly more than the
+saving of all four together.
+
+## 5. The compiler's setting: optimise for size
+
+### What `opt-level` does
+
+The compiler can make the same Rust into faster code or smaller code, and the setting
+that chooses is `opt-level`. Release builds in this repository use `2`, "fast". `"z"`
+means "as small as possible". The differences that matter here:
+
+- **Inlining.** At `2` the compiler copies the body of a small function into each place
+  that calls it: no call, no return, and more chances to simplify. A helper called from
+  40 places is then in the program 40 times. At `"z"` it mostly stays one function,
+  called 40 times.
+- **Loop unrolling.** At `2` a loop of four steps may become the body written four times
+  in a row, to save the jumps. At `"z"`, not.
+- **Generic copies.** Each generic copy (one per type, see above) is inlined into in
+  turn, so at `2` the growth multiplies through Bevy's layers of small generic
+  functions.
+
+This is why Bevy's ECS shrinks the most. Its scheduling, its queries and its plugin
+set-up are generic code, copied for every system and component type, and most of it
+runs once at start-up or once a frame, not once per triangle. The repository's own
+note on the setting: that code "runs once or seldom, and is about 40 % smaller so".
+
+**The risk.** The code that does run per triangle, per sprite and per vector (packets
+for the GS, `Vec3` maths, `memcpy`) also stops being inlined: a one-instruction helper
+becomes a call each time. On a 294 MHz CPU that may cost frame time. That is the
+measurement the console is doing now.
+
+### What was tried
+
+Three variants, each from the same starting point (2824 / 2348 / 3707 KiB), and each for
+the **console's** release build only: PC and web keep `opt-level = 2`.
+
+| Variant | Branch | `rally` | `quads` | `gleamway` |
+|---|---|---|---|---|
+| `opt-level = "z"` | `exp/size-opt-z` | 1586 KiB | 1357 KiB | 1956 KiB |
+| `"z"` and `codegen-units = 1` | `exp/size-opt-z-cgu1` | 1483 KiB | 1263 KiB | 1816 KiB |
+| `"z"`, with the frame's code kept fast | `exp/size-opt-z-hot` | 1626 KiB | 1387 KiB | 1998 KiB |
+
+(`hello`, without Bevy, grows by 4 KiB with `"z"`, from 205 to 210: a small program has
+little generic code to save on.)
+
+### What the console measured
+
+**Measured on a PlayStation 2.** The figure is Pebble Rally's work per frame, the mean
+of 600 frames (frames 100 to 700 of a race with nobody at the controller). The starting
+point was run three times, first, in the middle and last: its mean moved by at most
+25 µs (0.35 %) between runs, so a difference of a few tenths of a millisecond is real.
+The programs' sizes on the console machine are byte for byte the Mac's.
+
+| Setting | `rally` | `quads` | `gleamway` | Work per frame | Against the start |
+|---|---|---|---|---|---|
+| Starting point (`opt-level = 2`), three runs | 2823 KiB | 2350 | 3708 | 7.15 / 7.13 / 7.15 ms | |
+| The four Bevy-side changes, `opt-level = 2` | 2111 | 1633 | 3400 | 6.96 ms | −2.5 % |
+| `opt-level = "z"` | 1585 | 1356 | 1955 | 9.68 ms | +34 % |
+| `"z"` and `codegen-units = 1` | 1483 | 1264 | 1816 | 9.57 ms | +34 % |
+| `"z"`, the frame's code kept fast | 1626 | 1388 | 1998 | 7.76 ms | +8.6 % |
+| the same, with all of `bevy_ps2` kept fast | 2192 | | | 7.48 ms | +4.7 % |
+| The four changes and `"z"` with the frame's code kept fast | 1288 | 1049 | 1900 | 7.60 ms | +6.4 % |
+
+Split by the engine's counters, for the first runs: drawing in 3D took 4.34 ms at the
+start, 5.89 ms with `"z"`, 4.41 ms with the frame's code kept fast; the game's and
+Bevy's systems 2.09 ms at the start and 2.57 ms with the frame's code kept fast; the
+CPU's clipping path 0.98, 1.58 and 1.13 ms.
+
+Every run passed rally's 8 checks on the console with the same mean number of
+triangles (1043): each draws the same race.
+
+What it says, in plain words:
+
+- **`"z"` everywhere is too slow.** The program is 44 % smaller, but a frame takes a
+  third longer, most of it in drawing: the small functions the drawing loop calls for
+  every triangle are no longer built into it, and each call costs time. (A smaller
+  program fitting the CPU's 16 KB instruction cache better did not make up for it.)
+- **`codegen-units = 1` changes nothing that matters for speed**: about 100 KiB
+  smaller again, the same frame time as `"z"`.
+- **Keeping the frame's code fast gets most of it back**: the program is almost as small
+  as with `"z"` (1626 KiB against 1586), and drawing in 3D is within 0.07 ms of the
+  starting point. What remains, about 0.6 ms, is in two places still compiled for size:
+  Bevy's own per-frame work (scheduling the systems, running queries: +0.48 ms) and the
+  CPU's clipping path (+0.15 ms). Compiling the whole of `bevy_ps2` for speed brings it
+  to +4.7 %, but the program grows by 566 KiB, most of the saving.
+- **The four Bevy-side changes make a frame faster, not slower**: 0.18 ms less (seven
+  times what a run varies by itself), with `rally` 25 % smaller. Less of Bevy runs each
+  frame (no input plugin's systems, no time plugin's extra system, no observer).
+- **Together with the size setting**, `rally` is 1288 KiB, 54 % smaller than at the
+  start, and a frame takes 7.60 ms. All of that time is the compiler setting's: 0.64 ms
+  more than the four changes alone, for 823 KiB less.
+- A frame has 20 ms (50 Hz) or 16.7 ms (60 Hz): every setting leaves room, but the time
+  is the game's, and a setting that takes a third of it for nothing is not the right
+  default.
+
+**`codegen-units = 1`.** The compiler normally splits each crate into pieces and
+compiles them in parallel, which is faster but stops it from seeing the whole crate at
+once. With one piece, it finds more to share and drop: about 100 KiB more off `rally`,
+for a slower build.
+
+**Size everywhere, speed where the frame goes** (`exp/size-opt-z-hot`). The console
+build reads a file of its own, `tools/ps2-profile.toml`, with `"z"` for everything but
+the small crates whose code runs every frame:
+
+```toml
+[profile.release]
+opt-level = "z"
+
+# The graphics chip's packets and the vector unit's batches: every triangle and sprite.
+[profile.release.package.ps2-gs]
+opt-level = 2
+
+# The heap (every allocation), the float helpers and the clock (read for the frame's
+# timings).
+[profile.release.package.ps2-rt]
+opt-level = 2
+```
+
+and the same for `glam` (vector maths), `bevy_transform` and `compiler_builtins`
+(`memcpy` and friends). In `bevy_ps2` itself, the 22 functions a frame spends its time
+in (drawing, skinning, collision, transforms, animation) are marked one by one:
+
+```rust
+#[optimize(speed)]
+fn meets(triangle: &[Vec3; 3], from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+```
+
+Not the whole crate: `bevy_ps2` at `2` also makes all the Bevy code it uses (systems,
+queries, plugin set-up) larger again, about 600 KiB in Pebble Rally.
+
+**Does a per-crate setting survive LTO?** LTO merges all crates into one before the
+final optimisation, so one might expect the crate's setting to be lost. It was checked:
+each function carries its crate's setting with it (LLVM's `optsize` and `minsize`
+marks), and the merged optimisation respects it. The result is 40 KiB larger than plain
+`"z"` for `rally`, in exchange for keeping the per-triangle code as it is today.
+
+## 6. `Transform` laid out for VU0
+
+This experiment is not about size. It is here because it was built in the same round,
+and because it is the first Bevy patch made with the [vector units](../bevy-on-ps2.md#the-machine-in-one-page)
+in mind.
+
+**The problem.** VU0, the vector unit beside the CPU, loads four `f32`s at once from an
+address that is a multiple of 16 bytes: one instruction (`lqc2`). Bevy's `Transform` has
+three fields: `translation` (a `Vec3`), `rotation` (a `Quat`, four `f32`s, aligned to
+16 bytes on the console) and `scale` (a `Vec3`). Rust is free to order a struct's
+fields as it likes, and on the console target it put them like this (read with a
+compile-time check):
+
+| Field | Offset (bytes), Rust's own order | With `#[repr(C)]` |
+|---|---|---|
+| `rotation` | 0 | 16 |
+| `translation` | 16 | 0 |
+| `scale` | **28**: not a multiple of 16 | 32 |
+| Size | 48 | 48 |
+
+With `scale` at 28, VU0 cannot load it in one instruction.
+
+**What was tried** (branch `exp/size-transform-layout`). A patched `bevy_transform`
+0.20.1 with one line, `#[repr(C)]` on `Transform`, which keeps the fields in the order
+they are declared. Each then starts on a 16-byte boundary, and the size stays 48. A
+compile-time assertion in `bevy_ps2` holds the layout on the console target, and
+`examples/selftest` checks and prints it when it runs: on a PC and the web it prints
+the same offsets the console target's assertion holds (it has not been run on a
+console with this patch yet).
+
+**Results so far.** +2 KiB. Nothing uses VU0 yet; this prepares for it. VU0 work is
+planned, so this patch is meant to stay.
+
+## 7. All the results
+
+Program sizes in KiB, **measured on a Mac** (the console machine's builds are the same
+to the byte where both were measured); frame times **measured on a console** (Pebble
+Rally's mean work per frame over frames 100 to 700). The v0.10.1 time was taken another
+way (the frame time the example prints, not a mean of 600 frames), so it does not
+compare exactly with the others.
+
+| Setting | `rally` | `quads` | `gleamway` | Frame time of `rally` on a console |
+|---|---|---|---|---|
+| v0.10.1 | 2647 | 2316 | | 6.6 ms |
+| Every feature up front | 3099 | 2922 | 4324 | |
+| Jobs, `small_app`, no builder's paths (`develop`) | 2824 | 2348 | 3707 | 7.15 ms |
+| Reflection off | 2397 | 1919 | 3695 | |
+| Time plugin in place | 2749 | 2275 | | |
+| Input plugin in place | 2692 | 2216 | | |
+| Parent check left out | 2728 | 2251 | | |
+| The four together | 2109 | 1631 | 3399 | 6.96 ms |
+| `opt-level = "z"` | 1586 | 1357 | 1956 | 9.68 ms |
+| `"z"`, `codegen-units = 1` | 1483 | 1263 | 1816 | 9.57 ms |
+| `"z"`, the frame's code kept fast | 1626 | 1387 | 1998 | 7.76 ms |
+| The same, all of `bevy_ps2` kept fast | 2192 | | | 7.48 ms |
+| The four together and `"z"` with the frame's code kept fast | 1288 | 1049 | 1900 | 7.60 ms |
+| `Transform` with `#[repr(C)]` | +2 | +2 | | |
+
+All in KiB of the 4096 a program may take. An empty cell is not recorded.
+
+What decides it: if `"z"` costs nothing a player would notice in the frame, the
+simplest setting wins; if it does cost, the variant that keeps the frame's code fast is
+the answer; and the four Bevy-side changes stand on their own either way, each with
+what it gives up (reflection for games that want it, `GamepadSettings`, a warning
+nobody saw).
+
+## 8. Looking at a program's size yourself
+
+- Every `./x ps2 <game>` build prints `elf-size: program uses N KiB of RAM (budget 4096
+  KiB)` and fails over 4096 ([`tools/elf-size.py`](../../tools/elf-size.py) counts every
+  part the console loads into memory: code, data and zeroed data).
+- `./x pc <game> --report` and `./x ps2 <game> --report` list what a game's assets take
+  against the console's budgets ([Performance](../performance.md#the-build-report)).
+- `python3 tools/size-guard.py ps2` (or `web`) compares `hello`, `quads` and `rally`
+  with their recorded sizes.
+- On the experiment branches, `tools/size-by-crate.py` gives a console program's size by
+  crate, and compares two programs.
+
+Back to [How Bevy runs on a PlayStation 2](../bevy-on-ps2.md).

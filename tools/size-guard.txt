@@ -1,0 +1,9 @@
+# Recorded on CI (GitHub's Linux runners, run 50493838756), the machine every merge is
+# checked on. Builds elsewhere differ by the paths in panic messages; a Mac build came
+# out about 8 KB smaller, so it passes against these figures too.
+web hello 28498 2048
+web quads 1715058 6144
+web rally 2228582 6144
+ps2 hello 210249 2048
+ps2 quads 1677117 6144
+ps2 rally 2165701 6144

@@ -5,7 +5,8 @@
 //!
 //! Controls: ✕ or d-pad up accelerate, □, ○ or d-pad down brake and reverse, left stick or
 //! d-pad steer, START restarts.
-//! (Web: arrows or W A S D drive, Z also accelerates, C or X also brake, Enter restarts.)
+//! (Keyboard, on the web and in the PC's window: arrows drive, A and D also steer, Space
+//! also accelerates, C or V also brake, Enter restarts.)
 //!
 //! How it is put together:
 //! - [`track`]: the circuit as a list of short road pieces;
@@ -281,8 +282,8 @@ fn steer_player(
         steer = gamepad.pressed(GamepadButton::DPadRight) as i32 as f32
             - gamepad.pressed(GamepadButton::DPadLeft) as i32 as f32;
     }
-    // The d-pad drives too: up accelerates, down brakes. On a keyboard (the web build,
-    // where the arrows and W A S D are the d-pad) that is how one expects to drive.
+    // The d-pad drives too: up accelerates, down brakes. On a keyboard (the web page and
+    // the PC's window, where the arrows are the d-pad) that is how one expects to drive.
     let brake = gamepad.pressed(GamepadButton::West)
         || gamepad.pressed(GamepadButton::East)
         || gamepad.pressed(GamepadButton::DPadDown);
@@ -406,10 +407,10 @@ fn paint_cars(
     mut bodies: Query<(&Name, &ChildOf, &mut Mesh3d), Added<Mesh3d>>,
 ) {
     for (name, parent, mut body) in &mut bodies {
-        if name.as_str() == "Body" {
-            if let Ok(paint) = paints.get(parent.parent()) {
-                body.color = paint.0;
-            }
+        if name.as_str() == "Body"
+            && let Ok(paint) = paints.get(parent.parent())
+        {
+            body.color = paint.0;
         }
     }
 }

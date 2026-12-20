@@ -42,26 +42,43 @@ from Blender.
 | | PS2 | PC | Web | |
 |---|:-:|:-:|:-:|---|
 | Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
-| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | ❌ | ✅ | keyboard or gamepad in a browser; the PC build has no window yet |
+| Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard and mouse (both sticks, every button) or gamepad in a browser; the keyboard and mouse in the PC build's window |
+| A second controller, rumble, pressure-sensitive buttons, a dead zone, an action map, recorded input for tests | ❌ | ✅ | ✅ | written, not run on a console yet; on PC the controllers are recordings, in a browser a second gamepad and its vibration |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
+| 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
+| Menus and HUDs (`UiPlugin`): d-pad menus with toggles, sliders and scrolling lists, nine-slice panels, bars, anchors inside the TV's safe area, fades between screens, a text box that types | 🔶 | ✅ | ✅ | `examples/screens`, [docs/ui.md](docs/ui.md); the console build compiles but has not been run on a console yet |
+| Debugging tools (`DebugPlugin`, behind the `debug` feature): lines, shapes and labels over the picture, colliders and level collision shown, a frame time overlay, a fly camera, pause, single frames and slow motion | 🔶 | ✅ | ✅ | `examples/debugs`, [docs/debugging.md](docs/debugging.md); compiles for the console, **not run on one yet**. A game that does not ask for it has none of the code |
 | 3D: camera, lit meshes (flat, smooth, textured), depth buffer, clipping | ✅ | ✅ | ✅ | vertex work on the console's vector unit (VU1) |
 | Materials: cut-out and see-through alpha, repeating textures, double-sided, unlit, vertex colours | ✅ | ✅ | ✅ | |
+| Blend modes: rectangles, sprites and meshes added to what is behind them (glows, fire) or taken away from it (shade) | 🔶 | ✅ | ✅ | `examples/mixes`, [docs/effects.md](docs/effects.md); compiles for the console, **not run on one yet**, and the PC's arithmetic for these two modes is from the chip's documentation, not measured on a console |
+| Particles: emitters of a fixed size in 2D and 3D (a rate, bursts, one-shots), one run of rectangles each, no entity per particle | 🔶 | ✅ | ✅ | `examples/embers`, [docs/effects.md](docs/effects.md#particles); compiles for the console, **not run on one yet**, so its times there are not known |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
 | Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
+| Fog by distance (`Fog`, `NoFog`); textures that move, for water and the like (`UvScroll`) | ❌ | ✅ | ✅ | `examples/mist`, [docs/effects.md](docs/effects.md); written and compiled for the console, **not run on one yet**: the chip's fog arithmetic is from documentation, not measured, and a console draws these meshes on the main CPU until two new vector-unit programs are assembled and checked |
+| A picture as the sky; a blob shadow that follows stairs and stops at a ledge; point lights for what moves (one amount of light per mesh) | 🔶 | ✅ | ✅ | `examples/lantern`, [docs/lighting.md](docs/lighting.md); compiles for the console, **not run on one yet** |
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
 | Collision from Blender: ground height and push-out | ✅ | ✅ | ✅ | |
-| Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, and your own |
-| Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | file | ✅ | on a PC the mix can be written to a WAV file |
-| Music played from a file as it goes | ✅ | file | ✅ | |
-| Saves | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Rays against a level; colliders (ball, box) with layers, overlap messages; trigger volumes from Blender; a character controller | 🔶 | ✅ | ✅ | `examples/bumps`, [docs/collision.md](docs/collision.md); compiles for the console, **not run on one yet** |
+| Cameras: follow (out of walls, right stick), fixed, rail, first person; shake; priorities and blends between cameras; world to screen and screen to ray | 🔶 | ✅ | ✅ | `examples/cameras`, [docs/camera.md](docs/camera.md); compiles for the console, **not run on one yet**. No split screen |
+| Levels that come and go: unloading (memory and video memory come back), one call to switch, loading a part each frame behind a loading screen, named markers and templates from Blender | 🔶 | ✅ | ✅ | `examples/levels`, [docs/levels.md](docs/levels.md); compiles for the console, **not run on one yet** |
+| More for models: billboards, level of detail by distance (from `_LOD1` names in Blender), two animations mixed and cross-faded, animation events, things attached to bones, many copies from one entity | 🔶 | ✅ | ✅ | `examples/extras`, [docs/models.md](docs/models.md); compiles for the console, **not run on one yet** |
+| Behaviour from Blender custom properties | ✅ | ✅ | ✅ | `SpawnPoint`, `Rotate`, `PropSpawn`, `ColliderMarker`, `Trigger`, and your own |
+| Sound: 8-voice mixer, tones and noise made in code, WAV files | ✅ | ✅ | ✅ | on a PC through the sound device when run in a window; the mix can also be written to a WAV file |
+| Music played from a file as it goes | ✅ | ✅ | ✅ | |
+| Volume controls (master, music, effects, voice), fades and music crossfades, sounds placed in the world with left/right panning | ❌ | ✅ | ✅ | written, not run on a console yet; a game that pans nothing is mixed for one speaker as before |
+| Saves by name | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
+| Saves with a version and a checksum, save slots with summaries, settings, free space and card errors, an autosave with its notice | 🔶 | ✅ | ✅ | `examples/slots`, [docs/saves.md](docs/saves.md); compiles for the console, **not run on one yet** |
+| Display options: PAL or NTSC chosen by the game, a clock that steps one TV frame per update (the same run every time), a picture for a 16:9 TV | 🔶 | ✅ | ✅ | `examples/display`, [docs/display.md](docs/display.md); compiles for the console, **not run on one yet**. No 480p |
+| Time helpers: delays, cooldowns, tweens along Bevy's easing curves, a seeded random number generator; Bevy's `Timer` and fixed steps | 🔶 | ✅ | ✅ | [docs/time.md](docs/time.md); compiles for the console, not run on one yet |
 | Assets by name: scenes, pictures (QOI, PNG, JPEG), models (OBJ), sounds, music | ✅ | ✅ | ✅ | converted by the build |
 | Disc images for loaders such as OPL | 🔶 | | | the 0.8.0 image of Pebble Rally was played from OPL; newer images are built but not yet tried |
 | Panics, CPU faults and stack overflows reported on the TV | ✅ | ✅ | ✅ | |
 | Checks that run the same on all platforms, with exact picture comparison | ✅ | ✅ | ✅ | `PS2TEST` protocol |
-| A window on the PC build | | ❌ | | planned; use the web build to watch and play |
+| More RAM and video memory than a PS2 has, for experiments while developing | | ✅ | ✅ | `PS2_RAM_MB`, `PS2_VRAM_MB`, `?ram=`, `?vram=`, or per game in its `Cargo.toml`; off by default, and not a console: [docs/PLATFORMS.md](docs/PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| A window on the PC build | | ✅ | | `./x pc <game> --run`: the picture at 4:3, the keyboard and mouse as the controller, sound; macOS and Linux. Tests run without it |
 
-✅ works and is tested there · 🔶 partly · ❌ not yet · "file": written to a file instead of played.
+✅ works and is tested there · 🔶 partly · ❌ not yet.
 "PS2" means verified on a real console (an SCPH-70004, a PAL slim model), not in an
 emulator. See [Status and limits](#status-and-limits) for what is not covered.
 
@@ -76,11 +93,16 @@ or a browser ([full requirements](#requirements)).
 git clone https://github.com/ekinbasarkomur/bevy-ps2
 cd bevy-ps2
 ./x pc quads --test          # build an example for this machine and run its checks
-./x web rally --run          # play Pebble Rally: http://localhost:8000/?game=rally
+./x pc rally --run           # play Pebble Rally in a window
+./x web rally --run          # ... or in a browser: http://localhost:8000/?game=rally
 ```
 
-The first build compiles Bevy and takes a few minutes. In the browser: arrow keys or
-W A S D steer and drive, Z accelerates, Enter restarts.
+The first build compiles Bevy and takes a few minutes. In the window and in the browser:
+the arrow keys steer and drive, Space accelerates, Enter restarts. Every game has the
+same keys: W A S D are the left stick, the mouse the right stick, the arrows the d-pad
+([all of them](docs/input.md#keyboard-and-mouse)). Games that play by themselves in
+their tests wait for you there; F1 lets them play. (On Linux the
+window needs a few system packages: [Getting started](docs/getting-started.md#what-you-need).)
 
 On a console, with Docker and a PlayStation 2 running
 [ps2link](https://github.com/ps2dev/ps2link) on your network:
@@ -92,7 +114,7 @@ export PS2HOSTNAME=<console address>
 ./x ps2 rally --release --run               # play it on the TV
 ```
 
-`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso]` covers every mode.
+`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report]` covers every mode.
 [Getting started](docs/getting-started.md) goes through each step.
 
 ## Make your own game in five minutes
@@ -121,6 +143,10 @@ When it should go on the TV:
 ./x ps2 mygame --release --run     # over the network link
 ./x ps2 mygame --release --iso     # or as a disc image
 ```
+
+A game can also live in a folder and a git repository of its own, with the engine
+checked out somewhere else: `./x new ~/games/mygame`, then `./x web --run` in that
+folder. See [A game in its own repository](docs/own-repository.md).
 
 [Your first game](docs/first-game.md) builds a small game on the starter step by step:
 a score, a sound, a reward, the game's own automatic checks, and a change to the level
@@ -152,7 +178,7 @@ fn setup(mut commands: Commands) {
 ```
 
 `Ps2Plugin` runs the app once per TV frame, drives Bevy's `Time`, presents the
-controller in port 1 as a Bevy `Gamepad`, and draws.
+controllers in ports 1 and 2 as Bevy `Gamepad`s, and draws.
 
 <table>
 <tr>
@@ -183,8 +209,9 @@ let ping = audio.add(Sound::tone(880, 120, 200));
 audio.play(ping, 255);
 audio.play_music("theme.wav", true)?;
 
-// A save on the memory card:
+// A save on the memory card: bytes by name, or a slot with a line for the list.
 saves.store("progress", &bytes)?;
+saves.store_slot(0, "LEVEL 3", seconds_played, &bytes)?;
 ```
 
 Every type is described, with a snippet, in the [Reference](docs/reference.md).
@@ -194,6 +221,21 @@ Every type is described, with a snippet, in the [Reference](docs/reference.md).
 Each example is one folder in `examples/`, shows one thing, and checks itself: run any
 of them with `./x pc <name> --test`, `./x web <name> --run` or
 `./x ps2 <name> --release --test`.
+
+To look at all of them at once, `./x gallery --run` builds every example for the browser
+and serves one site: a page of cards, and a page for each example with the game
+running, its code, its files and its 3D models to turn round
+([The examples' gallery](docs/gallery.md)).
+
+To read the documentation as a web site on your own computer:
+
+```sh
+./x gallery --docs --run   # only the book: builds it in seconds, serves http://localhost:8000/docs/
+./x gallery --run          # the gallery and the book together (builds every example: slower)
+```
+
+Both stay running until you press Ctrl+C. The pages are plain files in `target/gallery/`,
+so any web server can host them.
 
 Every example with a ✅ under "Console" has passed its checks on a real PlayStation 2
 (PAL, SCPH-70004), run by hand over the network.
@@ -206,7 +248,9 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 | `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | 18 | ✅ |
 | `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | 7 | ✅ |
 | `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | 10 | ✅ |
+| `tiles` | **Tile Trot**: a side-scrolling scene; a tile map with collision, an animated and mirrored sprite, parallax, a HUD with wrapped, aligned and shadowed text in a font from a picture | 29 | not yet |
 | `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | 12 | ✅ |
+| `gleamway` | **Gleamway**: a whole game in two levels, as a tour of the newer parts: title menu, options kept as settings, a save slot with an autosave, a character on a follow camera, glints to collect, a gate whose collision is replaced, a level change behind a fade and a loading screen, a pause menu, sound groups, a humming thing in the world, music that crossfades. Without a controller it plays itself. [docs/showcase.md](docs/showcase.md) | 33 | not yet |
 
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
 
@@ -222,11 +266,23 @@ yet.*
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
-| `menu` | Screens and menus from text, as Bevy states (`bevy_state`): title, options, game, pause | 6 | ✅ |
+| `menu` | Screens as Bevy states (`bevy_state`): title, options, game, pause, with the menus of `UiPlugin` | 6 | not since its menus moved to `UiPlugin` |
+| `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
+| `tweens` | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, stars placed by the seeded random number generator | 21 | not yet |
+| `mixes` | Blend modes: rectangles, sprites and meshes mixed over, added to and taken away from what is behind them, every one checked against the graphics chip's blend formula | 41 | not yet |
+| `display` | Display options: the frame clock (a bar that is at the same place, to the bit, in every run, and as fast at 50 Hz as at 60), and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | 16 | not yet |
+| `embers` | Particles from the engine's `Emitter`: a fountain, a burst on demand, a one-shot, with and without a picture, in 2D and 3D behind and in front of a wall and a pane of glass; pixels read back, and the cost of 200, 500 and 1000 particles printed | 34 | not yet |
 | `cubes` | 3D: lit cubes, a camera, a depth buffer, text on top | 10 | ✅ |
 | `models` | Smooth shading, a textured ball, a mesh of coloured parts | 7 | ✅ |
+| `bumps` | Collision: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap, with layers; a watcher's line of sight and a camera kept out of walls by rays | 19 | not yet |
+| `cameras` | Cameras: one that follows a character and comes forward rather than look through a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker and a name over the character's head, a ray from the screen onto the ground | 20 | not yet |
+| `levels` | Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers, stale ids shown harmless | 20 | not yet |
+| `debugs` | The debugging tools on a small level: lines, boxes, balls, a grid and labels drawn over it, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion; worked by a recording | 41 | not yet |
+| `extras` | More for models: a field of crates that is one entity, pictures that face a camera going round them, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, a box riding on its fin | 19 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
+| `mist` | Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, a pond whose texture slides; the checksum it prints is the software model's | 17 | not yet |
+| `lantern` | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, a lantern that lights the crate beside it | 24 | not yet |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
@@ -234,8 +290,11 @@ yet.*
 | `music` | Music played from a file as it goes, with a sound effect over it | 6 | ✅ |
 | `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | 11 | ✅ |
 | `saves` | A save written to the memory card and read back | 7 | ✅ |
-| `launches` | A save that counts how often the program was started; how to lay a save out by hand | 6 | ✅ |
+| `launches` | A save that counts how often the program was started: a typed save that still reads the older layout, written by the autosave | 6 | ✅ before this change; not yet since |
+| `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, an autosave with its notice | 21 | not yet |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
+| `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | ❌ |
+| `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 
 ### Measuring and diagnosing
@@ -246,13 +305,20 @@ yet.*
 | `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
-| `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 | ✅ |
+| `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | |
+| `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 (22 on a console) | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
+| `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
+| `bilin` | A measuring program for smoothed textures, which the engine does not have: probes drawn smoothed and with their texture coordinates, to be dumped from a console and fitted (`tools/fit-bilinear.py`). Not run on a console yet | 3 | not yet |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
 
 "Checks" is the number of checks in the example's PC run (a console run can have one
 more, for timing).
+
+`hopper`, `scene` and the starter from `./x new` now move their player with the
+engine's `Character` instead of code of their own. Their checks pass unchanged on PC
+and web; they have not been run on a console again since.
 
 ## Requirements
 
@@ -273,8 +339,8 @@ The Rust toolchain is a pinned nightly that rustup installs by itself from
 | Platform | Target | How it is tested | Notes |
 |---|---|---|---|
 | **PlayStation 2** | `ps2-ee.json` (a custom target for the R5900 CPU), linked against PS2SDK | By hand on a real console over the network, `./x ps2 <example> --release --test` | Verified on an SCPH-70004 (PAL, slim). NTSC mode is supported; a run of every test in it is on the roadmap. Other models: untried |
-| **PC** | the host (developed on Linux; CI on x86-64 Linux) | `./x pc <example> --test`, in CI | No window yet: for tests and debugging. 64-bit pointers make it stricter than the console on memory |
-| **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
+| **PC** | the host (developed on Linux and macOS; CI on x86-64 Linux) | `./x pc <example> --test`, in CI, without a window | `--run` plays in a window with keyboard, mouse and sound. 64-bit pointers make it stricter than the console on memory |
+| **Web** | `wasm32-unknown-unknown` | `./x web <example> --test` under Node, in CI | Playable in a browser with keyboard and mouse or gamepad. Only programs built on `Ps2Plugin` (or that run to completion) work there |
 
 What is promised to be the same on all three, and what cannot be:
 [docs/PLATFORMS.md](docs/PLATFORMS.md).
@@ -298,7 +364,7 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
   sprites and colour-shaded triangles are exact.
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
-- **Not there:** a window on the PC build, a second controller and rumble, bilinear
+- **Not there:** a gamepad in the PC build's window, the multitap, bilinear
   filtering, fog, blend modes other than source-over, shape keys, point lights that
   light anything, Bevy's own renderer, UI and reflection-based features.
 - **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory
@@ -348,9 +414,10 @@ crates/ps2-softgs  a software model of the graphics chip, for PC and web
 crates/ps2-rt      runtime: entry!, println!, heap, panic and fault screens, files, timing, tests
 crates/ps2-pad     controllers          crates/ps2-audio   mixer, sounds, music, output
 crates/ps2-image   QOI images           crates/ps2-sys     declarations of the PS2SDK functions in use
-examples/          one folder per example        games/     your own games (./x new)
-tools/             asset converters, link step, instruction and size checks, test runners, disc images
-web/               the page and JavaScript glue for the web build
+examples/          one folder per example        games/     your own games (./x new), or anywhere else (./x new <path>)
+tools/             asset converters, link step, instruction and size checks, test runners, disc images,
+                   the examples' gallery and its model viewer
+web/               the page and JavaScript glue for the web build, and the gallery's pages
 docs/              the guides
 ```
 
@@ -362,9 +429,11 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   bit-exact shaded triangles and shared work on meshes at the edge of the view are in;
   next are bit-exact textured triangles, baked lighting, blob shadows, blend modes and
   particles, fog, a build report with budget warnings.
-- **0.11: a complete game.** Saves finished (the console's browser, free space), music
+- **0.11: a complete game.** Saves finished (slots, settings, free space and an autosave
+  are written and await their console run; the console's browser is still to do), music
   on its own thread, starting without a loader, faster bones.
-- **1.0: finish.** A window on the PC build, an NTSC run of every test, a soak test.
+- **1.0: finish.** An NTSC run of every test, a soak test. (The window on the PC build
+  is in.)
 
 The full plan, with what each step is based on: [docs/ROADMAP.md](docs/ROADMAP.md).
 

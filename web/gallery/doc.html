@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>bevy-ps2 book</title>
+<!-- The guides were once shown here (doc.html?page=<name>); they are pages of their own in
+     docs/ now. An old address leads to the page it named. -->
+<script>
+const page = new URLSearchParams(location.search).get("page") || "README";
+location.replace(`docs/${page === "README" ? "index" : page}.html${location.hash}`);
+</script>
+<p><a href="docs/index.html">The bevy-ps2 book</a></p>

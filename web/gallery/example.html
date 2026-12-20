@@ -1,0 +1,53 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bevy-ps2 example</title>
+<link rel="stylesheet" href="gallery.css">
+<div class="wrap">
+  <div class="bar">
+    <a href="index.html">← Examples</a>
+    <h1 id="name"></h1>
+    <span id="tags"></span>
+    <span class="grow"></span>
+    <a id="previous"></a>
+    <a id="next"></a>
+  </div>
+  <p id="description"></p>
+
+  <section id="play">
+    <div id="stage">
+      <canvas id="screen" class="screen" tabindex="0"></canvas>
+      <div class="controls">
+        <button id="restart" title="Start the program again from the beginning">Restart</button>
+        <button id="self-play" title="Start the program again and let it play by itself, as its test does (F1); again: start it again for you">Play by itself</button>
+        <button id="pause" title="Stop the frames, and go on">Pause</button>
+        <button id="full" title="The picture as large as the screen; Esc comes back">Full size</button>
+        <span id="state" class="state"></span>
+      </div>
+    </div>
+    <div id="side"><div>
+      <p id="keys"></p>
+      <pre id="log" class="log">loading…</pre>
+    </div></div>
+  </section>
+  <div id="why-not" class="notice" hidden></div>
+
+  <section id="about">
+    <h2>What this example shows</h2>
+    <div id="header" class="prose"></div>
+    <p id="guide" hidden></p>
+  </section>
+
+  <section>
+    <h2>Code and files</h2>
+    <div id="browser">
+      <nav id="tree"></nav>
+      <div id="viewer">
+        <div id="tabs"></div>
+        <div id="about-file"></div>
+        <div id="content"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module" src="example.js"></script>

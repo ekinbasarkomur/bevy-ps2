@@ -1,0 +1,37 @@
+#!/bin/bash
+# Builds, runs and tests this game with bevy-ps2's own ./x, from this folder:
+#
+#   ./x <ps2|pc|web> [--release] [--test | --run | --iso] [--report] [--opt=<setting>]
+#
+#   ./x web --run                in a browser: http://localhost:8000/?game=GAME_NAME
+#   ./x pc --test                the game's checks, on this machine
+#   ./x ps2 --release --iso      a disc image (on a machine with Docker)
+#   ./x ps2 --release --opt=all  the console program in every build setting, sizes compared
+#
+# The engine is a checkout of bevy-ps2. BEVY_PS2_HOME names one to use; without it, the
+# version this game's Cargo.toml asks for (the `tag` of its bevy_ps2 line) is fetched
+# once into ~/.cache/bevy-ps2/<tag> and used from there.
+set -e
+[ $# -gt 0 ] || { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 64; }
+GAME=$(cd "$(dirname "$0")" && pwd)
+ENGINE=${BEVY_PS2_HOME:-}
+if [ -z "$ENGINE" ]; then
+    line=$(grep '^bevy_ps2 *=' "$GAME/Cargo.toml" || true)
+    url=$(echo "$line" | sed -n 's/.*git *= *"\([^"]*\)".*/\1/p')
+    tag=$(echo "$line" | sed -n 's/.*tag *= *"\([^"]*\)".*/\1/p')
+    [ -n "$url" ] && [ -n "$tag" ] || {
+        echo "engine not found: Cargo.toml does not name bevy_ps2 by git and tag; set BEVY_PS2_HOME to a checkout of bevy-ps2"; exit 69; }
+    ENGINE=${XDG_CACHE_HOME:-$HOME/.cache}/bevy-ps2/$tag
+    if [ ! -x "$ENGINE/x" ]; then
+        echo "fetching bevy-ps2 $tag into $ENGINE"
+        mkdir -p "$(dirname "$ENGINE")"
+        git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" "$url" "$ENGINE" || {
+            echo "engine not found: could not fetch $tag from $url; set BEVY_PS2_HOME to a checkout of bevy-ps2"; exit 69; }
+    fi
+fi
+[ -x "$ENGINE/x" ] || { echo "engine not found: there is no bevy-ps2 checkout at $ENGINE (BEVY_PS2_HOME)"; exit 69; }
+[ -d "$ENGINE/tools/template-own" ] || {
+    echo "the bevy-ps2 at $ENGINE is too old to build a game outside its own folder (that came after 0.10.1):"
+    echo "set BEVY_PS2_HOME to a newer checkout"; exit 69; }
+platform=$1; shift
+exec "$ENGINE/x" "$platform" "$GAME" "$@"

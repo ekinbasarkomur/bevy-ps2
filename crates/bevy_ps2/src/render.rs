@@ -1,20 +1,30 @@
 //! Rendering: 3D meshes first (see [`crate::render3d`]), then 2D on top: quads (filled
-//! rectangles), sprites (textures) and text.
+//! rectangles), sprites (textures), tile maps and text.
 //!
 //! Every frame the [`draw`] system collects all entities that have a `Transform` and one of
-//! [`Quad`], [`Sprite`] or [`Text`], sorts them by `translation.z` (higher is on top) and
-//! sends them to the graphics chip. All three are centred on the entity's position.
+//! [`Quad`], [`Sprite`], [`TileMap`] or [`Text`], sorts them by `translation.z` (higher is
+//! on top) and sends them to the graphics chip. Quads, sprites and text are centred on the
+//! entity's position; a tile map starts at it.
+//!
+//! Where an entity is on screen is its `Transform` (or, for an entity with a parent, its
+//! `GlobalTransform`), less the [`Camera2d`]'s position times the entity's [`Parallax`].
 use crate::Color;
-use crate::render3d::{Ambient, BlobShadow, Camera3d, Light, Mesh3d, Meshes, Shadow, Sky, Sun};
+use crate::camera::{CameraPriority, View};
+use crate::options::{Aspect, Clock, DisplaySettings};
+use crate::render3d::{Camera3d, Light, Mesh3d, Meshes};
+use crate::store::{Store, StoreMark};
+use crate::text::{Align, FontId, Metrics, PictureFont, TextStyle, VAlign};
 use alloc::string::String;
 use alloc::vec::Vec;
+use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::prelude::*;
-use bevy_math::Vec2;
+use bevy_math::{Vec2, Vec3};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::{Font, Packet, Screen, Texture};
 use ps2_rt::time;
 
-/// A filled rectangle.
+/// A filled rectangle. Solid; with a [`Blend`] beside it, its colour is added to or
+/// taken away from what is behind it instead.
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Quad {
@@ -23,11 +33,93 @@ pub struct Quad {
     pub color: Color,
 }
 
-/// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct TextureId(usize);
+/// How something is mixed with what is already drawn behind it. Put it on an entity
+/// next to its [`Quad`], [`Sprite`] or [`Mesh3d`]; an entity without it is drawn as it
+/// always was ([`Blend::Over`]).
+///
+/// "Source" below is what is being drawn: a quad's colour, a sprite's texel times its
+/// tint, a mesh's lit and textured colour. Its alpha is 1 for a quad, the texture's
+/// alpha times the opacity for a sprite or a mesh.
+///
+/// The arithmetic of `Add` and `Subtract` on the graphics chip is taken from its public
+/// documentation and has not been measured on a console yet (see `docs/effects.md`).
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Blend {
+    /// The usual: the source covers what is behind it, by its alpha.
+    #[default]
+    Over,
+    /// The source, times its alpha, is added to what is behind it: light on top of
+    /// light. Black adds nothing; a channel stops at full brightness. For glows, fire,
+    /// sparks, beams.
+    Add,
+    /// The source, times its alpha, is taken away from what is behind it. Black takes
+    /// nothing; a channel stops at zero. For dark smoke, shade, ink.
+    Subtract,
+}
 
-/// A textured rectangle, blended over what is behind it by the texture's alpha.
+impl Blend {
+    /// The graphics chip's ALPHA register for this mode.
+    pub(crate) fn register(self) -> u64 {
+        match self {
+            Blend::Over => ps2_gs::regs::ALPHA_SOURCE_OVER,
+            Blend::Add => ps2_gs::regs::ALPHA_ADD,
+            Blend::Subtract => ps2_gs::regs::ALPHA_SUBTRACT,
+        }
+    }
+}
+
+/// A texture loaded with [`Display::load_texture`] or [`Display::load_image`].
+///
+/// Once the texture has been unloaded ([`Display::unload_since`]) the id is stale:
+/// whatever still uses it is not drawn, and the id never comes to mean another texture.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct TextureId(pub(crate) u32);
+
+impl TextureId {
+    /// A handle that names no texture, for tests of code that only passes handles on.
+    #[cfg(test)]
+    pub(crate) fn for_tests(number: u32) -> Self {
+        TextureId(number)
+    }
+}
+
+/// Mirrors the [`Sprite`] on the same entity inside its rectangle: `x` left to right,
+/// `y` top to bottom. One picture of a character facing right is then enough for both ways.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Flip {
+    pub x: bool,
+    pub y: bool,
+}
+
+impl Flip {
+    /// Mirrored left to right.
+    pub const X: Flip = Flip { x: true, y: false };
+    /// Mirrored top to bottom.
+    pub const Y: Flip = Flip { x: false, y: true };
+}
+
+/// The point of the 2D world that is at the centre of the screen. Moving it scrolls
+/// everything 2D: quads, sprites, tile maps and text. The default, (0, 0), is the plain
+/// screen. Keep it on whole pixels, or what is drawn is moved by the nearest whole pixel.
+#[derive(Resource, Clone, Copy, PartialEq, Debug, Default)]
+pub struct Camera2d {
+    pub position: Vec2,
+}
+
+/// How much of the [`Camera2d`]'s movement an entity follows, left-right and up-down.
+/// Without this component an entity is part of the world: it moves across the screen as
+/// fast as the camera moves (1, 1). With (0, 0) it stays where it is on the screen, as a
+/// score does; with something in between it moves more slowly, as far-off hills do.
+#[derive(Component, Clone, Copy, PartialEq, Debug)]
+pub struct Parallax(pub Vec2);
+
+impl Parallax {
+    /// Stays put on the screen whatever the camera does: for scores, meters and menus.
+    pub const FIXED: Parallax = Parallax(Vec2::ZERO);
+}
+
+/// A textured rectangle, blended over what is behind it by the texture's alpha (or, with
+/// a [`Blend`] beside it, added to it or taken away from it).
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Sprite {
@@ -97,22 +189,85 @@ pub struct Display {
     vu1_tried: bool,
     /// Each texture with the size of the picture in it (which can be smaller than the
     /// texture, whose sides must be powers of two).
-    textures: Vec<(Texture, u32, u32)>,
+    textures: Store<(Texture, u32, u32)>,
+    /// Fonts made from pictures; see [`Display::load_font`].
+    fonts: Store<PictureFont>,
+    /// The shape of the TV the picture is drawn for.
+    aspect: Aspect,
+    /// What the game's `Time` follows.
+    clock: Clock,
+    /// What the emitters have listed for this frame; empty in a game without one.
+    /// (Here, and not a resource of its own: one more parameter of the drawing system
+    /// makes every game larger.)
+    pub(crate) particles: crate::particles::Queue,
+    /// What the other opt-in pieces have listed for this frame, 3D and 2D; empty in a
+    /// game without them. (Here for the same reason.)
+    pub(crate) extra: crate::render3d::Extra3d,
+    pub(crate) flat: Extra2d,
+    /// What the game had decided about the screen when it was opened, if anything.
+    pub(crate) asked: Option<DisplaySettings>,
+}
+
+/// The textures and fonts a [`Display`] held at some moment, and the video memory they
+/// took; see [`Display::mark`].
+#[derive(Clone, Copy, Debug)]
+pub struct DisplayMark {
+    textures: StoreMark,
+    fonts: StoreMark,
+    video: ps2_gs::TextureMark,
 }
 
 impl Display {
-    pub(crate) fn new() -> Self {
-        let mut screen = Screen::init();
+    pub(crate) fn new(settings: DisplaySettings) -> Self {
+        let mut screen = match settings.region {
+            Some(region) => Screen::init_in(region),
+            None => Screen::init(),
+        };
+        #[cfg(not(target_arch = "mips64"))]
+        ps2_gs::host::set_wide(settings.aspect == Aspect::Wide);
         let font = Font::load(&mut screen);
         screen.keep_textures();
         Display {
+            aspect: settings.aspect,
+            clock: settings.clock,
             screen,
             packet: Packet::new(),
             font,
             vu1: None,
             vu1_tried: false,
-            textures: Vec::new(),
+            textures: Store::default(),
+            fonts: Store::default(),
+            particles: Default::default(),
+            extra: Default::default(),
+            flat: Default::default(),
+            asked: None,
         }
+    }
+
+    /// Pictures a second, which is also updates of the game a second: 50 on a PAL
+    /// screen, 60 on an NTSC one.
+    pub fn hz(&self) -> u32 {
+        self.screen.region.hz()
+    }
+
+    /// What the game's `Time` follows, as chosen in [`DisplaySettings`].
+    pub fn clock(&self) -> Clock {
+        self.clock
+    }
+
+    /// The shape of the TV the picture is drawn for.
+    pub fn aspect(&self) -> Aspect {
+        self.aspect
+    }
+
+    /// Draws for a TV of another shape from the next frame on: what a "wide screen"
+    /// line in a game's options does. The 3D camera sees more or less to the sides; the
+    /// window of a PC and the web page change shape as a TV's setting would. Nothing 2D
+    /// moves: see [`Aspect::squeeze`].
+    pub fn set_aspect(&mut self, aspect: Aspect) {
+        self.aspect = aspect;
+        #[cfg(not(target_arch = "mips64"))]
+        ps2_gs::host::set_wide(aspect == Aspect::Wide);
     }
 
     /// Copies an image into video memory for use by [`Sprite`]s.
@@ -120,10 +275,11 @@ impl Display {
     /// `pixels` holds `width * height` pixels row by row, each `0xAABBGGRR` with alpha
     /// 0x80 = opaque and 0 = transparent. Width and height must be powers of two up to 256.
     /// Video memory is limited (about 1.4 MB for textures); running out panics.
+    /// (A PC or web build started with more, for experiments, has more: see
+    /// [`Display::video_memory_kb`].)
     pub fn load_texture(&mut self, width: u32, height: u32, pixels: &[u32]) -> TextureId {
-        self.textures
-            .push((self.screen.upload(width, height, pixels), width, height));
-        TextureId(self.textures.len() - 1)
+        let texture = self.screen.upload(width, height, pixels);
+        TextureId(self.textures.push((texture, width, height)))
     }
 
     /// Copies a decoded image into video memory for use by [`Sprite`]s and meshes. The image
@@ -144,8 +300,7 @@ impl Display {
                 .screen
                 .upload(padded.width, padded.height, &padded.pixels),
         };
-        self.textures.push((texture, image.width, image.height));
-        TextureId(self.textures.len() - 1)
+        TextureId(self.textures.push((texture, image.width, image.height)))
     }
 
     /// Reads a QOI image file (for example `host:hero.qoi` or `mass:/art/hero.qoi`) and loads
@@ -163,10 +318,86 @@ impl Display {
         Ok(self.load_image(&image))
     }
 
-    /// Width and height in pixels of the picture in a texture.
+    /// Width and height in pixels of the picture in a texture ((0, 0) for one that has
+    /// been unloaded).
     pub fn texture_size(&self, texture: TextureId) -> (u32, u32) {
-        let (_, width, height) = self.textures[texture.0];
-        (width, height)
+        self.textures
+            .get(texture.0)
+            .map_or((0, 0), |&(_, width, height)| (width, height))
+    }
+
+    /// Whether the texture is still loaded.
+    pub fn has_texture(&self, texture: TextureId) -> bool {
+        self.textures.get(texture.0).is_some()
+    }
+
+    /// Notes which textures and fonts are loaded now. [`Display::unload_since`] later
+    /// unloads everything loaded after this moment and gives its video memory back.
+    pub fn mark(&self) -> DisplayMark {
+        DisplayMark {
+            textures: self.textures.mark(),
+            fonts: self.fonts.mark(),
+            video: self.screen.texture_mark(),
+        }
+    }
+
+    /// Unloads every texture and font loaded since `mark` was taken; their video memory
+    /// is free again at once. Textures are stacked in video memory, so this is the one
+    /// way to unload: everything after a moment, never one from the middle. Load what
+    /// stays for the whole game first, take a mark, then load what comes and goes.
+    ///
+    /// The [`TextureId`]s and [`FontId`]s of what was unloaded are stale: a sprite, mesh
+    /// or tile map that still has one is not drawn, text falls back to the built-in font,
+    /// and the ids are never given to anything loaded later.
+    pub fn unload_since(&mut self, mark: DisplayMark) {
+        self.textures.unload_since(mark.textures);
+        self.fonts.unload_since(mark.fonts);
+        self.screen.free_textures_since(mark.video);
+    }
+
+    /// Makes a font from a texture that holds the characters from space to `~` (ASCII
+    /// 32 to 126) in a grid: sixteen to a row, six rows, row by row, each in a cell of
+    /// `cell` texels (width, height) with the character at the left of its cell.
+    /// `widths` says how far each character moves the pen, in texels, in the same order.
+    /// Use it with [`TextStyle::font`]. White characters take the text's colour.
+    pub fn load_font(
+        &mut self,
+        texture: TextureId,
+        cell: (u32, u32),
+        widths: &[u8; crate::text::FONT_GLYPHS],
+    ) -> FontId {
+        let (width, height) = self.texture_size(texture);
+        assert!(
+            cell.0 * crate::text::FONT_COLUMNS <= width && cell.1 * 6 <= height,
+            "a font's picture holds 16 by 6 cells"
+        );
+        FontId(self.fonts.push(PictureFont {
+            texture,
+            cell,
+            widths: *widths,
+        }))
+    }
+
+    /// Loads a picture as a texture and makes a font from it as [`Display::load_font`]
+    /// does, measuring the widths from the picture: each character is as wide as its
+    /// drawing plus one texel, and the space half a cell.
+    pub fn load_font_image(&mut self, image: &ps2_image::Image, cell: (u32, u32)) -> FontId {
+        let widths = crate::text::measure_glyphs(&image.pixels, image.width, cell);
+        let texture = self.load_image(image);
+        self.load_font(texture, cell, &widths)
+    }
+
+    /// Width and height in pixels that `text` takes at `scale` when drawn with `style`:
+    /// the widest line, and all lines together. (For plain text pass
+    /// `&TextStyle::default()`.)
+    pub fn measure_text(&self, text: &str, scale: i32, style: &TextStyle) -> (i32, i32) {
+        let font = style.font.and_then(|font| self.fonts.get(font.0));
+        Metrics::of(font, scale).measure(text, style.wrap)
+    }
+
+    /// What laying text out needs to know about a font at a size.
+    pub(crate) fn metrics(&self, font: Option<FontId>, scale: i32) -> Metrics<'_> {
+        Metrics::of(font.and_then(|font| self.fonts.get(font.0)), scale)
     }
 
     /// Whether 3D vertex work is running on the vector unit (false: on the main CPU).
@@ -177,6 +408,21 @@ impl Display {
     /// Kilobytes of video memory still free for textures.
     pub fn free_texture_kb(&self) -> u32 {
         self.screen.free_texture_blocks() / 4
+    }
+
+    /// The screen, the packet being built and the built-in font, for drawing straight
+    /// to the screen once the frame's own drawing is done.
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn debug_parts(&mut self) -> (&Screen, &mut Packet, &Font) {
+        (&self.screen, &mut self.packet, &self.font)
+    }
+
+    /// Kilobytes of video memory there are in all, the screen's own buffers included:
+    /// 4096 on a console. More only on a PC or the web, when the program was started with
+    /// more for an experiment (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's
+    /// Cargo.toml); what fits then may not fit on a console.
+    pub fn video_memory_kb(&self) -> u32 {
+        self.screen.video_memory_blocks() / 4
     }
 }
 
@@ -206,10 +452,22 @@ pub struct FrameStats {
     pub sprites: u32,
     /// Text entities drawn in the last frame.
     pub texts: u32,
+    /// Tiles of tile maps drawn in the last frame: the ones on screen that are not empty.
+    pub tiles: u32,
+    /// Particles sent to the graphics chip in the last frame (see `Emitter`).
+    pub particles: u32,
     /// 3D triangles handed to the graphics hardware in the last frame: every triangle
     /// of each mesh in view (the vector unit drops the ones facing away or outside), plus
     /// the pieces the CPU cut from triangles that cross the edge of the view.
     pub triangles: u32,
+    /// [`Billboard`](crate::Billboard)s drawn in the last frame: the ones in view.
+    pub billboards: u32,
+    /// Copies of [`Instances`](crate::Instances) handed to the renderer in the last
+    /// frame, in view or not (their triangles are counted in `triangles`).
+    pub instances: u32,
+    /// Entities with a [`Lod`](crate::Lod) that showed a coarser mesh than their
+    /// finest in the last frame.
+    pub lod_reduced: u32,
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
     pub draw_2d_micros: u32,
@@ -250,6 +508,11 @@ pub struct Profile {
     pub vu1_wait_micros: u32,
     /// Meshes skipped because they were out of view.
     pub culled_meshes: u32,
+    /// Particles: moving every emitter's particles on and listing them (part of
+    /// `late_micros`), and sending them to the graphics chip (part of
+    /// `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones).
+    pub particle_step_micros: u32,
+    pub particle_draw_micros: u32,
 }
 
 /// Notes when `PreUpdate` starts, for [`Profile`].
@@ -267,41 +530,240 @@ pub(crate) enum Item {
     Quad {
         rect: (i32, i32, i32, i32),
         color: Color,
+        blend: Blend,
     },
     Sprite {
         rect: (i32, i32, i32, i32),
         sprite: Sprite,
+        flip: (bool, bool),
+        blend: Blend,
     },
-    /// The text itself is looked up again when drawing, to avoid copying strings every frame.
+    /// The text itself is looked up again when drawing, to avoid copying strings every
+    /// frame. (x, y) is its top-left corner.
     Text { entity: Entity, x: i32, y: i32 },
+    /// Text with a [`TextStyle`], which is the one with this number in this frame's
+    /// list of them: (x, y) is where its entity is, in screen pixels.
+    StyledText {
+        entity: Entity,
+        style: usize,
+        x: f32,
+        y: f32,
+    },
+    /// The tile map with this number in this frame's list; (x, y) is its top-left corner.
+    TileMap { index: usize, x: i32, y: i32 },
+    /// The particles of a 2D emitter: a batch of this frame's `particles::Queue`.
+    Particles { batch: usize },
+}
+
+/// What says where a 2D entity is: its own `Transform`, how much of the camera's
+/// movement it follows, and, if it has a parent, its place in the world.
+pub(crate) type Place = (
+    &'static Transform,
+    Option<&'static Parallax>,
+    Option<(&'static ChildOf, &'static GlobalTransform)>,
+);
+
+/// What a query for a [`Place`] gives for one entity.
+pub(crate) type PlaceItem<'a> = (
+    &'a Transform,
+    Option<&'a Parallax>,
+    Option<(&'a ChildOf, &'a GlobalTransform)>,
+);
+
+/// Where a 2D entity is in the 2D world and how it is scaled (its own `Transform`, or
+/// with a parent its place after the parent's), and how much of the camera's movement
+/// it follows.
+#[optimize(speed)]
+pub(crate) fn placed((own, parallax, parent): PlaceItem) -> (Vec3, Vec3, Vec2) {
+    let (at, scale) = match parent {
+        Some((_, world)) => {
+            let world = world.compute_transform();
+            (world.translation, world.scale)
+        }
+        None => (own.translation, own.scale),
+    };
+    (at, scale, parallax.map_or(Vec2::ONE, |parallax| parallax.0))
+}
+
+/// What the plugin's opt-in 2D pieces add to a frame. Their jobs fill it in (see
+/// [`crate::jobs`]) before the frame is drawn; in a game that uses none of them it stays
+/// empty. Like [`Extra3d`](crate::render3d::Extra3d), it is how the renderer draws
+/// things whose components and code it does not name.
+#[derive(Default)]
+pub(crate) struct Extra2d {
+    /// The [`TextStyle`] of each entity that has one, in the order of the entities'
+    /// numbers, and what draws a text with one.
+    pub styles: Vec<(Entity, TextStyle)>,
+    pub draw_styled: Option<DrawStyled>,
+    /// The frame's tile maps, and what draws one. Emptied when the frame is drawn.
+    pub maps: Vec<crate::tilemap::Listed>,
+    pub draw_map: Option<crate::tilemap::Draw>,
+}
+
+/// [`draw_styled_text`], through a pointer.
+pub(crate) type DrawStyled = fn(
+    &Screen,
+    &mut Packet,
+    &Font,
+    &Store<(Texture, u32, u32)>,
+    &Store<PictureFont>,
+    &Text,
+    &TextStyle,
+    (f32, f32),
+);
+
+/// For the jobs of the opt-in 3D pieces: where they leave things for the renderer.
+/// `None` in a world without the plugin.
+pub(crate) fn extra(world: &mut World) -> Option<&mut crate::render3d::Extra3d> {
+    let display = world.get_resource_mut::<Display>()?;
+    Some(&mut display.into_inner().extra)
+}
+
+/// The same for the opt-in 2D pieces.
+pub(crate) fn flat(world: &mut World) -> Option<&mut Extra2d> {
+    let display = world.get_resource_mut::<Display>()?;
+    Some(&mut display.into_inner().flat)
+}
+
+/// Everything 2D there is to draw, and the camera that scrolls it.
+type Flat<'w, 's> = (
+    Query<'w, 's, (&'static Quad, Option<&'static Blend>, Place)>,
+    Query<
+        'w,
+        's,
+        (
+            &'static Sprite,
+            Option<&'static Flip>,
+            Option<&'static Blend>,
+            Place,
+        ),
+    >,
+    Query<'w, 's, (Entity, &'static Text, Place)>,
+    Res<'w, Camera2d>,
+);
+
+/// The cameras there are to draw from, and the viewpoint that was chosen.
+type Viewpoints<'w, 's> = (
+    Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Camera3d,
+            &'static GlobalTransform,
+            Option<&'static CameraPriority>,
+        ),
+    >,
+    ResMut<'w, View>,
+);
+
+/// The GS treats 128 as "unchanged"; our colours treat 255 as that.
+pub(crate) fn half(v: u8) -> u8 {
+    v / 2 + (v & 1)
+}
+
+pub(crate) fn half_color(color: Color) -> Color {
+    ps2_gs::Rgb(half(color.0), half(color.1), half(color.2))
+}
+
+/// Draws a [`Text`] that has a [`TextStyle`]. (x, y) is where its entity is on screen.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn draw_styled_text(
+    screen: &Screen,
+    packet: &mut Packet,
+    built_in: &Font,
+    textures: &Store<(Texture, u32, u32)>,
+    fonts: &Store<PictureFont>,
+    text: &Text,
+    style: &TextStyle,
+    (x, y): (f32, f32),
+) {
+    // (A font that has been unloaded: the built-in one.)
+    let picture = style.font.and_then(|font| fonts.get(font.0));
+    let metrics = Metrics::of(picture, text.scale);
+    let (_, height) = metrics.measure(&text.text, style.wrap);
+    let top = match style.valign {
+        VAlign::Top => y as i32,
+        VAlign::Centre => (y - height as f32 / 2.0) as i32,
+        VAlign::Bottom => (y - height as f32) as i32,
+    };
+    // The whole text once, moved by (dx, dy) pixels, in one colour.
+    let mut pass = |dx: i32, dy: i32, color: Color| {
+        let mut line_y = top + dy;
+        for (line, width) in metrics.lines(&text.text, style.wrap) {
+            let line_x = dx
+                + match style.align {
+                    Align::Left => x as i32,
+                    Align::Centre => (x - width as f32 / 2.0) as i32,
+                    Align::Right => (x - width as f32) as i32,
+                };
+            match picture {
+                None => built_in.draw(screen, packet, line, line_x, line_y, text.scale, color),
+                Some(font) => {
+                    // (Its picture unloaded from under it: no characters to show.)
+                    let texture = textures.get(font.texture.0);
+                    if let Some((texture, ..)) = texture {
+                        screen.sprites_begin(packet, texture, half_color(color), 128);
+                    }
+                    let mut pen = line_x;
+                    for c in line.chars().filter(|_| texture.is_some()) {
+                        let glyph = PictureFont::glyph(c);
+                        let advance = font.widths[glyph as usize] as u32;
+                        // No wider than its cell, or the next character would show.
+                        let wide = advance.min(font.cell.0);
+                        if c != ' ' && wide > 0 {
+                            let (u, v) = (
+                                glyph % crate::text::FONT_COLUMNS * font.cell.0,
+                                glyph / crate::text::FONT_COLUMNS * font.cell.1,
+                            );
+                            screen.sprites_add(
+                                packet,
+                                (
+                                    pen,
+                                    line_y,
+                                    pen + wide as i32 * text.scale,
+                                    line_y + metrics.line_height(),
+                                ),
+                                (u, v, u + wide, v + font.cell.1),
+                                (false, false),
+                            );
+                        }
+                        pen += advance as i32 * text.scale;
+                    }
+                }
+            }
+            line_y += metrics.line_height();
+        }
+    };
+    // One font pixel is `scale` screen pixels.
+    let unit = text.scale;
+    if let Some(color) = style.shadow {
+        pass(unit, unit, color);
+    }
+    if let Some(color) = style.outline {
+        for (dx, dy) in [(0, -1), (-1, 0), (1, 0), (0, 1)] {
+            pass(dx * unit, dy * unit, color);
+        }
+    }
+    pass(0, 0, text.color);
 }
 
 /// Send the packet before it grows past this many quadwords (it is sent whole each time).
 pub(crate) const PACKET_LIMIT: usize = 30_000;
 
 /// Builds and sends the frame: clear, then everything from back to front.
+// A Bevy system: its parameters are what it reads.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+#[optimize(speed)]
 pub(crate) fn draw(
     mut display: ResMut<Display>,
     clear: Res<ClearColor>,
-    quads: Query<(&Quad, &Transform)>,
-    sprites: Query<(&Sprite, &Transform)>,
-    texts: Query<(Entity, &Text, &Transform)>,
-    cameras: Query<(&Camera3d, &GlobalTransform)>,
-    objects: Query<(Entity, &Mesh3d, &GlobalTransform)>,
-    skins: Query<&crate::skin::Skin>,
-    mut objects_3d: Local<Vec<(Mesh3d, GlobalTransform, Entity)>>,
+    (quads, sprites, texts, camera_2d): Flat,
+    (cameras, mut view): Viewpoints,
+    objects: Query<(Entity, &Mesh3d, &GlobalTransform, Option<&Blend>)>,
+    mut objects_3d: Local<Vec<crate::render3d::Object>>,
     mut meshes: ResMut<Meshes>,
-    (light, ambient, suns, sky): (
-        Res<Light>,
-        Option<Res<Ambient>>,
-        Query<(&Sun, &GlobalTransform)>,
-        Option<Res<Sky>>,
-    ),
-    (blobs, scenes, mut shadows): (
-        Query<(&BlobShadow, &GlobalTransform)>,
-        Res<crate::scene::Scenes>,
-        Local<Vec<Shadow>>,
-    ),
+    light: Res<Light>,
     mut stats: ResMut<FrameStats>,
     mut order: Local<Vec<(f32, Item)>>,
     mut clip_space: Local<Vec<bevy_math::Vec4>>,
@@ -312,53 +774,139 @@ pub(crate) fn draw(
         packet,
         font,
         textures,
+        fonts,
         vu1,
         vu1_tried,
+        aspect,
+        particles,
+        extra,
+        flat,
+        ..
     } = &mut *display;
+    // What the opt-in pieces have listed for this frame: all empty in a game without them.
+    let crate::render3d::Extra3d {
+        objects: instances,
+        billboards,
+        draw_billboards,
+        shadows,
+        draw_fan,
+        lamps,
+        lights_for,
+        effects: frame_effects,
+        sky_picture,
+        sky,
+        coloured,
+        bent,
+    } = extra;
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
+    // Where an entity is in the 2D world and how it is scaled: its own `Transform`, or
+    // with a parent its place after the parent's. Then the camera moves it, by whole pixels.
+    let scroll = camera_2d.position;
+    let scrolled = |mut at: Vec3, follows: Vec2| {
+        if scroll != Vec2::ZERO {
+            at.x -= bevy_math::ops::round(scroll.x * follows.x);
+            at.y -= bevy_math::ops::round(scroll.y * follows.y);
+        }
+        at
+    };
+    let place = |place: PlaceItem| {
+        let (at, scale, follows) = placed(place);
+        (scrolled(at, follows), scale)
+    };
     // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
-    let rect = |t: &Transform, size: Vec2| {
-        let (w, h) = (size.x * t.scale.x, size.y * t.scale.y);
-        let x0 = (half_w + t.translation.x - w / 2.0) as i32;
-        let y0 = (half_h - t.translation.y - h / 2.0) as i32;
+    let rect = |(at, scale): (Vec3, Vec3), size: Vec2| {
+        let (w, h) = (size.x * scale.x, size.y * scale.y);
+        let x0 = (half_w + at.x - w / 2.0) as i32;
+        let y0 = (half_h - at.y - h / 2.0) as i32;
         (x0, y0, x0 + w as i32, y0 + h as i32)
     };
 
     order.clear();
-    for (quad, t) in &quads {
+    for (quad, blend, at) in &quads {
+        let at = place(at);
         order.push((
-            t.translation.z,
+            at.0.z,
             Item::Quad {
-                rect: rect(t, quad.size),
+                rect: rect(at, quad.size),
                 color: quad.color,
+                blend: blend.copied().unwrap_or_default(),
             },
         ));
     }
-    for (sprite, t) in &sprites {
+    for (sprite, flip, blend, at) in &sprites {
+        let at = place(at);
         order.push((
-            t.translation.z,
+            at.0.z,
             Item::Sprite {
-                rect: rect(t, sprite.size),
+                rect: rect(at, sprite.size),
                 sprite: *sprite,
+                flip: flip.map_or((false, false), |flip| (flip.x, flip.y)),
+                blend: blend.copied().unwrap_or_default(),
             },
         ));
     }
-    for (entity, text, t) in &texts {
-        let (w, h) = Font::measure(&text.text, text.scale);
-        let (x, y, _, _) = rect(t, Vec2::new(w as f32, h as f32));
-        order.push((t.translation.z, Item::Text { entity, x, y }));
+    for (entity, text, at) in &texts {
+        let at = place(at);
+        // Its `TextStyle`, in a game that has any: from the styles' own job.
+        let style = match flat.styles.is_empty() {
+            true => None,
+            false => flat
+                .styles
+                .binary_search_by(|(other, _)| other.cmp(&entity))
+                .ok(),
+        };
+        let item = match style {
+            // Laid out when it is drawn, around the point its entity is at.
+            Some(style) => Item::StyledText {
+                entity,
+                style,
+                x: half_w + at.0.x,
+                y: half_h - at.0.y,
+            },
+            None => {
+                let (w, h) = Font::measure(&text.text, text.scale);
+                let (x, y, _, _) = rect(at, Vec2::new(w as f32, h as f32));
+                Item::Text { entity, x, y }
+            }
+        };
+        order.push((at.0.z, item));
     }
+    // The tile maps, in a game that has any: from their own job.
+    for (index, listed) in flat.maps.iter().enumerate() {
+        let at = scrolled(listed.at, listed.follows);
+        let (x, y) = (
+            bevy_math::ops::floor(half_w + at.x) as i32,
+            bevy_math::ops::floor(half_h - at.y) as i32,
+        );
+        order.push((at.z, Item::TileMap { index, x, y }));
+    }
+    // What the emitters' job has listed for this frame, in a game that has emitters.
+    for (batch, listed) in particles.batches.iter().enumerate() {
+        if !listed.three_d {
+            order.push((listed.origin.z, Item::Particles { batch }));
+        }
+    }
+    stats.particles = 0;
     stats.quads = quads.iter().len() as u32;
     stats.sprites = sprites.iter().len() as u32;
     stats.texts = texts.iter().len() as u32;
+    stats.tiles = 0;
     // Stable sort: things with the same z keep their order.
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
 
-    // The first camera, if there is one, turns 3D on; that needs a depth buffer.
-    let camera = cameras
-        .iter()
-        .next()
-        .map(|(lens, at)| (*lens, at.compute_transform()));
+    // A camera, if there is one, turns 3D on; that needs a depth buffer. Which one: what
+    // the cameras' own job has left for this frame (a blend, a shake), or else the one
+    // with the highest priority, which without priorities is the one made first.
+    let camera = view.next.take().or_else(|| {
+        crate::camera::pick(cameras.iter().map(|(entity, lens, at, priority)| {
+            let priority = priority.map_or(0, |priority| priority.0);
+            (priority, entity, (*lens, at.compute_transform()))
+        }))
+    });
+    if let Some((lens, eye)) = camera {
+        *view = View::of(lens, eye, Vec2::new(half_w, half_h), aspect.ratio());
+    }
+    let camera = camera.map(|_| &*view);
     if camera.is_some() && !screen.has_depth() {
         screen.enable_depth();
     }
@@ -369,6 +917,15 @@ pub(crate) fn draw(
             ps2_rt::println!("VU1 did not respond: 3D runs on the main CPU");
         }
     }
+    // The 3D emitters, the farthest from the camera first. (Through a pointer, like
+    // their drawing: the sorting is then part of a game only if it has an emitter.)
+    particles.far_first.clear();
+    if let (Some(camera), Some(order)) = (camera, particles.order) {
+        order(particles, camera.eye().translation);
+    }
+    let particles = &*particles;
+    // Particles drawn in 3D, and the time that took, in cycles.
+    let mut particles_3d = (0u32, 0u32);
     screen.clear(packet, clear.0);
     let started_3d = time::cycles();
     let (frame, pre, post) = (stats.presented_at, stats.stamps[0], stats.stamps[1]);
@@ -381,102 +938,179 @@ pub(crate) fn draw(
     };
     stats.triangles = match camera {
         Some(camera) => {
-            let camera = &camera;
-            if let Some(sky) = sky.as_deref() {
-                crate::render3d::draw_sky(screen, packet, sky, &camera.0, &camera.1);
+            let (lens, eye) = (camera.lens(), camera.eye());
+            // The sky's colours, in a game that has a `Sky`.
+            if let Some((sky, draw)) = sky {
+                draw(screen, packet, sky, &lens, &eye);
+            }
+            // A picture over the sky's colours, in a game that has one (not one whose
+            // texture has been unloaded).
+            if let Some((picture, draw)) = sky_picture
+                && let Some((texture, width, height)) = textures.get(picture.texture.0)
+            {
+                let texture = (texture, *width, *height);
+                draw(
+                    screen,
+                    packet,
+                    picture,
+                    texture,
+                    &lens,
+                    &eye,
+                    aspect.ratio(),
+                );
             }
             objects_3d.clear();
+            objects_3d.extend(objects.iter().map(|(entity, mesh, at, blend)| {
+                (*mesh, *at, entity, blend.copied().unwrap_or_default())
+            }));
+            // The copies of meshes that are not entities (none, in most games).
             objects_3d.extend(
-                objects
+                instances
                     .iter()
-                    .map(|(entity, mesh, at)| (*mesh, *at, entity)),
+                    .map(|&(mesh, at, entity)| (mesh, at, entity, Blend::default())),
             );
-            // Coloured lights, if the game has asked for them: each sun shines along its
-            // entity's own −z axis.
-            let coloured = ambient.as_deref().map(|ambient| {
-                crate::render3d::coloured_lights(
-                    ambient,
-                    suns.iter()
-                        .map(|(sun, at)| (*sun, at.affine().matrix3 * bevy_math::Vec3A::NEG_Z))
-                        .map(|(sun, direction)| (sun, direction.into())),
-                )
-            });
-            // Shadows: where the ground is under each entity that has one.
-            shadows.clear();
-            for (blob, at) in &blobs {
-                let position = at.translation();
-                let surface = match blob.ground {
-                    Some(height) => Some((height, bevy_math::Vec3::Y)),
-                    // (A floor up to knee height above the entity's origin still counts
-                    // as under it.)
-                    None => scenes.surface_under(position, 0.3),
-                };
-                let Some((height, normal)) = surface else {
-                    continue;
-                };
-                // Fainter the higher the entity is, gone at `reach`.
-                let above = (position.y - height).max(0.0);
-                let share = 1.0 - above / blob.reach.max(1e-3);
-                let alpha = (blob.darkness as f32 * share * 0.5) as i32;
-                if alpha <= 0 || blob.radius <= 0.0 {
-                    continue;
-                }
-                shadows.push(Shadow {
-                    centre: bevy_math::Vec3::new(position.x, height, position.z),
-                    normal,
-                    radius: blob.radius,
-                    alpha: alpha.min(128) as u8,
-                });
-            }
+            stats.instances = instances.len() as u32;
             profile.collect_micros = time::micros(time::cycles().wrapping_sub(started_3d));
-            let texture_of = |id: TextureId| textures[id.0].0;
-            crate::render3d::draw_meshes(
+            let texture_of = |id: TextureId| textures.get(id.0).map(|&(texture, ..)| texture);
+            // Fog and moving textures: looked up per mesh only in a game that has either.
+            let effects_of = |entity: Entity| frame_effects.of(entity);
+            let effects = frame_effects.on.then_some(crate::render3d::Effects {
+                fog: frame_effects.fog,
+                of: &effects_of,
+            });
+            let triangles = crate::render3d::draw_meshes(
                 screen,
                 packet,
                 vu1,
-                (&camera.0, &camera.1),
+                camera,
                 &mut meshes,
                 &texture_of,
                 &light,
                 coloured.as_ref(),
-                &shadows,
+                // Point lights and shadows, with what works them out: from their own
+                // jobs, in a game that has them.
+                (lamps, *lights_for),
+                (shadows, *draw_fan),
+                effects.as_ref(),
                 &mut objects_3d,
+                // The meshes bent by bones, in a game that has any: from their own job.
                 &|entity| {
-                    skins.get(entity).ok().map(|skin| {
-                        let (centre, radius) = skin.ball();
-                        (skin.corners(), centre, radius)
-                    })
+                    if bent.is_empty() {
+                        return None;
+                    }
+                    let found = bent.binary_search_by(|(other, ..)| other.cmp(&entity));
+                    let (_, corners, centre, radius) = &bent[found.ok()?];
+                    Some((corners.as_slice(), *centre, *radius))
                 },
                 &mut clip_space,
                 &mut outside,
                 &mut profile,
-            )
+                &mut crate::render3d::Others {
+                    far_first: &particles.far_first,
+                    draw: &mut |batch, packet, mixing| {
+                        let Some(draw) = particles.draw else { return };
+                        let started = time::cycles();
+                        let wanted = particles.batches[batch].blend;
+                        if wanted != *mixing {
+                            screen.blending(packet, wanted.register());
+                            *mixing = wanted;
+                        }
+                        let space = crate::particles::Space::World(camera);
+                        particles_3d.0 += draw(particles, batch, &space, screen, packet, textures);
+                        particles_3d.1 += time::cycles().wrapping_sub(started);
+                    },
+                },
+            );
+            // Billboards, in a game that has any, over the finished 3D picture.
+            stats.billboards = match draw_billboards {
+                Some(draw) if !billboards.is_empty() => {
+                    let texture_of = |id: TextureId| textures.get(id.0).copied();
+                    draw(screen, packet, camera, &texture_of, billboards)
+                }
+                _ => 0,
+            };
+            triangles
         }
         None => 0,
     };
+    stats.particles = particles_3d.0;
+    profile.particle_step_micros = particles.step_micros;
+    profile.particle_draw_micros = time::micros(particles_3d.1);
     let started_2d = time::cycles();
     stats.draw_3d_micros = time::micros(started_2d.wrapping_sub(started_3d));
     stats.profile = profile;
+    // How the graphics chip mixes blended things right now. Everything expects
+    // source-over; a `Blend` on a quad or sprite changes it for as long as needed, and
+    // it is put back before anything else is drawn. (Without any `Blend` nothing is
+    // ever sent for this.)
+    let mut mixing = Blend::Over;
     for (_, item) in order.iter() {
+        let wanted = match item {
+            // A plain quad is solid: it is not mixed at all, whatever the mode.
+            Item::Quad {
+                blend: Blend::Over, ..
+            } => mixing,
+            Item::Quad { blend, .. } | Item::Sprite { blend, .. } => *blend,
+            Item::Particles { batch } => particles.batches[*batch].blend,
+            _ => Blend::Over,
+        };
+        if wanted != mixing {
+            screen.blending(packet, wanted.register());
+            mixing = wanted;
+        }
         match item {
-            Item::Quad { rect, color } => {
-                screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color)
+            Item::Quad {
+                rect,
+                color,
+                blend: Blend::Over,
+            } => screen.rect(packet, rect.0, rect.1, rect.2, rect.3, *color),
+            // Added to or taken away from the picture, in full (alpha 128).
+            Item::Quad { rect, color, .. } => {
+                screen.rect_blended(packet, rect.0, rect.1, rect.2, rect.3, *color, 128)
             }
-            Item::Sprite { rect, sprite } => {
-                let (texture, width, height) = &textures[sprite.texture.0];
+            Item::Sprite {
+                rect, sprite, flip, ..
+            } => {
+                // (A texture that has been unloaded: nothing to show.)
+                let Some((texture, width, height)) = textures.get(sprite.texture.0) else {
+                    continue;
+                };
                 let region = sprite.region.unwrap_or((0, 0, *width, *height));
-                // The GS treats 128 as "unchanged"; our colours treat 255 as that.
-                let half = |v: u8| v / 2 + (v & 1);
-                let tint = ps2_gs::Rgb(
-                    half(sprite.tint.0),
-                    half(sprite.tint.1),
-                    half(sprite.tint.2),
-                );
-                screen.sprite(packet, texture, *rect, region, tint, half(sprite.opacity));
+                let (tint, alpha) = (half_color(sprite.tint), half(sprite.opacity));
+                screen.sprites_begin(packet, texture, tint, alpha);
+                screen.sprites_add(packet, *rect, region, *flip);
             }
             Item::Text { entity, x, y } => {
                 if let Ok((_, text, _)) = texts.get(*entity) {
                     font.draw(screen, packet, &text.text, *x, *y, text.scale, text.color);
+                }
+            }
+            Item::StyledText {
+                entity,
+                style,
+                x,
+                y,
+            } => {
+                if let (Ok((_, text, _)), Some((_, style)), Some(draw)) = (
+                    texts.get(*entity),
+                    flat.styles.get(*style),
+                    flat.draw_styled,
+                ) {
+                    draw(screen, packet, font, textures, fonts, text, style, (*x, *y));
+                }
+            }
+            Item::Particles { batch } => {
+                if let Some(draw) = particles.draw {
+                    let started = time::cycles();
+                    let space = crate::particles::Space::Flat { scroll };
+                    stats.particles += draw(particles, *batch, &space, screen, packet, textures);
+                    stats.profile.particle_draw_micros +=
+                        time::micros(time::cycles().wrapping_sub(started));
+                }
+            }
+            Item::TileMap { index, x, y } => {
+                if let (Some(listed), Some(draw)) = (flat.maps.get(*index), flat.draw_map) {
+                    stats.tiles += draw(&listed.map, (*x, *y), screen, packet, textures);
                 }
             }
         }
@@ -484,7 +1118,15 @@ pub(crate) fn draw(
             packet.send();
         }
     }
+    if mixing != Blend::Over {
+        screen.blending(packet, Blend::Over.register());
+    }
     packet.send_and_finish();
+    // (The maps listed share their cells with the maps themselves until here: a map
+    // changed after this is changed in place.)
+    flat.maps.clear();
+    // (The same for the triangles of bent meshes.)
+    bent.clear();
     stats.draw_2d_micros = time::micros(time::cycles().wrapping_sub(started_2d));
 }
 

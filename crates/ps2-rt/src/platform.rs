@@ -123,8 +123,46 @@ mod imp {
 mod imp {
     use std::io::Write;
 
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Condvar, Mutex};
+
+    /// What the program's first thread has been asked to do while the game runs.
+    static MAIN_JOB: Mutex<Option<fn()>> = Mutex::new(None);
+    static MAIN_WAKE: Condvar = Condvar::new();
+    static GAME_RUNNING: AtomicBool = AtomicBool::new(true);
+
+    /// Gives the program's first thread something to do while the game runs on its own.
+    ///
+    /// Some systems (macOS) only let the first thread own a window, and the game is not on
+    /// it: see [`run`]. Whoever shows the picture in a window hands its event loop over
+    /// with this, before the game starts or from the game itself. The job should return
+    /// once [`game_running`] is false. Only the last job given is run.
+    pub fn on_main_thread(job: fn()) {
+        *MAIN_JOB.lock().unwrap() = Some(job);
+        MAIN_WAKE.notify_all();
+    }
+
+    /// False once the game's `main` has returned.
+    pub fn game_running() -> bool {
+        GAME_RUNNING.load(Ordering::Relaxed)
+    }
+
+    /// Tells the first thread that the game is over, however its thread ends.
+    struct Finished;
+
+    impl Drop for Finished {
+        fn drop(&mut self) {
+            GAME_RUNNING.store(false, Ordering::Relaxed);
+            // Taking the lock first: the first thread is then either before its check of
+            // `game_running` or already waiting, never in between.
+            drop(MAIN_JOB.lock());
+            MAIN_WAKE.notify_all();
+        }
+    }
+
     /// Runs the game on a thread whose stack is as small as the console's, so code that
-    /// would overflow the stack on a PS2 overflows here too.
+    /// would overflow the stack on a PS2 overflows here too. The calling thread waits for
+    /// it, and meanwhile runs a job given with [`on_main_thread`], if one is.
     pub fn run(f: fn()) {
         // PS2_RAM_MB=64: more RAM than a PS2 has, for experiments (see `crate::heap`).
         if let Some(megabytes) = std::env::var("PS2_RAM_MB")
@@ -137,12 +175,23 @@ mod imp {
         let game = std::thread::Builder::new()
             .name("game".into())
             .stack_size(size)
-            .spawn(f);
-        if game
-            .expect("could not start the game thread")
-            .join()
-            .is_err()
-        {
+            .spawn(move || {
+                let _finished = Finished;
+                f()
+            })
+            .expect("could not start the game thread");
+        let mut job = MAIN_JOB.lock().unwrap();
+        while game_running() {
+            if let Some(run) = job.take() {
+                drop(job);
+                run();
+                job = MAIN_JOB.lock().unwrap();
+            } else {
+                job = MAIN_WAKE.wait(job).unwrap();
+            }
+        }
+        drop(job);
+        if game.join().is_err() {
             std::process::exit(101);
         }
     }
@@ -153,12 +202,25 @@ mod imp {
         let _ = out.flush();
     }
 
+    /// What to do last, whichever way the program ends through [`exit`].
+    static AT_EXIT: Mutex<Option<fn()>> = Mutex::new(None);
+
+    /// Has `last` called once when the program ends through [`exit`] or [`park`], on the
+    /// thread that ends it. (A window uses it to say what it showed.)
+    pub fn at_exit(last: fn()) {
+        *AT_EXIT.lock().unwrap() = Some(last);
+    }
+
     pub fn exit(status: u32) -> ! {
+        let last = AT_EXIT.lock().ok().and_then(|mut last| last.take());
+        if let Some(last) = last {
+            last();
+        }
         std::process::exit(status as i32)
     }
 
     pub fn park() -> ! {
-        std::process::exit(0)
+        exit(0)
     }
 }
 
@@ -195,4 +257,26 @@ pub use imp::home;
 pub use imp::run;
 #[cfg(target_arch = "mips64")]
 pub use imp::start;
-pub use imp::{exit, park, write};
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+pub use imp::{at_exit, game_running, on_main_thread};
+pub use imp::{park, write};
+
+/// What [`on_exit`] registered. Only touched from the main thread.
+static mut ON_EXIT: Option<fn()> = None;
+
+/// Registers something to do when the program ends through [`exit`], which is also how
+/// a finished test and a panic end: for hardware that would otherwise carry on by
+/// itself, such as a controller's motors. One hook; a later call replaces it.
+pub fn on_exit(hook: fn()) {
+    unsafe { ON_EXIT = Some(hook) };
+}
+
+/// Ends the program with `status` (see [`crate::test`]).
+pub fn exit(status: u32) -> ! {
+    // Taken out first: a hook that fails must not be run again by the panic it causes.
+    #[allow(static_mut_refs)]
+    if let Some(hook) = unsafe { ON_EXIT.take() } {
+        hook();
+    }
+    imp::exit(status)
+}

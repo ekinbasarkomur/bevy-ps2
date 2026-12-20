@@ -6,16 +6,760 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-20
+
+### Housekeeping
+
+- A program no longer carries the paths of the machine it was built on (the builder's
+  home folder, and with it their user name): `./x` and the gallery have rustc write
+  them as `/home`, `/cargo`, `/rustc`, `/bevy-ps2` and `/game`. Programs come out the
+  same size on every machine, and a little smaller. The Blender files under
+  `examples/*/art/` no longer name the folder they were saved in.
+- Branches: features are merged into `develop`, and `develop` into `main` after the
+  console run. CI runs on a push to either and on pull requests into either; a
+  feature branch on its own no longer starts a run.
+- Clippy is clean across the workspace, with and without the `window` and `debug`
+  features, and CI now fails on a clippy warning (`-D warnings`). Where a finding is
+  the design (a Bevy system's many parameters, loops kept as they were timed on a
+  console) it is allowed at that one place, with the reason beside it.
+- Solid meshes are drawn in the order they come in; only see-through ones are sorted.
+  Before, an unstable sort was free to reorder solid meshes, and where two solid
+  surfaces shared a depth the picture depended on it.
+
+### Changed
+- **Four parts of Bevy left out: programs a quarter smaller, a frame slightly
+  faster.** Measured on a console: `rally` 2,823 KiB to 2,111 KiB and 7.15 ms to
+  6.96 ms of work a frame (the mean over frames 100 to 700 of the same race), `quads`
+  2,350 KiB to 1,633 KiB, `gleamway` 3,708 KiB to 3,400 KiB; every check passed. What
+  each gives up:
+  - **Bevy's reflection is off**: about 430 KiB. bevy_input 0.20.1 did not build its
+    gamepad module without reflection, because of one import without a `cfg`;
+    `patches/bevy_input` fixes that line. A game that uses `App::register_type` or
+    `#[derive(Reflect)]` turns on the new `reflect` feature of bevy_ps2. Without it,
+    `small_app()` is the same as `App::new()`.
+  - **The time plugin's work is done in place**: `Ps2Plugin` sets up the clocks, the
+    fixed-step loop and delayed commands itself instead of adding Bevy's `TimePlugin`,
+    and leaves out the system that silences delayed commands when the app exits. 75 KiB.
+  - **The controllers fill in `Gamepad` themselves**, without Bevy's `InputPlugin`:
+    `GamepadSettings` no longer changes anything (the plugin's `DeadZone` does that
+    job), and of Bevy's gamepad messages only `GamepadConnectionEvent` and
+    `GamepadRumbleRequest` remain. 132 KiB.
+  - **No parent check for `GlobalTransform`**: Bevy's warning when a child's parent has
+    no `GlobalTransform` is gone. It could only be printed through a logger, and no
+    build has one. 96 KiB.
+
 ### Added
+- **Build settings for the console.** `./x ps2 <game> --release --opt=<setting>`
+  builds the console program optimised for speed (`default`, as before) or for size:
+  `size`, `size-one-unit`, `size-fast-frame` (size, except the code a frame spends its
+  time in) and `size-fast-engine`, each a cargo file in `tools/build-settings/`.
+  `--opt=all` builds a game in every setting, keeps each program as
+  `<game>-<setting>.elf`, prints a table of their sizes, and with `--test` runs each on
+  the console in turn. Measured on a console over frames 100 to 400, `rally` takes 6.88 ms of
+  work a frame in `default` (2,117 KiB), 7.15 ms in `size-fast-engine` (1,822 KiB),
+  7.53 ms in `size-one-unit` (1,229 KiB), 7.60 ms in `size-fast-frame` (1,292 KiB) and
+  8.16 ms in `size` (1,283 KiB). 22 functions of
+  bevy_ps2 that a frame spends its time in are marked `#[optimize(speed)]` for it; in
+  `default` they change nothing. PC and web builds refuse `--opt`. A game in its own
+  repository takes it through its own `./x`. CI builds `hello`, `quads` and `rally` in
+  every setting; every other example in the default one. See
+  [Build settings for the console](docs/build-settings.md).
+- **Tools for measuring program size and frame time.** The `frame-log` feature of
+  bevy_ps2 sums every timing counter of `FrameStats` over the frames named by
+  `PS2_FRAME_LOG=FROM..TO` (default `100..700`), prints them as one block and lets the game
+  go on, so a `--test` run gives the block and the game's verdict; off (the default), nothing of it is compiled in. `./x` passes cargo features
+  on with `--features=<list>`. `tools/size-by-crate.py` lists a console program's size
+  by crate, or the difference between two programs. See docs/performance.md. The frame
+  log timed the build settings above on a console.
+- **The mouse, and one fixed layout for every game.** In the PC's window and in a
+  browser the keyboard and mouse imitate the whole controller in port 1: W A S D are
+  the left stick (full tilt; two keys are the stick's corner), the mouse is the right
+  stick, Space ✕, C □, V ○, F △ (placed like the controller's diamond), the left mouse
+  button R2, the right one L2, Q and E L1 and R1, left Shift L3, the middle mouse button
+  R3, Enter START, Tab SELECT, and the arrow keys the d-pad. The mouse's stick springs
+  back to the centre when the mouse stops (half of it is left each frame), and 16 pixels
+  a frame is full tilt; the numbers are the same in the window and the page, and a test
+  keeps `crates/bevy_ps2/src/desktop/keys.rs` and `web/player.js` equal. On the page a
+  click on the picture takes the mouse (pointer lock) and Escape gives it back; while
+  the game has the keyboard, Space, the arrows, Tab, F and the right click no longer
+  scroll, move focus, search or open a menu. In the window a click takes the mouse and
+  hides the cursor, and Escape gives it back. A gamepad in the browser adds to the
+  keyboard and mouse in port 1. [Input](docs/input.md#keyboard-and-mouse).
+- **Games do not play themselves when a person plays.** `bevy_ps2::self_play()` is
+  true on the console and under every test runner, and false in the PC's window and on
+  the web page and the gallery's player; the examples that drive themselves (a
+  recording or a script, for their checks) now start their script only when it is true.
+  So a person who opens a game gets the controller from the first frame, while tests and
+  the console run as before, with every check and checksum unchanged. F1 (window and
+  page) or **Play by itself** (page and gallery) starts the game again playing by itself
+  exactly as its test does, and F1 again gives it back to the player.
+  `bevy_ps2::self_play_asked()` says the player asked for that.
+  [Input](docs/input.md#games-that-play-by-themselves).
+- **Bevy's vector maths on the vector unit VU0.** On a console every function gives
+  exactly the FPU's result (selftest 28 of 28), each runs 3 to 18 times faster than on
+  the FPU, and a frame's work went down by 12.8 % in `puppet` (3 970 to 3 434 µs, three
+  runs each) and 4.3 % in `rally` (7 173 to 6 862 µs); the pictures with a checksum did
+  not change. See [Vector maths on VU0](docs/vu0.md).
+  - `ps2_rt::vu0`: `mat4_mul_mat4`, `mat4_mul_vec4`, `mat4_mul_points`,
+    `affine_mul_affine`, `affine_transform_point3a`, `transform_compose`, `vec3a_cross`
+    and `skin_point_normal`, each the same as one glam expression. On the console they
+    run on VU0 in macro mode (instructions written as `.word`s, held by a test to the
+    words of the ps2dev toolchain's GNU assembler), in glam's order of operations; on
+    PC and web they are that glam expression, so nothing changes there.
+  - Used by the engine on the console only where the data is already 16-byte aligned or
+    the work outweighs a copy: passing transforms down to children (a parent's
+    `GlobalTransform` times a child's `Transform`, loaded straight from the components),
+    skinned meshes (each bone's matrix, and every bent position and direction), and
+    meshes cut at the edge of the view (their positions into clip space).
+  - Bevy's `Transform` is `#[repr(C)]` (a patched `bevy_transform`, see
+    `patches/bevy_transform/PATCH.md`): translation at byte 0, rotation at 16, scale at
+    32, each loadable in one go. The size is unchanged.
+  - `selftest` compares every function with glam on the FPU and prints the largest
+    difference, and on the console the cycles each side takes.
+  - On the PS2, `a × b` and `b × a` can differ in the last bit. The first console run
+    found skinning 16 units in the last place from the FPU: VU0 multiplied some pairs
+    the other way round from the compiler's FPU code. It now multiplies every pair in
+    the FPU code's order (docs/vu0.md, "Why the same sum can come out different").
+  - Console programs got a little smaller: puppet by 3 264 bytes, quads by 712, rally by
+    272.
+- **The examples' gallery.** `./x gallery --run` builds every example for the web and
+  serves one static site from `target/gallery/`: a page of cards with a picture of each
+  example (taken under Node while the site is built), and a page per example with the
+  game running, its `//!` header as readable text, its code with line numbers and
+  colours, and a browser for its files. Pictures are shown enlarged with their size,
+  colours and video memory; sounds get a player; scenes are shown in 3D by a small
+  program made with the engine (`tools/viewer`), so a model looks as it does in a game,
+  with its figures beside it and its animations playing. The guides in `docs/` are
+  turned into pages of the site. No library from elsewhere and no network: the code
+  colouring and the Markdown renderer are written for it. Examples a web page cannot
+  run are shown with their code and the reason. Nothing is published; see
+  [The examples' gallery](docs/gallery.md). `python3 tools/gallery.py --self-test`
+  checks it, and CI runs that in the web job.
+  - `web/player.js`: what `web/index.html` did with a game (keys, gamepads, rumble,
+    the picture, the end message) is now a module that the gallery's pages use too.
+    The page of `./x web <game> --run` behaves as before; a web build is now three
+    files beside the program (`index.html`, `ps2.js`, `player.js`).
+  - **The book as a documentation site.** On the site, `docs/` is a book of its own
+    pages (`docs/index.html`, `docs/<page>.html`): a sidebar of categories and pages in
+    reading order, built from `docs/README.md`; the page's headings beside it; previous
+    and next at the bottom; a search over every page's titles, headings and first words,
+    from an index written with the site; light or dark as the system is; a copy button
+    on each code sample; usable on a phone. A path such as `examples/dusk` written in a
+    guide now links to the example's page. `./x gallery --docs` writes only the book, in
+    about a second. `docs/README.md` is in five categories (Start here; How Bevy runs on
+    a PS2; Making a game; Testing and shipping; Reference and project), with four new
+    pages begun in the first two.
+- **Particles.** Not run on a console yet: everything here passes on a PC and on the
+  web and compiles for the console, and its times there are not known. A new example,
+  `embers` (34 checks on PC and web), and a new section,
+  [Particles](docs/effects.md#particles).
+  - `Emitter`, a component that holds a fixed number of particles in an array made
+    once: no entity per particle, nothing allocated while it runs. A rate (so many a
+    second) and bursts (`emitter.burst(n)`), a lifetime, a start velocity with a
+    `Spread` (a cone or a box), gravity, drag, size, colour (four steps) and opacity
+    over a particle's life, an optional picture (a `SpriteSheet` frame), particles
+    that stay behind or move with the emitter (`local`), and `Emitter::burst_once`,
+    whose entity despawns itself when its last particle has died.
+  - 2D emitters (`Emitter::new_2d`: pixels, among quads and sprites by
+    `translation.z`) and 3D ones (`Emitter::new_3d`: metres, sized by distance,
+    hidden by solid things in front, drawn among the see-through meshes by the
+    emitter's distance). Added to the picture (`Blend::Add`) unless the entity has a
+    `Blend` of its own.
+  - Each emitter is one run of rectangles of the graphics chip: 3 register writes a
+    particle, 5 with a picture. At most 4096 particles (`Emitter::MOST`) are drawn in
+    a frame; more are left out, never an error.
+  - Every emitter has its own seeded random numbers (`emitter.seed(n)`, or a seed
+    from a counter), so with a fixed clock the same particles come out on a PC and on
+    the web, in debug and release builds.
+  - `FrameStats::particles`, and `Profile::particle_step_micros` and
+    `particle_draw_micros`.
+  - `ps2-gs`: `Screen::points_begin` and `Screen::points_add`, a run of rectangles
+    with a colour, an alpha and a depth each, positioned to a sixteenth of a pixel.
+  - A game without an `Emitter` has none of this in its program: the emitters' job
+    and their drawing are put in place by the first emitter that is made.
+  - `examples/sparks` stays as it is, particles made by hand from quads: its checks
+    count one entity and one `Quad` for each spark, which an emitter does not have.
+- **A picture as the sky, a shadow that follows the ground, point lights.** Not run on
+  a console yet: all three pass on a PC and the web and compile for the console. A new
+  example, `lantern` (24 checks, one checksum on PC debug, PC release and the web), and
+  new sections in [Light, shadows and sky](docs/lighting.md). A game that uses none of
+  them draws exactly what it drew before.
+  - `SkyPicture`, a resource: a wide strip drawn over the `Sky`'s colours, as two or
+    three sprites before anything 3D. It slides by whole pixels as the camera turns,
+    comes round after a full turn, and follows the horizon. Every texel covers a whole
+    number of screen pixels, so nearest-texel sampling is exact. A 256x128 picture
+    with a palette takes 33 KB of video memory.
+  - `BlobShadow::fitted()` (the field `BlobShadow::fitted`): the shadow is laid over
+    the ground point by point. It runs on across a change of slope, is cut off at a
+    ledge and goes down a stair in pieces. 9 to 25 floor look-ups a shadow instead of
+    1, so it is a setting; the flat disc stays the default and is drawn as before.
+    Code that builds a `BlobShadow` field by field without `..BlobShadow::new(r)` needs
+    the new field.
+  - `PointLight`, a component: a light at a place for the meshes coloured lights
+    light. Each mesh takes one amount of light from the point lights near it, folded
+    into the lit program's existing inputs (one of the three directional lights, if a
+    sun leaves one free, and the light from all around). Right for crates and
+    characters, wrong for big meshes; no new vector-unit program.
+- **Blend modes.** Not run on a console yet, and one part of it is not measured
+  either: see the last point. A new example, `mixes` (41 checks on PC and web), and a
+  new page, [Effects](docs/effects.md).
+  - `Blend`, a component beside a `Quad`, a `Sprite` or a `Mesh3d`: `Over` (the
+    default, what everything did so far), `Add` (the thing times its alpha is added to
+    what is behind it: glows, fire, sparks) and `Subtract` (taken away from it: dark
+    smoke, shade). An entity without it is drawn as before, and a game that uses no
+    `Blend` sends the graphics chip exactly what it sent before.
+  - A mesh with `Add` or `Subtract` is see-through whatever its `alpha_mode`: drawn
+    after the solid meshes, farthest first, with the depth test on and depth writing
+    off. It works on the vector unit and on the CPU's clipping path. The mode is one
+    register of the chip; before changing it for a mesh the engine waits for the
+    vector unit to draw what is queued (its batches cannot carry the setting), so
+    glows that follow each other share the wait.
+  - From Blender: the custom property `Blend` = `add` or `subtract` on an object gives
+    its meshes the component. No change to the scene file format.
+  - `ps2-gs`: `regs::ALPHA_ADD`, `regs::ALPHA_SUBTRACT`, `Screen::blending` and
+    `Screen::rect_blended`.
+  - The software graphics chip implements the ALPHA register's formula,
+    `((A - B) * C >> 7) + D`, with every documented choice of A, B, C (source alpha,
+    destination alpha, the fixed value) and D, and COLCLAMP (stop at 0 and 255, or wrap
+    around). **This arithmetic is from the chip's public documentation, not measured
+    on a console**, except for ordinary transparency, which was measured before and
+    comes out unchanged. A new measuring program, `examples/blends` (14 grids of 512
+    blended cells, each compared with the formula), is the measurement to run on a
+    console; until then a picture with `Add` or `Subtract` is the model's, and `mixes`
+    prints its checksum as such.
+- **Display options.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console. A new example, `display` (16 checks), and a
+  guide, [Display options](docs/display.md). A game that sets nothing is unchanged: the
+  five reference checksums and every other example's checks are what they were.
+  - `DisplaySettings { region, clock, aspect }`, a resource the game inserts before
+    `Ps2Plugin`. Inserted too late, the program says so.
+  - `region: Some(Region::Pal)` or `Some(Region::Ntsc)` puts out that TV standard on
+    any console (the "60 Hz mode" of European games); `None` is the console's own, as
+    before. `Region` is exported from `bevy_ps2`; `ps2_gs::Screen::init_in(region)` is
+    the call underneath, and `Region::hz()` and `Display::hz()` give the 50 or 60.
+  - `Clock::Frame`: every update moves `Time` by exactly one TV frame (1/50 s or
+    1/60 s) and `FixedUpdate` runs once per update. A game written with
+    `delta_secs()` keeps its speed at 50 and 60 Hz, a run gives the same numbers every
+    time, and a late frame slows the game down instead of making it jump. It is Bevy's
+    `TimeUpdateStrategy::ManualDuration`, set by the plugin. Measured on a PC:
+    `examples/scene` printed three different checksums of its picture in three runs
+    (0x099d2a46, 0x14a38d53, 0x080d1258) and 0xe44edf72 three times out of three with
+    `PS2_CLOCK=frame`.
+  - `Aspect::Wide` and `Display::set_aspect`: the picture is drawn for a TV set to
+    16:9. The frame buffer is the same; the 3D camera sees a third more to the sides
+    (`View` takes the shape from the display, the one place it enters the maths); 2D is
+    unchanged, and `Aspect::squeeze()` is the 0.75 a game multiplies a width by to keep
+    a shape round. The PC's window opens at 16:9 and the web page's canvas takes that
+    shape, through a new export (`ps2_frame_wide`) that an older page does not read.
+  - On a PC, `PS2_CLOCK=frame|real` and `PS2_ASPECT=wide|standard` override the game's
+    choice, for trying a game another way without changing it.
+- **A build report.** Every `./x` build ends with one line on what the game's assets
+  hold (meshes and triangles, textures and the video memory they take in the graphics
+  chip's own blocks, sound, bytes) and warns when a PS2's budget is exceeded or close:
+  video memory after the screen and depth buffers, a texture over 512x512, the assets
+  against the heap, the program against its 4 MiB. `--report` prints the lists
+  (`tools/build-report.py`; [Performance](docs/performance.md#the-build-report)). It
+  works for a game outside the repository too. Not compared with a console build yet.
+- **The web page says when a program has ended**: `The program ended (status N).`, or
+  `The program stopped with an error: …` after a panic or a crash, under the last
+  picture. `load()` in `web/ps2.js` gives the message as `error`.
+- **Debugging tools.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console; what it costs there is unmeasured. A new
+  example, `debugs` (41 checks), and a new guide, [Debugging a running
+  game](docs/debugging.md). All of it is behind the new `debug` feature of `bevy_ps2`
+  and the opt-in `DebugPlugin`: a game that asks for neither is the same size to the
+  byte (`quads` for the web: 2 988 238 bytes before and after).
+  - `DebugDraw`: lines, rays, dots, crosses, boxes, circles, balls, grids and labels
+    for one frame, in the 3D world or in 2D, drawn after the scene; over everything
+    or, with `depth_test`, hidden by what is nearer. Room for 2048 lines and 64 labels
+    is set aside once; nothing is allocated per frame and what does not fit is
+    counted. Two flags show every `Collider` (triggers in another colour) and the
+    triangles of the level's `Collision`. A line is two flat triangles: the software
+    model of the graphics chip has no line rasteriser, and none is added unmeasured.
+  - `DebugOverlay`: a panel with a bar for the frame's work and for each part of
+    `FrameStats::profile` against the 20 ms / 16.7 ms budget, and triangles, meshes on
+    the vector unit and the CPU, memory in use and at most, free video memory and
+    entities. Placed with an `Anchor` inside the `SafeArea`. Hidden it costs nothing;
+    it has no entities. `OverlayReadout` has its numbers.
+  - `FlyCamera`: a free camera that takes over from the picture's viewpoint (left
+    stick moves, right stick looks, L1/R1 down/up, R2 faster) and freezes the game
+    underneath unless told not to.
+  - `DebugTime`: pause, a step of exactly N frames and slow motion, through Bevy's
+    `Time<Virtual>`; what reads `Time<Real>` (the UI kit) goes on.
+  - `DebugKeys`: the button combinations (SELECT + L1 + R1 for the overlay, and five
+    more), each settable or switched off.
+- **Fog by distance, and textures that move.** Not run on a console yet: everything
+  here passes on a PC and on the web and compiles for the console. A new example,
+  `mist` (17 checks), and a new page, [Effects](docs/effects.md).
+  - `Fog` (resource): a colour, a start and an end distance. Every mesh fades into the
+    colour with its depth in front of the camera, lit and baked ones alike; `NoFog`
+    beside a `Mesh3d` leaves it out. The `Sky` is not fogged: with the fog in the sky's
+    horizon colour, the far end of a level joins the horizon. A `BlobShadow` fades
+    with the ground under it.
+  - `UvScroll` (component): a mesh's texture slides across it by a speed in turns a
+    second, or is placed by an offset the game writes; the offset is kept within one
+    turn. From Blender: the custom properties `ScrollU`, `ScrollV` and `NoFog`.
+  - The software model of the graphics chip draws fogged triangles (PRIM's FGE bit,
+    XYZF2, FOGCOL). **Its fog arithmetic is from open documentation, not measured**:
+    the mix is `(colour * F + fog colour * (256 - F)) >> 8`, and F is stepped across a
+    triangle the way a colour channel is, which is an assumption. `mist` prints a
+    checksum that is the model's; a console's may differ until fog has been measured.
+  - Two new vector-unit programs, `mesh_fog.vsm` and `mesh_lit_fog.vsm`, with their
+    Rust references (`ps2_gs::vu1::reference_fog`, `reference_lit_fog`), which is what
+    PC and web run. **The programs are sources only**: written without an assembler,
+    not assembled, not loaded. Counted by hand they take 73 and 85 cycles a triangle
+    (70 and 82 without fog). Until they are assembled and found equal to their
+    references in `vu1test` on a console, a console draws fogged and scrolling meshes
+    on the main CPU, which works with today's programs but is several times slower.
+    `console-todo/fog.md` lists the steps.
+  - A game without `Fog` and `UvScroll` runs the code it ran before: the five
+    reference checksums and the existing programs (`mesh.bin`, `mesh_lit.bin`) are
+    unchanged.
+- **A whole small game, `examples/gleamway`** (33 checks; not run on a console yet:
+  it passes on a PC and on the web and compiles for the console). Two levels, a title
+  menu, options kept by `SettingsPlugin`, a save slot written by the autosave, a
+  character on a follow camera, a gate whose collision is replaced, a level change
+  behind a fade and a loading screen, a pause menu, sounds in groups, a `SoundEmitter`
+  and a crossfade. Written from the book alone, as a test of the book; when no
+  controller is plugged in, a `Recording` plays the whole game and the checks watch
+  it. [A whole small game](docs/showcase.md) is the tour of it. Its disc ID is
+  `SLUS_990.30`.
+- **More for models.** Not run on a console yet: everything here passes on a PC and on
+  the web and compiles for the console. A new example, `extras` (19 checks), and a new
+  guide, [More for models](docs/models.md). Each part is a component that brings its
+  own code: a game that uses none of them is the size it was.
+  - `Billboard`: a picture in the 3D world that faces the camera, fully or upright
+    (`.standing()`), cut out or soft, hidden by what is in front of it; shows a
+    `SpriteAnimation`'s frames if the entity has one. Drawn as one sprite of the
+    graphics chip (five register writes) rather than two triangles through the vector
+    unit. `FrameStats::billboards`.
+  - `Lod`: up to three coarser meshes by distance, with hysteresis so that nothing
+    flickers at the edge. From Blender by name with no change to the file format:
+    `Rock_LOD1` beside `Rock`, the distance in a custom property `LodDistance`; the
+    system `lods_from_names` (or `Scenes::apply_lods`) sets it up.
+    `FrameStats::lod_reduced`.
+  - `AnimationBlend`: a second animation mixed into the player's, held at a weight
+    (`hold`) or faded in over a time until it has taken over (`cross_fade`), optionally
+    kept in step with the first.
+  - `AnimationEvents` and the `AnimationEvent` message: named moments in an animation.
+    From Blender as custom properties `Event.<animation>.<name>` (pose markers are not
+    exported by Blender's glTF exporter), or from code with
+    `Scenes::add_animation_event`. Scene files gain an optional list of events at their
+    end; a file without events is byte for byte what it was, and the version is still 3.
+  - `BoneAttachment`: an entity made the child of a bone by its Blender name.
+  - `Instances`: many copies of a mesh from one entity with a fixed capacity, each
+    culled on its own. `Mesh::repeated`: many copies as one mesh, for scenery that
+    never moves. `Scenes::mesh_named`. Measured on a PC only (500 crates): as entities
+    417 µs of queueing for 593 meshes, as `Instances` 397 µs, as one mesh 105 µs for 94
+    meshes. `Instances` saves the entities, not the per-copy hand-off.
+    `FrameStats::instances`.
+  - Not done: more than two bones per corner. It cannot be had without slowing every
+    boned mesh; what it takes is written in the guide.
+- **Saves and settings.** Not run on a console yet: everything here passes on a PC and
+  on the web and compiles for the console. A new example, `slots` (21 checks), and
+  [Saves](docs/saves.md) rewritten as five steps.
+  - `SaveWriter` and `SaveReader`: a save's fields (`u8`, `u16`, `u32`, `i32`, `f32`,
+    `bool`, `str`, `bytes`) written and read in order behind a tag, a version and a
+    CRC-32. A short, changed or foreign save is `SaveError::Damaged`, never a panic.
+    The reader says which version wrote the save, so a game can still read older ones.
+    `SaveData` is the trait for a type that does both; `Saves::store_data` and
+    `load_data` take and return the type. No `serde`: measured, it would cost 7 KB on
+    the web build, but it brings no tag, version or checksum.
+  - Save slots: `Saves::store_slot`, `load_slot`, `delete_slot`, `slot`, `slots` (a
+    list of `Slot::Empty`, `Used(SlotInfo)` or `Damaged`) and `newest_slot`. A slot
+    carries a summary the game words and a stamp the game supplies (seconds played);
+    there is no date yet.
+  - `Saves::delete` and `Saves::list`.
+  - `Saves::free_space`, and three new errors that `store` reports before it writes
+    anything: `SaveError::NoCard` now means just that, `NotFormatted` and `CardFull`
+    are new, as is `Damaged`. `SaveError` implements `Display`.
+    `Saves::pretend_card` makes any platform behave as if the card were missing,
+    unformatted or nearly full.
+  - `AutosavePlugin` with `Autosave`: a requested save is written a few frames after
+    its notice came on, the notice stays a moment afterwards, and writes keep an
+    interval. `SaveNotice` beside a `Text` shows the words by itself; the `Autosaved`
+    message carries each result.
+  - `SettingsPlugin::<T>`: a resource of settings read from its own save before
+    `Startup` and stored again once it has stopped changing; `SettingsFile<T>` says
+    how that went.
+  - `ps2_rt::fs::list` and `fs::remove` on all three platforms.
+  - `examples/launches` uses `SaveData` and `Autosave`; it still loads the save its
+    earlier version wrote by hand.
+- **Cameras** (not run on a console yet: PC and web checks pass, and it compiles for
+  the console). A new page, [Cameras](docs/camera.md), and an example, `cameras` (20
+  checks).
+  - `FollowCamera`: third person, behind and above a target; eases to its place, can be
+    swung round by a controller's right stick, stands on the side it is on, behind the
+    target's back or on a fixed side (`Swing`), looks ahead of the target, and with a
+    level's collision comes forward to this side of a wall (`Collision::segment`) and
+    eases back out.
+  - `FixedCamera` (stays put, turns to a target), `RailCamera` (slides along up to
+    eight points to the place nearest the target) and `FirstPerson` (yaw and pitch
+    from the right stick, with limits).
+  - `CameraShake`: trauma that fades; the picture moves by its square. Worked out from
+    the time with integer arithmetic, the same on every platform. It changes what is
+    drawn, not the camera's `Transform`.
+  - `CameraPriority`: with several cameras, the highest number is drawn from.
+    `CameraBlend`: the view glides to a camera that takes over (place, direction,
+    field of view) along an `Ease`.
+  - `View`, a resource: the viewpoint the last frame was drawn from.
+    `world_to_screen(point) -> Option<Vec2>` gives a point of the world in the 2D
+    coordinates of `Quad`, `Sprite` and `Text`; `screen_to_ray(point)` gives the line
+    into the world behind a point of the screen. The renderer draws from the same
+    matrix; the example reads the picture back to check that a marker lands on its mesh.
+  - `Scenes::add_collision` and `Scenes::set_collision`: collision built in code gets a
+    `SceneId`, so a follow camera (and blob shadows) can use it.
+  - The code for each camera kind is only part of a game that uses it (`jobs`, with a
+    second list that runs after transforms have been passed down).
+  - `examples/scene`, `examples/hopper`, the starter from `./x new` and the tutorial's
+    game use `FollowCamera` instead of a system of their own; their checks are
+    unchanged. `rally` keeps its own (it glides by a share per frame and reads the
+    car's heading from the game's state) and so does `bumps` (its checks count what
+    its own camera does).
+- **Menus and HUDs: `UiPlugin`.** Not run on a console yet: everything here passes on
+  a PC and on the web and compiles for the console. A plugin of its own beside
+  `Ps2Plugin`, so a game that does not add it carries none of it. A new page,
+  [Menus, HUDs and screens](docs/ui.md), and an example, `screens` (19 checks).
+  - `Menu` and `MenuItem`: a menu is an entity and its items are its children: buttons,
+    toggles and sliders, in a list or a grid, with a focus moved by the d-pad or the
+    left stick (it wraps or stops; a held direction repeats after a delay) and lists
+    that scroll when they are longer than their box. The plugin writes the items' text
+    (`VOLUME < 7 >`, `* PLAY *`) only when it changes. `MenuChosen`, `MenuChanged` and
+    `MenuBack` are sent before the game's `Update`.
+  - `UiInput`: ✕ confirms, △ or ○ goes back; other buttons can be set, or three
+    `Actions` named (`UiActions`) so that the player can rebind them.
+  - `NineSlice`: a panel of any size from a small picture, or from a region of a
+    sheet, with corners that keep their size. `Bar`: a meter filled from the left.
+    Both are drawn with ordinary child sprites and quads.
+  - `Anchor` and `SafeArea`: an entity kept at an edge, a corner or the centre of the
+    screen, lined up by its own edge, inside the part of the picture a tube TV shows
+    (32 and 24 pixels kept clear by default), on PAL and NTSC without coordinates
+    worked out by hand.
+  - `Fade`: the screen fades to a colour and back, with `FadeCovered` at the moment
+    the screen behind can be swapped and `FadeFinished` at the end. Rectangles cannot
+    be translucent on the graphics chip, so the fade is a tinted sprite of a small
+    white texture; nothing about how existing pictures are drawn changed.
+  - `TextBox`: text typed out letter by letter at a speed, wrapped by its `TextStyle`,
+    in pages, with a blinking prompt; `TextBoxFinished` when the last page is
+    dismissed.
+  - The pause pattern is documented, not built in: a `bevy_state` state for the game's
+    systems and `Time<Virtual>::pause()` for the clock, while the kit runs on
+    `Time<Real>`. `bevy_state` stays a dependency of the games that use it.
+  - A game without `UiPlugin` grew by 6 KB on the web build (`quads`, 2912 to
+    2918 KB) and runs no new systems; `screens` is 4012 KB there.
+  - `examples/menu` uses the kit's menus in place of its own cursor, highlight and
+    stick handling; its six checks are unchanged.
+- **Levels and loading.** Not run on a console yet: everything here passes on a PC and
+  on the web and compiles for the console. A new page,
+  [Levels and loading](docs/levels.md), and an example, `levels` (20 checks).
+  - Unloading. `Scenes::mark` notes what is loaded and `Scenes::unload_since(mark, ..)`
+    unloads everything loaded after it: scenes with their collision and animations,
+    meshes with what was prepared for the vector unit, textures, fonts, and the video
+    memory they took. `Display` and `Meshes` have `mark` and `unload_since` of their
+    own. It is all-or-nothing since a mark because video memory is a stack
+    (`Screen::texture_mark`, `Screen::free_textures_since` in `ps2-gs`).
+  - Ids that do not dangle. A `SceneId`, `MeshId`, `TextureId` or `FontId` of something
+    unloaded is stale: what uses it is not drawn (text falls back to the built-in font),
+    `Scenes` answers `None`, and the id never names anything loaded later. A game that
+    never unloads does the same single lookup per mesh as before.
+  - `Levels`: `switch_to(name)` despawns and unloads the level in play and loads the
+    next one a part each frame; `progress()` for a loading screen, `scene()`, `root()`,
+    `just_loaded()`, `with_prop(name)`, `unload()`, `error()`.
+  - `Loading`: a scene loaded a part at a time (64 KB of a file, one texture, about 2000
+    triangles, a level's collision), with `step` and `progress`. One slow read still
+    stops the picture: files are read on the main thread.
+  - Entities of an unloaded scene are despawned by the plugin: every entity with the
+    `AnimationPlayer` of a scene that is gone, and its children.
+  - Markers and templates: `Scenes::object_named`, `entity_named`, `marker`, `markers`
+    (by the start of a name: `Crate`, `Crate.001`, ...), `spawn_points`, `spawn_point`
+    (a `SpawnPoint` property's text names it), `load_prop` and `spawn_prop` (one more
+    copy of `PROP_<name>` at a place; copies share meshes and textures). Names are
+    found in a sorted list made at load.
+  - `Display::has_texture`, `Meshes::len`, `Scenes::is_loaded`, `Scenes::len`;
+    `ps2_rt::fs::File::size`.
+- **Time, tweens and random numbers.** Not run on a console yet: everything here
+  passes on a PC and on the web and compiles for the console.
+  - `Delay` (counts down once) and `Cooldown` (the wait between two uses, with
+    `trigger()`): components built on Bevy's `Timer` that the plugin ticks.
+  - `Tween`: a component that takes a `Transform`'s translation, rotation or scale, a
+    colour (`Quad`, `Text`, `Mesh3d`, a `Sprite`'s tint), an opacity (`Sprite`,
+    `Mesh3d`) or a plain `f32` from one state to another. Easing curves are Bevy's
+    (`bevy_curve::EaseFunction`, exported as `Ease`); up to four steps in a sequence
+    (`then`, `wait`); `Repeat::Once`, `Loop` or `PingPong`; `finished()` and
+    `just_finished()`. A tween is a fixed size and nothing is allocated per frame.
+  - `Rng`: a seeded random number generator as a resource (xorshift32), with `below`,
+    `range`, `chance`, `choose` and `shuffle`; the same numbers on every platform.
+  - The code for each of these is only part of a game that uses it: a component's
+    first use puts its work on a list (`jobs`), instead of a system in every game. A
+    game that uses none grew by 22 KB on the web build (`quads`, 2.74 to 2.76 MB) and
+    runs one more system, which finds an empty list.
+  - A new example, `tweens` (21 checks on PC and web), and a new page,
+    [Time, tweens and random numbers](docs/time.md), which also says how Bevy's `Time`,
+    `Timer`, `FixedUpdate` and delayed commands behave here; the example checks them.
+  - A new dependency, `bevy_curve` 0.20 (with `itertools`, `either`, `approx` and
+    `num-traits`), for the easing curves: they moved out of `bevy_math` in Bevy 0.20.
+- **Collision and movement** (not run on a console yet: PC and web checks pass, and
+  it compiles for the console). A new page,
+  [Collision and movement](docs/collision.md), and an example, `bumps` (19 checks).
+  - `Collision::ray` and `Collision::segment`: the first surface a line meets in a
+    level, as a `Hit` (distance, point, direction). Only the lookup cells the line
+    crosses are searched.
+  - `Collision::from_triangles`: collision for a level built in code.
+  - `Collider`: a ball or a box on an entity, with `layers` and `mask`. Once a frame
+    the pairs that overlap are listed in the `Overlaps` resource (256 pairs, fixed;
+    `dropped()` says when that was too few), and `OverlapStarted` / `OverlapEnded`
+    messages say when a pair begins and ends. Colliders are sorted along x and swept:
+    200 spread over a level take 11 µs on a PC, expected 0.2 to 0.5 ms on a console.
+  - Trigger volumes from Blender: an object with a `Trigger` custom property arrives
+    as a `Collider` that is a trigger, as large as the object (an empty: one metre
+    each way times its scale; a mesh: the box around it) and is not drawn. `Layers`
+    and `Mask` properties set its layers. No change to the scene file format.
+  - `Character`: a controller that walks an entity over a `Collision` with wall
+    sliding, a step height, a slope limit, gravity, jumping and "on the ground".
+- **2D for whole games.** All of it is opt-in (a game that adds none of it draws the
+  same picture as before: `sprites`, `pictures`, `quads` and `cubes` keep their
+  checksums), allocates nothing per frame, and is described step by step on a new page,
+  [2D games](docs/2d.md). **Checked on PC and web only; not run on a console yet.**
+  - `Flip` mirrors a sprite left-right and/or top-bottom, exact to the texel at 1 to 8
+    times its size.
+  - `SpriteSheet` names the frames of a grid in a texture by number; `SpriteAnimation`
+    plays a run or a list of them (loop, once, ping-pong; speed, pause) and sends
+    `SpriteAnimationFinished` when a once-animation ends.
+  - `TileMap`: a level as a grid of tiles from one texture, read from comma-separated
+    text (the layer data of a Tiled `.tmx`) or made in code; solid tiles with
+    `tile_at`, `solid_at` and `blocked` for collision. Only the tiles on screen are
+    sent, as one run of sprites (4 register writes a tile instead of 7).
+  - `Camera2d` (resource) scrolls everything 2D; `Parallax` (component) makes an entity
+    follow it partly or not at all (`Parallax::FIXED` for a HUD).
+  - `TextStyle`: left, centre and right alignment, top, centre and bottom, word wrap in
+    a width, a shadow, an outline; `Display::measure_text`. Fonts from a picture with
+    small letters and widths per character: `Display::load_font_image`, `load_font`,
+    `TextStyle::font`.
+  - A 2D entity with a parent follows it (it is placed by its `GlobalTransform`).
+  - `FrameStats::tiles`; in `ps2-gs`, `Screen::sprites_begin` and `sprites_add`.
+  - A new example, `tiles` (Tile Trot): a side-scrolling scene with 29 checks, among
+    them mirrors compared pixel by pixel. `forage` moves its beetle's legs with a
+    `SpriteAnimation`.
+- **More video memory on a PC and on the web, when asked.** `PS2_VRAM_MB=8 ./x pc game
+  --run`, or `?vram=8` in the page's address, gives the software graphics chip 4 to 64 MB
+  instead of a PS2's 4, for trying textures a PS2 could not hold. The run says so in a
+  line when it starts, `Display::free_texture_kb()` reports the larger space and the new
+  `Display::video_memory_kb()` the size in force; the extra memory does not count
+  against the heap limit. A real chip's registers address exactly 4 MB, so a texture
+  past them is named with bits only the software model reads: an experiment, not a
+  console. With nothing set, packets, pictures and checksums are unchanged, and the
+  console build is untouched. New example `bigvram`. Checked on PC and web; there is
+  nothing of it to run on a console but the default.
+- **A game's own memory sizes.** `ram_mb = 64` and `vram_mb = 8` under
+  `[package.metadata.ps2]` in a game's `Cargo.toml`: `./x pc` starts the game with them
+  (the environment wins), `./x web` hands them to the page (`?ram=` and `?vram=` win)
+  and to the test runner, which now also reads `PS2_RAM_MB` and `PS2_VRAM_MB`. `./x ps2`
+  ignores them and says so.
+- **More of sound.** None of this has been run on a console yet; it passes on PC and
+  web. Guide: [Sound and music](docs/audio.md). Example `echoes` (18 checks).
+  - **Volume controls**: every sound belongs to a `Group` (effects, music, voice) and
+    `Volumes` holds a control per group and a master, 0 to 255: `Audio::volumes`,
+    `Audio::set_volumes`. Folded into each voice's volume once per frame, nothing per
+    sample.
+  - **Fades**: `Audio::fade_out(voice, millis)` lets a sound die away and frees its
+    voice, `fade_in` and `Playback::fade_in` bring one in.
+    `Audio::crossfade_music(name, repeat, millis)` fades new music in while the old
+    fades out (two files are read for that long), `fade_out_music`, `music_fading`.
+  - **Sounds in the world**: a `SoundEmitter` on an entity is heard by distance and
+    from its side, relative to the `SoundListener` (or the 3D camera, or the middle of
+    the screen).
+  - **Two speakers**: `Playback::pan`, `Audio::set_pan`, `Audio::levels`. A frame in
+    which no sound is off the middle is still mixed for one speaker by the code that
+    was there before, sample for sample (a test holds it to that); other frames are
+    mixed for two. The console's driver is asked for two channels at the first such
+    frame; the PC's sound device and `PS2_AUDIO_DUMP` take both forms (the dump keeps
+    one channel until the first stereo frame); the web page asks a new export,
+    `ps2_audio_pairs`, for a stereo frame's two sides (the `ps2_audio` import means
+    what it did, so an older page plays a newer game, on one channel).
+  - `Audio::play_with(sound, Playback { .. })`, `Audio::stop_all`, `Audio::playing`,
+    and a `priority` per sound that decides who gives way when all voices are busy.
+  - In `ps2-audio`: `Mixer::mix_stereo`, `Mixer::play_with`, `Mixer::volumes`,
+    `Music::fade_in`/`fade_out`/`mix_into_stereo`, `Output::queue_stereo`.
+- **A game in a repository of its own.** `./x new <path>` creates a game in a folder
+  anywhere on the disk, with its own `Cargo.toml`, `Cargo.lock`, `target/`, `.gitignore`,
+  `README.md` and a small `./x` that hands over to the engine's; `./x <platform> <path>`
+  builds, runs and tests it on all three platforms. The game names the engine by git
+  tag; the build takes the crates, the tools and the Rust toolchain from one engine
+  checkout (`BEVY_PS2_HOME`, the `./x` that was called, or the tag fetched into
+  `~/.cache/bevy-ps2/`), and writes nothing there. A new page,
+  [A game in its own repository](docs/own-repository.md). Run on PC and web; the console
+  build of such a game is built in CI but has not been started on a console yet.
+- `./x ps2` says in a sentence when Docker or the toolchain image is missing, before
+  it compiles anything.
+- **The PC build in a window.** `./x pc <game> --run` opens a window that shows the
+  game at a TV's 4:3 shape (resizable, nearest-neighbour scaling, black bars), plays
+  its sound through the default sound device and takes the keyboard as the controller
+  in port 1, with the same keys as the web page (a test keeps the two tables equal).
+  Escape or closing the window ends the program. On macOS and Linux; Linux needs the
+  X11, Wayland and ALSA development packages (see Getting started). It is the new
+  `window` feature of `bevy_ps2` (the crates `minifb` and `cpal`, dependencies of a PC
+  build only): `--test` and a plain build leave it out, so tests open no window and
+  touch no sound device, and console and web builds compile nothing new.
+- `PS2_WINDOW_FRAMES=<n>` closes the window after n frames; whenever it closes, a line
+  says how many frames were shown and how much sound went to the device.
+  `PS2_DUMP_FRAME=<n>` makes `PS2_DUMP` write only the n-th frame.
+- `bevy_ps2::desktop::install()`, for PC programs without `Ps2Plugin` (`examples/gamepad`
+  uses it, and so paces its frames and gets the window too).
+- `ps2_rt::platform::on_main_thread`, `game_running` and `at_exit`, and
+  `ps2_rt::heap::uncounted_thread` (PC only): how a window takes over the program's
+  first thread while the game runs on its own, without its memory counting as the game's.
+  `ps2_audio::set_device` (PC only): where a sound device takes the mixed samples.
+- **More of the controller.** None of this has been run on a console yet; it passes
+  on PC and web. Guide: [Input](docs/input.md).
+  - **A second controller**: port 2 is a second Bevy `Gamepad`, with its own
+    connection events. Every gamepad entity has a `Port` (`Port::ONE`, `Port::TWO`).
+    In a browser a second gamepad is port 2.
+  - **Rumble** through Bevy's `GamepadRumbleRequest`: the large motor by strength, the
+    small one on or off. It ends when its time is up, when the controller is pulled
+    out, and when the game ends in any way. In a browser it goes to a gamepad that
+    can vibrate.
+  - **Pressure-sensitive buttons** of a DualShock 2, on request
+    (`Controllers::enable_pressure`), as `Gamepad::get(button)` from 0 to 1.
+  - **A dead zone** for the sticks, per port: `Controllers::set_dead_zone` with a
+    `DeadZone`. Off at the start.
+  - **An action map**: `Actions`, `Action`, `Binding`, `ActionMap`. A game binds named
+    actions to buttons, sticks and d-pad directions, reads `pressed`, `just_pressed`,
+    `value` and `axis` per player, and can change bindings while it runs. Fixed size,
+    no allocation.
+  - **Recorded input**: a `Recording` is written in code (`hold`, `stick`, `wait`,
+    `unplugged`), taken from a controller (`Controllers::record`) or read from a file,
+    and played in place of a controller (`Controllers::play`), per port, the same on
+    every run. For tests, in place of a script written into the game.
+  - Example `players` (15 checks): two squares on two controllers through an action
+    map, with rumble and a button swapped while playing, driven by two recordings.
+  - `ps2-pad`: `Pad::set_rumble`, `Pad::rumble`, `stop_rumble`, `Pad::enable_pressure`,
+    `Pad::read_all`, `PRESSURE_ORDER`, `Buttons | Buttons`; on PC and web
+    `host::set_port`, `host::rumble` and the page's `ps2_set_pad2` and
+    `ps2_pad_rumble`. `ps2-sys`: the pad library's motor and pressure functions.
+  - `ps2_rt::platform::on_exit`: something to do when the program ends, also by a
+    panic.
 - `requirements.txt` for the Python package the asset tools need (Pillow), and a
   section in Getting started on installing it in a virtual environment, which macOS
   and recent Linux systems require. `.venv/` and `venv/` are ignored by git.
 
+- **`bevy_ps2::small_app()`**: Bevy's `App` without its list of reflected types, 400 KB
+  less of program than `App::new()`. For a game near the console's 4 MiB; `gleamway`
+  uses it, and with the change above is under the budget again. See the [reference](docs/reference.md#small_app).
+- **A size guard.** `tools/size-guard.py` fails when `hello` (no Bevy), `quads` (the
+  smallest game with the plugin) or `rally` (a 3D game) is larger than its recorded
+  size by more than its margin; which of the three grew says where to look. CI runs
+  it for the web's sizes and for the console's. It is a check
+  beside the 4 MiB budget, which is unchanged. See
+  [Testing](docs/testing.md#the-size-guard).
+
+### Research (nothing here is offered to games)
+- **Bilinear filtering: prepared for its measurement, not measured, not offered.**
+  The rule for the graphics chip is that its arithmetic is measured on a console
+  before the software model draws with it; there was no console for this work, so
+  only what comes before the console was built.
+  - `examples/bilin`, a measuring program: 51 probes in eight families (which texels
+    and where the sample point sits, the weights' width, rounding and order, the
+    edges, a palette texture, alpha with the alpha test and blending, which of TEX1's
+    filters counts, the corner colour). Each probe is drawn twice, smoothed from a
+    tiny texture and unsmoothed from a texture that says where its texels are, so a
+    dump holds the chip's own coordinate for every pixel. 3 checks on a PC, where it
+    only shows that program and model agree. No checksum is kept as a reference.
+  - `tools/fit-bilinear.py`: reads a console's dumps, tries every combination of the
+    uncertain choices and says which reproduce each family with no pixel differing,
+    or shows the pixels that differ.
+  - The software chip has a candidate for smooth sampling
+    (`crates/ps2-softgs/src/bilinear.rs`), from open-source descriptions of the chip,
+    **not measured on a console**. It runs only when TEX1 asks for it, which nothing
+    in `ps2-gs` or `bevy_ps2` does: no component, material or Blender property turns
+    it on, and every picture a game draws is what it was.
+
 ### Changed
+- **The keys are new** (see Added): before, the arrows or W A S D were the d-pad,
+  Z X C V were ✕ ○ □ △, right Shift was SELECT, there were no sticks, no L2, R2, L3 or
+  R3, and the mouse did nothing. Now Space is ✕ and W A S D are the left stick. In the
+  PC's window Escape first gives the mouse back and closes the window only when the
+  mouse is free.
+- The web page shows the picture and the game's output together without scrolling: side
+  by side in a wide window, the output below the picture in a narrow one, scrolling by
+  itself. The line with the keys has its own place above the output.
+- `docker/Dockerfile` names the `ps2dev/ps2dev` image by its digest (that of `latest` on
+  2026-12-19) instead of `latest`, so every build of the toolchain image has the same
+  PS2SDK. [Troubleshooting](docs/troubleshooting.md) says how to move to a newer one.
+  Not built here; the first build with it is the console machine's.
+- **`SaveError` has three more variants** (`NotFormatted`, `CardFull`, `Damaged`): a
+  `match` on it that names every variant needs them. `Saves::store` asks the memory
+  card for its state before writing (one more round trip to the card's driver), and a
+  console program that uses `Saves` now links PS2SDK's `libmc`. Not run on a console
+  yet: `examples/saves` passed there before this change and has to be run again.
+- **The web page deletes and lists saves** (`web/ps2.js`, `web/index.html`): storing
+  nothing under a name removes the item, and the page tells the game at the start what
+  is in storage. No function was added that a game imports, so a page with the older
+  `ps2.js` still loads newer games (there a deleted save leaves an empty item, which
+  reads as missing). The web can no longer hold an empty save.
+- With several `Camera3d`s and no `CameraPriority`, the camera that was made first is
+  the one drawn from. It used to be "the first one found", which for cameras made in
+  the same frame was not the same camera on every platform.
+- A 2D entity (quad, sprite, text) that has a parent is drawn where the parent puts it;
+  before, 2D ignored parents. No example had such an entity.
+- `ps2_audio::Device` (PC only) has a third function, `queue_stereo`, for frames mixed
+  for two speakers.
 - CI runs on every branch that is pushed, not only on main and pull requests.
+- The plugin opens both controller ports, and gives each gamepad entity settings that
+  pass Bevy's own input filter: every step of a stick arrives (Bevy dropped changes
+  under 0.01, more than one step of a PS2 stick), and a button is pressed when the
+  controller says so. A gamepad's entity now stays, without its `Gamepad`, while the
+  controller is out, and is used again when it comes back.
+- On the console a controller that is busy with a request (a change of mode) keeps
+  reporting its last state instead of looking unplugged for those frames. Not yet run
+  on a console.
+- `examples/forage` and `examples/sparks` take their random numbers from the engine's
+  `Rng` instead of a generator of their own. The numbers are the same ones (the same
+  algorithm and seeds), and their checks pass unchanged on a PC; not run on a console.
+- `examples/hopper`, `examples/scene` and the starter from `./x new` move their player
+  with `Character` instead of code of their own. Their checks are unchanged and pass
+  (12 and 18). What differs in play: in `scene` and the starter the player now falls
+  off a ledge instead of walking on at the same height, steps onto ledges up to 0.3 m,
+  and is put back at the start after a fall off the level; in `hopper` a step down of
+  up to 0.3 m no longer leaves the ground. Not run on a console again yet.
+- `Collision::push_out` looks at every lookup cell the ball reaches, not only the one
+  its middle is in: a wall just across a cell's edge is felt as soon as it is touched.
 
 ### Fixed
+- **A game has code only for what it uses.** Each of the features above had added its
+  systems to `Ps2Plugin`, and a system is in the program whether or not it ever has
+  work: every Bevy game had become about 600 KiB larger on the console (`quads` from
+  2316 to 2922 KiB), and `gleamway`, at 4324 KiB, was over the 4 MiB a program may
+  take. The plugin now registers only what every game needs. A feature's work is put
+  on a list of jobs when the game first uses it: when the first entity gets the
+  component, or at the first call of `Levels::switch_to`, `Actions::bind` or
+  `Scenes::unload_since`. The renderer draws optional things from lists those jobs
+  fill, and no longer asks for their components. The code of `quads` is 2,080,788
+  bytes, from 2,660,020 (2,063,628 in 0.10.1); `rally` 2,560,532 from 2,837,876. As
+  linked programs: `quads` 2349 KiB, `rally` 2825, `menu` 3009, `gleamway` 3709.
+  Nothing a game shows has changed, and no type or method was removed. Two things
+  moved in the frame: the lists the renderer draws from are filled in `PostUpdate`
+  after transforms, so a system in `Last` that changes a `TileMap`, `TextStyle`,
+  `Fog`, `Sky`, `BlobShadow` or `PointLight` is seen a frame later; and sound in space
+  is placed there too, no longer between drawing and playing. Not run or timed on a
+  console yet:
+  [console-todo/program-size.md](console-todo/program-size.md). See
+  [Performance](docs/performance.md#what-a-game-pays-for-what-it-does-not-use).
+- `./x new` works on macOS (it used a `sed` option that only GNU sed has).
 - `./x` with a misspelt game name listed `README.md` among the games.
+- The mesh loop of a console build has the shape it had in 0.10.0. Since blob shadows,
+  the code that cuts a triangle at the edge of the view and the code that hands a
+  triangle to the graphics chip had two callers, and the compiler no longer built them
+  into the loop: every triangle on the CPU path then paid to set up a call for each of
+  the six cutting planes, crossed or not (36 instructions a plane where there were 9).
+  Both are built in again; shadows go through functions of their own. The pictures are
+  the same. Not timed on a console yet: this is expected to take back most of the
+  0.1 ms that the CPU path of Pebble Rally lost in 0.10.1.
+
+### Documentation
+- [Testing](docs/testing.md#checking-the-picture) says why a checksum of something
+  animated differs from run to run (Bevy's `Time` reads a clock inside the frame) and
+  how a program steps the clock itself; [Three platforms](docs/PLATFORMS.md) no longer
+  says the game clock of a PC advances by exactly one frame.
 
 ## [0.10.1] - 2026-12-18
 
@@ -505,7 +1249,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.8.0...v0.9.0

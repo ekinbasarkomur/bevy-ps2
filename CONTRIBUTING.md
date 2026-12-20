@@ -36,11 +36,19 @@ Tests on the PlayStation 2 itself are not part of CI, and no emulator stands in 
 them. If you have no console, say so in the pull request: a maintainer runs the console
 tests before the change is released. **A release is only tagged after the console run.**
 
+## Branches
+
+- `main` is what has been released or is about to be: it only takes merges from
+  `develop`, after the console run.
+- `develop` is where features meet: a feature branch (`feat/...`, `fix/...`) is merged
+  into it, and CI runs on every such merge.
+- A feature branch on its own runs no CI. Open the pull request into `develop`.
+
 ## Before you open a pull request
 
 ```sh
 cargo fmt --all
-cargo clippy --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
 cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node

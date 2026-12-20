@@ -40,15 +40,19 @@
 //!
 //! # Behaviour: custom properties
 //!
-//! A custom property on an object in Blender arrives with it. Four are understood here
+//! A custom property on an object in Blender arrives with it. These are understood here
 //! and become components (a property's value is its one parameter):
 //!
 //! | Property | Value | Component |
 //! |---|---|---|
-//! | `SpawnPoint` | anything | [`SpawnPoint`]: where the player starts |
+//! | `SpawnPoint` | anything; text names it | [`SpawnPoint`]: where the player starts ([`Scenes::spawn_point`]) |
 //! | `Rotate` | speed, radians a second | [`Rotate`]: turns about its own up axis |
 //! | `ColliderMarker` | anything | [`ColliderMarker`]: a surface to collide with, not drawn |
 //! | `PropSpawn` | a prop's name | [`PropSpawn`]: `PROP_<name>` appears there |
+//! | `Trigger` | anything, or `"sphere"` | a [`Collider`] that is a trigger, the size of the object; not drawn |
+//! | `Blend` | `"add"` or `"subtract"` | [`Blend`] on the object's meshes: added to, or taken away from, what is behind them |
+//! | `ScrollU`, `ScrollV` | speed, turns of the texture a second | [`UvScroll`]: the texture slides across (U) or down (V) |
+//! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
 //! the game's own systems to read.
@@ -78,16 +82,24 @@
 //!            u16 keys, keys x f32 times, keys x (3 or 4) f32 values
 //! armature:  u16 bones, each: u16 object, 16 f32 (the matrix from the mesh's rest pose
 //!            into the bone's space, column by column)
+//! events:    only in a file that has any, after the last armature: u16 count, each:
+//!            u16 animation, f32 time in seconds, text name (see [`AnimationEvent`])
 //! ```
 use crate::Color;
-use crate::render::{Display, ImageError, TextureId};
-use crate::render3d::{AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, Meshes, Sun};
+use crate::collide::{Collider, Shape};
+use crate::render::{Blend, Display, DisplayMark, ImageError, TextureId};
+use crate::render3d::{
+    AlphaMode, Camera3d, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes, NoFog, Sun, UvScroll,
+};
+use crate::store::{Store, StoreMark};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::name::Name;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Mat4, Quat, Vec2, Vec3};
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -104,8 +116,12 @@ pub enum SceneError {
 }
 
 /// A loaded scene; see [`Scenes`].
+///
+/// Once the scene has been unloaded ([`Scenes::unload_since`]) the id is stale: asking
+/// [`Scenes`] about it gives `None` or nothing, spawning it gives an empty root, and the
+/// id never comes to mean another scene.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct SceneId(usize);
+pub struct SceneId(u32);
 
 struct Material {
     color: Color,
@@ -116,16 +132,19 @@ struct Material {
     alpha_mode: AlphaMode,
 }
 
-struct Object {
+pub(crate) struct Object {
     name: String,
     parent: Option<usize>,
     meshes: core::ops::Range<usize>,
     kind: u8,
-    transform: Transform,
+    pub(crate) transform: Transform,
     extra: [f32; 4],
     properties: Vec<(String, Value)>,
     /// The armature that bends this object's mesh, if one does.
     armature: Option<usize>,
+    /// For an object with a `Trigger` property and a mesh: the middle and half the size
+    /// of the box around the mesh, in the object's own space.
+    bounds: Option<(Vec3, Vec3)>,
 }
 
 /// The value of a custom property.
@@ -166,12 +185,14 @@ impl Properties {
     }
 }
 
-/// Where the player starts (custom property `SpawnPoint`).
+/// Where the player starts (custom property `SpawnPoint`). A level with several gives
+/// each a name, the property's text; see [`Scenes::spawn_points`].
 #[derive(Component, Clone, Copy, Debug, Default)]
 pub struct SpawnPoint;
 
 /// Turns the object about its own up axis (custom property `Rotate`).
 #[derive(Component, Clone, Copy, Debug)]
+#[component(on_add = enlist_rotate)]
 pub struct Rotate {
     /// Radians a second; negative turns the other way.
     pub speed: f32,
@@ -206,10 +227,113 @@ enum Property {
     Scale,
 }
 
-struct Clip {
+pub(crate) struct Clip {
     name: String,
-    length: f32,
+    pub(crate) length: f32,
     channels: Vec<Channel>,
+    /// Moments in the animation that the game is told about (see [`AnimationEvent`]):
+    /// seconds and a name, in the order of their times.
+    pub(crate) events: Vec<(f32, String)>,
+}
+
+/// What an animation says about one object at one moment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Posed {
+    Position(Vec3),
+    Rotation(Quat),
+    Scale(Vec3),
+}
+
+impl Clip {
+    /// Every object the animation moves, as it stands `at` seconds in: `set` is called
+    /// with the object's number and its position, rotation or scale.
+    #[inline]
+    #[optimize(speed)]
+    pub(crate) fn pose(&self, at: f32, mut set: impl FnMut(usize, Posed)) {
+        for channel in &self.channels {
+            let Some((from, to, blend)) = keys_around(&channel.times, at, channel.step) else {
+                continue;
+            };
+            let v = &channel.values;
+            match channel.what {
+                Property::Rotation => {
+                    let key = |k: usize| {
+                        Quat::from_xyzw(v[k * 4], v[k * 4 + 1], v[k * 4 + 2], v[k * 4 + 3])
+                    };
+                    let (a, b) = (key(from), key(to));
+                    // Blend along the shorter way round, then bring the length back to 1.
+                    // (Cheaper than a true spherical blend and indistinguishable between
+                    // keys as close together as an exporter writes them.)
+                    let b = if a.dot(b) < 0.0 { -b } else { b };
+                    set(
+                        channel.object,
+                        Posed::Rotation((a + (b - a) * blend).normalize()),
+                    );
+                }
+                what => {
+                    let key = |k: usize| Vec3::new(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]);
+                    let value = key(from) + (key(to) - key(from)) * blend;
+                    set(
+                        channel.object,
+                        if what == Property::Position {
+                            Posed::Position(value)
+                        } else {
+                            Posed::Scale(value)
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
+
+impl Posed {
+    /// Puts the value into a transform.
+    #[inline]
+    #[optimize(speed)]
+    pub(crate) fn apply(self, transform: &mut Transform) {
+        match self {
+            Posed::Position(value) => transform.translation = value,
+            Posed::Rotation(value) => transform.rotation = value,
+            Posed::Scale(value) => transform.scale = value,
+        }
+    }
+}
+
+/// The time an animation of `length` seconds is at after `moved` more seconds (less,
+/// if negative): around again at either end if it repeats, stopped there if not.
+#[inline]
+pub(crate) fn advance(time: f32, moved: f32, length: f32, repeat: bool) -> f32 {
+    let mut at = time + moved;
+    if length > 0.0 && (at > length || at < 0.0) {
+        at = if repeat {
+            // Wrap around without a division-heavy modulo: animations rarely skip laps.
+            let mut wrapped = at;
+            while wrapped > length {
+                wrapped -= length;
+            }
+            while wrapped < 0.0 {
+                wrapped += length;
+            }
+            wrapped
+        } else {
+            at.clamp(0.0, length)
+        };
+    }
+    at
+}
+
+/// The stretch of an animation that one frame played: for finding the events in it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Span {
+    /// Where the animation was, in seconds, and how far it then moved (backwards if
+    /// negative; not wrapped around).
+    pub from: f32,
+    pub moved: f32,
+    /// The animation had just been started: the moment `from` itself counts too.
+    pub first: bool,
+    /// Counts the frames that played something, so that no stretch is looked at twice.
+    pub stamp: u32,
 }
 
 struct SceneData {
@@ -223,6 +347,8 @@ struct SceneData {
     collision: Option<Collision>,
     /// Objects with a `PropSpawn` property, and the prop scene each one spawns.
     props: Vec<(usize, SceneId)>,
+    /// The objects' numbers in the order of their names, for finding one by name.
+    by_name: Vec<u16>,
 }
 
 /// A mesh as it comes out of a scene file.
@@ -257,12 +383,26 @@ struct Parsed {
     armatures: Vec<Armature>,
 }
 
-/// Every scene loaded so far.
+/// Every scene that is loaded.
 #[derive(Resource, Default)]
 pub struct Scenes {
-    scenes: Vec<SceneData>,
+    scenes: Store<SceneData>,
     /// Scenes loaded by file path, so that a prop used many times is loaded once.
     by_path: Vec<(String, SceneId)>,
+    /// How many times something has been unloaded: tells [`despawn_unloaded`] to look.
+    unloads: u32,
+    /// What despawns the entities of unloaded scenes, from the first unload until the
+    /// plugin has taken it (see [`crate::jobs`]).
+    sweep: crate::jobs::Request,
+}
+
+/// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
+/// video memory in use. See [`Scenes::mark`].
+#[derive(Clone, Copy, Debug)]
+pub struct LoadMark {
+    scenes: StoreMark,
+    meshes: MeshMark,
+    display: DisplayMark,
 }
 
 /// Reads values off the front of a byte slice; running out is a format error.
@@ -432,6 +572,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             extra,
             properties,
             armature,
+            bounds: None,
         });
     }
 
@@ -475,6 +616,7 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             name,
             length,
             channels,
+            events: Vec::new(),
         });
     }
     let mut armatures = Vec::with_capacity(skin_count);
@@ -511,6 +653,17 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
             }
         }
     }
+    // Animation events: only a file that has some carries on after the armatures.
+    if !r.0.is_empty() {
+        for _ in 0..r.u16()? {
+            let (clip, time) = (r.u16()? as usize, r.f32()?);
+            let name = r.text()?;
+            clips
+                .get_mut(clip)
+                .ok_or(SceneError::Format)?
+                .add_event(time, name);
+        }
+    }
     Ok(Parsed {
         textures,
         materials,
@@ -519,6 +672,32 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         clips,
         armatures,
     })
+}
+
+impl Clip {
+    /// Notes an event, keeping the list in the order of its times.
+    fn add_event(&mut self, time: f32, name: String) {
+        let place = self.events.partition_point(|(known, _)| *known <= time);
+        self.events.insert(place, (time, name));
+    }
+}
+
+impl SceneData {
+    /// One mesh of the scene as it is drawn: with its material's colour, texture and
+    /// settings.
+    fn part(&self, &(mesh, material, has_normals): &(MeshId, usize, bool)) -> Mesh3d {
+        let material = &self.materials[material];
+        let mut part = Mesh3d::new(mesh, material.color);
+        part.texture = material.texture.map(|(texture, _)| texture);
+        part.repeat = material.texture.is_none_or(|(_, repeat)| repeat);
+        // Exported normals already say which edges are hard and which are round.
+        part.smooth = has_normals;
+        part.alpha_mode = material.alpha_mode;
+        part.opacity = material.opacity;
+        part.double_sided = material.double_sided;
+        part.unlit = material.unlit;
+        part
+    }
 }
 
 impl Parsed {
@@ -552,6 +731,20 @@ impl Parsed {
     }
 }
 
+/// What an object's `Blend` property asks for: a glow (the text `add`) or shade
+/// (`subtract`). Anything else, or no such property, leaves the object as it is.
+fn blend_of(properties: &[(String, Value)]) -> Option<Blend> {
+    properties
+        .iter()
+        .find_map(|(name, value)| match (name.as_str(), value) {
+            ("Blend", Value::Text(mode)) if mode.eq_ignore_ascii_case("add") => Some(Blend::Add),
+            ("Blend", Value::Text(mode)) if mode.eq_ignore_ascii_case("subtract") => {
+                Some(Blend::Subtract)
+            }
+            _ => None,
+        })
+}
+
 fn is_collider(object: &Object) -> bool {
     object
         .properties
@@ -559,23 +752,485 @@ fn is_collider(object: &Object) -> bool {
         .any(|(name, _)| name == "ColliderMarker")
 }
 
+fn is_trigger(object: &Object) -> bool {
+    object.properties.iter().any(|(name, _)| name == "Trigger")
+}
+
+/// Whether an object's meshes are left out of the picture: collision surfaces and
+/// trigger volumes are.
+fn is_unseen(object: &Object) -> bool {
+    is_collider(object) || is_trigger(object)
+}
+
+/// Bytes of a file read in one part of a [`Loading`].
+const PIECE: usize = 64 * 1024;
+/// About how many triangles are handed to the renderer in one part.
+const BATCH: usize = 2048;
+
+/// A file being read a piece at a time.
+struct Reading {
+    file: ps2_rt::fs::File,
+    data: Vec<u8>,
+    at: usize,
+}
+
+impl Reading {
+    fn open(name: &str) -> Result<Reading, ps2_rt::fs::Error> {
+        let mut file = ps2_rt::fs::open_asset(name)?;
+        let size = file.size()? as usize;
+        Ok(Reading {
+            file,
+            data: alloc::vec![0; size],
+            at: 0,
+        })
+    }
+
+    /// How many pieces the file is read in.
+    fn pieces(&self) -> u32 {
+        self.data.len().div_ceil(PIECE).max(1) as u32
+    }
+
+    /// Reads the next piece; true once the whole file is in.
+    fn step(&mut self) -> Result<bool, ps2_rt::fs::Error> {
+        let end = (self.at + PIECE).min(self.data.len());
+        if self.file.read(&mut self.data[self.at..end])? < end - self.at {
+            // Shorter than it said it was.
+            return Err(ps2_rt::fs::Error(-1));
+        }
+        self.at = end;
+        Ok(end == self.data.len())
+    }
+}
+
+/// How far loading one scene file has come.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Read,
+    Textures,
+    Meshes,
+    Props,
+    Finish,
+    Collision,
+}
+
+/// One scene file on its way in.
+struct Job {
+    /// The file's path, under which the scene is remembered; `None` for a scene from
+    /// bytes in memory.
+    path: Option<String>,
+    /// For a level, its name: its collision is built too.
+    level: Option<String>,
+    stage: Stage,
+    /// The file being read at the moment: the scene, one of its textures, its collision.
+    reading: Option<Reading>,
+    parsed: Option<Parsed>,
+    /// The meshes not handed over yet, and for all of them whether they are drawn.
+    raw: alloc::vec::IntoIter<RawMesh>,
+    drawn: Vec<bool>,
+    /// The next texture, or the next prop, depending on the stage.
+    next: usize,
+    textures: Vec<(TextureId, bool)>,
+    meshes: Vec<(MeshId, usize, bool)>,
+    /// Objects with a `PropSpawn` property and the prop each asks for.
+    wanted: Vec<(usize, String)>,
+    props: Vec<(usize, SceneId)>,
+    /// For a level: the triangles of its own `ColliderMarker` objects.
+    own: Vec<[Vec3; 3]>,
+    scene: Option<SceneId>,
+}
+
+impl Job {
+    fn new(path: Option<String>, level: Option<String>) -> Job {
+        Job {
+            path,
+            level,
+            stage: Stage::Read,
+            reading: None,
+            parsed: None,
+            raw: Vec::new().into_iter(),
+            drawn: Vec::new(),
+            next: 0,
+            textures: Vec::new(),
+            meshes: Vec::new(),
+            wanted: Vec::new(),
+            props: Vec::new(),
+            own: Vec::new(),
+            scene: None,
+        }
+    }
+
+    /// Takes the scene file once it has been read. Returns how many parts are left to
+    /// do for it: one per texture, the batches of meshes, and putting it together.
+    fn accept(&mut self, mut parsed: Parsed) -> u32 {
+        // A trigger with a mesh is as large as the box around that mesh.
+        for object in &mut parsed.objects {
+            if !is_trigger(object) {
+                continue;
+            }
+            let (mut low, mut high) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            for corner in parsed.meshes[object.meshes.clone()]
+                .iter()
+                .flat_map(|mesh| &mesh.positions)
+            {
+                (low, high) = (low.min(*corner), high.max(*corner));
+            }
+            if low.x <= high.x {
+                object.bounds = Some(((low + high) * 0.5, (high - low) * 0.5));
+            }
+        }
+        if self.level.is_some() {
+            parsed.triangles(is_collider, &mut self.own);
+        }
+        // Meshes of collision-only objects and of triggers are never drawn: they are not
+        // handed over.
+        self.drawn = alloc::vec![false; parsed.meshes.len()];
+        for object in parsed.objects.iter().filter(|object| !is_unseen(object)) {
+            self.drawn[object.meshes.clone()].fill(true);
+        }
+        for (index, object) in parsed.objects.iter().enumerate() {
+            for (name, value) in &object.properties {
+                if let ("PropSpawn", Value::Text(prop)) = (name.as_str(), value) {
+                    self.wanted.push((index, prop.clone()));
+                }
+            }
+        }
+        // The batches the meshes will go over in, counted the way `Loading::step` cuts them.
+        let (mut batches, mut filled) = (0, BATCH);
+        for mesh in &parsed.meshes {
+            if filled >= BATCH {
+                (batches, filled) = (batches + 1, 0);
+            }
+            filled += mesh.triangles.len().max(1);
+        }
+        let parts = parsed.textures.len() as u32 + batches + 1 + self.level.is_some() as u32;
+        self.textures.reserve_exact(parsed.textures.len());
+        self.meshes.reserve_exact(parsed.meshes.len());
+        self.raw = core::mem::take(&mut parsed.meshes).into_iter();
+        self.parsed = Some(parsed);
+        self.stage = Stage::Textures;
+        parts
+    }
+}
+
+/// A scene being loaded a part at a time, so that the game can keep drawing (a loading
+/// screen, say) while it comes in. Call [`Loading::step`] once a frame until it returns
+/// the scene. ([`Levels`](crate::Levels) does all of this for a game's levels.)
+///
+/// A part is: one piece of a file (64 KB), one texture decoded and copied to video
+/// memory, a batch of meshes (about 2000 triangles), or a level's collision. The props
+/// a scene asks for are loaded the same way, part by part, before it is finished.
+///
+/// What still stops the picture: a part is not interrupted. Reading 64 KB takes as long
+/// as the device needs (a disc must first find the file), and a large texture is decoded
+/// and copied in one go.
+///
+/// ```ignore
+/// fn load(mut loading: ResMut<MyLoading>, mut scenes: ResMut<Scenes>,
+///         mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
+///     match loading.0.step(&mut scenes, &mut display, &mut meshes) {
+///         Ok(Some(scene)) => { /* loaded: spawn it */ }
+///         Ok(None) => { /* loading.0.progress() is how far it is, 0..1 */ }
+///         Err(error) => panic!("{error:?}"),
+///     }
+/// }
+/// ```
+pub struct Loading {
+    /// The scene asked for and, above it, the props being loaded for it.
+    jobs: Vec<Job>,
+    /// Read each file in one go and do not stop between parts ([`Scenes::load`]).
+    whole: bool,
+    /// Parts done and parts known of so far.
+    done: u32,
+    total: u32,
+    result: Option<SceneId>,
+}
+
+impl Loading {
+    fn start(job: Job) -> Loading {
+        Loading {
+            jobs: alloc::vec![job],
+            whole: false,
+            done: 0,
+            total: 1,
+            result: None,
+        }
+    }
+
+    /// Starts loading a scene file; `path` as for [`Scenes::load`].
+    pub fn scene(path: &str) -> Loading {
+        Loading::start(Job::new(Some(String::from(path)), None))
+    }
+
+    /// Starts loading a level with its collision and props; see [`Scenes::load_level`].
+    pub fn level(name: &str) -> Loading {
+        Loading::start(Job::new(
+            Some(format!("levels/LVL_{name}.scn")),
+            Some(String::from(name)),
+        ))
+    }
+
+    /// Starts loading the prop `PROP_<name>`; see [`Scenes::load_prop`].
+    pub fn prop(name: &str) -> Loading {
+        Loading::scene(&format!("props/PROP_{name}.scn"))
+    }
+
+    /// How much is done, from 0 to 1: parts done out of the parts known of. (The count
+    /// grows when a scene turns out to ask for props, so this can step back a little.)
+    pub fn progress(&self) -> f32 {
+        if self.result.is_some() {
+            return 1.0;
+        }
+        (self.done as f32 / self.total.max(1) as f32).min(1.0)
+    }
+
+    /// Does the next part. `Ok(None)`: there is more to do; `Ok(Some(scene))`: loaded
+    /// (and every later call says the same). After an error nothing more can be done
+    /// with this `Loading`; what it had loaded so far stays loaded until it is unloaded
+    /// ([`Scenes::unload_since`]).
+    pub fn step(
+        &mut self,
+        scenes: &mut Scenes,
+        display: &mut Display,
+        meshes: &mut Meshes,
+    ) -> Result<Option<SceneId>, SceneError> {
+        loop {
+            let Some(job) = self.jobs.last_mut() else {
+                return Ok(self.result);
+            };
+            match job.stage {
+                Stage::Read => {
+                    let path = job.path.as_deref().unwrap_or_default();
+                    // A file loaded before is not loaded again.
+                    let known = scenes.by_path.iter().find(|(known, _)| known == path);
+                    if let Some(&(_, scene)) = known {
+                        if let Some(level) = &job.level
+                            && scenes.collision(scene).is_none()
+                        {
+                            scenes.collision_of_loaded(scene, level)?;
+                        }
+                        self.done += 1;
+                        self.deliver(scene);
+                        continue;
+                    }
+                    let read = read_part(&mut job.reading, path, self.whole, &mut self.total);
+                    if let Some(file) = read.map_err(SceneError::File)? {
+                        self.total += job.accept(parse(&file)?);
+                    }
+                }
+                Stage::Textures => {
+                    let textures = &job.parsed.as_ref().unwrap().textures;
+                    let Some((path, repeat)) = textures.get(job.next) else {
+                        (job.stage, job.next) = (Stage::Meshes, 0);
+                        continue;
+                    };
+                    let read = read_part(&mut job.reading, path, self.whole, &mut self.total);
+                    let file_error = |error| SceneError::Texture(ImageError::File(error));
+                    if let Some(file) = read.map_err(file_error)? {
+                        let image = ps2_image::Image::from_qoi(&file)
+                            .map_err(|error| SceneError::Texture(ImageError::Format(error)))?;
+                        job.textures.push((display.load_image(&image), *repeat));
+                        job.next += 1;
+                    }
+                }
+                Stage::Meshes => {
+                    let mut filled = 0;
+                    while filled < BATCH || self.whole {
+                        let Some(raw) = job.raw.next() else {
+                            break;
+                        };
+                        filled += raw.triangles.len().max(1);
+                        let drawn = job.drawn[job.meshes.len()];
+                        let has_normals = !raw.normals.is_empty();
+                        let mut mesh = if drawn {
+                            Mesh::new(raw.positions, raw.triangles)
+                        } else {
+                            Mesh::new(Vec::new(), Vec::new())
+                        };
+                        if drawn && has_normals {
+                            mesh = mesh.with_normals(raw.normals);
+                        }
+                        if drawn && !raw.uvs.is_empty() {
+                            mesh = mesh.with_uvs(raw.uvs);
+                        }
+                        if drawn && !raw.colors.is_empty() {
+                            mesh = mesh.with_corner_colors(raw.colors);
+                        }
+                        if drawn && !raw.weights.is_empty() {
+                            mesh = mesh.with_bone_weights(raw.weights);
+                        }
+                        job.meshes
+                            .push((meshes.add(mesh), raw.material, has_normals));
+                    }
+                    if filled == 0 {
+                        (job.stage, job.next) = (Stage::Props, 0);
+                        continue;
+                    }
+                }
+                Stage::Props => {
+                    // The props this scene's objects ask for, one after another: each is
+                    // loaded like the scene itself, and handed back by `deliver`.
+                    match job.wanted.get(job.next) {
+                        Some((_, prop)) => {
+                            let path = format!("props/PROP_{prop}.scn");
+                            self.total += 1;
+                            self.jobs.push(Job::new(Some(path), None));
+                        }
+                        None => job.stage = Stage::Finish,
+                    }
+                    continue;
+                }
+                Stage::Finish => {
+                    let parsed = job.parsed.take().unwrap();
+                    let textures = &job.textures;
+                    let materials = parsed
+                        .materials
+                        .iter()
+                        .map(|&(color, opacity, texture, flags, cutoff)| Material {
+                            color,
+                            opacity,
+                            texture: (texture >= 0).then(|| textures[texture as usize]),
+                            unlit: flags & 1 != 0,
+                            double_sided: flags & 2 != 0,
+                            alpha_mode: match flags >> 2 & 3 {
+                                0 => AlphaMode::Opaque,
+                                1 => AlphaMode::Cutout(cutoff),
+                                _ => AlphaMode::Blend,
+                            },
+                        })
+                        .collect();
+                    let mut by_name: Vec<u16> = (0..parsed.objects.len() as u16).collect();
+                    by_name.sort_unstable_by(|&a, &b| name_order(&parsed.objects, a, b));
+                    let scene = SceneId(scenes.scenes.push(SceneData {
+                        materials,
+                        meshes: core::mem::take(&mut job.meshes),
+                        objects: parsed.objects,
+                        clips: parsed.clips,
+                        armatures: parsed.armatures,
+                        collision: None,
+                        props: core::mem::take(&mut job.props),
+                        by_name,
+                    }));
+                    if let Some(path) = job.path.take() {
+                        scenes.by_path.push((path, scene));
+                    }
+                    if job.level.is_some() {
+                        (job.stage, job.scene) = (Stage::Collision, Some(scene));
+                    } else {
+                        self.deliver(scene);
+                    }
+                }
+                Stage::Collision => {
+                    let name = job.level.as_deref().unwrap_or_default();
+                    let path = format!("collision/COL_{name}.scn");
+                    // The collision collection is optional: a level without one has no
+                    // walls. (A file that cannot be opened is taken for "not there".)
+                    let file = if self.whole {
+                        ps2_rt::fs::asset(&path).ok()
+                    } else {
+                        if job.reading.is_none()
+                            && let Ok(reading) = Reading::open(&path)
+                        {
+                            self.total += reading.pieces() - 1;
+                            job.reading = Some(reading);
+                        }
+                        match &mut job.reading {
+                            Some(reading) => {
+                                if !reading.step().map_err(SceneError::File)? {
+                                    self.done += 1;
+                                    return Ok(None);
+                                }
+                                job.reading.take().map(|reading| reading.data)
+                            }
+                            None => None,
+                        }
+                    };
+                    let mut triangles = Vec::new();
+                    if let Some(file) = file {
+                        parse(&file)?.triangles(|_| true, &mut triangles);
+                    }
+                    triangles.append(&mut job.own);
+                    let scene = job.scene.unwrap();
+                    if let Some(data) = scenes.scenes.get_mut(scene.0) {
+                        data.collision = Some(Collision::from_triangles(triangles));
+                    }
+                    self.deliver(scene);
+                }
+            }
+            self.done += 1;
+            if !self.whole || self.jobs.is_empty() {
+                return Ok(self.result);
+            }
+        }
+    }
+
+    /// The scene on top is loaded: it goes to the scene that asked for it as a prop, or
+    /// is the result.
+    fn deliver(&mut self, scene: SceneId) {
+        self.jobs.pop();
+        match self.jobs.last_mut() {
+            Some(parent) => {
+                parent.props.push((parent.wanted[parent.next].0, scene));
+                parent.next += 1;
+            }
+            None => self.result = Some(scene),
+        }
+    }
+
+    /// Everything at once.
+    fn finish(
+        mut self,
+        scenes: &mut Scenes,
+        display: &mut Display,
+        meshes: &mut Meshes,
+    ) -> Result<SceneId, SceneError> {
+        self.whole = true;
+        loop {
+            if let Some(scene) = self.step(scenes, display, meshes)? {
+                return Ok(scene);
+            }
+        }
+    }
+}
+
+/// Reads the next piece of the asset `name` (the whole file if `whole`), opening it
+/// first if `reading` is empty. Returns the file once all of it is in.
+fn read_part(
+    reading: &mut Option<Reading>,
+    name: &str,
+    whole: bool,
+    total: &mut u32,
+) -> Result<Option<Vec<u8>>, ps2_rt::fs::Error> {
+    if whole {
+        return ps2_rt::fs::asset(name).map(Some);
+    }
+    let file = match reading {
+        Some(file) => file,
+        None => {
+            let file = Reading::open(name)?;
+            *total += file.pieces() - 1;
+            reading.insert(file)
+        }
+    };
+    Ok(match file.step()? {
+        true => reading.take().map(|file| file.data),
+        false => None,
+    })
+}
+
 impl Scenes {
     /// Loads a scene file with its textures and meshes. `path` is the file's place in
     /// the game's `assets/` folder (`props/PROP_Barrel.scn`); see `ps2_rt::fs::asset`.
     /// A file loaded before is not loaded again: the same scene is returned.
+    ///
+    /// The game stands still until the file is in; [`Loading`] loads the same thing a
+    /// part at a time.
     pub fn load(
         &mut self,
         path: &str,
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        if let Some((_, scene)) = self.by_path.iter().find(|(known, _)| known == path) {
-            return Ok(*scene);
-        }
-        let file = ps2_rt::fs::asset(path).map_err(SceneError::File)?;
-        let scene = self.load_bytes(&file, display, meshes)?;
-        self.by_path.push((String::from(path), scene));
-        Ok(scene)
+        Loading::scene(path).finish(self, display, meshes)
     }
 
     /// Loads a level: the collection `LVL_<name>` (what you see) and, if it was
@@ -588,19 +1243,23 @@ impl Scenes {
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        let scene = self.load(&format!("levels/LVL_{name}.scn"), display, meshes)?;
-        if self.scenes[scene.0].collision.is_none() {
-            let mut triangles = Vec::new();
-            // The collision collection is optional: a level without one has no walls.
-            if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
-                parse(&file)?.triangles(|_| true, &mut triangles);
-            }
-            let file =
-                ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
-            parse(&file)?.triangles(is_collider, &mut triangles);
-            self.scenes[scene.0].collision = Some(Collision::new(triangles));
+        Loading::level(name).finish(self, display, meshes)
+    }
+
+    /// Builds the collision of a level whose scene file was loaded before as a plain
+    /// scene: the files are read once more for their triangles.
+    fn collision_of_loaded(&mut self, scene: SceneId, name: &str) -> Result<(), SceneError> {
+        let mut triangles = Vec::new();
+        if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
+            parse(&file)?.triangles(|_| true, &mut triangles);
         }
-        Ok(scene)
+        let file =
+            ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
+        parse(&file)?.triangles(is_collider, &mut triangles);
+        if let Some(data) = self.scenes.get_mut(scene.0) {
+            data.collision = Some(Collision::from_triangles(triangles));
+        }
+        Ok(())
     }
 
     /// Like [`Scenes::load`], from the contents of a scene file already in memory (for
@@ -612,82 +1271,47 @@ impl Scenes {
         display: &mut Display,
         meshes: &mut Meshes,
     ) -> Result<SceneId, SceneError> {
-        let parsed = parse(file)?;
-        let mut textures = Vec::with_capacity(parsed.textures.len());
-        for (path, repeat) in &parsed.textures {
-            let texture = display
-                .load_image_asset(path)
-                .map_err(SceneError::Texture)?;
-            textures.push((texture, *repeat));
-        }
-        let materials = parsed
-            .materials
-            .iter()
-            .map(|&(color, opacity, texture, flags, cutoff)| Material {
-                color,
-                opacity,
-                texture: (texture >= 0).then(|| textures[texture as usize]),
-                unlit: flags & 1 != 0,
-                double_sided: flags & 2 != 0,
-                alpha_mode: match flags >> 2 & 3 {
-                    0 => AlphaMode::Opaque,
-                    1 => AlphaMode::Cutout(cutoff),
-                    _ => AlphaMode::Blend,
-                },
-            })
-            .collect();
-        // Meshes of collision-only objects are never drawn: they are not handed over.
-        let mut drawn = alloc::vec![false; parsed.meshes.len()];
-        for object in parsed.objects.iter().filter(|object| !is_collider(object)) {
-            drawn[object.meshes.clone()].fill(true);
-        }
-        let mut scene_meshes = Vec::with_capacity(parsed.meshes.len());
-        for (raw, drawn) in parsed.meshes.into_iter().zip(drawn) {
-            let has_normals = !raw.normals.is_empty();
-            let mut mesh = if drawn {
-                Mesh::new(raw.positions, raw.triangles)
-            } else {
-                Mesh::new(Vec::new(), Vec::new())
-            };
-            if drawn && has_normals {
-                mesh = mesh.with_normals(raw.normals);
-            }
-            if drawn && !raw.uvs.is_empty() {
-                mesh = mesh.with_uvs(raw.uvs);
-            }
-            if drawn && !raw.colors.is_empty() {
-                mesh = mesh.with_corner_colors(raw.colors);
-            }
-            if drawn && !raw.weights.is_empty() {
-                mesh = mesh.with_bone_weights(raw.weights);
-            }
-            scene_meshes.push((meshes.add(mesh), raw.material, has_normals));
-        }
-        // The props this scene's objects ask for.
-        let mut props = Vec::new();
-        for (index, object) in parsed.objects.iter().enumerate() {
-            for (name, value) in &object.properties {
-                if let ("PropSpawn", Value::Text(prop)) = (name.as_str(), value) {
-                    let scene = self.load(&format!("props/PROP_{prop}.scn"), display, meshes)?;
-                    props.push((index, scene));
-                }
-            }
-        }
-        self.scenes.push(SceneData {
-            materials,
-            meshes: scene_meshes,
-            objects: parsed.objects,
-            clips: parsed.clips,
-            armatures: parsed.armatures,
-            collision: None,
-            props,
-        });
-        Ok(SceneId(self.scenes.len() - 1))
+        let mut job = Job::new(None, None);
+        job.accept(parse(file)?);
+        Loading::start(job).finish(self, display, meshes)
     }
 
     /// What to collide with in a level loaded by [`Scenes::load_level`].
     pub fn collision(&self, level: SceneId) -> Option<&Collision> {
-        self.scenes[level.0].collision.as_ref()
+        self.scenes.get(level.0)?.collision.as_ref()
+    }
+
+    /// The collision of every level there is.
+    #[cfg(any(feature = "debug", test))]
+    pub(crate) fn collisions(&self) -> impl Iterator<Item = &Collision> {
+        self.scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref())
+    }
+
+    /// Hands over the collision of a level made in code, so that it can be named as a
+    /// loaded level's can: by a [`FollowCamera`](crate::FollowCamera) that stays out of
+    /// its walls, and by [`BlobShadow`](crate::BlobShadow)s, which then find its floor.
+    /// The scene it returns has nothing else in it.
+    pub fn add_collision(&mut self, collision: Collision) -> SceneId {
+        SceneId(self.scenes.push(SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects: Vec::new(),
+            by_name: Vec::new(),
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: Some(collision),
+            props: Vec::new(),
+        }))
+    }
+
+    /// Puts new collision in the place of a level's: for a door that has opened. Nothing
+    /// happens if the level has been unloaded.
+    pub fn set_collision(&mut self, level: SceneId, collision: Collision) {
+        if let Some(scene) = self.scenes.get_mut(level.0) {
+            scene.collision = Some(collision);
+        }
     }
 
     /// The floor under `point` in any loaded level: its height and the direction it
@@ -699,16 +1323,38 @@ impl Scenes {
             .max_by(|a, b| a.0.total_cmp(&b.0))
     }
 
+    /// The height of the floor under `point` in any loaded level (the highest, if
+    /// levels overlap): [`Scenes::surface_under`] without the direction, which saves a
+    /// square root. (For a [`BlobShadow`](crate::BlobShadow) that follows the ground.)
+    pub(crate) fn ground_under(&self, point: Vec3, step: f32) -> Option<f32> {
+        self.scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref()?.ground(point, step))
+            .max_by(f32::total_cmp)
+    }
+
     /// Number of objects in a scene.
     pub fn object_count(&self, scene: SceneId) -> usize {
-        self.scenes[scene.0].objects.len()
+        self.objects_of(scene).len()
+    }
+
+    /// A scene's objects; none for a scene that has been unloaded.
+    pub(crate) fn objects_of(&self, scene: SceneId) -> &[Object] {
+        self.scenes
+            .get(scene.0)
+            .map_or(&[], |data| &data.objects[..])
+    }
+
+    /// A scene's animations; none for a scene that has been unloaded.
+    pub(crate) fn clips_of(&self, scene: SceneId) -> &[Clip] {
+        self.scenes.get(scene.0).map_or(&[], |data| &data.clips[..])
     }
 
     /// A scene's objects as they are in the file: name, transform (relative to its
     /// parent) and custom properties. For reading what a level says before, or
     /// without, spawning it: a path's waypoints, say.
     pub fn objects(&self, scene: SceneId) -> impl Iterator<Item = (&str, &Transform, Properties)> {
-        self.scenes[scene.0].objects.iter().map(|object| {
+        self.objects_of(scene).iter().map(|object| {
             (
                 object.name.as_str(),
                 &object.transform,
@@ -719,23 +1365,302 @@ impl Scenes {
 
     /// The names of a scene's animations, in file order.
     pub fn animations(&self, scene: SceneId) -> impl Iterator<Item = &str> {
-        self.scenes[scene.0]
-            .clips
-            .iter()
-            .map(|clip| clip.name.as_str())
+        self.clips_of(scene).iter().map(|clip| clip.name.as_str())
     }
 
     /// The number of the animation called `name`, for [`AnimationPlayer::play`].
     pub fn animation(&self, scene: SceneId, name: &str) -> Option<usize> {
-        self.scenes[scene.0]
-            .clips
-            .iter()
-            .position(|c| c.name == name)
+        self.clips_of(scene).iter().position(|c| c.name == name)
     }
 
-    /// Length of an animation in seconds.
+    /// Length of an animation in seconds (0 if there is no such animation).
     pub fn animation_length(&self, scene: SceneId, animation: usize) -> f32 {
-        self.scenes[scene.0].clips[animation].length
+        self.clips_of(scene)
+            .get(animation)
+            .map_or(0.0, |clip| clip.length)
+    }
+
+    /// Declares an event in an animation: a moment, `time` seconds in, that the game is
+    /// told about with an [`AnimationEvent`] each time a player with
+    /// [`AnimationEvents`](crate::AnimationEvents) plays through it (a footstep, the
+    /// frame a blow lands). Events made in Blender arrive with the file; this is for
+    /// the others. False if there is no such animation.
+    pub fn add_animation_event(
+        &mut self,
+        scene: SceneId,
+        animation: usize,
+        time: f32,
+        name: &str,
+    ) -> bool {
+        let clip = self
+            .scenes
+            .get_mut(scene.0)
+            .and_then(|data| data.clips.get_mut(animation));
+        match clip {
+            Some(clip) => {
+                clip.add_event(time, String::from(name));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// An animation's events in the order of their times: seconds and name.
+    pub fn animation_events(
+        &self,
+        scene: SceneId,
+        animation: usize,
+    ) -> impl Iterator<Item = (f32, &str)> {
+        self.clips_of(scene)
+            .get(animation)
+            .map_or(&[][..], |clip| &clip.events[..])
+            .iter()
+            .map(|(time, name)| (*time, name.as_str()))
+    }
+
+    /// The name of the event an [`AnimationEvent`] is about ("" once its scene has been
+    /// unloaded).
+    pub fn event_name(&self, event: &crate::AnimationEvent) -> &str {
+        self.clips_of(event.scene)
+            .get(event.animation)
+            .and_then(|clip| clip.events.get(event.event))
+            .map_or("", |(_, name)| name.as_str())
+    }
+
+    /// Finds the objects that are a coarser version of another by their names, and
+    /// sets them up: for an object `Tree`, an object `Tree_LOD1` (and `Tree_LOD2`,
+    /// `Tree_LOD3`) is the same thing with fewer triangles, shown instead from some
+    /// distance on. `Tree`'s entity gets a [`Lod`](crate::Lod) with those meshes, and
+    /// the `_LOD` objects are no longer drawn themselves. The distance at which each
+    /// takes over is its custom property `LodDistance` in metres; without one, 20 m
+    /// for `_LOD1`, 40 m for `_LOD2`, 60 m for `_LOD3`.
+    ///
+    /// `player` is the [`AnimationPlayer`] of the root the scene was spawned under.
+    /// Returns how many objects got a `Lod`. Both objects must have one material (the
+    /// coarser mesh is drawn with the finer one's material); others are left as they
+    /// are. The system [`lods_from_names`](crate::lods_from_names) calls this for
+    /// every scene that is spawned.
+    pub fn apply_lods(&self, player: &AnimationPlayer, commands: &mut Commands) -> usize {
+        let Some(data) = self.scenes.get(player.scene.0) else {
+            return 0;
+        };
+        let single = |object: &Object| object.meshes.len() == 1 && !is_unseen(object);
+        let mut made = 0;
+        for (number, object) in data.objects.iter().enumerate() {
+            if !single(object) || crate::lod::coarser_name(&object.name).is_some() {
+                continue;
+            }
+            let Some(entity) = player.entity(number) else {
+                continue;
+            };
+            let mut lod = crate::Lod::new(data.meshes[object.meshes.start].0);
+            for level in 1..crate::Lod::LEVELS {
+                let name = format!("{}_LOD{level}", object.name);
+                let Some(coarser) = self.object_named(player.scene, &name) else {
+                    break;
+                };
+                let other = &data.objects[coarser];
+                if !single(other) {
+                    break;
+                }
+                let distance = other
+                    .properties
+                    .iter()
+                    .find_map(|(name, value)| match value {
+                        Value::Number(metres) if name == "LodDistance" => Some(*metres),
+                        _ => None,
+                    })
+                    .unwrap_or(20.0 * level as f32);
+                lod = lod.then(data.meshes[other.meshes.start].0, distance);
+                if let Some(coarser) = player.entity(coarser) {
+                    commands.entity(coarser).remove::<Mesh3d>();
+                }
+            }
+            if lod.levels().len() > 1 {
+                commands.entity(entity).insert(lod);
+                made += 1;
+            }
+        }
+        made
+    }
+
+    /// The number of the object called `name` in Blender (file order, as
+    /// [`AnimationPlayer::entity`] counts). Names are looked up in a sorted list made
+    /// when the scene was loaded: no walk over the objects, let alone over entities.
+    pub fn object_named(&self, scene: SceneId, name: &str) -> Option<usize> {
+        let data = self.scenes.get(scene.0)?;
+        data.by_name
+            .binary_search_by(|&object| data.objects[object as usize].name.as_str().cmp(name))
+            .ok()
+            .map(|place| data.by_name[place] as usize)
+    }
+
+    /// The entity spawned for the object called `name` in Blender. `player` is the
+    /// [`AnimationPlayer`] on the root the scene was spawned under (it knows which
+    /// entities are this copy's: a scene can be spawned many times).
+    pub fn entity_named(&self, player: &AnimationPlayer, name: &str) -> Option<Entity> {
+        player.entity(self.object_named(player.scene, name)?)
+    }
+
+    /// The mesh of the object called `name` as [`Scenes::spawn`] would draw it, with
+    /// its material: for drawing it yourself, many times over with
+    /// [`Instances`](crate::Instances) or from afar with a [`Lod`](crate::Lod), without
+    /// spawning the scene. For an object with several materials, the first one's part.
+    /// `None` if there is no such object or it has no mesh that is drawn.
+    pub fn mesh_named(&self, scene: SceneId, name: &str) -> Option<Mesh3d> {
+        let data = self.scenes.get(scene.0)?;
+        let object = &data.objects[self.object_named(scene, name)?];
+        let part = data.meshes.get(object.meshes.start)?;
+        (!object.meshes.is_empty() && !is_unseen(object)).then(|| data.part(part))
+    }
+
+    /// Where object number `object` is in its scene: its own transform after all its
+    /// parents'.
+    fn place_of(data: &SceneData, object: usize) -> Transform {
+        let mut place = data.objects[object].transform;
+        let mut parent = data.objects[object].parent;
+        while let Some(above) = parent {
+            place = data.objects[above].transform.mul_transform(place);
+            parent = data.objects[above].parent;
+        }
+        place
+    }
+
+    /// Where the object called `name` is in its scene, read from the file: for placing
+    /// something at a marker (an empty in Blender) without looking for its entity.
+    /// Relative to the scene's root: if you moved the root, apply its transform too.
+    pub fn marker(&self, scene: SceneId, name: &str) -> Option<Transform> {
+        let data = self.scenes.get(scene.0)?;
+        Some(Self::place_of(data, self.object_named(scene, name)?))
+    }
+
+    /// Every object whose name starts with `prefix`, with its place in the scene, in the
+    /// order of the names. Blender names copies `Crate`, `Crate.001`, `Crate.002`:
+    /// `markers(level, "Crate")` is all of them.
+    pub fn markers<'a>(
+        &'a self,
+        scene: SceneId,
+        prefix: &'a str,
+    ) -> impl Iterator<Item = (&'a str, Transform)> {
+        let data = self.scenes.get(scene.0);
+        let names = data.map_or(&[][..], |data| &data.by_name[..]);
+        // Names that start with the prefix are next to each other in the sorted list.
+        let first = names.partition_point(|&object| {
+            data.is_some_and(|data| data.objects[object as usize].name.as_str() < prefix)
+        });
+        names[first..]
+            .iter()
+            .map(move |&object| (data.unwrap(), object as usize))
+            .take_while(move |(data, object)| data.objects[*object].name.starts_with(prefix))
+            .map(|(data, object)| {
+                (
+                    data.objects[object].name.as_str(),
+                    Self::place_of(data, object),
+                )
+            })
+    }
+
+    /// The scene's spawn points (objects with a `SpawnPoint` property) in file order:
+    /// each with its name and its place in the scene. The name is the property's value
+    /// if that is text (`SpawnPoint = "north gate"`), otherwise the object's own name.
+    pub fn spawn_points(&self, scene: SceneId) -> impl Iterator<Item = (&str, Transform)> {
+        let data = self.scenes.get(scene.0);
+        self.objects_of(scene)
+            .iter()
+            .enumerate()
+            .filter_map(move |(number, object)| {
+                let (_, value) = object.properties.iter().find(|(n, _)| n == "SpawnPoint")?;
+                let name = match value {
+                    Value::Text(name) => name.as_str(),
+                    Value::Number(_) => object.name.as_str(),
+                };
+                Some((name, Self::place_of(data?, number)))
+            })
+    }
+
+    /// The spawn point called `name` (see [`Scenes::spawn_points`]).
+    pub fn spawn_point(&self, scene: SceneId, name: &str) -> Option<Transform> {
+        self.spawn_points(scene)
+            .find(|(known, _)| *known == name)
+            .map(|(_, place)| place)
+    }
+
+    /// Whether the scene is loaded (false once it has been unloaded).
+    pub fn is_loaded(&self, scene: SceneId) -> bool {
+        self.scenes.get(scene.0).is_some()
+    }
+
+    /// How many scenes are loaded.
+    pub fn len(&self) -> usize {
+        self.scenes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.scenes.len() == 0
+    }
+
+    /// Notes everything that is loaded now: scenes, meshes, textures and fonts, whoever
+    /// loaded them. [`Scenes::unload_since`] later unloads everything loaded after this
+    /// moment.
+    pub fn mark(&self, display: &Display, meshes: &Meshes) -> LoadMark {
+        LoadMark {
+            scenes: self.scenes.mark(),
+            meshes: meshes.mark(),
+            display: display.mark(),
+        }
+    }
+
+    /// Unloads everything loaded since `mark` was taken: scenes with their collision and
+    /// animations, their meshes, their textures, and also the meshes, textures and fonts
+    /// the game loaded itself in that time. Memory and video memory are free again at
+    /// once, and a file unloaded this way is read again when it is next asked for.
+    ///
+    /// This is the one way to unload, because textures are stacked in video memory:
+    /// everything after a moment, never one thing from the middle. Load what stays for
+    /// the whole game first, take a mark, then load what comes and goes (a level).
+    ///
+    /// Every entity with an [`AnimationPlayer`] of an unloaded scene (the root a scene
+    /// was spawned under) is despawned by the plugin before the frame is drawn (after
+    /// `PostUpdate`), and its children with it. Other entities that still hold a stale [`MeshId`] or
+    /// [`TextureId`] are simply not drawn; despawn them yourself.
+    pub fn unload_since(&mut self, mark: LoadMark, display: &mut Display, meshes: &mut Meshes) {
+        self.scenes.unload_since(mark.scenes);
+        let scenes = &self.scenes;
+        self.by_path
+            .retain(|(_, scene)| scenes.get(scene.0).is_some());
+        meshes.unload_since(mark.meshes);
+        display.unload_since(mark.display);
+        self.unloads = self.unloads.wrapping_add(1);
+        self.sweep = Some(sweep);
+    }
+
+    /// Loads the prop `PROP_<name>` (once: later calls return the same scene).
+    pub fn load_prop(
+        &mut self,
+        name: &str,
+        display: &mut Display,
+        meshes: &mut Meshes,
+    ) -> Result<SceneId, SceneError> {
+        self.load(&format!("props/PROP_{name}.scn"), display, meshes)
+    }
+
+    /// Makes one more copy of the prop `PROP_<name>` at `place` and returns its root
+    /// (see [`Scenes::spawn`]): an enemy, a pickup, anything made once in Blender and
+    /// used many times. The file is read the first time only; every copy draws from the
+    /// same meshes and textures. To keep that first read out of the middle of play,
+    /// call [`Scenes::load_prop`] while the level loads.
+    pub fn spawn_prop(
+        &mut self,
+        name: &str,
+        place: Transform,
+        commands: &mut Commands,
+        display: &mut Display,
+        meshes: &mut Meshes,
+    ) -> Result<Entity, SceneError> {
+        let scene = self.load_prop(name, display, meshes)?;
+        let root = commands.spawn((place, Name::new(String::from(name)))).id();
+        self.spawn_under(scene, root, commands);
+        Ok(root)
     }
 
     /// Makes the scene's entities. Returns the root: an entity with an identity transform
@@ -759,7 +1684,10 @@ impl Scenes {
     /// [`AnimationPlayer`]. Use it to put a scene (a prop, a character) on an entity of
     /// your own: `root` needs a `Transform`.
     pub fn spawn_under(&self, scene: SceneId, root: Entity, commands: &mut Commands) {
-        let data = &self.scenes[scene.0];
+        // (A scene that has been unloaded: nothing to make.)
+        let Some(data) = self.scenes.get(scene.0) else {
+            return;
+        };
         let mut entities: Vec<Entity> = Vec::with_capacity(data.objects.len());
         let (mut has_camera, mut has_sun) = (false, false);
         // Mesh parts that follow an armature: the entity and the armature's number.
@@ -774,23 +1702,31 @@ impl Scenes {
                 ))
                 .id();
             let collider = is_collider(object);
-            // A collision surface is not drawn.
-            let parts = if collider {
+            // A collision surface is not drawn, and neither is a trigger.
+            let parts = if is_unseen(object) {
                 &[][..]
             } else {
                 &data.meshes[object.meshes.clone()]
             };
-            for (n, &(mesh, material, has_normals)) in parts.iter().enumerate() {
-                let material = &data.materials[material];
-                let mut part = Mesh3d::new(mesh, material.color);
-                part.texture = material.texture.map(|(texture, _)| texture);
-                part.repeat = material.texture.is_none_or(|(_, repeat)| repeat);
-                // Exported normals already say which edges are hard and which are round.
-                part.smooth = has_normals;
-                part.alpha_mode = material.alpha_mode;
-                part.opacity = material.opacity;
-                part.double_sided = material.double_sided;
-                part.unlit = material.unlit;
+            let blend = blend_of(&object.properties);
+            // A texture that moves, and fog that stays away (custom properties): they
+            // belong on every entity that draws a part of the object.
+            let number = |name: &str| {
+                object
+                    .properties
+                    .iter()
+                    .find_map(|(key, value)| match value {
+                        Value::Number(number) if key == name => Some(*number),
+                        _ => None,
+                    })
+            };
+            let speed = Vec2::new(
+                number("ScrollU").unwrap_or(0.0),
+                number("ScrollV").unwrap_or(0.0),
+            );
+            let no_fog = object.properties.iter().any(|(key, _)| key == "NoFog");
+            for (n, part) in parts.iter().enumerate() {
+                let part = data.part(part);
                 let part = if n == 0 {
                     commands.entity(entity).insert(part).id()
                 } else {
@@ -798,6 +1734,15 @@ impl Scenes {
                         .spawn((part, Transform::IDENTITY, ChildOf(entity)))
                         .id()
                 };
+                if let Some(blend) = blend {
+                    commands.entity(part).insert(blend);
+                }
+                if speed != Vec2::ZERO {
+                    commands.entity(part).insert(UvScroll::new(speed));
+                }
+                if no_fog {
+                    commands.entity(part).insert(NoFog);
+                }
                 if let Some(armature) = object.armature {
                     bent.push((part, armature));
                 }
@@ -831,8 +1776,8 @@ impl Scenes {
                 }
                 _ => {}
             }
-            // Custom properties: all of them for the game to read, and the four the
-            // engine knows as components.
+            // Custom properties: all of them for the game to read, and the ones the
+            // engine knows as components (`Blend` was given to the meshes above).
             if !object.properties.is_empty() {
                 let properties = Properties(object.properties.clone());
                 let mut entity = commands.entity(entity);
@@ -844,6 +1789,30 @@ impl Scenes {
                 }
                 if collider {
                     entity.insert(ColliderMarker);
+                }
+                if properties.has("Trigger") {
+                    // A box as large as the object's mesh, or for an empty one metre
+                    // each way from its middle; the object's scale stretches either.
+                    let (offset, half) = object.bounds.unwrap_or((Vec3::ZERO, Vec3::ONE));
+                    let shape = if properties.text("Trigger") == Some("sphere") {
+                        Shape::Sphere {
+                            radius: half.max_element(),
+                        }
+                    } else {
+                        Shape::Cuboid { half }
+                    };
+                    let bits = |name: &str, otherwise: u16| {
+                        properties
+                            .number(name)
+                            .map_or(otherwise, |number| number as u16)
+                    };
+                    entity.insert(Collider {
+                        shape,
+                        offset,
+                        layers: bits("Layers", 1),
+                        mask: bits("Mask", 1),
+                        trigger: true,
+                    });
                 }
                 if let Some(prop) = properties.text("PropSpawn") {
                     entity.insert(PropSpawn {
@@ -874,7 +1843,59 @@ impl Scenes {
             speed: 1.0,
             repeat: true,
             fresh: false,
+            span: Span::default(),
+            driven: false,
         });
+    }
+}
+
+/// Which of two objects' names comes first. (A function of its own, and never made part
+/// of its caller: the sort that uses it is otherwise 20 KB of program, the comparison
+/// of two names copied into its every step.)
+#[inline(never)]
+fn name_order(objects: &[Object], a: u16, b: u16) -> core::cmp::Ordering {
+    objects[a as usize].name.cmp(&objects[b as usize].name)
+}
+
+/// The job an unload has asked for, if the plugin has not taken it yet.
+pub(crate) fn requested(world: &mut World) -> crate::jobs::Request {
+    let mut scenes = world.get_resource_mut::<Scenes>()?;
+    scenes.bypass_change_detection().sweep.take()
+}
+
+/// What [`despawn_unloaded`] reads.
+type Sweeping<'w, 's> = (
+    Commands<'w, 's>,
+    Res<'w, Scenes>,
+    Local<'s, u32>,
+    Query<'w, 's, (Entity, &'static AnimationPlayer)>,
+);
+
+/// [`despawn_unloaded`] as a job: after the game's `Update`, before the frame is drawn.
+fn sweep(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    crate::jobs::with::<Sweeping>(world, state, |(commands, scenes, seen, players)| {
+        despawn_unloaded(commands, scenes, seen, players)
+    });
+}
+
+/// After an unload: despawns every entity that carries the [`AnimationPlayer`] of a
+/// scene that is gone (a scene's root, or the entity a scene was spawned under), and
+/// its children with it. Returns at once in a frame without an unload.
+pub(crate) fn despawn_unloaded(
+    mut commands: Commands,
+    scenes: Res<Scenes>,
+    mut seen: Local<u32>,
+    players: Query<(Entity, &AnimationPlayer)>,
+) {
+    if *seen == scenes.unloads {
+        return;
+    }
+    *seen = scenes.unloads;
+    for (entity, player) in &players {
+        if !scenes.is_loaded(player.scene) {
+            // (A prop inside a level goes with the level's root: not an error.)
+            commands.entity(entity).try_despawn();
+        }
     }
 }
 
@@ -892,21 +1913,30 @@ pub(crate) fn rotate(time: Res<Time>, mut turning: Query<(&Rotate, &mut Transfor
 /// `ColliderMarker` objects.
 ///
 /// Two questions cover walking around: [`Collision::ground`] (how high is the floor
-/// here?) and [`Collision::push_out`] (I am this wide: where can I stand?).
+/// here?) and [`Collision::push_out`] (I am this wide: where can I stand?);
+/// [`Character`](crate::Character) asks both for you. [`Collision::ray`] and
+/// [`Collision::segment`] say what a line hits first.
 pub struct Collision {
-    triangles: Vec<[Vec3; 3]>,
+    pub(crate) triangles: Vec<[Vec3; 3]>,
     /// The triangles' numbers by square of the ground they are over, for quick lookup.
-    cells: Vec<Vec<u16>>,
+    pub(crate) cells: Vec<Vec<u16>>,
     /// The corner of the first cell, and how many cells there are across and deep.
-    origin: Vec2,
-    size: (usize, usize),
+    pub(crate) origin: Vec2,
+    pub(crate) size: (usize, usize),
 }
 
 /// Side of a lookup cell in metres.
-const CELL: f32 = 4.0;
+pub(crate) const CELL: f32 = 4.0;
+
+/// A surface counts as floor when it is within 60° of level: the square of the least
+/// upward part of a floor's direction of length 1.
+pub(crate) const FLOOR: f32 = 0.25;
 
 impl Collision {
-    fn new(mut triangles: Vec<[Vec3; 3]>) -> Collision {
+    /// Collision made of triangles of your own (corners anticlockwise seen from the
+    /// front), for a level built in code. At most 65 535 triangles are kept. Building
+    /// allocates: do it when a level starts or changes, not every frame.
+    pub fn from_triangles(mut triangles: Vec<[Vec3; 3]>) -> Collision {
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -949,7 +1979,7 @@ impl Collision {
     }
 
     /// The triangles over the ground square that holds (x, z).
-    fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
+    pub(crate) fn near(&self, x: f32, z: f32) -> impl Iterator<Item = &[Vec3; 3]> {
         let (cx, cz) = ((x - self.origin.x) / CELL, (z - self.origin.y) / CELL);
         let inside =
             cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
@@ -965,18 +1995,23 @@ impl Collision {
     /// above the point by more than `step` (the height of a step one can climb).
     /// `None` over a hole or outside the level.
     pub fn ground(&self, point: Vec3, step: f32) -> Option<f32> {
-        self.surface_raw(point, step).map(|(height, _)| height)
+        self.surface_raw(point, step, FLOOR)
+            .map(|(height, _)| height)
     }
 
     /// Like [`Collision::ground`], with the direction the floor faces there (not of
     /// length 1: the caller scales it if it needs that).
-    fn surface_raw(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
+    ///
+    /// `floor` is how level a surface must be to count: the square of the least upward
+    /// part of its direction ([`FLOOR`] everywhere but for a [`Character`](crate::Character)
+    /// with its own steepest slope).
+    pub(crate) fn surface_raw(&self, point: Vec3, step: f32, floor: f32) -> Option<(f32, Vec3)> {
         let mut best: Option<(f32, Vec3)> = None;
         for [a, b, c] in self.near(point.x, point.z) {
             // Only surfaces that face up, and enough to stand on (not the underside of a
             // roof or a bridge: a triangle's corners go anticlockwise seen from its front).
             let normal = (*b - *a).cross(*c - *a);
-            if normal.y <= 0.0 || normal.y * normal.y < 0.25 * normal.length_squared() {
+            if normal.y <= 0.0 || normal.y * normal.y < floor * normal.length_squared() {
                 continue;
             }
             // Is (x, z) inside the triangle seen from above? Then the three "which side
@@ -1000,34 +2035,52 @@ impl Collision {
 
     /// The floor under `point`: its height and the direction it faces, length 1.
     pub(crate) fn surface(&self, point: Vec3, step: f32) -> Option<(f32, Vec3)> {
-        self.surface_raw(point, step).map(|(height, normal)| {
-            let length = ps2_rt::float::sqrt(normal.length_squared());
-            (height, normal / length)
-        })
+        self.surface_raw(point, step, FLOOR)
+            .map(|(height, normal)| {
+                let length = ps2_rt::float::sqrt(normal.length_squared());
+                (height, normal / length)
+            })
     }
 
     /// Moves a ball of `radius` at `centre` out of any wall it overlaps and returns
     /// where it ends up. Call it with where the player wants to be: sliding along walls
     /// comes for free.
     pub fn push_out(&self, centre: Vec3, radius: f32) -> Vec3 {
+        self.push_out_of(centre, radius, FLOOR)
+    }
+
+    /// [`Collision::push_out`] with what counts as a wall: every surface less level
+    /// than `floor` (see [`Collision::surface_raw`]).
+    pub(crate) fn push_out_of(&self, centre: Vec3, radius: f32, floor: f32) -> Vec3 {
         let mut centre = centre;
         // Twice, so that a corner between two walls settles.
         for _ in 0..2 {
-            for triangle in self.near(centre.x, centre.z) {
-                let [a, b, c] = *triangle;
-                // Walls only: floors are handled by `ground`.
-                let normal = (b - a).cross(c - a);
-                if normal.y * normal.y >= 0.25 * normal.length_squared() {
-                    continue;
-                }
-                let nearest = closest_point(centre, a, b, c);
-                let away = centre - nearest;
-                let distance_squared = away.length_squared();
-                if distance_squared < radius * radius && distance_squared > 1e-8 {
-                    let distance = bevy_math::ops::sqrt(distance_squared);
-                    // Push sideways only: walls do not lift or sink the player.
-                    let push = Vec3::new(away.x, 0.0, away.z) * ((radius - distance) / distance);
-                    centre += push;
+            // Every ground square the ball reaches: a wall just across the edge of the
+            // ball's own square counts too. (A triangle met twice pushes once.)
+            let (xs, zs) = (
+                cells(centre.x - self.origin.x, radius, self.size.0),
+                cells(centre.z - self.origin.y, radius, self.size.1),
+            );
+            for z in zs {
+                for x in xs.clone() {
+                    for &number in &self.cells[z * self.size.0 + x] {
+                        let [a, b, c] = self.triangles[number as usize];
+                        // Walls only: floors are handled by `ground`.
+                        let normal = (b - a).cross(c - a);
+                        if normal.y * normal.y >= floor * normal.length_squared() {
+                            continue;
+                        }
+                        let nearest = closest_point(centre, a, b, c);
+                        let away = centre - nearest;
+                        let distance_squared = away.length_squared();
+                        if distance_squared < radius * radius && distance_squared > 1e-8 {
+                            let distance = bevy_math::ops::sqrt(distance_squared);
+                            // Push sideways only: walls do not lift or sink the player.
+                            let push =
+                                Vec3::new(away.x, 0.0, away.z) * ((radius - distance) / distance);
+                            centre += push;
+                        }
+                    }
                 }
             }
         }
@@ -1035,8 +2088,18 @@ impl Collision {
     }
 }
 
+/// The lookup cells along one axis that `at` ± `radius` reaches, where `at` is measured
+/// from the first cell's edge and there are `count` cells. Empty outside the level.
+fn cells(at: f32, radius: f32, count: usize) -> core::ops::Range<usize> {
+    let (low, high) = ((at - radius) / CELL, (at + radius) / CELL);
+    if high < 0.0 || low >= count as f32 {
+        return 0..0;
+    }
+    low.max(0.0) as usize..(high as usize).min(count - 1) + 1
+}
+
 /// The point of triangle `abc` nearest to `p`.
-fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
+pub(crate) fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
     let (ab, ac, ap) = (b - a, c - a, p - a);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
     if d1 <= 0.0 && d2 <= 0.0 {
@@ -1070,11 +2133,12 @@ fn closest_point(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Vec3 {
 
 /// Plays a scene's animations on the entities spawned for it. Lives on the scene's root.
 #[derive(Component)]
+#[component(on_add = enlist_animate)]
 pub struct AnimationPlayer {
-    scene: SceneId,
+    pub(crate) scene: SceneId,
     /// The entity of each object, in file order.
-    entities: Vec<Entity>,
-    animation: Option<usize>,
+    pub(crate) entities: Vec<Entity>,
+    pub(crate) animation: Option<usize>,
     /// Seconds into the animation.
     pub time: f32,
     /// 1 is normal speed, 2 twice as fast, 0 paused, negative backwards.
@@ -1083,7 +2147,12 @@ pub struct AnimationPlayer {
     pub repeat: bool,
     /// An animation has just been started: before its first pose, every object goes
     /// back to how it stands in the file.
-    fresh: bool,
+    pub(crate) fresh: bool,
+    /// What the last frame played, for [`AnimationEvents`](crate::AnimationEvents).
+    pub(crate) span: Span,
+    /// An [`AnimationBlend`](crate::AnimationBlend) on the same entity moves and poses
+    /// this player: [`animate`] leaves it alone.
+    pub(crate) driven: bool,
 }
 
 impl AnimationPlayer {
@@ -1126,6 +2195,8 @@ impl AnimationPlayer {
             speed: 1.0,
             repeat: true,
             fresh: false,
+            span: Span::default(),
+            driven: false,
         }
     }
 
@@ -1135,7 +2206,42 @@ impl AnimationPlayer {
     }
 }
 
+/// The first [`AnimationPlayer`] of a game puts [`animate`] on the plugin's list (see
+/// [`crate::jobs`]), ahead of the jobs that move things: a game that spawns no scene
+/// has none of that code.
+fn enlist_animate(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_first::<AnimationPlayer>(
+        &mut world,
+        crate::jobs::ANIMATE,
+        |world, state, _| {
+            crate::jobs::with::<Animating>(world, state, |(time, scenes, players, transforms)| {
+                animate(time, scenes, players, transforms)
+            });
+        },
+    );
+}
+
+/// What [`animate`] reads and changes.
+type Animating<'w, 's> = (
+    Res<'w, Time>,
+    Res<'w, Scenes>,
+    Query<'w, 's, &'static mut AnimationPlayer>,
+    Query<'w, 's, &'static mut Transform>,
+);
+
+/// The same for [`rotate`], which runs after animations.
+fn enlist_rotate(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_first::<Rotate>(&mut world, crate::jobs::ROTATE, |world, state, _| {
+        type Turning<'w, 's> = (
+            Res<'w, Time>,
+            Query<'w, 's, (&'static Rotate, &'static mut Transform)>,
+        );
+        crate::jobs::with::<Turning>(world, state, |(time, turning)| rotate(time, turning));
+    });
+}
+
 /// Moves every playing animation forward and poses its objects.
+#[optimize(speed)]
 pub(crate) fn animate(
     time: Res<Time>,
     scenes: Res<Scenes>,
@@ -1143,73 +2249,42 @@ pub(crate) fn animate(
     mut transforms: Query<&mut Transform>,
 ) {
     for mut player in &mut players {
-        let Some(clip) = player
-            .animation
-            .and_then(|index| scenes.scenes[player.scene.0].clips.get(index))
-        else {
+        // (Nothing to play once the scene has been unloaded.)
+        let Some(data) = scenes.scenes.get(player.scene.0) else {
             continue;
         };
-        let mut at = player.time + time.delta_secs() * player.speed;
-        if clip.length > 0.0 && (at > clip.length || at < 0.0) {
-            at = if player.repeat {
-                // Wrap around without a division-heavy modulo: animations rarely skip laps.
-                let mut wrapped = at;
-                while wrapped > clip.length {
-                    wrapped -= clip.length;
-                }
-                while wrapped < 0.0 {
-                    wrapped += clip.length;
-                }
-                wrapped
-            } else {
-                at.clamp(0.0, clip.length)
-            };
+        if player.driven {
+            continue;
         }
+        let Some(clip) = player.animation.and_then(|index| data.clips.get(index)) else {
+            continue;
+        };
+        let moved = time.delta_secs() * player.speed;
+        let at = advance(player.time, moved, clip.length, player.repeat);
+        player.span = Span {
+            from: player.time,
+            moved,
+            first: player.fresh,
+            stamp: player.span.stamp.wrapping_add(1),
+        };
         player.time = at;
         if player.fresh {
             player.fresh = false;
-            let objects = &scenes.scenes[player.scene.0].objects;
-            for (object, &entity) in objects.iter().zip(&player.entities) {
+            for (object, &entity) in data.objects.iter().zip(&player.entities) {
                 if let Ok(mut transform) = transforms.get_mut(entity) {
                     *transform = object.transform;
                 }
             }
         }
-        for channel in &clip.channels {
-            let Some(mut transform) = player
+        clip.pose(at, |object, value| {
+            if let Some(mut transform) = player
                 .entities
-                .get(channel.object)
+                .get(object)
                 .and_then(|&entity| transforms.get_mut(entity).ok())
-            else {
-                continue;
-            };
-            let Some((from, to, blend)) = keys_around(&channel.times, at, channel.step) else {
-                continue;
-            };
-            let v = &channel.values;
-            match channel.what {
-                Property::Rotation => {
-                    let key = |k: usize| {
-                        Quat::from_xyzw(v[k * 4], v[k * 4 + 1], v[k * 4 + 2], v[k * 4 + 3])
-                    };
-                    let (a, b) = (key(from), key(to));
-                    // Blend along the shorter way round, then bring the length back to 1.
-                    // (Cheaper than a true spherical blend and indistinguishable between
-                    // keys as close together as an exporter writes them.)
-                    let b = if a.dot(b) < 0.0 { -b } else { b };
-                    transform.rotation = (a + (b - a) * blend).normalize();
-                }
-                what => {
-                    let key = |k: usize| Vec3::new(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]);
-                    let value = key(from) + (key(to) - key(from)) * blend;
-                    if what == Property::Position {
-                        transform.translation = value;
-                    } else {
-                        transform.scale = value;
-                    }
-                }
+            {
+                value.apply(&mut transform);
             }
-        }
+        });
     }
 }
 
@@ -1243,7 +2318,7 @@ mod tests {
     fn room() -> Collision {
         let floor =
             |a: [f32; 2], b: [f32; 2], c: [f32; 2]| [a, b, c].map(|p| Vec3::new(p[0], 1.0, p[1]));
-        Collision::new(alloc::vec![
+        Collision::from_triangles(alloc::vec![
             floor([-5.0, 5.0], [5.0, 5.0], [5.0, -5.0]),
             floor([-5.0, 5.0], [5.0, -5.0], [-5.0, -5.0]),
             [
@@ -1260,6 +2335,20 @@ mod tests {
     }
 
     #[test]
+    fn the_blend_property_names_a_mode() {
+        let with = |value: Value| alloc::vec![(String::from("Blend"), value)];
+        let text = |mode: &str| Value::Text(String::from(mode));
+        assert_eq!(blend_of(&with(text("add"))), Some(Blend::Add));
+        assert_eq!(blend_of(&with(text("Subtract"))), Some(Blend::Subtract));
+        // Ordinary mixing needs no component, and a number or a misspelling is not a mode.
+        assert_eq!(blend_of(&with(text("over"))), None);
+        assert_eq!(blend_of(&with(Value::Number(1.0))), None);
+        assert_eq!(blend_of(&with(text("glow"))), None);
+        assert_eq!(blend_of(&[(String::from("blend"), text("add"))]), None);
+        assert_eq!(blend_of(&[]), None);
+    }
+
+    #[test]
     fn the_floor_is_found_and_holes_are_not() {
         let room = room();
         assert_eq!(room.ground(Vec3::new(2.0, 3.0, 1.0), 0.5), Some(1.0));
@@ -1271,7 +2360,7 @@ mod tests {
     #[test]
     fn the_floor_says_which_way_it_faces() {
         // A ramp rising one metre over two along x: it faces up and back along x.
-        let ramp = Collision::new(alloc::vec![[
+        let ramp = Collision::from_triangles(alloc::vec![[
             Vec3::new(0.0, 0.0, -1.0),
             Vec3::new(0.0, 0.0, 1.0),
             Vec3::new(2.0, 1.0, 1.0),
@@ -1295,6 +2384,227 @@ mod tests {
         // Far from the wall nothing happens.
         let free = Vec3::new(1.0, 2.0, 0.0);
         assert_eq!(room.push_out(free, 0.5), free);
+    }
+
+    /// A scene of objects with these names, parents, places along x and properties.
+    #[allow(clippy::type_complexity)]
+    fn scene_of(objects: &[(&str, Option<usize>, f32, &[(&str, Value)])]) -> SceneData {
+        let objects: Vec<Object> = objects
+            .iter()
+            .map(|&(name, parent, x, properties)| Object {
+                name: String::from(name),
+                parent,
+                meshes: 0..0,
+                kind: 0,
+                transform: Transform::from_xyz(x, 0.0, 0.0),
+                extra: [0.0; 4],
+                properties: properties
+                    .iter()
+                    .map(|(name, value)| (String::from(*name), value.clone()))
+                    .collect(),
+                armature: None,
+                bounds: None,
+            })
+            .collect();
+        let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
+        SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects,
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: None,
+            props: Vec::new(),
+            by_name,
+        }
+    }
+
+    fn yard() -> (Scenes, SceneId) {
+        let text = |text: &str| Value::Text(String::from(text));
+        let mut scenes = Scenes::default();
+        let yard = SceneId(scenes.scenes.push(scene_of(&[
+            ("Gate", None, 10.0, &[("SpawnPoint", text("north gate"))]),
+            ("Crate.001", None, 2.0, &[]),
+            ("Wagon", None, 5.0, &[]),
+            ("Crate", Some(2), 1.0, &[]),
+            ("Start", None, -3.0, &[("SpawnPoint", Value::Number(1.0))]),
+            ("Crater", None, 7.0, &[]),
+            ("Bat", None, 0.0, &[]),
+        ])));
+        (scenes, yard)
+    }
+
+    #[test]
+    fn an_object_is_found_by_its_name() {
+        let (scenes, yard) = yard();
+        assert_eq!(scenes.object_named(yard, "Wagon"), Some(2));
+        assert_eq!(scenes.object_named(yard, "Crate"), Some(3));
+        assert_eq!(scenes.object_named(yard, "crate"), None);
+        assert_eq!(scenes.object_named(yard, "Crat"), None);
+        // A marker's place is its own after its parents': the crate rides the wagon.
+        let place = |name: &str| scenes.marker(yard, name).map(|at| at.translation.x);
+        assert_eq!(place("Crate"), Some(6.0));
+        assert_eq!(place("Crate.001"), Some(2.0));
+        assert_eq!(place("Nothing"), None);
+    }
+
+    #[test]
+    fn markers_are_the_names_that_start_alike_in_order() {
+        let (scenes, yard) = yard();
+        let names = |prefix: &'static str| -> Vec<&str> {
+            scenes.markers(yard, prefix).map(|(name, _)| name).collect()
+        };
+        assert_eq!(names("Crate"), ["Crate", "Crate.001", "Crater"]);
+        assert_eq!(names("Crate."), ["Crate.001"]);
+        assert_eq!(names("Z"), [] as [&str; 0]);
+        assert_eq!(names("").len(), 7);
+        let places: Vec<f32> = scenes
+            .markers(yard, "Crate")
+            .map(|(_, at)| at.translation.x)
+            .collect();
+        assert_eq!(places, [6.0, 2.0, 7.0]);
+    }
+
+    #[test]
+    fn spawn_points_have_names() {
+        let (scenes, yard) = yard();
+        let names: Vec<&str> = scenes.spawn_points(yard).map(|(name, _)| name).collect();
+        // The property's text if it has one, otherwise the object's name.
+        assert_eq!(names, ["north gate", "Start"]);
+        let place = |name: &str| scenes.spawn_point(yard, name).map(|at| at.translation.x);
+        assert_eq!(place("north gate"), Some(10.0));
+        assert_eq!(place("Start"), Some(-3.0));
+        assert_eq!(place("Gate"), None);
+    }
+
+    #[test]
+    fn an_unloaded_scene_answers_nothing() {
+        let (mut scenes, yard) = yard();
+        scenes
+            .by_path
+            .push((String::from("levels/LVL_Yard.scn"), yard));
+        // What `Scenes::unload_since` does to the scenes themselves.
+        let mark = scenes.scenes.mark();
+        let later = SceneId(scenes.scenes.push(scene_of(&[("Bat", None, 0.0, &[])])));
+        assert!(scenes.is_loaded(later) && scenes.len() == 2);
+        scenes.scenes.unload_since(mark);
+        assert!(scenes.is_loaded(yard) && !scenes.is_loaded(later));
+        assert_eq!(scenes.object_named(later, "Bat"), None);
+        assert_eq!(scenes.object_count(later), 0);
+        assert_eq!(scenes.objects(later).count(), 0);
+        assert_eq!(scenes.markers(later, "").count(), 0);
+        assert_eq!(scenes.spawn_points(later).count(), 0);
+        assert_eq!(scenes.animation(later, "Idle"), None);
+        assert_eq!(scenes.animation_length(later, 0), 0.0);
+        assert!(scenes.collision(later).is_none() && scenes.marker(later, "Bat").is_none());
+        // A scene loaded in its place is another scene.
+        let next = SceneId(scenes.scenes.push(scene_of(&[("Owl", None, 0.0, &[])])));
+        assert_ne!(next, later);
+        assert_eq!(scenes.object_named(next, "Owl"), Some(0));
+        assert_eq!(scenes.object_named(later, "Owl"), None);
+    }
+
+    #[test]
+    fn the_parts_of_a_level_are_counted_before_they_are_loaded() {
+        // Three meshes of 1500, 1000 and 10 triangles go over in two batches: a batch
+        // ends once it holds 2048, so the first two make one and the third the next.
+        let mesh = |triangles: usize| RawMesh {
+            material: 0,
+            positions: Vec::new(),
+            normals: Vec::new(),
+            uvs: Vec::new(),
+            colors: Vec::new(),
+            weights: Vec::new(),
+            triangles: alloc::vec![[0; 3]; triangles],
+        };
+        let mut job = Job::new(None, Some(String::from("Yard")));
+        let parts = job.accept(Parsed {
+            textures: alloc::vec![
+                (String::from("a.qoi"), false),
+                (String::from("b.qoi"), true)
+            ],
+            materials: Vec::new(),
+            meshes: alloc::vec![mesh(1500), mesh(1000), mesh(10)],
+            objects: Vec::new(),
+            clips: Vec::new(),
+            armatures: Vec::new(),
+        });
+        // Two textures, two batches, putting it together, and the level's collision.
+        assert_eq!(parts, 6);
+        assert!(job.stage == Stage::Textures && job.raw.len() == 3);
+    }
+
+    /// A scene file with one object and one animation of one key, as `tools/gltf2scene.py`
+    /// writes it.
+    fn small_file() -> Vec<u8> {
+        let mut file = Vec::new();
+        file.extend(b"P2SC");
+        // Version; no textures, materials or meshes; one object, one animation; no armatures.
+        for count in [3u16, 0, 0, 0, 1, 1, 0] {
+            file.extend(count.to_le_bytes());
+        }
+        // The object: "Hip", no parent, no meshes, an empty, no armature.
+        file.extend(b"\x03Hip");
+        file.extend((-1i16).to_le_bytes());
+        file.extend([0u8; 4]);
+        file.extend([0u8, 0]);
+        for value in [0.0f32, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0] {
+            file.extend(value.to_le_bytes());
+        }
+        file.extend([0u8; 16]);
+        file.push(0);
+        // The animation: "Walk", one second, one channel: the object's position, one key.
+        file.extend(b"\x04Walk");
+        file.extend(1.0f32.to_le_bytes());
+        file.extend(1u16.to_le_bytes());
+        file.extend(0u16.to_le_bytes());
+        file.extend([0u8, 0]);
+        file.extend(1u16.to_le_bytes());
+        for value in [0.0f32, 1.0, 2.0, 3.0] {
+            file.extend(value.to_le_bytes());
+        }
+        file
+    }
+
+    #[test]
+    fn a_file_may_end_with_animation_events() {
+        // Without any, the file ends after the armatures, as it always did.
+        let parsed = parse(&small_file()).ok().unwrap();
+        assert!(parsed.clips.len() == 1 && parsed.clips[0].events.is_empty());
+        // Two events, written out of order: they are kept in the order of their times.
+        let mut file = small_file();
+        file.extend(2u16.to_le_bytes());
+        for (time, name) in [(0.75f32, &b"\x04Step"[..]), (0.25, &b"\x03Hit"[..])] {
+            file.extend(0u16.to_le_bytes());
+            file.extend(time.to_le_bytes());
+            file.extend(name);
+        }
+        let parsed = parse(&file).ok().unwrap();
+        let events: Vec<(f32, &str)> = parsed.clips[0]
+            .events
+            .iter()
+            .map(|(time, name)| (*time, name.as_str()))
+            .collect();
+        assert_eq!(events, [(0.25, "Hit"), (0.75, "Step")]);
+        // An event of an animation that is not there, or a file cut short: an error.
+        let mut wrong = small_file();
+        wrong.extend(1u16.to_le_bytes());
+        wrong.extend(5u16.to_le_bytes());
+        wrong.extend(0.5f32.to_le_bytes());
+        wrong.extend(b"\x03Hit");
+        assert!(matches!(parse(&wrong), Err(SceneError::Format)));
+        file.truncate(file.len() - 2);
+        assert!(matches!(parse(&file), Err(SceneError::Format)));
+    }
+
+    #[test]
+    fn the_time_wraps_round_or_stops_at_the_ends() {
+        assert_eq!(advance(0.5, 0.25, 2.0, true), 0.75);
+        assert_eq!(advance(1.75, 0.5, 2.0, true), 0.25);
+        assert_eq!(advance(0.25, -0.5, 2.0, true), 1.75);
+        assert_eq!(advance(1.75, 0.5, 2.0, false), 2.0);
+        assert_eq!(advance(0.25, -0.5, 2.0, false), 0.0);
     }
 
     #[test]

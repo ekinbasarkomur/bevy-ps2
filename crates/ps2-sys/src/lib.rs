@@ -30,6 +30,10 @@ pub mod libc {
         /// Moves the read position; `whence` 0 = from the start, 2 = from the end.
         /// Returns the new position.
         pub fn lseek(fd: c_int, offset: c_int, whence: c_int) -> c_int;
+        /// Deletes a file. 0 on success. NOT YET RUN ON A CONSOLE.
+        pub fn unlink(path: *const c_char) -> c_int;
+        /// Deletes an empty folder. 0 on success. NOT YET RUN ON A CONSOLE.
+        pub fn rmdir(path: *const c_char) -> c_int;
     }
     /// Heap statistics, as returned by [`mallinfo`]. All values in bytes unless noted.
     #[repr(C)]
@@ -163,6 +167,85 @@ pub mod debug {
     }
 }
 
+/// Folders through the console's basic file service (`fileio.h`, part of libkernel).
+/// The C library's `open`/`read`/`write` go through the same service.
+///
+/// NOT YET RUN ON A CONSOLE: the declarations follow PS2SDK's `ee/kernel/include/fileio.h`
+/// and `common/include/io_common.h`.
+pub mod fio {
+    use super::*;
+
+    /// What is known about one file (`io_stat_t`): 40 bytes.
+    #[repr(C)]
+    pub struct Stat {
+        /// What kind of entry it is; the bits depend on the device.
+        pub mode: c_uint,
+        pub attr: c_uint,
+        /// Size in bytes (the low 32 bits).
+        pub size: c_uint,
+        pub ctime: [u8; 8],
+        pub atime: [u8; 8],
+        pub mtime: [u8; 8],
+        pub hisize: c_uint,
+    }
+
+    /// One entry of a folder (`io_dirent_t`): 300 bytes.
+    #[repr(C)]
+    pub struct DirEntry {
+        pub stat: Stat,
+        /// The name, NUL-terminated.
+        pub name: [u8; 256],
+        pub unknown: c_uint,
+    }
+
+    /// `Stat::mode`: the entry is a folder (`FIO_SO_IFDIR`; a memory card's
+    /// `sceMcFileAttrSubdir` is the same bit).
+    pub const FIO_SO_IFDIR: c_uint = 0x0020;
+
+    unsafe extern "C" {
+        /// Opens a folder for listing. Returns a handle, or a negative error.
+        pub fn fioDopen(name: *const c_char) -> c_int;
+        pub fn fioDclose(fd: c_int) -> c_int;
+        /// Fetches the next entry. More than 0: `entry` was filled in; 0: the end;
+        /// negative: an error.
+        pub fn fioDread(fd: c_int, entry: *mut DirEntry) -> c_int;
+    }
+}
+
+/// The memory card (libmc; link with `-lmc`). Needs the IOP modules `rom0:SIO2MAN`,
+/// `rom0:MCMAN` and `rom0:MCSERV`.
+///
+/// NOT YET RUN ON A CONSOLE: the declarations follow PS2SDK's `ee/rpc/memorycard/include/libmc.h`.
+pub mod mc {
+    use super::*;
+
+    /// For [`mcInit`]: the drivers in the console's ROM (`MCMAN`/`MCSERV`).
+    pub const MC_TYPE_MC: c_int = 0;
+    /// What [`mcSync`] reports after [`mcGetInfo`]: 0 = the card that was there before,
+    /// -1 = a formatted card put in since the last call (also the first call),
+    /// -2 = an unformatted card, lower = no card or one that cannot be read.
+    pub const MC_UNFORMATTED: c_int = -2;
+
+    unsafe extern "C" {
+        /// Connects to the card driver. Once. 0 on success.
+        pub fn mcInit(kind: c_int) -> c_int;
+        /// Asks about the card in `port` (0 = slot 1): its kind, its free room in
+        /// clusters of 1024 bytes, and whether it is formatted. Only starts the
+        /// question: the answers are in place after [`mcSync`], whose `result` says how
+        /// it went (see [`MC_UNFORMATTED`]). 0 if the question was sent.
+        pub fn mcGetInfo(
+            port: c_int,
+            slot: c_int,
+            kind: *mut c_int,
+            free: *mut c_int,
+            format: *mut c_int,
+        ) -> c_int;
+        /// With `mode` 0: waits for the question asked last to be answered. Returns 1
+        /// when it is done; `result` then holds that question's own result.
+        pub fn mcSync(mode: c_int, cmd: *mut c_int, result: *mut c_int) -> c_int;
+    }
+}
+
 /// Talking to the I/O processor (IOP), the second CPU that runs the device drivers.
 pub mod sif {
     use super::*;
@@ -193,7 +276,10 @@ pub mod pad {
         pub right_y: u8,
         pub left_x: u8,
         pub left_y: u8,
-        /// Pressure of each button on a DualShock 2, plus reserved bytes.
+        /// Pressure of each button on a DualShock 2 (0 = not touched, 255 = pressed hard),
+        /// in the order right, left, up, down, △, ○, ✕, □, L1, R1, L2, R2; then 12
+        /// reserved bytes. Only filled in once the controller is in pressure mode
+        /// ([`padEnterPressMode`]): the low four bits of `mode` are then 9.
         pub pressures: [u8; 24],
     }
 
@@ -203,7 +289,11 @@ pub mod pad {
     pub const STATE_FIND_CTP1: c_int = 2;
     /// Plugged in and ready.
     pub const STATE_STABLE: c_int = 6;
+    /// Busy carrying out a request (a change of mode, a motor set-up).
+    pub const STATE_EXECCMD: c_int = 5;
     pub const STATE_ERROR: c_int = 7;
+    /// [`padGetReqState`]: the last request is still being carried out.
+    pub const REQUEST_BUSY: u8 = 2;
     pub const MODE_TABLE: c_int = 4;
     /// Analog mode (sticks report positions).
     pub const MODE_DUALSHOCK: c_int = 1;
@@ -223,5 +313,21 @@ pub mod pad {
         /// Asks the controller to switch mode; the driver carries it out over the next
         /// frames. Returns non-zero if the request was accepted.
         pub fn padSetMainMode(port: c_int, slot: c_int, mode: c_int, lock: c_int) -> c_int;
+        /// How the last request (mode, pressure, motor set-up) went: 0 = done,
+        /// 1 = failed, [`REQUEST_BUSY`] = still at it. One request at a time.
+        pub fn padGetReqState(port: c_int, slot: c_int) -> u8;
+        /// 1 if the controller has pressure-sensitive buttons (a DualShock 2).
+        pub fn padInfoPressMode(port: c_int, slot: c_int) -> c_int;
+        /// Asks the controller to report button pressures. Non-zero if accepted.
+        pub fn padEnterPressMode(port: c_int, slot: c_int) -> c_int;
+        /// With `actuator` = -1 and `command` = 0: how many motors the controller has.
+        pub fn padInfoAct(port: c_int, slot: c_int, actuator: c_int, command: c_int) -> u8;
+        /// Says which byte of [`padSetActDirect`]'s data drives which motor: `[0, 1,
+        /// 0xff, 0xff, 0xff, 0xff]` puts the small motor in byte 0 and the large one in
+        /// byte 1. Once per plugged-in controller. Non-zero if accepted.
+        pub fn padSetActAlign(port: c_int, slot: c_int, align: *const c_char) -> c_int;
+        /// Sets the motors: byte 0 = small motor (0 or 1), byte 1 = large motor (0-255),
+        /// after the layout given to [`padSetActAlign`]. Non-zero on success.
+        pub fn padSetActDirect(port: c_int, slot: c_int, data: *const c_char) -> c_int;
     }
 }

@@ -177,6 +177,8 @@ fn turn(story: Res<Story>, mut crates: Query<&mut Transform, With<Crate>>) {
     }
 }
 
+// A Bevy system.
+#[allow(clippy::too_many_arguments)]
 fn checks(
     display: Res<Display>,
     stats: Res<FrameStats>,

@@ -85,6 +85,14 @@ mesh, runs only the first. Both have a step-for-step twin in Rust
 (`ps2_gs::vu1::reference`, `reference_lit`) that PC and web use, and `examples/vu1test`
 compares the two with it bit for bit on a console.
 
+Two more sources lie beside them, `vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`: the same
+two programs with a fog value per corner and an offset added to the texture points (73
+and 85 cycles a triangle, counted by hand). They have **not been assembled or run**:
+there is no `.bin` for them, the console build does not load them, and a console draws
+fogged and scrolling meshes on the main CPU. Their Rust twins (`reference_fog`,
+`reference_lit_fog`) are what PC and web run. `FOG_PROGRAMS` in `ps2-gs/src/vu1.rs` is
+the one switch that loads them once they have passed `vu1test` on a console.
+
 A triangle gets the chip's "do not draw" flag if it faces away (the sign of its area on
 screen), lies wholly beyond the far distance, or has a corner in front of the near
 distance or more than 1023 pixels from the screen's centre, which is all the chip can
@@ -145,6 +153,26 @@ a zigzag, so "the first four blocks" of a page are its top-left corner, not its 
 `ps2-gs` sizes each texture by the blocks it really touches, and `ps2-softgs` places
 blocks in the same order, so two textures that would overlap on the console overlap on the
 PC too.
+
+Textures are a stack: each is placed after the last, and memory comes back only from the
+top, down to a mark (`Screen::texture_mark`, `Screen::free_textures_since`). There is no
+list of free holes on purpose: with 4 MB and textures from 1 KB to 260 KB, holes would
+soon be too small for anything. That is where the rule for unloading comes from: a
+level's things are everything loaded since a mark, and they go together
+(see [Levels and loading](levels.md#3-the-rule-what-is-unloaded)).
+
+## Ids of things that can be unloaded
+
+Meshes, textures, fonts and scenes are named by small ids. A game that never unloads
+must not pay for the possibility, since the renderer looks a mesh and a texture up for
+every mesh drawn. So each kind is kept in two lists (`crates/bevy_ps2/src/store.rs`):
+until the first unload everything goes into the first, and an id is the place in it, as
+it always was. The first unload cuts that list back and closes it for good; what is
+loaded later goes into the second list, with ids that have the top bit set and carry
+the number of the unload they came after. A lookup tries the first list (one
+bounds-checked index, the same instructions as before); only an id that misses there is
+looked up in the second, where the number must match. A stale id therefore finds
+nothing, in either list, and nothing loaded later is ever found under it.
 
 ## Known harmless warning
 

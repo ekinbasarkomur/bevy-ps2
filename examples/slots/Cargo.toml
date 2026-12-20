@@ -1,0 +1,18 @@
+[package]
+name = "slots"
+description = "Save slots with summaries, settings in a save of their own, damaged saves, free space, and an autosave with its notice."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+
+# The ID of its disc image (`./x ps2 slots --release --iso`).
+[package.metadata.ps2]
+id = "SLUS_990.12"

@@ -65,13 +65,63 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   console's colour stepping was measured from 52 dumps and the software model reproduces
   them byte for byte. Texture coordinates are done but for the last bit of a gradient in
   about one triangle in twenty (0.10.1). Depth and fog across a triangle are next, by
-  the same method.
+  the same method. (Fog is drawn already, from documentation: see below.)
 - **Cheaper game systems**: transform propagation that skips what did not move (done,
   0.10.0), a clock
-  driven by the vertical blank (one fixed step per TV frame, the same game speed on PAL
-  and NTSC), `bevy_input` without reflection (about 0.5 MB of program, estimated).
+  driven by the vertical blank (written as a choice, `Clock::Frame`: one fixed step per
+  TV frame, the same game speed on PAL and NTSC, the same run every time; passes on a
+  PC and the web, not run on a console yet; see [Display options](display.md)),
+  `bevy_input` without reflection (about 0.5 MB of program, estimated).
 - Start drawing while the CPU is still busy; double buffering in VU1 memory when the
   vector unit becomes the limit.
+
+### More for models (unreleased, not run on a console yet)
+- Done on PC and web: `Billboard` (a picture that faces the camera, one sprite of the
+  graphics chip each, depth-tested), `Lod` (coarser meshes by distance, from `_LOD1`
+  names in Blender, with hysteresis), `AnimationBlend` (cross-fade and held blend of two
+  animations), `AnimationEvents` (named moments from Blender custom properties or from
+  code, sent as messages), `BoneAttachment`, `Instances` (many copies from one entity)
+  and `Mesh::repeated` (many copies as one mesh). Guide: [More for models](models.md);
+  example: `extras`.
+- To do on a console: run `extras`; see that a billboard's depth agrees with the meshes
+  around it (the sprite's one depth is worked out on the CPU, the meshes' on the vector
+  unit); measure 500 copies as entities, as `Instances` and as one mesh.
+- Known limits: `Instances` saves the entities but not the per-copy hand-off to the
+  vector unit (that needs a vector-unit program that takes several matrices per batch);
+  billboards are drawn after see-through meshes and stay upright when the camera rolls;
+  two animations mixed, not more; two bones per corner (four need a new file version
+  and a slower bending loop); level of detail by name only for objects with one
+  material, and not for boned meshes.
+
+### Levels and loading (unreleased, not run on a console yet)
+- Done on PC and web: unloading everything loaded since a mark (scenes, meshes,
+  textures, fonts, video memory), ids that go stale instead of dangling, `Levels` to
+  switch with one call, `Loading` to bring a level in a part each frame behind a
+  loading screen, entities found by their Blender names, named spawn points, markers
+  and templates (`Scenes::spawn_prop`). Guide: [Levels and loading](levels.md);
+  example: `levels`, which goes round two levels six times and finds memory (from the
+  third round on, to the byte), video memory and entity counts the same each time.
+- To do on a console: run `levels`; time a level's parts from a disc and over the
+  development link; see that `rally` and `scene` cost what they did.
+- Known limits: one read of 64 KB or one texture still stops the picture (a reader
+  thread would cure it; see music below); unloading is everything since a mark, never
+  one thing from the middle; sounds are not unloaded; the same prop asked for by two
+  levels is read again with each.
+
+### Collision and movement (unreleased, not run on a console yet)
+- Done on PC and web: rays and segments against a level (`Collision::ray`,
+  `Collision::segment`), collision from triangles in code, `Collider`s (ball, box) with
+  layers, the `Overlaps` list and its start and end messages, trigger volumes from a
+  `Trigger` property in Blender, and a `Character` controller that `hopper`, `scene`
+  and the starter now use. Guide: [Collision and movement](collision.md); example:
+  `bumps`.
+- To do on a console: run `bumps`, `hopper` and `scene`, and measure what 200 colliders
+  cost (expected 0.2 to 0.5 ms a frame).
+- Known limits: a box collider does not turn with its entity; rays do not see
+  colliders; the character feels walls with one ball (it walks under a low beam), and
+  does not stand on colliders or moving platforms; no capsule shape; the trigger route
+  was tested with a scene file written by hand as glTF, not with one exported from
+  Blender.
 
 ### 0.10.x — A better picture for free
 - ~~Baked lighting: vertex colours from Blender used as they are, three coloured
@@ -80,45 +130,188 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   second vector-unit program for them (`examples/dusk`, `vu1test`).
 - ~~Blob shadows, a sky backdrop~~ Done (0.10.1): `BlobShadow`, on the floor
   `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
-  a picture as the sky, and scrolling texture coordinates (water, lava). The vector
+  scrolling texture coordinates (water, lava). The vector
   unit reads a mesh's texture points from where they lie, so scrolling needs either an
   offset in both of its programs or a copy of the mesh's corners rewritten each frame.
 - **Put off to the next version**, in this order. Each needs its arithmetic measured on
   a console and built into the software model first, so that PC and console draw the
   same pixels:
-  1. Blend modes: additive (light, fire, glows), then subtractive, for rectangles,
-     sprites and meshes. Begun and not finished: the local branch `wip/blend-modes`
-     holds unverified code and two examples (`mixes`, `glow`); check it against a
-     console before using any of it.
-  2. Particles as an engine feature: an emitter of fixed size, no allocation per
-     frame, drawn in one batch (`examples/sparks` does it by hand today).
-  3. Fog by distance, as a variant of the vector-unit programs so that a batch
-     without fog costs what it does now; how the chip steps fog across a triangle is
-     to be measured.
-  4. Scrolling texture coordinates (see above).
-  5. Bilinear filtering for meshes, if its arithmetic can be measured.
-  6. A picture as the sky; point and spot lights; a blob shadow that bends over an edge.
+  1. ~~Blend modes: additive (light, fire, glows), then subtractive, for rectangles,
+     sprites and meshes.~~ Written (unreleased): the `Blend` component, from Blender
+     by a custom property, `examples/mixes`, [Effects](effects.md). **Not run on a
+     console, and the order above was not kept:** the software model's arithmetic for
+     the two new modes is from the chip's documentation, not from a measurement. The
+     measuring program is written (`examples/blends`); running it on a console and
+     correcting the model where they differ is what is left. Also left: a way to
+     carry the mode in a vector-unit batch, so that changing it between meshes does
+     not wait for the vector unit. (An older, unverified attempt is on the local
+     branch `wip/blend-modes` of the machine with the console, with two examples,
+     `mixes` and `glow`; compare it with this one there before deleting it.)
+  2. ~~Particles as an engine feature: an emitter of fixed size, no allocation per
+     frame, drawn in one batch.~~ Written (unreleased): the `Emitter` component, in
+     2D and 3D, `examples/embers`, [Effects](effects.md#particles). **Not run on a
+     console**: its times there are not known (the cost table has an empty column),
+     and its particles are added to the picture with the arithmetic of point 1. Left
+     for later: particles that turn, a picture that changes through a sheet's frames
+     over a particle's life, new particles spread along the way of an emitter that
+     moves fast, and a packet format with two register writes a particle instead of
+     three (the chip's REGLIST form).
+  3. Fog by distance. **Written, not run on a console** (unreleased): the `Fog`
+     resource, `NoFog`, fog in the software model and on the CPU's triangles, and two
+     more vector-unit programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) so that a batch
+     without fog costs what it does now. Still to do, all on a console
+     (`console-todo/fog.md`): measure how the chip steps fog across a triangle and how
+     it rounds the mix, and correct the software model; assemble the two programs and
+     compare them with their references in `vu1test`; then let the console's fogged
+     meshes go to the vector unit (until then the main CPU draws them); measure the
+     frame time with and without fog.
+  4. Scrolling texture coordinates. **Written, not run on a console** (unreleased):
+     `UvScroll`, an offset in the setup block of the same two new programs, added by
+     instructions that used to add zero. The same console steps as for fog.
+  5. Bilinear filtering for meshes, if its arithmetic can be measured. **Prepared,
+     not measured, not offered:** the measuring program (`examples/bilin`, 51 probes),
+     a fitting script (`tools/fit-bilinear.py`) and a candidate in the software model
+     that no game can reach are written (unreleased). The session on a console decides:
+     if the fit does not converge, the feature is left out.
+  6. ~~A picture as the sky; point lights; a blob shadow that bends over an edge.~~
+     Done on a PC and the web, **not run on a console yet** (`examples/lantern`):
+     `SkyPicture`; `BlobShadow::fitted()`; `PointLight`, one amount of light per mesh
+     through the lit program's existing inputs. Still to do: the console run and its
+     timings (`console-todo/sky-shadows-lights.md`); point lights exported from
+     Blender (glTF gives a point light no range: a rule is needed); a point light
+     worked out per corner, which needs a third vector-unit program (the light's
+     place and range as inputs, a distance and a division per corner) and so a
+     console to assemble and measure it on; spot lights; several pictures side by
+     side for a sky that does not repeat.
 - Loose ends of what is done: Pebble Rally's frame got about 2.5 % longer with the
   coloured-light work (6.45 to 6.60 ms) and the cause is not known; `dusk` has
   different checksums on PC and console (baked colour over a texture differs by a
   step or two); the last bit of a texture gradient and depth across a triangle are
   unmeasured, and `models` on a PC still differs from the console.
 - A 512-pixel-wide framebuffer option (1.5 MB for textures instead of 0.9, a fifth less
-  to fill), 16-colour textures with a better palette maker.
+  to fill). Looked at with the display options and left out, because it is not a
+  contained change. What it takes: `Screen::width` 512 with the display's magnification
+  set to match (MAGH 4 instead of 3) and the buffer and depth-buffer places worked out
+  from it; the software model showing a 512-wide buffer at a TV's shape (the window and
+  the page already scale whatever width they get); every place that takes 640 for
+  granted (the 3D guard band, the built-in font's sizes, the examples' checks and all
+  five reference checksums, which would need a second set); and a rule for 2D, whose
+  pixels become a quarter wider on the TV (the same idea as `Aspect::squeeze`). It needs
+  a console to check the picture's place on the TV.
+- Progressive scan (480p). Not built. What it takes: a third video mode beside PAL and
+  NTSC (`SetGsCrt` non-interlaced, 640x480 at 60 Hz, with its own picture position and
+  without the half-line offset between fields), which only component cables carry, so
+  the game must ask the player and fall back; everything that reads "512 lines means
+  50 Hz" moved to `Display::hz()` (the engine's own places still do); the software model
+  told the height. Small in code, but it cannot be tried without a console, a component
+  cable and a TV that takes 480p.
+- 16-colour textures with a better palette maker.
+
+### 0.10.x — Game basics
+- **Display options.** Written, and passing on a PC and on the web (`examples/display`,
+  16 checks; [the guide](display.md)); **not run on a console yet.** `DisplaySettings`,
+  inserted before the plugin: PAL or NTSC chosen by the game instead of read from the
+  console; `Clock::Frame`, a clock that steps one TV frame per update; `Aspect::Wide`, a
+  picture for a TV set to 16:9, which can also be switched while the game runs. The
+  defaults are what they were. Left to do: the run on a console (a PAL console put into
+  60 Hz and back, a wide TV), 480p and the 512-wide frame buffer (below).
+- **Time, tweens and random numbers.** Written, and passing on a PC and on the web
+  (`examples/tweens`, 21 checks; [the guide](time.md)): `Delay` and `Cooldown`, timers
+  that tick by themselves; `Tween`, which moves, turns, scales, colours and fades along
+  Bevy's easing curves, in sequences of up to four steps, once, looped or there and
+  back; `Rng`, a seeded xorshift32 that gives the same numbers on every platform; and
+  Bevy's own `Timer`, `FixedUpdate` and delayed commands checked under this runner.
+  **Not run on a console yet**: the example's checks, the look of the curves on a TV
+  and what a frame of it costs are still to be taken there. Still to do after that:
+  quads, sprites and text drawn turned (a tween of a rotation shows on meshes only).
+- **Cameras.** Written, and passing on a PC and on the web (`examples/cameras`, 20
+  checks; [the guide](camera.md)): a follow camera that eases, can be swung by the right
+  stick and comes forward rather than look through a wall; a fixed camera that watches,
+  a camera on a rail of up to eight points, first person; a shake that fades; several
+  cameras with a priority, and a glide from one to another along an easing curve; and
+  `View`, which turns a point of the world into a point of the screen (a name over a
+  head) and a point of the screen into a ray (picking), from the renderer's own matrix.
+  `examples/scene`, `examples/hopper` and the starter from `./x new` use the follow
+  camera now. **Not run on a console yet**: the example's checks, how the shake and the
+  glide look on a TV and what a frame costs are still to be taken there.
+- **Split screen** is not built. Today a frame is one clear of the whole screen, one
+  pass over the meshes from one camera and one pass over 2D, and the graphics chip's
+  scissor and origin (`SCISSOR_1`, `XYOFFSET_1`) are set once, when the screen is
+  opened. A second viewport needs: (1) a list of views, each a camera with a rectangle
+  of the screen, in place of the one camera the renderer picks; (2) per view, the
+  scissor set to the rectangle and the origin moved so that the chip's centre (2048)
+  is the rectangle's centre, then the sky and the mesh pass, and both registers put
+  back before 2D; (3) the projection's aspect and the vector unit's guard matrix taken
+  from the rectangle instead of the screen (the vector-unit program itself need not
+  change: it gets its scale per batch); (4) the depth buffer cleared once for all
+  views, since they do not overlap; (5) `FrameStats` summed over the views. The mesh
+  pass culls, queues and waits for the vector unit once per view, so two views cost
+  about twice the 3D time of one: that has to be measured on a console before it is
+  offered, which is why it waits. Single-view games must stay byte for byte as they are.
 
 ### 0.10.x — Tools that tell you things
+- ~~**Debugging in the running game.**~~ Written (after 0.10.1), checked on PC and
+  web: `DebugPlugin` behind the `debug` feature, with debug drawing (`DebugDraw`),
+  a collider and level collision view, a frame time overlay (`DebugOverlay`), a fly
+  camera and pause, single frames and slow motion; see [debugging.md](debugging.md)
+  and `examples/debugs`. Still to do: run it on a console (what a screen of debug
+  lines and the overlay cost there; whether thin-quad lines look right on a tube TV).
+  Not done: time per system (Bevy's diagnostics are not in its `no_std` part, and it
+  would mean wrapping every system), the graphics chip's own line primitive (to be
+  measured on a console first), boxes turned with their entity.
 - A build report: triangles, textures, video memory in real blocks, budget warnings;
   errors for misspelt custom properties and props that do not exist.
 - Static level geometry merged into view-sized pieces by the converter, each with its own
-  bounding ball; levels that can be unloaded (`bevy_state` for menus and levels).
+  bounding ball. (~~Levels that can be unloaded~~: written, see
+  [Levels and loading](#levels-and-loading-unreleased-not-run-on-a-console-yet).)
 - Triangle strips, once art is smooth-shaded enough to gain from them (flat-shaded
   meshes gain 1.5x, smooth ones up to 2.9x).
 
 ### 0.11.0 — A complete game
-- **Saves, finished.** Storing and loading works on a console (0.9.0). Still to do: look at
-  the save in the console's browser, try it on OPL's virtual card, report free space,
-  and write without stopping the game. (Saves on the web are kept in the browser's
-  storage since 0.9.0.)
+- ~~**2D for whole games.**~~ Written (after 0.10.1), checked on PC and web: mirrored
+  sprites, sprite sheets and animation, tile maps with collision, a 2D camera with
+  parallax, laid-out text and fonts from a picture; see [2d.md](2d.md) and
+  `examples/tiles`. Still to do: run it on a console (whether a mirrored sprite is the
+  exact mirror there is the open question: the chip's rounding of texture coordinates
+  that run backwards has not been measured), and measure a screen of tiles. Not done:
+  rotated sprites, smooth scaling, animated tiles, Tiled's JSON.
+- ~~**Menus and HUDs.**~~ Written (after 0.10.1), checked on PC and web: `UiPlugin`
+  with d-pad menus (buttons, toggles, sliders, scrolling lists), nine-slice panels,
+  bars, anchors inside the TV's safe area, a fade between screens and a text box that
+  types; see [ui.md](ui.md) and `examples/screens`. Still to do: run it on a console
+  (what a full-screen blended sprite costs there, whether the default safe area suits
+  real tube TVs, and whether a stretched nine-slice edge shows a seam). Not done:
+  vertical bars, a nine-slice filled part of the way, lists of things other than text,
+  wipes and cross-fades.
+- ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
+  `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
+  such a game's console build on a console.
+- **Saves, finished.** Storing and loading works on a console (0.9.0). Written since
+  and **not run on a console yet** (PC and web checks pass, `examples/slots`): saves
+  with a version and a checksum, save slots with a summary, deleting and listing,
+  settings in a save of their own, free space and the errors for no card, a full card
+  and an unformatted one, an autosave with its notice; see [saves.md](saves.md). Still
+  to do: run all of that on a console (the calls for the card's state, for reading a
+  folder and for removing a file are written from PS2SDK's headers and untried), look
+  at the save in the console's browser, try it on OPL's virtual card, a date on a
+  save from the console's clock, an icon of the game's own, the card in slot 2, and
+  writing without stopping the game.
+- **More of sound** (after 0.10.1, **not run on a console yet**): volume controls for
+  master, music, effects and voice; fades and music crossfades; sounds placed in the
+  world, heard by distance and from their side (`examples/echoes`, 18 checks on PC and
+  web). The mixer makes a second stream for frames with a panned sound and is unchanged
+  for the others. To do on a console: run `echoes`, time a mono and a stereo frame and
+  a crossfade (two files read per frame), and listen for the moment the driver goes
+  from one channel to two.
+- **Compressed sounds: to decide after that measurement.** Sounds in memory take
+  48,000 bytes a second (16 bits at 24,000 samples a second); the examples keep between
+  4 KB (`music`) and 260 KB (`jukebox`) of them. The sound chip's own format (ADPCM,
+  4 bits a sample, about 3.5 to 1) would make that 260 KB into 74 KB, and a minute of
+  speech 0.8 MB instead of 2.9 MB. It needs either the chip's own voices (no mixing on
+  the CPU, but a second path beside the mixer, on the console only, without the
+  mixer's fades, groups and level meter) or a decoder in the software mixer (the same
+  everywhere, more work per sample). Not started; see
+  [audio.md](audio.md#what-sounds-weigh-and-compressed-sounds).
 - **Music on its own thread.** Music plays from its file today (0.9.0), read a frame's
   worth per frame on the game's thread; a reader thread would keep a slow disc from
   costing frame time.
@@ -128,10 +321,15 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - **Faster bones.** Meshes with an armature work (after 0.9.0), bent on the main CPU once
   per position; bending on the vector unit would allow larger characters.
 - `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list. (`bevy_state` already
-  builds and runs off-console in `examples/menu`; it has not been on a console.)
+  builds and runs off-console in `examples/menu` and `examples/screens`; it has not been
+  on a console. It stays a dependency of the games that want it: see the pause pattern
+  in [ui.md](ui.md#5-pause).)
 
 ### 1.0.0 — Finish
-- A window on the PC build; an NTSC run of every test; a ten-minute soak test.
+- ~~A window on the PC build.~~ Done (after 0.10.1): `./x pc <game> --run` shows the
+  game in a window, with the keyboard as the controller and sound from the speakers.
+  Left for later: a gamepad there, and a try on Windows.
+- An NTSC run of every test; a ten-minute soak test.
 - ~~A screen for hardware faults.~~ Done (0.10.1): a CPU fault is caught and reported
   on the TV like a panic, with the address and where in the program (`examples/oops`).
 - CI that builds every example on each push. The workflows are in the repository
@@ -144,19 +342,29 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   (`examples/triangle` has the console's checksum everywhere); texture coordinates and
   depth across a triangle are next.
 - **Smoother textures.** Bilinear filtering and mipmaps, modelled exactly off-console.
+  Bilinear filtering is prepared for its measurement (see 0.10.x above); nothing of
+  it can be used yet.
 - **4-bit and 16-bit textures**, and a frame mode with half-height buffers, which would
   free 1.25 MB of video memory.
 - **A 32-bit PC build**, so heap use on a PC matches the console byte for byte; today the
   limit counts requested bytes, and the console's allocator adds overhead on top.
 - **Replace C with Rust.** Each PS2SDK piece still linked (see ARCHITECTURE.md, "What is
   still C") gets a Rust version when it can pass the same test.
-- **More controllers**: rumble, pressure-sensitive buttons, a second pad, multitap.
+- **More controllers**: a second pad, rumble, pressure-sensitive buttons, a dead zone,
+  an action map and recorded input are written and pass on PC and web
+  (`examples/players`); they have not been run on a console yet, and the order of
+  requests to the pad driver for rumble and pressure is the part to try there. The
+  multitap is not started.
 - **Drop the fixup.** Remove `tools/r5900-fixup.py` once Rust ships an LLVM with the R5900
   float-compare fixes.
 
 ## Known limits and risks
 
-- `bevy_input`'s gamepad support pulls in Bevy's reflection, which adds to program size.
+- More video memory than 4 MB (`PS2_VRAM_MB`, `?vram=`, `vram_mb`) exists on a PC and the
+  web only, as an experiment: a real chip's registers address 4 MB and no more, so
+  nothing that needs it can run on a console. It has not been near one, and cannot be.
+- `bevy_input` 0.20.1's gamepad support does not build without Bevy's reflection; a
+  one-line local fix (`patches/bevy_input`) keeps reflection out until Bevy has it.
 - Two 640x512 32-bit framebuffers use 2.5 MB of the 4 MB of video memory. A depth buffer and
   textures will need a smaller or 16-bit layout.
 - A long soak test (10 minutes of steady frame rate) has not been run yet.

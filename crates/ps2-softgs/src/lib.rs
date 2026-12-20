@@ -7,11 +7,24 @@
 //! Only what `ps2-gs` uses is modelled; anything else panics with a clear message instead
 //! of being silently ignored, so a game cannot rely on behaviour the model does not check.
 //!
-//! Implemented: flat and textured sprites (rectangles) with source-over alpha blending,
-//! flat, Gouraud and textured triangles, a 16-bit depth buffer, 32-bit and 8-bit palette
-//! textures (placed in video memory block by block as on the console), scissoring, the XY
-//! offset, framebuffer selection, the FINISH signal, all with a 32-bit framebuffer.
-//! Not yet: other blend modes, texture filtering, other pixel formats.
+//! Implemented: flat and textured sprites (rectangles), flat, Gouraud and textured
+//! triangles, alpha blending by the ALPHA register's formula (source-over, additive,
+//! subtractive and the other documented settings; see `SoftGs::blend`), a 16-bit depth
+//! buffer, 32-bit and 8-bit palette textures (placed in video memory block by block as on
+//! the console), scissoring, the XY offset, framebuffer selection, the FINISH signal, all
+//! with a 32-bit framebuffer; fog on triangles (from documentation, not measured yet: see
+//! `fogged`).
+//! Not yet: other pixel formats, mipmaps. Smooth (bilinear) texture sampling is there as
+//! a candidate only: NOT MEASURED ON A CONSOLE, and reached only when TEX1 asks for it,
+//! which nothing in `ps2-gs` or `bevy_ps2` does (see `bilinear`).
+//!
+//! More video memory than a console has, for experiments off-console: the model can be
+//! given up to [`MAX_VRAM_WORDS`] ([`SoftGs::with_memory`]). The GS's registers cannot
+//! name a place past 4 MB (a texture's address is 14 bits of 256-byte blocks, a screen
+//! buffer's 9 bits of 8 KB pages: 4 MB exactly, both), so the model reads the rest of a
+//! texture's address from a place no console looks at: the unused top 32 bits of an
+//! "address + data" quadword (see [`SoftGs::write_register_far`]). A packet made for a
+//! console has zeros there, and with 4 MB of memory the model is the console's GS.
 //!
 //! Accuracy, checked against framebuffer dumps from a real console: sprites are exact,
 //! including textured, enlarged and blended ones. Triangle coverage is exact. Colours
@@ -20,15 +33,24 @@
 //! The texel a textured triangle shows at each pixel follows the console's arithmetic as
 //! well (see `Texturing`): the 32 dumps of `examples/texels` are reproduced bit for bit.
 //! Not exact yet: the last bit of a texture gradient in about one triangle in twenty, and
-//! depth across a triangle, which has not been measured.
+//! depth across a triangle, which has not been measured. Fog has not been measured at
+//! all: neither how the chip steps a triangle's fog values nor how it rounds the mix.
+//! Not measured at all: blending with any ALPHA setting but source-over (additive,
+//! subtractive, a fixed or destination alpha, colours that wrap instead of stopping).
+//! That arithmetic is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE; see `SoftGs::blend`.
 #![no_std]
 extern crate alloc;
 #[cfg(test)]
 extern crate std;
 use alloc::vec;
 
+mod bilinear;
+
 /// Video memory of a PS2: 4 MB, as 32-bit words.
 pub const VRAM_WORDS: usize = 4 * 1024 * 1024 / 4;
+/// The most video memory the model takes: 64 MB, as 32-bit words. Not a hardware number:
+/// a console has [`VRAM_WORDS`], and its registers reach no further.
+pub const MAX_VRAM_WORDS: usize = 16 * VRAM_WORDS;
 
 /// General-purpose register numbers (the same values `ps2-gs` puts in packets).
 mod gp {
@@ -36,12 +58,14 @@ mod gp {
     pub const RGBAQ: u8 = 0x01;
     pub const ST: u8 = 0x02;
     pub const UV: u8 = 0x03;
+    pub const XYZF2: u8 = 0x04;
     pub const TEX0_1: u8 = 0x06;
     pub const CLAMP_1: u8 = 0x08;
     pub const TEX1_1: u8 = 0x14;
     pub const XYZ2: u8 = 0x05;
     pub const XYOFFSET_1: u8 = 0x18;
     pub const PRMODECONT: u8 = 0x1A;
+    pub const FOGCOL: u8 = 0x3D;
     pub const TEXFLUSH: u8 = 0x3F;
     pub const SCISSOR_1: u8 = 0x40;
     pub const ALPHA_1: u8 = 0x42;
@@ -69,6 +93,22 @@ pub mod privileged {
 const CSR_FINISH: u64 = 1 << 1;
 const CSR_VSYNC: u64 = 1 << 3;
 
+/// The ALPHA register's value for ordinary transparency (source over destination by the
+/// source's alpha): the one setting whose arithmetic was measured on a console.
+const ALPHA_SOURCE_OVER: u64 = 0x44;
+/// Blending: an alpha of `1 << BLEND_SHIFT` (0x80) counts as 1.0, and the product is
+/// shifted down by this many bits, rounding towards minus infinity.
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for anything but source-over: if a
+/// console rounds a negative product towards zero instead, `SoftGs::blend` changes.
+const BLEND_SHIFT: u32 = 7;
+/// Blending with COLCLAMP = 1: a channel stops at these two ends.
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE for results above 255 or below 0.
+const BLEND_LEAST: i32 = 0;
+const BLEND_MOST: i32 = 255;
+/// Blending with COLCLAMP = 0: only these bits of a channel are kept (it wraps around).
+/// FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE.
+const BLEND_WRAP: i32 = 0xFF;
+
 /// A vertex as the GS holds it: position in 1/16 pixel after the XY offset, and a colour.
 #[derive(Clone, Copy, Default)]
 struct Vertex {
@@ -82,6 +122,24 @@ struct Vertex {
     v: i32,
     /// Texture coordinate for 3D, divided by depth: s/w, t/w and 1/w.
     stq: [f32; 3],
+    /// How much of the vertex's own colour is left under fog: 255 all of it, 0 none.
+    fog: u8,
+}
+
+/// A colour under fog: `f` parts of the colour itself and the rest fog, per channel;
+/// alpha is left as it is.
+///
+/// NOT MEASURED on a console. The mix is the one the open documentation of the chip
+/// gives (ps2tek's GS notes, after the GS manual's description of fogging):
+/// `(colour * F + fog colour * (0x100 - F)) >> 8`, applied after the texture and before
+/// the alpha test and blending. Not known from measurement: whether the chip really
+/// divides by 256 and cuts (PCSX2's hardware renderer mixes with F / 255 instead), so
+/// with `F` = 255 a channel can come out one lower than it went in here.
+fn fogged(rgba: u32, f: u32, fog_color: u32) -> u32 {
+    let mix = |shift: u32| {
+        (((rgba >> shift & 0xFF) * f + (fog_color >> shift & 0xFF) * (0x100 - f)) >> 8) << shift
+    };
+    mix(0) | mix(8) | mix(16) | (rgba & 0xFF00_0000)
 }
 
 /// How a real GS blends the corner values across a triangle, measured on a console: 52
@@ -156,7 +214,7 @@ impl Shading {
         for (i, slot) in channel.iter_mut().enumerate() {
             let value = |v: Vertex| (v.rgba >> (8 * i) & 0xFF) as i64;
             let (d1, d2) = (value(p1) - value(anchor), value(p2) - value(anchor));
-            let gradient = |n: i64| n.signum() * ((n.abs() * m << 14) >> s);
+            let gradient = |n: i64| n.signum() * (((n.abs() * m) << 14) >> s);
             let gx = gradient((d1 * e2y - d2 * e1y) * flip);
             let gy = gradient((d2 * e1x - d1 * e2x) * flip);
             // From the anchor's exact position to pixel (bx, by).
@@ -367,27 +425,33 @@ impl Texturing {
 
     /// floor(s / q * 2^size_bits) the way the chip finds it: -2048..=2047, before the
     /// texture's own clamping or wrapping.
-    fn divide(s: i64, q: i64, size_bits: u32) -> i32 {
+    ///
+    /// `fine` asks for that many fraction bits as well (the result is then in parts of
+    /// a texel). With 0, what was measured. More than 0 is used by the unmeasured
+    /// bilinear candidate only (see `bilinear`): the same product, cut later.
+    fn divide(s: i64, q: i64, size_bits: u32, fine: u32) -> i32 {
+        let (least, most) = (-2048 << fine, (2048 << fine) - 1);
         if q <= 0 {
-            return if s >= 0 { 2047 } else { -2048 };
+            return if s >= 0 { most } else { least };
         }
         let s = s.signum() * Self::leading(s.abs());
         // Bring q's top bit to the top of 17 bits.
         let shift = Self::BITS + Self::KEPT - (64 - q.leading_zeros());
-        let u = ((s << shift) * reciprocal(q << shift)) >> (30 + Self::KEPT - size_bits);
-        u.clamp(-2048, 2047) as i32
+        let u = ((s << shift) * reciprocal(q << shift)) >> (30 + Self::KEPT - size_bits - fine);
+        u.clamp(least as i64, most as i64) as i32
     }
 
-    /// The texel (u, v) of pixel (x, y) for a texture of 2^width_bits by 2^height_bits.
-    fn at(&self, x: i32, y: i32, width_bits: u32, height_bits: u32) -> (i32, i32) {
+    /// The texel (u, v) of pixel (x, y) for a texture of 2^width_bits by 2^height_bits,
+    /// with `fine` fraction bits (0: the texel's number; see [`Texturing::divide`]).
+    fn at(&self, x: i32, y: i32, width_bits: u32, height_bits: u32, fine: u32) -> (i32, i32) {
         let value = |[base, gx, gy]: [i64; 3]| {
             (base + gx * (x as i64 - self.bx) + gy * (y as i64 - self.by))
                 >> (Self::FRACTION - Self::KEPT)
         };
         let [s, t, q] = self.plane.map(value);
         (
-            Self::divide(s, q, width_bits),
-            Self::divide(t, q, height_bits),
+            Self::divide(s, q, width_bits, fine),
+            Self::divide(t, q, height_bits, fine),
         )
     }
 }
@@ -479,6 +543,10 @@ pub struct SoftGs {
     /// The last ST written, and Q from the last RGBAQ.
     st: (f32, f32),
     q: f32,
+    /// The fog value of the last position written with one (XYZF2), and the fog's
+    /// colour (FOGCOL: R, G, B from the low byte).
+    fog: u8,
+    fog_color: u32,
     /// Depth buffer: start in video memory (in pixels of 32 bits), or none set up yet.
     depth_start: Option<usize>,
     depth_write: bool,
@@ -486,9 +554,16 @@ pub struct SoftGs {
     depth_test: bool,
     /// Alpha test: pixels whose alpha is below this are not drawn at all (0 = test off).
     alpha_least: u32,
+    /// The ALPHA register: how a blended pixel is mixed with the one already there.
+    alpha: u64,
+    /// COLCLAMP: a blended channel stops at 0 and 255 (true) or wraps around.
+    color_clamp: bool,
     /// Texture coordinates outside the texture wrap around (true) or stop at its edge,
     /// across and down.
     repeat: (bool, bool),
+    /// TEX1 asks for smooth sampling. Never set by `ps2-gs` or `bevy_ps2`: what it
+    /// turns on is a candidate, NOT MEASURED ON A CONSOLE (see `bilinear`).
+    linear: bool,
     texture: Texture,
     /// The palette of the selected texture, copied from video memory when TEX0 selects it
     /// (as the GS does: changing the palette in memory afterwards has no effect until then).
@@ -516,10 +591,15 @@ impl SoftGs {
 
     /// A GS using `vram` as its video memory. On a PS2 video memory is separate from main
     /// RAM, so a game's stand-in for it should not come out of the game's heap either.
+    ///
+    /// A PS2's 4 MB ([`VRAM_WORDS`]), or more for experiments: whole megabytes up to
+    /// [`MAX_VRAM_WORDS`]. The screen and depth buffers stay in the first 4 MB (their
+    /// registers reach no further); textures can be anywhere.
     pub fn with_memory(vram: &'static mut [u32]) -> Self {
         assert!(
-            vram.len() == VRAM_WORDS,
-            "softgs: video memory must be exactly 4 MB"
+            (VRAM_WORDS..=MAX_VRAM_WORDS).contains(&vram.len())
+                && vram.len().is_multiple_of(1024 * 1024 / 4),
+            "softgs: video memory must be 4 MB, or whole megabytes up to 64"
         );
         SoftGs {
             vram,
@@ -532,11 +612,18 @@ impl SoftGs {
             uv: (0, 0),
             st: (0.0, 0.0),
             q: 1.0,
+            fog: 0,
+            fog_color: 0,
             depth_start: None,
             depth_write: false,
             depth_test: false,
             alpha_least: 0,
+            // What `ps2-gs` sets at start-up, so that a program that never writes the
+            // two registers blends as it always did here.
+            alpha: ALPHA_SOURCE_OVER,
+            color_clamp: true,
             repeat: (false, false),
+            linear: false,
             texture: Texture::default(),
             palette: [0; 256],
             transfer: Transfer::default(),
@@ -574,7 +661,13 @@ impl SoftGs {
                             let slot = |n: u32| (q >> (32 * n)) as u32 as u64;
                             match descriptors >> (4 * r) & 0xF {
                                 // "Address + data": the quadword names its own register.
-                                0xE => self.write_register((q >> 64) as u8, q as u64),
+                                // Its top 32 bits are unused on a console; see
+                                // `write_register_far`.
+                                0xE => self.write_register_far(
+                                    (q >> 64) as u8,
+                                    q as u64,
+                                    (q >> 96) as u32,
+                                ),
                                 // Packed colour: R, G, B, A, one per slot. Q stays what the
                                 // last packed texture point set.
                                 0x1 => {
@@ -599,6 +692,18 @@ impl SoftGs {
                                     slot(0) & 0xFFFF | (slot(1) & 0xFFFF) << 16 | slot(2) << 32,
                                     q >> 111 & 1 == 0,
                                 ),
+                                // Packed position with fog: X, Y (16 bits each), then Z
+                                // (24 bits) and the fog value (8 bits), each of which
+                                // starts at bit 4 of its slot. Bit 111 as above.
+                                0x4 => {
+                                    self.fog = (slot(3) >> 4 & 0xFF) as u8;
+                                    self.vertex(
+                                        slot(0) & 0xFFFF
+                                            | (slot(1) & 0xFFFF) << 16
+                                            | (slot(2) >> 4 & 0xFF_FFFF) << 32,
+                                        q >> 111 & 1 == 0,
+                                    )
+                                }
                                 other => {
                                     panic!("softgs: packed GIF register {other:#x} is not modelled")
                                 }
@@ -640,6 +745,20 @@ impl SoftGs {
 
     /// One general-purpose register write.
     pub fn write_register(&mut self, register: u8, value: u64) {
+        self.write_register_far(register, value, 0);
+    }
+
+    /// One general-purpose register write that can name video memory past 4 MB.
+    ///
+    /// Not a console's: the GS's address fields are 14 bits of 256-byte blocks, which is
+    /// 4 MB and no more. `far` holds the bits above those 14, for the two registers that
+    /// name a texture: its low half continues the texture's address (TBP0 of TEX0, DBP of
+    /// BITBLTBUF), its high half the palette's (CBP of TEX0). In a packet it is the top 32
+    /// bits of the "address + data" quadword, which a console ignores and a program built
+    /// for one leaves at zero.
+    pub fn write_register_far(&mut self, register: u8, value: u64, far: u32) {
+        let far_block = (far as usize & 0xFFFF) << 14;
+        let far_palette = (far as usize >> 16) << 14;
         match register {
             gp::PRIM => {
                 self.prim = value;
@@ -668,7 +787,7 @@ impl SoftGs {
                 );
                 self.texture = Texture {
                     buffer: Buffer {
-                        block: (value & 0x3FFF) as usize,
+                        block: (value & 0x3FFF) as usize | far_block,
                         width: (value >> 14 & 0x3F) as usize,
                         format,
                     },
@@ -691,7 +810,7 @@ impl SoftGs {
                     // The palette is a 16x16 image of 32-bit pixels. Its entries are not in
                     // order: in every group of 32, entries 8-15 and 16-23 are swapped.
                     let palette = Buffer {
-                        block: (value >> 37 & 0x3FFF) as usize,
+                        block: (value >> 37 & 0x3FFF) as usize | far_palette,
                         width: 1,
                         format: PSMCT32,
                     };
@@ -706,10 +825,15 @@ impl SoftGs {
                     }
                 }
             }
-            gp::TEX1_1 => assert!(
-                value >> 5 & 0xF == 0,
-                "softgs: only nearest-pixel texture sampling is modelled"
-            ),
+            gp::TEX1_1 => {
+                assert!(
+                    value >> 2 & 7 == 0 && value >> 6 & 7 <= 1,
+                    "softgs: mipmaps are not modelled"
+                );
+                // 0, what `ps2-gs` writes, is nearest-pixel sampling: the measured path.
+                // Anything that asks for smoothing gets the unmeasured candidate.
+                self.linear = bilinear::CANDIDATE.linear(value);
+            }
             gp::CLAMP_1 => {
                 assert!(
                     value & 0b1010 == 0,
@@ -717,10 +841,14 @@ impl SoftGs {
                 );
                 self.repeat = (value & 1 == 0, value >> 2 & 1 == 0);
             }
-            gp::ALPHA_1 => assert!(
-                value & 0xFF == 0x44,
-                "softgs: only source-over alpha blending is modelled"
-            ),
+            gp::ALPHA_1 => {
+                // Four 2-bit selectors; the value 3 is "reserved" in each of them.
+                assert!(
+                    (0..4).all(|field| value >> (2 * field) & 3 != 3),
+                    "softgs: ALPHA selects a reserved input (3)"
+                );
+                self.alpha = value;
+            }
             gp::TEXFLUSH => {}
             gp::BITBLTBUF => {
                 let format = value >> 56 & 0x3F;
@@ -729,7 +857,7 @@ impl SoftGs {
                     "softgs: only 32-bit and 8-bit image uploads are modelled"
                 );
                 self.transfer.buffer = Buffer {
-                    block: (value >> 32 & 0x3FFF) as usize,
+                    block: (value >> 32 & 0x3FFF) as usize | far_block,
                     width: (value >> 48 & 0x3F) as usize,
                     format,
                 };
@@ -750,6 +878,12 @@ impl SoftGs {
                 self.transfer.done = 0;
             }
             gp::XYZ2 => self.vertex(value, true),
+            // Position with fog: Z has 24 bits here, and the top byte is the fog value.
+            gp::XYZF2 => {
+                self.fog = (value >> 56) as u8;
+                self.vertex(value & 0x00FF_FFFF_FFFF_FFFF, true);
+            }
+            gp::FOGCOL => self.fog_color = value as u32 & 0xFF_FFFF,
             gp::XYOFFSET_1 => {
                 self.offset = ((value & 0xFFFF) as i32, (value >> 32 & 0xFFFF) as i32)
             }
@@ -773,7 +907,7 @@ impl SoftGs {
             // Settings with one supported value: accept exactly that.
             gp::PRMODECONT => assert!(value & 1 == 1, "softgs: PRMODECONT must be 1"),
             gp::DTHE => assert!(value & 1 == 0, "softgs: dithering is not modelled"),
-            gp::COLCLAMP => {} // colours always clamp
+            gp::COLCLAMP => self.color_clamp = value & 1 == 1,
             gp::ZBUF_1 => {
                 self.depth_write = value >> 32 & 1 == 0;
                 if self.depth_write || value & 0x1FF != 0 {
@@ -854,15 +988,21 @@ impl SoftGs {
             u: self.uv.0,
             v: self.uv.1,
             stq: [self.st.0, self.st.1, self.q],
+            fog: self.fog,
         };
         self.queue[self.queued] = v;
         self.queued += 1;
         let gouraud = self.prim >> 3 & 1 == 1;
         let textured = self.prim >> 4 & 1 == 1;
         let blended = self.prim >> 6 & 1 == 1;
+        let fogged = self.prim >> 5 & 1 == 1;
         assert!(
-            self.prim >> 5 & 1 == 0 && self.prim >> 7 & 1 == 0,
-            "softgs: fog and antialiasing are not modelled"
+            self.prim >> 7 & 1 == 0,
+            "softgs: antialiasing is not modelled"
+        );
+        assert!(
+            !fogged || self.prim & 7 == 3,
+            "softgs: fog is modelled on triangles only"
         );
         let uv_coordinates = self.prim >> 8 & 1 == 1;
         assert!(
@@ -884,7 +1024,7 @@ impl SoftGs {
             (3, 3) => {
                 let [a, b, c] = self.queue;
                 if draw {
-                    self.triangle(a, b, c, gouraud, textured, blended);
+                    self.triangle(a, b, c, gouraud, textured, blended, fogged);
                 }
                 self.queued = 0;
             }
@@ -898,8 +1038,59 @@ impl SoftGs {
         (v + 15) >> 4
     }
 
+    /// A blended pixel: `source` mixed with `under`, the pixel already there, as the ALPHA
+    /// register says. Per colour channel the chip computes
+    ///
+    /// ```text
+    /// ((A - B) * C >> 7) + D
+    /// ```
+    ///
+    /// where the register's four 2-bit fields choose the inputs: A, B and D each from the
+    /// source colour (0), the destination colour (1) or zero (2); C from the source's
+    /// alpha (0), the destination's alpha (1) or the register's own FIX byte (2). An
+    /// alpha of 0x80 is 1.0, and one above it is more than 1.0 (up to almost 2). The
+    /// result stops at 0 and 255 with COLCLAMP = 1 and keeps its low 8 bits (wraps
+    /// around) with COLCLAMP = 0. The alpha written is the source's.
+    ///
+    /// Three settings are used by `ps2-gs`:
+    /// - 0x44, source-over: `(Cs - Cd) * As + Cd`. MEASURED on a console (blended
+    ///   sprites are reproduced exactly).
+    /// - 0x48, additive: `(Cs - 0) * As + Cd`.
+    /// - 0x42, subtractive: `(0 - Cs) * As + Cd`.
+    ///
+    /// Everything but source-over is FROM DOCUMENTATION, NOT MEASURED ON A CONSOLE (the
+    /// public GS documentation, ps2tek, and what open-source emulators do): the formula
+    /// with the other selectors, which way a negative product is rounded by the shift
+    /// (down, here), where a result above 255 or below 0 stops, and the wrapping.
+    /// `console-todo/blend-modes.md` has the plan for measuring them; until that has been
+    /// run, pictures that use these settings are the model's, not confirmed.
+    fn blend(&self, source: u32, under: u32) -> u32 {
+        let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
+        let select = |field: u32| self.alpha >> (2 * field) & 3;
+        let (a, b, c, d) = (select(0), select(1), select(2), select(3));
+        let factor = match c {
+            0 => channel(source, 24),
+            1 => channel(under, 24),
+            _ => (self.alpha >> 32 & 0xFF) as i32,
+        };
+        let mix = |shift: u32| {
+            let input = |selector: u64| match selector {
+                0 => channel(source, shift),
+                1 => channel(under, shift),
+                _ => 0,
+            };
+            let value = (((input(a) - input(b)) * factor) >> BLEND_SHIFT) + input(d);
+            if self.color_clamp {
+                value.clamp(BLEND_LEAST, BLEND_MOST) as u32
+            } else {
+                (value & BLEND_WRAP) as u32
+            }
+        };
+        mix(0) | mix(8) << 8 | mix(16) << 16 | (source & 0xFF00_0000)
+    }
+
     /// Draws one pixel if it passes the alpha and depth tests, and records its depth. With
-    /// `blended`, it is mixed over the pixel already there by its alpha (0x80 = opaque).
+    /// `blended`, it is mixed with the pixel already there (see [`SoftGs::blend`]).
     fn put(&mut self, x: i32, y: i32, z: u32, rgba: u32, blended: bool) {
         if rgba >> 24 < self.alpha_least {
             return;
@@ -927,17 +1118,10 @@ impl SoftGs {
                 "softgs: depth test without a depth buffer"
             );
         }
-        if let Some(pixel) = self.vram.get_mut(self.frame_page * 2048 + position) {
-            *pixel = if blended {
-                let channel = |rgba: u32, shift: u32| (rgba >> shift & 0xFF) as i32;
-                let (under, alpha) = (*pixel, channel(rgba, 24));
-                // (source - destination) * alpha / 128 + destination, clamped.
-                let mix = |shift: u32| {
-                    ((((channel(rgba, shift) - channel(under, shift)) * alpha) >> 7)
-                        + channel(under, shift))
-                    .clamp(0, 255) as u32
-                };
-                mix(0) | mix(8) << 8 | mix(16) << 16 | (rgba & 0xFF00_0000)
+        let place = self.frame_page * 2048 + position;
+        if let Some(under) = self.vram.get(place).copied() {
+            self.vram[place] = if blended {
+                self.blend(rgba, under)
             } else {
                 rgba
             };
@@ -982,10 +1166,29 @@ impl SoftGs {
         }
     }
 
+    /// Four texels mixed, for a coordinate with `bilinear::FINE` fraction bits.
+    /// A CANDIDATE, NOT MEASURED ON A CONSOLE: see `bilinear`. Each of the four is
+    /// wrapped or stopped at the texture's edge on its own, and a palette texture's
+    /// colours are looked up before they are mixed.
+    fn smooth_texel(&self, u: i32, v: i32) -> u32 {
+        let candidate = bilinear::CANDIDATE;
+        let ((u, across), (v, down)) = (candidate.tap(u), candidate.tap(v));
+        candidate.mix(
+            [
+                self.texel(u, v),
+                self.texel(u + 1, v),
+                self.texel(u, v + 1),
+                self.texel(u + 1, v + 1),
+            ],
+            across,
+            down,
+        )
+    }
+
     /// A rectangle between two corners: left/top edges are drawn, right/bottom edges are not.
     /// The colour is the second vertex's. With a texture, each pixel takes the texel under
     /// it, multiplied by that colour (0x80 = unchanged); with blending, the result is mixed
-    /// over the pixel already there by its alpha (0x80 = opaque).
+    /// with the pixel already there as the ALPHA register says (see [`SoftGs::blend`]).
     fn sprite(&mut self, a: Vertex, b: Vertex, textured: bool, blended: bool) {
         // Order the corners so that `a` is the top-left one; texture coordinates follow.
         let (ax, bx, au, bu) = if a.x <= b.x {
@@ -1015,15 +1218,31 @@ impl SoftGs {
             let reciprocal = (1i128 << 32) / span.max(1) as i128;
             from + ((position as i128 * (to - from) as i128 * reciprocal) >> 32) as i32
         };
+        // The same coordinate with the fraction bits the bilinear candidate wants: the
+        // same product, cut later (so its whole sixteenths are `coordinate`'s).
+        let fine = |from: i32, to: i32, span: i32, position: i32| {
+            let more = bilinear::FINE - 4;
+            let reciprocal = (1i128 << 32) / span.max(1) as i128;
+            (from << more)
+                + ((position as i128 * (to - from) as i128 * reciprocal) >> (32 - more)) as i32
+        };
         for y in y0..=y1 {
             for x in x0..=x1 {
                 let mut rgba = b.rgba;
                 if textured {
                     // Texture coordinate at this pixel's sample point, in 1/16 texel, then
                     // the texel it falls in.
-                    let u = coordinate(au, bu, bx - ax, x * 16 - ax);
-                    let v = coordinate(av, bv, by - ay, y * 16 - ay);
-                    let texel = self.texel(u >> 4, v >> 4);
+                    let texel = if self.linear {
+                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        self.smooth_texel(
+                            fine(au, bu, bx - ax, x * 16 - ax),
+                            fine(av, bv, by - ay, y * 16 - ay),
+                        )
+                    } else {
+                        let u = coordinate(au, bu, bx - ax, x * 16 - ax);
+                        let v = coordinate(av, bv, by - ay, y * 16 - ay);
+                        self.texel(u >> 4, v >> 4)
+                    };
                     let modulate = |shift: u32| {
                         ((channel(texel, shift) * channel(b.rgba, shift)) >> 7).min(255) as u32
                     };
@@ -1034,7 +1253,9 @@ impl SoftGs {
         }
     }
 
-    /// A triangle, with colours blended between the corners when `gouraud` is set.
+    /// A triangle, with colours blended between the corners when `gouraud` is set, and
+    /// mixed with the fog's colour by the corners' fog values when `fog` is.
+    #[allow(clippy::too_many_arguments)]
     fn triangle(
         &mut self,
         a: Vertex,
@@ -1043,6 +1264,7 @@ impl SoftGs {
         gouraud: bool,
         textured: bool,
         blended: bool,
+        fog: bool,
     ) {
         // Twice the signed area, in 1/256 pixel². Zero means a degenerate triangle.
         let edge = |p: Vertex, q: Vertex, x: i64, y: i64| {
@@ -1068,6 +1290,16 @@ impl SoftGs {
         let shading = gouraud.then(|| Shading::new([a, b, c]));
         // Texture coordinates follow the console's own arithmetic too.
         let texturing = textured.then(|| Texturing::new([a, b, c]));
+        // The fog value is stepped across the triangle the way a colour channel is.
+        // AN ASSUMPTION, to be measured on a console: the chip may well step it with a
+        // precision of its own. (It is stepped whether or not the colours are.)
+        let fog = fog.then(|| {
+            let as_colour = |v: Vertex| Vertex {
+                rgba: v.fog as u32,
+                ..v
+            };
+            Shading::new([as_colour(a), as_colour(b), as_colour(c)])
+        });
         // Make the winding consistent so "inside" is always the positive side.
         let (b, c) = if area < 0 { (c, b) } else { (b, c) };
         area = area.abs();
@@ -1111,19 +1343,28 @@ impl SoftGs {
                     // divided by the third at each pixel, which gives the
                     // perspective-correct point of the texture.
                     let texture = self.texture;
-                    let (u, v) = texturing.at(
-                        x,
-                        y,
+                    let bits = (
                         texture.width.trailing_zeros(),
                         texture.height.trailing_zeros(),
                     );
-                    let texel = self.texel(u, v);
+                    let texel = if self.linear {
+                        // CANDIDATE, NOT MEASURED ON A CONSOLE (see `bilinear`).
+                        let (u, v) = texturing.at(x, y, bits.0, bits.1, bilinear::FINE);
+                        self.smooth_texel(u, v)
+                    } else {
+                        let (u, v) = texturing.at(x, y, bits.0, bits.1, 0);
+                        self.texel(u, v)
+                    };
                     let part = |shift: u32| {
                         (((texel >> shift & 0xFF) * (rgba >> shift & 0xFF)) >> 7).min(255)
                     };
                     part(0) | part(8) << 8 | part(16) << 16 | part(24) << 24
                 } else {
                     rgba
+                };
+                let rgba = match &fog {
+                    Some(fog) => fogged(rgba, fog.at(x, y) & 0xFF, self.fog_color),
+                    None => rgba,
                 };
                 // Depth is blended between the corners like colour is.
                 let z = ((wa * a.z as i64 + wb * b.z as i64 + wc * c.z as i64) / area) as u32;
@@ -1149,8 +1390,8 @@ mod tests {
         let mut gs = gs();
         gs.write_register(gp::PRIM, 6);
         gs.write_register(gp::RGBAQ, 0x8000_80FF);
-        gs.write_register(gp::XYZ2, 40 * 16 | (40 * 16) << 16);
-        gs.write_register(gp::XYZ2, 104 * 16 | (72 * 16) << 16);
+        gs.write_register(gp::XYZ2, (40 * 16) | ((40 * 16) << 16));
+        gs.write_register(gp::XYZ2, (104 * 16) | ((72 * 16) << 16));
         let fb = gs.displayed(512);
         assert_eq!(fb[40 * 640 + 40], 0x8000_80FF);
         assert_eq!(fb[71 * 640 + 103], 0x8000_80FF);
@@ -1166,7 +1407,7 @@ mod tests {
         gs.write_register(gp::PRIM, 3 | 1 << 3);
         for (x, y) in [(320u64, 60u64), (120, 432), (520, 432)] {
             gs.write_register(gp::RGBAQ, 0x80FF_FFFF);
-            gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
+            gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
         }
         let fb = gs.displayed(512);
         let row = |y: usize| {
@@ -1185,7 +1426,7 @@ mod tests {
     #[test]
     fn textured_sprite_copies_and_scales_texels() {
         let mut gs = gs();
-        let texels: std::vec::Vec<u32> = (0..16).map(|i| 0x8000_0000 | i * 16).collect();
+        let texels: std::vec::Vec<u32> = (0..16).map(|i| 0x8000_0000 | (i * 16)).collect();
         let block = 12_000u64;
         let quad = |px: &[u32]| {
             px[0] as u128 | (px[1] as u128) << 32 | (px[2] as u128) << 64 | (px[3] as u128) << 96
@@ -1206,9 +1447,9 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
             gs.write_register(gp::RGBAQ, 0x8080_8080);
             gs.write_register(gp::UV, 0);
-            gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16);
-            gs.write_register(gp::UV, 4 * 16 | (4 * 16) << 16);
-            gs.write_register(gp::XYZ2, (x + size) * 16 | ((y + size) * 16) << 16);
+            gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
+            gs.write_register(gp::UV, (4 * 16) | ((4 * 16) << 16));
+            gs.write_register(gp::XYZ2, ((x + size) * 16) | (((y + size) * 16) << 16));
         };
         draw(&mut gs, 10, 10, 4);
         draw(&mut gs, 100, 100, 8);
@@ -1223,6 +1464,131 @@ mod tests {
         assert_eq!(fb[101 * 640 + 101], texels[0]);
         assert_eq!(fb[102 * 640 + 102], texels[5]);
         assert_eq!(fb[107 * 640 + 107], texels[15]);
+    }
+
+    /// Uploads a 4x4 texture for the smooth-sampling tests and selects it. Only red
+    /// differs: 0, 160, 32, 255 in the first row, 255, 16, 0, 0 in the second, the
+    /// rest 0; alpha is 0x80 everywhere.
+    fn smooth_texture(gs: &mut SoftGs) {
+        let reds = [0u32, 160, 32, 255, 255, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let block = 12_000u64;
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (4u64 | 4 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            4 | 2 << 58 | 1 << 15,
+        ];
+        packet.extend(reds.chunks(4).map(|row| {
+            (0..4).fold(0u128, |q, i| {
+                q | ((0x8000_0000 | row[i]) as u128) << (32 * i)
+            })
+        }));
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, block | 1 << 14 | 2 << 26 | 2 << 30 | 1 << 34);
+    }
+
+    /// TEX1 with "linear" for enlarging and for reducing, and a fixed level of detail.
+    const TEX1_LINEAR: u64 = 1 | 1 << 5 | 1 << 6;
+
+    /// The CANDIDATE for smooth sampling (not measured on a console; see `bilinear`),
+    /// on a sprite 16 times the texture's size: one pixel is a sixteenth of a texel, so
+    /// pixel 8 looks at the middle of texel 0 and pixel 13 is 5/16 on the way to texel 1.
+    #[test]
+    fn candidate_smooth_sprite_mixes_four_texels() {
+        let mut gs = gs();
+        smooth_texture(&mut gs);
+        let draw = |gs: &mut SoftGs| {
+            gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+            gs.write_register(gp::RGBAQ, 0x8080_8080);
+            gs.write_register(gp::UV, 0);
+            gs.write_register(gp::XYZ2, (100 * 16) | ((100 * 16) << 16));
+            gs.write_register(gp::UV, (4 * 16) | ((4 * 16) << 16));
+            gs.write_register(gp::XYZ2, (164 * 16) | ((164 * 16) << 16));
+        };
+        let red = |gs: &SoftGs, x: usize, y: usize| {
+            let pixel = gs.displayed(512)[(100 + y) * 640 + 100 + x];
+            assert_eq!(pixel >> 8, 0x80_0000, "green, blue and alpha stay");
+            pixel & 0xFF
+        };
+        gs.write_register(gp::TEX1_1, TEX1_LINEAR);
+        gs.write_register(gp::CLAMP_1, 1 | 1 << 2);
+        draw(&mut gs);
+        // The middle of a texel: that texel alone.
+        assert_eq!(red(&gs, 8, 8), 0);
+        assert_eq!(red(&gs, 24, 8), 160);
+        // 5/16 from texel 0 to texel 1: 0 + (160 * 5 >> 4) = 50.
+        assert_eq!(red(&gs, 13, 8), 50);
+        // 5/16 from texel 1 to texel 2: 160 + (-128 * 5 >> 4) = 120.
+        assert_eq!(red(&gs, 29, 8), 120);
+        // And 3/16 down: the row below gives 255 + (-239 * 5 >> 4) = 180, so
+        // 50 + (130 * 3 >> 4) = 74.
+        assert_eq!(red(&gs, 13, 11), 74);
+        // Past the middle of the last texel the next one is the same (the edge stops).
+        assert_eq!(red(&gs, 60, 8), 255);
+        // Before the middle of the first one too.
+        assert_eq!(red(&gs, 3, 8), 0);
+
+        // Repeating: the next texel after the last is the first, 255 + (-255 * 4 >> 4) = 191,
+        // and the one before the first is the last, 255 + (-255 * 11 >> 4) = 79.
+        gs.write_register(gp::CLAMP_1, 0);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 60, 8), 191);
+        assert_eq!(red(&gs, 3, 8), 79);
+        assert_eq!(red(&gs, 13, 11), 74);
+
+        // "Linear" for reducing alone changes nothing without mipmaps (the candidate's
+        // reading), and TEX1 = 0 is the measured nearest texel again.
+        for nearest in [1 | 1 << 6, 0] {
+            gs.write_register(gp::TEX1_1, nearest);
+            draw(&mut gs);
+            assert_eq!(red(&gs, 13, 8), 0);
+            assert_eq!(red(&gs, 16, 8), 160);
+            assert_eq!(red(&gs, 60, 8), 255);
+        }
+    }
+
+    /// The same on a triangle, whose coordinates come from the measured divider with
+    /// more fraction bits (the candidate's guess at where the weights come from).
+    #[test]
+    fn candidate_smooth_triangle_mixes_four_texels() {
+        let mut gs = gs();
+        smooth_texture(&mut gs);
+        gs.write_register(gp::CLAMP_1, 1 | 1 << 2);
+        let draw = |gs: &mut SoftGs| {
+            gs.write_register(gp::PRIM, 3 | 1 << 3 | 1 << 4);
+            for (x, y, s, t) in [
+                (100u64, 100u64, 0.0f32, 0.0f32),
+                (164, 100, 1.0, 0.0),
+                (100, 164, 0.0, 1.0),
+            ] {
+                gs.write_register(gp::ST, s.to_bits() as u64 | (t.to_bits() as u64) << 32);
+                gs.write_register(gp::RGBAQ, 0x8080_8080 | (1.0f32.to_bits() as u64) << 32);
+                gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16));
+            }
+        };
+        let red = |gs: &SoftGs, x: usize, y: usize| gs.displayed(512)[(100 + y) * 640 + 100 + x];
+        gs.write_register(gp::TEX1_1, TEX1_LINEAR);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 8, 8), 0x8000_0000);
+        assert_eq!(red(&gs, 24, 8), 0x8000_00A0);
+        assert_eq!(red(&gs, 13, 8), 0x8000_0032);
+        assert_eq!(red(&gs, 29, 8), 0x8000_0078);
+        assert_eq!(red(&gs, 13, 11), 0x8000_004A);
+        gs.write_register(gp::TEX1_1, 0);
+        draw(&mut gs);
+        assert_eq!(red(&gs, 13, 8), 0x8000_0000);
+        assert_eq!(red(&gs, 16, 8), 0x8000_00A0);
+    }
+
+    #[test]
+    fn mipmaps_are_refused() {
+        // MXL = 1, and a mipmap filter for reducing.
+        for tex1 in [1u64 << 2, 2 << 6] {
+            let result = std::panic::catch_unwind(|| gs().write_register(gp::TEX1_1, tex1));
+            assert!(result.is_err());
+        }
     }
 
     /// Texels of textured triangles measured on a real console with `examples/texels`
@@ -1288,14 +1654,21 @@ mod tests {
                 u: 0,
                 v: 0,
                 stq: [f32::from_bits(s), f32::from_bits(t), f32::from_bits(q)],
+                fog: 0,
             }));
             for &(x, y, u, v) in pixels {
-                let (got_u, got_v) = texturing.at(x, y, 8, 8);
+                let (got_u, got_v) = texturing.at(x, y, 8, 8, 0);
                 assert_eq!(
                     (got_u.clamp(0, 255), got_v.clamp(0, 255)),
                     (u, v),
                     "pixel {x}, {y}"
                 );
+                // Asking for fraction bits as well (the bilinear candidate does) leaves
+                // the whole part what was measured.
+                for fine in 1..=bilinear::FINE {
+                    let (fine_u, fine_v) = texturing.at(x, y, 8, 8, fine);
+                    assert_eq!((fine_u >> fine, fine_v >> fine), (got_u, got_v));
+                }
             }
         }
     }
@@ -1359,9 +1732,9 @@ mod tests {
         gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
         gs.write_register(gp::RGBAQ, 0x8080_8080);
         gs.write_register(gp::UV, 0);
-        gs.write_register(gp::XYZ2, 10 * 16 | (10 * 16) << 16);
-        gs.write_register(gp::UV, 8 * 16 | (8 * 16) << 16);
-        gs.write_register(gp::XYZ2, 18 * 16 | (18 * 16) << 16);
+        gs.write_register(gp::XYZ2, (10 * 16) | ((10 * 16) << 16));
+        gs.write_register(gp::UV, (8 * 16) | ((8 * 16) << 16));
+        gs.write_register(gp::XYZ2, (18 * 16) | ((18 * 16) << 16));
         let fb = gs.displayed(512);
         for (x, y) in [(0, 0), (7, 0), (3, 1), (0, 2), (7, 7)] {
             assert_eq!(
@@ -1396,8 +1769,8 @@ mod tests {
         gs.write_register(gp::RGBAQ, 0x8080_8080);
         gs.write_register(gp::UV, 0);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::UV, 16 * 16 | (4 * 16) << 16);
-        gs.write_register(gp::XYZ2, 96 * 16 | (4 * 16) << 16);
+        gs.write_register(gp::UV, (16 * 16) | ((4 * 16) << 16));
+        gs.write_register(gp::XYZ2, (96 * 16) | ((4 * 16) << 16));
         let fb = gs.displayed(512);
         // Texels 0-3, 4-7, ... form four groups; find where the group changes.
         let changes: std::vec::Vec<usize> = (1..96)
@@ -1415,13 +1788,167 @@ mod tests {
             gs.write_register(gp::PRIM, 6 | blend << 6);
             gs.write_register(gp::RGBAQ, rgba);
             gs.write_register(gp::XYZ2, 0);
-            gs.write_register(gp::XYZ2, 8 * 16 | (8 * 16) << 16);
+            gs.write_register(gp::XYZ2, (8 * 16) | ((8 * 16) << 16));
         };
         rect(&mut gs, 0x8000_0000, 0);
         rect(&mut gs, 0x40FF_FFFF, 1);
         assert_eq!(gs.displayed(512)[0], 0x407F_7F7F);
         rect(&mut gs, 0x0000_FF00, 1);
         assert_eq!(gs.displayed(512)[0] & 0x00FF_FFFF, 0x007F_7F7F);
+    }
+
+    /// One blended pixel: `under` is drawn solid, then `source` over it with `alpha`
+    /// (the ALPHA register) and `clamp` (COLCLAMP).
+    fn blended(alpha: u64, clamp: u64, under: u64, source: u64) -> u32 {
+        let mut gs = gs();
+        gs.write_register(gp::ALPHA_1, alpha);
+        gs.write_register(gp::COLCLAMP, clamp);
+        for (rgba, blend) in [(under, 0), (source, 1)] {
+            gs.write_register(gp::PRIM, 6 | blend << 6);
+            gs.write_register(gp::RGBAQ, rgba);
+            gs.write_register(gp::XYZ2, 0);
+            gs.write_register(gp::XYZ2, (8 * 16) | ((8 * 16) << 16));
+        }
+        gs.displayed(512)[0]
+    }
+
+    const ADD: u64 = 0x48;
+    const SUBTRACT: u64 = 0x42;
+
+    // The blend tests below pin down the documented formula, ((A - B) * C >> 7) + D.
+    // Only source-over was measured on a console; the rest is from documentation.
+
+    /// Additive: destination + source x alpha, where alpha 0x80 is 1.0.
+    #[test]
+    fn additive_blending_adds_the_source_times_its_alpha() {
+        // Alpha 0x80: the source as it is.
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x8001_0203), 0x8011_2233);
+        // Alpha 0: nothing is added; the alpha written is still the source's.
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x00FF_FFFF), 0x0010_2030);
+        // Alpha 0x40: half, rounded down (0x03 * 0x40 >> 7 = 1, 0x01 * 0x40 >> 7 = 0).
+        assert_eq!(blended(ADD, 1, 0x8010_2030, 0x4001_0203), 0x4010_2131);
+        // Around 1.0: 0x7F is a hair less (200 * 127 >> 7 = 198), 0x81 a hair more (201).
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x7F00_00C8) & 0xFF, 198);
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x8000_00C8) & 0xFF, 200);
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0x8100_00C8) & 0xFF, 201);
+        // Alpha 0xFF is almost 2.0: 100 * 255 >> 7 = 199.
+        assert_eq!(blended(ADD, 1, 0x8000_0000, 0xFF00_0064) & 0xFF, 199);
+    }
+
+    /// Above 255 a channel stops (COLCLAMP = 1) or wraps around (COLCLAMP = 0).
+    #[test]
+    fn additive_blending_stops_at_white_or_wraps() {
+        // 200 + 100 = 300: stops at 255, or wraps to 300 - 256 = 44. The channels that
+        // stay in range are the same either way.
+        assert_eq!(blended(ADD, 1, 0x8000_10C8, 0x8000_2064), 0x8000_30FF);
+        assert_eq!(blended(ADD, 0, 0x8000_10C8, 0x8000_2064), 0x8000_302C);
+        // Exactly 255 is in range.
+        assert_eq!(blended(ADD, 1, 0x8000_00C8, 0x8000_0037) & 0xFF, 255);
+        assert_eq!(blended(ADD, 0, 0x8000_00C8, 0x8000_0037) & 0xFF, 255);
+        // The most there can be: 255 + (255 * 255 >> 7) = 763, which wraps to 251.
+        assert_eq!(blended(ADD, 1, 0x8000_00FF, 0xFF00_00FF) & 0xFF, 255);
+        assert_eq!(blended(ADD, 0, 0x8000_00FF, 0xFF00_00FF) & 0xFF, 251);
+    }
+
+    /// Subtractive: destination - source x alpha.
+    #[test]
+    fn subtractive_blending_takes_the_source_away() {
+        assert_eq!(blended(SUBTRACT, 1, 0x8030_2010, 0x8001_0203), 0x802F_1E0D);
+        // Alpha 0: nothing is taken away.
+        assert_eq!(blended(SUBTRACT, 1, 0x8030_2010, 0x00FF_FFFF), 0x0030_2010);
+        // Below 0 a channel stops (COLCLAMP = 1) or wraps around (COLCLAMP = 0):
+        // 16 - 32 = -16, which wraps to 240.
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_0010, 0x8000_0020) & 0xFF, 0);
+        assert_eq!(blended(SUBTRACT, 0, 0x8000_0010, 0x8000_0020) & 0xFF, 240);
+        // Exactly 0 is in range.
+        assert_eq!(blended(SUBTRACT, 0, 0x8000_0020, 0x8000_0020) & 0xFF, 0);
+    }
+
+    /// The product is negative when subtracting, and the shift rounds it down, away
+    /// from zero: taking half of 3 away takes 2, where adding half of 3 adds 1.
+    #[test]
+    fn a_negative_product_is_rounded_down() {
+        assert_eq!(blended(ADD, 1, 0x8000_0064, 0x4000_0003) & 0xFF, 101);
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_0064, 0x4000_0003) & 0xFF, 98);
+        // Alpha 0x7F and 0x81 around 1.0: -200 * 127 >> 7 = -199, -200 * 129 >> 7 = -202.
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_00FF, 0x7F00_00C8) & 0xFF, 56);
+        assert_eq!(blended(SUBTRACT, 1, 0x8000_00FF, 0x8100_00C8) & 0xFF, 53);
+        // Source-over has the same shift (this one was measured on a console):
+        // (0 - 3) * 0x40 >> 7 = -2, so 3 becomes 1.
+        assert_eq!(blended(0x44, 1, 0x8000_0003, 0x4000_0000) & 0xFF, 1);
+    }
+
+    /// The other inputs the register can choose: a fixed alpha, the alpha of the pixel
+    /// already there, and the two colours the other way round.
+    #[test]
+    fn the_alpha_register_chooses_the_inputs() {
+        // C = FIX (2): (Cs - 0) * FIX + Cd with FIX = 0x40, whatever the source's alpha.
+        let fixed = 0x48 & !0x30 | 2 << 4 | 0x40 << 32;
+        assert_eq!(blended(fixed, 1, 0x8000_0010, 0xFF00_0064) & 0xFF, 16 + 50);
+        // C = destination alpha (1): the pixel already there says how much is added.
+        let by_destination = 0x48 & !0x30 | 1 << 4;
+        assert_eq!(
+            blended(by_destination, 1, 0x4000_0010, 0xFF00_0064) & 0xFF,
+            16 + 50
+        );
+        // A = Cd, B = Cs, C = As, D = Cs: destination over source, (Cd - Cs) * As + Cs.
+        let under_over = 1;
+        assert_eq!(
+            blended(under_over, 1, 0x8000_00C8, 0x4000_0064) & 0xFF,
+            (((200 - 100) * 0x40) >> 7) + 100
+        );
+        // A = B: the product is nothing and the result is D alone, here zero.
+        assert_eq!(blended(2 << 6, 1, 0x80FF_FFFF, 0x80FF_FFFF), 0x8000_0000);
+    }
+
+    /// A texture's alpha times the corner's alpha is the alpha that blending uses.
+    #[test]
+    fn additive_blending_of_a_textured_sprite_uses_the_texture_alpha() {
+        let mut gs = gs();
+        // Texels: colour 100, alpha 0x80 and alpha 0x40.
+        let texels = [0x8000_0064u32, 0x4000_0064, 0, 0];
+        let block = 12_000u64;
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            (block << 32 | 1 << 48) as u128 | (gp::BITBLTBUF as u128) << 64,
+            (gp::TRXPOS as u128) << 64,
+            (4u64 | 1 << 32) as u128 | (gp::TRXREG as u128) << 64,
+            (gp::TRXDIR as u128) << 64,
+            1 | 2 << 58 | 1 << 15,
+        ];
+        packet.push(
+            texels[0] as u128
+                | (texels[1] as u128) << 32
+                | (texels[2] as u128) << 64
+                | (texels[3] as u128) << 96,
+        );
+        gs.run_packet(&packet);
+        gs.write_register(gp::TEX0_1, (block | 1 << 14 | 2 << 26) | 1 << 34);
+        gs.write_register(gp::ALPHA_1, ADD);
+        // A background of 16, then the texture with the corner colour "unchanged" and
+        // the corner alpha at a half (0x40).
+        gs.write_register(gp::PRIM, 6);
+        gs.write_register(gp::RGBAQ, 0x8000_0010);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::XYZ2, (4 * 16) | (16 << 16));
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 6 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x4080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, 0);
+        gs.write_register(gp::UV, (4 * 16) | (16 << 16));
+        gs.write_register(gp::XYZ2, (4 * 16) | (16 << 16));
+        let fb = gs.displayed(512);
+        // Alpha 0x80 * 0x40 >> 7 = 0x40: half of 100 is added. Then 0x40 * 0x40 >> 7 =
+        // 0x20: a quarter. A texel with alpha 0 adds nothing.
+        assert_eq!(fb[0], 0x4000_0010 + 50);
+        assert_eq!(fb[1], 0x2000_0010 + 25);
+        assert_eq!(fb[2], 0x0000_0010);
+    }
+
+    #[test]
+    #[should_panic(expected = "ALPHA selects a reserved input")]
+    fn a_reserved_blend_input_is_refused() {
+        gs().write_register(gp::ALPHA_1, 3 << 4);
     }
 
     /// A far triangle drawn after a near one must not cover it; 2D drawing ignores depth.
@@ -1433,7 +1960,7 @@ mod tests {
             gs.write_register(gp::PRIM, 3);
             gs.write_register(gp::RGBAQ, rgba);
             for (x, y) in [(0u64, 0u64), (64, 0), (0, 64)] {
-                gs.write_register(gp::XYZ2, x * 16 | (y * 16) << 16 | z << 32);
+                gs.write_register(gp::XYZ2, (x * 16) | ((y * 16) << 16) | z << 32);
             }
         };
         // Clear depth to "far" with a sprite, as `Screen::clear` does.
@@ -1442,7 +1969,7 @@ mod tests {
         gs.write_register(gp::PRIM, 6);
         gs.write_register(gp::RGBAQ, 0x8000_0000);
         gs.write_register(gp::XYZ2, 0);
-        gs.write_register(gp::XYZ2, 640 * 16 | (512 * 16) << 16);
+        gs.write_register(gp::XYZ2, (640 * 16) | ((512 * 16) << 16));
         // 3D: near (red), then far (green) over the same pixels.
         gs.write_register(gp::TEST_1, 1 << 16 | 2 << 17);
         triangle(&mut gs, 40_000, 0x8000_00FF);
@@ -1456,6 +1983,53 @@ mod tests {
         gs.write_register(gp::TEST_1, 1 << 16 | 1 << 17);
         triangle(&mut gs, 0, 0x80FF_FFFF);
         assert_eq!(gs.displayed(512)[10 * 640 + 10], 0x80FF_FFFF);
+    }
+
+    /// Fog as the documentation describes it (not measured on a console): a corner's fog
+    /// value says how much of its own colour is left, and the values are stepped across
+    /// the triangle. Alpha is not fogged, and a triangle drawn without the fog bit is not.
+    #[test]
+    fn fog_mixes_towards_the_fog_colour_by_each_corners_value() {
+        let mut gs = gs();
+        gs.write_register(gp::FOGCOL, 0x40_80_C0);
+        let triangle = |gs: &mut SoftGs, prim: u64, y: u64, f: [u64; 3]| {
+            gs.write_register(gp::PRIM, prim);
+            gs.write_register(gp::RGBAQ, 0x8000_00FF);
+            for (i, (x, dy)) in [(0u64, 0u64), (256, 0), (0, 64)].into_iter().enumerate() {
+                gs.write_register(gp::XYZF2, (x * 16) | (((y + dy) * 16) << 16) | f[i] << 56);
+            }
+        };
+        // No fog left at all, all of it, and from none to all across 256 pixels.
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 0, [0, 0, 0]);
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 100, [255, 255, 255]);
+        triangle(&mut gs, 3 | 1 << 3 | 1 << 5, 200, [255, 0, 255]);
+        // The fog bit off: the values are ignored.
+        triangle(&mut gs, 3 | 1 << 3, 300, [0, 0, 0]);
+        let fb = gs.displayed(512);
+        assert_eq!(fb[10 * 640 + 10], 0x8040_80C0);
+        // (0xFF * 255 + 0xC0 * 1) >> 8 = 0xFE; (0x80 * 1) >> 8 = 0.
+        assert_eq!(fb[110 * 640 + 10], 0x8000_00FE);
+        assert_eq!(fb[310 * 640 + 10], 0x8000_00FF);
+        let red = |x: usize| fb[201 * 640 + x] & 0xFF;
+        assert!(red(4) > red(64) && red(64) > red(128) && red(128) > red(200));
+        assert!(red(2) >= 0xFC && (0xDC..=0xE0).contains(&red(128)) && red(250) <= 0xC4);
+    }
+
+    /// The packed form of a position with fog, as the vector unit's programs send it:
+    /// Z and the fog value each start at bit 4 of their slot.
+    #[test]
+    fn packed_position_with_fog() {
+        let mut gs = gs();
+        gs.write_register(gp::FOGCOL, 0x00_FF_00);
+        let corner = |x: u128, y: u128, f: u128| (x * 16) | ((y * 16) << 32) | (f << 4) << 96;
+        gs.run_packet(&[
+            3 | 1 << 15 | 1 << 46 | (3 | 1 << 5) << 47 | 1 << 60 | 0x4 << 64,
+            corner(0, 0, 128),
+            corner(64, 0, 128),
+            corner(0, 64, 128),
+        ]);
+        // (0xFF * 128) >> 8 = 0x7F.
+        assert_eq!(gs.displayed(512)[10 * 640 + 10] & 0xFF_FFFF, 0x00_7F_00);
     }
 
     /// Found on a real console: a packet without the end-of-packet mark draws fine but
@@ -1476,5 +2050,114 @@ mod tests {
     fn unmodelled_register_panics() {
         let result = std::panic::catch_unwind(|| gs().write_register(0x0A, 0));
         assert!(result.is_err());
+    }
+
+    /// A GS with `megabytes` of video memory, set up like [`gs`].
+    fn gs_with(megabytes: usize) -> SoftGs {
+        let mut gs = SoftGs::with_memory(vec![0; megabytes * 1024 * 1024 / 4].leak());
+        gs.write_register(gp::FRAME_1, 10 << 16);
+        gs.write_register(gp::SCISSOR_1, 639 << 16 | 511 << 48);
+        gs
+    }
+
+    /// Uploads a 16x16 8-bit texture and its palette to `block` and `palette` (which may
+    /// lie past 4 MB), draws it at (10, 10) and returns the pixel there.
+    fn far_palette_texture(gs: &mut SoftGs, block: u64, palette: u64) -> u32 {
+        // What does not fit a register's 14 bits goes in the quadword's top 32 bits.
+        let write = |register: u8, value: u64, far: u64| {
+            value as u128 | (register as u128) << 64 | (far as u128) << 96
+        };
+        let (low, far) = (|b: u64| b & 0x3FFF, |b: u64| b >> 14);
+        let mut packet = std::vec![
+            4 | 1 << 60 | 0xE << 64,
+            write(
+                gp::BITBLTBUF,
+                low(block) << 32 | 2 << 48 | PSMT8 << 56,
+                far(block)
+            ),
+            write(gp::TRXPOS, 0, 0),
+            write(gp::TRXREG, 16 | 16 << 32, 0),
+            write(gp::TRXDIR, 0, 0),
+            16 | 2 << 58,
+        ];
+        packet.extend([0x0707_0707_0707_0707_0707_0707_0707_0707u128; 16]);
+        packet.extend([
+            4 | 1 << 60 | 0xE << 64,
+            write(gp::BITBLTBUF, low(palette) << 32 | 1 << 48, far(palette)),
+            write(gp::TRXPOS, 0, 0),
+            write(gp::TRXREG, 16 | 16 << 32, 0),
+            write(gp::TRXDIR, 0, 0),
+            64 | 2 << 58,
+        ]);
+        // Colour 7 is the one the texture uses; the others stay black.
+        packet.extend((0..64).map(|q| if q == 1 { 0x80AB_CDEFu128 << 96 } else { 0 }));
+        packet.extend([
+            1 | 1 << 60 | 0xE << 64 | 1 << 15,
+            write(
+                gp::TEX0_1,
+                low(block)
+                    | 2 << 14
+                    | PSMT8 << 20
+                    | 4 << 26
+                    | 4 << 30
+                    | 1 << 34
+                    | low(palette) << 37
+                    | 1 << 61,
+                far(block) | far(palette) << 16,
+            ),
+        ]);
+        gs.run_packet(&packet);
+        gs.write_register(gp::PRIM, 6 | 1 << 4 | 1 << 8);
+        gs.write_register(gp::RGBAQ, 0x8080_8080);
+        gs.write_register(gp::UV, 0);
+        gs.write_register(gp::XYZ2, (10 * 16) | ((10 * 16) << 16));
+        gs.write_register(gp::UV, (16 * 16) | ((16 * 16) << 16));
+        gs.write_register(gp::XYZ2, (26 * 16) | ((26 * 16) << 16));
+        gs.displayed(512)[10 * 640 + 10]
+    }
+
+    /// With more video memory than a console's, a texture and its palette past 4 MB work,
+    /// and they do not land in the first 4 MB (where their 14-bit addresses alone point).
+    #[test]
+    fn texture_past_four_megabytes_with_more_memory() {
+        let mut gs = gs_with(8);
+        // Blocks 16384 + 9000 and 16384 * 2 - 4: the last four blocks of the 8 MB.
+        let (block, palette) = (16384 + 9000, 2 * 16384 - 4);
+        assert_eq!(far_palette_texture(&mut gs, block, palette), 0x80AB_CDEF);
+        assert_eq!(gs.vram[(block as usize - 16384) * 64], 0);
+        assert_eq!(gs.vram[block as usize * 64], 0x0707_0707);
+        assert_eq!(gs.vram[palette as usize * 64 + 7], 0x80AB_CDEF);
+    }
+
+    /// The same packet to a GS with a console's 4 MB: there is no memory there, so nothing
+    /// is stored and the texture reads as empty. Nothing wraps around into the first 4 MB.
+    #[test]
+    fn texture_past_four_megabytes_without_the_memory() {
+        let mut gs = gs_with(4);
+        assert_eq!(far_palette_texture(&mut gs, 16384 + 9000, 2 * 16384 - 4), 0);
+        assert!(gs.vram[640 * 512..].iter().all(|word| *word == 0));
+    }
+
+    /// The largest memory: its last block can be named and used.
+    #[test]
+    fn texture_in_the_last_blocks_of_the_largest_memory() {
+        let mut gs = gs_with(MAX_VRAM_WORDS * 4 / 1024 / 1024);
+        let blocks = (MAX_VRAM_WORDS / 64) as u64;
+        assert_eq!(
+            far_palette_texture(&mut gs, blocks - 32, blocks - 36),
+            0x80AB_CDEF
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "video memory must be 4 MB, or whole megabytes up to 64")]
+    fn less_memory_than_a_console_is_refused() {
+        SoftGs::with_memory(vec![0; VRAM_WORDS / 2].leak());
+    }
+
+    #[test]
+    #[should_panic(expected = "video memory must be 4 MB, or whole megabytes up to 64")]
+    fn more_memory_than_the_most_is_refused() {
+        SoftGs::with_memory(vec![0; MAX_VRAM_WORDS + 1024 * 1024 / 4].leak());
     }
 }

@@ -7,6 +7,7 @@
 //! The file must be a WAV with 16-bit mono samples at [`SAMPLE_RATE`](crate::SAMPLE_RATE)
 //! (24,000 a second): 48 KB per second of music. `tools/assets.py` converts `.mp3`,
 //! `.ogg` and `.flac` files in a game's `assets/` to exactly that.
+use crate::mixer::{Fade, add};
 use alloc::vec::Vec;
 use ps2_rt::fs::File;
 
@@ -31,6 +32,7 @@ pub struct Music {
     /// 0 (silent) to 255.
     pub volume: u8,
     finished: bool,
+    fade: Fade,
     bytes: Vec<u8>,
 }
 
@@ -79,6 +81,7 @@ impl Music {
                     repeat,
                     volume: 255,
                     finished: false,
+                    fade: Fade::NONE,
                     bytes: Vec::new(),
                 });
             }
@@ -94,18 +97,82 @@ impl Music {
         self.position as f32 / (2 * crate::SAMPLE_RATE) as f32
     }
 
-    /// True once music that does not repeat has reached its end (or its file failed).
+    /// True once music that does not repeat has reached its end, or has faded out (or
+    /// its file failed).
     pub fn finished(&self) -> bool {
         self.finished
     }
 
+    /// Starts from silence and rises to its volume in `millis`.
+    pub fn fade_in(&mut self, millis: u32) {
+        self.fade.rise(millis);
+    }
+
+    /// Dies away in `millis` (from full; less from part of the way into a fade in), and
+    /// is [`finished`](Music::finished) once silent. 0 ends it at once.
+    pub fn fade_out(&mut self, millis: u32) {
+        if millis == 0 {
+            self.finished = true;
+        }
+        self.fade.fall(millis);
+    }
+
     /// Adds the next `out.len()` samples of the music to `out`.
     pub fn mix_into(&mut self, out: &mut [i16]) {
-        if self.finished || out.is_empty() {
-            return;
+        let filled = self.read(out.len());
+        let volume = self.volume as i32;
+        let samples = self.bytes[..filled].as_chunks::<2>().0;
+        if self.fade.none() {
+            for (sample, pair) in out.iter_mut().zip(samples) {
+                let music = i16::from_le_bytes(*pair) as i32 * volume / 255;
+                *sample = (*sample as i32 + music).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
+            }
+        } else {
+            for (sample, pair) in out.iter_mut().zip(samples) {
+                let music = i16::from_le_bytes(*pair) as i32 * volume / 255;
+                add(sample, (music * self.fade.next()) >> 16);
+            }
+            self.faded();
+        }
+    }
+
+    /// Like [`mix_into`](Music::mix_into), for two speakers: `out` holds pairs of samples,
+    /// left then right, and the music goes to both alike.
+    pub fn mix_into_stereo(&mut self, out: &mut [i16]) {
+        let filled = self.read(out.len() / 2);
+        let volume = self.volume as i32;
+        let fading = !self.fade.none();
+        let (sides, samples) = (
+            out.as_chunks_mut::<2>().0,
+            self.bytes[..filled].as_chunks().0,
+        );
+        for (both, pair) in sides.iter_mut().zip(samples) {
+            let mut music = i16::from_le_bytes(*pair) as i32 * volume / 255;
+            if fading {
+                music = (music * self.fade.next()) >> 16;
+            }
+            add(&mut both[0], music);
+            add(&mut both[1], music);
+        }
+        self.faded();
+    }
+
+    /// After a block of a fade: music that has died away is over.
+    fn faded(&mut self) {
+        self.fade.settle();
+        if self.fade.ended() {
+            self.finished = true;
+        }
+    }
+
+    /// Reads the next `count` samples from the file into `self.bytes`; returns how many
+    /// bytes it got (fewer at the end of music that does not repeat).
+    fn read(&mut self, count: usize) -> usize {
+        if self.finished || count == 0 {
+            return 0;
         }
         self.bytes.clear();
-        self.bytes.resize(out.len() * 2, 0);
+        self.bytes.resize(count * 2, 0);
         let mut filled = 0;
         while filled < self.bytes.len() {
             let left = (self.length - self.position) as usize;
@@ -130,13 +197,6 @@ impl Music {
                 }
             }
         }
-        let volume = self.volume as i32;
-        for (sample, pair) in out
-            .iter_mut()
-            .zip(self.bytes[..filled & !1].chunks_exact(2))
-        {
-            let music = i16::from_le_bytes([pair[0], pair[1]]) as i32 * volume / 255;
-            *sample = (*sample as i32 + music).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
-        }
+        filled
     }
 }

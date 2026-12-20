@@ -104,8 +104,11 @@ fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 Spawning makes one entity per object, with Blender's name (Bevy's `Name` component),
 its parent and its transform. `scenes.collision(island)` answers the two questions
 walking needs: `ground(point, step)` (how high is the floor here?) and
-`push_out(centre, radius)` (where can a ball this wide stand?). `examples/hopper` shows
-both with jumping; the types are described in the [Reference](reference.md#scenes).
+`push_out(centre, radius)` (where can a ball this wide stand?). A
+[`Character`](reference.md#character) asks both for you, with jumping, as in
+`examples/hopper`. Rays, colliders and triggers are in
+[Collision and movement](collision.md); the types are described in the
+[Reference](reference.md#scenes).
 
 **Axes and units.** One Blender unit is one metre is one unit in the game. Blender's up
 is Z and the engine's is Y: a point at Blender (x, y, z) is at (x, z, −y) in the game.
@@ -115,20 +118,88 @@ the way a Bevy camera looks), and their code turns them from there.
 ## Behaviour: custom properties
 
 A custom property on an **object** (Object properties tab → Custom Properties → New)
-arrives with it. Four are understood by the engine and become components:
+arrives with it. These are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
-| `SpawnPoint` | anything | `SpawnPoint` component: where the player starts |
+| `SpawnPoint` | anything; text names it | `SpawnPoint` component: where the player starts. A level with several names each (`SpawnPoint` = `north gate`) |
 | `Rotate` | speed in radians a second | `Rotate`: the object turns about its own up axis |
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
+| `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
+| `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
+| `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
+| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
+
+Two more are read when the game asks for them: `LodDistance` on an object named
+`<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
+(see [Animation events](#animation-events)), which becomes an event and is not kept as a
+property.
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
 its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
 `examples/hopper`, `Stand` in `examples/gallery`.
+
+**A texture that moves.** For water, give the object a material with a texture that
+tiles (Image Texture, extension **Repeat**, which is Blender's default) and add the
+custom property `ScrollU` or `ScrollV` (or both) with a speed: `ScrollU` = 0.25 slides
+the picture a quarter of its width a second. The two travel as plain numbers, like any
+other property, and each drawn part of the object gets a `UvScroll`. Fog is not a
+property of anything in Blender: the game switches it on with the `Fog` resource, and
+`NoFog` on an object keeps it clear. Neither has been run on a console yet.
+
+### Markers and templates
+
+A **marker** is an object that says "something goes here" and nothing else: an empty
+(Add > Empty > Plain Axes) with a name. The game asks for it by that name, so the name
+is the contract between the level and the code:
+
+| In Blender | In the game |
+|---|---|
+| An empty named `Exit` | `scenes.marker(level, "Exit")`: where it is |
+| Empties named `Bat`, `Bat.001`, `Bat.002` (Blender numbers copies this way: duplicate with Shift+D) | `scenes.markers(level, "Bat")`: all of them, in the order of their names |
+| An empty with a `SpawnPoint` property whose value is the text `north gate` | `scenes.spawn_point(level, "north gate")` |
+| An empty with a `SpawnPoint` property of any other value, named `Start` | `scenes.spawn_point(level, "Start")` |
+
+Rules that keep this working:
+
+- Names are compared exactly, capitals included. `markers` matches the **start** of a
+  name: `markers(level, "Bat")` also finds an object called `Battery`. End a family's
+  name with a dot (`"Bat."`) if that can happen, and name the first one `Bat.000`.
+- A name is at most 255 bytes, and unique in its file (Blender sees to that).
+- Any object can be a marker, not only an empty: `examples/levels` puts a lantern on
+  every `Stone.` of its pond. A marker's rotation and scale arrive too.
+- A marker inside another object is given where it ends up in the level, after its
+  parents.
+
+A **template** is something made once and used many times from code: an enemy, a
+pickup. It is a prop: put it in a collection `PROP_Bat`, at the collection's origin,
+and export it like any other prop (`assets/props/PROP_Bat.glb`). The level does not
+mention it; the game calls `scenes.spawn_prop("Bat", place, ..)` for each marker.
+All copies share the prop's meshes and textures. (When the level itself should say
+which prop appears where, with no code, use `PropSpawn` on the empty instead.)
+[Levels and loading](levels.md#5-markers-and-templates-from-blender) has the code.
+
+**Triggers.** A trigger is a place that does something when it is walked into. The
+rule: one object per trigger, with a `Trigger` property, and the object's size is the
+trigger's size.
+
+- An **empty** (Add → Empty → Cube, the display size left at 1 m) is a box reaching
+  one metre each way from its middle. Scale the empty to the size you want: what the
+  cube-shaped empty shows in the viewport is the trigger.
+- A **mesh** object is the box around its mesh, times the object's scale. The mesh is
+  not drawn in the game.
+- The box does not turn: a rotated object gives the upright box around the turned one.
+  Keep triggers square to the world.
+- `Trigger` = `sphere` (text) makes a ball instead: its radius is the largest of the
+  box's three half sizes.
+- `Layers` and `Mask` (whole numbers, 1 if left out) say what it is and what it
+  notices; see [Collision and movement](collision.md#3-colliders-and-layers).
+- What the trigger *does* is your game's: give it properties of your own (`Opens` =
+  `Door`) and read them when the message arrives
+  ([Triggers from Blender](collision.md#4-triggers-from-blender)).
 
 Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
 spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*
@@ -145,12 +216,13 @@ is not carried over: put it on the object.
 | Vertex colours (colour attribute) | Multiplied into the colour |
 | A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](#baked-light) |
 | Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
+| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](#glows) |
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective) | `Camera3d` |
 | Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](#coloured-lights) |
 | Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
-| Custom properties on objects | `Properties`, and the four components above |
+| Custom properties on objects | `Properties`, and the components above |
 
 Not carried over: shape keys, modifiers other than Armature unless you apply them,
 roughness, metal, normal maps, point and spot lights (a point light arrives as
@@ -211,6 +283,34 @@ character or prop, and wrong for a level whose colours already are its light.
 
 `examples/dusk` is a level made this way (`art/Yard.blend`).
 
+## Glows
+
+A flame, a lamp's halo or a beam of light does not cover what is behind it: its light
+is added to it. Blender has no material setting that says so and survives the export,
+so the rule is one custom property on the **object**:
+
+> **`Blend`** = **`add`** (Object properties → Custom Properties → New; click the gear,
+> name it `Blend`, set its type to **String** and its value to `add`).
+
+Every mesh of that object is then added to what is behind it
+([`Blend::Add`](reference.md#blend)). `subtract` takes it away instead, for dark smoke
+or a patch of shade. Three things go with it:
+
+- Give the object's material an **Emission** shader (see [Baked light](#baked-light)),
+  so that it shows its own colour whatever the game's lights do.
+- Black adds nothing, so a glow needs no alpha: paint or texture it bright in the
+  middle and black at the rim. Its base colour's alpha (or the texture's) still scales
+  how much is added.
+- The object is see-through to the engine whatever the material's render method says:
+  drawn after the solid things, hidden by what is in front of it, and hiding nothing.
+  Several materials on the object all glow; split the object if only a part should.
+
+Blender's viewport shows such an object as an ordinary solid one: what it will look
+like is seen in the game (`./x pc <game> --run`). This rule is checked by a unit test
+of the scene reader, not yet by an exported `.blend`, and blending by adding has not
+been run on a console yet (see
+[Effects](effects.md#glow-additive-and-subtractive-blending)).
+
 ## Coloured lights
 
 What moves through a baked level (the player, a ball, a door) cannot be baked: it is lit
@@ -269,7 +369,57 @@ Good to know:
   Blender leaves channels that never change out of an export, so an "Idle" need not key
   the arms for them to come down after a "Walk".
 - One player plays one animation at a time. For two at once on different objects see
-  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer).
+  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer);
+  for two mixed on the same objects (a cross-fade from walk to run) see
+  [`AnimationBlend`](reference.md#animationblend).
+
+### Animation events
+
+An event is a named moment in an animation that the game is told about: the frame a
+foot lands, for the footstep sound. Write it as a custom property on an object of the
+collection; the armature is the natural place:
+
+| Property | Value | Means |
+|---|---|---|
+| `Event.Walk.Step` | a list of floats: `[0.25, 0.75]` | "Step" 0.25 s and 0.75 s into the animation "Walk" |
+| `Event.Attack.Hit` | a float: `0.4` | "Hit" 0.4 s into "Attack" |
+
+The name is `Event.`, the animation's name (the NLA track's), a dot, the event's name.
+Times are in seconds: the frame divided by the scene's frame rate. For a list, make the
+property a float array (in the property's settings, Type **Float Array**). The build
+says how many events a file has, and warns about one that names an animation the file
+does not have. In the game: [`AnimationEvents`](reference.md#animationevents).
+
+Why not pose markers, which is what Blender has for this: its glTF exporter does not
+write them (tried with Blender 5.1). Custom properties on an *action* are written only
+in the exporter's "Actions" mode, not in the "NLA Tracks" mode this page uses; where
+they are written (a file from another tool with `extras` on an animation), each
+number or list of numbers there is an event of that name.
+
+## Level of detail
+
+A coarser version of an object is another object in the same collection with the same
+name and `_LOD1`, `_LOD2` or `_LOD3` after it:
+
+| Object | Custom property | Shown |
+|---|---|---|
+| `Rock` | | up close |
+| `Rock_LOD1` | `LodDistance` = 12.0 | from 12 m |
+| `Rock_LOD2` | `LodDistance` = 24.0 | from 24 m |
+
+Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
+unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for
+this draws all of them. A game asks with one line,
+`app.add_systems(Update, bevy_ps2::lods_from_names)`; see
+[More for models](models.md#2-level-of-detail).
+
+- Put the coarser objects at the same place as the fine one, with the same parent.
+- One material per object, and the same one on all of them: the coarser meshes are
+  drawn with the fine object's material and texture.
+- A Decimate modifier on a copy is a quick way to make one (the exporter applies
+  modifiers). Halving the triangles each step is too little to matter: a quarter is a
+  good step.
+- Not for boned meshes.
 
 ## Bones
 
@@ -287,7 +437,10 @@ Set it up the ordinary way:
 What to keep in mind:
 
 - **Two bones per corner.** Blender allows four; the converter keeps the two strongest
-  and scales them to add up to one. Paint weights so that no corner needs more.
+  and scales them to add up to one. Paint weights so that no corner needs more. (What
+  four would take is in [More for models](models.md#3-mixing-two-animations).)
+- **Hanging something on a bone** (a sword in a hand) is done in the game by the bone's
+  name: [`BoneAttachment`](reference.md#boneattachment).
 - **Bending costs CPU time**, once per position of the mesh per frame, so keep a boned
   mesh to a few hundred triangles. `CH_Lumen` in `examples/puppet` is 200 triangles on
   5 bones; the flag in `examples/scene` 24 triangles on 4.

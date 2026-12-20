@@ -1,0 +1,37 @@
+# GAME_NAME
+
+A game for the PlayStation 2, a PC and a browser, made with
+[bevy-ps2](ENGINE_URL) ENGINE_VERSION.
+
+```text
+art/      Blender files
+assets/   what Blender exports, and every other file the game reads by name
+src/      the game
+x         builds, runs and tests it (it hands over to the engine's ./x)
+```
+
+## Build and run
+
+```sh
+./x web --run                 # in a browser: http://localhost:8000/?game=GAME_NAME
+./x pc --test                 # the game's own checks, on this machine
+./x ps2 --release --run       # on the console, over the network
+./x ps2 --release --iso       # a disc image for a loader such as OPL
+```
+
+You need what bevy-ps2 needs: [rustup](https://rustup.rs), Python 3 with Pillow, Node.js
+for `./x web --test`, and Docker for the console. The Rust toolchain is the one the
+engine pins; rustup fetches it by itself.
+
+## The engine
+
+`./x` needs a checkout of bevy-ps2, and builds the game with that checkout's crates and
+tools:
+
+- With `BEVY_PS2_HOME=<folder>` it uses the checkout in that folder. This is the way to
+  work on the game and the engine together.
+- Without it, it fetches the version named in `Cargo.toml` (the `tag` of the `bevy_ps2`
+  line, now `vENGINE_VERSION`) into `~/.cache/bevy-ps2/` the first time, and uses that.
+
+To move to a newer engine, change the tag on the two lines in `Cargo.toml`. More:
+[A game in its own repository](ENGINE_URL/blob/main/docs/own-repository.md).

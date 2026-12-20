@@ -1,0 +1,40 @@
+# --opt=size-fast-frame: optimised for size, except the code a frame spends its time in.
+#
+# Most of a game's code (Bevy's scheduling, plugin set-up, reflection) runs once or
+# seldom, and is about 40 % smaller at opt-level "z". The code a frame spends its time in
+# stays at opt-level 2:
+# - here, the small crates whose code runs every frame, whole;
+# - in bevy_ps2, single functions marked `#[optimize(speed)]` (drawing, skinning,
+#   collision, transforms, animation); a game can mark its own the same way. Not the
+#   whole crate: that is --opt=size-fast-engine.
+# Per-crate levels hold under link-time optimisation: each function keeps its crate's
+# setting (LLVM's optsize/minsize attributes) when all crates are merged. A function from
+# these crates that Rust instantiates or inlines in another crate (a generic or an
+# #[inline] one, most of glam) takes that crate's setting.
+#
+# Measured on a console, Pebble Rally: 1288 KiB and 7.60 ms of work a frame with the
+# engine's Bevy-side changes (2111 KiB, 6.96 ms at --opt=default). See README.md here.
+
+[profile.release]
+opt-level = "z"
+
+# The graphics chip's packets and the vector unit's batches: every triangle and sprite.
+[profile.release.package.ps2-gs]
+opt-level = 2
+
+# The heap (every allocation), the float helpers and the clock (read for the frame's
+# timings).
+[profile.release.package.ps2-rt]
+opt-level = 2
+
+# Vector and matrix maths, the part not built into its callers.
+[profile.release.package.glam]
+opt-level = 2
+
+# Bevy's own transform systems, which run every frame (small).
+[profile.release.package.bevy_transform]
+opt-level = 2
+
+# memcpy, memset and memmove: every packet and every copied Vec goes through them.
+[profile.release.package.compiler_builtins]
+opt-level = 2

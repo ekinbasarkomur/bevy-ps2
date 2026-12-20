@@ -9,14 +9,23 @@ import struct, sys
 
 LIMIT = 4 * 1024 * 1024
 
-img = open(sys.argv[1], "rb").read()
-phoff, = struct.unpack_from("<I", img, 0x1C)
-phentsize, phnum = struct.unpack_from("<HH", img, 0x2A)
-size = 0
-for i in range(phnum):
-    kind, _, _, _, _, memsz = struct.unpack_from("<6I", img, phoff + i * phentsize)
-    if kind == 1:                       # loadable segment: code, data and zeroed data
-        size += memsz
-print(f"elf-size: program uses {size / 1024:.0f} KiB of RAM (budget {LIMIT // 1024} KiB)")
-if size > LIMIT:
-    sys.exit("elf-size: the program is larger than the PS2 memory budget allows")
+
+def program_size(path):
+    """Bytes of RAM the program in an ELF file takes once loaded (tools/build-report.py
+    asks too)."""
+    img = open(path, "rb").read()
+    phoff, = struct.unpack_from("<I", img, 0x1C)
+    phentsize, phnum = struct.unpack_from("<HH", img, 0x2A)
+    size = 0
+    for i in range(phnum):
+        kind, _, _, _, _, memsz = struct.unpack_from("<6I", img, phoff + i * phentsize)
+        if kind == 1:                       # loadable segment: code, data and zeroed data
+            size += memsz
+    return size
+
+
+if __name__ == "__main__":
+    size = program_size(sys.argv[1])
+    print(f"elf-size: program uses {size / 1024:.0f} KiB of RAM (budget {LIMIT // 1024} KiB)")
+    if size > LIMIT:
+        sys.exit("elf-size: the program is larger than the PS2 memory budget allows")

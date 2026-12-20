@@ -24,18 +24,249 @@
 //! - **Coloured lights**: once the [`Ambient`] resource exists, every mesh that is not
 //!   baked is lit by up to three [`Sun`]s, each with its own colour, plus the ambient's
 //!   sky colour from above and ground colour from below. This is for the things that
-//!   move through a baked level, so that they pick up its mood.
+//!   move through a baked level, so that they pick up its mood. A [`PointLight`] (a
+//!   lantern, a torch) adds its light to the meshes near it, one amount per mesh.
 //!
 //! A [`BlobShadow`] puts a soft dark patch on the ground under an entity, and a [`Sky`]
-//! fills what is behind everything with colours that follow the horizon.
+//! fills what is behind everything with colours that follow the horizon; a
+//! [`SkyPicture`] lays a wide picture over those colours.
+//!
+//! # Fog and moving textures
+//!
+//! The [`Fog`] resource fades every mesh into one colour with distance ([`NoFog`] on an
+//! entity leaves its mesh out), and a [`UvScroll`] beside a [`Mesh3d`] slides its
+//! texture along, for water and the like. Neither has been run on a console yet: there
+//! such meshes are drawn on the main CPU until the vector unit's two new programs have
+//! been assembled and checked (see `ps2_gs::vu1::fog_ready`).
 use crate::Color;
-use crate::render::TextureId;
+use crate::render::{Blend, TextureId};
+use crate::store::{Store, StoreMark};
 use alloc::vec::Vec;
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Mat3, Mat4, Vec2, Vec3, Vec4};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::vu1::{Lights, Setup, Vu1};
 use ps2_gs::{Packet, Screen};
+
+mod point_light;
+mod shadow_fit;
+mod sky_picture;
+pub(crate) use point_light::Lamp;
+pub use point_light::PointLight;
+pub use sky_picture::SkyPicture;
+/// What the plugin's opt-in pieces add to a frame's 3D picture. Their jobs fill it in
+/// (see [`crate::jobs`]) before the frame is drawn; in a game that uses none of them it
+/// stays empty. It is part of the [`Display`](crate::Display), and the renderer reads
+/// it from there: the renderer itself names none of these pieces' components, resources
+/// or functions, which is what keeps their code out of a game without them.
+#[derive(Default)]
+pub(crate) struct Extra3d {
+    /// More meshes to draw: the copies of every [`Instances`](crate::Instances).
+    pub objects: Vec<(Mesh3d, GlobalTransform, Entity)>,
+    /// The frame's [`Billboard`](crate::Billboard)s, and what draws them. (Named here
+    /// by the billboards' own job, so that the code is only in a game that has some.)
+    pub billboards: Vec<crate::billboard::Item>,
+    pub draw_billboards: Option<crate::billboard::Draw>,
+    /// The frame's [`BlobShadow`]s, and what draws the fitted ones.
+    pub shadows: Vec<Shadow>,
+    pub draw_fan: Option<DrawFan>,
+    /// The frame's [`PointLight`]s (none without an [`Ambient`]), and what folds them
+    /// into a mesh's lights.
+    pub lamps: Vec<Lamp>,
+    pub lights_for: Option<LightsFor>,
+    /// The frame's [`Fog`] and moving textures.
+    pub effects: FrameEffects,
+    /// The [`SkyPicture`], and what draws it.
+    pub sky_picture: Option<(SkyPicture, DrawSkyPicture)>,
+    /// The [`Sky`], and what draws it.
+    pub sky: Option<(Sky, DrawSky)>,
+    /// The coloured lights, in the world: what [`Ambient`] and the [`Sun`]s say.
+    pub coloured: Option<Lights>,
+    /// The meshes bent by their bones this frame (see [`crate::skin`]), in the order
+    /// of their entities' numbers. Emptied when the frame is drawn.
+    pub bent: Vec<crate::skin::Bent>,
+}
+
+/// [`draw_sky`], through a pointer.
+pub(crate) type DrawSky = fn(&Screen, &mut Packet, &Sky, &Camera3d, &Transform);
+
+/// The first time a game inserts a [`Sky`], this goes on the plugin's list of late jobs
+/// (see [`crate::jobs`]): it hands the renderer the sky as it is this frame (none, once
+/// the resource has been removed) and what draws it.
+fn enlist_sky(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Sky>(&mut world, |world, _, _| {
+        let sky = world.get_resource::<Sky>().copied();
+        if let Some(extra) = crate::render::extra(world) {
+            extra.sky = sky.map(|sky| (sky, draw_sky as DrawSky));
+        }
+    });
+}
+
+/// The same for [`Ambient`]: the job works out the frame's coloured lights, once every
+/// [`Sun`] has its place in the world. Each sun shines along its entity's own −z axis.
+fn enlist_coloured(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<Ambient>(&mut world, |world, state, _| {
+        let ambient = world.get_resource::<Ambient>().copied();
+        let mut coloured = None;
+        if let Some(ambient) = ambient {
+            type Suns<'w, 's> = Query<'w, 's, (&'static Sun, &'static GlobalTransform)>;
+            crate::jobs::with::<Suns>(world, state, |suns| {
+                coloured = Some(coloured_lights(
+                    &ambient,
+                    suns.iter()
+                        .map(|(sun, at)| (*sun, at.affine().matrix3 * bevy_math::Vec3A::NEG_Z))
+                        .map(|(sun, direction)| (sun, direction.into())),
+                ));
+            });
+        }
+        if let Some(extra) = crate::render::extra(world) {
+            extra.coloured = coloured;
+        }
+    });
+}
+
+/// [`shadow_fit::draw`], through a pointer.
+pub(crate) type DrawFan = fn(&Screen, &mut Packet, &shadow_fit::Fan, Mat4) -> u32;
+/// [`point_light::lights_for`], through a pointer.
+pub(crate) type LightsFor = fn(&Lights, &[Lamp], Vec3, f32, Mat3) -> Lights;
+/// [`sky_picture::draw`], through a pointer.
+pub(crate) type DrawSkyPicture =
+    fn(&Screen, &mut Packet, &SkyPicture, (&ps2_gs::Texture, u32, u32), &Camera3d, &Transform, f32);
+
+/// What a game's [`Fog`], [`NoFog`]s and [`UvScroll`]s say for this frame, listed by
+/// their job. The lists are in the order of the entities' numbers, to be searched.
+#[derive(Default)]
+pub(crate) struct FrameEffects {
+    /// Whether there is fog or any moving texture: only then are meshes looked up here.
+    pub on: bool,
+    pub fog: Option<ps2_gs::vu1::Fog>,
+    /// The entities fog leaves alone.
+    pub clear: Vec<Entity>,
+    /// What is added to the texture coordinates of each entity that has a [`UvScroll`].
+    pub scrolls: Vec<(Entity, Vec2)>,
+}
+
+impl FrameEffects {
+    /// For an entity: whether fog leaves it alone, and what is added to its texture
+    /// coordinates.
+    pub fn of(&self, entity: Entity) -> (bool, Vec2) {
+        let clear = !self.clear.is_empty() && self.clear.binary_search(&entity).is_ok();
+        let scroll = match self
+            .scrolls
+            .binary_search_by(|(other, _)| other.cmp(&entity))
+        {
+            Ok(found) => self.scrolls[found].1,
+            Err(_) => Vec2::ZERO,
+        };
+        (clear, scroll)
+    }
+}
+
+/// The job of a game with [`Fog`] or a [`UvScroll`]: lists them for the renderer.
+/// (`Effects` is only the name it is listed under.)
+fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let fog = world.get_resource::<Fog>().map(Fog::for_gs);
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    let (mut clear, mut scrolls) = (
+        core::mem::take(&mut extra.effects.clear),
+        core::mem::take(&mut extra.effects.scrolls),
+    );
+    clear.clear();
+    scrolls.clear();
+    type Listed<'w, 's> = (
+        Query<'w, 's, Entity, With<NoFog>>,
+        Query<'w, 's, (Entity, &'static UvScroll)>,
+    );
+    crate::jobs::with::<Listed>(world, state, |(clear_of_fog, scrolling)| {
+        // (Only under fog does it matter what fog leaves alone.)
+        if fog.is_some() {
+            clear.extend(clear_of_fog.iter());
+        }
+        scrolls.extend(
+            scrolling
+                .iter()
+                .map(|(entity, scroll)| (entity, scroll.offset)),
+        );
+    });
+    crate::jobs::in_entity_order(&mut clear, |entity| *entity);
+    crate::jobs::in_entity_order(&mut scrolls, |(entity, _)| *entity);
+    if let Some(extra) = crate::render::extra(world) {
+        extra.effects = FrameEffects {
+            on: fog.is_some() || !scrolls.is_empty(),
+            fog,
+            clear,
+            scrolls,
+        };
+    }
+}
+
+fn enlist_effects(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<FrameEffects>(&mut world, collect_effects);
+}
+
+/// The job of a game with a [`BlobShadow`]: finds the ground under each for the
+/// renderer.
+fn collect_shadows(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
+    let Some(extra) = crate::render::extra(world) else {
+        return;
+    };
+    extra.draw_fan = Some(shadow_fit::draw);
+    let mut shadows = core::mem::take(&mut extra.shadows);
+    shadows.clear();
+    type Shadowed<'w, 's> = (
+        Query<'w, 's, (&'static BlobShadow, &'static GlobalTransform)>,
+        Res<'w, crate::scene::Scenes>,
+    );
+    crate::jobs::with::<Shadowed>(world, state, |(blobs, scenes)| {
+        for (blob, at) in &blobs {
+            let position = at.translation();
+            let surface = match blob.ground {
+                Some(height) => Some((height, bevy_math::Vec3::Y)),
+                // (A floor up to knee height above the entity's origin still counts
+                // as under it.)
+                None => scenes.surface_under(position, 0.3),
+            };
+            let Some((height, normal)) = surface else {
+                continue;
+            };
+            // Fainter the higher the entity is, gone at `reach`.
+            let above = (position.y - height).max(0.0);
+            let share = 1.0 - above / blob.reach.max(1e-3);
+            let alpha = (blob.darkness as f32 * share * 0.5) as i32;
+            if alpha <= 0 || blob.radius <= 0.0 {
+                continue;
+            }
+            shadows.push(Shadow {
+                centre: bevy_math::Vec3::new(position.x, height, position.z),
+                normal,
+                radius: blob.radius,
+                alpha: alpha.min(128) as u8,
+                // Laid over the ground point by point, if asked for: the ground is
+                // then looked up around the rim too.
+                fan: (blob.fitted && blob.ground.is_none()).then(|| {
+                    shadow_fit::fit(
+                        position,
+                        blob.radius,
+                        (blob.darkness as f32 * 0.5, blob.reach),
+                        (height, normal),
+                        &mut |point| scenes.ground_under(point, 0.3),
+                    )
+                }),
+            });
+        }
+    });
+    if let Some(extra) = crate::render::extra(world) {
+        extra.shadows = shadows;
+    }
+}
+
+fn enlist_shadows(mut world: DeferredWorld, _: HookContext) {
+    crate::jobs::enlist_late::<BlobShadow>(&mut world, collect_shadows);
+}
 
 /// Triangles in space. Shared by any number of [`Mesh3d`] entities.
 pub struct Mesh {
@@ -144,6 +375,8 @@ impl Mesh {
     /// A mesh from triangles in the vector unit's layout (see `ps2_gs::vu1::corner`):
     /// for drawing a bent mesh on the CPU when it reaches past the edge of the view.
     /// Nothing is worked out again: every corner keeps the direction it came with.
+    // The loop as it was timed on a console.
+    #[allow(clippy::chunks_exact_to_as_chunks)]
     fn from_corners(corners: &[u128]) -> Mesh {
         let count = corners.len() / 3;
         let (mut positions, mut directions) =
@@ -319,6 +552,44 @@ impl Mesh {
         Mesh::new(positions, triangles).with_face_colors(colors)
     }
 
+    /// One mesh made of a copy of this one at each of `places`: for scenery that never
+    /// moves and is seen together, such as a patch of grass or a pile of crates. Texture
+    /// coordinates, colours and smooth-shading directions are kept.
+    ///
+    /// Each mesh that is drawn has a fixed cost, whatever its size, and this is the
+    /// way round it: a hundred copies of a four-triangle tuft drawn as one mesh are
+    /// four hand-offs to the vector unit instead of a hundred. The price is memory, 144
+    /// bytes a triangle for every copy once it is drawn, and that the copies are in view
+    /// or out of it together: make one such mesh for each patch of ground, not one
+    /// for the whole level. For copies that move, see [`Instances`](crate::Instances).
+    ///
+    /// Panics if the copies together have more than 65 535 positions. (A copy scaled
+    /// unevenly keeps its shading directions as they were, only turned.)
+    pub fn repeated(&self, places: &[Transform]) -> Mesh {
+        let count = self.positions.len() * places.len();
+        assert!(count <= u16::MAX as usize, "65 535 positions at most");
+        let (mut positions, mut normals) = (Vec::with_capacity(count), Vec::with_capacity(count));
+        let mut triangles = Vec::with_capacity(self.triangles.len() * places.len());
+        for place in places {
+            let base = positions.len() as u16;
+            positions.extend(self.positions.iter().map(|p| place.transform_point(*p)));
+            normals.extend(self.corner_normals.iter().map(|n| place.rotation * *n));
+            triangles.extend(self.triangles.iter().map(|t| t.map(|i| i + base)));
+        }
+        let all = |list: &Vec<Color>| list.repeat(places.len());
+        let mut mesh = Mesh::new(positions, triangles).with_normals(normals);
+        if !self.uvs.is_empty() {
+            mesh = mesh.with_uvs(self.uvs.repeat(places.len()));
+        }
+        if !self.corner_colors.is_empty() {
+            mesh = mesh.with_corner_colors(all(&self.corner_colors));
+        }
+        if !self.face_colors.is_empty() {
+            mesh = mesh.with_face_colors(all(&self.face_colors));
+        }
+        mesh
+    }
+
     /// Reads a model in Wavefront OBJ format, the plain-text format every 3D program can
     /// export. Understood: corner positions (`v`), texture coordinates (`vt`) and faces
     /// (`f`) with three or more corners; everything else is skipped. Faces must be listed
@@ -449,12 +720,19 @@ pub enum ObjError {
 }
 
 /// A mesh stored in [`Meshes`].
+///
+/// Once the mesh has been unloaded ([`Meshes::unload_since`]) the id is stale: a
+/// [`Mesh3d`] that still has it is not drawn, and the id never comes to mean another mesh.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct MeshId(usize);
+pub struct MeshId(u32);
 
 /// All meshes of the game.
 #[derive(Resource, Default)]
-pub struct Meshes(Vec<Mesh>);
+pub struct Meshes(Store<Mesh>);
+
+/// The meshes a [`Meshes`] held at some moment; see [`Meshes::mark`].
+#[derive(Clone, Copy, Debug)]
+pub struct MeshMark(StoreMark);
 
 impl Meshes {
     /// Loads one of the game's model files (OBJ) by name; see `ps2_rt::fs::asset`.
@@ -465,12 +743,32 @@ impl Meshes {
     }
 
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
-        self.0.push(mesh);
-        MeshId(self.0.len() - 1)
+        MeshId(self.0.push(mesh))
     }
 
+    /// The mesh, or `None` once it has been unloaded.
     pub fn get(&self, mesh: MeshId) -> Option<&Mesh> {
         self.0.get(mesh.0)
+    }
+
+    /// How many meshes are loaded.
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.len() == 0
+    }
+
+    /// Notes which meshes are loaded now, for [`Meshes::unload_since`].
+    pub fn mark(&self) -> MeshMark {
+        MeshMark(self.0.mark())
+    }
+
+    /// Unloads every mesh added since `mark` was taken, with what was prepared from it
+    /// for the vector unit. Their [`MeshId`]s are stale from now on.
+    pub fn unload_since(&mut self, mark: MeshMark) {
+        self.0.unload_since(mark.0);
     }
 }
 
@@ -487,7 +785,9 @@ pub struct Mesh3d {
     pub smooth: bool,
     /// What the alpha of the texture and colour does; see [`AlphaMode`].
     pub alpha_mode: AlphaMode,
-    /// How solid the mesh is, from 0 (invisible) to 255; only matters with [`AlphaMode::Blend`].
+    /// How solid the mesh is, from 0 (invisible) to 255; only matters with
+    /// [`AlphaMode::Blend`], or with a [`Blend`] of adding or taking away beside the
+    /// mesh (then: how much of its colour is added or taken away).
     pub opacity: u8,
     /// Texture coordinates outside 0..1 tile the texture (true, what 3D programs expect)
     /// or stop at its edge.
@@ -510,6 +810,16 @@ pub enum AlphaMode {
     /// Pixels are mixed over what is behind them. For glass, water, smoke. Such meshes are
     /// drawn last, farthest first.
     Blend,
+}
+
+/// A mesh to draw this frame: what it is, where, whose, and how it is mixed with what
+/// is behind it ([`Blend::Over`] unless the entity says otherwise).
+pub(crate) type Object = (Mesh3d, GlobalTransform, Entity, Blend);
+
+/// Whether a mesh is see-through: mixed with what is behind it instead of covering it.
+/// Its alpha mode can say so, and a [`Blend`] of adding or taking away always does.
+fn see_through(object: &Mesh3d, blend: Blend) -> bool {
+    object.alpha_mode == AlphaMode::Blend || blend != Blend::Over
 }
 
 impl Mesh3d {
@@ -540,7 +850,9 @@ impl Mesh3d {
 }
 
 /// The viewpoint. Position and direction come from the entity's `Transform`
-/// (`Transform::from_xyz(..).looking_at(target, Vec3::Y)`). The first camera found is used.
+/// (`Transform::from_xyz(..).looking_at(target, Vec3::Y)`). With several cameras the one
+/// with the highest [`CameraPriority`](crate::CameraPriority) is used; without any, the
+/// one that was made first.
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Camera3d {
@@ -611,6 +923,7 @@ impl Sun {
 /// Inserting this resource switches lighting from the one white [`Light`] to coloured
 /// lights: the [`Sun`]s plus this. Meshes with [`Mesh3d::unlit`] are not affected.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_add = enlist_coloured)]
 pub struct Ambient {
     pub sky: Color,
     pub ground: Color,
@@ -640,6 +953,7 @@ impl Ambient {
 /// off things that stand in front.
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[require(Transform)]
+#[component(on_add = enlist_shadows)]
 pub struct BlobShadow {
     /// The patch's radius in metres.
     pub radius: f32,
@@ -651,6 +965,11 @@ pub struct BlobShadow {
     /// The height of a flat floor to lie on, for a game without a level's collision.
     /// `None`: found from the loaded levels.
     pub ground: Option<f32>,
+    /// Lay the patch over the ground point by point instead of flat: it then follows a
+    /// change of slope, goes down a stair in pieces and is cut off at a ledge. This asks
+    /// for the ground's height 9 to 25 times instead of once; see [`BlobShadow::fitted`].
+    /// Does nothing with a [`BlobShadow::ground`] given, which is flat anyway.
+    pub fitted: bool,
 }
 
 impl BlobShadow {
@@ -661,7 +980,21 @@ impl BlobShadow {
             darkness: 150,
             reach: 4.0,
             ground: None,
+            fitted: false,
         }
+    }
+
+    /// The same shadow, laid over the ground point by point: for things that walk on
+    /// stairs or along ledges. The ground is asked about under the middle, under eight
+    /// points of the rim, and twice more along each of those eight that has left the
+    /// middle's floor. Ground on another level gets its piece of the shadow if it is
+    /// within [`BlobShadow::reach`] below the entity, fainter the lower it is.
+    ///
+    /// What it cannot see: anything narrower than a quarter of the radius, and the
+    /// exact line of an edge (the shadow stops up to a quarter of its radius short).
+    pub fn fitted(mut self) -> Self {
+        self.fitted = true;
+        self
     }
 }
 
@@ -672,6 +1005,7 @@ impl BlobShadow {
 /// It is drawn first, as a few shaded bands across the screen, and costs next to
 /// nothing. The horizon is drawn level: a camera that rolls keeps a level sky.
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_add = enlist_sky)]
 pub struct Sky {
     /// Straight overhead, and everything higher than 30 degrees above the horizon.
     pub top: Color,
@@ -691,7 +1025,122 @@ impl Sky {
     }
 }
 
+/// Fog by distance: every mesh fades into `color` the further it is from the camera.
+/// Nearer than `start` (in metres) there is none; from `end` on a mesh is the fog's
+/// colour and nothing else. Insert the resource to switch fog on, remove it to switch
+/// it off.
+///
+/// Baked meshes are fogged like lit ones. The [`Sky`] is not: give the fog the sky's
+/// horizon colour and the far end of a level melts into the horizon. 2D things are not
+/// fogged either, and an entity with [`NoFog`] is left out.
+///
+/// The distance is measured straight ahead of the camera (depth), not along the line of
+/// sight, as on most consoles of the time: turning the camera on the spot can change
+/// the fog at the edges of the picture a little.
+///
+/// Written from the open documentation of the graphics chip; not run on a console yet.
+#[derive(Resource, Clone, Copy, Debug, PartialEq)]
+#[component(on_add = enlist_effects)]
+pub struct Fog {
+    pub color: Color,
+    /// Where the fog begins and where nothing else is left, in metres from the camera.
+    pub start: f32,
+    pub end: f32,
+}
+
+impl Fog {
+    pub fn new(color: Color, start: f32, end: f32) -> Self {
+        Fog { color, start, end }
+    }
+
+    /// The fog as the graphics crate takes it.
+    pub(crate) fn for_gs(&self) -> ps2_gs::vu1::Fog {
+        ps2_gs::vu1::Fog {
+            color: [self.color.0, self.color.1, self.color.2],
+            start: self.start,
+            end: self.end,
+        }
+    }
+}
+
+/// On an entity with a [`Mesh3d`]: the [`Fog`] leaves this mesh alone. For things that
+/// must stay readable at any distance (a beacon, a pickup's marker), and for a sky dome
+/// or far mountains modelled as meshes.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NoFog;
+
+/// On an entity with a textured [`Mesh3d`]: the texture slides over the mesh, for
+/// water, lava, conveyor belts, clouds. The mesh's texture must repeat
+/// ([`Mesh3d::repeat`], which is the default).
+///
+/// `offset` is added to every texture coordinate of the mesh when it is drawn, and
+/// `speed` moves `offset` along, in turns of the texture a second: `Vec2::new(0.25, 0.0)`
+/// slides the picture one full width in four seconds, in the direction that makes it
+/// appear to flow towards smaller u. The offset is kept within 0..1 (a whole turn of a
+/// repeating texture changes nothing; this also keeps the coordinates within what the
+/// graphics chip can address). Set `speed` to zero and write `offset` yourself to place
+/// a texture by hand.
+///
+/// Not run on a console yet.
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq)]
+#[component(on_add = enlist_scroll)]
+pub struct UvScroll {
+    /// Turns of the texture a second, across and down.
+    pub speed: Vec2,
+    /// What is added to the mesh's texture coordinates right now: 0..1 each way.
+    pub offset: Vec2,
+}
+
+impl UvScroll {
+    /// A texture that moves at this speed, starting where the mesh has it.
+    pub fn new(speed: Vec2) -> Self {
+        UvScroll {
+            speed,
+            offset: Vec2::ZERO,
+        }
+    }
+}
+
+/// A number's part after the point, 0 up to (not including) 1; for negative numbers
+/// counted from the whole number below, so that −0.25 gives 0.75.
+fn wrapped(value: f32) -> f32 {
+    let part = value - value as i32 as f32;
+    let part = if part < 0.0 { part + 1.0 } else { part };
+    // (A tiny negative number plus one rounds to exactly one.)
+    if part < 1.0 { part } else { 0.0 }
+}
+
+/// The first moving texture of a game puts [`scroll`] on the plugin's list (see
+/// [`crate::jobs`]).
+fn enlist_scroll(mut world: DeferredWorld, context: HookContext) {
+    crate::jobs::enlist::<UvScroll>(&mut world, scroll);
+    enlist_effects(world, context);
+}
+
+/// Moves every [`UvScroll`] along by its speed, and keeps its offset within one turn.
+fn scroll(world: &mut World, state: &mut crate::jobs::State, delta: core::time::Duration) {
+    let seconds = delta.as_secs_f32();
+    crate::jobs::each::<&mut UvScroll>(world, state, |mut scroll| {
+        // (An offset the game wrote itself is brought into 0..1 here as well.)
+        let at = scroll.offset + scroll.speed * seconds;
+        let at = Vec2::new(wrapped(at.x), wrapped(at.y));
+        if at != scroll.offset {
+            scroll.offset = at;
+        }
+    });
+}
+
+/// What a frame's fog and moving textures do to its meshes. Only made in a game that
+/// has either.
+pub(crate) struct Effects<'a> {
+    pub fog: Option<ps2_gs::vu1::Fog>,
+    /// For an entity: whether fog leaves it alone, and what is added to its texture
+    /// coordinates.
+    pub of: &'a dyn Fn(Entity) -> (bool, Vec2),
+}
+
 /// Draws the [`Sky`] over the whole screen, before anything 3D.
+#[optimize(speed)]
 pub(crate) fn draw_sky(
     screen: &Screen,
     packet: &mut Packet,
@@ -775,6 +1224,9 @@ pub(crate) struct Shadow {
     pub radius: f32,
     /// The alpha of its middle on the graphics chip's scale (128 is solid black).
     pub alpha: u8,
+    /// A shadow laid over the ground point by point ([`BlobShadow::fitted`]): drawn
+    /// from this instead of as a flat disc.
+    pub fan: Option<shadow_fit::Fan>,
 }
 
 /// The coloured lights of a frame, in the world: what [`Ambient`] and the [`Sun`]s say.
@@ -822,6 +1274,7 @@ fn direct(v: Vec3) -> Vec3 {
 /// The lights as a mesh sees them: every direction brought into the mesh's own space
 /// (`back` undoes the mesh's turn and scale).
 #[inline(never)]
+#[optimize(speed)]
 fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
     let there = |v: [f32; 3]| direct(back * Vec3::from(v)).to_array();
     Lights {
@@ -834,6 +1287,7 @@ fn lights_in_model(lights: &Lights, back: Mat3) -> Lights {
 /// The colour of the light that falls on a surface facing `normal`: red, green and blue
 /// as multipliers. The same sum the vector unit works out (see `vu/mesh_lit.vsm`).
 #[inline(never)]
+#[optimize(speed)]
 fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
     let facing = lights
         .towards
@@ -853,63 +1307,71 @@ fn light_on(lights: &Lights, normal: Vec3) -> [f32; 3] {
 /// pixels: with 3, the widest possible is 2 x 3 x 320 = 1920.
 const GUARD: f32 = 3.0;
 
-/// A TV picture is 4:3 whatever its pixel count (PAL pixels are not square).
-const ASPECT: f32 = 4.0 / 3.0;
-
 /// Draws every mesh. Returns the number of triangles sent to the graphics chip.
 ///
 /// A mesh that is completely inside the view goes to the vector unit ([`Vu1`]), which does
 /// the vertex maths; one that touches the edge of the view is transformed and cut on the CPU.
 #[allow(clippy::too_many_arguments)]
+#[optimize(speed)]
 pub(crate) fn draw_meshes<'a>(
     screen: &Screen,
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
-    camera: (&Camera3d, &Transform),
+    camera: &crate::camera::View,
     meshes: &mut Meshes,
-    textures: &dyn Fn(TextureId) -> ps2_gs::Texture,
+    // `None` for a texture that has been unloaded.
+    textures: &dyn Fn(TextureId) -> Option<ps2_gs::Texture>,
     light: &Light,
     // The coloured lights, in the world, if the game has switched them on.
     coloured: Option<&Lights>,
-    shadows: &[Shadow],
-    objects: &mut [(Mesh3d, GlobalTransform, Entity)],
+    // The frame's point lights, which each mesh under coloured lights folds into its
+    // own, and what does that (both from the point lights' own job).
+    (lamps, lights_for): (&[Lamp], Option<LightsFor>),
+    // The frame's shadows, and what draws a fitted one.
+    shadows: (&[Shadow], Option<DrawFan>),
+    // Fog and moving textures, in a game that has them.
+    effects: Option<&Effects>,
+    objects: &mut [Object],
     // The bent triangles of an entity whose mesh follows an armature (see `crate::skin`).
     // With the ball that holds them this frame (centre and radius, in the mesh's space).
     bent: &dyn Fn(Entity) -> Option<(&'a [u128], Vec3, f32)>,
     clip_space: &mut Vec<Vec4>,
     outside: &mut Vec<u8>,
     profile: &mut crate::render::Profile,
+    others: &mut Others,
 ) -> u32 {
     use ps2_rt::time::{cycles, micros};
-    let (lens, eye) = camera;
+    let (lens, eye) = (&camera.lens(), &camera.eye());
     // Solid meshes first, in any order (the depth buffer sorts them out); then see-through
     // ones from the farthest to the nearest, so each is mixed over what is behind it.
     // (Distance to the middle of each mesh, not to its origin: a piece of a level
     // modelled in place has its origin wherever the level's is.)
-    let distance = |o: &(Mesh3d, GlobalTransform, Entity)| {
-        let middle = meshes
-            .0
-            .get(o.0.mesh.0)
-            .map_or(Vec3::ZERO, |mesh| mesh.centre);
+    let distance = |o: &Object| {
+        let middle = meshes.get(o.0.mesh).map_or(Vec3::ZERO, |mesh| mesh.centre);
         (o.1.transform_point(middle) - eye.translation).length_squared()
     };
-    objects.sort_unstable_by(|a, b| {
-        let blended = |o: &(Mesh3d, GlobalTransform, Entity)| o.0.alpha_mode == AlphaMode::Blend;
-        blended(a).cmp(&blended(b)).then_with(|| {
-            if blended(a) {
-                distance(b).total_cmp(&distance(a))
-            } else {
-                core::cmp::Ordering::Equal
-            }
-        })
+    // The solid ones keep the order they came in. (Two solid surfaces at exactly the
+    // same depth: the one drawn later shows. A sort that is free to swap equal things
+    // would make that depend on its own workings, and so on the size of an `Object`.)
+    // Nothing is moved, and nothing compared, in a frame without see-through meshes.
+    let mut solid = 0;
+    for i in 0..objects.len() {
+        if !see_through(&objects[i].0, objects[i].3) {
+            objects[solid..=i].rotate_right(1);
+            solid += 1;
+        }
+    }
+    // (Two at the same distance: by entity, so that the order is the same every time.)
+    objects[solid..].sort_unstable_by(|a, b| {
+        distance(b)
+            .total_cmp(&distance(a))
+            .then_with(|| a.2.cmp(&b.2))
     });
     // The alpha test and depth writing currently set on the graphics chip.
     // `None`: not known (nothing set yet, or the vector unit's batches, which carry their
     // own settings, have run since).
     let mut state: Option<(Option<u8>, bool)> = None;
-    let view = eye.to_matrix().inverse();
-    let projection = perspective(lens.fov_degrees.to_radians(), ASPECT, lens.near, lens.far);
-    let view_projection = projection * view;
+    let view_projection = camera.to_clip;
     // For the vector unit: the same, squeezed and stretched so that one instruction can
     // test a corner against everything the graphics chip cannot draw (see `vu1::guard`).
     let guard_view_projection =
@@ -917,28 +1379,57 @@ pub(crate) fn draw_meshes<'a>(
     let to_light = -light.direction.normalize_or_zero();
     let (half_w, half_h) = (screen.width as f32 / 2.0, screen.height as f32 / 2.0);
     // How much a distance at depth 1 grows on screen, horizontally and vertically.
-    let (zoom_x, zoom_y) = (projection.x_axis.x, projection.y_axis.y);
+    let (zoom_x, zoom_y) = (camera.zoom.x, camera.zoom.y);
     let mut drawn = 0;
 
     // The depth-test settings must be in place before VU1 sends its first triangle.
     screen.begin_3d(packet);
     packet.send();
 
+    // How the graphics chip mixes see-through triangles right now: source-over, unless
+    // a mesh with another `Blend` has changed it (it is put back at the end).
+    let mut mixing = Blend::Over;
     // Shadows lie on the solid things and under the see-through ones: they are drawn
     // once, between the two.
-    let mut shadows_waiting = !shadows.is_empty();
-    for (object, transform, entity) in objects.iter() {
+    let mut shadows_waiting = !shadows.0.is_empty();
+    let shadow_fog = effects.and_then(|effects| effects.fog);
+    // How many of `others` have been drawn.
+    let mut others_drawn = 0;
+    for (object, transform, entity, blend) in objects.iter() {
         // A mesh bent by an armature is drawn from the entity's own bent triangles.
         let bent_now = bent(*entity).filter(|(corners, ..)| !corners.is_empty());
         let bent = bent_now.map(|(corners, ..)| corners);
         let Some(mesh) = meshes.0.get_mut(object.mesh.0) else {
             continue;
         };
-        let blended = object.alpha_mode == AlphaMode::Blend;
+        let blended = see_through(object, *blend);
         if blended && shadows_waiting {
             shadows_waiting = false;
-            drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+            drawn += draw_shadows(
+                screen,
+                packet,
+                vu1,
+                shadows,
+                guard_view_projection,
+                shadow_fog.as_ref(),
+            );
             state = Some((None, false));
+        }
+        if blended && others_drawn < others.far_first.len() {
+            // Whatever else is see-through and farther away than this mesh comes first.
+            let nearer =
+                (transform.transform_point(mesh.centre) - eye.translation).length_squared();
+            if draw_others(
+                screen,
+                packet,
+                vu1,
+                others,
+                &mut others_drawn,
+                nearer,
+                &mut mixing,
+            ) {
+                state = Some((None, false));
+            }
         }
         // First, cheaply: is the mesh (its bounding sphere) in view at all, and is it
         // completely in view with room to spare? Most of a big scene is skipped right here.
@@ -974,6 +1465,23 @@ pub(crate) fn draw_meshes<'a>(
             continue;
         }
         let started = cycles();
+        if blended && *blend != mixing {
+            // The mode is one register of the graphics chip, and it must change between
+            // the triangles before this mesh and its own. The vector unit's batches
+            // carry no such setting: what is queued for it is drawn first (and so is
+            // what waits in the packet), then the register is written. Meshes with the
+            // same `Blend` that follow each other pay this once.
+            packet.send();
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
+            }
+            screen.blending(packet, blend.register());
+            packet.send();
+            mixing = *blend;
+            state = None;
+        }
         // Which of the six cutting planes can the sphere reach? (Same order as `PLANES`:
         // near, far, then the four sides of the guard band.) Usually none, or only "near".
         // (Moving a point by `radius` changes both its clip x and its w, so the sphere's
@@ -994,12 +1502,30 @@ pub(crate) fn draw_meshes<'a>(
         // Completely in view: the vector unit does everything, from data prepared once.
         // (Not mirrored meshes, whose triangles would all look like they face away.)
         let mirrored = turn_and_scale.determinant() < 0.0;
-        let on_vu1 = inside && !mirrored && vu1.is_some();
+        // Fog, and how far the mesh's texture has moved (see `Effects`).
+        let (fog, scroll) = match effects {
+            None => (None, [0.0; 2]),
+            Some(effects) => {
+                let (clear, scroll) = (effects.of)(*entity);
+                let scroll = if object.texture.is_some() {
+                    scroll.to_array()
+                } else {
+                    [0.0; 2]
+                };
+                (effects.fog.filter(|_| !clear), scroll)
+            }
+        };
+        let moving = scroll != [0.0; 2];
+        // Those two need programs of their own on the vector unit, which a console
+        // does not have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the
+        // whole mesh, as it does for any mesh when the vector unit is missing.
+        let unit_can = !(fog.is_some() || moving) || ps2_gs::vu1::fog_ready();
+        let on_vu1 = inside && !mirrored && vu1.is_some() && unit_can;
         // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
         // every triangle that is wholly inside and skips the rest, and the CPU then cuts
         // and draws only those. (See-through meshes stay with the CPU alone: a triangle
         // both happen to draw would be mixed in twice.)
-        let shared = !inside && !mirrored && !blended && vu1.is_some();
+        let shared = !inside && !mirrored && !blended && vu1.is_some() && unit_can;
         if !on_vu1 {
             // Why this mesh is cut on the CPU: the first plane its ball reaches.
             let why = if reach[0] {
@@ -1037,7 +1563,12 @@ pub(crate) fn draw_meshes<'a>(
         // Coloured lights, for every mesh that is not baked.
         let lights = coloured
             .filter(|_| !object.unlit)
-            .map(|lights| lights_in_model(lights, back));
+            .map(|lights| match lights_for {
+                Some(lights_for) if !lamps.is_empty() => {
+                    lights_for(lights, lamps, middle, radius, back)
+                }
+                _ => lights_in_model(lights, back),
+            });
         // How brightly a surface facing `normal` is lit, from `ambient` to 1.
         let brightness = |normal: Vec3| {
             if object.unlit {
@@ -1062,18 +1593,30 @@ pub(crate) fn draw_meshes<'a>(
             let channel = |v: u8| (v as f32 * amount + 0.5).min(255.0) as u8;
             ps2_gs::Rgb(channel(color.0), channel(color.1), channel(color.2))
         };
-        let texture = object
-            .texture
-            .filter(|_| !mesh.uvs.is_empty())
-            .map(textures);
+        let texture = match object.texture.filter(|_| !mesh.uvs.is_empty()) {
+            Some(id) => match textures(id) {
+                Some(texture) => Some(texture),
+                // Its texture has been unloaded: the mesh is not drawn.
+                None => continue,
+            },
+            None => None,
+        };
         // Smooth or textured meshes need a colour (and texture point) per corner: the CPU
         // path does those. Flat, untextured ones can go to the vector unit.
         let plain = !object.smooth
             && texture.is_none()
             && mesh.corner_colors.is_empty()
             && object.alpha_mode == AlphaMode::Opaque
+            && !blended
             && !object.double_sided;
         let faces_eye = |i: usize, corner: Vec3| mesh.normals[i].dot(eye_in_model - corner) > 0.0;
+        // The alpha test: pixels below this are left out.
+        let cutout = match object.alpha_mode {
+            AlphaMode::Cutout(least) => Some(least / 2),
+            // Fully transparent pixels of a see-through mesh need not be drawn at all.
+            _ if blended => Some(1),
+            _ => None,
+        };
         // The corner alpha the graphics chip gets: 128 is solid.
         let alpha = if blended {
             object.opacity / 2 + (object.opacity & 1)
@@ -1096,18 +1639,15 @@ pub(crate) fn draw_meshes<'a>(
                     alpha as f32,
                 ],
                 texture: texture.as_ref().map(|texture| (texture, object.repeat)),
-                cutout: match object.alpha_mode {
-                    AlphaMode::Cutout(least) => Some(least / 2),
-                    // Fully transparent pixels of a see-through mesh need not be drawn.
-                    AlphaMode::Blend => Some(1),
-                    AlphaMode::Opaque => None,
-                },
+                cutout,
                 see_through: blended,
                 skip_outside: true,
                 lights: lights.as_ref(),
+                fog,
+                scroll,
             };
             let corners = bent.or(mesh.for_vu1[object.smooth as usize].as_deref());
-            let corners = corners.as_deref().unwrap_or(&[]);
+            let corners = corners.unwrap_or(&[]);
             for part in corners.chunks(ps2_gs::vu1::MAX_TRIANGLES * 9) {
                 if let Some(unit) = vu1 {
                     // SAFETY: `part` belongs to a mesh in `meshes`, which is borrowed for
@@ -1133,25 +1673,21 @@ pub(crate) fn draw_meshes<'a>(
             // goes: what was queued for the vector unit before this one must be on screen
             // first (and so must what is still waiting in the packet before that).
             packet.send();
-            if let Some(unit) = vu1 {
-                if !unit.flush() || !unit.wait() {
-                    give_up(vu1);
-                }
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
             }
             state = None;
         }
         if let Some(texture) = &texture {
             screen.bind_texture(packet, texture, object.repeat);
         }
-        let wanted = (
-            match object.alpha_mode {
-                AlphaMode::Cutout(least) => Some(least / 2),
-                // Fully transparent pixels of a see-through mesh need not be drawn at all.
-                AlphaMode::Blend => Some(1),
-                AlphaMode::Opaque => None,
-            },
-            !blended,
-        );
+        if let Some(fog) = &fog {
+            let [red, green, blue] = fog.color;
+            screen.fog_color(packet, ps2_gs::Rgb(red, green, blue));
+        }
+        let wanted = (cutout, !blended);
         if state.map(|known| known.0) != Some(wanted.0) {
             screen.cutout(packet, wanted.0);
         }
@@ -1163,7 +1699,8 @@ pub(crate) fn draw_meshes<'a>(
         // (In the same squeezed space the vector unit works in, so that both put a
         // corner on the same spot of the screen.)
         let to_clip = guard_view_projection * model;
-        clip_space.extend(mesh.positions.iter().map(|p| to_clip * p.extend(1.0)));
+        // (On VU0 on the console; the positions are `Vec3`, copied into a `Vec4` each.)
+        ps2_rt::vu0::mat4_mul_points(&to_clip, &mesh.positions, clip_space);
         // For each corner, which of the reachable cutting planes it is outside of, one
         // bit per plane. Most triangles of a mesh at the edge of the view are still
         // completely inside or completely outside: these bits say so without any cutting.
@@ -1222,6 +1759,12 @@ pub(crate) fn draw_meshes<'a>(
                     color
                 };
                 let uv = mesh.uvs.get(index).copied().unwrap_or(Vec2::ZERO);
+                // A moving texture: the same sum the vector unit's program makes.
+                let uv = if moving {
+                    Vec2::new(scroll[0] + uv.x, scroll[1] + uv.y)
+                } else {
+                    uv
+                };
                 Point {
                     clip: clip_space[index],
                     extra: [color.0 as f32, color.1 as f32, color.2 as f32, uv.x, uv.y],
@@ -1278,7 +1821,11 @@ pub(crate) fn draw_meshes<'a>(
                     corner(polygon.corners[i]),
                     corner(polygon.corners[i + 1]),
                 ];
-                if plain {
+                if let Some(fog) = &fog {
+                    // Each corner's fog value from its depth, with the vector unit's sum.
+                    let values = corners.map(|c| fog.at(c.w));
+                    screen.triangle_3d_fogged(packet, corners, values, texture.is_some(), blended);
+                } else if plain {
                     let c = corners.map(|c| (c.x, c.y, c.depth));
                     screen.triangle_3d(packet, c, corners[0].color);
                 } else {
@@ -1294,8 +1841,24 @@ pub(crate) fn draw_meshes<'a>(
         profile.cpu_micros += micros(cycles().wrapping_sub(started));
     }
     if shadows_waiting {
-        drawn += draw_shadows(screen, packet, vu1, shadows, guard_view_projection);
+        drawn += draw_shadows(
+            screen,
+            packet,
+            vu1,
+            shadows,
+            guard_view_projection,
+            shadow_fog.as_ref(),
+        );
     }
+    draw_others(
+        screen,
+        packet,
+        vu1,
+        others,
+        &mut others_drawn,
+        -1.0,
+        &mut mixing,
+    );
     // Everything 3D must have reached the GS before 2D is drawn over it. (2D sets the
     // tests and depth writing it needs itself: see `Screen::begin_2d`.)
     packet.send();
@@ -1307,8 +1870,58 @@ pub(crate) fn draw_meshes<'a>(
         }
     }
     profile.vu1_wait_micros += micros(cycles().wrapping_sub(started));
+    if mixing != Blend::Over {
+        screen.blending(packet, Blend::Over.register());
+    }
     screen.begin_2d(packet);
     drawn
+}
+
+/// See-through things that are not meshes (particles), to be drawn among the see-through
+/// meshes in order of distance.
+pub(crate) struct Others<'a> {
+    /// The squared distance from the eye of each and its number, the farthest first.
+    pub far_first: &'a [(f32, usize)],
+    /// Draws the one with this number into the packet. It finds the depth test on,
+    /// depth writing and the alpha test off, and the graphics chip mixing by the mode
+    /// given, which it changes (in the packet, and in place) if it needs another.
+    pub draw: &'a mut dyn FnMut(usize, &mut Packet, &mut Blend),
+}
+
+/// Draws those of `others` not yet drawn that are at least `nearer` (a squared
+/// distance) away. Returns whether there were any; if so the graphics chip is left with
+/// no alpha test and depth writing off.
+#[inline(never)]
+#[optimize(speed)]
+fn draw_others(
+    screen: &Screen,
+    packet: &mut Packet,
+    vu1: &mut Option<Vu1>,
+    others: &mut Others,
+    next: &mut usize,
+    nearer: f32,
+    mixing: &mut Blend,
+) -> bool {
+    let first = *next;
+    while let Some(&(distance, number)) = others.far_first.get(*next)
+        && distance >= nearer
+    {
+        if *next == first {
+            // What is behind them must be on screen first: the triangles still waiting
+            // in the packet and in the vector unit's queue.
+            packet.send();
+            if let Some(unit) = vu1
+                && (!unit.flush() || !unit.wait())
+            {
+                give_up(vu1);
+            }
+            screen.cutout(packet, None);
+            screen.depth_write(packet, false);
+        }
+        (others.draw)(number, packet, mixing);
+        *next += 1;
+    }
+    *next != first
 }
 
 /// Gives the corners of a triangle on the CPU path their colours under coloured lights,
@@ -1316,6 +1929,7 @@ pub(crate) fn draw_meshes<'a>(
 /// brightness, times the mesh's own colours (its triangle's and its corner's, if it has
 /// them).
 #[inline(never)]
+#[optimize(speed)]
 fn relight(
     polygon: &mut Polygon,
     lights: &Lights,
@@ -1350,6 +1964,7 @@ fn relight(
 }
 
 /// A corner that has been cut to the view, as the graphics chip wants it.
+#[optimize(speed)]
 fn on_screen(point: Point, alpha: u8, half_w: f32, half_h: f32) -> ps2_gs::Corner {
     let v = point.clip;
     let ndc = v.truncate() / v.w;
@@ -1384,20 +1999,23 @@ const SHADOW_NEARER: u32 = 24;
 /// Returns the number of triangles. Leaves the graphics chip with no alpha test and
 /// depth writing off.
 #[inline(never)]
+#[optimize(speed)]
 fn draw_shadows(
     screen: &Screen,
     packet: &mut Packet,
     vu1: &mut Option<Vu1>,
-    shadows: &[Shadow],
+    (shadows, draw_fan): (&[Shadow], Option<DrawFan>),
     to_clip: Mat4,
+    // Under fog a shadow fades with distance as the ground it lies on does.
+    fog: Option<&ps2_gs::vu1::Fog>,
 ) -> u32 {
     // What the shadows fall on must be on screen first: the triangles still waiting in
     // the packet and in the vector unit's queue.
     packet.send();
-    if let Some(unit) = vu1 {
-        if !unit.flush() || !unit.wait() {
-            give_up(vu1);
-        }
+    if let Some(unit) = vu1
+        && (!unit.flush() || !unit.wait())
+    {
+        give_up(vu1);
     }
     screen.cutout(packet, None);
     screen.depth_write(packet, false);
@@ -1406,6 +2024,10 @@ fn draw_shadows(
     let (cos, sin) = (0.866_025_4, 0.5);
     let mut drawn = 0;
     for shadow in shadows {
+        if let (Some(fan), Some(draw_fan)) = (&shadow.fan, draw_fan) {
+            drawn += draw_fan(screen, packet, fan, to_clip);
+            continue;
+        }
         // Two directions along the ground, at right angles to each other.
         let normal = shadow.normal;
         let aside = if normal.x.abs() < 0.9 {
@@ -1417,9 +2039,16 @@ fn draw_shadows(
         let across = normal.cross(along);
         let middle = shadow.centre + normal * SHADOW_LIFT;
         // The corner's alpha travels where a mesh's corner has its red.
-        let point = |at: Vec3, alpha: f32| Point {
-            clip: to_clip * at.extend(1.0),
-            extra: [alpha, 0.0, 0.0, 0.0, 0.0],
+        let point = |at: Vec3, alpha: f32| {
+            let clip = to_clip * at.extend(1.0);
+            let alpha = match fog {
+                Some(fog) => alpha * fog.at(clip.w) as f32 / 255.0,
+                None => alpha,
+            };
+            Point {
+                clip,
+                extra: [alpha, 0.0, 0.0, 0.0, 0.0],
+            }
         };
         let centre = point(middle, shadow.alpha as f32);
         let (mut x, mut y) = (1.0f32, 0.0f32);
@@ -1435,7 +2064,7 @@ fn draw_shadows(
                     .iter()
                     .any(|corner| plane.dot(corner.clip) < 0.0)
                 {
-                    polygon = polygon.cut(plane);
+                    polygon.cut_apart(plane);
                 }
             }
             let corner = |point: Point| {
@@ -1457,12 +2086,20 @@ fn draw_shadows(
                     corner(polygon.corners[i]),
                     corner(polygon.corners[i + 1]),
                 ];
-                screen.triangle_3d_shaded(packet, corners, false, true);
+                shadow_triangle(screen, packet, corners);
                 drawn += 1;
             }
         }
     }
     drawn
+}
+
+/// One triangle of a shadow. A function of its own, so that the mesh loop's call to
+/// `triangle_3d_shaded` stays the only one and is built into that loop.
+#[inline(never)]
+#[optimize(speed)]
+fn shadow_triangle(screen: &Screen, packet: &mut Packet, corners: [ps2_gs::Corner; 3]) {
+    screen.triangle_3d_shaded(packet, corners, false, true);
 }
 
 /// VU1 is stuck: say so once and draw on the CPU from now on.
@@ -1473,7 +2110,7 @@ fn give_up(vu1: &mut Option<Vu1>) {
 
 /// The matrix that turns camera space into clip space: right-handed, looking along −z, with
 /// depth 0 at `near` and 1 at `far`.
-fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
+pub(crate) fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
     // (The maths library's `tan` works in software double precision on a PS2.)
     let half = fov_y / 2.0;
     let f = ps2_rt::float::cos(half) / ps2_rt::float::sin(half);
@@ -1533,6 +2170,7 @@ struct Polygon {
 }
 
 impl Polygon {
+    #[optimize(speed)]
     fn triangle(a: Point, b: Point, c: Point) -> Self {
         let mut corners = [NOWHERE; 9];
         corners[..3].copy_from_slice(&[a, b, c]);
@@ -1540,7 +2178,14 @@ impl Polygon {
     }
 
     /// Keeps the part of the polygon on the positive side of `plane`.
-    fn cut(self, plane: Plane) -> Polygon {
+    ///
+    /// Always built into its caller. As a function that is called, the mesh loop sets up
+    /// the call (a copy of the plane and of part of the polygon) for each of the six
+    /// planes of every triangle, crossed or not, and copies the polygon's 448 bytes back
+    /// after every cut: that made the CPU path of a console build slower when shadows
+    /// became a second caller.
+    #[inline(always)]
+    fn cut(&self, plane: Plane) -> Polygon {
         let mut out = Polygon {
             corners: [NOWHERE; 9],
             len: 0,
@@ -1567,6 +2212,14 @@ impl Polygon {
         out
     }
 
+    /// [`Polygon::cut`] as a function that is called, for code that runs a few times a
+    /// frame (shadows): one copy of the cutting code instead of one per caller.
+    #[inline(never)]
+    fn cut_apart(&mut self, plane: Plane) {
+        *self = self.cut(plane);
+    }
+
+    #[optimize(speed)]
     fn push(&mut self, corner: Point) {
         if self.len < self.corners.len() {
             self.corners[self.len] = corner;
@@ -1581,6 +2234,57 @@ mod tests {
 
     fn near(a: [f32; 3], b: [f32; 3]) -> bool {
         (0..3).all(|i| (a[i] - b[i]).abs() < 1e-3)
+    }
+
+    #[test]
+    fn a_moving_textures_offset_stays_within_one_turn() {
+        assert_eq!(wrapped(0.25), 0.25);
+        assert_eq!(wrapped(1.25), 0.25);
+        assert_eq!(wrapped(-0.25), 0.75);
+        assert_eq!(wrapped(3.0), 0.0);
+        assert_eq!(wrapped(-1e-12), 0.0);
+        assert!((0.0..1.0).contains(&wrapped(-7.3)));
+    }
+
+    #[test]
+    fn fog_begins_at_start_and_is_complete_at_end() {
+        let fog = Fog::new(Color(1, 2, 3), 10.0, 30.0).for_gs();
+        assert_eq!(fog.color, [1, 2, 3]);
+        assert_eq!((fog.at(0.0), fog.at(10.0)), (255, 255));
+        assert_eq!((fog.at(30.0), fog.at(500.0)), (0, 0));
+        assert!((126..=128).contains(&fog.at(20.0)));
+        assert!(fog.at(12.0) > fog.at(18.0));
+    }
+
+    #[test]
+    fn a_mesh_is_repeated_at_each_place() {
+        let cube = Mesh::cube(1.0).with_uvs(alloc::vec![Vec2::new(0.25, 0.75); 8]);
+        let places = [
+            Transform::from_xyz(10.0, 0.0, 0.0),
+            Transform::from_xyz(0.0, 0.0, -4.0)
+                .with_rotation(bevy_math::Quat::from_rotation_y(
+                    core::f32::consts::FRAC_PI_2,
+                ))
+                .with_scale(Vec3::splat(2.0)),
+        ];
+        let both = cube.repeated(&places);
+        assert_eq!((both.positions.len(), both.triangle_count()), (16, 24));
+        // The second copy's triangles name the second copy's positions.
+        assert!(both.triangles[12..].iter().flatten().all(|&i| i >= 8));
+        assert_eq!(both.uvs.len(), 16);
+        // The first copy is the cube moved; the second is turned and twice the size.
+        assert!(near(both.positions[0].to_array(), [9.5, -0.5, -0.5]));
+        let far = both.positions[8..]
+            .iter()
+            .map(|p| p.x.abs())
+            .fold(0.0, f32::max);
+        assert!((far - 1.0).abs() < 1e-4);
+        // A face of the turned copy faces the turned way, and still outwards.
+        let (first, turned) = (both.normals[0], both.normals[12]);
+        assert!(near(first.to_array(), [1.0, 0.0, 0.0]));
+        assert!(near(turned.to_array(), [0.0, 0.0, -1.0]));
+        // The ball holds both copies.
+        assert!(both.radius > 5.0);
     }
 
     #[test]

@@ -20,8 +20,37 @@ ps2-audio.workspace = true
 bevy_app = { version = "0.20", default-features = false, features = ["critical-section"] }
 bevy_ecs = { version = "0.20", default-features = false, features = ["critical-section"] }
 bevy_time = { version = "0.20", default-features = false, features = ["critical-section"] }
-# bevy_input 0.20 cannot build its gamepad module without reflection, so bevy_reflect is on.
-bevy_input = { version = "0.20", default-features = false, features = ["critical-section", "gamepad", "libm", "bevy_reflect"] }
+# Reflection stays off (no `bevy_reflect` feature): bevy_input 0.20.1 needs a one-line fix
+# for that, in `patches/bevy_input`.
+bevy_input = { version = "0.20", default-features = false, features = ["critical-section", "gamepad", "libm"] }
 bevy_transform = { version = "0.20", default-features = false, features = ["critical-section", "libm", "bevy-support"] }
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
+# The easing curves of tweens: Bevy's own, which moved out of bevy_math in 0.20.
+bevy_curve = { version = "0.20", default-features = false }
 bevy_platform = { version = "0.20", default-features = false, features = ["critical-section"] }
+# Only with the `reflect` feature: for `small_app`, an `App` with an empty list of
+# reflected types.
+bevy_reflect = { version = "0.20", default-features = false, optional = true }
+
+[features]
+# The PC build in a window, with the keyboard as the controller and sound from the
+# speakers: what `./x pc <game> --run` switches on. Tests run without it. It adds nothing
+# to a console or web build: its crates are dependencies of a PC build only.
+window = ["dep:minifb", "dep:cpal"]
+# The debugging tools (`DebugPlugin`: lines and labels over the picture, the frame time
+# overlay, the fly camera, pause and single frames). Off unless a game asks for it: a
+# game that does not has none of that code compiled in.
+debug = []
+# For measuring, not for games: sums every timing counter of `FrameStats` over the frames
+# named by `PS2_FRAME_LOG=FROM..TO` when the game is built (default 100..700), prints
+# them as one block and ends the program. Off, nothing of it is compiled in.
+frame-log = []
+# Bevy's reflection (types that can be looked into at run time, `App::register_type`),
+# off by default: it is about 430 KiB of a console program that nothing in the engine
+# uses. With it, `App::new()` makes a list of reflected types and `small_app` is the
+# `App` without that list's contents.
+reflect = ["dep:bevy_reflect", "bevy_app/bevy_reflect", "bevy_ecs/bevy_reflect", "bevy_input/bevy_reflect"]
+
+[target.'cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))'.dependencies]
+minifb = { version = "0.29", optional = true }
+cpal = { version = "0.18", optional = true }

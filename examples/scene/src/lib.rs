@@ -24,8 +24,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    AnimationPlayer, Camera3d, ClearColor, ColliderMarker, Color, Display, FrameStats, Mesh3d,
-    Meshes, PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, Skin, SpawnPoint, Text,
+    AnimationPlayer, Camera3d, Character, ClearColor, ColliderMarker, Color, Display, FollowCamera,
+    FrameStats, Mesh3d, Meshes, PropSpawn, Ps2Plugin, Rotate, SceneId, Scenes, Skin, SpawnPoint,
+    Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -38,7 +39,7 @@ const SKY: Color = Color(120, 170, 230);
 /// Walking speed in metres a second, and how quickly the player turns to face its way.
 const SPEED: f32 = 4.0;
 const TURN: f32 = 10.0;
-/// The player's size for collisions: a ball this wide, this far above its feet.
+/// The player's size for collisions: a ball of this radius, this far above its feet.
 const RADIUS: f32 = 0.4;
 const WAIST: f32 = 0.6;
 /// Where the camera sits relative to the player: behind and above.
@@ -53,15 +54,13 @@ struct Game {
     walker: SceneId,
 }
 
-/// The entity the controller moves. Holds which animation it is playing.
+/// The entity the controller moves. Holds which animation it is playing, and where it
+/// started.
 #[derive(Component)]
 struct Player {
     walking: bool,
+    start: Vec3,
 }
-
-/// The camera that follows the player.
-#[derive(Component)]
-struct FollowCamera;
 
 fn main() {
     println!("scene");
@@ -69,7 +68,7 @@ fn main() {
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .add_systems(Startup, setup)
-        .add_systems(Update, (place_player, start_props, walk, follow).chain())
+        .add_systems(Update, (place_player, start_props, walk).chain())
         .add_systems(First, checks)
         .run();
 }
@@ -91,15 +90,6 @@ fn setup(
     scenes.spawn(level, &mut commands);
     commands.insert_resource(Game { level, walker });
     commands.spawn((
-        FollowCamera,
-        Camera3d {
-            fov_degrees: 60.0,
-            near: 0.5,
-            far: 80.0,
-        },
-        Transform::from_xyz(0.0, CAMERA_UP, CAMERA_BACK),
-    ));
-    commands.spawn((
         Text::new("LEFT STICK: WALK", 2, Color(255, 255, 255)),
         Transform::from_xyz(0.0, -200.0, 0.0),
     ));
@@ -113,8 +103,7 @@ fn place_player(
     game: Res<Game>,
     players: Query<(), With<Player>>,
     spawn_points: Query<&GlobalTransform, With<SpawnPoint>>,
-    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
-    mut cameras: Query<&mut Transform, With<FollowCamera>>,
+    level_cameras: Query<Entity, With<Camera3d>>,
 ) {
     if !players.is_empty() {
         return;
@@ -127,21 +116,41 @@ fn place_player(
     }
     let player = commands
         .spawn((
-            Player { walking: false },
+            Player {
+                walking: false,
+                start,
+            },
+            // Walls, steps, slopes and gravity are the character's business.
+            Character {
+                radius: RADIUS,
+                waist: WAIST,
+                ..Character::default()
+            },
             Transform::from_translation(start),
         ))
         .id();
     // The character's objects become the player's children, and the player gets the
     // character's animation player.
     scenes.spawn_under(game.walker, player, &mut commands);
-    if let Ok(mut camera) = cameras.single_mut() {
-        camera.translation = start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK);
-        camera.look_at(start + Vec3::Y, Vec3::Y);
-    }
+    // The camera: the engine's `FollowCamera` keeps it behind and above the player,
+    // looking at it, and swings it round gently when the player walks sideways.
+    // (docs/camera.md has the other kinds, and how to keep it out of walls.)
+    commands.spawn((
+        Camera3d {
+            fov_degrees: 60.0,
+            near: 0.5,
+            far: 80.0,
+        },
+        FollowCamera::new(player).at(CAMERA_BACK, CAMERA_UP),
+        Transform::from_translation(start + Vec3::new(0.0, CAMERA_UP, CAMERA_BACK))
+            .looking_at(start + Vec3::Y, Vec3::Y),
+    ));
 }
 
 /// Starts the animation of every prop that has one (the lanterns bob), and the player's
 /// "Idle".
+// A Bevy system.
+#[allow(clippy::type_complexity)]
 fn start_props(
     scenes: Res<Scenes>,
     mut fresh: Query<(&mut AnimationPlayer, Has<PropSpawn>, Has<Player>), Added<AnimationPlayer>>,
@@ -151,10 +160,8 @@ fn start_props(
         if is_prop && scenes.animations(scene).next().is_some() {
             player.play(0);
         }
-        if is_player {
-            if let Some(idle) = scenes.animation(scene, "Idle") {
-                player.play(idle);
-            }
+        if is_player && let Some(idle) = scenes.animation(scene, "Idle") {
+            player.play(idle);
         }
     }
 }
@@ -167,9 +174,14 @@ fn walk(
     game: Res<Game>,
     gamepads: Query<&Gamepad>,
     cameras: Query<&Transform, (With<FollowCamera>, Without<Player>)>,
-    mut players: Query<(&mut Transform, &mut Player, &mut AnimationPlayer)>,
+    mut players: Query<(
+        &mut Transform,
+        &mut Player,
+        &mut Character,
+        &mut AnimationPlayer,
+    )>,
 ) {
-    let (Ok(camera), Ok((mut at, mut player, mut animation))) =
+    let (Ok(camera), Ok((mut at, mut player, mut character, mut animation))) =
         (cameras.single(), players.single_mut())
     else {
         return;
@@ -193,52 +205,40 @@ fn walk(
             animation.play(clip);
         }
     }
-    if !moving {
-        return;
-    }
-    let stick = stick.clamp_length_max(1.0);
+    let stick = if moving {
+        stick.clamp_length_max(1.0)
+    } else {
+        Vec2::ZERO
+    };
     // "Up" on the stick is away from the camera, along the ground.
     let away = (at.translation - camera.translation)
         .with_y(0.0)
         .normalize_or_zero();
     let right = Vec3::new(-away.z, 0.0, away.x);
-    let step = (away * stick.y + right * stick.x) * SPEED * time.delta_secs();
-    let mut wanted = at.translation + step;
+    let velocity = (away * stick.y + right * stick.x) * SPEED;
     if let Some(collision) = scenes.collision(game.level) {
-        // Walls push a ball at waist height back out; the floor sets the height.
-        let waist = collision.push_out(wanted + Vec3::Y * WAIST, RADIUS);
-        wanted = Vec3::new(waist.x, wanted.y, waist.z);
-        if let Some(floor) = collision.ground(wanted + Vec3::Y * WAIST, 0.0) {
-            wanted.y = floor;
+        // Walls push a ball at waist height back out, the floor carries the feet, a
+        // small step is climbed, and off a ledge the player falls.
+        at.translation = character.walk(
+            collision,
+            at.translation,
+            velocity,
+            false,
+            time.delta_secs(),
+        );
+        // Past the edge of the level there is no floor: a fall ends where the walk began.
+        if at.translation.y < -10.0 {
+            at.translation = player.start;
+            character.rising = 0.0;
         }
     }
-    at.translation = wanted;
-    // Turn towards the way it walks (the character faces −z).
-    let facing = Quat::from_rotation_arc(Vec3::NEG_Z, step.normalize_or_zero());
-    at.rotation = at
-        .rotation
-        .slerp(facing, (TURN * time.delta_secs()).min(1.0));
-}
-
-/// Keeps the camera behind and above the player, looking at it.
-fn follow(
-    time: Res<Time>,
-    players: Query<&Transform, (With<Player>, Without<FollowCamera>)>,
-    mut cameras: Query<&mut Transform, With<FollowCamera>>,
-) {
-    let (Ok(player), Ok(mut camera)) = (players.single(), cameras.single_mut()) else {
-        return;
-    };
-    // Stay on the side of the player the camera is already on, at a fixed distance:
-    // walking sideways makes it swing round gently instead of snapping behind.
-    let direction = (camera.translation - player.translation)
-        .with_y(0.0)
-        .try_normalize()
-        .unwrap_or(Vec3::Z);
-    let wanted = player.translation + direction * CAMERA_BACK + Vec3::Y * CAMERA_UP;
-    let amount = (5.0 * time.delta_secs()).min(1.0);
-    camera.translation = camera.translation.lerp(wanted, amount);
-    camera.look_at(player.translation + Vec3::Y, Vec3::Y);
+    if moving {
+        // Turn towards the way it walks (the character faces −z).
+        let facing = Quat::from_rotation_arc(Vec3::NEG_Z, velocity.normalize_or_zero());
+        at.rotation = at
+            .rotation
+            .slerp(facing, (TURN * time.delta_secs()).min(1.0));
+    }
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]

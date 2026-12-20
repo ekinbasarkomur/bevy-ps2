@@ -29,7 +29,8 @@ Panics you may meet from the engine:
 |---|---|
 | `could not load the level or the character: Err(File(Error(-…)))` (from the starter's own code) | A file is missing where the game runs. Is it in `assets/`, in the folder its prefix asks for? Was the game started with `./x`, which copies the assets next to it? |
 | `… Err(Format)` | The `.scn` is from another version of the converter. Build again with `./x` |
-| `out of video memory: 256x256 texture needs … KB, … KB free of the PS2's 4 MB` | Too many or too large textures. See [budgets](performance.md#memory-budgets); fewer colours (palette textures) take a quarter of the space |
+| `out of video memory: 256x256 texture needs … KB, … KB free of the PS2's 4 MB` | Too many or too large textures. See [budgets](performance.md#memory-budgets); fewer colours (palette textures) take a quarter of the space. To try them anyway on a PC or the web: `PS2_VRAM_MB=8` or `?vram=8` |
+| `out of video memory: … texture needs … KB, … KB free in one piece of the 8 MB asked for (a PS2 has 4 MB)` | The same in a run that was started with more video memory than a PS2's: that is full too |
 | `out of video memory: the depth buffer needs … KB, …` | Textures were loaded before the first frame with a camera filled video memory. A 3D game has 0.9 MB for textures |
 | `stack overflow: the program used more than its 128 KB of stack …` | Too deep a call chain, or a large array as a local variable. Put large data in a `Vec` or a `static` |
 | `the graphics chip did not finish drawing (it is waiting for data that never came)` | A malformed drawing packet. With `Ps2Plugin` this should not happen: please report it |
@@ -40,7 +41,8 @@ Panics you may meet from the engine:
 The heap limit of 26 MiB was reached; a panic follows. It is the same number on every
 platform, so this shows up on a PC first. `ps2_rt::heap::used()` and `peak()` tell you
 how close you are. To try something a PS2 could not hold, off the console only:
-`PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address.
+`PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's address. (Video memory is
+not part of this limit; it has its own, `PS2_VRAM_MB`.)
 
 ### `FAULT: …` (status 102, console only)
 
@@ -78,11 +80,17 @@ at the output above the line. On a console the log is kept next to the program
 |---|---|
 | A long download at the first build | rustup is fetching the toolchain pinned in `rust-toolchain.toml`, and cargo the crates. It needs a network connection once |
 | `no such game: x (have: …)` | The name is not a folder in `games/` or `examples/` |
+| `… is not a game: there is no such folder` / `… a game is a folder with a Cargo.toml and src/` | A path was given to `./x` (anything with a `/`, or `.`) and it is not a game's folder. A bare name means a folder in `games/` or `examples/` |
+| `engine not found: …` | The `./x` inside a game of its own could not find bevy-ps2: set `BEVY_PS2_HOME` to a checkout. See [A game in its own repository](own-repository.md#how-the-game-finds-the-engine) |
+| `the bevy-ps2 at … is too old to build a game outside its own folder` | The engine that game's `./x` found is 0.10.1 or older: set `BEVY_PS2_HOME` to a newer checkout |
+| `this engine (…) is version X, older than the Y that … asks for in its Cargo.toml` | A game outside the repository names a newer engine tag than this checkout: update the checkout (`git pull`), or point `BEVY_PS2_HOME` at a newer one |
+| `note: … asks for bevy-ps2 X and is built with Y` | Not an error: the checkout is newer than the tag in the game's `Cargo.toml` |
 | `name must be 1-8 of a-z, 0-9, - or _, starting with a letter` | `./x new` wants a short lower-case name: it becomes the package name and file names on a disc |
 | `ModuleNotFoundError: No module named 'PIL'` / `Pillow is not installed` | `pip install -r requirements.txt`, in a virtual environment where the system's Python refuses (macOS, recent Linux): [Getting started](getting-started.md#python-packages). Needed as soon as a game has `.png`/`.jpg` pictures or a textured `.glb` |
 | `assets: could not convert theme.mp3 (is ffmpeg installed?)` | Install `ffmpeg`, or provide the music as a 16-bit mono 24,000 Hz `.wav` yourself |
 | `gltf2scene: …` | A problem in a Blender export: see [what the tools print](BLENDER.md#what-the-tools-print) |
-| `Unable to find image 'ps2dev-local:latest' locally` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |
+| `the Docker image ps2dev-local with the PS2 toolchain is missing` | Build the toolchain image once: `docker build -t ps2dev-local docker/` |
+| `Docker is not installed: …` | `./x ps2` links inside a Docker image: install Docker. A PC or web build does not need it |
 | `docker: permission denied …` | Your user may not use Docker: add it to the `docker` group, or use rootless Docker |
 | `link failed` | The PS2 linker's own message is just above. Most often an undefined symbol: a C function declared in Rust that PS2SDK does not have |
 | `linking abicalls files with non-abicalls files` | Harmless, and hidden by `./x`: see [Architecture](ARCHITECTURE.md#known-harmless-warning) |
@@ -92,7 +100,7 @@ at the output above the line. On a console the log is kept next to the program
 | `error: cannot find macro 'println'` / `format` / `vec` | `use ps2_rt::println;` for printing; `use alloc::{format, vec};` for the others |
 | A Bevy crate fails to build for the console | Depend on the individual `bevy_*` crates with `default-features = false`, as the examples' `Cargo.toml` files do. Features that need `std` cannot be used |
 | `make-iso: a and b get the same disc name; rename one of them` | Two asset paths have the same checksum. Rename either |
-| `Cargo.lock` changes after `./x new` | Expected: your game is a member of the workspace. Do not commit that change to the engine's repository |
+| `Cargo.lock` changes after `./x new` | Expected: your game is a member of the workspace. Do not commit that change to the engine's repository. A game [in a folder of its own](own-repository.md) (`./x new <path>`) has its own `Cargo.lock` and leaves the engine's alone |
 
 ## Running on a console
 
@@ -112,12 +120,24 @@ at the output above the line. On a console the log is kept next to the program
 
 | Symptom | Cause and cure |
 |---|---|
-| `./x pc game --run` shows nothing | The PC build has no window yet. `PS2_DUMP=frame.ppm` writes the picture to a file; to watch and play, use `./x web game --run` |
+| `./x pc game --run` opens no window | Only games built on `bevy_ps2` get one (a program that drives `ps2-gs` itself calls `bevy_ps2::desktop::install()` in its PC `main`, as `examples/gamepad` does). `--test` and a plain build never open one |
+| `no window (…): the game runs without one` | The machine has no display the window could open on (a server, an SSH session without forwarding). The game runs on; `PS2_DUMP=frame.ppm` writes the picture to a file, and `./x web game --run` shows it in a browser on another machine |
+| `no sound (…): the game runs silent` | There is no sound device, or it could not be opened (in use, or no ALSA device on Linux). The game is otherwise unaffected; `PS2_AUDIO_DUMP=out.wav` writes its sound to a file |
+| On Linux, `./x pc game --run` fails to build: `unable to find library -lxkbcommon`, `-lX11`, `-lwayland-client`, or `alsa.pc` / `alsa-sys` not found | The window and the sound output need system packages: `sudo apt install libx11-dev libxkbcommon-dev libwayland-dev libasound2-dev` (Debian, Ubuntu; other systems have the same libraries under similar names). Tests need none of them |
+| The window opens and closes at once, or after a second | The program ended: several examples (`scene`, `triangle`, `selftest`) stop when their checks are done, on every platform. The line before `window: … frames presented` says how it ended |
+| The sound stutters in the window | The machine was too busy to finish frames in time; the line printed when the window closes counts the gaps ("underruns"). A release build (`--release`) leaves more room |
 | The page stays at "loading…" | Open the browser's developer console. Usually the `?game=` name is wrong, or the page was opened as a file instead of through `./x web … --run` |
 | No sound in the browser | Browsers allow sound only after a key press or a click |
-| The keyboard does nothing | Click the page once so that it has the keyboard; keys are listed in [Input](input.md#buttons) |
+| The keyboard does nothing | Click the page (or the window) once so that it has the keyboard; keys are listed in [Input](input.md#keyboard-and-mouse) |
+| The mouse does nothing | Click the game's picture (or the window) first: that gives the game the mouse, for the right stick and the triggers. Escape gives it back. In the window the mouse stops turning the stick at the screen's edge; move it back |
+| The game starts playing by itself, or ignores the controller for a while | F1 or **Play by itself** was pressed: the game runs as its test does. Press F1 again to play ([Input](input.md#games-that-play-by-themselves)) |
+| A game that plays itself in its test just waits in the window or the browser | That is on purpose: there a person plays. F1, or **Play by itself** on the page, lets it play by itself ([Input](input.md#games-that-play-by-themselves)) |
+| Escape does not close the window | The first Escape gives the mouse back; the next one closes the window |
 | A program runs on PC and console but not on the web | It has a frame loop of its own. A web page cannot block: only games built on `Ps2Plugin`, or programs that run to completion, work there |
-| `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB` or `?ram=`). Remove it before trusting a result |
+| `RAM limit set to 64 MB (a PS2 has 32): what fits now may not fit on the console` | You asked for it (`PS2_RAM_MB`, `?ram=`, or `ram_mb` in the game's `Cargo.toml`). Remove it before trusting a result |
+| `Video memory set to 8 MB (a PS2 has 4): what fits now may not fit on the console` | You asked for it (`PS2_VRAM_MB`, `?vram=`, or `vram_mb` in the game's `Cargo.toml`). `PS2_VRAM_MB=4` or `?vram=4` gives a PS2's back for one run; see [Three platforms](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| `video memory cannot be 2 MB: whole megabytes from 4 (a PS2's) to 64. Staying at 4 MB`, or `PS2_VRAM_MB=… is not a number of megabytes: …` | The size asked for is not one the software chip takes. The program runs with a PS2's 4 MB |
+| `note: ram_mb and vram_mb in …'s Cargo.toml are for the PC and the web; the console build has …` | `./x ps2` saying that the game's own memory sizes do not apply to it. Nothing is wrong |
 | The game is slow on the PC in a debug build | The software model of the graphics chip draws every pixel on the CPU. Use `--release` to play; tests set `PS2_FAST=1` and do not wait for real time |
 
 ## The picture
@@ -128,6 +148,7 @@ at the output above the line. On a console the log is kept next to the program
 | Faces missing, seen from one side only | Normals point the wrong way, or the material needs backface culling off: [common mistakes](BLENDER.md#common-mistakes) |
 | Surfaces far away flicker through each other | `far / near` of the camera is too large for a 16-bit depth buffer |
 | A hole in a large floor near the camera | A triangle wider than 2047 pixels is not drawn by the graphics chip; the engine cuts to a guard band, but subdivide very large faces |
+| Something is not where you think it is: a collider, a trigger, a spawn point | Draw it. `DebugPlugin` shows every collider and the level's collision at SELECT + L1 + □ and lets you fly round the level: [Debugging a running game](debugging.md) |
 | Text shows `?` | The built-in font has capitals, digits and punctuation from space to underscore only |
 | A texture looks blocky | Textures are not smoothed (bilinear filtering is on the roadmap) |
 | Text or a meter is off the bottom of the screen on some consoles | An NTSC picture is 448 lines, a PAL one 512. Place things relative to `display.screen.height`, and keep within ±200 of the middle |
@@ -164,3 +185,22 @@ distribute it: read [THIRD_PARTY.md](../THIRD_PARTY.md). This is not legal advic
 **Why Docker?** The PS2's C toolchain and PS2SDK come as a Docker image, which saves
 building GCC yourself. Rust compiles the game outside it; only the final link step and
 the disc image builder run in the container.
+
+**Which PS2SDK do I get?** `docker/Dockerfile` names the upstream `ps2dev/ps2dev` image by
+its digest, so everyone who builds the toolchain image gets the same compiler and PS2SDK,
+today and next year. To move to a newer one, find the digest that `latest` has now, put it
+in the `FROM` line with the date, rebuild the image and run the console checks again:
+
+```sh
+docker buildx imagetools inspect ps2dev/ps2dev:latest      # prints "Digest: sha256:..."
+```
+
+Without Docker, the registry answers the same question:
+
+```sh
+TOKEN=$(curl -s "https://auth.docker.io/token?service=registry.docker.io&scope=repository:ps2dev/ps2dev:pull" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["token"])')
+curl -sI -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.oci.image.index.v1+json" \
+    -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
+    https://registry-1.docker.io/v2/ps2dev/ps2dev/manifests/latest | grep -i docker-content-digest
+```

@@ -3,9 +3,12 @@
 //! ```ignore
 //! app.insert_resource(Saves::new("SLUS_990.02", "Pebble Rally"));
 //!
-//! fn save(mut saves: ResMut<Saves>) {
-//!     saves.store("progress", &[3, 1, 4]).unwrap();
-//!     let back = saves.load("progress").unwrap();
+//! fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
+//!     // One save by name, as bytes or as a type that is `SaveData`:
+//!     saves.store_data("progress", &*progress).unwrap();
+//!     let back: Progress = saves.load_data("progress").unwrap();
+//!     // Or numbered slots the player picks from, each with a line for the list:
+//!     saves.store_slot(0, "LEVEL 3  12:40", 760, &progress.to_bytes()).unwrap();
 //! }
 //! ```
 //!
@@ -20,8 +23,10 @@
 //! next visit, in the same browser.
 //!
 //! Writing takes a moment (a memory card stores some tens of kilobytes per second), and
-//! the game stands still meanwhile: show "saving" before you call [`Saves::store`], and
-//! keep saves small. Never switch the console off during a write.
+//! the game stands still meanwhile: show "saving" before you call [`Saves::store`] (or
+//! let `Autosave` do it), and keep saves small. Never switch the console off during a
+//! write.
+use crate::savedata::{SaveData, SaveReader, SaveWriter, cut};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -31,14 +36,97 @@ use ps2_rt::fs;
 /// Why saving or loading did not work.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SaveError {
-    /// The folder could not be made or written to: no memory card, a full or
-    /// unformatted one, or a platform without saves.
+    /// There is no memory card in slot 1, or the folder could not be made or written
+    /// to for a reason that is not known.
     NoCard,
-    /// There is no save by that name (or no card to look on).
+    /// There is no save by that name.
     NotFound,
     /// The name is not usable as a file name: use up to 31 letters, digits, `-` or `_`.
     BadName,
+    /// The memory card has never been formatted. The console's own browser formats
+    /// cards; this engine does not.
+    NotFormatted,
+    /// The save does not fit in the room that is left. Nothing was written.
+    CardFull,
+    /// The bytes are not a whole save of the kind asked for: cut short, changed,
+    /// written by something else, or by a newer version of the game.
+    Damaged,
 }
+
+impl core::fmt::Display for SaveError {
+    /// A short sentence in capitals, which the built-in font can show as it is.
+    fn fmt(&self, f: &mut core::fmt::Formatter) -> core::fmt::Result {
+        f.write_str(match self {
+            SaveError::NoCard => "NO MEMORY CARD IN SLOT 1",
+            SaveError::NotFound => "NO SAVE FOUND",
+            SaveError::BadName => "NOT A NAME FOR A SAVE",
+            SaveError::NotFormatted => "THE MEMORY CARD IS NOT FORMATTED",
+            SaveError::CardFull => "NOT ENOUGH FREE SPACE ON THE MEMORY CARD",
+            SaveError::Damaged => "THE SAVE IS DAMAGED",
+        })
+    }
+}
+
+/// What is in one of the numbered slots, as [`Saves::slots`] reports it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Slot {
+    /// Nothing has been saved here.
+    Empty,
+    /// A save, whole and unchanged.
+    Used(SlotInfo),
+    /// There is a file, but it is not a whole save. Offer to overwrite or delete it.
+    Damaged,
+}
+
+/// What a save in a slot says about itself, for the list the player picks from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SlotInfo {
+    /// The line the game gave to [`Saves::store_slot`]: a level's name, a play time.
+    pub summary: String,
+    /// The number the game gave: one that only grows, such as the seconds played or
+    /// a count of saves. The slot with the highest one is the newest.
+    pub stamp: u32,
+    /// The size of the game's own data in the slot, in bytes.
+    pub size: u32,
+}
+
+/// A slot's summary is cut to this many bytes.
+pub const SUMMARY_MAX: usize = 64;
+
+/// What `free_space` reports where room is not a concern (a PC, the web): as much as
+/// an empty 8 MB card has.
+#[cfg(not(target_arch = "mips64"))]
+const PLENTY: u32 = 8 * 1024 * 1024;
+/// A memory card hands out room in pieces of this many bytes.
+const CLUSTER: u32 = 1024;
+/// Room a new save folder takes before the first save: the folder itself and the two
+/// icon files.
+const FOLDER_ROOM: u32 = 5 * CLUSTER;
+
+/// What is known about the card before a write.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Card {
+    /// A formatted card with this many bytes free.
+    Ready(u32),
+    Missing,
+    Unformatted,
+    /// The driver gave no answer that makes sense: writing is tried anyway.
+    #[cfg_attr(not(target_arch = "mips64"), allow(dead_code))]
+    Unknown,
+}
+
+/// The room `bytes` of data take on a card: whole clusters.
+fn room(bytes: usize) -> u32 {
+    (bytes as u32).div_ceil(CLUSTER).max(1) * CLUSTER
+}
+
+/// The file a numbered slot is kept in.
+fn slot_name(slot: u8) -> String {
+    format!("slot-{slot}")
+}
+
+/// The tag of a slot's file, which wraps the game's data with the summary and the stamp.
+const SLOT_TAG: [u8; 4] = *b"SLOT";
 
 /// The game's saves. Insert one as a resource; see the module documentation.
 #[derive(Resource)]
@@ -48,6 +136,8 @@ pub struct Saves {
     title: String,
     /// Whether the folder and its icon files are known to exist.
     prepared: bool,
+    /// A card state to report instead of the real one; see [`Saves::pretend_card`].
+    pretend: Option<Result<u32, SaveError>>,
 }
 
 impl Saves {
@@ -72,6 +162,7 @@ impl Saves {
             folder,
             title: String::from(title),
             prepared: false,
+            pretend: None,
         }
     }
 
@@ -88,39 +179,259 @@ impl Saves {
         }
     }
 
+    fn card(&self) -> Card {
+        match self.pretend {
+            Some(Ok(free)) => Card::Ready(free),
+            Some(Err(SaveError::NotFormatted)) => Card::Unformatted,
+            Some(Err(_)) => Card::Missing,
+            None => ask_card(),
+        }
+    }
+
+    /// Why a file that should be there could not be read: no card, an unformatted
+    /// one, or simply no such save.
+    fn why_missing(&self) -> SaveError {
+        match self.card() {
+            Card::Missing => SaveError::NoCard,
+            Card::Unformatted => SaveError::NotFormatted,
+            Card::Ready(_) | Card::Unknown => SaveError::NotFound,
+        }
+    }
+
+    /// Why a write did not work although the card looked fine beforehand.
+    fn why_not_written(&self) -> SaveError {
+        // A browser refuses a write when the site's storage is full.
+        if cfg!(target_arch = "wasm32") {
+            return SaveError::CardFull;
+        }
+        match self.card() {
+            Card::Ready(_) if cfg!(target_arch = "mips64") => SaveError::CardFull,
+            Card::Unformatted => SaveError::NotFormatted,
+            _ => SaveError::NoCard,
+        }
+    }
+
+    /// How many bytes are free for saves. On the console this asks the memory card
+    /// (`NoCard` and `NotFormatted` are the errors); on a PC and the web it is always
+    /// 8 MB, as on an empty card.
+    ///
+    /// [`Saves::store`] checks the room itself; this is for telling the player before
+    /// they start ("this game needs 20 KB").
+    pub fn free_space(&self) -> Result<u32, SaveError> {
+        load_card_driver();
+        match self.card() {
+            Card::Ready(free) => Ok(free),
+            Card::Unformatted => Err(SaveError::NotFormatted),
+            Card::Missing | Card::Unknown => Err(SaveError::NoCard),
+        }
+    }
+
+    /// Makes every call behave as if the card were in this state, on any platform:
+    /// `Some(Err(SaveError::NoCard))` for no card, `Some(Err(SaveError::NotFormatted))`,
+    /// `Some(Ok(2048))` for a card with 2 KB left. `None` is the real card again.
+    ///
+    /// For trying out a game's messages without pulling a card out, and for tests.
+    pub fn pretend_card(&mut self, state: Option<Result<u32, SaveError>>) {
+        self.pretend = state;
+    }
+
     /// Writes a save, replacing one of the same name. The first call also makes the
     /// game's folder and its icon.
+    ///
+    /// The card is looked at first: without one, with an unformatted one or with too
+    /// little room, the matching error comes back and nothing is written.
     pub fn store(&mut self, name: &str, data: &[u8]) -> Result<(), SaveError> {
         let path = self.path(name)?;
+        load_card_driver();
+        let card = self.card();
+        match card {
+            Card::Missing => return Err(SaveError::NoCard),
+            Card::Unformatted => return Err(SaveError::NotFormatted),
+            Card::Ready(_) | Card::Unknown => {}
+        }
+        // The icon files are for the console's browser, which only a memory card
+        // has. They are written only if they are missing: they never change.
+        let icons_due = !self.prepared
+            && cfg!(target_arch = "mips64")
+            && fs::read(&format!("{}/icon.sys", self.folder)).is_err();
+        if let Card::Ready(free) = card {
+            // The data, and a little for its entry in the folder.
+            let mut needed = room(data.len()) + CLUSTER;
+            if icons_due {
+                needed += FOLDER_ROOM;
+            }
+            if needed > free {
+                // A save that is replaced gives its room back first.
+                let back = fs::read(&path).map_or(0, |old| room(old.len()) + CLUSTER);
+                if needed > free.saturating_add(back) {
+                    return Err(SaveError::CardFull);
+                }
+            }
+        }
         if !self.prepared {
-            load_card_driver();
             fs::make_dir(&self.folder).map_err(|_| SaveError::NoCard)?;
-            // The icon files are for the console's browser, which only a memory card
-            // has. They are written only if they are missing: they never change.
-            if cfg!(target_arch = "mips64")
-                && fs::read(&format!("{}/icon.sys", self.folder)).is_err()
-            {
+            if icons_due {
                 fs::write(&format!("{}/icon.icn", self.folder), &icon())
-                    .map_err(|_| SaveError::NoCard)?;
+                    .map_err(|_| self.why_not_written())?;
                 fs::write(&format!("{}/icon.sys", self.folder), &icon_sys(&self.title))
-                    .map_err(|_| SaveError::NoCard)?;
+                    .map_err(|_| self.why_not_written())?;
             }
             self.prepared = true;
         }
-        fs::write(&path, data).map_err(|_| SaveError::NoCard)
+        fs::write(&path, data).map_err(|_| self.why_not_written())
     }
 
     /// Reads a save back.
     pub fn load(&self, name: &str) -> Result<Vec<u8>, SaveError> {
         let path = self.path(name)?;
         load_card_driver();
-        fs::read(&path).map_err(|_| SaveError::NotFound)
+        fs::read(&path).map_err(|_| self.why_missing())
     }
 
     /// Whether a save by that name exists.
     pub fn exists(&self, name: &str) -> bool {
         self.load(name).is_ok()
     }
+
+    /// Deletes a save. `NotFound` if there is none by that name.
+    pub fn delete(&mut self, name: &str) -> Result<(), SaveError> {
+        let path = self.path(name)?;
+        load_card_driver();
+        fs::remove(&path).map_err(|_| self.why_missing())
+    }
+
+    /// The names of the game's saves, in alphabetical order. Empty without a card.
+    pub fn list(&self) -> Vec<String> {
+        load_card_driver();
+        let mut names: Vec<String> = fs::list(&self.folder)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|entry| entry.name)
+            .filter(|name| name != "icon.sys" && name != "icon.icn")
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    /// Writes a value that is [`SaveData`] as a save: its fields behind a tag, a
+    /// version and a checksum.
+    pub fn store_data<T: SaveData>(&mut self, name: &str, value: &T) -> Result<(), SaveError> {
+        self.store(name, &value.to_bytes())
+    }
+
+    /// Reads a value that is [`SaveData`] back. `Damaged` if what is stored under the
+    /// name is not a whole save of that kind.
+    pub fn load_data<T: SaveData>(&self, name: &str) -> Result<T, SaveError> {
+        T::from_bytes(&self.load(name)?)
+    }
+
+    /// Writes the game's `data` into a numbered slot, with what the list of slots
+    /// shows for it: `summary` is a line of the game's choice (up to
+    /// [`SUMMARY_MAX`] bytes), `stamp` a number that only grows, such as the seconds
+    /// played, by which the newest slot is found.
+    pub fn store_slot(
+        &mut self,
+        slot: u8,
+        summary: &str,
+        stamp: u32,
+        data: &[u8],
+    ) -> Result<(), SaveError> {
+        let mut file = SaveWriter::new(SLOT_TAG, 1);
+        file.u32(stamp).str(cut(summary, SUMMARY_MAX)).bytes(data);
+        self.store(&slot_name(slot), &file.finish())
+    }
+
+    /// The game's data in a slot, as it was given to [`Saves::store_slot`]. `NotFound`
+    /// for an empty slot, `Damaged` for one that is not a whole save.
+    pub fn load_slot(&self, slot: u8) -> Result<Vec<u8>, SaveError> {
+        let file = self.load(&slot_name(slot))?;
+        let mut file = SaveReader::new(&file, SLOT_TAG)?;
+        file.u32()?;
+        file.str()?;
+        Ok(file.bytes()?.into())
+    }
+
+    /// Empties a slot. `NotFound` if it was empty already.
+    pub fn delete_slot(&mut self, slot: u8) -> Result<(), SaveError> {
+        self.delete(&slot_name(slot))
+    }
+
+    /// What is in slot `slot`: see [`Slot`].
+    pub fn slot(&self, slot: u8) -> Slot {
+        let Ok(file) = self.load(&slot_name(slot)) else {
+            return Slot::Empty;
+        };
+        let info = |file: &[u8]| -> Result<SlotInfo, SaveError> {
+            let mut file = SaveReader::new(file, SLOT_TAG)?;
+            Ok(SlotInfo {
+                stamp: file.u32()?,
+                summary: file.str()?.into(),
+                size: file.bytes()?.len() as u32,
+            })
+        };
+        info(&file).map_or(Slot::Damaged, Slot::Used)
+    }
+
+    /// The first `count` slots (0, 1, 2, ...), for the list the player picks from.
+    ///
+    /// Every slot is read whole and its checksum checked, so a damaged one shows as
+    /// such in the list. On a memory card that takes a moment for each used slot:
+    /// call this once when the list is opened, not every frame.
+    pub fn slots(&self, count: u8) -> Vec<Slot> {
+        (0..count).map(|slot| self.slot(slot)).collect()
+    }
+
+    /// The slot among the first `count` that was saved last (the highest stamp), for
+    /// "continue". `None` if none holds a whole save.
+    pub fn newest_slot(&self, count: u8) -> Option<u8> {
+        let stamp = |slot: u8| match self.slot(slot) {
+            Slot::Used(info) => Some((info.stamp, slot)),
+            _ => None,
+        };
+        (0..count).filter_map(stamp).max().map(|(_, slot)| slot)
+    }
+}
+
+/// Asks the memory card in slot 1 how it is.
+///
+/// NOT YET RUN ON A CONSOLE.
+#[cfg(target_arch = "mips64")]
+fn ask_card() -> Card {
+    use core::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    use ps2_sys::mc;
+    static ASKED: AtomicBool = AtomicBool::new(false);
+    static CONNECTED: AtomicBool = AtomicBool::new(false);
+    load_card_driver();
+    unsafe {
+        if !ASKED.load(Relaxed) {
+            ASKED.store(true, Relaxed);
+            CONNECTED.store(mc::mcInit(mc::MC_TYPE_MC) >= 0, Relaxed);
+        }
+        if !CONNECTED.load(Relaxed) {
+            return Card::Unknown;
+        }
+        let (mut kind, mut free, mut format) = (0, 0, 0);
+        if mc::mcGetInfo(0, 0, &mut kind, &mut free, &mut format) < 0 {
+            return Card::Unknown;
+        }
+        // The answers above are filled in while this waits.
+        let mut result = 0;
+        if mc::mcSync(0, core::ptr::null_mut(), &mut result) < 0 {
+            return Card::Unknown;
+        }
+        match result {
+            // 0: the card that was there before; -1: one put in since the last question.
+            0 | -1 => Card::Ready(free.max(0) as u32 * CLUSTER),
+            mc::MC_UNFORMATTED => Card::Unformatted,
+            _ => Card::Missing,
+        }
+    }
+}
+
+/// A PC's disk and a browser's storage have room, and nothing to format.
+#[cfg(not(target_arch = "mips64"))]
+fn ask_card() -> Card {
+    Card::Ready(PLENTY)
 }
 
 /// Console: makes sure the memory-card driver is in place. Loaders such as ps2link and OPL
@@ -161,7 +472,8 @@ fn icon_sys(title: &str) -> Vec<u8> {
         [10, 14, 40, 0],
     ] {
         for value in corner {
-            out.extend_from_slice(&(value as i32).to_le_bytes());
+            let value: i32 = value;
+            out.extend_from_slice(&value.to_le_bytes());
         }
     }
     let floats = |out: &mut Vec<u8>, values: [f32; 4]| {
@@ -318,6 +630,42 @@ mod tests {
         assert!(saves.folder.ends_with("/BASLUS-99002"));
         assert_eq!(saves.path("a/b"), Err(SaveError::BadName));
         assert!(saves.path("slot-1").is_ok());
+    }
+
+    #[test]
+    fn slots_are_files_with_names_that_pass() {
+        let saves = Saves::new("SLUS_990.02", "x");
+        assert_eq!(slot_name(0), "slot-0");
+        assert_eq!(slot_name(255), "slot-255");
+        for slot in [0, 9, 10, 255] {
+            assert!(saves.path(&slot_name(slot)).is_ok());
+        }
+        assert_ne!(slot_name(1), slot_name(11));
+    }
+
+    #[test]
+    fn room_is_counted_in_whole_clusters() {
+        assert_eq!(room(0), 1024);
+        assert_eq!(room(1), 1024);
+        assert_eq!(room(1024), 1024);
+        assert_eq!(room(1025), 2048);
+    }
+
+    #[test]
+    fn a_pretended_card_decides_before_anything_is_written() {
+        let mut saves = Saves::new("SLUS_990.02", "x");
+        assert_eq!(saves.free_space(), Ok(PLENTY));
+        saves.pretend_card(Some(Err(SaveError::NoCard)));
+        assert_eq!(saves.free_space(), Err(SaveError::NoCard));
+        assert_eq!(saves.store("a", &[1]), Err(SaveError::NoCard));
+        assert_eq!(saves.load("a"), Err(SaveError::NoCard));
+        saves.pretend_card(Some(Err(SaveError::NotFormatted)));
+        assert_eq!(saves.store("a", &[1]), Err(SaveError::NotFormatted));
+        assert_eq!(saves.free_space(), Err(SaveError::NotFormatted));
+        // 2 KB left: 1 KB of data and its entry fit, 2 KB of data do not.
+        saves.pretend_card(Some(Ok(2048)));
+        assert_eq!(saves.store("a", &[0; 2000]), Err(SaveError::CardFull));
+        assert_eq!(saves.free_space(), Ok(2048));
     }
 
     #[test]

@@ -7,6 +7,8 @@ checks, then change the level in Blender, and finally put it on a console.
 
 It takes about half an hour. You need what [Getting started](getting-started.md) lists
 for a PC and a browser; Blender and a console are only needed for the last two steps.
+New to Rust or to Bevy? [Rust in brief](rust-in-brief.md) and
+[Bevy in brief](bevy-in-brief.md) explain every idea this page uses.
 
 The finished code is in [`first-game/lib.rs`](first-game/lib.rs). It is compiled and its
 checks are run by this project's CI, so what you read here builds.
@@ -19,8 +21,13 @@ checks are run by this project's CI, so what you read here builds.
 ```
 
 Open <http://localhost:8000/?game=lanterns>. You are standing on a lawn between a hut, a
-windmill and a pond; the arrow keys (or W A S D, or a gamepad's left stick) walk. Stop
+windmill and a pond; W A S D (or the arrow keys, or a gamepad's left stick) walk. Stop
 the server with Ctrl-C when you have looked around.
+
+(The game can just as well be in a folder of its own outside the engine's checkout:
+`./x new ~/games/lanterns`, and then `./x web --run` in that folder. Everything below is
+the same, with `~/games/lanterns/` for `games/lanterns/` and without the name after
+`./x <platform>`; see [A game in its own repository](own-repository.md).)
 
 What was created:
 
@@ -47,16 +54,17 @@ fn main() {
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .add_systems(Startup, setup)
-        .add_systems(Update, (place_player, start_props, walk, follow).chain())
+        .add_systems(Update, (place_player, start_props, walk).chain())
         .run();
 }
 ```
 
 `Ps2Plugin` is the engine: it runs the app once per TV frame, keeps Bevy's `Time`,
 presents the controller as a Bevy `Gamepad`, and draws. `setup` loads the level and the
-character; the four `Update` systems put the player on the level's spawn point, start
-the props' animations, move the player and move the camera. Read them once: they are
-commented, and everything below builds on them.
+character; the three `Update` systems put the player on the level's spawn point, start
+the props' animations and move the player. The camera moves itself: it has the engine's
+[`FollowCamera`](camera.md), which keeps it behind and above the player. Read the
+systems once: they are commented, and everything below builds on them.
 
 Two things about the file as a whole:
 
@@ -223,7 +231,7 @@ Add both systems to the chain in `main`, after the ones that move the player:
 ```rust
         .add_systems(
             Update,
-            (place_player, start_props, walk, follow, hunt, count).chain(),
+            (place_player, start_props, walk, hunt, count).chain(),
         )
 ```
 
@@ -350,3 +358,5 @@ left that the PS2's CPU cannot run.
   [Performance](performance.md).
 - Read a complete small game: `examples/bricks` (2D), `examples/hopper` (3D) or
   `examples/rally`.
+- See menus, a save, two levels, a pause and sound put together in one game:
+  [A whole small game](showcase.md), a tour of `examples/gleamway`.

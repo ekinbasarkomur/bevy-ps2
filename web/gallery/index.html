@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>bevy-ps2 examples</title>
+<link rel="stylesheet" href="gallery.css">
+<div class="wrap">
+  <div class="bar">
+    <h1>bevy-ps2 examples</h1>
+    <span class="dim" id="count"></span>
+    <span class="grow"></span>
+    <a href="docs/index.html">Guides</a>
+  </div>
+  <p>Every example of the engine, built for the browser and drawn through the same model of the PlayStation 2's graphics chip
+     that the PC build uses. Pick one to run it, read its code and look at its files.</p>
+  <div class="bar" style="border: 0; padding-top: 0">
+    <input id="filter" type="search" placeholder="Filter: a name, a word, a tag" autofocus>
+    <div id="tags"></div>
+  </div>
+  <div id="grid"></div>
+  <p id="none" hidden>No example matches.</p>
+</div>
+<script type="module">
+// The list ./x gallery wrote (tools/gallery.py): a line for each example.
+const { examples, version } = await (await fetch("gallery.json")).json();
+const grid = document.getElementById("grid"), filter = document.getElementById("filter"), tags = document.getElementById("tags");
+const element = (kind, className, text) => { const e = document.createElement(kind); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
+
+const cards = examples.map((example) => {
+    const card = element("a", "card");
+    card.href = `example.html?example=${encodeURIComponent(example.name)}`;
+    const thumb = card.appendChild(element("div", "thumb"));
+    if (example.thumb) {
+        const picture = thumb.appendChild(element("img"));
+        picture.src = example.thumb.url; picture.alt = ""; picture.loading = "lazy";
+    } else {
+        thumb.classList.add("none");
+        thumb.textContent = !example.runs ? (example.failed ? "did not build" : "not for a web page: code and files only") : "text output only";
+    }
+    const words = card.appendChild(element("div", "words"));
+    words.appendChild(element("h2", "", example.name));
+    words.appendChild(element("p", "", example.description));
+    const list = words.appendChild(element("div", "tags"));
+    for (const tag of example.tags) list.appendChild(element("span", "tag", tag));
+    grid.appendChild(card);
+    return { example, card, text: `${example.name} ${example.description} ${example.tags.join(" ")}`.toLowerCase() };
+});
+
+// Tags, most used first; one can be on at a time, together with the words typed.
+const counts = new Map();
+for (const example of examples) for (const tag of example.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+let chosen = null;
+for (const [tag, count] of [...counts].sort((a, b) => b[1] - a[1])) {
+    const button = tags.appendChild(element("button", "", `${tag} ${count}`));
+    button.onclick = () => { chosen = chosen === tag ? null : tag; for (const other of tags.children) other.classList.toggle("on", other === button && chosen === tag); apply(); };
+}
+function apply() {
+    const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const { example, card, text } of cards) {
+        const show = words.every((word) => text.includes(word)) && (!chosen || example.tags.includes(chosen));
+        card.hidden = !show;
+        card.style.display = show ? "" : "none";
+        shown += show;
+    }
+    document.getElementById("none").hidden = shown > 0;
+    document.getElementById("count").textContent = `${shown === examples.length ? examples.length : `${shown} of ${examples.length}`} examples · version ${version}`;
+}
+filter.oninput = apply;
+apply();
+</script>

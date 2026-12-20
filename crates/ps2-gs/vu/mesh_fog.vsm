@@ -1,0 +1,168 @@
+; VU1 program: the same work as mesh.vsm (transform, light with one white light, project,
+; drop what cannot or need not be drawn, hand the rest to the GS), and two things more:
+;   - fog by distance: every corner gets a fog value from its depth in front of the
+;     camera, which the GS steps across the triangle and uses to mix in the fog's colour;
+;   - moving textures: a number is added to every corner's texture point, across and down.
+;
+; NOT ASSEMBLED AND NOT RUN YET. This source was written on a machine without the
+; assembler (dvp-as) and without a console, line by line against mesh.vsm. Until it has
+; been assembled (tools/build-vu.sh), loaded (FOG_PROGRAMS in src/vu1.rs) and found equal
+; to its Rust reference (`reference_fog` in src/vu1.rs) by examples/vu1test on a console,
+; nothing runs it: fogged and scrolling meshes are drawn on the main CPU there. The cycle
+; counts below are counted by hand from the rule mesh.vsm was built on, not measured.
+;
+; It is a third program, loaded behind mesh.vsm and mesh_lit.vsm and run only for batches
+; that ask for fog or a moving texture: mesh.vsm takes 70 cycles a triangle, this one 73.
+; What the three more are: holding each corner's fog value at 255 or less (one `mini` a
+; corner). Everything else rides along on instructions that were there already:
+;   - the fog value is the fourth number of "screen = offset + ndc * scale": its w is
+;     still the corner's clip w at that point, so offset.w + w * scale.w is a straight
+;     line over depth, at no cost;
+;   - holding it at 0 or more shares the instruction that holds the depth at 0 or more;
+;   - the texture point's offset is added by the instructions that used to add 0;
+;   - the fog value reaches its place in the position (bits 4..11 of the fourth word)
+;     through the conversion to 1/16ths that x, y and z go through anyway.
+; So that this needs no register more than mesh.vsm (which uses all 31), the ambient
+; light moves into the light's spare number and its register holds the new settings.
+;
+; As in mesh.vsm, a float result can be read four instructions after the one that
+; computes it, and the loop is ordered so that nothing waits.
+;
+; VU1 memory on entry (addresses in quadwords from `xtop`; the triangle count comes from
+; `xitop`, at least 1). Where it differs from mesh.vsm is marked with *:
+;   0..3   the matrix from model space to "guard" clip space (see mesh.vsm)
+; * 4      scale:  (1023, -1023, -16 x depth range / 2, fog slope)
+; * 5      offset: (screen centre x, screen centre y, 16 x depth range / 2, fog offset)
+;          screen = offset + (clip.xyz / clip.w) * scale; fog = fog offset + clip.w * fog
+;          slope, held within 0..255: 255 is no fog, 0 nothing but fog. Depth is sixteen
+;          times mesh.vsm's because a position with fog (XYZF2) has its depth four bits
+;          further up in its word.
+; * 6      light:  the direction towards the light in model space, times (1 - ambient);
+;          its fourth number is the ambient light
+; * 7      (texture offset across, texture offset down, unused, 255)
+;   8      base colour (r, g, b, a) as floats on the GS's scale
+;   9      (0.5 as a float, test, mask, unused) as in mesh.vsm
+; * 10     GIF tag for five register writes, 11..15 those writes (texture, wrap, tests,
+;          depth writing, the fog's colour)
+; * 16     GIF tag for the triangles: texture point, colour, position with fog per corner
+; * 17..   per corner, three quadwords, as in mesh.vsm:
+;            (x, y, z, s)  (normal x, y, z, t)  (r, g, b, a: 0..1, multiplied with the base)
+; Output, in place of the input, per corner:
+;            (s/w, t/w, 1/w, s)  (R, G, B, A integers)
+;            (X, Y, Z x 16 integers, fog value x 16 + the "do not draw" flag)
+; and the whole of 10.. goes to the GS.
+
+.vu
+.align 4
+.global vu1_fog_start
+.global vu1_fog_end
+vu1_fog_start:
+    nop                             xtop    vi12                ; base of this batch
+    nop                             xitop   vi04                ; triangle count
+    nop                             lq      vf01, 0(vi12)
+    nop                             lq      vf02, 1(vi12)
+    nop                             lq      vf03, 2(vi12)
+    nop                             lq      vf04, 3(vi12)
+    nop                             lq      vf05, 4(vi12)       ; scale; w = fog slope
+    nop                             lq      vf06, 5(vi12)       ; offset; w = fog offset
+    nop                             lq      vf09, 6(vi12)       ; light (x, y, z, ambient)
+    nop                             lq      vf10, 7(vi12)       ; (texture offset u, v, -, 255)
+    nop                             lq      vf12, 8(vi12)       ; base colour
+    nop                             lq      vf11, 9(vi12)       ; x = 0.5
+    nop                             ilw.y   vi05, 9(vi12)       ; clip-test switch
+    addx.xyz    vf07, vf00, vf09x   ilw.z   vi07, 9(vi12)       ; (lx, lx, lx)        | facing mask
+    addy.xyz    vf08, vf00, vf09y   nop                         ; (ly, ly, ly)
+    addz.xyz    vf09, vf00, vf09z   iaddiu  vi03, vi12, 17      ; (lz, lz, lz), w stays the ambient | first triangle
+    mulx.w      vf11, vf00, vf11x   iaddiu  vi06, vi00, 0x4000  ; 0.5 in w (1 * 0.5); first, so the next line does not wait for it
+    addx.xyz    vf11, vf00, vf11x   iadd    vi06, vi06, vi06    ; 0.5 in x, y, z      | 0x8000
+    addw.z      vf26, vf00, vf00w   lq      vf13, 0(vi03)       ; V.z = 1             | first P_a
+    addx.w      vf27, vf00, vf00x   lq      vf16, 1(vi03)       ; brightness.w = 1    | first N_a
+    addx.w      vf28, vf00, vf00x   lq      vf14, 3(vi03)       ;                     | first P_b
+    addx.w      vf29, vf00, vf00x   nop
+    nop                             nop
+    nop                             nop
+    addw.x      vf26, vf10, vf13w   nop                         ; V.x = offset u + s_a
+    addw.y      vf26, vf10, vf16w   nop                         ; V.y = offset v + t_a
+    mulax       ACC, vf01, vf13x    nop                         ; clip_a ...
+    madday      ACC, vf02, vf13y    nop
+    maddaz      ACC, vf03, vf13z    nop
+    maddw       vf22, vf04, vf00w   nop                         ; ... into vf22
+fog_triangle:
+    mulax       ACC, vf01, vf14x    lq      vf15, 6(vi03)       ; 01 clip_b = M * P_b ...          | P_c
+    madday      ACC, vf02, vf14y    lq      vf17, 4(vi03)       ; 02                               | N_b
+    maddaz      ACC, vf03, vf14z    lq      vf18, 7(vi03)       ; 03                               | N_c
+    maddw       vf23, vf04, vf00w   div     Q, vf00w, vf22w     ; 04 ... into vf23                 | Q = 1 / w_a
+    mulax       ACC, vf01, vf15x    lq      vf19, 2(vi03)       ; 05 clip_c = M * P_c ...          | K_a
+    madday      ACC, vf02, vf15y    lq      vf20, 5(vi03)       ; 06                               | K_b
+    maddaz      ACC, vf03, vf15z    lq      vf21, 8(vi03)       ; 07                               | K_c
+    maddw       vf24, vf04, vf00w   iaddi   vi04, vi04, -1      ; 08 ... into vf24                 | one triangle fewer
+    mulax.xyz   ACC, vf07, vf16x    nop                         ; 09 d_a = N_a . light ...
+    madday.xyz  ACC, vf08, vf16y    nop                         ; 10
+    maddz.xyz   vf27, vf09, vf16z   nop                         ; 11 ... into vf27.xyz
+    clipw.xyz   vf22, vf22w         waitq                       ; 12 outside-tests for corner a    | 1/w_a is ready
+    mulq.xyz    vf22, vf22, Q       nop                         ; 13 ndc_a = clip_a / w_a (w stays the clip w)
+    mulq.xyz    vf13, vf26, Q       div     Q, vf00w, vf23w     ; 14 (s/w, t/w, 1/w)_a             | Q = 1 / w_b
+    clipw.xyz   vf23, vf23w         nop                         ; 15 outside-tests for corner b
+    addw.x      vf26, vf10, vf14w   nop                         ; 16 V.x = offset u + s_b
+    addw.y      vf26, vf10, vf17w   nop                         ; 17 V.y = offset v + t_b
+    mulaw       ACC, vf06, vf00w    sq      vf13, 0(vi03)       ; 18 ACC = offset (w: fog offset)  | store STQ_a
+    madd        vf22, vf22, vf05    lq      vf13, 9(vi03)       ; 19 screen_a = offset + ndc*scale; w: fog_a = fog offset + w_a * fog slope | next triangle's P_a
+    max.xyz     vf27, vf27, vf00    lq      vf16, 10(vi03)      ; 20 d_a = max(d_a, 0)             | next triangle's N_a
+    clipw.xyz   vf24, vf24w         waitq                       ; 21 outside-tests for corner c    | 1/w_b is ready
+    mulq.xyz    vf23, vf23, Q       nop                         ; 22 ndc_b
+    mulq.xyz    vf14, vf26, Q       div     Q, vf00w, vf24w     ; 23 (s/w, t/w, 1/w)_b             | Q = 1 / w_c
+    mulax.xyz   ACC, vf07, vf17x    nop                         ; 24 d_b ...
+    madday.xyz  ACC, vf08, vf17y    nop                         ; 25
+    maddz.xyz   vf28, vf09, vf17z   nop                         ; 26 ... into vf28.xyz
+    mulaw       ACC, vf06, vf00w    sq      vf14, 3(vi03)       ; 27                               | store STQ_b
+    madd        vf23, vf23, vf05    lq      vf14, 12(vi03)      ; 28 screen_b; w: fog_b            | next triangle's P_b
+    addw.x      vf26, vf10, vf15w   nop                         ; 29 V.x = offset u + s_c
+    addw.y      vf26, vf10, vf18w   waitq                       ; 30 V.y = offset v + t_c          | 1/w_c is ready
+    mulq.xyz    vf24, vf24, Q       nop                         ; 31 ndc_c
+    addw.xyz    vf27, vf27, vf09w   nop                         ; 32 bright_a = d_a + ambient (w stays 1)
+    mul         vf19, vf19, vf12    nop                         ; 33 colour_a = K_a * base
+    mulq.xyz    vf15, vf26, Q       nop                         ; 34 (s/w, t/w, 1/w)_c
+    mulax.xyz   ACC, vf07, vf18x    nop                         ; 35 d_c ...
+    madday.xyz  ACC, vf08, vf18y    nop                         ; 36
+    maddz.xyz   vf29, vf09, vf18z   nop                         ; 37 ... into vf29.xyz
+    mulaw       ACC, vf06, vf00w    sq      vf15, 6(vi03)       ; 38                               | store STQ_c
+    madd        vf24, vf24, vf05    nop                         ; 39 screen_c; w: fog_c
+    sub.xyz     vf30, vf23, vf22    fcand   vi01, 0x2FBEF       ; 40 e1 = screen_b - screen_a      | any corner beyond near or guard?
+    max.xyz     vf28, vf28, vf00    iand    vi08, vi01, vi05    ; 41 d_b = max(d_b, 0)             | (vi05 = 0 switches the test off)
+    maxx.zw     vf23, vf23, vf00x   fcor    vi01, 0xFEFBEF      ; 42 depth_b >= 0 (far clamp), fog_b >= 0 | all three beyond far?
+    sub.xyz     vf31, vf24, vf22    iadd    vi08, vi08, vi01    ; 43 e2 = screen_c - screen_a
+    maxx.zw     vf24, vf24, vf00x   iadd    vi09, vi08, vi07    ; 44 depth_c >= 0, fog_c >= 0      | vi09 = 0x20 + (0..2)
+    max.xyz     vf29, vf29, vf00    nop                         ; 45 d_c = max(d_c, 0)
+    mul         vf20, vf20, vf12    nop                         ; 46 colour_b = K_b * base
+    maxx.zw     vf22, vf22, vf00x   nop                         ; 47 depth_a >= 0, fog_a >= 0
+    miniw.w     vf23, vf23, vf10w   nop                         ; 48 fog_b <= 255                  (new)
+    opmula.xyz  ACC, vf30, vf31     nop                         ; 49 area ...
+    opmsub.xyz  vf30, vf31, vf30    nop                         ; 50 ... vf30.z = e1.x*e2.y - e2.x*e1.y; its sign is readable from 54
+    miniw.w     vf24, vf24, vf10w   nop                         ; 51 fog_c <= 255                  (new; sets no flags)
+    miniw.w     vf22, vf22, vf10w   nop                         ; 52 fog_a <= 255                  (new; sets no flags)
+    ftoi4       vf25, vf23          nop                         ; 53 XYZ_b, and fog_b x 16 in w    (sets no flags)
+    mul         vf21, vf21, vf12    nop                         ; 54 colour_c = K_c * base
+    addw.xyz    vf28, vf28, vf09w   fmand   vi02, vi07          ; 55 bright_b                      | vi02 = 0x20 if area < 0 (front)
+    ftoi4       vf31, vf24          nop                         ; 56 XYZ_c in vf31, fog_c x 16 in w
+    addw.xyz    vf29, vf29, vf09w   sq      vf25, 5(vi03)       ; 57 bright_c                      | store XYZF_b
+    mulaw       ACC, vf11, vf00w    isub    vi02, vi02, vi09    ; 58 ACC = 0.5                     | negative if hidden or outside
+    madd        vf19, vf19, vf27    iand    vi02, vi02, vi06    ; 59 out_a = 0.5 + colour_a*bright | 0x8000 or 0
+    mulaw       ACC, vf11, vf00w    sq      vf31, 8(vi03)       ; 60                               | store XYZF_c
+    madd        vf20, vf20, vf28    mtir    vi11, vf31w         ; 61 out_b                         | fog_c x 16 as an integer (0..4080)
+    mulaw       ACC, vf11, vf00w    ior     vi02, vi02, vi11    ; 62                               | ... with the "do not draw" bit above it
+    madd        vf21, vf21, vf29    isw.w   vi02, 8(vi03)       ; 63 out_c                         | the fourth word of corner c
+    ftoi4       vf25, vf22          nop                         ; 64 XYZ_a, and fog_a x 16 in w
+    ftoi0       vf19, vf19          nop                         ; 65 RGBA_a
+    ftoi0       vf20, vf20          nop                         ; 66 RGBA_b
+    ftoi0       vf21, vf21          nop                         ; 67 RGBA_c
+    addw.x      vf26, vf10, vf13w   sq      vf25, 2(vi03)       ; 68 next triangle: V.x = offset u + s_a | store XYZF_a
+    addw.y      vf26, vf10, vf16w   sq      vf19, 1(vi03)       ; 69 next triangle: V.y = offset v + t_a | store RGBA_a
+    mulax       ACC, vf01, vf13x    sq      vf20, 4(vi03)       ; 70 next triangle: clip_a ...     | store RGBA_b
+    madday      ACC, vf02, vf13y    sq      vf21, 7(vi03)       ; 71                               | store RGBA_c
+    maddaz      ACC, vf03, vf13z    ibne    vi04, vi00, fog_triangle ; 72
+    maddw       vf22, vf04, vf00w   iaddiu  vi03, vi03, 9       ; 73 ... into vf22                 | (runs before the branch takes effect)
+    nop                             iaddiu  vi01, vi12, 10
+    nop                             xgkick  vi01                ; header tag and triangles to the GS
+    nop[e]                          nop
+    nop                             nop
+vu1_fog_end:

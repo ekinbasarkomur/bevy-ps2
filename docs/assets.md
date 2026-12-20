@@ -46,7 +46,7 @@ are the subject of [From Blender to the PS2](BLENDER.md).
 | On a console from a disc image | `cdrom0:`, the disc | `./x ps2 … --iso` puts them on the image |
 | On a console from a USB stick | `mass:`, the stick's top folder | copy the contents of `target/assets/<game>/` there yourself (this route is in the code but has not been tried by this project's tests) |
 | On a PC | the folder the game runs in | `./x pc … --run` and `--test` copy them there |
-| On the web | handed over by the page before the game starts | `./x web` writes them beside the `.wasm` with a list, `<game>.files.json` |
+| On the web | handed over by the page before the game starts | `./x web` writes them beside the `.wasm` with a list, `<game>.files.json` (and `<game>.memory.json`, the game's own memory sizes, if it names any) |
 
 Only that one place is tried: asking a device that is not there can stall a console for
 seconds.
@@ -71,8 +71,18 @@ disc. Do not rely on capitals to tell files apart.
 use ps2_rt::fs;
 let bytes = fs::read("host:settings.txt")?;      // a file on the development machine
 fs::write("host:dump.raw", &bytes)?;             // tests write pictures this way
-let mut file = fs::File::open("host:big.dat")?;  // piece by piece: read(&mut buffer), seek(position)
+let mut file = fs::File::open("host:big.dat")?;  // piece by piece: read(&mut buffer), seek(position), size()
+let entries = fs::list("host:dumps")?;           // the files in a folder: name and size
+fs::remove("host:dump.raw")?;                    // delete one
 ```
+
+`list` and `remove` have not been run on a console yet.
+
+`fs::open_asset(name)` opens one of the game's own files the same way, wherever the
+game was started from. Reading a file piece by piece is how a level is loaded behind a
+loading screen: 64 KB a frame, so that a frame can be drawn in between
+(see [Levels and loading](levels.md#4-a-loading-screen)). Each `read` still waits for
+the device.
 
 | Path | Console | PC | Web |
 |---|---|---|---|
@@ -105,4 +115,5 @@ every build and fails over it.
 | `tools/assets.py <assets> <out>` | What `./x` runs: prepares a whole folder |
 | `tools/gltf2scene.py scene.glb [out-folder [prefix]]` | One Blender export to `.scn` and textures. `--max-size=512` allows larger textures |
 | `tools/img2qoi.py picture.png [picture.qoi]` | One picture to QOI |
+| `tools/build-report.py <prepared-assets> [--full]` | What `./x` prints after a build: triangles, textures and their video memory, sound, sizes, and warnings against a PS2's budgets; see [Performance](performance.md#the-build-report). The prepared assets are in `target/assets/<game>/` |
 | `tools/make-iso.sh <program.elf> <assets> <out.iso> [game-id]` | A disc image; see [Disc images](disc-images.md) |

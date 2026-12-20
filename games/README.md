@@ -17,3 +17,8 @@ Where to go from there:
 Everything in this folder except this file is ignored by git (see `.gitignore`): a game
 is yours, and usually lives in a repository of its own. Creating one adds it to the
 workspace's `Cargo.lock`; do not commit that change to the engine's repository.
+
+A game does not have to be here at all: `./x new ~/games/mygame` (a path instead of a
+name) creates one in a folder of its own, with its own `Cargo.lock` and `target/`, and
+leaves this repository untouched. See
+[A game in its own repository](../docs/own-repository.md).

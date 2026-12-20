@@ -7,10 +7,14 @@
 # PlayStation 2 are run by hand before a release (see CONTRIBUTING.md).
 name: CI
 
+# When: a push to `develop` or `main` (which is what a merge is), and a pull request
+# into either. A feature branch on its own runs nothing: it is checked when it meets
+# `develop`. (To run it for some other branch by hand: the "Run workflow" button.)
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
   pull_request:
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -45,12 +49,12 @@ jobs:
       # Clippy's errors fail the job; its warnings are shown but not fatal yet, because
       # the engine's crates still have some. Make this `-- -D warnings` once they are gone.
       - name: Clippy
-        run: cargo clippy --workspace --all-targets
+        run: cargo clippy --workspace --all-targets -- -D warnings
       - name: The scripts parse
         run: |
-          bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix
+          bash -n x tools/pc-test tools/ps2-test tools/make-iso.sh tools/build-vu.sh tools/matrix tools/template-own/x
           python3 -m py_compile tools/*.py examples/*/*.py
-          node --check tools/web-test.mjs
+          for script in tools/*.mjs web/*.js web/gallery/*.js; do node --check "$script"; done
       - name: No dead links, and the reference covers every type
         run: python3 tools/check-docs.py
 
@@ -78,6 +82,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        # The whole history: the step with a game outside the checkout lets cargo fetch
+        # the engine from this checkout, which git refuses from a shallow copy.
+        with:
+          fetch-depth: 0
       - name: Install the Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -99,6 +107,54 @@ jobs:
           ./x new lanterns
           cp docs/first-game/lib.rs games/lanterns/src/lib.rs
           ./x pc lanterns --test
+      # docs/own-repository.md: the same game created outside this checkout, as a package
+      # of its own, and built through the ./x it was given, with the engine found both
+      # ways. So that the step tests this commit and not the published tag, git is told
+      # (in a settings file of the step's own) to take the engine's repository from this
+      # checkout, where the tag the new game asks for is made to point at this commit.
+      - name: A game in a folder of its own passes its checks
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/gitconfig
+          XDG_CACHE_HOME: ${{ runner.temp }}/cache
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          git config --global url."file://$PWD".insteadOf "$(sed -n 's/^repository = "\(.*\)"/\1/p' Cargo.toml)"
+          git tag -f "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          before=$(git status --porcelain; git diff | sha256sum)
+          ./x new "$RUNNER_TEMP/lanterns"
+          cp docs/first-game/lib.rs "$RUNNER_TEMP/lanterns/src/lib.rs"
+          cd "$RUNNER_TEMP/lanterns" && git init -q .
+          # By path: the engine is this checkout.
+          BEVY_PS2_HOME="$GITHUB_WORKSPACE" ./x pc --test
+          # By tag: the game's ./x fetches the engine it asks for.
+          ./x pc --test
+          ls "$XDG_CACHE_HOME/bevy-ps2"
+          # Nothing in the engine's checkout was written to.
+          cd "$GITHUB_WORKSPACE" && [ "$before" = "$(git status --porcelain; git diff | sha256sum)" ]
+
+  window:
+    name: The PC window builds (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install the Rust toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: window
+      # Only this job needs them: what the window (X11, Wayland) and the sound output
+      # (ALSA) link against. The list is the one in docs/getting-started.md.
+      - name: System packages for the window and sound
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libx11-dev libxkbcommon-dev libwayland-dev libasound2-dev
+      # Built, not run: a runner has no display and no sound card. `./x pc <game> --run`
+      # builds a game this way; the tests of the feature need no window.
+      - name: Build a game with the window feature
+        run: cargo build -p rally --features bevy_ps2/window
+      - name: The feature's unit tests
+        run: cargo test -p bevy_ps2 --features window desktop -- --test-threads=1
 
   web:
     name: Examples on the web (Node)
@@ -118,6 +174,14 @@ jobs:
         run: python3 -m pip install --user --break-system-packages -r requirements.txt
       - name: Build and run every example's checks
         run: tools/matrix web
+      # The examples' gallery (docs/gallery.md), for two examples the step above has
+      # already built: its pages' files, the model viewer, the thumbnails, the code colouring.
+      - name: The gallery's self-test
+        run: python3 tools/gallery.py --self-test
+      # A game must not grow because of a feature it does not use: three release
+      # programs against their recorded sizes (tools/size-guard.txt, docs/testing.md).
+      - name: The size guard
+        run: python3 tools/size-guard.py web --build
 
   ps2:
     name: PS2 programs (build only)
@@ -125,6 +189,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0   # as in the pc job: cargo fetches the engine from this checkout
       - name: Install the Rust toolchain
         run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -132,7 +198,8 @@ jobs:
           shared-key: ps2
       - name: Python packages, for the asset converter
         run: python3 -m pip install --user --break-system-packages -r requirements.txt
-      # The PS2 toolchain: docker/Dockerfile (the ps2dev image plus make and xorriso),
+      # The PS2 toolchain: docker/Dockerfile (the ps2dev image, named by its digest, plus make and
+      # xorriso),
       # built once and kept in the Actions cache.
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Build the toolchain image
@@ -147,6 +214,22 @@ jobs:
       # (tools/r5900-fixup.py), check the size budget (tools/elf-size.py), build a disc image.
       - name: Build every example for the console
         run: tools/matrix ps2
+      # A game outside the checkout: its own target folder is the only thing the
+      # toolchain's container may write to (see docs/own-repository.md).
+      - name: A game in a folder of its own builds for the console
+        env:
+          GIT_CONFIG_GLOBAL: ${{ runner.temp }}/gitconfig
+          CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        run: |
+          git config --global url."file://$PWD".insteadOf "$(sed -n 's/^repository = "\(.*\)"/\1/p' Cargo.toml)"
+          git tag -f "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)"
+          ./x new "$RUNNER_TEMP/outside"
+          ./x ps2 "$RUNNER_TEMP/outside" --release --iso
+          ls -l "$RUNNER_TEMP/outside/target/ps2/release/"
+          test -s "$RUNNER_TEMP/outside/target/ps2/release/outside.iso"
+      # The same three programs as the web job's guard, as the console loads them.
+      - name: The size guard
+        run: python3 tools/size-guard.py ps2
       - name: Collect the programs and disc images
         run: |
           mkdir -p dist
@@ -159,3 +242,17 @@ jobs:
           path: dist
           retention-days: 14
           if-no-files-found: error
+      # The console's build settings (tools/build-settings/, docs/build-settings.md): three
+      # games in every setting, each a full build with link-time optimisation. hello has
+      # no Bevy, quads is the smallest game with the plugin, rally the 3D game whose frame
+      # time the settings were measured with. Fails if a setting does not build or link,
+      # fails the instruction check or is over the size budget. After the artifact, so
+      # that the programs kept are the default ones; <game>.elf is the default again
+      # afterwards. Every other example is built once, in the default setting, above.
+      - name: Three games in every build setting
+        run: |
+          for game in hello quads rally; do
+              start=$SECONDS
+              ./x ps2 $game --release --opt=all
+              echo "$game in every setting: $((SECONDS - start)) s"
+          done

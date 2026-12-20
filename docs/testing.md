@@ -74,6 +74,20 @@ for e in $(tools/matrix ps2 --list); do ./x ps2 "$e" --release --test || echo "F
 
 The log of each console run is kept next to the program, `target/ps2/release/<name>.elf.log`.
 
+A game built for the console in another [build setting](build-settings.md) (optimised
+for size rather than speed) is another program, and worth testing as one:
+`./x ps2 <game> --release --opt=all --test` builds it in every setting and runs each on
+the console in turn, with a table of sizes and verdicts at the end.
+
+What CI does in which setting: every example is built for the console, and run on PC
+and web, in the default setting. Three games are also built in every setting: `hello`
+(no Bevy), `quads` (the smallest game with the plugin) and `rally` (the 3D game the
+settings were timed with); a setting that does not build, link, pass the instruction
+check or fit the 4 MiB budget fails the run. Not every example in every setting: each
+setting is a whole build with link-time optimisation, and five of them for every
+example would take hours. CI has no console, so no setting is run there; that is
+`--opt=all --test` on a console.
+
 ## Writing checks
 
 `ps2_rt::test::Checks` counts checks and prints the verdict:
@@ -127,6 +141,39 @@ reference checksum from a console. Textured meshes are not exact in every pixel 
 with textured meshes check a few pixels with a tolerance instead
 ([Three platforms](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
 
+### A clock that is the same in every run
+
+A check at a fixed frame only sees the same thing every time if everything before it
+is the same every time. With the default clock that is not quite so: `Time::delta()`
+comes from the machine's clock, and its last digits differ from run to run, on a PC as
+on a console. Things that move by `delta_secs()` then end up a hair apart, which is
+enough to change a pixel and with it a checksum (`examples/scene` prints a different
+`framebuffer crc32` on every run for this reason).
+
+Ask for the frame clock and time moves by exactly one TV frame per update:
+
+```rust
+App::new()
+    .insert_resource(DisplaySettings { clock: Clock::Frame, ..Default::default() })
+    .add_plugins(Ps2Plugin)
+```
+
+Positions can then be compared exactly (`examples/display` checks a position to the
+bit) and a picture's checksum is the same on every run, in debug and release, on a PC
+and on the web. Between 50 and 60 Hz the numbers differ, as the step does: keep a
+checksum per region, as the examples do (`if display.screen.region == Region::Pal`).
+To try a game without changing it: `PS2_CLOCK=frame ./x pc <game> --test`.
+[Display options](display.md#3-the-clock) says what else the frame clock means.
+
+A game that keeps the real clock for playing can still use Bevy's
+`TimeUpdateStrategy::ManualDuration` for its scripted part and hand time back
+afterwards, as `examples/tiles` and `examples/screens` do.
+
+The sound that `jukebox` and `rally` write with `PS2_AUDIO_DUMP` differs from run to run
+for the same reason, and is the same with the frame clock. A sound dump also has no fixed
+length: a game that goes on after its checks writes sound until it is stopped. Compare
+the samples up to the shorter file's end.
+
 ### Checks that should only run on a console
 
 Time is only meaningful on the PS2:
@@ -152,7 +199,7 @@ struct Intent { steer: f32, jump: bool }
 
 fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut<Intent>) {
     *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME {
+    if bevy_ps2::self_play() && stats.frame <= CHECK_FRAME {
         intent.steer = 1.0;                       // the script
         intent.jump = stats.frame == 40;
         return;
@@ -163,11 +210,54 @@ fn control(stats: Res<FrameStats>, gamepads: Query<&Gamepad>, mut intent: ResMut
 }
 ```
 
-The rest of the game reads `Intent` and never knows the difference. `examples/bricks`,
+The rest of the game reads `Intent` and never knows the difference. The script runs
+only while `bevy_ps2::self_play()` is true: always under test and on the console, but
+not in the PC's window or on the web page, where a person plays from the first frame
+(until F1 asks the game to play by itself; see
+[Input](input.md#games-that-play-by-themselves)). `examples/bricks`,
 `forage`, `hopper`, `menu` and `jukebox` are written this way. Make such checks
 tolerant ("at least two gems"), not exact: float results can differ in the last bit
 between a console and a PC, and a bouncing ball turns a last bit into a different game
 within seconds.
+
+### Scripted and recorded input
+
+The other way leaves the game alone and scripts the *controller*: a `Recording` played
+in place of the controller in a port. The game reads its `Gamepad` or its actions as
+always, so the checks also cover the code that reads input.
+
+```rust
+fn setup(mut controllers: ResMut<Controllers>) {
+    controllers.play(Port::ONE, Recording::new()
+        .stick(1.0, 0.0, 40)                   // frames 1-40: steer right
+        .hold(GamepadButton::South, 1)         // frame 41: jump
+        .wait(60));
+}
+```
+
+Start the recording only when `bevy_ps2::self_play()` is true
+(`setup.run_if(bevy_ps2::self_play)`), so that a person who opens the game in the
+window or on the page gets the controller. Run the checks in the recording's last frame
+or before; after it the real controller
+is back, and a test runner has none. A second port takes a second recording, an
+`unplugged(frames)` step pulls the controller out, and a recording taken from a real
+player (`Controllers::record`, then `Recording::save`) can be loaded from the game's
+assets and played the same way. All of it is in
+[Input](input.md#recorded-input-for-tests); `examples/players` is checked this way.
+
+`bevy_ps2::self_play()` is not a way to ask whether the game runs under `--test`: it is
+true on a console too, where a person may well be playing. A game that is meant to be
+played there, and to play itself as its test, can also decide by the controller: the
+runners on a PC and on the web never have one, so `examples/gleamway` waits a second on
+its title screen and starts its recording only if no `Gamepad` has appeared, or if
+`bevy_ps2::self_play_asked()` says the player pressed F1. On a console that means
+running the test with nothing in port 1.
+
+What is replayed is the controller, not the game. On a PC and on the web the clock
+moves exactly one frame per frame, so a recording gives the same game every time. A
+console's clock is real, so a game that moves by `Time::delta` can end up a little
+elsewhere there: keep such checks tolerant, or move per frame as `examples/players`
+does.
 
 ## The rule about failing tests
 
@@ -178,18 +268,46 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## What CI runs
 
-`.github/workflows/ci.yml`, on every push and pull request:
+`.github/workflows/ci.yml`, on every push to `develop` or `main` (a merge is one) and on
+every pull request into either; a feature branch on its own runs nothing:
 
 | Job | Commands |
 |---|---|
-| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets`, syntax checks of the scripts, `tools/check-docs.py` |
+| Format and clippy | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, syntax checks of the scripts, `tools/check-docs.py` |
 | Unit tests | `cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1` |
-| Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks |
-| Examples on the web | `tools/matrix web` |
-| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`; the programs and disc images are kept as an artifact |
+| Examples on PC | `tools/matrix pc`; the starter from `./x new` builds; the [tutorial](first-game.md)'s finished game passes its checks; the same game created [outside the repository](own-repository.md) passes them through its own `./x`, and the checkout is unchanged afterwards |
+| Examples on the web | `tools/matrix web`; the [gallery](gallery.md)'s self-test, `python3 tools/gallery.py --self-test`; the size guard, `python3 tools/size-guard.py web --build` |
+| PS2 programs | builds the toolchain image from `docker/Dockerfile`, then `tools/matrix ps2`, and a game outside the repository built to a disc image; the size guard, `python3 tools/size-guard.py ps2`; the programs and disc images are kept as an artifact; then `hello`, `quads` and `rally` in every [build setting](build-settings.md) (`./x ps2 <game> --release --opt=all`) |
 
 `docs.yml` builds the API documentation with warnings as errors. `release.yml` builds
 the same things when a version tag is pushed.
+
+### The size guard
+
+A game must not grow because the engine learnt something the game does not use
+([Performance](performance.md#what-a-game-pays-for-what-it-does-not-use)). The 4 MiB
+budget does not catch that: it fails only when a program is finally over it.
+`tools/size-guard.py` compares three release programs with the sizes written down in
+`tools/size-guard.txt`, each with a margin, and fails when one is over:
+
+| Program | What its growth means |
+|---|---|
+| `hello` | No Bevy and no plugin, the runtime alone: look in `ps2-rt` |
+| `quads` | The smallest game with the plugin. If it grew and `hello` did not, the plugin or Bevy has put something into every game |
+| `rally` | A 3D game with a level from Blender. If only it grew: the scene loader or the 3D renderer |
+
+```sh
+python3 tools/size-guard.py web --build    # builds the three for the web, then compares
+python3 tools/size-guard.py ps2            # compares the .elf files of ./x ps2 <name> --release
+python3 tools/size-guard.py web --record   # writes down the sizes as they are now
+```
+
+The web's figures are the size of the `.wasm` file, which any machine can build; the
+console's are the RAM the program takes, as `elf-size` counts it. Both sets were
+recorded on a Mac; a figure that is missing from the file is reported and passes. If a
+program grew on purpose, say why in the commit and
+record the new figure; if it shrank, record it too, so the guard stays tight. It is a
+check of its own beside the budget, which is unchanged.
 
 ### Why there is no emulator job
 

@@ -1,47 +1,95 @@
 # The bevy-ps2 book
 
-Everything about making a game with bevy-ps2, from the first run to a disc image.
-New here? Read the first two pages in order; the rest are for looking things up.
+bevy-ps2 lets you write a game in the Rust programming language with the Bevy game
+engine, and run it on a real Sony PlayStation 2. The same game also runs on a PC and in
+a web browser, under the console's limits, so most of the work needs no console at all.
+This book explains the console, the tools and every feature of the engine, from the
+first run to a disc image, assuming you know none of them.
 
-## Start
+![Pebble Rally, a small racing game made with bevy-ps2, on a PS2](images/rally.jpg) ![A village level exported from Blender, on a PS2](images/scene-ps2.jpg)
+
+## Where to start
+
+- **New to the PlayStation 2?** Read [The PlayStation 2, explained](ps2-explained.md):
+  its processors, its memory and why a game for it must be small.
+- **New to Rust and Bevy?** Read [Rust in brief](rust-in-brief.md), then
+  [Bevy in brief](bevy-in-brief.md): just enough to read and change the examples.
+- **Want to make a game?** Start with [Getting started](getting-started.md), then build
+  [Your first game](first-game.md).
+- **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
+  then [Architecture](ARCHITECTURE.md).
+- **Just want to look?** Every example runs in a web page in
+  [the examples' gallery](gallery.md), with its code beside it.
+
+## Start here
 
 | Page | What is in it |
 |---|---|
-| [Getting started](getting-started.md) | What to install, and the first run on a PC, in a browser and on a console |
-| [Your first game](first-game.md) | A small game built step by step from `./x new`, with its own checks |
-| [The examples](../README.md#examples) | One program per feature, and a few small complete games |
+| [Overview](README.md) | What bevy-ps2 is, where to begin, and every page of this book |
+| [The PlayStation 2, explained](ps2-explained.md) | The console from the inside in plain words: its processors, its memory, its graphics chip, and why a game for it must be small |
+| [Rust in brief](rust-in-brief.md) | Just enough of the Rust language to read and change the examples |
+| [Bevy in brief](bevy-in-brief.md) | How a Bevy game is made of entities, components and systems, with small examples |
+| [Getting started](getting-started.md) | What to install, then your first run on a PC, in a browser and on a console |
+| [Your first game](first-game.md) | A small game made step by step from `./x new`, with checks that it works |
+| [A whole small game](showcase.md) | A finished game of two levels, and which part of the engine each of its pieces uses |
+| [The examples' gallery](gallery.md) | Every example running in a web page, with its code, its files and its models; how to build the gallery yourself |
+
+## How Bevy runs on a PS2
+
+| Page | What is in it |
+|---|---|
+| [How Bevy runs on a PS2](bevy-on-ps2.md) | What had to change to fit Bevy on a console from the year 2000: what was tried, what was measured, what was kept |
+| [1. Rust on the R5900](inside/rust-on-the-r5900.md) | Making Rust build for the console's processor: no operating system, a memory heap of our own, linking with the PS2's C libraries, floats that are not quite standard |
+| [2. Bevy on the console](inside/bevy-on-the-console.md) | Which parts of Bevy run on the PS2, what had to be filled in under them, and how the game loop keeps time with the TV |
+| [3. Drawing without a graphics API](inside/drawing.md) | How a picture is made: lists of commands for the graphics chip, sent by DMA, with the vector unit doing the 3D maths |
+| [4. One game, three platforms](inside/three-platforms.md) | How the PC and the browser keep the console's limits and imitate its graphics chip, so that a test gives the same answer on all three |
+| [5. Program size](inside/program-size.md) | Why a game's program must stay small on this console, what was changed to make it smaller, and what is still being measured |
+| [Architecture](ARCHITECTURE.md) | The layers of the engine, how a PS2 build is made, the vector unit, assets and video memory |
+| [Three platforms](PLATFORMS.md) | What is the same on PS2, PC and web, what is not, and the memory limits each one keeps |
+| [Performance](performance.md) | How much time a frame has, how to measure it, and what is cheap or dear on this console |
+| [Vector maths on VU0](vu0.md) | The console's vector unit 0 doing Bevy's matrix and vector maths, why the same sum can come out different on two processors, and using it in a game |
 
 ## Making a game
 
 | Page | What is in it |
 |---|---|
-| [From Blender to the PS2](BLENDER.md) | The `art/` and `assets/` layout, collection prefixes, exporters, custom properties, animations, bones, budgets, common mistakes |
-| [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured suns and ambient for what moves, blob shadows, a sky: what to add to a game, step by step |
-| [Reference](reference.md) | Every type of the `bevy_ps2` plugin: components, resources, what their fields mean, a snippet each |
-| [Input](input.md) | The controller as a Bevy `Gamepad`; which keys stand in for which buttons in a browser |
-| [Sound and music](audio.md) | Sounds made in code, WAV files, the mixer's voices, music from a file |
-| [Saves](saves.md) | The memory card, the PC's folder, the browser's storage; how to lay a save out |
-| [Assets and file names](assets.md) | What goes in `assets/`, what the build makes of it, how a game finds its files |
+| [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
+| [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes |
+| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
+| [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |
+| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras |
+| [Collision and movement](collision.md) | Walls and floors from Blender, rays, colliders, trigger zones, a character that walks and jumps, and what it all costs |
+| [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels |
+| [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
+| [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
+| [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |
+| [2D games](2d.md) | Sprite sheets and animation, tile maps, a scrolling camera, text on screen, fonts from a picture |
+| [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
+| [Sound and music](audio.md) | Sound effects made in code or from WAV files, music, volume controls, fades, sounds placed in the world |
+| [Saves](saves.md) | Saving to the memory card, a PC folder or the browser; save slots, settings, errors, an autosave |
+| [Display options](display.md) | PAL or NTSC TVs, a clock that ticks once per TV frame, a wide 16:9 picture |
+| [Debugging a running game](debugging.md) | Lines and labels drawn over the picture, the frame-time overlay, a free camera, pause and slow motion |
+| [The physics trial](physics-trial.md) | One small game on three physics engines, and what each costs on a real console |
 
-## Running, testing, shipping
+## Testing and shipping
 
 | Page | What is in it |
 |---|---|
-| [Three platforms](PLATFORMS.md) | What is the same on PS2, PC and web, what is not, and the memory limits (`PS2_RAM_MB`, `?ram=`) |
-| [Testing a game](testing.md) | The `PS2TEST` protocol, writing checks, running them on PC, web and a console, what CI covers |
-| [Disc images and OPL](disc-images.md) | `--iso`, what is on the disc, starting it with a loader |
-| [Performance](performance.md) | The frame budget, `FrameStats::profile`, what is cheap and what is dear on this console |
-| [Troubleshooting](troubleshooting.md) | Panic and fault screens, build errors, the messages the tools print |
+| [Testing a game](testing.md) | How a game checks itself, and how to run those checks on a PC, in a browser and on a console |
+| [A game in its own repository](own-repository.md) | Keeping your game in a folder of its own, outside the engine's, and upgrading the engine under it |
+| [Build settings for the console](build-settings.md) | Making the console program smaller with the compiler: five settings, what each costs on a console, building and testing a game in all of them |
+| [Disc images and OPL](disc-images.md) | Making a disc image of a game and starting it on a console with a loader |
+| [Troubleshooting](troubleshooting.md) | Crash screens, build errors, and what the tools' messages mean |
 
-## How it works, and where it is going
+## Reference and project
 
 | Page | What is in it |
 |---|---|
-| [Architecture](ARCHITECTURE.md) | The layers, how a PS2 build works, the vector unit, assets, video memory |
-| [Roadmap](ROADMAP.md) | What is done, what comes next, known limits |
-| [Changelog](../CHANGELOG.md) | Every version, with the measurements taken on a console |
+| [Reference](reference.md) | Every type of the engine's plugin: what it is for, what its fields mean, a short example each |
+| [Roadmap](ROADMAP.md) | What is done, what comes next, and the known limits |
+| [Changelog](../CHANGELOG.md) | What changed in each version, with the measurements taken on a console |
 | [Third-party licences](../THIRD_PARTY.md) | What a built game contains besides your code, and what to ship with it |
-| [Contributing](../CONTRIBUTING.md) | Rules, commit style, the test matrix, releases |
+| [Contributing](../CONTRIBUTING.md) | How to help: the rules, the commit style, the tests, how a version is released |
 
 The API documentation of the crates is generated by `cargo doc` (see
 [Getting started](getting-started.md#the-api-documentation)).
@@ -49,9 +97,11 @@ The API documentation of the crates is generated by `cargo doc` (see
 ## Conventions in this book
 
 - Commands are run in the repository's folder. `./x` is the one build command
-  (`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso]`).
+  (`./x <ps2|pc|web> <game> [--release] [--test | --run | --iso] [--report]`, and for the
+  console `--opt=<setting>`, see [Build settings](build-settings.md)).
 - A *game* is a folder in `games/` (yours) or `examples/` (the engine's); the two work
-  the same way.
+  the same way. A game can also live [outside the repository](own-repository.md): give
+  `./x` its path instead of its name.
 - "The console" is a real PlayStation 2. Numbers given as measured were measured on one
   (an SCPH-70004, a PAL slim model) and come from the [changelog](../CHANGELOG.md) or the
   [roadmap](ROADMAP.md). Anything that has not been tried on a console says so.

@@ -107,6 +107,9 @@ pub mod gp {
     pub const ST: u8 = 0x02;
     /// Vertex texture coordinate, in 1/16 texel.
     pub const UV: u8 = 0x03;
+    /// Vertex position with a fog value in its top byte (and 24 bits of depth); adds the
+    /// vertex like XYZ2.
+    pub const XYZF2: u8 = 0x04;
     /// Which texture to draw from, and how it combines with the vertex colour.
     pub const TEX0_1: u8 = 0x06;
     /// Texture wrapping (repeat or clamp).
@@ -119,6 +122,8 @@ pub mod gp {
     pub const XYOFFSET_1: u8 = 0x18;
     /// 1 = primitive attributes come from PRIM.
     pub const PRMODECONT: u8 = 0x1A;
+    /// The colour of fog: red, green and blue from the low byte.
+    pub const FOGCOL: u8 = 0x3D;
     /// Tells the GS that texture memory changed.
     pub const TEXFLUSH: u8 = 0x3F;
     /// Drawing is clipped to this rectangle.
@@ -154,6 +159,8 @@ pub const PRIM_SPRITE: u64 = 6;
 pub const PRIM_GOURAUD: u64 = 1 << 3;
 /// PRIM bit: draw from the current texture.
 pub const PRIM_TEXTURED: u64 = 1 << 4;
+/// PRIM bit: mix each pixel with the fog colour (FOGCOL) by the vertices' fog values.
+pub const PRIM_FOG: u64 = 1 << 5;
 /// PRIM bit: blend with the pixel already there (see ALPHA_1).
 pub const PRIM_BLEND: u64 = 1 << 6;
 /// PRIM bit: texture coordinates come from the UV register (texels), not from ST (0..1).
@@ -167,8 +174,20 @@ pub const TEST_NEARER: u64 = 1 << 16 | 2 << 17;
 pub const ZBUF_16S: u64 = 0xA << 24;
 /// ZBUF_1 bit: do not write depth.
 pub const ZBUF_NO_WRITE: u64 = 1 << 32;
-/// ALPHA_1 value for ordinary transparency: source over destination by source alpha.
+/// ALPHA_1 holds four 2-bit selectors A, B, C, D (bits 0-1, 2-3, 4-5, 6-7) for the
+/// chip's blend formula, per colour channel `((A - B) * C >> 7) + D`: A, B and D are the
+/// source colour (0), the destination colour (1) or zero (2); C is the source alpha (0),
+/// the destination alpha (1) or the fixed value in bits 32-39 (2). Alpha 0x80 is 1.0.
+///
+/// ALPHA_1 value for ordinary transparency: source over destination by source alpha,
+/// `(Cs - Cd) * As + Cd`.
 pub const ALPHA_SOURCE_OVER: u64 = 0x44;
+/// ALPHA_1 value for additive blending (glows, fire, sparks): `(Cs - 0) * As + Cd`, the
+/// source times its alpha on top of what is there.
+pub const ALPHA_ADD: u64 = 2 << 2 | 1 << 6;
+/// ALPHA_1 value for subtractive blending (dark smoke, shade): `(0 - Cs) * As + Cd`, the
+/// source times its alpha taken away from what is there.
+pub const ALPHA_SUBTRACT: u64 = 2 | 1 << 6;
 /// TEST_1 bits for a cut-out: also drop every pixel whose alpha is below `least`
 /// (alpha test on, "greater or equal", failing pixels change nothing).
 pub const fn test_alpha_at_least(least: u8) -> u64 {

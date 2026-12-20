@@ -15,8 +15,8 @@
 //! (larger models, say): `PS2_RAM_MB=64 ./x pc game --run`, or `?ram=64` in the page's
 //! address. The number is the machine's whole RAM in megabytes, of which the heap gets all
 //! but the 6 MiB above. The default is a PS2's 32, and a build run with anything else says
-//! so when it starts: what fits then proves nothing about the console. Video memory stays
-//! at a PS2's 4 MB either way.
+//! so when it starts: what fits then proves nothing about the console. Video memory is not
+//! part of the heap and has a setting of its own (`PS2_VRAM_MB`, see `ps2_gs::host`).
 use core::alloc::{GlobalAlloc, Layout};
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
@@ -89,10 +89,37 @@ fn count(before: usize, after: usize) {
     }
 }
 
+// PC: threads that are not the game's (see `uncounted_thread`).
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+std::thread_local! {
+    static UNCOUNTED: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+/// PC: from now on, what this thread allocates is not the game's: it neither counts
+/// against the limit nor shows in [`used`]. For the threads that stand in for hardware a
+/// console has outside its RAM: the window that is the TV, the sound device's callback.
+/// Such a thread must free what it allocated itself, and nothing the game allocated.
+#[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+pub fn uncounted_thread() {
+    UNCOUNTED.with(|flag| flag.set(true));
+}
+
+/// Whether the calling thread's allocations are left out of the count.
+#[inline]
+fn uncounted() -> bool {
+    #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
+    return UNCOUNTED.with(|flag| flag.get());
+    #[cfg(any(target_arch = "mips64", target_arch = "wasm32"))]
+    false
+}
+
 struct Heap;
 
 unsafe impl GlobalAlloc for Heap {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if uncounted() {
+            return unsafe { raw::alloc(layout) };
+        }
         let used = used() + layout.size();
         if used > limit() {
             // Say why, once: what follows is Rust's generic "memory allocation failed" abort.
@@ -120,12 +147,17 @@ unsafe impl GlobalAlloc for Heap {
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         unsafe { raw::dealloc(ptr, layout) };
-        count(layout.size(), 0);
+        if !uncounted() {
+            count(layout.size(), 0);
+        }
     }
 
     /// Growing a `Vec` asks for this. The default would allocate a new block, copy and
     /// free; the C library can often just extend the block where it is.
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        if uncounted() {
+            return unsafe { raw::realloc(ptr, layout, new_size) };
+        }
         let used = used() - layout.size() + new_size;
         if used > limit() {
             return core::ptr::null_mut();

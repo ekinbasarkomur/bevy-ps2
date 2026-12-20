@@ -31,6 +31,14 @@ pub enum Region {
 }
 
 impl Region {
+    /// Pictures a second: 50 on a PAL TV, 60 on an NTSC one.
+    pub const fn hz(self) -> u32 {
+        match self {
+            Region::Ntsc => 60,
+            Region::Pal => 50,
+        }
+    }
+
     /// Reads the region from the console's ROM version string ('E' = Europe = PAL).
     #[cfg(target_arch = "mips64")]
     pub fn detect() -> Self {
@@ -52,7 +60,7 @@ impl Region {
 
 /// Vertex coordinates are 12.4 fixed point with an offset; the usual convention puts the
 /// screen centre at (2048, 2048) so there is room to draw partly off-screen.
-const CENTER: i32 = 2048;
+pub(crate) const CENTER: i32 = 2048;
 
 /// The screen: interlaced, 32-bit colour, with two framebuffers in video memory.
 ///
@@ -71,6 +79,9 @@ pub struct Screen {
     pub(crate) texture_blocks_used: u32,
     /// How many of those blocks [`Screen::free_textures`] leaves alone.
     pub(crate) texture_blocks_kept: u32,
+    /// PC and web: video memory past a PS2's 4 MB, if the program was started with more.
+    #[cfg(not(target_arch = "mips64"))]
+    pub(crate) far: crate::texture::Far,
     /// Whether a depth buffer has been set up (see [`Screen::enable_depth`]).
     depth: bool,
 }
@@ -78,7 +89,14 @@ pub struct Screen {
 impl Screen {
     /// Resets the GS, sets the TV mode for the console's region and shows the framebuffer.
     pub fn init() -> Self {
-        let region = Region::detect();
+        Screen::init_in(Region::detect())
+    }
+
+    /// The same with the TV standard chosen by the program instead of read from the
+    /// console: a PAL console can put out an NTSC picture (60 Hz, 448 lines) and the other
+    /// way round. The TV has to be able to show it: most PAL TVs show 60 Hz, few NTSC
+    /// TVs show 50 Hz.
+    pub fn init_in(region: Region) -> Self {
         // (BIOS mode number, picture height, x/y position of the picture on the TV signal).
         // Positions are the PS2SDK `graph` defaults for interlaced field mode.
         let (mode, height, dx, dy) = match region {
@@ -93,6 +111,8 @@ impl Screen {
             drawing: 0,
             texture_blocks_used: 0,
             texture_blocks_kept: 0,
+            #[cfg(not(target_arch = "mips64"))]
+            far: crate::texture::Far::new(),
             depth: false,
         };
 
@@ -179,7 +199,7 @@ impl Screen {
     }
 
     /// Pages of video memory a 16-bit depth buffer for this screen takes (a page is 8 KB).
-    fn depth_pages(&self) -> u32 {
+    pub(crate) fn depth_pages(&self) -> u32 {
         (self.width * self.height * 2).div_ceil(8192)
     }
 
@@ -205,17 +225,20 @@ impl Screen {
 
     /// Sets up a 16-bit depth buffer, needed for 3D ([`Screen::begin_3d`]). It takes the top
     /// 640 KB of video memory (PAL) away from textures, so 2D games should not enable it.
-    /// Panics if textures already occupy that space.
+    /// Panics if textures already occupy that space. (The top of a PS2's 4 MB, also when a
+    /// PC or web build was started with more: the GS's registers reach no further.)
     pub fn enable_depth(&mut self) {
         if self.depth {
             return;
         }
         let needed = self.depth_pages() * 32;
+        // What textures have left at the top of the 4 MB (there is no depth buffer yet).
+        let free = 512 * 32 - self.next_texture_block();
         assert!(
-            needed <= self.free_texture_blocks(),
+            needed <= free,
             "out of video memory: the depth buffer needs {} KB, {} KB free of the PS2's 4 MB",
             needed / 4,
-            self.free_texture_blocks() / 4
+            free / 4
         );
         self.depth = true;
         let mut p = Packet::new();
@@ -251,7 +274,7 @@ impl Screen {
     /// Selects the texture that the textured 3D triangles after this are drawn with.
     /// `repeat`: coordinates outside 0..1 tile the texture (otherwise they stop at its edge).
     pub fn bind_texture(&self, p: &mut Packet, texture: &crate::Texture, repeat: bool) {
-        p.reg(gp::TEX0_1, texture.tex0())
+        p.reg_far(gp::TEX0_1, texture.tex0(), texture.far())
             .reg(gp::CLAMP_1, if repeat { 0 } else { 1 | 1 << 2 });
     }
 
@@ -281,6 +304,9 @@ impl Screen {
     /// unchanged. Texturing is perspective-correct: `w` is the corner's clip-space w (its
     /// distance from the camera), which the graphics chip uses to avoid the "swimming"
     /// textures of simpler consoles.
+    ///
+    /// Built into its caller: it is the last step of a loop over triangles.
+    #[inline(always)]
     pub fn triangle_3d_shaded(
         &self,
         p: &mut Packet,
@@ -318,6 +344,57 @@ impl Screen {
         }
     }
 
+    /// Sets the colour of fog for the triangles of [`Screen::triangle_3d_fogged`].
+    pub fn fog_color(&self, p: &mut Packet, color: Rgb) {
+        p.reg(gp::FOGCOL, color.pixel() as u64 & 0xFF_FFFF);
+    }
+
+    /// [`Screen::triangle_3d_shaded`] under fog: `fog` says, per corner, how much of its
+    /// own colour is left, from 255 (all of it) to 0 (only the fog's colour, set with
+    /// [`Screen::fog_color`]). The chip steps the value across the triangle.
+    ///
+    /// Written from the open documentation of the chip; not run on a console yet.
+    pub fn triangle_3d_fogged(
+        &self,
+        p: &mut Packet,
+        corners: [Corner; 3],
+        fog: [u8; 3],
+        textured: bool,
+        blended: bool,
+    ) {
+        let mut prim = regs::PRIM_TRIANGLE | regs::PRIM_GOURAUD | regs::PRIM_FOG;
+        if textured {
+            prim |= regs::PRIM_TEXTURED;
+        }
+        if blended {
+            prim |= regs::PRIM_BLEND;
+        }
+        p.reg(gp::PRIM, prim);
+        let ox = (CENTER - self.width as i32 / 2) * 16;
+        let oy = (CENTER - self.height as i32 / 2) * 16;
+        for (c, fog) in corners.into_iter().zip(fog) {
+            let q = 1.0 / c.w;
+            if textured {
+                p.reg(
+                    gp::ST,
+                    (c.st.0 * q).to_bits() as u64 | ((c.st.1 * q).to_bits() as u64) << 32,
+                );
+            }
+            p.reg(
+                gp::RGBAQ,
+                c.color.pixel() as u64 & 0xFF_FFFF
+                    | (c.alpha as u64) << 24
+                    | (q.to_bits() as u64) << 32,
+            );
+            let (fx, fy) = ((c.x + ox) as u64 & 0xFFFF, (c.y + oy) as u64 & 0xFFFF);
+            // The position with fog: depth has 24 bits here, the fog value the top 8.
+            p.reg(
+                gp::XYZF2,
+                fx | fy << 16 | (c.depth.min(0xFFFF) as u64) << 32 | (fog as u64) << 56,
+            );
+        }
+    }
+
     /// A triangle in 3D, one flat colour. Each corner is (x, y, depth): x and y in 1/16
     /// pixel from the top-left of the screen, depth from 0 (farthest) to 65535 (nearest).
     pub fn triangle_3d(&self, p: &mut Packet, corners: [(i32, i32, u32); 3], color: Rgb) {
@@ -335,6 +412,34 @@ impl Screen {
     pub fn rect(&self, p: &mut Packet, x0: i32, y0: i32, x1: i32, y1: i32, color: Rgb) {
         p.reg(gp::PRIM, regs::PRIM_SPRITE)
             .reg(gp::RGBAQ, rgbaq(color))
+            .reg(gp::XYZ2, self.xyz(x0, y0))
+            .reg(gp::XYZ2, self.xyz(x1, y1));
+    }
+
+    /// How everything blended that is drawn after this is mixed with the picture: one of
+    /// [`regs::ALPHA_SOURCE_OVER`] (what the screen starts with, and what all drawing
+    /// here expects to find), [`regs::ALPHA_ADD`] and [`regs::ALPHA_SUBTRACT`]. Whoever
+    /// changes it puts source-over back when done.
+    pub fn blending(&self, p: &mut Packet, alpha: u64) {
+        p.reg(gp::ALPHA_1, alpha);
+    }
+
+    /// A filled rectangle like [`Screen::rect`], mixed with what is already there by the
+    /// mode set with [`Screen::blending`] and by `alpha` (128 = the colour in full).
+    #[allow(clippy::too_many_arguments)]
+    pub fn rect_blended(
+        &self,
+        p: &mut Packet,
+        x0: i32,
+        y0: i32,
+        x1: i32,
+        y1: i32,
+        color: Rgb,
+        alpha: u8,
+    ) {
+        let rgba = color.pixel() as u64 & 0xFF_FFFF | (alpha as u64) << 24;
+        p.reg(gp::PRIM, regs::PRIM_SPRITE | regs::PRIM_BLEND)
+            .reg(gp::RGBAQ, rgba | (1.0f32.to_bits() as u64) << 32)
             .reg(gp::XYZ2, self.xyz(x0, y0))
             .reg(gp::XYZ2, self.xyz(x1, y1));
     }
