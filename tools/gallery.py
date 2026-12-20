@@ -820,10 +820,11 @@ def doc_file(key):
 def doc_sources():
     """{key: path from the top of the repository} for every page of the book: each .md in
     docs/ and its folders (key: its path there without .md), and each file outside docs/
-    that docs/README.md lists in its contents (key: its name without .md)."""
+    that docs/README.md lists in its contents (key: its name without .md). docs/reports/
+    is left out: its reports are working notes for one decision, not pages of the book."""
     sources = {}
     for relative in files_under(os.path.join(ROOT, "docs")):
-        if relative.endswith(".md"):
+        if relative.endswith(".md") and not relative.startswith("reports/"):
             sources[relative[:-3]] = f"docs/{relative}"
     readme = open(os.path.join(ROOT, "docs", "README.md"), encoding="utf-8").read()
     for target in re.findall(r"^\|\s*\[[^\]]+\]\(\.\./([\w.-]+\.md)\)", readme, re.M):

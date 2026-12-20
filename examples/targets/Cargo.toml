@@ -1,0 +1,24 @@
+[package]
+name = "targets"
+description = "Hit queries: a crosshair that finds the first thing under it, level or target; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the crates in front once each and not the one behind."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# Each shot's line and where it stopped, and the blade's capsule, drawn as lines
+# (`DebugDraw`). Built without it (`--no-default-features`) the example is the same,
+# without the lines.
+debug = ["bevy_ps2/debug"]

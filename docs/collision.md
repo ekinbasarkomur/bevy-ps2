@@ -20,7 +20,12 @@ out from PC measurements, not measured.
 |---|---|---|
 | A floor and walls from Blender | a `COL_` collection, [`Collision`](reference.md#collision) | none until asked |
 | Line of sight, shots, a camera that stays out of walls | `Collision::ray`, `Collision::segment` | the triangles in the lookup cells the line crosses |
+| Something that moves and must not pass through walls: a ball, a body, a camera | `Collision::sweep_ball`, `Collision::sweep_capsule` ([section 2b](#2b-sweeps-things-that-move)) | the triangles under the move |
+| How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
+| Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
+| Hanging from a ledge, along it, up to the next, over the top | [`Climb`](reference.md#climb), with the body on a [`Spring`](reference.md#spring) ([section 2e](#2e-climbing-the-body-on-a-spring)) | a sweep a frame; a few tests when the hands move |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
+| A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
 
@@ -95,9 +100,252 @@ if let Some(hit) = collision.segment(head, camera_at) {
 (The engine's [`FollowCamera`](camera.md#2-keeping-it-out-of-walls) does that last one
 for you when it is given the level.)
 
-Rays see the level only. They do not see `Collider`s: for "did the shot hit an enemy",
-compare the hit's distance with the enemies along the line yourself, or move a small
-collider along the shot and let it overlap.
+These rays see the level only. For "did the shot hit an enemy, and which one", ask
+[`Overlaps::first_hit`](#3b-hit-queries-shots-aiming-and-swings): the same ray against
+the level and the colliders together.
+
+## 2b. Sweeps: things that move
+
+A ray is a point moving along a line. A **sweep** is a shape moving along a line: where
+does a ball of this size, going from here to there, first touch the level? Ask before
+you move, and go no further than the answer: the shape cannot pass through a wall,
+however thin the wall and however fast the shape.
+
+```rust
+// A ball of 0.4 m, this frame's move.
+let to = at + velocity * seconds;
+match collision.sweep_ball(at, to, 0.4) {
+    None => at = to, // nothing in the way
+    Some(hit) => {
+        // Up to the touch, less a hair, so the next sweep starts outside the wall.
+        at += (to - at).normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+        // A bounce: turn the velocity about the surface's direction.
+        velocity -= hit.normal * (2.0 * velocity.dot(hit.normal));
+    }
+}
+```
+
+A [`SweepHit`](reference.md#sweephit) says how far along the move the touch is
+(`time`, 0 to 1, and `distance` in metres), where the shape's middle is then
+(`centre`), the point it touches (`point`), the direction from the surface towards the
+shape (`normal`), and which triangle it was.
+
+`sweep_capsule(from, to, radius, half_height)` is the same for an upright capsule: a
+ball of `radius` round every point from `half_height` below its middle to as far
+above. That is the usual shape of a body: a capsule 1.8 m tall and 0.7 m wide is
+`radius` 0.35, `half_height` 0.55, with its middle 0.9 m above the feet. Its round
+bottom rides over a pebble that a box would catch on, and meets a step's edge a little
+round from its front.
+
+**Collide and slide.** A body that stops dead at every wall is no fun to steer. At a
+touch, keep what is left of the move without the part that goes into the surface, and
+sweep that; two or three passes a frame are enough:
+
+```rust
+let mut motion = wish * speed * seconds;
+for _ in 0..3 {
+    let Some(hit) = collision.sweep_capsule(at, at + motion, 0.35, 0.55) else {
+        at += motion;
+        break;
+    };
+    at += motion.normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+    let rest = motion * (1.0 - hit.time);
+    motion = rest - hit.normal * rest.dot(hit.normal).min(0.0);
+}
+```
+
+Things to know:
+
+- Surfaces count from both sides.
+- A shape that already overlaps a surface at `from` (pushed there by something else)
+  touches it at time 0 if it moves further in, and passes it by if it moves away or
+  along it. So a ball resting on a floor can roll along it, and a body pushed a little
+  into a wall can step back out.
+- The capsule stands upright and stays so. A lying or turning capsule is not there.
+- A sweep looks at every lookup cell under the box round the whole move: a step of a
+  body or a camera costs little; one across the whole level costs as much as the level.
+
+`examples/sweeps` bounces a ball round a small level and walks a capsule into a step
+and along a beam this way, and checks that neither ever ends a frame inside anything.
+
+## 2c. The nearest surface, and overlaps
+
+```rust
+// How far is the nearest surface, looking no further than 2 m?
+if let Some(near) = collision.closest_point(head, 2.0) {
+    // near.point, near.distance, near.normal (towards `head`)
+}
+
+// Crouched under a ledge: is there room to stand up?
+let can_stand = !collision.overlap_capsule(standing_middle, 0.35, 0.55);
+```
+
+`overlap_ball` is the same for a ball, and `overlap_ball_into(centre, radius, &mut
+list)` gives the numbers of the triangles a ball overlaps (`collision.triangle(number)`
+has their corners), into a list you keep, so nothing is allocated once it is large
+enough. Touching is not overlapping.
+
+## 2d. Grab points and vaulting
+
+A **ledge** (a grab point) is an edge a character can take hold of: where a floor that
+can be stood on meets a wall below it. The asset converter finds them in a level's
+`COL_` collection while it converts it, by this rule:
+
+- the floor on top faces up (within about 37° of level) and the wall below is
+  upright (within about 20°), and they share the edge;
+- the ground in front of the wall is at least 0.5 m below the edge (lower is a step,
+  which a character walks up);
+- there is 1.8 m of room above the floor, 0.3 m in from the edge (a ledge under a low
+  roof is none: there is nowhere to climb to);
+- what is left is at least 0.3 m long.
+
+It writes them at the end of the file, square by square of the ground (4 m squares),
+after the collision cell, where the scene loader stops reading, and prints how many it
+found:
+
+```text
+gltf2scene:   ledges: 128 pieces, 200.2 m in all, in 10x13 squares of 4 m (4384 bytes)
+```
+
+`./x pc <game> --report` lists the count for each `COL_` file. In Blender, `NoGrab` on
+an object of the `COL_` collection keeps its edges from ever being ledges, and `Ledge`
+makes the open edges of its floors count too (a plank with no sides of its own); see
+[From Blender to the PS2](BLENDER.md#grab-points). The converter's options
+`--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom` and
+`--ledge-cell` change the rule (numbers as in [`LedgeRules`](reference.md#ledgerules)).
+
+In the game, read them once when the level has loaded, and ask about them as the
+character moves:
+
+```rust
+#[derive(Resource)]
+struct Grabs(Ledges);
+
+// Once, when the level has loaded: its COL_ file is read again for them (a level made
+// in code: Ledges::find(&collision, &LedgeRules::default()), by the same rule).
+commands.insert_resource(Grabs(Ledges::load("Island")));
+
+// The ✕ button: vault, grab, or an ordinary jump.
+if pad.just_pressed(GamepadButton::South) {
+    match vault_check(collision, &grabs.0, feet, facing, &Climber::default()) {
+        // Waist to chest high, with room to land: a short arc to vault.over_to (on top,
+        // or beyond a fence: vault.onto says which).
+        Some(LedgeMove::Vault(vault)) => {}
+        // Higher, up to 2.3 m above the feet: hang with the feet at grab.hang, the hands
+        // at grab.hands; grab.up_to is where to stand after climbing up, if there is room.
+        Some(LedgeMove::Grab(grab)) => {}
+        None => {}
+    }
+}
+
+// While hanging or climbing: the ledges within an arm's reach of the hands.
+for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }
+```
+
+`vault_check` takes the nearest ledge the character faces (within 60°) and can reach
+(its radius plus half a metre along the ground). A [`Climber`](reference.md#climber)
+says how big the character is and what it can reach; the default is 1.8 m tall and
+vaults ledges 0.5 to 1.3 m above its feet. It is a pure function: it moves nothing,
+and the move itself (an arc, hanging, pulling up) is the game's.
+
+`Ledges::near` looks only at the squares within its reach and allocates nothing. A
+game that never asks pays nothing: the scene loader does not read them, so they are
+not in memory and none of this code is in the program; only its `COL_` files are a
+little larger on the disc (under 2 KB in each example's level). With the `debug` feature,
+`DebugDraw::ledges(&ledges, centre, reach, colour)` draws the ledges near a point, each
+with a tick out of its wall.
+
+`examples/ledges` walks a character along a row of blocks made in code: it vaults a
+fence and a low block, grabs a high one, hangs and pulls itself up, and finds no ledge
+on a block under a low roof.
+
+```sh
+./x pc ledges --test     # or: ./x web ledges --run
+```
+
+**Not yet:** ledges on things that move.
+
+## 2e. Climbing: the body on a spring
+
+Once a character hangs from a ledge (a [`Grab`](reference.md#grab) from
+`vault_check`), a [`Climb`](reference.md#climb) moves it: along the ledge hand over
+hand, up to a ledge above, over the top onto the floor, or off it. The game keeps the
+`Climb` in its own component, hands it the controls once a frame, and puts the
+character where it says:
+
+```rust
+// ✕ pressed while walking, with a ledge to grab in front:
+if let Some(LedgeMove::Grab(grab)) = vault_check(collision, &ledges, feet, facing, &rules.body)
+    && let Some(climb) = Climb::start(&grab, collision, &ledges, feet, &rules)
+{
+    player.climb = Some(climb);
+}
+
+// Every frame while climbing:
+let input = ClimbInput {
+    side: stick.x,             // along the ledge: + is the character's right
+    up: stick.y,               // with ✕: reach for a ledge above (and to the side)
+    jump: pad.just_pressed(GamepadButton::South), // ✕: pull up, or reach
+    let_go: pad.just_pressed(GamepadButton::West), // □: let go
+};
+match climb.update(collision, &ledges, input, &rules, STEP) {
+    ClimbState::ClimbedUp => { /* walking again, standing at climb.feet() */ }
+    ClimbState::Dropped => { /* falling from climb.feet(), at climb.velocity() */ }
+    _ => {} // Hanging, Shuffling, ReachingUp, PullingUp: pick the animation by it
+}
+transform.translation = climb.feet();
+hand_ik.targets = climb.hands().map(Some); // the arms, with HandIk
+```
+
+**The body on a spring.** The hands hold a point of the ledge. From it the place the
+feet should hang is worked out: `hands_up` below the hands and a radius out from the
+wall (pushed further out, up to half a metre, if something sticks out of the wall
+below; standing on a floor between, if the ledge is low). The body is pulled there by
+a [`Spring`](reference.md#spring), a critically damped one: it gets there as fast as
+it can without ever swinging past, and the same however long the frames are (the
+spring's exact solution is used, not a step-by-step sum, so a stiff spring or a long
+frame cannot make it blow up). So when the hands move, along the ledge or up to the
+next one, the body follows smoothly and a little behind. Each move of the body is swept
+through the level as a capsule and slides along what it touches. Pulling up is the same
+spring in two parts: up beside the wall until the feet are above the edge, then in onto
+the floor (`Grab::up_to`).
+
+**Along the ledge.** The converter cuts long ledges into pieces where its 4 m squares
+meet; at the end of a piece the hands go on to one that carries on from it (within
+`join`, facing the same way, at the same height). At the real end of a ledge, or where
+there is no room for the body further on, the hands stop. Each hand holds the ledge
+`grip` to its side of the middle, no further than the ledge's end.
+
+**Up to the next ledge.** With the stick up and ✕, the nearest ledge above within
+`reach_up` (and to the side within `reach_side`, set back into the wall by up to
+`reach_in`) facing the same way, with room to hang from it, is taken: the hands move
+to it on their own (faster) spring, the body follows on its spring, and the state is
+`ReachingUp` until it has arrived. The stick to one side aims the reach that way. By
+the converter's rule a ledge needs 1.8 m of room above it, so two ledges straight above
+one another within an arm's reach do not happen; a ledge above is beside the one held,
+or set back.
+
+**What it costs.** No allocation. A frame of hanging still is two spring steps and one
+capsule sweep; moving along a ledge adds a lookup of ledges and up to seven capsule
+tests (room to hang), and reaching up a lookup and a few tests for each ledge near.
+On the PC `examples/climb` measured at most 8 µs a frame in a release build; on a
+console it is expected to be well under 0.1 ms, not measured. A game without a `Climb`
+has none of its code: it is plain data and a method, no system.
+
+`examples/climb` has a figure grab a shelf on a wall, let go, grab it again, move along
+it across the cut between two pieces, reach up and across to the top of the wall, and
+pull itself up, with its hands held to the ledge by [`HandIk`](reference.md#handik).
+Its checks: the body never passes where its spring pulls it (within 1 mm), the hands
+are on the ledge while hanging (1 cm), the figure's hands where the climb put them
+(3 cm), and it ends standing on top.
+
+```sh
+./x pc climb --test     # or: ./x web climb --run
+```
+
+**Not yet:** climbing down from a floor onto a ledge below; round corners (the hands
+stop where a ledge turns); jumping from ledge to ledge across a gap; freeing one arm to
+act. The body hangs straight down from the hold: it does not swing.
 
 ## 3. Colliders and layers
 
@@ -167,6 +415,93 @@ Things to know:
   so an entity it names may be gone.
 - Colliders do not stop anything. To keep the player out of a crate, make the crate
   part of the level's collision; to take a hit, read the message.
+
+## 3b. Hit queries: shots, aiming and swings
+
+The overlap pass knows where every collider is. Ask it what a line, a moving ball, a
+ball or a capsule meets among them, and whose they are. `examples/targets` aims, shoots
+and swings with all of it:
+
+```sh
+./x pc targets --test    # or: ./x web targets --run, ./x ps2 targets --release --run
+```
+
+| Question | Method on [`Overlaps`](reference.md#overlaps) | Answer |
+|---|---|---|
+| The first collider along a ray | `ray_colliders(from, direction, reach, filter)` | [`ColliderHit`](reference.md#hit-queries): entity, distance, point, normal |
+| The first collider a moving ball meets | `sweep_ball_colliders(from, to, radius, filter)` | `ColliderHit` |
+| The first thing at all, the level or a collider | `first_hit(Some(&collision), from, direction, reach, filter)`, `first_ball_hit(...)` | [`FirstHit`](reference.md#hit-queries): `Level(Hit)` or `Collider(ColliderHit)` |
+| What is under the crosshair | [`View::aimed_at`](reference.md#hit-queries)`(&overlaps, Some(&collision), reach, filter)` | `FirstHit` |
+| Every collider in a ball (a punch, a blast) | `hits_in_ball(centre, radius, filter, &mut list)` | the entities, in `list` |
+| Every collider along a capsule (a blade, a swing) | `hits_in_capsule(a, b, radius, filter, &mut list)` | the entities, in `list` |
+
+A [`HitFilter`](reference.md#hit-queries) says what the question sees: the layers in its
+`mask`, never the entity it `skip`s (the shooter, whose own collider the shot starts
+inside), and triggers only if asked (`with_triggers`): a shot passes through a trigger.
+
+```rust
+const ENEMY: u16 = 2;
+const CRATE: u16 = 4;
+
+/// L2 held and R2: shoot whatever is under the crosshair.
+fn shoot(view: Res<View>, overlaps: Res<Overlaps>, level: Res<Level>,
+         player: Single<Entity, With<Player>>, mut enemies: Query<&mut Health>) {
+    let filter = HitFilter::mask(ENEMY | CRATE).skipping(*player);
+    match view.aimed_at(&overlaps, Some(&level.0), 60.0, filter) {
+        Some(FirstHit::Collider(hit)) => {
+            if let Ok(mut health) = enemies.get_mut(hit.entity) {
+                health.0 -= 10;
+            }
+        }
+        Some(FirstHit::Level(hit)) => { /* a spark at hit.point, along hit.normal */ }
+        None => {} // the sky
+    }
+}
+
+/// R2 without aiming: a blade from the hilt to the tip, each frame of the swing.
+fn swing(overlaps: Res<Overlaps>, mut blades: Query<(&Blade, &mut HitOnce)>,
+         mut found: Local<Vec<Entity>>) {
+    for (blade, mut struck) in &mut blades {
+        overlaps.hits_in_capsule(blade.hilt, blade.tip, 0.15, HitFilter::mask(ENEMY), &mut found);
+        for &enemy in found.iter() {
+            if struck.first_time(enemy) {
+                // damage it: once this swing, though the blade is in it for several frames
+            }
+        }
+    }
+}
+```
+
+Things to know:
+
+- **Where the colliders are.** Where the overlap pass put them at the end of the last
+  frame: the same places their `GlobalTransform`s hold during `Update`. An entity
+  despawned since is still named: ask with `Query::get`, never unwrap. One spawned this
+  frame is not there until the frame ends.
+- **Walls.** `ray_colliders`, `hits_in_ball` and `hits_in_capsule` do not look at the
+  level: a target behind a wall is still met. `first_hit` and `aimed_at` do. For a
+  punch that walls should block, ask `Collision::segment` from the fist to each entity
+  found.
+- **A shot in a game seen from behind.** `aimed_at` starts at the camera. Fire from the
+  gun towards the point it found (or the far end, when it found nothing), so that what
+  is between the gun and the target is not missed.
+- **A fast blade.** The tip can move further in a frame than the blade is thick. Ask
+  twice: once along the blade, once from the tip's place last frame to this frame's.
+- **Counting each target once a swing.** [`HitOnce`](reference.md#hit-queries)
+  remembers who was hit; `reset` it when a swing begins.
+- **Shapes.** A box is met by the line exactly; a ball met by a box has round edges and
+  corners, as it should. Hit points on a box are on its axis-aligned box (as in the
+  overlap pass).
+- **Cost.** Colliders are kept sorted from left to right: a question tests only those
+  whose x range it crosses, then those whose box it crosses, then the shape.
+  [`HitStats`](reference.md#hit-queries) counts the questions and the shapes tested
+  (`examples/targets` shows them on screen); the level's part counts in `CollisionStats`.
+  A game that never asks has none of this code.
+- **Not yet: the surface type** (stone, grass, wood) of a level hit. It needs one byte
+  per collision triangle from the converter; it waits for a game that needs it.
+- **Debug drawing** (`debug` feature): `DebugDraw::first_hit(from, to, hit, colour)`
+  draws a shot and where it stopped, `DebugDraw::capsule_between(a, b, radius, colour)`
+  a blade.
 
 ## 4. Triggers from Blender
 
@@ -253,7 +588,9 @@ fast it is going up.
 
 Its limits, so you can build levels around them:
 
-- Walls are felt by the one ball. A wall lower than `waist − radius` is not felt (keep
+- Walls are felt by the one ball (with the default shape; a
+  [capsule](#a-capsule-crouching-and-a-ledge-guard) feels them from the feet to the
+  head). A wall lower than `waist − radius` is not felt (keep
   `step` at least that high, or the character walks into a ledge it cannot climb), and
   neither is a beam above `waist + radius`: it walks under it whatever its `height`.
 - It does not see `Collider`s, moving platforms or other characters.
@@ -271,13 +608,163 @@ Its limits, so you can build levels around them:
 `examples/hopper` (jumping across a pond), `examples/scene` and the starter from
 `./x new` all move this way.
 
+### A capsule, crouching and a ledge guard
+
+Four more fields, each off unless you set it, so a character made as above moves
+exactly as it always did:
+
+```rust
+Character {
+    shape: CharacterShape::Capsule, // feel the level with a capsule from feet to head
+    max_drop: Some(1.0),            // do not walk off a drop of more than a metre
+    crouch_height: 1.0,             // how tall it is crouched
+    ..Character::default()
+}
+```
+
+| Field | Default | |
+|---|---|---|
+| `shape` | `CharacterShape::Ball` | `Ball`: the ball at the waist, as above. `Capsule`: an upright capsule `radius` wide from the feet to `height`, moved by [sweeps](#2b-sweeps-things-that-move) |
+| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a step that would drop the feet more than that, or over nothing |
+| `crouching` | `false` | Set by [`crouch`](reference.md#character): `crouch_height` is then how tall it is |
+| `crouch_height` | 1.0 | How tall it is while crouching |
+| `held_at_ledge` | | Read it: whether the ledge guard held the character back in the last walk |
+
+**The capsule** moves in the three stages of Bullet's character controller: up by
+`step` (a ceiling stops it sooner), forward with up to four sweeps that slide along
+what they touch (up a slope it can walk on, along a wall), then down by what it went up
+plus a step to find the floor. If the raised move is blocked and the move without the
+step goes further (a crouched character under a beam), it takes that one. Unlike the
+ball it feels a low wall and a beam at head height, and a sweep cannot pass through a
+thin wall however fast it goes. Its round bottom rests on the edge of a ledge until its
+middle is well past it, so on an edge its feet are a little below the floor; without a
+ledge guard it then slides off. It costs about five times what the ball costs (measured
+on a PC, below).
+
+**Crouching**: `character.crouch(collision, feet, held)` crouches while `held` is true
+and, when it is let go, stands up only if a capsule a little narrower than the
+character fits from above its steps to its full `height`
+([`overlap_capsule`](#2c-the-nearest-surface-and-overlaps)). Under a low roof it stays
+down. A jump while crouched stands it up first if there is room, and is not made if
+there is not. Read `character.crouching` to choose the speed and the animation;
+`current_height()` is how tall it is now. Both shapes crouch: the ball's ceiling test
+then stops at `crouch_height`, the capsule is that tall.
+
+**The ledge guard** looks at the floor under where the feet would go, from a step above
+where they are. A walk that would put them over a drop deeper than `max_drop`, or over
+nothing, is refused; the part of the move along x, and then along z (the larger first),
+is tried instead, so a character pushed at an edge along one of the level's axes
+slides along it. On an edge at an angle to the axes it stops rather than slides. A jump
+is never held back, nor is a character already in the air.
+
+```rust
+let crouched = character.crouch(collision, at.translation, gamepad.pressed(GamepadButton::East));
+let speed = if crouched { 2.5 } else { 4.0 };
+at.translation = character.walk(collision, at.translation, velocity * speed, jump, seconds);
+if character.held_at_ledge { /* a sound, a wobble */ }
+```
+
+`examples/walker` uses all three.
+
+**What a walk costs**, measured on a PC (Apple M4, release build, `cargo test -p
+bevy_ps2 --release -- --ignored --nocapture what_a_walk_costs`; a level of twelve
+triangles, back and forth over a kerb and against a high step): the ball about 0.1 µs a
+walk, the capsule about 0.5 µs; the ledge guard adds one floor lookup (and, when it
+refuses, one or two more moves). On the console: expected, not measured. A capsule
+walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts them
+([Costs and limits](#6-costs-and-limits)).
+
 ## 6. Costs and limits
 
 **Collision** keeps its triangles in a grid of 4 m squares seen from above, at most 64
 squares a side (larger levels still work; their far ends share the last squares) and at
 most 65 535 triangles. `ground`, `push_out` and a character look only at the squares
-they stand on; a ray looks at the squares it crosses and stops at the first hit. A tall
-level with many floors above each other has all of them in the same squares.
+they stand on; a ray looks at the squares it crosses and stops at the first hit; a
+sweep, `closest_point` and the overlaps look at the squares under the box round the
+shape (and its move). A tall level with many floors above each other has all of them
+in the same squares.
+
+**What the questions cost, while the game runs.** [`CollisionStats`](reference.md#collisionstats)
+counts every question, the squares it looked into and the triangles it found there,
+for all levels together, as running totals. Take the totals at the start of a frame and
+subtract (`CollisionStats::total().since(earlier)`) for that frame's share;
+`examples/sweeps` shows it on screen. With the `frame-log` feature the frame log prints
+the frame's `collision_queries`, `collision_cells` and `collision_triangles` beside the
+times. A game that asks no questions pays nothing for this.
+
+**Debug drawing** (the `debug` feature, [Debugging](debugging.md)): besides the `level`
+flag, which draws a small level whole and the squares round the camera of a large one,
+`DebugDraw::collision_near(&collision, centre, reach, colour)` draws the triangles near
+any point, `capsule` draws a capsule, and `sweep_hit(&hit, radius, half_height,
+colour)` where a sweep stopped.
+
+### Choosing the cell size
+
+A question looks at every triangle in the squares it touches, so squares much larger
+than a level's triangles make each question try many triangles, and squares much
+smaller cost memory and gain little: the research behind this (in the plan for the
+physics work, section 3.10) found that the right square is about the size of the
+level's triangles.
+
+So the asset converter chooses a square for each `COL_` file: the middle (median) of
+its triangles' sizes seen from above (for each triangle the larger of how far it
+reaches along x and along z), rounded up to half a metre, kept between 1 and 8 m, and
+no smaller than the level's width over 64. It writes it at the end of the file (where
+an older engine stops reading), prints it while converting, and `./x pc <game>
+--report` lists it with how full the squares are with it and with 4 m:
+
+```text
+gltf2scene:   collision: lookup cell 1.5 m (triangles 1.15 m across, the middle size);
+  5x17 cells of 1.5 m, at most 18 triangles in one, 8.0 in each that has any; at the usual
+  4 m, 2x7 cells of 4 m, at most 38 triangles in one, 16.6 in each that has any
+```
+
+**The engine still uses 4 m unless the game asks**, with
+`scenes.use_converter_cells(true)` before loading its levels (nothing a game does
+today changes). A level built in code can ask too:
+`Collision::from_triangles_with_cell(triangles, Collision::suggested_cell(&triangles))`.
+The answers are the same either way, to the last bit; only the work changes.
+
+Measured on a PC (Apple M-series laptop, the `cell_sizes` test in
+`crates/bevy_ps2/src/sweep.rs`, 2,000 questions of each kind spread over the level, on
+the ground where there is ground). "Memory" is the grid as the console would hold it
+(12 bytes a square, 2 a triangle's place in a square, 36 a triangle; what the allocator
+adds is not counted). Cells and triangles are those each question looked at, the mean
+and the most. **Console: expected, not measured.**
+
+| Level | Question | Cell | Memory | Cells | Triangles | PC time |
+|---|---|---|---|---|---|---|
+| The Pond of `hopper` and `levels` (136 triangles about 1.2 m across) | ground | 4 m | 5.4 KiB | 1.0 / 1 | 18.2 / 38 | 0.05 µs |
+| | | 1.5 m | 6.8 KiB | 1.0 / 1 | 6.6 / 18 | 0.02 µs |
+| | push_out | 4 m | | 2.6 / 8 | 47.0 / 198 | 0.29 µs |
+| | | 1.5 m | | 4.2 / 8 | 28.3 / 120 | 0.16 µs |
+| | flat ray, 16 m | 4 m | | 2.1 / 6 | 38.9 / 130 | 0.34 µs |
+| | | 1.5 m | | 4.1 / 15 | 26.8 / 162 | 0.24 µs |
+| | ball sweep, 0.5 m | 4 m | | 1.4 / 4 | 25.5 / 99 | 0.13 µs |
+| | | 1.5 m | | 2.6 / 4 | 17.3 / 60 | 0.10 µs |
+| FFNano's island (1,812 triangles, middle size 6.2 m, small ones packed in places) | ground | 4 m | 101.3 KiB | 1.0 / 1 | 7.4 / 58 | 0.06 µs |
+| | | 6.5 m | 83.0 KiB | 1.0 / 1 | 11.7 / 80 | 0.09 µs |
+| | push_out | 4 m | | 2.8 / 8 | 20.4 / 196 | 0.08 µs |
+| | | 6.5 m | | 2.5 / 8 | 29.0 / 306 | 0.11 µs |
+| | flat ray, 16 m | 4 m | | 5.4 / 8 | 39.6 / 193 | 0.34 µs |
+| | | 6.5 m | | 3.7 / 6 | 43.1 / 203 | 0.39 µs |
+| | ball sweep, 0.5 m | 4 m | | 1.6 / 4 | 11.6 / 98 | 0.16 µs |
+| | | 6.5 m | | 1.3 / 4 | 15.7 / 153 | 0.16 µs |
+| | capsule sweep, 0.5 m | 4 m | | 1.6 / 4 | 11.6 / 98 | 0.98 µs |
+| | | 6.5 m | | 1.3 / 4 | 15.7 / 153 | 1.02 µs |
+
+What it says: for a level of even, small triangles (the pond) the converter's square
+helps everything (30 to 60 % fewer triangles tried, 1.4 KiB more). For a level whose
+triangles are of very different sizes (the island: large flat ground, small detail
+packed together) the middle size is too large a square: it saves 18 KiB but every
+question tries 20 to 60 % more triangles. That is why 4 m stays the default and the
+converter's square is asked for, not given: check the report's "at most ... in one"
+for your level first. (A better rule for mixed levels, such as a smaller share than
+the middle, or squares of different sizes per tile, is not decided yet.) The `scene`
+example's Hamlet, with triangles of 3.2 m, gets 3.5 m and changes little.
+
+A capsule sweep costs about six ball sweeps: it tries the triangle stretched up and
+down, eight triangles for each one.
 
 **Colliders** are sorted from left to right (along x) each frame and each is compared
 only with those that begin before it ends. Measured on a PC (an Apple M-series
@@ -304,3 +791,61 @@ once and is kept. Nothing is allocated per frame; a message that is written take
 place in Bevy's own queue.
 
 A game with no `Collider` pays for one empty query a frame.
+
+### Which structure for level collision: counted in the R5900 interpreter
+
+**Counted in the R5900 interpreter, not measured on a console.** The research behind
+the [optimisation catalog](optimise/collision.md) ran the same queries against the same
+triangles in six structures, in code built for the console, in an interpreter that
+counts instructions and cache misses (`experiments/sim-level` in the research folder).
+The times below are those counts turned into time by a model that has come out up to
+2.3 times too low on a console; read them as estimates, and their ratios as likely but
+not certain. All six structures gave the same hits. 1,000 queries each:
+
+- a **steep ray** from 8 m up (a ground or foot ray),
+- a **flat ray** running up to 16 m sideways near the ground (a line of sight, a camera),
+- a **box** of half a metre on the ground (a body's box): how many triangles the
+  structure hands over for the exact test.
+
+A ground of 10,082 triangles of 1 m:
+
+| Structure | Memory | Steep ray | Flat ray | Triangles for a box |
+|---|---|---|---|---|
+| Tree of float boxes, 32-byte nodes (the physics trial's kind) | 246 KiB | 36 µs | 52 µs | 9.7 |
+| Quantised tree, 16-byte nodes, no stack | 123 KiB | 31 µs | 56 µs | 9.7 |
+| Grid, 4 m cells (this engine's size) | 32 KiB | 40 µs | 91 µs | 62.8 |
+| Grid, 2 m cells | 49 KiB | 19 µs | 56 µs | 28.2 |
+| Grid, 1 m cells | 99 KiB | 12 µs | 47 µs | 17.9 |
+
+A coarse ground of 1,568 triangles of 4 m over 112 m, close to a game island whose
+ground was reduced to about 1,500 triangles:
+
+| Structure | Memory | Steep ray | Flat ray | Triangles for a box |
+|---|---|---|---|---|
+| Tree of float boxes | 32.0 KiB | 27 µs | 37 µs | 6.8 |
+| Quantised tree, no stack | 16.0 KiB | 22 µs | 34 µs | 6.8 |
+| Grid, 8 m | 7.8 KiB | 14 µs | 24 µs | 20.1 |
+| Grid, 4 m | 15.5 KiB | 8.0 µs | 17 µs | 10.1 |
+| Grid, 2 m | 40.3 KiB | 6.4 µs | 17 µs | 7.2 |
+| Grid, 1 m | 126.4 KiB | 6.3 µs | 22 µs | 6.9 |
+
+The 1 m ground with 49 pillars 20 m tall added (17,922 triangles) did not change the
+order: a grid of 1 or 2 m still beat the trees on steep rays.
+
+What the counts say:
+
+- **The cell should be about the size of the level's triangles.** On 1 m triangles the
+  4 m grid is the slowest choice for rays; 2 m halves a steep ray for 17 KiB more. On
+  4 m triangles 4 m is right: 2 m gains 20 % on a steep ray for 2.6 times the memory,
+  and 1 m nothing more.
+- **With cells the size of the triangles, the grid beats every tree on steep rays**, by
+  1.6 to 3.4 times, and ties on flat ones, in less memory.
+- **A grid hands a body 2 to 6 times as many triangles** as a tree. Finding them is
+  nearly free (under 1 µs), but each is then tested exactly; for piles of bodies this
+  has to be counted again with the exact test.
+- **Quantising the tree halves its memory at no cost in time**, and walking it without a
+  stack is not slower.
+- Not tried: a level that mixes very large and very small triangles.
+
+This engine's cell is fixed at 4 m today, right for a level of 4 m triangles. The ratios
+want one console check (a ray example) before they are trusted.

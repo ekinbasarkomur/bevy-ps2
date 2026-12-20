@@ -167,6 +167,19 @@ fn mouse(name: &str) -> Option<MouseButton> {
     })
 }
 
+/// Whether the window is the one in front, taking the keyboard and the mouse.
+///
+/// minifb 0.29 answers the other way round on macOS (`is_active` there is
+/// `mfb_is_active(..) == 0`, while the window's flag is true when it is in front), so a
+/// click never gave the game the mouse on a Mac. Remove the turn when minifb fixes it.
+fn in_front(window: &Window) -> bool {
+    if cfg!(target_os = "macos") {
+        !window.is_active()
+    } else {
+        window.is_active()
+    }
+}
+
 /// Who has the mouse: the game (the cursor hidden over the window) or the rest of the
 /// screen.
 #[derive(Default)]
@@ -194,7 +207,7 @@ impl Mouse {
             }
             self.taken = false;
             window.set_cursor_visibility(true);
-        } else if !self.taken && any_down && over && window.is_active() {
+        } else if !self.taken && any_down && over && in_front(window) {
             self.taken = true;
             self.taking = true;
             self.at = None;

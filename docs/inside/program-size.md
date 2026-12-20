@@ -9,13 +9,14 @@ only the console has: **a program may take at most 4 MiB** of the PS2's 32 MiB
 megabytes of a game's code. On a PS2, every one of them is a megabyte the game cannot
 use for its levels, and at 4 MiB the build stops.
 
-**Where things stand.** What sections 1 to 3 describe is merged on `develop`.
-Everything from [section 4](#4-the-experiments) on is **experiments: tried, results so
-far**. Each sits on a branch of its own and none is merged yet. The console has
-measured them all ([section 5](#what-the-console-measured)): the four Bevy-side changes
-make programs a quarter smaller and a frame slightly faster; optimising everything for
-size makes a frame a third slower, while keeping the frame's own code fast costs 6 to
-9 %. Which to take is being decided.
+**Where things stand.** Everything this chapter describes is merged on `develop` and
+is part of 0.11.0 (see the [changelog](../../CHANGELOG.md)). [Section 4](#4-the-experiments)
+tells how it was found: each idea was first tried on a branch of its own, from the same
+starting point, and measured on a console ([section 5](#what-the-console-measured)). The
+four Bevy-side changes were then merged together: programs a quarter smaller and a frame
+slightly faster. Optimising for size was merged as a choice, not the default: five
+[build settings](../build-settings.md), because optimising everything for size makes a
+frame up to a fifth slower.
 
 Every size on this page was measured with the console's real toolchain and link,
 **on a Mac** unless it says CI, as `tools/elf-size.py` prints it ("program uses N KiB
@@ -199,7 +200,8 @@ half of the budget for a game that draws rectangles. Where did 2.3 MiB go? Each 
 below was tried **on a branch of its own, from the same starting point** (`rally` 2824,
 `quads` 2348, `gleamway` 3707 KiB), built and measured on its own, so that each number
 says what that one change does. On all of them the PC and web checks pass and the
-reference checksums are unchanged. **None is merged.**
+reference checksums are unchanged. All four were merged afterwards, together
+(changelog 0.11.0, "Four parts of Bevy left out").
 
 ### 4.1 Reflection off
 
@@ -501,11 +503,41 @@ compare exactly with the others.
 
 All in KiB of the 4096 a program may take. An empty cell is not recorded.
 
-What decides it: if `"z"` costs nothing a player would notice in the frame, the
-simplest setting wins; if it does cost, the variant that keeps the frame's code fast is
-the answer; and the four Bevy-side changes stand on their own either way, each with
-what it gives up (reflection for games that want it, `GamepadSettings`, a warning
-nobody saw).
+What was decided: the four Bevy-side changes were merged, each with what it gives up
+(reflection for games that want it, `GamepadSettings`, a warning nobody saw). `"z"` did
+cost a player-visible share of the frame, so the default stays as it was and the size
+settings became a choice, `--opt=<setting>` ([Build settings](../build-settings.md)).
+
+### What a program is made of now, by crate
+
+After all of the above, in the default setting. Sizes in KiB by the crate each
+symbol's name belongs to, from `python3 tools/size-by-crate.py` on console programs
+**built on a Mac** from `develop` on 19 December 2026 (`quads` 1638 KiB, `rally`
+2115 KiB in all, matching the size guard's CI figures). Generic code is counted under
+the crate that defines it: a query of `bevy_ps2` over a `Transform` is `bevy_ecs` code
+if its symbol says so.
+
+| Crate | `quads` | `rally` | Note |
+|---|---|---|---|
+| `bevy_ecs` | 660.7 | 878.6 | The ECS, and the generic code of every system and query the game has |
+| `core`, `alloc` | 252.6 | 369.1 | Rust's own library: formatting, slices, collections |
+| PS2SDK and C library | 215.4 | 214.9 | The console's C libraries, linked as before |
+| `bevy_ps2` | 146.0 | 260.1 | The engine's own code; more in a game that uses more of it |
+| `hashbrown`, `indexmap`, `foldhash` | 144.5 | 144.5 | Hash maps, almost all of them used by `bevy_ecs` |
+| `bevy_app` | 76.8 | 76.8 | |
+| `bevy_time` | 22.9 | 22.9 | Its types only; the time plugin is not used ([4.2](#42-time-without-bevys-time-plugin)) |
+| `bevy_transform` | 6.5 | 6.5 | Without the parent check ([4.4](#44-leaving-out-a-warning-nobody-could-see)) |
+| `bevy_input` | 2.1 | 2.1 | Without reflection or its plugin ([4.1](#41-reflection-off), [4.3](#43-input-without-bevys-input-plugin)) |
+| `glam` | 1.9 | 4.6 | Vector maths: only what is used |
+| `bevy_reflect`, `serde` | 0 | 0 | Not in either program; the `reflect` feature brings reflection back |
+| the game itself | 12.3 | 22.1 | |
+
+Bevy's part of `quads`, with its hash maps, is about 917 KiB of the 1638. `bevy_state`
+is in neither program; only the examples that use it (`gleamway`, `levels`, `menu`,
+`screens`) carry it. The research behind this chapter measured Bevy another way, adding
+it a layer at a time to a small test program, which counts in each layer all the code
+that layer wakes up inside `bevy_ecs`; its figures (the ECS layer +542 KiB, the input
+layer +672 KiB of which reflection 490) are not comparable with these, crate by crate.
 
 ## 8. Looking at a program's size yourself
 
@@ -516,7 +548,8 @@ nobody saw).
   against the console's budgets ([Performance](../performance.md#the-build-report)).
 - `python3 tools/size-guard.py ps2` (or `web`) compares `hello`, `quads` and `rally`
   with their recorded sizes.
-- On the experiment branches, `tools/size-by-crate.py` gives a console program's size by
-  crate, and compares two programs.
+- `python3 tools/size-by-crate.py target/ps2/release/<game>.elf` gives a console
+  program's size by crate, and given two programs, the difference by crate and the 30
+  symbols that changed most.
 
 Back to [How Bevy runs on a PlayStation 2](../bevy-on-ps2.md).

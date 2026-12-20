@@ -6,6 +6,224 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
+The parkour core: collision queries, a character and camera, feet and hands placed by
+IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and the web;
+**none of it has run on a console yet** (each entry says so).
+
+### Added
+- **Hit queries: what a shot, a ball, a punch or a blade meets among the colliders, and
+  whose they are.** New methods on `Overlaps`, beside the level's own rays and sweeps
+  (nothing that exists answers differently): `ray_colliders` and `sweep_ball_colliders`
+  (the first collider, as a `ColliderHit` with its entity, distance, point and normal),
+  `first_hit` and `first_ball_hit` (the level or a collider, whichever is first, as a
+  `FirstHit`; the collider is asked first so the level is only searched as far as it),
+  `hits_in_ball` and `hits_in_capsule` (every collider in a ball or along a capsule in
+  any direction, into a list the caller keeps); `View::aimed_at` (what is under the
+  middle of the screen); `HitFilter` (layers, an entity skipped such as the shooter,
+  triggers only when asked); `HitOnce` (each target counted once a swing); `HitStats`
+  (queries and colliders tested). They read the overlap pass's sorted list of where
+  colliders were at the end of the last frame, so a question tests only those whose x
+  range it crosses; a game that never asks has none of their code. A ball against a box
+  meets its rounded edges and corners. With the `debug` feature,
+  `DebugDraw::first_hit` and `DebugDraw::capsule_between`. The overlap pass now also
+  forgets where its colliders were when the last one goes while touching nothing. The
+  surface type of a level hit (stone, grass) is not built: it waits for a game that
+  needs it. Guide: [Collision](docs/collision.md#3b-hit-queries-shots-aiming-and-swings).
+- **`examples/targets`**: a crosshair that turns red over a target; shots that skip the
+  shooter's own collider (which the camera's line passes through), pass a trigger and a
+  friend on a layer the shot does not see, and stop at the wall in front of the third
+  target; a shot into the sky that meets nothing; a blade swung from right to left that
+  hits the two crates in front once each over several frames and not the one behind.
+  Scripted, 14 checks, passing on the PC and the web; compiles for the console, not run
+  on one.
+- **A capsule character, crouching and a ledge guard (`Character`, `CharacterShape`).**
+  Four new fields on `Character`, each off unless set, so existing games move exactly as
+  before (the existing tests pass unchanged): `shape: CharacterShape::Capsule` moves an
+  upright capsule from the feet to the head by `sweep_capsule` in Bullet's three stages
+  (up by `step`, forward sliding along what it touches in up to four sweeps, down by a
+  step more to find the floor; if the raised move is blocked and the move without the
+  step goes further, that one), so it feels low walls and beams and never passes
+  through a thin wall; `max_drop: Some(metres)` refuses a walk that would drop the feet
+  more than that or over nothing, keeping the part of the move along x or z so the
+  character slides along an edge (jumps are not limited; `held_at_ledge` says it held);
+  `crouching` with `crouch_height`, set by `crouch(&collision, feet, down)`, which
+  stands up only where `room_to_stand` finds room (`overlap_capsule`), and a jump while
+  crouched stands up first or is not made. Measured on a PC (Apple M4, release, a
+  twelve-triangle level, `what_a_walk_costs`): about 0.1 µs a walk for the ball, 0.5 µs
+  for the capsule; on the console expected, not measured. Guide:
+  [Collision](docs/collision.md#a-capsule-crouching-and-a-ledge-guard).
+- **`FollowCamera` tilts, aims over the shoulder, keeps out of walls with a ball, and
+  eases with a spring.** New fields, all off by default (the camera's existing tests
+  pass unchanged): `tilt_speed` (`.tilt(speed)`) lets the right stick's up and down
+  tilt it within `pitch_limits`, kept in `pitch`; `aim` (0 or 1, set by the game each
+  frame) eases it at `aim_speed` to `aim_distance` metres from a point `shoulder`
+  metres to the right of the target (`.aim_place(distance, shoulder)`); `radius`
+  (`.ball(radius)`) sweeps a ball instead of a line against `walls`, so the picture's
+  near edge stays out of a room's corner; `spring` (`.spring()`) eases with a
+  critically damped spring rather than a share of the gap. `look(...)` is `step` with
+  the whole right stick; the job now passes it.
+- **`Hidden`**: the entity's meshes and all those under it are not drawn while it is
+  on (its shadow stays). For a camera that a wall has brought into the player's head.
+  A job, as the other opt-in pieces: a game that never uses it has none of its code.
+- **`examples/walker`**: a capsule character that is stopped by a beam standing,
+  crouches under it and stays down until there is room, climbs eight stairs to a
+  platform 2 m up, is held at the far edge and slides along it, jumps off; a camera
+  that tilts with the stick and back, aims over the shoulder, never has its ball in a
+  wall, comes into the head when the character backs into a wall (which hides it) and
+  eases back out; a box shown and hidden with `Hidden`. Played by a recording, frame
+  clock. 15 checks, passing on the PC (PAL and NTSC) and the web.
+- Sizes, console release, against `develop` (d474a21) built on the same Mac:
+  `hello` unchanged (210,249), `quads` 1,664 bytes larger (1,676,349), `rally` 1,408
+  larger (2,164,549). None of the new code is in `quads` (its symbols checked); the
+  difference is the compiler's layout (the commit before `Hidden`, with no new code in
+  it either, built 3,968 larger), within the guard's margin.
+- **Feet on the ground: `FootIk`, and two-bone IK (`two_bone_ik`).** Put a `FootIk` on
+  the entity a character was spawned under, naming its hips and its legs' bones, and
+  every frame, after the animations and blends, each foot is put on the floor under it
+  (in every loaded level's collision), the hips come down when a foot must reach lower,
+  and each thigh and shin is turned so the ankle gets there, the knee bending as the
+  animation bends it (or towards `pole` where the leg is straight) and the foot kept
+  level. `weight` fades it in and out; `Leg::without_foot` serves armatures that end
+  at the shins. `two_bone_ik(root, mid, end, target, pole)` is the arithmetic on its
+  own, for any two bones, and `turn_in_parent` turns its answer into a bone's
+  rotation. No `acos` or `asin`: the law of cosines on squared lengths, the knee's
+  offset by Heron's product (which keeps its digits when the limb is nearly straight),
+  and the turns built from two frames of directions. A unit test of 20 000 random
+  limbs matches the textbook `acos` answer, worked out in double precision, within
+  0.1 mm (the same answer in single precision was itself off by 0.4 mm in one case near a
+  straight limb). It is a job ranked after every other (`jobs::POSE`): a game without
+  a `FootIk` has none of its code. Sizes against `develop` built on the same Mac:
+  console `hello` unchanged, `quads` and `rally` 4,224 bytes smaller; web `hello`
+  unchanged, `quads` 5,705 and `rally` 6,287 bytes smaller (the compiler's layout
+  after the jobs' ranks changed; nothing of the IK is in them). Its cost on a console is expected
+  to be a few hundred float operations a character a frame, not measured. Guide:
+  [More for models](docs/models.md#7-feet-on-the-ground).
+- **`examples/feet`**: a figure of boxes on nine bones (made by
+  `examples/feet/make-assets.py`, with "Stand" and "March") across a slope and on
+  stairs made in code. 11 checks, passing on the PC and the web: both soles within 3 cm
+  of the floor under them across a 13° slope and with one foot on each of two steps,
+  the hips lowered by the step, both knees bending forwards, both feet placed while
+  marching. Builds for the console (2,034 KiB of RAM); **not run on one yet**.
+- **Grab points (ledges) and vaulting: `Ledges`, `vault_check`.** The asset converter
+  finds the edges a character can take hold of in a `COL_` collection (a floor within
+  37° of level over a wall within 20° of upright, sharing the edge; the ground at least
+  0.5 m below in front; 1.8 m of room above, 0.3 m in; at least 0.3 m long), cuts them
+  into 4 m squares and writes them at the very end of the file, after the collision
+  cell, ending in their length and "LDGE"; it prints the count, and `--report` lists
+  it per file. In Blender, `NoGrab` on an object keeps its edges out, `Ledge` makes the
+  open edges of its floors count; `--ledge-top`, `--ledge-wall`, `--ledge-length`,
+  `--ledge-drop`, `--ledge-headroom` and `--ledge-cell` change the rule. Same input,
+  same bytes. In the game, `Ledges::load("<level>")` reads them (the scene loader stops
+  before them, so a game that never asks has neither their bytes in memory nor any of
+  this code), `Ledges::find` finds the same in a level made in code (on FFNano's
+  island both give 128 pieces, 200.2 m), `Ledges::near(point, reach)` looks only at the
+  squares within reach and allocates nothing, and `vault_check(collision, ledges,
+  feet, facing, &Climber)` says whether the ledge in front can be vaulted (onto it, or
+  over a thin wall: `Vault`) or grabbed (`Grab`: where to hang, and where to stand
+  after climbing up). `DebugDraw::ledges` draws them. Measured on a PC (Apple M-series,
+  release, not a console): `near` within 1 m on FFNano's island 0.03 µs, `vault_check`
+  0.06 µs on average over 10 000 points; on a console both are expected to stay well
+  under the plan's 50 µs, not measured. Sizes against `develop` built on the same Mac:
+  console `hello` unchanged, `quads` +1,536 and `rally` +2,176 bytes, web `hello`
+  unchanged, `quads` +177 and `rally` −2,031 bytes, none of it grab code (no symbol of
+  it is in them: the compiler's layout moved with one more module). The converted
+  `COL_` files of the examples grow by 0 to 1.9 KB. Guide:
+  [Grab points and vaulting](docs/collision.md#2d-grab-points-and-vaulting).
+- **`examples/ledges`**: a character walks along a row of blocks made in code, vaults a
+  fence (0.8 m) and a block (1.1 m), grabs a 2.1 m block, hangs and pulls itself up
+  (✕), lets go with □ or ○, and finds no ledge on a block under a low roof. 11 checks,
+  passing on the PC and the web. Builds for the console (1,991 KiB of RAM); **not run on
+  one yet**.
+- **A critically damped spring: `Spring`.** Moves a value towards a target as fast as
+  it can without passing it, with the spring's exact solution (one `exp` a step), so the
+  same for any length of frame and stable however stiff: `Spring::new(omega)`,
+  `Spring::half_life(s)`, `Spring::settling(s)` (99 % of the way), `step(&mut value,
+  &mut velocity, target, seconds)` for `f32`, `Vec2`, `Vec3`, `Vec3A`, `Vec4`,
+  `rotate` for a `Quat`, and `at(seconds) -> SpringStep` for a fixed step. Unit tests:
+  from rest it never passes its target (four stiffnesses, four frame lengths, 2,000
+  steps each); half way and 99 % in the times it says; one step of 0.6 s and 300 steps
+  of 2 ms end within 0.1 mm; following a moving target it stays behind it. Plain
+  arithmetic, no system. (`FollowCamera`'s spring, from the camera work, has its own
+  step with an approximated `exp`; it could use this one.)
+- **Climbing: `Climb`, `ClimbInput`, `ClimbRules`, `ClimbState`.** From a `Grab` of
+  `vault_check`, `Climb::start` takes hold of the ledge; each frame `update` reads the
+  controls and moves the character: along the ledge (on to the next piece where the
+  converter cut it), up to a ledge above within reach (straight up or, with the stick,
+  up and across), over the top onto `Grab::up_to`, or off it. The body hangs from the
+  hands on a `Spring` (out from the wall below them, pushed further out past anything
+  that sticks out), each move swept through the level and sliding along what it
+  touches; the hands hold the ledge `grip` to each side, no further than its end, and
+  move to a new hold on their own spring. `ClimbState` (`Hanging`, `Shuffling`,
+  `ReachingUp`, `PullingUp`, `ClimbedUp`, `Dropped`) is for the game's animation and its
+  own state machine. Plain data and a method: a game without one has none of its code.
+  Five unit tests (hanging without passing the hang point, along a ledge across a cut
+  and stopping at its end, up and over, letting go, the same at 50 and 60 frames a
+  second). Measured on a PC (Apple M-series, release, not a console): at most 8 µs a
+  frame in `examples/climb`; on a console expected well under 0.1 ms, not measured.
+  Guide: [Climbing](docs/collision.md#2e-climbing-the-body-on-a-spring).
+- **Hands on points: `HandIk`.** Arms turned at the shoulder and elbow
+  (`two_bone_ik`) so each hand reaches a point the game sets each frame (`targets`),
+  the elbows bending backwards and out; arms named with `Leg` (an arm without a hand
+  bone: `Leg::without_foot(upper, fore, hand_length)`). A job ranked with `FootIk`
+  after the animations: a game without one has none of its code. Guide:
+  [More for models](docs/models.md#8-hands-on-points).
+- **`examples/climb`**: a figure of boxes on thirteen bones (made by
+  `examples/climb/make-assets.py`, arms without hand bones, no climbing animation)
+  grabs a shelf on a wall made in code, lets go, grabs it again, moves along it across
+  the cut between two ledge pieces, reaches up and across to the top of the wall and
+  pulls itself up. 9 checks, passing on the PC and the web: the body never more than
+  1 mm past where its spring pulls it (0.0 mm measured), the climb's hands on the ledge
+  within 1 cm while hanging (0.0), the figure's hands within 3 cm of them (7.3 mm), it
+  ends standing on top. Builds for the console (2,145 KiB of RAM); **not run on one
+  yet**.
+- `vault_check`: a vault or a climb over the top "beyond a thin wall" now needs a clear
+  line over the top to where the feet land. A shelf on a thick wall offered a landing
+  inside the wall. `examples/ledges` and its unit tests are unchanged.
+- Sizes of the three guarded programs with climbing, springs and `HandIk` against
+  `develop` (c3a6245) built on the same Mac: console `hello` unchanged, `quads`
+  +5,248 and `rally` +4,736 bytes, none of it climbing code (no symbol of it is in
+  them; the difference is the compiler inlining `render::draw` and the transform
+  systems differently), web `hello` unchanged, `quads` −6,892 and `rally` −6,888
+  bytes. All within the size guard's margins.
+
+- **Collision questions for things that move** (`docs/collision.md`, sections 2b and
+  2c; `examples/sweeps`). Beside `ground`, `push_out`, `ray` and `segment`, which are
+  unchanged:
+  - `Collision::sweep_ball(from, to, radius)` and `sweep_capsule(from, to, radius,
+    half_height)` (an upright capsule): where a moving shape first touches the level,
+    as a `SweepHit` (time 0 to 1, distance, centre, point, normal, triangle). Exact
+    against each triangle's face, edges and corners, so nothing passes through a thin
+    wall at any speed; checked against trying every triangle on 400 random moves, and
+    on walls, edges, corners, steps and a beam. A shape already in a surface is held
+    only if it moves further in.
+  - `closest_point(point, max_distance) -> Option<Nearest>`, `overlap_ball`,
+    `overlap_capsule` ("room to stand up?"), `overlap_ball_into` (the triangles, into a
+    list you keep), `triangle(index)`.
+  - `CollisionStats`: running totals of questions, lookup cells and triangles they
+    looked at, for every collision question (the old ones too); the frame log prints a
+    frame's share as `collision_queries`, `collision_cells`, `collision_triangles`.
+  - `DebugDraw::collision_near`, `capsule` and `sweep_hit` (with the `debug` feature).
+  - **The lookup cell can be other than 4 m**: `Collision::from_triangles_with_cell`,
+    `Collision::suggested_cell`, `cell_size`. The asset converter chooses a cell for
+    each `COL_` file (the middle of its triangles' sizes seen from above, 1 to 8 m),
+    writes it at the end of the file where older engines stop reading, and prints it;
+    `./x <platform> <game> --report` lists it. The engine uses it only after
+    `Scenes::use_converter_cells(true)`; otherwise 4 m as before. Measured on a PC (the
+    `cell_sizes` test): a level of even 1.2 m triangles (the Pond) tries 30 to 60 %
+    fewer triangles per question with its 1.5 m cell; FFNano's island, whose triangles
+    are of very different sizes, gets 6.5 m and tries 20 to 60 % more, so 4 m stays the
+    default. Console: expected, not measured.
+- `examples/sweeps`: a ball that bounces round a small level and a capsule that walks
+  into a step and along a beam, both by sweeps, never ending a frame inside anything;
+  12 checks.
+
+### Fixed
+
+- The frame log prints its block one line a frame. Printed in one frame it took about 17 ms on a console, so `rally --test` built with it failed "every frame fits its time budget" (24 ms at frame 400) under every build setting.
+- PC window on a Mac: a click now gives the game the mouse. minifb 0.29 tells whether the window is in front the other way round on macOS, so the mouse never turned the camera there.
+
 ## [0.11.0] - 2026-12-20
 
 ### Housekeeping
@@ -1249,7 +1467,8 @@ First version. Everything below was verified on a real PS2 (SCPH-70004, PAL).
   vertical sync wait, framebuffer readback with CRC-32.
 - Examples: `hello`, `selftest` (25 checks), `triangle` (5 pixel checks).
 
-[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/ekinbasarkomur/bevy-ps2/compare/v0.9.0...v0.10.0

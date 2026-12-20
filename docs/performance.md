@@ -44,6 +44,9 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 | `vu1_wait_micros` | Many triangles, or many large ones: the vector unit and the graphics chip are the limit | Fewer triangles; less overdraw |
 | `culled_meshes` | (A count, not a cost: meshes out of view, skipped for almost nothing) | Splitting a level into pieces lets more of it be skipped |
 
+For each of these, [From symptom to technique](optimise/README.md#from-symptom-to-technique)
+in the optimisation catalog lists what to try.
+
 To see these as bars on the TV while the game runs, add `DebugPlugin` and press
 SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not run on a
 console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
@@ -53,7 +56,9 @@ out on your own console what a scene of a given size costs.
 
 One frame's numbers jump about. To compare two builds of the same game (a change to the
 engine, another [build setting](build-settings.md)), the `frame-log` feature of bevy_ps2 sums every
-counter above over a fixed run of frames and prints one block; the game then goes on:
+counter above over a fixed run of frames and prints one block, one line a frame (a
+console prints slowly, and a whole block in one frame broke `rally`'s time budget); the
+game then goes on:
 
 ```sh
 PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log
@@ -367,3 +372,7 @@ agrees with it.
    and measure again.
 4. Write the number down. The changelog of this project is, in large part, a list of
    such numbers.
+
+When the counters point somewhere and you need a way to make it cheaper,
+[Optimising for the console](optimise/README.md) is a catalog of techniques, from the
+symptom to the technique, each with whether the engine has it.

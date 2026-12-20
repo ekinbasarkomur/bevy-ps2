@@ -95,6 +95,7 @@ mod audio;
 mod autosave;
 mod billboard;
 mod camera;
+mod climb;
 mod collide;
 #[cfg(any(feature = "debug", test))]
 mod debug;
@@ -103,6 +104,10 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod grab;
+mod hands;
+mod hits;
+mod ik;
 mod input;
 mod instances;
 mod jobs;
@@ -122,7 +127,9 @@ mod self_play;
 mod sheet;
 mod skin;
 mod small_app;
+mod spring;
 mod store;
+mod sweep;
 mod text;
 mod tilemap;
 mod time;
@@ -141,11 +148,20 @@ pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
 };
-pub use collide::{Character, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape};
+pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
+pub use collide::{
+    Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
+};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
 };
+pub use grab::{
+    Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
+};
+pub use hands::HandIk;
+pub use hits::{ColliderHit, FirstHit, HitFilter, HitOnce, HitStats};
+pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
 pub use levels::Levels;
@@ -165,8 +181,8 @@ pub use render::{
 pub use render3d::PointLight;
 pub use render3d::SkyPicture;
 pub use render3d::{
-    AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Light, Mesh, Mesh3d, MeshId, MeshMark, Meshes,
-    NoFog, ObjError, Sky, Sun, UvScroll,
+    AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
+    Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
@@ -178,6 +194,8 @@ pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use skin::Skin;
 pub use small_app::small_app;
+pub use spring::{Spring, SpringStep};
+pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};
 pub use timers::{Cooldown, Delay};

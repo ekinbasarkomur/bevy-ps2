@@ -25,12 +25,12 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
-| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -909,6 +909,18 @@ Blender: the custom property `NoFog` on the object.
 commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from_xyz(-2.0, 1.5, -24.0)));
 ```
 
+### `Hidden`
+
+Component: the entity's [`Mesh3d`](#mesh3d) and those of its children, their children
+and so on are not drawn, until it is removed. The entities go on moving, animating and
+colliding; a [`BlobShadow`](#blobshadow) stays. For a player the camera has come too
+close to, a thing that blinks, a model kept for later. A game that never uses it has
+none of its code. Guide: [Cameras](camera.md#2-keeping-it-out-of-walls).
+
+```rust
+commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it again
+```
+
 ### `UvScroll`
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
@@ -1078,11 +1090,25 @@ somewhere at once.
 | `stick: Option<Port>` | `None` | The controller whose right stick swings the camera round |
 | `turn_speed` | 2.5 | Radians a second at full stick |
 | `walls: Option<SceneId>` | `None` | The level whose collision it stays out of: with something between target and camera, it comes forward to this side of it, and eases back out |
-| `margin` | 0.3 | Metres it stops in front of a wall; also the nearest it comes to the target |
+| `margin` | 0.3 | Metres it stops in front of a wall; also the nearest it comes to the target (not used with a `radius`) |
+| `radius` | 0 | 0: the wall test is a line. More: a ball of this radius is swept, and the camera stops where it touches (the lens's `near`, or a little more) |
+| `pitch` | 0 | Radians it is tilted up from where `height` puts it |
+| `tilt_speed` | 0 | Radians a second of tilt at full stick (up on the stick: the view looks up). 0: the stick does not tilt it |
+| `pitch_limits` | (−0.35, 1.2) | The lowest and highest it may be tilted to, in radians above the point it looks at |
+| `aim` | 0 | How far the game wants it in its aiming place: 1 while aiming, 0 otherwise |
+| `aiming` | 0 | How far it is there now; follows `aim` at `aim_speed` |
+| `aim_speed` | 10 | How quickly `aiming` follows `aim`, as `speed` |
+| `aim_distance` | 2 | In the aiming place: metres from the point it looks at... |
+| `shoulder` | 0.5 | ... which is this far to the right of the target |
+| `spring` | false | Ease with a critically damped spring (`speed` is its stiffness) rather than closing a share of the gap |
+| `velocity` | 0 | The spring's speed, kept between frames |
 
 Builders: `new(target)`, `.at(distance, height)`, `.swing(swing)`, `.stick(port)`,
-`.walls(level)`. `step(&mut transform, (target, facing), stick, walls, seconds)` is one
-frame of it, for a game that drives a camera by hand.
+`.walls(level)`, `.ball(radius)`, `.tilt(speed)`, `.aim_place(distance, shoulder)`,
+`.spring()`. `step(&mut transform, (target, facing), stick_x, walls, seconds)` is one
+frame of it, for a game that drives a camera by hand; `look(...)` is the same with the
+whole right stick (`Vec2`), which tilts it when `tilt_speed` is more than 0. Without the
+new fields set it places the camera exactly as it always did.
 
 ```rust
 commands.spawn((
@@ -1214,6 +1240,7 @@ Resource: the viewpoint the last frame was drawn from, shake and blend included.
 |---|---|
 | `world_to_screen(point) -> Option<Vec2>` | Where a point of the world is on screen, in the coordinates of [`Quad`](#quad), [`Sprite`](#sprite) and [`Text`](#text): (0, 0) the centre, +y up, pixels. `None` behind the camera or nearer than `near`; a point off to the side has a place outside the screen |
 | `screen_to_ray(point) -> (Vec3, Vec3)` | The line into the world seen at a point of the screen: where it starts (the camera) and its direction, length 1. For [`Collision::ray`](#collision) |
+| `aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen, the level or a collider ([hit queries](#hit-queries)) |
 | `eye() -> Transform` | Where the camera is and how it is turned |
 | `lens() -> Camera3d` | Its field of view and distances |
 | `half_size() -> Vec2` | Half the screen in pixels: the 2D coordinates of its top right corner |
@@ -1248,6 +1275,7 @@ Resource. Every scene that is loaded.
 | `collision(level) -> Option<&Collision>` | What to collide with in a level loaded by `load_level` |
 | `add_collision(collision) -> SceneId` | Hands over the [`Collision`](#collision) of a level made in code, so that it has a `SceneId` like a loaded one: for [`FollowCamera::walls`](#followcamera), and for [`BlobShadow`](#blobshadow)s, which then find its floor |
 | `set_collision(level, collision)` | Puts new collision in the place of a level's (a door that opened) |
+| `use_converter_cells(on)` | Levels loaded from then on build their collision with the lookup cell the asset converter chose for their `COL_` file, instead of 4 m. Off unless switched on; see [Choosing the cell size](collision.md#choosing-the-cell-size) |
 | `objects(scene)` | The scene's objects as they are in the file: name, `Transform` relative to the parent, [`Properties`](#properties). For reading what a level says without spawning it |
 | `object_count(scene) -> usize` | |
 | `animations(scene)` | The names of its animations, in file order |
@@ -1353,6 +1381,15 @@ What to collide with in a level: the triangles of its `COL_` collection and of i
 | `segment(from, to) -> Option<Hit>` | The first surface the straight line between two points meets; `None` means they see each other |
 | `ground(point, step) -> Option<f32>` | The height of the floor under `point`: the highest walkable surface that is not above the point by more than `step` (the height of a ledge one can step onto). `None` over a hole or outside the level |
 | `push_out(centre, radius) -> Vec3` | Moves a ball out of any wall it overlaps and returns where it ends up. Call it with where the player wants to be: sliding along walls comes for free |
+| `sweep_ball(from, to, radius) -> Option<SweepHit>` | Where a ball moving in a straight line from `from` to `to` first touches the level ([`SweepHit`](#sweephit)), `None` if it gets there freely. Exact, so nothing passes through a thin wall however fast. Surfaces count from both sides. A ball that already overlaps a surface touches it at time 0 if it moves further in, and passes it by if it moves away or along it |
+| `sweep_capsule(from, to, radius, half_height) -> Option<SweepHit>` | The same for an upright capsule: a ball of `radius` round every point from `half_height` below its middle to as far above. `from`, `to` are where its middle is |
+| `closest_point(point, max_distance) -> Option<Nearest>` | The nearest point of the level no further than `max_distance` ([`Nearest`](#nearest)) |
+| `overlap_ball(centre, radius) -> bool`, `overlap_capsule(centre, radius, half_height) -> bool` | Whether the shape overlaps any surface (touching does not count): "is there room to stand up here?" |
+| `overlap_ball_into(centre, radius, &mut Vec<usize>)` | The numbers of the triangles a ball overlaps, into a list that is emptied first; nothing is allocated while it has room |
+| `triangle(index) -> Option<[Vec3; 3]>` | The corners of a triangle, by the number a sweep or an overlap gave |
+| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres (0.5 to 32) instead of 4. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision.md#choosing-the-cell-size) |
+| `Collision::suggested_cell(&triangles) -> f32` | The cell the asset converter would choose for these triangles. Allocates |
+| `cell_size() -> f32` | This collision's lookup cell, in metres |
 | `len()`, `is_empty()` | The number of collision triangles |
 
 Walking with only these two, by hand:
@@ -1556,6 +1593,97 @@ commands.spawn((
 ));
 ```
 
+### `FootIk`
+
+Component, on the entity a character was spawned under (the one with its
+[`AnimationPlayer`](#animationplayer)), whose `Transform` is where its feet are on flat
+ground. Every frame, after the animations and blends, it puts each foot on the floor
+under it (in every loaded level's collision), lowers the hips when a foot must reach
+lower, and turns each thigh and shin with [`two_bone_ik`](#two_bone_ik). The guide is
+[More for models](models.md#7-feet-on-the-ground); `examples/feet` shows it. Not run on
+a console yet.
+
+| Member | |
+|---|---|
+| `FootIk::new(pelvis, [left, right])` | `pelvis` is the bone that carries both legs (Blender name); each [`Leg`](#leg) names its bones |
+| `.reach(lift, drop)`, `.pole(direction)` | The same with `max_lift` and `max_drop`, or `pole`, set |
+| `pelvis: Option<Cow<str>>` | `None`: the hips stay where the animation has them |
+| `legs: [Leg; 2]` | |
+| `pole: Vec3` | Which way the knees bend where the animation holds a leg straight, in the character's axes. +z by default |
+| `max_lift`, `max_drop: f32` | How far up and down a foot may be moved, in metres. 0.5 each by default |
+| `weight: f32` | 0: the animation alone; 1 (the default): feet fully on the floor |
+| `follow: f32` | How quickly the feet follow a change of floor, as a rate a second (15). 0: at once |
+| `solved() -> u8` | Feet placed last frame |
+| `rise() -> [f32; 2]` | How far each foot is moved now, in metres, before `weight` |
+| `bones_found() -> Option<bool>` | Whether every bone named was found; `None` before the scene is spawned. A missing bone is also printed once |
+
+### `Leg`
+
+The bones of one leg of a [`FootIk`](#footik), by their Blender names.
+
+| Member | |
+|---|---|
+| `Leg::new(hip, knee, ankle)` | Thigh, shin and foot bones |
+| `Leg::without_foot(hip, knee, shin)` | For an armature without foot bones: the leg ends `shin` along the shin bone (its own y axis) from the knee |
+| `hip`, `knee: Cow<str>`, `ankle: Ankle` | |
+
+### `Ankle`
+
+Where a [`Leg`](#leg) ends: `Ankle::Bone(name)` (a foot bone, which keeps the turn the
+animation gives it in the world, so it stays level), or `Ankle::AlongShin(length)`.
+
+### `HandIk`
+
+Component, on the entity a character was spawned under (the one with its
+[`AnimationPlayer`](#animationplayer)): hands on points in the world. Every frame, after
+the animations, blends and [`FootIk`](#footik), each arm with a target is turned at the
+shoulder and the elbow with [`two_bone_ik`](#two_bone_ik) so its hand comes there (or
+as near as the arm reaches), the elbow bending towards `pole` and out to its own side.
+An arm is named with a [`Leg`](#leg): upper arm, forearm, and a hand bone or
+`Leg::without_foot(upper, fore, hand_length)` (the hand that far along the forearm).
+When a character has both, set `FootIk`'s weight to 0 while the hands hold something
+(hanging, there is no floor under the feet, and it may move the hips). A job: a game
+without one has none of its code. `examples/climb` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `HandIk::new([left, right])` | The arms, by their Blender names |
+| `targets: [Option<Vec3>; 2]` | Where each hand is to be, in the world; `None`: as animated. Set it every frame (for example `climb.hands().map(Some)`) |
+| `pole: Vec3` | Which way the elbows bend, in the character's axes: −z (backwards) by default |
+| `weight: f32` | 0: the animation alone; 1 (the default): hands on their targets |
+| `solved() -> u8` | Hands placed last frame |
+| `bones_found() -> Option<bool>` | Whether every bone named was found; `None` before the scene is spawned |
+
+```rust
+commands.entity(hero).insert(HandIk::new([
+    Leg::without_foot("UpperArm.L", "LowerArm.L", 0.25),
+    Leg::without_foot("UpperArm.R", "LowerArm.R", 0.25),
+]));
+```
+
+### `two_bone_ik`
+
+Function. `two_bone_ik(root, mid, end, target, pole) -> (Quat, Quat)`: how to turn a
+two-bone limb so that its end reaches `target`. All five are `Vec3A` in the world: the
+three joints as they are now (shoulder, elbow, wrist; hip, knee, ankle), the point to
+reach, and a direction the middle joint should bend towards (only its part across the
+line from `root` to `target` counts). The two turns are in the world's axes: the first
+turns the whole limb about `root`, the second then turns the lower bone about the middle
+joint's new place. Out of reach, the limb points straight at the target; too close, it
+folds as far as it can; the bones keep their lengths. No `acos` or `asin`.
+
+```rust
+let (first, second) = two_bone_ik(shoulder, elbow, wrist, door_handle, Vec3A::NEG_Z);
+upper_arm.rotation = turn_in_parent(first, upper_arm_parent_rotation) * upper_arm.rotation;
+forearm.rotation = turn_in_parent(second, first * forearm_parent_rotation) * forearm.rotation;
+```
+
+### `turn_in_parent`
+
+Function. `turn_in_parent(turn, parent) -> Quat`: a turn in the world's axes as a bone
+whose parent is turned `parent` in the world must take it: put it before the bone's own
+`Transform::rotation`.
+
 ## Levels and loading
 
 The guide is [Levels and loading](levels.md); `examples/levels` uses all of this.
@@ -1660,7 +1788,288 @@ let sees = collision.segment(eye, target).is_none();
 if let Some(hit) = collision.ray(muzzle, aim, 60.0) { /* hit.point, hit.normal */ }
 ```
 
-Rays see the level's triangles only, not [`Collider`](#collider)s.
+These rays see the level's triangles only; [hit queries](#hit-queries) see
+[`Collider`](#collider)s too, and say whose they are.
+
+### `SweepHit`
+
+Where a moving ball or capsule first touches a level's [`Collision`](#collision), from
+`sweep_ball` and `sweep_capsule`.
+
+| Field | |
+|---|---|
+| `time` | How far along the move, 0 at `from` and 1 at `to`. 0 also when the shape already overlapped a surface and was moving further into it |
+| `distance` | Metres travelled before the touch |
+| `centre` | Where the shape's middle is at the touch: as far as it can go |
+| `point` | The point of the level that is touched |
+| `normal` | From the surface towards the shape, length 1 |
+| `triangle` | Which triangle (`Collision::triangle`) |
+
+```rust
+// Move a ball, stop where it touches, and slide along what it touched.
+let to = at + velocity * seconds;
+match collision.sweep_ball(at, to, 0.4) {
+    None => at = to,
+    Some(hit) => {
+        at += (to - at).normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+        let rest = (to - at) * (1.0 - hit.time);
+        // ... sweep `rest - hit.normal * rest.dot(hit.normal)` again: the slide
+    }
+}
+```
+
+Stop a hair short of the touch (`hit.distance - 0.002`), as above, so the next sweep
+starts outside the surface. `examples/sweeps` bounces a ball and walks a capsule this
+way.
+
+### `Nearest`
+
+The nearest point of a level to a point, from `Collision::closest_point`.
+
+| Field | |
+|---|---|
+| `point` | The point on a surface |
+| `distance` | Metres from the point asked about |
+| `normal` | From the surface towards the point asked about, length 1 |
+| `triangle` | Which triangle |
+
+### `CollisionStats`
+
+How much work collision questions have been: running totals since the game began, for
+every `Collision` together. Every question counts (`ground`, `push_out`, rays, sweeps,
+`closest_point`, the overlaps), also those a [`Character`](#character) or a follow
+camera asks.
+
+| Field | |
+|---|---|
+| `queries` | Questions asked |
+| `cells` | Lookup cells looked into |
+| `triangles` | Triangles found in those cells |
+
+| Method | |
+|---|---|
+| `CollisionStats::total()` | The totals so far |
+| `since(earlier)` | What was counted between `earlier` and these totals |
+
+```rust
+fn cost(mut last: Local<CollisionStats>) {
+    let now = CollisionStats::total();
+    let frame = now.since(*last); // this frame's questions
+    *last = now;
+}
+```
+
+With the `frame-log` feature the frame log prints them as `collision_queries`,
+`collision_cells` and `collision_triangles`. A game that asks no questions pays nothing.
+
+### `Ledges`
+
+A level's grab points: the edges a character can take hold of, where a floor that can
+be stood on meets a wall below it, with the ground at least 0.5 m down in front of the
+wall and 1.8 m of room above the floor. Kept in squares of 4 m seen from above, so a
+question looks only at the squares near the point it asks about. The guide is
+[Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+
+| Method | |
+|---|---|
+| `Ledges::load(name)` | The ones the asset converter wrote into the level's `COL_` file, `collision/COL_<name>.scn` (empty if none). Reads the file again and allocates: once, when the level starts |
+| `Ledges::from_file(&bytes)` | The same from a `COL_` file's contents already in memory (`include_bytes!`) |
+| `Ledges::find(&collision, &LedgeRules::default())` | Finds them in a level made in code, by the converter's rule. Slow on a large level; once |
+| `Ledges::from_ledges(list, cell)` | Ledges of your own ([`Ledge`](#ledge)), put in squares of `cell` metres |
+| `near(point, reach)` | Each ledge with a point within `reach` metres of `point`, as a [`LedgePoint`](#ledgepoint). Allocates nothing |
+| `nearest(point, reach)` | The nearest of those |
+| `len()`, `is_empty()`, `get(n)`, `iter()`, `cell_size()` | How many pieces; one by its number; all of them; the side of a square |
+
+```rust
+#[derive(Resource)]
+struct Grabs(Ledges);
+
+// When the level has loaded:
+commands.insert_resource(Grabs(Ledges::load("Island")));
+
+// While climbing: the ledges within an arm's reach of the hands.
+for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }
+```
+
+A long ledge is cut where it crosses from one square into the next, so one edge in
+Blender can be several pieces. Nothing here runs unless the game calls it.
+
+### `Ledge`
+
+One straight piece of grab edge.
+
+| Field / method | |
+|---|---|
+| `start`, `end` | Its two ends (`Vec3A`); with the outside on the right, seen from above |
+| `out` | Out of the wall, away from the floor on top: level, length 1 |
+| `closest(point) -> (Vec3A, f32)` | Its point nearest `point`, and how far along (0 to 1) |
+| `length()`, `along()` | Metres from end to end; the direction from start to end |
+
+### `LedgePoint`
+
+A point on a ledge near a point asked about, from `Ledges::near`.
+
+| Field | |
+|---|---|
+| `point` | The ledge's point nearest the point asked about |
+| `normal` | Out of the wall (level, length 1): a character hanging there has its back this way |
+| `along` | Along the ledge (length 1): the way to shuffle while hanging |
+| `height` | The height of the floor on top there (`point.y`) |
+| `distance` | Metres from the point asked about |
+| `ledge` | Which piece (`Ledges::get`) |
+
+### `LedgeRules`
+
+What [`Ledges::find`](#ledges) counts as a ledge. The defaults are the converter's,
+whose `--ledge-...` options change them for a file (see
+[From Blender to the PS2](BLENDER.md#grab-points)).
+
+| Field | Default | |
+|---|---|---|
+| `top` | 0.8 | The least upward part of a floor's direction (within about 37° of level) |
+| `wall` | 0.35 | The most upward part of a wall's direction (within about 20° of upright) |
+| `min_length` | 0.3 | Metres: a shorter piece is no ledge |
+| `min_drop` | 0.5 | Metres from the edge down to the ground in front: less is a step |
+| `headroom` | 1.8 | Metres of room above the floor, 0.3 m in from the edge |
+| `cell` | 4.0 | Side of a lookup square, in metres |
+
+### `vault_check`
+
+`vault_check(&collision, &ledges, feet, facing, &climber) -> Option<LedgeMove>`: can a
+character standing with its feet at `feet`, facing `facing`, vault over or grab a ledge
+in front of it? It takes the nearest ledge the character faces (within 60°), within its
+radius plus `reach` of its feet along the ground, from `vault_low` to `grab_high` above
+them. Up to `vault_high` the answer is a [`Vault`](#vault), if there is room to land on
+top or beyond a wall no thicker than `over`; higher, a [`Grab`](#grab), if there is room
+to hang. A pure function: ask it when the jump button is pressed.
+
+```rust
+if pad.just_pressed(GamepadButton::South) {
+    match vault_check(collision, &ledges.0, feet, facing, &Climber::default()) {
+        Some(LedgeMove::Vault(vault)) => { /* a short arc from feet to vault.over_to */ }
+        Some(LedgeMove::Grab(grab)) => { /* hang: feet at grab.hang, hands at grab.hands */ }
+        None => { /* an ordinary jump */ }
+    }
+}
+```
+
+### `LedgeMove`
+
+What `vault_check` found: `LedgeMove::Vault(Vault)` or `LedgeMove::Grab(Grab)`.
+
+### `Vault`
+
+| Field | |
+|---|---|
+| `over_to` | Where the feet land: on top of the block, or on the far side of a fence |
+| `top` | The point of the ledge vaulted over (for a hand) |
+| `height` | How high the ledge is above the feet |
+| `normal` | Out of the wall, towards where the character stood |
+| `onto` | True when the feet land on top; false when beyond |
+
+### `Grab`
+
+| Field | |
+|---|---|
+| `hands` | Where the hands hold: the ledge's point |
+| `hang` | Where the feet are while hanging: `hands_up` below the hands (no lower than the feet were), a radius out from the wall |
+| `height` | How high the ledge is above the feet that asked |
+| `normal`, `along` | Out of the wall; along the ledge |
+| `up_to` | Where the feet stand after climbing up, if there is room on top (or beyond a thin wall) |
+
+### `Climber`
+
+A character's size and reach, for `vault_check`.
+
+| Field | Default | |
+|---|---|---|
+| `radius`, `height` | 0.35, 1.8 | Its capsule: radius, and feet to head |
+| `reach` | 0.5 | How far in front of its body the hands reach |
+| `vault_low`, `vault_high` | 0.5, 1.3 | Ledges this high above the feet are vaulted (waist to chest) |
+| `grab_high` | 2.3 | Higher ones, up to this, are grabbed |
+| `hands_up` | 2.0 | Feet to hands with the arms up, hanging |
+| `over` | 1.0 | The thickest wall vaulted over, in metres |
+
+### `Climb`
+
+A character hanging from a ledge: what it holds, where its body is, what it is doing.
+Plain data the game keeps (it is also a `Component`) and moves once a frame; no system
+runs. The guide is [Climbing](collision.md#2e-climbing-the-body-on-a-spring);
+`examples/climb` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `Climb::start(&grab, &collision, &ledges, feet, &rules) -> Option<Climb>` | Takes hold of a [`Grab`](#grab)'s ledge, the body starting from `feet`. `None` if the point is on no ledge or there is no room to hang |
+| `update(&collision, &ledges, input, &rules, seconds) -> ClimbState` | One frame: the controls, the hold, the body on its spring |
+| `state() -> ClimbState` | What it is doing |
+| `feet() -> Vec3` | Where the feet are: put the character's `Transform` there |
+| `velocity() -> Vec3` | The body's speed, metres a second (for a fall after letting go) |
+| `hands() -> [Vec3; 2]` | Left and right hand, each on the ledge: the targets for [`HandIk`](#handik) |
+| `held() -> Vec3` | The point of the ledge held, between the hands |
+| `hang() -> Vec3` | Where the body's spring pulls the feet |
+| `normal()`, `facing()`, `right() -> Vec3` | Out of the wall; into it (the way to face); along the ledge to the right |
+| `ledge() -> usize` | The ledge piece held ([`Ledges::get`](#ledges)) |
+| `up_to() -> Option<Vec3>` | Where the feet would stand after pulling up from here |
+
+### `ClimbInput`
+
+The controls for one frame of a [`Climb`](#climb).
+
+| Field | |
+|---|---|
+| `side: f32` | −1 to 1 along the ledge; + is the character's right |
+| `up: f32` | −1 to 1; with `jump`, more than 0.5 reaches for a ledge above |
+| `jump: bool` | ✕ pressed: pull up (or, with `up`, reach) |
+| `let_go: bool` | □ pressed: let go |
+
+### `ClimbRules`
+
+How a character climbs.
+
+| Field | Default | |
+|---|---|---|
+| `body` | `Climber::default()` | Size and reach; `hands_up` is how far below the hands the feet hang |
+| `shuffle_speed` | 0.9 | Metres a second along a ledge |
+| `reach_up` | 1.1 | The highest a ledge above may be over the hands (and at least 0.25 m) |
+| `reach_side` | 0.6 | How far to the side it may be |
+| `reach_in` | 0.6 | How far set back into the wall it may be |
+| `join` | 0.3 | Ledge pieces whose ends are closer, facing the same way, are one ledge |
+| `grip` | 0.2 | Half the width between the hands |
+| `hang`, `hands`, `pull` | settling in 0.45, 0.15, 0.35 s | The springs: body hanging, hands to a new hold, body over the top |
+
+### `ClimbState`
+
+What a [`Climb`](#climb) is doing: `Hanging`, `Shuffling` (moving along the ledge this
+frame), `ReachingUp` (on its way to a ledge above), `PullingUp`, and when it is over,
+`ClimbedUp` (standing on top) or `Dropped` (let go).
+
+### `Spring`
+
+A critically damped spring: moves a value towards a target as fast as it can without
+ever passing it (from rest), with the exact solution, so the same for any length of
+frame. For `f32`, `Vec2`, `Vec3`, `Vec3A`, `Vec4` (anything that adds and multiplies by
+a number), and rotations. The value and its velocity are the game's, in its own
+component. Used by [`Climb`](#climb) for the body hanging from the hands; also for a
+camera that eases after its target, the height of the hips, soft movement in menus.
+
+| Member | |
+|---|---|
+| `Spring::new(omega)` | Stiffness per second |
+| `Spring::half_life(seconds)` | Half way (from rest) in `seconds` |
+| `Spring::settling(seconds)` | 99 % of the way (from rest) in `seconds` |
+| `step(&mut value, &mut velocity, target, seconds)` | One step |
+| `at(seconds) -> SpringStep` | Worked out for a fixed step: the `exp` once |
+| `rotate(&mut rotation, &mut velocity: Vec4, target, seconds)` | A `Quat`: its four numbers sprung and made length 1 again (the straight path between the two, like `Quat::lerp`) |
+
+```rust
+const FOLLOW: Spring = Spring::settling(0.3);
+FOLLOW.step(&mut camera.look_at, &mut camera.look_velocity, hero_head, seconds);
+```
+
+### `SpringStep`
+
+A [`Spring`](#spring) worked out for one length of step (`Spring::at`):
+`step(&mut value, &mut velocity, target)`.
 
 ### `Collider`
 
@@ -1720,6 +2129,7 @@ frame (after `Update`, once transforms have been passed down).
 | `pairs() -> &[(Entity, Entity)]` | All the pairs, each once; a trigger comes first in its pair |
 | `capacity()`, `set_capacity(pairs)` | How many pairs the list holds: 256 unless changed (at startup) |
 | `dropped() -> usize` | How many overlapping pairs did not fit last frame |
+| `ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule` | [Hit queries](#hit-queries): what a ray, a moving ball, a ball or a capsule meets among the colliders |
 
 ```rust
 fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
@@ -1736,6 +2146,79 @@ fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
 The list never grows during play. When more pairs overlap than fit, the rest are left
 out for that frame (which ones is not defined, and a pair left out and back again looks
 as if it ended and started): use layers so that fewer things make pairs.
+
+### Hit queries
+
+What a shot, a moving ball, a punch or a blade meets among the [`Collider`](#collider)s,
+and whose they are. Methods on the [`Overlaps`](#overlaps) resource, which knows where
+every collider was at the end of the last frame (an entity despawned since is still
+named: ask with `Query::get`). A game that never asks has none of their code. The guide
+is [Collision: hit queries](collision.md#3b-hit-queries-shots-aiming-and-swings);
+`examples/targets` uses all of them.
+
+| Method | |
+|---|---|
+| `ray_colliders(from, direction, reach, filter) -> Option<ColliderHit>` | The first collider along a ray (the level is not looked at). From inside a shape: distance 0 |
+| `sweep_ball_colliders(from, to, radius, filter) -> Option<ColliderHit>` | The first collider a ball moving from `from` to `to` touches; its middle then is `distance` metres along |
+| `first_hit(level: Option<&Collision>, from, direction, reach, filter) -> Option<FirstHit>` | The first thing along a ray: the level or a collider |
+| `first_ball_hit(level, from, to, radius, filter) -> Option<FirstHit>` | The same for a moving ball |
+| `hits_in_ball(centre, radius, filter, &mut Vec<Entity>)` | Every collider overlapping a ball; the list is emptied first |
+| `hits_in_capsule(a, b, radius, filter, &mut Vec<Entity>)` | Every collider overlapping the capsule from `a` to `b` (any direction) |
+| `View::aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen (see [`View`](#view)) |
+
+```rust
+let filter = HitFilter::mask(ENEMY).skipping(player);
+if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60.0, filter) {
+    if let Ok(mut health) = enemies.get_mut(hit.entity) { health.0 -= 10; }
+}
+```
+
+#### `HitFilter`
+
+Which colliders a hit query sees. `HitFilter::ALL` (the default): every layer, no
+triggers.
+
+| | |
+|---|---|
+| `mask` | The layers seen: a collider is seen when its `layers` share a bit with this |
+| `skip` | An entity never hit (the shooter) |
+| `triggers` | Whether triggers are hit too; off: a shot passes through them |
+| `HitFilter::mask(bits)`, `.skipping(entity)`, `.with_triggers()` | Building one |
+
+#### `ColliderHit`
+
+Where a ray or a moving ball first meets a collider.
+
+| Field | |
+|---|---|
+| `entity` | Whose collider |
+| `distance` | Metres from the start (travelled, for a ball); 0 when it starts inside or overlapping |
+| `point` | The point of the collider's surface met |
+| `normal` | The direction the surface faces there, length 1, towards where the line or ball came from |
+
+#### `FirstHit`
+
+`FirstHit::Level(Hit)` or `FirstHit::Collider(ColliderHit)`: the first thing met. The
+methods `distance()`, `point()`, `normal()` and `entity()` (`None` for the level) work
+for both.
+
+#### `HitOnce`
+
+Component (or keep it anywhere): remembers which entities a swing has hit, so a blade
+that stays in a target for several frames counts it once.
+
+| Method | |
+|---|---|
+| `first_time(entity) -> bool` | `true` the first time an entity is named since the last reset |
+| `contains(entity)`, `hit() -> &[Entity]` | Who has been hit |
+| `reset()` | A new swing |
+
+#### `HitStats`
+
+How much work the hit queries have been: running totals, as
+[`CollisionStats`](#collisionstats) is for the level (whose part of `first_hit` counts
+there). Fields `queries` (questions asked) and `shapes` (colliders tested exactly);
+`HitStats::total()` and `since(earlier)`.
 
 ### `OverlapStarted`
 
@@ -1772,11 +2255,23 @@ is where its feet are.
 | `jump` | 7.5 | Metres a second upwards when a jump starts |
 | `rising` | 0 | Metres a second upwards right now; set it to throw the character up or stop a fall |
 | `grounded` | false | Whether the feet were on a floor after the last `walk` |
+| `shape` | `Ball` | How it feels the level: see [`CharacterShape`](#charactershape) |
+| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a walk that would drop the feet more than that, or over nothing, keeping the part along the edge (along x or z). Jumps are not limited |
+| `crouching` | false | Crouched: `crouch_height` is then how tall it is. Set it with `crouch` |
+| `crouch_height` | 1 | How tall it is crouched |
+| `held_at_ledge` | false | Whether the ledge guard held it back in the last `walk` |
 
 `walk(&collision, feet, velocity, jump, seconds) -> Vec3` moves it for one frame and
 returns where the feet end up. `velocity` is where the game wants to go, in metres a
-second (x and z; up and down belong to gravity); `jump` starts a jump if it stands;
+second (x and z; up and down belong to gravity); `jump` starts a jump if it stands
+(crouched, it stands up first if there is room, and does not jump if there is not);
 `seconds` is `time.delta_secs()`.
+
+`crouch(&collision, feet, down) -> bool` crouches when `down` is true and otherwise
+stands up if there is room; it returns whether it is crouching. `room_to_stand(&collision,
+feet) -> bool` asks only. `current_height() -> f32` is `crouch_height` while crouching,
+`height` otherwise. With `shape`, `max_drop` and `crouching` left as they are, `walk`
+moves exactly as it always did. Guide: [Collision](collision.md#a-capsule-crouching-and-a-ledge-guard).
 
 ```rust
 fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
@@ -1789,8 +2284,17 @@ fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
 }
 ```
 
-Over a hole it falls for ever: the game decides what a fall means. It does not see
-`Collider`s or other characters.
+Over a hole it falls for ever (unless `max_drop` is set): the game decides what a fall
+means. It does not see `Collider`s or other characters.
+
+### `CharacterShape`
+
+How a [`Character`](#character) feels the level.
+
+| | |
+|---|---|
+| `Ball` (the default) | A ball at the waist pushed out of walls, a point at the feet for floors, one at the top of the head for ceilings. The cheapest; a wall below the ball or a beam above it is not felt while walking |
+| `Capsule` | An upright capsule from the feet to the top of the head, moved by sweeps in three stages: up by `step`, forward sliding along what it touches (up to four sweeps), down to the floor. Feels low walls and beams, never passes through a thin wall; about five times the ball's cost |
 
 ## Behaviour from custom properties
 
@@ -2784,6 +3288,9 @@ fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) 
 | `aabb(low, high, color)`, `cuboid(centre, half, color)` | The twelve edges of a box along the world's axes |
 | `circle(centre, across, up, radius, color)` | Sixteen lines in the plane of the two directions |
 | `sphere(centre, radius, color)` | Three circles |
+| `capsule(centre, radius, half_height, color)` | An upright capsule, as `Collision::sweep_capsule` has it: its two end balls and four lines down its sides |
+| `collision_near(&collision, centre, reach, color)` | The triangles of a [`Collision`](#collision) with a part within `reach` metres of `centre`, as their edges (not counted in [`CollisionStats`](#collisionstats)) |
+| `sweep_hit(&hit, radius, half_height, color)` | Where a sweep stopped: the shape there (a ball if `half_height` is 0), a cross on the point touched, a line along the normal |
 | `grid(centre, size, step, color)` | A level square `size` metres a side, a line every `step` |
 | `label(at, text, color)`, `label_args(at, color, format_args!(..))` | Text centred over a point, built-in font, at most 32 characters; the second does not allocate |
 | `line_2d(a, b, color)`, `rect_2d(centre, size, color)`, `label_2d(at, text, color)` | In the 2D world: pixels, as a [`Quad`](#quad)'s position, scrolled by the `Camera2d` |

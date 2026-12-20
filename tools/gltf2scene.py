@@ -227,7 +227,7 @@ def text(s):
     return struct.pack("<B", len(raw)) + raw
 
 
-def convert(path, out_folder, max_size=256, prefix=""):
+def convert(path, out_folder, max_size=256, prefix="", options=None):
     gltf = Gltf(path)
     doc = gltf.doc
     stem = os.path.splitext(os.path.basename(path))[0]
@@ -286,9 +286,12 @@ def convert(path, out_folder, max_size=256, prefix=""):
 
     # Meshes: each glTF primitive becomes one mesh; a glTF mesh is a run of them.
     meshes_out, mesh_runs = [], []
+    # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
+    geometry = []
     triangles_total = 0
     for mesh in doc.get("meshes", []):
         first = len(meshes_out)
+        geometry.append([])
         for primitive in mesh["primitives"]:
             if primitive.get("mode", 4) != 4:
                 notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
@@ -335,6 +338,7 @@ def convert(path, out_folder, max_size=256, prefix=""):
             out += b"".join(struct.pack("<4B", j0, j1, w0, 0) for j0, j1, w0 in weights)
             out += struct.pack(f"<{len(indices)}H", *indices)
             meshes_out.append(out)
+            geometry[-1].append((positions, indices))
             triangles_total += len(indices) // 3
         mesh_runs.append((first, len(meshes_out) - first))
 
@@ -474,8 +478,22 @@ def convert(path, out_folder, max_size=256, prefix=""):
     out += b"".join(skins_out)
     # Events come last, and only in a file that has any: a file without them is the
     # same as before there were events.
-    if events_out:
+    grid = ledges = None
+    if stem.startswith("COL_"):
+        owners = []
+        triangles = world_triangles(nodes, order, parent_of, geometry, owners)
+        grid = collision_grid(triangles)
+        marks = [ledge_mark(nodes[owner]) for owner in owners]
+        ledges = find_ledges(triangles, marks, ledge_rules(options))
+    if events_out or grid:
         out += struct.pack("<H", len(events_out)) + b"".join(events_out)
+    # A COL_ file ends with the lookup cell its triangles want (see collision_grid).
+    if grid:
+        out += b"CELL" + struct.pack("<2f3Hf3Hf", grid["cell"], grid["median"], *grid["chosen"], *grid["fixed"])
+        # Then, if there are any, its grab points (see find_ledges). Older readers stop
+        # before them.
+        if ledges:
+            out += ledge_block(ledges)
 
     target = os.path.join(out_folder, stem + ".scn")
     open(target, "wb").write(out)
@@ -487,9 +505,412 @@ def convert(path, out_folder, max_size=256, prefix=""):
         + (f"{len(events_out)} animation events, " if events_out else "")
         + f"{len(out)} bytes"
     )
+    if grid:
+        print(f"gltf2scene:   ledges: {describe_ledges(ledges)}")
+        print(
+            f"gltf2scene:   collision: lookup cell {grid['cell']:g} m (triangles {grid['median']:.2f} m across, "
+            f"the middle size); {describe_grid(grid['chosen'], grid['cell'])}; at the usual 4 m, "
+            f"{describe_grid(grid['fixed'], 4.0)}"
+        )
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
     return target
+
+
+def trs_matrix(node):
+    """An object's own transform as a 4x4 matrix (rows of columns: m[row][column])."""
+    x, y, z, w = node.get("rotation", [0, 0, 0, 1])
+    sx, sy, sz = node.get("scale", [1, 1, 1])
+    tx, ty, tz = node.get("translation", [0, 0, 0])
+    rotation = [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+        [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+        [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
+    ]
+    return [
+        [rotation[0][0] * sx, rotation[0][1] * sy, rotation[0][2] * sz, tx],
+        [rotation[1][0] * sx, rotation[1][1] * sy, rotation[1][2] * sz, ty],
+        [rotation[2][0] * sx, rotation[2][1] * sy, rotation[2][2] * sz, tz],
+        [0.0, 0.0, 0.0, 1.0],
+    ]
+
+
+def multiply(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
+def world_triangles(nodes, order, parent_of, geometry, owners=None):
+    """Every triangle of the scene's meshes in the scene's space, as the engine builds a
+    level's collision from them (crates/bevy_ps2/src/scene.rs, Parsed::triangles). With
+    `owners` (a list), the object each triangle belongs to is added to it."""
+    world, triangles = {}, []
+    for index in order:
+        node = nodes[index]
+        own = trs_matrix(node)
+        parent = parent_of.get(index)
+        world[index] = multiply(world[parent], own) if parent is not None else own
+        if "mesh" not in node:
+            continue
+        m = world[index]
+        for positions, indices in geometry[node["mesh"]]:
+            moved = [
+                tuple(m[r][0] * p[0] + m[r][1] * p[1] + m[r][2] * p[2] + m[r][3] for r in range(3))
+                for p in positions
+            ]
+            triangles += [(moved[indices[i]], moved[indices[i + 1]], moved[indices[i + 2]]) for i in range(0, len(indices) - 2, 3)]
+            if owners is not None:
+                owners += [index] * (len(indices) // 3)
+    if owners is not None:
+        del owners[65535:]
+    return triangles[:65535]
+
+
+def grid_of(triangles, cell):
+    """How the engine's lookup grid holds `triangles` with cells of `cell` metres (as
+    Collision::from_triangles_with_cell builds it): (cells across, cells deep, the most
+    triangles in one cell, the mean of the cells that hold any)."""
+    xs = [c[0] for t in triangles for c in t]
+    zs = [c[2] for t in triangles for c in t]
+    low_x, low_z = min(xs), min(zs)
+
+    def at(v):
+        return min(int(max(v, 0.0) / cell), 63)
+
+    across, deep = at(max(xs) - low_x) + 1, at(max(zs) - low_z) + 1
+    counts = [0] * (across * deep)
+    for t in triangles:
+        x0, x1 = at(min(c[0] for c in t) - low_x), min(at(max(c[0] for c in t) - low_x), across - 1)
+        z0, z1 = at(min(c[2] for c in t) - low_z), min(at(max(c[2] for c in t) - low_z), deep - 1)
+        for z in range(z0, z1 + 1):
+            for x in range(x0, x1 + 1):
+                counts[z * across + x] += 1
+    filled = [n for n in counts if n]
+    return across, deep, max(counts), sum(filled) / max(1, len(filled))
+
+
+def collision_grid(triangles):
+    """The lookup cell for a level's collision: about the size of its triangles (the
+    research behind it: a cell much larger than the triangles makes every question try
+    many of them; a much smaller one costs memory and gains little). The rule: the middle
+    (median) of the triangles' sizes seen from above (the larger of how far each reaches
+    along x and along z), rounded up to half a metre, kept between 1 and 8 m, and no
+    smaller than the level's size over 64 (the grid holds 64 cells a side). The engine
+    uses it only when the game asks (`Scenes::use_converter_cells`)."""
+    if not triangles:
+        return None
+    sizes = sorted(max(max(c[0] for c in t) - min(c[0] for c in t), max(c[2] for c in t) - min(c[2] for c in t)) for t in triangles)
+    median = sizes[len(sizes) // 2]
+    xs = [c[0] for t in triangles for c in t]
+    zs = [c[2] for t in triangles for c in t]
+    widest = max(max(xs) - min(xs), max(zs) - min(zs))
+    cell = math.ceil(max(median, widest / 64.0) * 2.0) / 2.0
+    cell = min(8.0, max(1.0, cell))
+    chosen, fixed = grid_of(triangles, cell), grid_of(triangles, 4.0)
+    return {
+        "cell": cell,
+        "median": median,
+        # (cells across, cells deep, most triangles in a cell, mean in a cell that has any)
+        "chosen": chosen,
+        "fixed": fixed,
+    }
+
+
+def describe_grid(grid, cell):
+    across, deep, most, mean = grid
+    return f"{across}x{deep} cells of {cell:g} m, at most {most} triangles in one, {mean:.1f} in each that has any"
+
+
+# -- Grab points (ledges) ------------------------------------------------------------
+#
+# A ledge is an edge a character can take hold of: where a floor that can be stood on
+# (its direction within about 37° of up) meets a wall below it (within about 20° of
+# upright), with the ground at least `ledge-drop` below on the outside and nothing within
+# a character's height above the floor. They are found in a COL_ file's triangles, cut
+# into pieces that each lie in one square of a grid, and written per square, so that the
+# game looks only at the squares near a point (crates/bevy_ps2/src/grab.rs reads them;
+# docs/collision.md, "Grab points and vaulting", says how to use them).
+#
+# Custom properties of an object in the COL_ collection: `NoGrab` (its edges are never
+# ledges, though it still blocks the room above others) and `Ledge` (the open edges of its
+# floors count too: a plank or a beam without sides of its own).
+LEDGE_RULES = {
+    # the least upward part of a floor's direction (cos 37°)
+    "ledge-top": 0.8,
+    # the most upward part of a wall's direction (sin 20°)
+    "ledge-wall": 0.35,
+    # metres: a shorter piece is no ledge
+    "ledge-length": 0.3,
+    # metres from the edge down to the ground in front of the wall (less is a step)
+    "ledge-drop": 0.5,
+    # metres of room above the floor, a little way in from the edge
+    "ledge-headroom": 1.8,
+    # metres: side of a square of the ledges' grid (larger in a level over 64 squares wide)
+    "ledge-cell": 4.0,
+}
+# How far in from the edge the room above is looked for, and how far apart along a
+# ledge (both in metres).
+LEDGE_INSET = 0.3
+LEDGE_SAMPLE = 0.25
+# A ledge whose objects all say `NoGrab`: never. `Ledge`: open edges count.
+MARK_PLAIN, MARK_LEDGE, MARK_NONE = 0, 1, 2
+
+
+def ledge_rules(options):
+    """The rules, with any `--ledge-...=<number>` given to the converter in their place."""
+    rules = dict(LEDGE_RULES)
+    for key, value in (options or {}).items():
+        if key in rules:
+            rules[key] = float(value)
+    return rules
+
+
+def ledge_mark(node):
+    extras = node.get("extras") if isinstance(node.get("extras"), dict) else {}
+    if extras.get("NoGrab"):
+        return MARK_NONE
+    if extras.get("Ledge"):
+        return MARK_LEDGE
+    return MARK_PLAIN
+
+
+class Columns:
+    """The triangles by squares of the ground they cover, for the up-and-down looks
+    (the room above a ledge, the drop below it)."""
+
+    SIDE = 2.0
+
+    def __init__(self, triangles):
+        self.triangles, self.squares = triangles, {}
+        for number, t in enumerate(triangles):
+            for x in range(self.at(min(c[0] for c in t)), self.at(max(c[0] for c in t)) + 1):
+                for z in range(self.at(min(c[2] for c in t)), self.at(max(c[2] for c in t)) + 1):
+                    self.squares.setdefault((x, z), []).append(number)
+
+    def at(self, v):
+        return int(math.floor(v / self.SIDE))
+
+    def heights(self, x, z):
+        """The heights of the surfaces straight above or below (x, z)."""
+        out = []
+        for number in self.squares.get((self.at(x), self.at(z)), ()):
+            (ax, ay, az), (bx, by, bz), (cx, cy, cz) = self.triangles[number]
+            area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+            if abs(area) < 1e-9:
+                continue  # upright: seen from above, a line
+            u = ((bx - x) * (cz - z) - (cx - x) * (bz - z)) / area
+            v = ((cx - x) * (az - z) - (ax - x) * (cz - z)) / area
+            w = 1.0 - u - v
+            if min(u, v, w) >= -1e-6:
+                out.append(u * ay + v * by + w * cy)
+        return out
+
+
+def unit_normal(t):
+    (ax, ay, az), (bx, by, bz), (cx, cy, cz) = t
+    ux, uy, uz, vx, vy, vz = bx - ax, by - ay, bz - az, cx - ax, cy - ay, cz - az
+    n = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+    length = math.sqrt(sum(c * c for c in n))
+    return tuple(c / length for c in n) if length > 1e-12 else None
+
+
+def find_ledges(triangles, marks, rules):
+    """The ledges among `triangles`: (start, end, outward direction (x, z)), each in one
+    square of the ledges' grid, in the order they are written. Deterministic: the same
+    triangles always give the same bytes."""
+    if not triangles:
+        return []
+    # Corners are matched to the millimetre, so that the edges of separate triangles meet.
+    def key(p):
+        return (round(p[0] * 1000), round(p[1] * 1000), round(p[2] * 1000))
+
+    edges = {}
+    for number, t in enumerate(triangles):
+        for j in range(3):
+            ka, kb = key(t[j]), key(t[(j + 1) % 3])
+            if ka != kb:
+                edges.setdefault((min(ka, kb), max(ka, kb)), []).append((number, t[(j + 2) % 3]))
+    normals = [unit_normal(t) for t in triangles]
+    top, wall = rules["ledge-top"], rules["ledge-wall"]
+    pieces = []
+    for (ka, kb), users in sorted(edges.items()):
+        a, b = tuple(v / 1000.0 for v in ka), tuple(v / 1000.0 for v in kb)
+        across = math.hypot(b[0] - a[0], b[2] - a[2])
+        if across < 1e-4 or abs(b[1] - a[1]) > 0.5 * across:
+            continue  # upright, or too steep along itself to hang on
+        low = min(a[1], b[1]) - 0.05
+        for number, third in users:
+            n = normals[number]
+            if marks[number] == MARK_NONE or n is None or abs(n[1]) < top:
+                continue
+            walls = [
+                other
+                for other, corner in users
+                if other != number and normals[other] is not None and abs(normals[other][1]) <= wall and corner[1] < low
+            ]
+            if not walls and not (len(users) == 1 and marks[number] == MARK_LEDGE):
+                continue
+            # Out: across the edge, away from the floor's third corner.
+            out = ((b[2] - a[2]) / across, -(b[0] - a[0]) / across)
+            if out[0] * (third[0] - a[0]) + out[1] * (third[2] - a[2]) > 0:
+                out = (-out[0], -out[1])
+            # Start and end in a fixed order: with the outside on the right.
+            if (b[0] - a[0]) * -out[1] + (b[2] - a[2]) * out[0] < 0:
+                pieces.append((b, a, out))
+            else:
+                pieces.append((a, b, out))
+    ledges = join_ledges(sorted(set(pieces)))
+    columns = Columns(triangles)
+    kept = []
+    for start, end, out in ledges:
+        kept += room_along(start, end, out, columns, rules)
+    return cut_into_squares(kept, rules["ledge-cell"])
+
+
+def join_ledges(pieces):
+    """Pieces that carry on from one another in a straight line, facing the same way,
+    become one."""
+    by_start = {}
+    for piece in pieces:
+        by_start.setdefault(piece[0], []).append(piece)
+    used, out = set(), []
+    for piece in pieces:
+        if piece in used:
+            continue
+        used.add(piece)
+        # Back to the first of the run: a piece that ends where this one starts.
+        start, end, facing = piece
+        while True:
+            for other in by_start.get(end, ()):
+                if other not in used and other[2] == facing and straight(start, end, other[1]):
+                    used.add(other)
+                    end = other[1]
+                    break
+            else:
+                break
+        out.append((start, end, facing))
+    # Runs that begin inside another run's start (the first piece found was not the
+    # first of its line): join those too.
+    changed = True
+    while changed:
+        changed = False
+        ends = {(e, f): i for i, (s, e, f) in enumerate(out)}
+        for i, (start, end, facing) in enumerate(out):
+            j = ends.get((start, facing))
+            if j is not None and j != i and straight(out[j][0], start, end):
+                out[j] = (out[j][0], end, facing)
+                del out[i]
+                changed = True
+                break
+    return out
+
+
+def straight(a, b, c):
+    """Whether b lies on the straight line from a to c (they carry on, not turn)."""
+    u = [b[i] - a[i] for i in range(3)]
+    v = [c[i] - b[i] for i in range(3)]
+    lu, lv = math.sqrt(sum(x * x for x in u)), math.sqrt(sum(x * x for x in v))
+    return lu > 0 and lv > 0 and sum(x * y for x, y in zip(u, v)) / (lu * lv) > 0.999
+
+
+def room_along(start, end, out, columns, rules):
+    """The parts of a ledge with ground far enough below and room above: looked at every
+    LEDGE_SAMPLE metres along it."""
+    length = math.sqrt(sum((end[i] - start[i]) ** 2 for i in range(3)))
+    steps = max(1, int(math.ceil(length / LEDGE_SAMPLE)))
+    good = []
+    for k in range(steps):
+        t = (k + 0.5) / steps
+        p = [start[i] + (end[i] - start[i]) * t for i in range(3)]
+        # Below, just outside the wall: the highest surface under the edge.
+        under = [h for h in columns.heights(p[0] + out[0] * 0.1, p[2] + out[1] * 0.1) if h < p[1] - 0.05]
+        drop_ok = not under or p[1] - max(under) >= rules["ledge-drop"]
+        # Above, a little way in: nothing from (about) the floor up to the headroom. The
+        # floor itself may rise a little going in; it is not in the way.
+        above = columns.heights(p[0] - out[0] * LEDGE_INSET, p[2] - out[1] * LEDGE_INSET)
+        free = not any(p[1] + LEDGE_INSET + 0.05 < h <= p[1] + rules["ledge-headroom"] for h in above)
+        good.append(drop_ok and free)
+    out_pieces, k = [], 0
+    while k < steps:
+        if not good[k]:
+            k += 1
+            continue
+        first = k
+        while k < steps and good[k]:
+            k += 1
+        t0, t1 = first / steps, k / steps
+        if (t1 - t0) * length >= rules["ledge-length"]:
+            a = tuple(start[i] + (end[i] - start[i]) * t0 for i in range(3))
+            b = tuple(start[i] + (end[i] - start[i]) * t1 for i in range(3))
+            out_pieces.append((a, b, out))
+    return out_pieces
+
+
+def cut_into_squares(ledges, cell):
+    """The ledges cut where they cross the lines of the grid, with the grid: (cell,
+    origin x, origin z, across, deep, [(square, start, end, out)] sorted by square)."""
+    if not ledges:
+        return None
+    xs = [p[0] for s, e, _ in ledges for p in (s, e)]
+    zs = [p[2] for s, e, _ in ledges for p in (s, e)]
+    low_x, low_z = min(xs), min(zs)
+    cell = max(cell, max(max(xs) - low_x, max(zs) - low_z) / 63.5)
+    across = min(int((max(xs) - low_x) / cell), 63) + 1
+    deep = min(int((max(zs) - low_z) / cell), 63) + 1
+    pieces = []
+    for start, end, out in ledges:
+        cuts = {0.0, 1.0}
+        for axis, low in ((0, low_x), (2, low_z)):
+            a, b = start[axis] - low, end[axis] - low
+            if abs(b - a) > 1e-9:
+                for line in range(int(math.floor(min(a, b) / cell)) + 1, int(math.floor(max(a, b) / cell)) + 1):
+                    t = (line * cell - a) / (b - a)
+                    if 0.0 < t < 1.0:
+                        cuts.add(t)
+        cuts = sorted(cuts)
+        for t0, t1 in zip(cuts, cuts[1:]):
+            if t1 - t0 < 1e-6:
+                continue
+            a = tuple(start[i] + (end[i] - start[i]) * t0 for i in range(3))
+            b = tuple(start[i] + (end[i] - start[i]) * t1 for i in range(3))
+            mx, mz = (a[0] + b[0]) / 2 - low_x, (a[2] + b[2]) / 2 - low_z
+            square = min(int(mz / cell), deep - 1) * across + min(int(mx / cell), across - 1)
+            pieces.append((square, a, b, out))
+    pieces.sort()
+    if len(pieces) > 65535:
+        fail(f"{len(pieces)} ledge pieces; 65535 at most")
+    return cell, low_x, low_z, across, deep, pieces
+
+
+def ledge_block(ledges):
+    """The grab points as written at the end of a COL_ file, after its cell figures:
+    f32 square side, f32 origin x, z; u16 squares across, deep; u16 ledges; for each
+    square and one more, u16 its first ledge; then each ledge: 3 f32 start, 3 f32 end,
+    f32 outward x, z (along the ground, length 1). Then u32 the length of all that, and
+    "LDGE": the engine finds them from the end of the file, and its scene loader, which
+    stops after the cell, never reads them (crates/bevy_ps2/src/grab.rs)."""
+    cell, low_x, low_z, across, deep, pieces = ledges
+    body = struct.pack("<3f3H", cell, low_x, low_z, across, deep, len(pieces))
+    first, at = [], 0
+    for square in range(across * deep + 1):
+        while at < len(pieces) and pieces[at][0] < square:
+            at += 1
+        first.append(at)
+    body += struct.pack(f"<{len(first)}H", *first)
+    for _, a, b, out in pieces:
+        body += struct.pack("<8f", *a, *b, *out)
+    return body + struct.pack("<I", len(body)) + b"LDGE"
+
+
+def describe_ledges(ledges):
+    if not ledges:
+        return "none"
+    cell, _, _, across, deep, pieces = ledges
+    metres = sum(math.dist(a, b) for _, a, b, _ in pieces)
+    size = len(ledge_block(ledges))
+    return (
+        f"{len(pieces)} pieces, {metres:.1f} m in all, in {across}x{deep} squares of {cell:g} m "
+        f"({size} bytes)"
+    )
 
 
 if __name__ == "__main__":
@@ -499,4 +920,4 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     folder = args[1] if len(args) >= 2 else os.path.dirname(os.path.abspath(args[0]))
     os.makedirs(folder, exist_ok=True)
-    convert(args[0], folder, int(options.get("max-size", 256)), args[2] if len(args) == 3 else "")
+    convert(args[0], folder, int(options.get("max-size", 256)), args[2] if len(args) == 3 else "", options)

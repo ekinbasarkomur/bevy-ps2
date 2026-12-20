@@ -338,7 +338,7 @@ fn outlines(
                 collision.triangles.iter().for_each(&mut triangle);
                 continue;
             }
-            let cell = crate::scene::CELL;
+            let cell = collision.cell;
             for (dx, dz) in [-1.0, 0.0, 1.0]
                 .into_iter()
                 .flat_map(|dx| [-1.0, 0.0, 1.0].into_iter().map(move |dz| (dx, dz)))

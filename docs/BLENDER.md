@@ -130,6 +130,8 @@ arrives with it. These are understood by the engine and become components:
 | `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
 | `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
 | `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
+| `NoGrab` | anything (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
+| `Ledge` | anything (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
 
 Two more are read when the game asks for them: `LodDistance` on an object named
 `<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
@@ -149,6 +151,25 @@ the picture a quarter of its width a second. The two travel as plain numbers, li
 other property, and each drawn part of the object gets a `UvScroll`. Fog is not a
 property of anything in Blender: the game switches it on with the `Fog` resource, and
 `NoFog` on an object keeps it clear. Neither has been run on a console yet.
+
+### Grab points
+
+The converter finds the edges a character can take hold of (ledges) in a `COL_`
+collection by itself: where a floor meets a wall below it, with the ground at least
+0.5 m down in front and room for a character above (the rule is in
+[Collision](collision.md#2d-grab-points-and-vaulting)). For the edges to be found,
+the floor and the wall must share the edge: the same two corners, as they are in one
+mesh (boxes, extruded shapes). A floor that only rests against a separate wall object
+has no shared edge, and no ledge.
+
+Two custom properties change it for one object of the `COL_` collection:
+
+- `NoGrab`: none of its edges are ledges (a roof's rim the player should not reach,
+  a fence that is too thin to stand on). It still blocks the room above others.
+- `Ledge`: the open edges of its floors count too, edges with no other face on them:
+  a plank or a beam modelled as a single face.
+
+The build prints the count (`ledges: 128 pieces, ...`), and `--report` lists it per file.
 
 ### Markers and templates
 
@@ -475,6 +496,9 @@ contains what you meant:
 gltf2scene: target/assets/hopper/levels/LVL_Pond.scn: 19 objects, 16 meshes, 336 triangles,
             0 textures (0 KB of video memory), 0 animations, 0 armatures, 19078 bytes
 ```
+
+A `COL_` collection gets two more lines: how many grab points it has (see
+[Grab points](#grab-points)), and the lookup cell for its triangles.
 
 Notes follow it when something was left out, and a few problems stop the build:
 

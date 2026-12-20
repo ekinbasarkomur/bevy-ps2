@@ -1,0 +1,23 @@
+[package]
+name = "sweeps"
+description = "Collision questions for things that move: a ball that bounces round a small level and a capsule that walks into a step and under a beam, each swept so that it never passes through; the nearest surface, overlaps, and how much work the questions were."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# The level's triangles near the two shapes, and where each sweep stopped, drawn as
+# lines (`DebugDraw`). Built without it (`--no-default-features`) the example is the
+# same, without the lines.
+debug = ["bevy_ps2/debug"]

@@ -11,6 +11,7 @@ use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
 use bevy_math::{Vec2, Vec3, Vec4};
 use ps2_gs::{Font, Packet, Screen};
+use ps2_rt::float::sqrt;
 
 /// Characters a label keeps; the rest of a longer text is left out.
 pub(crate) const LABEL_BYTES: usize = 32;
@@ -245,6 +246,108 @@ impl DebugDraw {
         self.circle(centre, Vec3::X, Vec3::Y, radius, color);
         self.circle(centre, Vec3::X, Vec3::Z, radius, color);
         self.circle(centre, Vec3::Z, Vec3::Y, radius, color);
+    }
+
+    /// An upright capsule (as [`Collision::sweep_capsule`](crate::Collision::sweep_capsule)
+    /// has it): a ball of `radius` round every point from `half_height` below `centre`
+    /// to as far above. Its two end balls, and four lines down its sides.
+    pub fn capsule(&mut self, centre: Vec3, radius: f32, half_height: f32, color: Color) {
+        let up = Vec3::Y * half_height;
+        self.sphere(centre + up, radius, color);
+        self.sphere(centre - up, radius, color);
+        for side in [Vec3::X, Vec3::Z, -Vec3::X, -Vec3::Z] {
+            self.push(
+                centre - up + side * radius,
+                centre + up + side * radius,
+                color,
+                false,
+            );
+        }
+    }
+
+    /// The triangles of a level's collision that have a part within `reach` metres of
+    /// `centre` (a box, seen along the world's axes), as their three edges. For a level
+    /// too large to draw whole (as the `level` flag does round the camera). Not counted in
+    /// [`CollisionStats`](crate::CollisionStats).
+    pub fn collision_near(
+        &mut self,
+        collision: &crate::Collision,
+        centre: Vec3,
+        reach: f32,
+        color: Color,
+    ) {
+        collision.each_near(centre, Vec3::splat(reach), |corners| {
+            for i in 0..3 {
+                self.push(corners[i], corners[(i + 1) % 3], color, false);
+            }
+        });
+    }
+
+    /// The grab points ([`Ledges`](crate::Ledges)) with a point within `reach` metres of
+    /// `centre`: each a line along the edge, with a short tick out of the wall from its
+    /// middle.
+    pub fn ledges(&mut self, ledges: &crate::Ledges, centre: Vec3, reach: f32, color: Color) {
+        for near in ledges.near(centre, reach) {
+            let Some(ledge) = ledges.get(near.ledge) else {
+                continue;
+            };
+            let (start, end) = (Vec3::from(ledge.start), Vec3::from(ledge.end));
+            self.push(start, end, color, false);
+            let middle = (start + end) * 0.5;
+            self.push(middle, middle + Vec3::from(ledge.out) * 0.2, color, false);
+        }
+    }
+
+    /// Where a sweep stopped: the shape where it touches (a capsule of `radius` and
+    /// `half_height`, a ball if that is 0), a cross on the point touched, and a short
+    /// line out of the surface along the normal.
+    pub fn sweep_hit(
+        &mut self,
+        hit: &crate::SweepHit,
+        radius: f32,
+        half_height: f32,
+        color: Color,
+    ) {
+        if half_height > 0.0 {
+            self.capsule(hit.centre, radius, half_height, color);
+        } else {
+            self.sphere(hit.centre, radius, color);
+        }
+        self.cross(hit.point, radius.max(0.1), color);
+        self.ray(hit.point, hit.normal * radius.max(0.25), color);
+    }
+
+    /// A capsule from `a` to `b` in any direction (as
+    /// [`Overlaps::hits_in_capsule`](crate::Overlaps::hits_in_capsule) has it): its two
+    /// end balls and four lines along its sides.
+    pub fn capsule_between(&mut self, a: Vec3, b: Vec3, radius: f32, color: Color) {
+        self.sphere(a, radius, color);
+        self.sphere(b, radius, color);
+        let along = b - a;
+        // Two directions across the capsule, of length 1.
+        let side = if along.length_squared() > 1e-12 {
+            (along / sqrt(along.length_squared())).any_orthonormal_pair()
+        } else {
+            (Vec3::X, Vec3::Z)
+        };
+        for offset in [side.0, side.1, -side.0, -side.1] {
+            self.push(a + offset * radius, b + offset * radius, color, false);
+        }
+    }
+
+    /// A shot from `from` towards `to` and what it met first (from
+    /// [`Overlaps::first_hit`](crate::Overlaps::first_hit) and the like): the line as far
+    /// as the hit, a cross on the point and a short line out along the normal; the whole
+    /// line, without a cross, when it met nothing.
+    pub fn first_hit(&mut self, from: Vec3, to: Vec3, hit: Option<&crate::FirstHit>, color: Color) {
+        match hit {
+            Some(hit) => {
+                self.push(from, hit.point(), color, false);
+                self.cross(hit.point(), 0.2, color);
+                self.push(hit.point(), hit.point() + hit.normal() * 0.3, color, false);
+            }
+            None => self.push(from, to, color, false),
+        }
     }
 
     /// A level square of lines round `centre`, `size` metres a side with a line every
