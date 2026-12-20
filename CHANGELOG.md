@@ -229,6 +229,7 @@ Work for 0.12.0.
   the tests, a 90-frame window run, and the system calls themselves (a warp to where the
   cursor already was succeeds); Windows only type-checked; the real mouse not yet moved
   by a person.
+- PC window on a Mac: a click now gives the game the mouse. minifb 0.29 tells whether the window is in front the other way round on macOS, so the mouse never turned the camera there.
 
 ## [0.11.0] - not released yet
 

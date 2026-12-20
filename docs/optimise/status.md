@@ -26,9 +26,9 @@ is the compiler and linker.
 | Status | Rows |
 |---|---|
 | built, run on a console | 17 |
-| built, not run on a console | 15 |
-| partly built | 29 |
-| not built | 44 |
+| built, not run on a console | 16 |
+| partly built | 30 |
+| not built | 42 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
 | **total** | **105** |
 
@@ -108,7 +108,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Rolling friction | [physics](physics.md#rolling-friction) | EE | not built | the trial's prototype damps every body's spin by 0.995 a step | **differs**: every body, touching or not | awake bodies (trial only) |
 | Limiting contacts and shrinking the solver's data | [physics](physics.md#limiting-contacts-and-shrinking-the-solvers-data) | EE | not built | the trial's contact record is 120 bytes, no cap | — | contacts (trial only) |
 | Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
-| Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | not built | searched `critically`, `damped`, `spring`; cameras ease with `lerp` | — | none |
+| Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | built, not run on a console | `Spring` (`spring.rs`), used by `Climb` (`examples/climb`, 0.12.0 work); the camera's `.spring()` has its own copy | — | none |
 | Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | not built | searched `verlet`, `ragdoll`, `rope`, `cloth` | — | none |
 | Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
 
@@ -227,3 +227,15 @@ branches that night:
 | 4. Grab points | not built | — | the converter's scan of `Climbable` edges; a grid of points per tile; vaulting (game side) |
 | 5. A body on a spring | not built | — | a critically damped spring and a pendulum; one dynamic capsule held to a grab point |
 | 6. Hit queries | partly built | `View::screen_to_ray` (aiming at the screen's centre) | a ray that returns the entity hit; a capsule sweep for a blade |
+
+After that night (20 December 2026), all six are on `develop`, built and checked on a PC
+and the web, none run on a console:
+
+| Piece | State | What was built | Still missing |
+|---|---|---|---|
+| 1. Collision queries | built, not run on a console | ball and capsule sweeps, closest point, overlaps, `CollisionStats`, a cell chosen by the converter (opt-in); `examples/sweeps` | a grid per tile; 100 rays timed on a console |
+| 2. Character and camera | built, not run on a console | `CharacterShape::Capsule` in three stages, `max_drop`, crouching with `room_to_stand`; `FollowCamera` tilt, aim, ball sweep, spring; `Hidden`; `examples/walker` | moving platforms; a ledge guard along diagonal edges |
+| 3. Pose tools, two-bone IK | built, not run on a console | `two_bone_ik`, `FootIk` at the job rank `POSE`; `examples/feet` | IK on a console; a rate by distance |
+| 4. Grab points | built, not run on a console | the converter writes ledges (`NoGrab`, `Ledge`); `Ledges::near`, `vault_check`; `examples/ledges` | ledges on moving objects |
+| 5. A body on a spring | built, not run on a console | `Spring`, `Climb` (along, up, over the top, let go), `HandIk`; `examples/climb` | climbing down, round corners, across gaps; a swinging body |
+| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`; `examples/targets` | the surface type |
