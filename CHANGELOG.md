@@ -217,6 +217,7 @@ Work for 0.12.0.
 
 ### Fixed
 
+- The frame log prints its block one line a frame. Printed in one frame it took about 17 ms on a console, so `rally --test` built with it failed "every frame fits its time budget" (24 ms at frame 400) under every build setting.
 - PC window on a Mac: a click now gives the game the mouse. minifb 0.29 tells whether the window is in front the other way round on macOS, so the mouse never turned the camera there.
 
 ## [0.11.0] - not released yet
