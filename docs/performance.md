@@ -56,7 +56,9 @@ out on your own console what a scene of a given size costs.
 
 One frame's numbers jump about. To compare two builds of the same game (a change to the
 engine, another [build setting](build-settings.md)), the `frame-log` feature of bevy_ps2 sums every
-counter above over a fixed run of frames and prints one block; the game then goes on:
+counter above over a fixed run of frames and prints one block, one line a frame (a
+console prints slowly, and a whole block in one frame broke `rally`'s time budget); the
+game then goes on:
 
 ```sh
 PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log

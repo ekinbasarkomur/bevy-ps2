@@ -1,6 +1,7 @@
 //! The frame log: every timing counter of [`FrameStats`] summed over a fixed run of
-//! frames, printed as one block; the game then goes on, so a test that checks later still
-//! gives its verdict. For comparing two builds of the same game on a console (docs/performance.md, "Measuring a whole run").
+//! frames, printed as one block, one line a frame (a console prints slowly: the whole
+//! block in one frame took about 17 ms and broke a test's time budget); the game then
+//! goes on, so a test that checks later still gives its verdict. For comparing two builds of the same game on a console (docs/performance.md, "Measuring a whole run").
 //!
 //! Only in a build with the `frame-log` feature of bevy_ps2. The frames are chosen when
 //! the game is built: `PS2_FRAME_LOG=100..700` (the default) counts the frames from the
@@ -109,7 +110,8 @@ fn values(stats: &FrameStats, collision: CollisionStats) -> [u32; NAMES.len()] {
 /// Sums and largest values so far.
 #[derive(Default)]
 pub(crate) struct Totals {
-    printed: bool,
+    /// Lines of the block printed so far.
+    printed: usize,
     frames: u32,
     /// The collision totals when the last frame ended.
     collision: CollisionStats,
@@ -126,14 +128,17 @@ impl Totals {
         }
     }
 
-    /// The block: a first line, one line per counter, a last line. The mean has one decimal.
-    fn print(&self) {
-        println!(
-            "frame-log begin from={} to={} frames={}",
-            RANGE.0, RANGE.1, self.frames
-        );
-        let frames = self.frames.max(1) as u64;
-        for (i, name) in NAMES.iter().enumerate() {
+    /// Line `line` of the block: a first line, one line per counter, a last line. The
+    /// mean has one decimal. Lines past the last print nothing.
+    fn print(&self, line: usize) {
+        if line == 0 {
+            println!(
+                "frame-log begin from={} to={} frames={}",
+                RANGE.0, RANGE.1, self.frames
+            );
+        } else if let Some(name) = NAMES.get(line - 1) {
+            let i = line - 1;
+            let frames = self.frames.max(1) as u64;
             let tenths = (self.sums[i] * 10 + frames / 2) / frames;
             println!(
                 "frame-log {name} frames={} mean={}.{} max={}",
@@ -142,8 +147,9 @@ impl Totals {
                 tenths % 10,
                 self.max[i]
             );
+        } else if line == NAMES.len() + 1 {
+            println!("frame-log end");
         }
-        println!("frame-log end");
     }
 }
 
@@ -155,9 +161,9 @@ pub(crate) fn run(stats: Res<FrameStats>, mut totals: Local<Totals>) {
     // `frame` counts frames presented: the one just shown is number `frame`.
     if stats.frame >= RANGE.0 && stats.frame < RANGE.1 {
         totals.add(values(&stats, frame));
-    } else if stats.frame >= RANGE.1 && !totals.printed {
-        totals.print();
-        totals.printed = true;
+    } else if stats.frame >= RANGE.1 && totals.printed <= NAMES.len() + 1 {
+        totals.print(totals.printed);
+        totals.printed += 1;
     }
 }
 
