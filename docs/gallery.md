@@ -117,7 +117,7 @@ everything it needs already in it, so it reads even with scripts turned off:
 - **A search box** at the top (press `/` to get there): it finds pages and sections by
   their titles, their headings and their first words, and shows where each word was
   found. Arrows choose, Enter opens. The index is a file the site build writes
-  (`docs/search.js`, about 330 KB, loaded the first time the box is used): no server
+  (`docs/search.js`, about 1.2 MB, loaded the first time the box is used): no server
   and no other site is asked.
 - **Light or dark** as your system is set; code coloured as in the examples' pages, with
   a **Copy** button on each sample; tables that scroll sideways on a phone; a `#` beside
@@ -141,6 +141,21 @@ A row for a page in a folder that comes right after another page's row (the rows
 `inside/drawing.md` and its sister pages after `bevy-on-ps2.md`) is a chapter of that
 page: the sidebar shows it indented under it. A diagram in `docs/images/` may be an SVG
 file; it keeps its white background in the dark theme.
+
+**Folders of short pages.** The book prefers many short pages to a few long ones.
+`docs/features/`, `docs/examples/` and `docs/properties/` each hold one short page per
+feature, example program and Blender property, and `docs/README.md` lists only each
+folder's index (`features/README.md`). The index says what is in the folder the same
+way `docs/README.md` does for the book: each `##` heading with a table is a
+sub-category, each row a page. On the site such a folder is a group of its own at the
+top of the sidebar; its sub-categories fold away, and the one the page is in is open.
+A short page has a trail above its title (folder › sub-category, both links), and its
+previous and next pages stay inside its folder. The indexes' tables are written by
+`tools/doc-page.py index` from the pages, each of which names its category on a
+`Category:` line ([Contributing](../CONTRIBUTING.md#short-pages-examples-features-properties));
+the site shows that line as the trail. A picture in a page of a folder is written
+`../images/<file>`, and a small one in a table as
+`<img src="../images/examples/<name>.png" width="128" alt="<name>">`.
 
 A page that the contents do not list still gets its page, under "More pages" at the
 end of the sidebar; the self-test counts that as a mistake. A row may also name a file

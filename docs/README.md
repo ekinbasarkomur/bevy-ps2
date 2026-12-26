@@ -20,7 +20,10 @@ first run to a disc image, assuming you know none of them.
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
   [the examples' gallery](gallery.md), with its code beside it;
-  [Every example](examples.md) lists them with a picture each.
+  [Examples](examples/README.md) has a short page for each.
+- **Looking for one thing?** [Features](features/README.md) has a short page for each
+  feature of the engine, and [Properties](properties/README.md) one for everything that
+  can be set in Blender.
 
 ## Start here
 
@@ -33,8 +36,18 @@ first run to a disc image, assuming you know none of them.
 | [Getting started](getting-started.md) | What to install, then your first run on a PC, in a browser and on a console |
 | [Your first game](first-game.md) | A small game made step by step from `./x new`, with checks that it works |
 | [A whole small game](showcase.md) | A finished game of two levels, and which part of the engine each of its pieces uses |
-| [Every example](examples.md) | An index of every example: what it shows, a picture, how to run it, its controls, how many checks it has and whether it has run on a console |
 | [The examples' gallery](gallery.md) | Every example running in a web page, with its code, its files and its models; how to build the gallery yourself |
+
+## Look something up
+
+Short pages, one thing each, in categories. Every feature's page names the example
+program that shows it and the Blender properties that drive it, and the other way round.
+
+| Page | What is in it |
+|---|---|
+| [Features](features/README.md) | A page for each feature of the engine: what it is, how to switch it on, the smallest example, its settings, its example program, what it costs |
+| [Examples](examples/README.md) | A page for each example program: what it shows, a picture, how to run it, its controls, its checks, what it uses, whether it has run on a console |
+| [Properties](properties/README.md) | A page for each Blender custom property and naming convention: where to put it, its values, what it becomes in the game, which example shows it |
 
 ## How Bevy runs on a PS2
 

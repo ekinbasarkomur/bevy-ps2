@@ -1,0 +1,181 @@
+# Examples
+
+An example is one folder in `examples/`: a small program that shows one thing and checks
+itself. Each has a short page here: what it shows, a picture, how to run it, its
+controls, the checks it makes, the features, engine types and Blender properties it
+uses, whether it has run on a console, and its files.
+
+Run any of them by name: `./x pc <name> --run` opens it in a window,
+`./x pc <name> --test` runs its checks on this machine, `./x web <name> --run` serves it
+to a browser, and `./x ps2 <name> --release --test` runs its checks on a console. With
+`--test` the program ends with a line `PS2TEST status=N`, where N is the number of
+checks that failed ([Testing a game](../testing.md)). `./x gallery --run` builds one web
+site with every example running in it ([The examples' gallery](../gallery.md)).
+
+Controls are named by the controller: Cross, Circle, Square and Triangle are the ✕, ○, □
+and △ buttons. The keys and the mouse that stand in for them on a PC and in a browser
+are the same for every example: see [Input](../input.md#buttons). Many examples play by
+themselves at first in a test and on a console; in the window and on the web page F1
+starts that
+([Games that play by themselves](../input.md#games-that-play-by-themselves)).
+
+- What each example shows of the engine: [Features](../features/README.md).
+- What its Blender files may say: [Properties](../properties/README.md).
+
+The tables below are written by `tools/doc-page.py index` from the pages; to add an
+example's page, `tools/doc-page.py example <name>`
+([Contributing](../../CONTRIBUTING.md#docs)).
+
+## Small complete games
+
+Whole games, small: several features working together.
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`rally`](rally.md) | **Pebble Rally**: three laps of a circuit against three computer drivers | <img src="../images/examples/rally.png" width="128" alt="rally"> |
+| [`scene`](scene.md) | **Hamlet**: a small place to walk around in, laid out the way a Blender game is: a level, an animated character, a flag on bones, collision and custom properties | <img src="../images/examples/scene.png" width="128" alt="scene"> |
+| [`bricks`](bricks.md) | **Lantern Wall**: a bat-and-ball game | <img src="../images/examples/bricks.png" width="128" alt="bricks"> |
+| [`forage`](forage.md) | **Dew Run**: a beetle gathers dewdrops from a lawn before the morning is over | <img src="../images/examples/forage.png" width="128" alt="forage"> |
+| [`tiles`](tiles.md) | **Tile Trot**: a chick walks along a meadow that is wider than the screen | <img src="../images/examples/tiles.png" width="128" alt="tiles"> |
+| [`hopper`](hopper.md) | **Pond Hop**: cross a pond on stepping stones and pick up five gems on the way | <img src="../images/examples/hopper.png" width="128" alt="hopper"> |
+| [`gleamway`](gleamway.md) | **Gleamway**: a whole small game in two levels | <img src="../images/examples/gleamway.png" width="128" alt="gleamway"> |
+
+## First programs
+
+Where to begin reading.
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`hello`](hello.md) | The smallest program: it prints one line and reports success |  |
+| [`quads`](quads.md) | A Bevy game loop: 500 bouncing quads and a square that the player steers | <img src="../images/examples/quads.png" width="128" alt="quads"> |
+
+## 2D
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`sprites`](sprites.md) | Textures and text: sprites at several sizes, tints and opacities, and the built-in font | <img src="../images/examples/sprites.png" width="128" alt="sprites"> |
+| [`pictures`](pictures.md) | Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all | <img src="../images/examples/pictures.png" width="128" alt="pictures"> |
+
+## 3D and models
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`cubes`](cubes.md) | 3D: lit cubes, a camera and a depth buffer, with text on top | <img src="../images/examples/cubes.png" width="128" alt="cubes"> |
+| [`models`](models.md) | Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from differently coloured parts | <img src="../images/examples/models.png" width="128" alt="models"> |
+| [`gallery`](gallery.md) | Five props made in Blender, shown one at a time on a turning stand: vertex colours, a texture, several materials, see-through glass and a cut-out | <img src="../images/examples/gallery.png" width="128" alt="gallery"> |
+| [`extras`](extras.md) | More for models: a field of crates that is one entity, pictures that face the camera, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, and a box riding on its fin | <img src="../images/examples/extras.png" width="128" alt="extras"> |
+| [`auto-lod`](auto-lod.md) | Automatic levels of detail: a statue of 20,160 triangles, cut by the converter to 2,000 triangles and three coarser versions with smaller textures, and a column whose version made by hand is kept | <img src="../images/examples/auto-lod.png" width="128" alt="auto-lod"> |
+
+## Animation
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`puppet`](puppet.md) | A character on bones: a lantern fish bent by a five-bone armature from Blender, with three animations to switch between, faster, slower, backwards and paused | <img src="../images/examples/puppet.png" width="128" alt="puppet"> |
+| [`layers`](layers.md) | Animation layers: five copies of one figure | <img src="../images/examples/layers.png" width="128" alt="layers"> |
+| [`feet`](feet.md) | Feet on the ground: a character on stairs and a slope, each foot put on the floor under it, the hips lowered and the knees bending forwards | <img src="../images/examples/feet.png" width="128" alt="feet"> |
+
+## Collision and movement
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`bumps`](bumps.md) | What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays | <img src="../images/examples/bumps.png" width="128" alt="bumps"> |
+| [`sweeps`](sweeps.md) | Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so that it never passes through | <img src="../images/examples/sweeps.png" width="128" alt="sweeps"> |
+| [`walker`](walker.md) | A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head | <img src="../images/examples/walker.png" width="128" alt="walker"> |
+| [`motor`](motor.md) | Movement by components: a player and a scripted walker are both moved only by `MoveIntent` |  |
+| [`ledges`](ledges.md) | Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs a high one, hangs and pulls itself up | <img src="../images/examples/ledges.png" width="128" alt="ledges"> |
+| [`climb`](climb.md) | Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up | <img src="../images/examples/climb.png" width="128" alt="climb"> |
+
+## Hits and aiming
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`targets`](targets.md) | Hit queries: a crosshair that finds the first thing under it; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the two crates in front once each; aim assist | <img src="../images/examples/targets.png" width="128" alt="targets"> |
+| [`aim`](aim.md) | Aim assist and nothing else: a view turned with the right stick and five targets round it, one of them behind a wall | <img src="../images/examples/aim.png" width="128" alt="aim"> |
+| [`aim-targets`](aim-targets.md) | Aim assist by property: a small range made by a script the way Blender would export it |  |
+
+## Levels and worlds
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`levels`](levels.md) | Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers | <img src="../images/examples/levels.png" width="128" alt="levels"> |
+
+## Cameras
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`cameras`](cameras.md) | Every kind of camera the engine has: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen onto the ground | <img src="../images/examples/cameras.png" width="128" alt="cameras"> |
+
+## Effects and lighting
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`sparks`](sparks.md) | A fountain of sparks made of small quads, one entity for each spark, with the frame's work time on screen | <img src="../images/examples/sparks.png" width="128" alt="sparks"> |
+| [`embers`](embers.md) | Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-shot, with and without a picture, in 2D and in 3D behind and in front of a wall and a pane of glass | <img src="../images/examples/embers.png" width="128" alt="embers"> |
+| [`mixes`](mixes.md) | The three ways something can be mixed with what is behind it: over it, added to it, taken away from it | <img src="../images/examples/mixes.png" width="128" alt="mixes"> |
+| [`mist`](mist.md) | Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, and a pond whose texture slides | <img src="../images/examples/mist.png" width="128" alt="mist"> |
+| [`fog`](fog.md) | Fog by distance over a world-sized view: nine blocks out to 100 metres in a fog from 45 to 95 metres, then a thick one from 10 to 40 in another colour, then none, then under coloured lights |  |
+| [`dusk`](dusk.md) | A walled yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, and a sky | <img src="../images/examples/dusk.png" width="128" alt="dusk"> |
+| [`lantern`](lantern.md) | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, and a lantern that lights the crate beside it | <img src="../images/examples/lantern.png" width="128" alt="lantern"> |
+
+## Sound
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`beep`](beep.md) | Sound: three seconds of a 1000 Hz test tone, then notes and noises on the controller's buttons | <img src="../images/examples/beep.png" width="128" alt="beep"> |
+| [`music`](music.md) | Music played from a file as it goes: a short tune loops and a sound effect plays over it | <img src="../images/examples/music.png" width="128" alt="music"> |
+| [`jukebox`](jukebox.md) | A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in code and music from a file, with a level meter | <img src="../images/examples/jukebox.png" width="128" alt="jukebox"> |
+| [`echoes`](echoes.md) | Sound with controls: volume groups set from a menu, a sound and music that fade, a crossfade between two tunes, and a sound that circles the listener | <img src="../images/examples/echoes.png" width="128" alt="echoes"> |
+
+## Input
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`gamepad`](gamepad.md) | The controller without Bevy: a square moved with the d-pad or the left stick |  |
+| [`players`](players.md) | Two players, two controllers: each moves a square of their own | <img src="../images/examples/players.png" width="128" alt="players"> |
+
+## UI
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`menu`](menu.md) | Which screen the game is on is a Bevy state: a title screen, an options screen, a game and a pause screen, with the menus of `UiPlugin` | <img src="../images/examples/menu.png" width="128" alt="menu"> |
+| [`screens`](screens.md) | The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause, a text box that types, and fades between screens | <img src="../images/examples/screens.png" width="128" alt="screens"> |
+
+## Time, display and debugging
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`tweens`](tweens.md) | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator | <img src="../images/examples/tweens.png" width="128" alt="tweens"> |
+| [`display`](display.md) | Display options: a clock that steps one TV frame per update, so a bar is at the same place in every run, and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | <img src="../images/examples/display.png" width="128" alt="display"> |
+| [`debugs`](debugs.md) | The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion | <img src="../images/examples/debugs.png" width="128" alt="debugs"> |
+
+## Saving and files
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`assets`](assets.md) | A game's files: a model, a picture and a sound loaded by name while the program runs | <img src="../images/examples/assets.png" width="128" alt="assets"> |
+| [`saves`](saves.md) | Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report | <img src="../images/examples/saves.png" width="128" alt="saves"> |
+| [`launches`](launches.md) | A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together | <img src="../images/examples/launches.png" width="128" alt="launches"> |
+| [`slots`](slots.md) | Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice | <img src="../images/examples/slots.png" width="128" alt="slots"> |
+| [`files`](files.md) | File access: it writes a file on the development machine, reads it back and compares |  |
+
+## Measuring and diagnosing
+
+Programs that test the basics, measure a cost, or collect pictures from a console to make the PC's model of the graphics chip exact. Most show little on screen.
+
+| Example | What it shows | Picture |
+|---|---|---|
+| [`selftest`](selftest.md) | Checks that the basics behave on the real console: 64-bit and 128-bit integers, hardware floats, the heap, formatting and atomics |  |
+| [`triangle`](triangle.md) | The first picture: a shaded triangle and a flat rectangle on a dark blue background | <img src="../images/examples/triangle.png" width="128" alt="triangle"> |
+| [`vu1test`](vu1test.md) | The vector unit step by step: it runs both of the unit's programs (one white light; coloured lights) on a few triangles, compares what they wrote with the Rust reference, and checks the picture | <img src="../images/examples/vu1test.png" width="128" alt="vu1test"> |
+| [`ecs-bench`](ecs-bench.md) | How much Bevy costs on the PS2: the frame time and memory of Bevy's `App` and ECS, empty and then with 1000 and 5000 moving entities |  |
+| [`stress`](stress.md) | A 3D load test: a grid of turning cubes or balls, and where each frame's time went, on screen and once a second on the output | <img src="../images/examples/stress.png" width="128" alt="stress"> |
+| [`bigvram`](bigvram.md) | More video memory than a PS2 has, on a PC and in a browser | <img src="../images/examples/bigvram.png" width="128" alt="bigvram"> |
+| [`shades`](shades.md) | A measuring program: it draws one shaded triangle after another and writes each picture to the development machine, so that the way a real console steps colours across a triangle could be built into the software model of the graphics chip |  |
+| [`texels`](texels.md) | A measuring program: it draws textured triangles over a texture whose every point says where it is, and writes each picture to the development machine, to work out which point of a texture each pixel takes |  |
+| [`blends`](blends.md) | A measuring program for blending: it draws grids of blended pixels, reads them back and compares every one with the blend formula of the software model |  |
+| [`bilin`](bilin.md) | A measuring program for smoothed (bilinear) textures, which the engine does not offer yet: it draws each probe smoothed and again with its texture coordinates, to be dumped from a console and fitted with `tools/fit-bilinear.py` |  |
+| [`threads`](threads.md) | A diagnostic: it lists the threads alive on the console and their priorities, which decides the priority a program must run at |  |
+| [`spin`](spin.md) | A program that hangs on purpose: after reporting, it loops for ever |  |
+| [`oops`](oops.md) | A program that fails on purpose, to show what each kind of failure looks like on the TV: a panic, a CPU fault, a stack overflow or running out of memory | <img src="../images/examples/oops.png" width="128" alt="oops"> |
+| [`trial-own`](trial-own.md) | The physics trial on the project's own prototype engine: a walled yard of boxes and balls, a larger ball to roll through them, and what a physics step costs | <img src="../images/examples/trial-own.png" width="128" alt="trial-own"> |
+| [`trial-bullet`](trial-bullet.md) | The physics trial on `bullet-physics` 0.3.0, a Rust port of Bullet: the same yard of boxes and balls as [`trial-own`](trial-own.md), with this engine behind it | <img src="../images/examples/trial-bullet.png" width="128" alt="trial-bullet"> |

@@ -9,23 +9,34 @@ only listed with `--web`.
 Reference: every type the `bevy_ps2` crate exports (the `pub use` lines and `pub struct`
 in its lib.rs) must have a heading of its own in docs/reference.md.
 
-Examples: every folder in examples/ must be in a table of README.md's "Examples" section
-and have a heading of its own in docs/examples.md.
-
-Blender: every custom property the loader (crates/bevy_ps2/src/scene.rs) or the converter
-(tools/gltf2scene.py, tools/lod.py) reads by name must be named in docs/BLENDER.md.
+Short pages: the three folders docs/examples/, docs/features/ and docs/properties/ hold
+one short page per example, feature and property (tools/doc-page.py starts one).
+- Every folder in examples/ must have docs/examples/<name>.md and be in a table of
+  README.md's "Examples" section.
+- Every custom property the loader (crates/bevy_ps2/src/scene.rs), a component made from
+  a property (`impl FromProperty`) or the converter (tools/gltf2scene.py, tools/lod.py)
+  reads by name must have docs/properties/<Name>.md and be named in docs/BLENDER.md.
+- Every row of the table in README.md's "Features" section must link to a page in
+  docs/features/.
+- Every such page must have its kind's fixed sub-sections, in order (the lists are in
+  tools/doc-page.py), a `Category:` line, and no `TODO` left by the scaffold. A property's
+  "Shown by" and a feature's "Example program" must link to an example's page or say that
+  there is none yet ("No example shows this yet." / "None yet.").
+- The three indexes (docs/<folder>/README.md) and the examples' "Uses" lines must be in
+  step with the pages: `tools/doc-page.py index` writes them.
 
 Settings: every cargo feature of a crate in crates/, and every environment variable the
 build, the tools or a running game reads, must be named in docs/settings.md.
 
-`--list` prints the properties, features and variables it found, to see what is checked.
+`--list` prints the properties, features and variables it found, to see what is checked,
+and the features and properties that no example shows yet.
 
 Exit status 1 if a link is dead or any of these is missing.
 """
 import glob, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|<img src=\"([^\"]+)\"")
 FENCE = re.compile(r"^(```|~~~)")
 
 
@@ -73,7 +84,7 @@ dead, web, checked = [], set(), 0
 for name in sorted(tracked_markdown()):
     path = os.path.join(ROOT, name)
     for number, line in enumerate(prose(path), 1):
-        for target in LINK.findall(line):
+        for target in (written or picture for written, picture in LINK.findall(line)):
             if re.match(r"[a-z][a-z0-9+.-]*:", target):
                 web.add(target)
                 continue
@@ -115,31 +126,62 @@ def named(text):
 
 
 undocumented = []
-# Every example is in README's tables and in the examples' index.
+# The short pages: one per example, property and feature (tools/doc-page.py has the rules).
+import importlib.util
+spec = importlib.util.spec_from_file_location("doc_page", os.path.join(ROOT, "tools", "doc-page.py"))
+doc_page = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(doc_page)
 examples = sorted(name for name in os.listdir(os.path.join(ROOT, "examples"))
                   if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")))
 section = re.search(r"^## Examples\n(.*?)^## ", read("README.md"), re.M | re.S)
 in_tables = named("\n".join(line for line in (section.group(1) if section else "").splitlines() if line.startswith("|")))
-indexed = set(re.findall(r"^### `([\w-]+)`", read("docs/examples.md"), re.M))
 for name in examples:
     if name not in in_tables:
         undocumented.append(f"README.md: the example `{name}` is in no table of the Examples section")
-    if name not in indexed:
-        undocumented.append(f"docs/examples.md has no heading for the example `{name}`")
-# Every custom property the loader or the converter reads is in the Blender guide.
-loader = read("crates/bevy_ps2/src/scene.rs").split("\nmod tests")[0]      # its tests name properties of their own
-properties = set(re.findall(r'(?:\.has|\.number|\.text|\bnumber|\bbits)\("([A-Z]\w*)"', loader))
-properties.update(re.findall(r'\b(?:name|n|key) == "([A-Z]\w*)"', loader))
-properties.update(re.findall(r'\("([A-Z]\w*)", Value::', loader))
-converter = read("tools/gltf2scene.py")
-properties.update(re.findall(r'extras\.get\("(\w+)"\)', converter))
-properties.update(re.findall(r'startswith\("(Event\.)"\)', converter))
-defaults = re.search(r"^DEFAULTS = \{(.*?)^\}", read("tools/lod.py"), re.M | re.S)
-properties.update(re.findall(r'^    "(\w+)":', defaults.group(1) if defaults else "", re.M))
+    if name not in doc_page.pages("examples"):
+        undocumented.append(f"the example `{name}` has no page docs/examples/{name}.md (tools/doc-page.py example {name})")
+for name in doc_page.pages("examples"):
+    if name not in examples:
+        undocumented.append(f"docs/examples/{name}.md is the page of an example that is not in examples/")
+# Every custom property the loader, a component or the converter reads has a page, and is in the Blender guide.
+properties = doc_page.properties_read()
 blender = read("docs/BLENDER.md")
 for name in sorted(properties):
+    if name not in doc_page.pages("properties"):
+        undocumented.append(f"the custom property `{name}` has no page docs/properties/{name}.md (tools/doc-page.py property {name})")
     if f"`{name}" not in blender:
         undocumented.append(f"docs/BLENDER.md does not name the custom property `{name}`")
+# Every row of README's feature table links to a feature's page.
+section = re.search(r"^## Features\n(.*?)^## ", read("README.md"), re.M | re.S)
+rows = [line for line in (section.group(1) if section else "").splitlines() if line.startswith("|")][2:]
+for line in rows:
+    if not re.search(r"\]\(docs/features/[\w-]+\.md\)", line):
+        undocumented.append(f"README.md: the row \"{line[2:60].strip()}...\" of the Features table links to no page of docs/features/ "
+                            "(tools/doc-page.py feature <name>)")
+# Each short page has its fixed sub-sections and says which example shows it.
+unshown = {"features": [], "properties": []}
+for kind, wanted in doc_page.SECTIONS.items():
+    for name in doc_page.pages(kind):
+        where, text = f"docs/{kind}/{name}.md", read("docs", kind, name + ".md")
+        outside = "\n".join(line for line in text.split("```")[0::2])
+        found = [heading for heading in re.findall(r"^## (.*?)\s*$", outside, re.M)]
+        if found != wanted:
+            undocumented.append(f"{where}: its sub-sections must be, in this order: {' · '.join(wanted)} "
+                                f"(missing: {', '.join(h for h in wanted if h not in found) or 'none'}; "
+                                f"not expected: {', '.join(h for h in found if h not in wanted) or 'none'})")
+        if not doc_page.category(text):
+            undocumented.append(f"{where}: no line `Category: [{doc_page.KINDS[kind][0]}](README.md) › <category>` under its title")
+        if "TODO" in text:
+            undocumented.append(f"{where}: {text.count('TODO')} TODO left to fill in")
+        if kind in doc_page.NO_EXAMPLE:
+            part = doc_page.section(text, "Shown by" if kind == "properties" else "Example program")
+            if part.startswith(doc_page.NO_EXAMPLE[kind]):
+                unshown[kind].append(name)
+            elif not doc_page.linked(part, "examples"):
+                undocumented.append(f"{where}: its \"{'Shown by' if kind == 'properties' else 'Example program'}\" links to no page of "
+                                    f"docs/examples/ and does not begin \"{doc_page.NO_EXAMPLE[kind]}\"")
+for path in doc_page.reindex(check=True):
+    undocumented.append(f"{path} is not in step with the short pages: run tools/doc-page.py index")
 # Every cargo feature and every environment variable is on the settings page.
 settings = named(read("docs/settings.md"))
 features = set()
@@ -172,10 +214,13 @@ for line in dead:
     print("dead link:", line)
 if "--list" in sys.argv:
     print("Blender properties:", " ".join(sorted(properties)))
+    print("features no example shows yet:", " ".join(unshown["features"]) or "none")
+    print("properties no example shows yet:", " ".join(unshown["properties"]) or "none")
     print("cargo features:", " ".join(sorted(features)))
     print("environment variables:", " ".join(sorted(variables)))
 print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
       f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference; "
-      f"{len(examples)} examples, {len(properties)} Blender properties, {len(features)} cargo features and "
+      f"{len(examples)} examples, {len(properties)} Blender properties and {len(doc_page.pages('features'))} features with a page each, "
+      f"{len(features)} cargo features and "
       f"{len(variables)} environment variables, {len(undocumented)} not documented")
 sys.exit(1 if dead or missing or undocumented else 0)

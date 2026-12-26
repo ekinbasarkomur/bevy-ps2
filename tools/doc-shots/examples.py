@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Puts a picture of every example into docs/examples.md. Usage: tools/doc-shots/examples.py
+"""Puts a picture of every example into its page. Usage: tools/doc-shots/examples.py
 
 The pictures are the thumbnails the gallery takes while it is built (`./x gallery`
 first: target/gallery/examples/<name>/thumb.png, the example's own frame buffer after
 150 frames or more; see docs/gallery.md). Each is halved, stored with at most 64 colours
-as docs/images/examples/<name>.png, and named in docs/examples.md under the example's
-heading (the line is replaced if it is there already). An example the gallery has no
-picture of (a program for the console only, or one with nothing on screen) gets none.
+as docs/images/examples/<name>.png, and named under "Picture" in the example's page,
+docs/examples/<name>.md (the section's text is replaced). An example the gallery has no
+picture of (a program for the console only, or one with nothing on screen) keeps what
+its page says. The index of the examples (docs/examples/README.md) shows the same
+pictures small: `tools/doc-page.py index` brings it in step.
 """
 import os
 import re
@@ -14,23 +16,15 @@ import re
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PAGE = os.path.join(ROOT, "docs", "examples.md")
+PAGES = os.path.join(ROOT, "docs", "examples")
 OUT = os.path.join(ROOT, "docs", "images", "examples")
 
 os.makedirs(OUT, exist_ok=True)
-lines, out, made, without = open(PAGE, encoding="utf-8").read().split("\n"), [], 0, []
-at = 0
-while at < len(lines):
-    line = lines[at]
-    out.append(line)
-    at += 1
-    heading = re.fullmatch(r"### `([\w-]+)`", line)
-    if not heading:
+made, without = 0, []
+for file in sorted(os.listdir(PAGES)):
+    name = file[:-3]
+    if not file.endswith(".md") or file == "README.md":
         continue
-    name = heading.group(1)
-    # The picture line of an earlier run, with the empty line before it.
-    if at + 1 < len(lines) and lines[at] == "" and lines[at + 1].startswith("![The example "):
-        at += 2
     thumb = os.path.join(ROOT, "target", "gallery", "examples", name, "thumb.png")
     target = os.path.join(OUT, name + ".png")
     if os.path.exists(thumb):
@@ -38,9 +32,14 @@ while at < len(lines):
         picture = picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS)
         picture.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(target, optimize=True)
         made += 1
-    if os.path.exists(target):
-        out.extend(["", f"![The example {name} on screen](images/examples/{name}.png)"])
-    else:
+    if not os.path.exists(target):
         without.append(name)
-open(PAGE, "w", encoding="utf-8").write("\n".join(out))
+        continue
+    path = os.path.join(PAGES, file)
+    text = open(path, encoding="utf-8").read()
+    line = f"![The example {name} on screen](../images/examples/{name}.png)"
+    new = re.sub(r"(^## Picture\n\n).*?(?=\n## )", lambda found: found.group(1) + line + "\n", text, count=1, flags=re.M | re.S)
+    if new != text:
+        open(path, "w", encoding="utf-8").write(new)
 print(f"examples: {made} pictures made; without a picture: {', '.join(without) or 'none'}")
+print("then: python3 tools/doc-page.py index")

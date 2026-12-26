@@ -143,6 +143,13 @@ class Markdown:
             address = self.link(match.group(2))
             return keep(f'<img src="{html.escape(address)}" alt="{html.escape(match.group(1))}">' if address else html.escape(match.group(1)))
 
+        def thumbnail(match):
+            address = self.link(match.group(1))
+            return keep(f'<img class="thumb" src="{html.escape(address)}" width="{match.group(2)}" alt="{html.escape(match.group(3))}" loading="lazy">'
+                        if address else html.escape(match.group(3)))
+
+        # A small picture written as HTML, to give it a width (the indexes of short pages).
+        text = re.sub(r'<img src="([^"]+)" width="(\d+)" alt="([^"]*)">', thumbnail, text)
         text = re.sub(r"(`+)(.+?)\1", code, text)
         # Rust's links to items, [`Scenes::load`], arrive here as [code]: shown as the code.
         text = re.sub(r"\[(\x00\d+\x00)\](?!\()", r"\1", text)
@@ -833,12 +840,20 @@ def doc_sources():
     return sources
 
 
-def doc_contents(keys):
-    """The book's contents, from docs/README.md: a `##` heading with a table under it is a
-    category, and each row of the table that links to a page is a page, in reading order.
-    Returns [(category, [(key, title, description)])]; pages the contents do not list are
-    put at the end under "More pages". A page in a folder whose row follows another page's
-    is a chapter of that page (see `nested`)."""
+def doc_book(keys):
+    """The book's contents. Returns (contents, folders).
+
+    `contents`, from docs/README.md: a `##` heading with a table under it is a category,
+    and each row of the table that links to a page is a page, in reading order:
+    [(category, [(key, title, description)])]. A page in a folder whose row follows another
+    page's is a chapter of that page (see `nested`).
+
+    `folders`: a folder of short pages (docs/examples/, docs/features/, docs/properties/)
+    is listed in docs/README.md by its index alone (examples/README.md), and the index
+    says what is in it the same way: each `##` heading with a table is a sub-category, each
+    row a page of the folder. {the index's key: [(sub-category, [(key, title, description)])]}.
+
+    Pages neither lists are put at the end of `contents` under "More pages"."""
     groups, category, listed = [], None, set()
     for line in open(os.path.join(ROOT, "docs", "README.md"), encoding="utf-8"):
         heading = re.match(r"## +(.*?)\s*$", line)
@@ -856,10 +871,36 @@ def doc_contents(keys):
             groups.append((category, []))
         groups[-1][1].append((key, row.group(1).strip(), row.group(3).strip()))
         listed.add(key)
+    folders = {}
+    for _, pages in groups:
+        for index, _, _ in pages:
+            if not index.endswith("/README"):
+                continue
+            inside, category = [], None
+            for line in open(os.path.join(ROOT, "docs", index + ".md"), encoding="utf-8"):
+                heading = re.match(r"## +(.*?)\s*$", line)
+                if heading:
+                    category = heading.group(1)
+                    continue
+                row = re.match(r"\|\s*\[([^\]]+)\]\(([\w.-]+)\.md\)\s*\|([^|]*)", line)
+                key = f"{index[:-7]}/{row.group(2)}" if row else None
+                if not category or key not in keys or key in listed:
+                    continue
+                if not inside or inside[-1][0] != category:
+                    inside.append((category, []))
+                inside[-1][1].append((key, row.group(1).strip(), row.group(3).strip()))
+                listed.add(key)
+            if inside:
+                folders[index] = inside
     others = sorted(key for key in keys if key not in listed)
     if others:
         groups.append(("More pages", [(key, None, "") for key in others]))
-    return groups
+    return groups, folders
+
+
+def doc_contents(keys):
+    """The categories of docs/README.md with their pages (see `doc_book`)."""
+    return doc_book(keys)[0]
 
 
 def nested(pages, at):
@@ -989,55 +1030,85 @@ def make_docs(site, examples):
     for key, source in sources.items():
         first = re.search(r"^# +(.*)$", open(os.path.join(ROOT, source), encoding="utf-8").read(), re.M)
         titles[key] = first.group(1).replace("`", "").strip() if first else key
-    contents = doc_contents(set(sources))
-    order = [(category, key, title or titles[key], description) for category, pages in contents for key, title, description in pages]
+    contents, folders = doc_book(set(sources))
+    # Every page with where it is: (category, key, short title, description, the trail of
+    # links above it, the pages its "previous" and "next" walk through).
+    top = [(category, key, title or titles[key], description) for category, pages in contents for key, title, description in pages]
+    order = [(category, key, short, description, [], top) for category, key, short, description in top]
+    for folder, inside in folders.items():
+        name = next(short for _, key, short, _ in top if key == folder)
+        walk = [(name, folder, name, "")] + [(group, key, title, description) for group, pages in inside for key, title, description in pages]
+        for group, pages in inside:
+            for key, title, description in pages:
+                order.append((f"{name} › {group}", key, title, description, [(name, folder, ""), (group, folder, slug(group))], walk))
     out = os.path.join(site, "docs")
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out)
     version = toml_value(os.path.join(ROOT, "Cargo.toml"), "workspace.package", "version")
 
     index = []
-    for place, (category, key, short, description) in enumerate(order):
+    for category, key, short, description, trail, walk in order:
         source = sources[key]
         root = "../" * (key.count("/") + 1)
         docs_prefix = root + "docs/"
         markdown = Markdown(site_link(os.path.dirname(source), examples, titles, root))
         text = open(os.path.join(ROOT, source), encoding="utf-8").read()
+        if trail:
+            # The page's own "Category:" line is for reading the file; here the trail above says it.
+            text = re.sub(r"^Category: .*\n\n?", "", text, count=1, flags=re.M)
         headings = []
         home = key == "README"
         body = doc_home(text, markdown, contents, titles, docs_prefix, root) if home else markdown.page(text, headings)
         if home:
             headings = []
 
+        chapter_class = ' class="chapter"'
+
+        def entry(other, title, chapter=False):
+            here = ' class="here" aria-current="page"' if other == key else ""
+            return f'<li{chapter_class if chapter else ""}><a{here} href="{docs_prefix}{doc_file(other)}">{markdown.inline(title or titles[other])}</a></li>'
+
+        # The sidebar: the folders of short pages first, each sub-category folded away
+        # unless the page is in it; then the guides by category.
         sidebar = []
-        for group, pages in contents:
-            sidebar.append(f'<p class="group">{html.escape(group)}</p><ul>')
-            for at, (other, title, _) in enumerate(pages):
-                here = ' class="here" aria-current="page"' if other == key else ""
-                chapter = ' class="chapter"' if nested(pages, at) else ""
-                sidebar.append(f'<li{chapter}><a{here} href="{docs_prefix}{doc_file(other)}">{markdown.inline(title or titles[other])}</a></li>')
+        for folder, inside in folders.items():
+            name = next(short for _, other, short, _ in top if other == folder)
+            sidebar.append(f'<p class="group">{html.escape(name)}</p><ul class="folder">')
+            sidebar.append(entry(folder, f"All {name.lower()}"))
+            for group, pages in inside:
+                opened = " open" if any(other == key for other, _, _ in pages) else ""
+                sidebar.append(f'<li class="fold"><details{opened}><summary>{html.escape(group)} <span>{len(pages)}</span></summary><ul>')
+                sidebar.extend(entry(other, title) for other, title, _ in pages)
+                sidebar.append("</ul></details></li>")
             sidebar.append("</ul>")
+        for group, pages in contents:
+            rows = [entry(other, title, nested(pages, at)) for at, (other, title, _) in enumerate(pages) if other not in folders]
+            if rows:
+                sidebar.append(f'<p class="group">{html.escape(group)}</p><ul>' + "".join(rows) + "</ul>")
         pager = []
+        place = next(at for at, other in enumerate(walk) if other[1] == key)
         for step, label, kind in ((-1, "Previous", "prev"), (1, "Next", "next")):
-            if 0 <= place + step < len(order):
-                other = order[place + step]
+            if 0 <= place + step < len(walk):
+                other = walk[place + step]
                 pager.append(f'<a class="{kind}" href="{docs_prefix}{doc_file(other[1])}"><span>{label}</span>{markdown.inline(other[2])}</a>')
+        crumb = " › ".join(f'<a href="{docs_prefix}{doc_file(other)}{"#" + anchor if anchor else ""}">{html.escape(name)}</a>'
+                           for name, other, anchor in trail) or html.escape(category)
         page_html = DOC_PAGE.format(
             title=html.escape(f"{titles[key]} · bevy-ps2" if not home else "The bevy-ps2 book"),
             description=html.escape(plain_text(markdown.inline(description)) if description else titles[key]),
             root=root, docs=docs_prefix, kind="docs home" if home else "docs",
             sidebar="\n".join(sidebar),
-            crumb="" if home else f'<p class="crumb">{html.escape(category)}</p>\n',
+            crumb="" if home else f'<p class="crumb">{crumb}</p>\n',
             body=body.replace("</h1>", "</h1>\n" + doc_toc(headings, True), 1),
             pager=f'<nav class="pager">{"".join(pager)}</nav>' if pager else "",
             source=html.escape(source), version=html.escape(version),
             toc=doc_toc(headings, False))
         os.makedirs(os.path.dirname(os.path.join(out, doc_file(key))), exist_ok=True)
         open(os.path.join(out, doc_file(key)), "w", encoding="utf-8").write(page_html)
-        for entry in doc_sections(doc_file(key), short, body):
-            entry["t"] = short
-            entry["c"] = category
-            index.append(entry)
+        for found in doc_sections(doc_file(key), plain_text(markdown.inline(short)), body):
+            found["t"] = plain_text(markdown.inline(short))
+            found["c"] = category
+            index.append(found)
 
     # The search index, as a script and not as JSON: a script loads from a file: address too.
     with open(os.path.join(out, "search.js"), "w", encoding="utf-8") as f:
@@ -1254,13 +1325,39 @@ def check_book(site, check):
     pages = [os.path.join(root, name) for root, _, names in os.walk(folder) for name in names if name.endswith(".html")]
     texts = {page: open(page, encoding="utf-8").read() for page in pages}
     sources = doc_sources()
-    contents = doc_contents(set(sources))
+    contents, folders = doc_book(set(sources))
     check(f"every page of the book is in the site ({len(sources)})", all(os.path.isfile(os.path.join(folder, doc_file(key))) for key in sources))
     check("the contents (docs/README.md) have their categories, and every page is in one",
-          [group for group, _ in contents][:2] == ["Start here", "How Bevy runs on a PS2"] and contents[-1][0] != "More pages")
+          contents[0][0] == "Start here" and "How Bevy runs on a PS2" in [group for group, _ in contents] and contents[-1][0] != "More pages")
     home = texts.get(os.path.join(folder, "index.html"), "")
-    check("the home page has the ways in, the pages as cards, and a way to the examples",
-          'class="ways"' in home and home.count('class="card') >= len(sources) - 1 and 'href="../index.html"' in home)
+    listed = sum(len(pages) for _, pages in contents)
+    check("the home page has the ways in, the listed pages as cards, and a way to the examples",
+          'class="ways"' in home and home.count('class="card') >= listed - 1 and 'href="../index.html"' in home)
+    # The folders of short pages: an index each, sub-categories, and a page under one of them.
+    inside = {index: [key for _, pages in groups for key, _, _ in pages] for index, groups in folders.items()}
+    check(f"the folders of short pages are nested: examples, features and properties, each with sub-categories ({', '.join(f'{index[:-7]} {len(groups)}/{len(inside[index])}' for index, groups in folders.items())})",
+          {"examples/README", "features/README", "properties/README"} <= set(folders) and all(len(groups) >= 3 for groups in folders.values()))
+    examples = {name for name in os.listdir(os.path.join(ROOT, "examples")) if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml"))}
+    check(f"every example has a page of its own in the book ({len(examples)})", examples <= {key.split("/")[1] for key in inside.get("examples/README", [])})
+    wrong = []
+    for index, keys in inside.items():
+        for at, key in enumerate(keys):
+            text = texts.get(os.path.join(folder, doc_file(key)), "")
+            crumb = re.search(r'<p class="crumb">(.*?)</p>', text)
+            before = doc_file(keys[at - 1] if at else index).split("/")[-1]
+            ok = (crumb and crumb.group(1).count("<a ") == 2 and f'{doc_file(index).split("/")[-1]}#' in crumb.group(1)
+                  and text.count("<details open>") == 1 and re.search(r'<details open>.*?aria-current="page"', text, re.S)
+                  and re.search(rf'class="prev" href="[^"]*/{re.escape(before)}"', text)
+                  and (at + 1 == len(keys) or re.search(rf'class="next" href="[^"]*/{re.escape(doc_file(keys[at + 1]).split("/")[-1])}"', text))
+                  and "Category: " not in text)
+            if not ok:
+                wrong.append(key)
+    check(f"a short page has its trail (folder › sub-category), its sub-category open in the sidebar, and previous and next inside its folder ({len(wrong)} do not{': ' + ', '.join(wrong[:5]) if wrong else ''})",
+          not wrong)
+    aim = texts.get(os.path.join(folder, "examples", "aim.html"), "")
+    check("a short page's picture comes from the folder above it, and the index shows it small",
+          'src="../../docs/images/examples/aim.png"' in aim and os.path.isfile(os.path.join(folder, "images", "examples", "aim.png"))
+          and 'class="thumb" src="../../docs/images/examples/aim.png"' in texts.get(os.path.join(folder, "examples", "README.html"), ""))
     marked = [page for page, text in texts.items() if text.count('aria-current="page"') != 1 and "<!doctype" in text]
     check("each page marks itself, once, in the sidebar", not marked)
     ids = {page: set(re.findall(r'\bid="([^"]+)"', text)) for page, text in texts.items()}
@@ -1283,7 +1380,8 @@ def check_book(site, check):
     index = open(os.path.join(folder, "search.js"), encoding="utf-8").read() if os.path.isfile(os.path.join(folder, "search.js")) else ""
     entries = json.loads(index[index.index("=") + 1:].strip().rstrip(";")) if "=" in index else []
     check(f"the search index has every page's headings ({len(entries)} entries, {len(index) // 1024} KB)",
-          {entry["p"] for entry in entries} >= {doc_file(key) for key in sources} and any(entry["h"] == "What you need" for entry in entries))
+          {entry["p"] for entry in entries} >= {doc_file(key) for key in sources} and any(entry["h"] == "What you need" for entry in entries)
+          and any(entry["p"] == "examples/aim.html" and "›" in entry["c"] for entry in entries))
 
 
 def main():

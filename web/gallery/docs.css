@@ -70,6 +70,17 @@ header.top { position: sticky; top: 0; z-index: 30; height: var(--top); display:
 /* A chapter of the page above it (docs/inside/... under "How Bevy runs on a PS2"). */
 .sidebar li.chapter { margin-left: 14px; border-left: 1px solid var(--line); }
 .sidebar li.chapter a { font-size: 14px; padding-left: 12px; border-radius: 0 6px 6px 0; }
+/* A folder of short pages (features, examples, properties): its sub-categories fold away;
+   the one the page is in is open. */
+.sidebar .fold summary { display: flex; justify-content: space-between; gap: 8px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: var(--text); line-height: 1.4; list-style: none; }
+.sidebar .fold summary::-webkit-details-marker { display: none; }
+.sidebar .fold summary::before { content: "▸"; color: var(--dim); margin-right: 6px; }
+.sidebar .fold details[open] > summary::before { content: "▾"; }
+.sidebar .fold summary:hover { background: var(--panel); }
+.sidebar .fold summary span { margin-left: auto; font-size: 12px; color: var(--dim); }
+.sidebar .fold details[open] > summary { font-weight: 600; color: var(--bright); }
+.sidebar .fold ul { margin: 0 0 4px 14px; border-left: 1px solid var(--line); }
+.sidebar .fold ul a { font-size: 14px; padding-left: 12px; border-radius: 0 6px 6px 0; }
 .scrim, .phone-only { display: none; }
 
 main { min-width: 0; padding: 28px 48px 48px; }
@@ -90,6 +101,9 @@ main { min-width: 0; padding: 28px 48px 48px; }
 
 /* --- The text ------------------------------------------------------------------------ */
 .crumb { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+.crumb a { color: inherit; }
+/* A small picture in a table (the indexes of the short pages). */
+.prose img.thumb { width: 128px; max-width: none; border-radius: 4px; }
 .prose h1, .prose h2, .prose h3, .prose h4 { color: var(--bright); line-height: 1.25; font-weight: 700; position: relative; }
 .prose h1 { font-size: 2.1em; margin: 0 0 20px; letter-spacing: -0.01em; }
 .prose h2 { font-size: 1.5em; margin: 44px 0 14px; padding-top: 20px; border-top: 1px solid var(--line); }

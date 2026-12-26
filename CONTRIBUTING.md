@@ -53,7 +53,7 @@ cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --te
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node
 tools/matrix ps2                   # every PS2 program builds (needs Docker)
-python3 tools/check-docs.py        # no dead links; the reference covers every type
+python3 tools/check-docs.py        # no dead links; every type, example, feature and property has its page
 ```
 
 and, if you have a console:
@@ -94,12 +94,14 @@ An example is a small program that shows one thing and checks itself.
    with the script that makes them (`make-*.py`), so their origin is plain.
 5. Keep a frame's work modest (the budget is 20 ms on a 294 MHz CPU), and say in the
    header and the changelog whether it has been run on a console.
-6. Add a row to the README's example table, a section in
-   [docs/examples.md](docs/examples.md) (what it shows, how to run it, its controls,
-   its checks, its guide; `tools/check-docs.py` fails without the two), a section or an
-   example in the guide of its feature, an entry under `[Unreleased]` in
-   `CHANGELOG.md`, and, if it cannot run on some platform, a line with the reason in
-   the skip list at the top of `tools/matrix`.
+6. Add a row to the README's example table and the example's own page,
+   `docs/examples/<name>.md`: `python3 tools/doc-page.py example <name>` writes it from
+   the header and the checks, and you fill in what it marks `TODO`
+   ([Short pages](#short-pages-examples-features-properties); `tools/check-docs.py`
+   fails without the two). Add the example to the "Example program" of the feature's
+   page in `docs/features/`, a section or an example in the guide of its feature, an
+   entry under `[Unreleased]` in `CHANGELOG.md`, and, if it cannot run on some platform,
+   a line with the reason in the skip list at the top of `tools/matrix`.
 7. Run `./x pc <name> --test`, `./x web <name> --test`, `./x ps2 <name> --release`.
 
 ## Commits
@@ -123,11 +125,40 @@ Everything is documented, old and new. The check enforces the parts it can:
 | What | Where it must be |
 |---|---|
 | A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
-| An example | A row in the README's tables and a section in `docs/examples.md` |
-| A custom property or a name the converter or the loader reads from Blender | The table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
+| An example | A row in the README's tables and its page `docs/examples/<name>.md` |
+| A feature | A row in the README's Features table that links to its page `docs/features/<name>.md`, which names its example program |
+| A custom property or a name the converter or the loader reads from Blender | Its page `docs/properties/<Name>.md`, which says which example shows it, and a row of the table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
 | A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
 | A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |
+
+### Short pages: examples, features, properties
+
+The book prefers many short pages in categories to a few long ones. Three folders hold
+one short page per thing, each kind with the same sub-sections, and the pages link to
+each other: a feature names its example program and its Blender properties, a property
+says which example shows it, an example lists the features and properties it uses.
+
+| Folder | One page per | Start one with |
+|---|---|---|
+| `docs/examples/` | example program in `examples/` | `python3 tools/doc-page.py example <name> --category="Collision and movement"` |
+| `docs/features/` | feature of the engine, as a user would look it up by name | `python3 tools/doc-page.py feature <name> --title="Fog by distance" --category="Lighting and effects"` |
+| `docs/properties/` | Blender custom property or naming convention | `python3 tools/doc-page.py property <Name> --category="Level and spawning"` |
+
+The command writes the page with what it can read from the repository (an example's
+description, controls, checks, engine types and files; where a property is read; which
+examples name a feature) and leaves a `TODO` wherever you must write. It then runs
+`python3 tools/doc-page.py index`, which puts the page in its category's table of the
+folder's index (`docs/<folder>/README.md`) and writes each example's "Features" and
+"Properties" lines from the pages that name it. Run `index` again whenever you change a
+page's first sentence, its `Category:` line or the examples it names; do not edit the
+indexes' rows by hand (their order is yours to change). A category that does not exist
+yet is made by naming it.
+
+Keep a page short (40 to 80 lines): it sums up and links to the guide's section and the
+reference's entries, it does not repeat them. `tools/check-docs.py` fails if a page is
+missing, lacks a sub-section, still has a `TODO`, names no example (and does not say
+"None yet." or "No example shows this yet."), or if an index is out of step.
 
 A guide's section on a feature has a small example, what it costs, and "not run on a
 console" where that is true.

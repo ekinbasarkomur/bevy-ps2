@@ -93,6 +93,23 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
 
 ### Documentation
+- **Short pages in categories: a page for every feature, example and property.** Three
+  new folders of the book, each with an index by category and one short page per thing
+  with fixed sub-sections: `docs/features/` (93 features: what it is, how to switch it
+  on, the smallest example, settings and defaults, Blender properties, its example
+  program, cost and limits, guide and reference), `docs/examples/` (every example: what
+  it shows, a picture, how to run it, controls, the list of its checks, what it uses,
+  console status, files) and `docs/properties/` (36 Blender custom properties and naming
+  conventions: where to put it, value and default, what it becomes, an example, which
+  example program shows it, limits and messages). The pages link all three ways.
+  `docs/examples.md` (one long page) is gone; `docs/BLENDER.md` keeps the workflow and a
+  compact table that links to the property pages; README's feature table links to the
+  feature pages. `tools/doc-page.py example|property|feature <name>` starts a page from
+  what the repository says and `tools/doc-page.py index` keeps the indexes in step;
+  `tools/check-docs.py` fails when a page, a sub-section or a link between the three is
+  missing. The site (`./x gallery --docs`) shows the three folders as groups at the top
+  of the sidebar with sub-categories that fold, a trail above each short page, and
+  previous and next inside a folder.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
@@ -180,7 +197,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 - Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
 - **Everything documented, and a check that keeps it so.** New pages:
-  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
+  [Every example](docs/examples/README.md) (all 65: what it shows, a picture, how to run it,
   its controls, its checks, whether it has run on a console) and
   [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
   `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
