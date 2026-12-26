@@ -475,7 +475,6 @@ impl AnimationLayers {
 }
 
 #[inline]
-
 fn enlist_layers(mut world: DeferredWorld, context: HookContext) {
     // From now on this job moves the entity's player (and its blend).
     if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
@@ -485,7 +484,6 @@ fn enlist_layers(mut world: DeferredWorld, context: HookContext) {
 }
 
 #[inline]
-
 fn release_layers(mut world: DeferredWorld, context: HookContext) {
     let blended = world.get::<AnimationBlend>(context.entity).is_some();
     if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {

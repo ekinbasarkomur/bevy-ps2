@@ -159,19 +159,17 @@ pub(crate) fn mix(a: &Transform, b: &Transform, share: f32) -> Transform {
 
 fn enlist_blend(mut world: DeferredWorld, context: HookContext) {
     // From now on the blend's job moves this entity's player, not the plugin's system.
-    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity)
-        && player.driven == FREE
-    {
-        player.driven = BLEND;
+    // (Unless AnimationLayers move it: they move the blend too.)
+    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
+        player.driven = player.driven.max(BLEND);
     }
     jobs::enlist::<AnimationBlend>(&mut world, run_blends);
 }
 
 fn release(mut world: DeferredWorld, context: HookContext) {
-    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity)
-        && player.driven == BLEND
-    {
-        player.driven = FREE;
+    // Back to the plugin's system, unless AnimationLayers move it.
+    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
+        player.driven &= LAYERS;
     }
 }
 
