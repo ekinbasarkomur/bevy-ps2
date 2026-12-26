@@ -68,6 +68,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
+| [`platformer`](#platformer) | One feature | Bodies on a tile map: a hero with a forgiving jump, an enemy, things that fall | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
 | [`players`](#players) | One feature | Two controllers, an action map, rumble, recorded input | [A second controller](input.md#a-second-controller) |
 | [`projectiles`](#projectiles) | One feature | Balls that fly and shots that arrive at once, from muzzles, with messages | [Hits: projectiles](hits.md#5-projectiles) |
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
@@ -988,6 +989,19 @@ A state machine made of one component: guards with an `enum Guard { Patrol, Chas
 | Console | Not run on a console yet |
 | Guide | [Seeing and sensing](sight.md) |
 | Files | `examples/guards/src/lib.rs` |
+
+### `platformer`
+
+Bodies on a tile map moved by components alone: a hero whose `Move2d` is written from the controller (a jump that is still made just after an edge, buffered before landing and as high as the button is held; planks passed from below and dropped through; a ladder), an enemy that turns at walls and at the end of its floor from its `TileContact`, a crate, a stone and a dart that never pass through a tile however fast, and a bug seen from above on a second tile map. No system of the game asks the map whether a place is free.
+
+| | |
+|---|---|
+| Run | `./x pc platformer --run` (a window), `./x web platformer --run` (a browser), `./x ps2 platformer --release --run` (a console) |
+| Controls | Left stick or d-pad: walk, and up and down on the ladder. Cross: jump (hold for a higher one). Down and Cross: drop through a plank. In a test and on a console a recording plays the first seconds. |
+| Checks | 23 on a PC (`./x pc platformer --test`) |
+| Console | Not run on a console yet |
+| Guide | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
+| Files | `examples/platformer/src/lib.rs` |
 
 ## Measuring and diagnosing
 
