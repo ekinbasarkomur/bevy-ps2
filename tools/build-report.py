@@ -26,7 +26,7 @@ if a budget is exceeded or close. The
 warnings assume everything is loaded at once, which a game with several levels need not do.
 Nothing here fails the build: tools/elf-size.py does that for the program's size.
 """
-import importlib.util, os, struct, sys
+import importlib.util, os, re, struct, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -154,6 +154,59 @@ def obj_triangles(path):
     return total
 
 
+LOD = re.compile(r"^(.*)_LOD(\d+)$")
+
+
+def versions(meshes):
+    """Lines with the triangles of each version, for props in version files
+    (`PROP_Tower`, `PROP_Tower_LOD1` ...) and for objects in versions inside one scene
+    (`Rock`, `Rock_LOD1` ...): docs/tiles.md and docs/models.md."""
+    groups = {}
+    for file, mesh, count in meshes:
+        stem = os.path.splitext(os.path.basename(file))[0]
+        if stem.startswith("PROP_"):
+            found = LOD.match(stem)
+            base, level = (found.group(1), int(found.group(2))) if found else (stem, 0)
+            key = (os.path.dirname(file), base, "")
+        else:
+            # (A mesh with several materials is written as several: "Rock", "Rock.1".)
+            found = LOD.match(mesh.split(".")[0])
+            base, level = (found.group(1), int(found.group(2))) if found else (mesh.split(".")[0], 0)
+            key = (file, base, "in ")
+        groups.setdefault(key, {}).setdefault(level, 0)
+        groups[key][level] += count
+    lines = []
+    for (where, base, inside), levels in sorted(groups.items()):
+        if len(levels) < 2:
+            continue
+        counts = ", ".join(f"{levels[n]:,}" for n in sorted(levels))
+        name = f"{base} {inside}{where}" if inside else f"{where}/{base}".lstrip("/")
+        lines.append(f"  versions {name}: {len(levels)}, triangles finest to coarsest {counts}")
+    return lines
+
+
+def levels_by_size(folder, textures):
+    """With several levels (a world in tiles), the largest: what a tile slot must hold
+    (Tiles::tile_budget, docs/tiles.md)."""
+    sizes = {}
+    for root, _, names in os.walk(folder):
+        for name in names:
+            stem = name.split(".")[0]
+            if stem.startswith("LVL_") or stem.startswith("COL_"):
+                level = stem[4:]
+                entry = sizes.setdefault(level, [0, 0])
+                entry[0] += os.path.getsize(os.path.join(root, name))
+    for relative, _, _, blocks, _ in textures:
+        stem = os.path.basename(relative).split(".")[0]
+        if stem.startswith("LVL_") and stem[4:] in sizes:
+            sizes[stem[4:]][1] += blocks
+    if len(sizes) < 3:
+        return []
+    largest = sorted(sizes.items(), key=lambda item: -item[1][0])[:3]
+    return [f"  levels: {len(sizes)}; the largest " + ", ".join(
+        f"{name} {size(files)} with {kb(blocks)} of textures" for name, (files, blocks) in largest)]
+
+
 def kb(blocks):
     return f"{-(-blocks // 4):,} KB"
 
@@ -277,6 +330,10 @@ def main():
             f"  video memory: 4,096 KB; on a PAL console {kb(free_blocks(512, False))} are free for textures in 2D "
             f"and {kb(free_blocks(512, True))} in 3D (NTSC: {kb(free_blocks(448, False))} and {kb(free_blocks(448, True))})"
         )
+        for line in versions(meshes):
+            print(line)
+        for line in levels_by_size(folder, textures):
+            print(line)
         if sounds:
             print(f"  sound: {size(sound)} in {sounds} file{'s' if sounds > 1 else ''}")
         print(f"  assets: {size(total)} in {files} files (a PS2 has {size(RAM)}, {size(HEAP)} of it for the game's heap)" if files else "  assets: none")

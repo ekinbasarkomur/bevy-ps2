@@ -82,8 +82,9 @@ What follows from that choice:
 
 ## 2. Level of detail
 
-A thing far away covers few pixels. A `Lod` beside a `Mesh3d` names up to three coarser
-meshes and the distance from which each is shown:
+A thing far away covers few pixels. A `Lod` beside a `Mesh3d` names coarser meshes (as
+many as you like) and the distance from which each is shown, and can hide the thing
+beyond a last distance (`.hide_beyond(m)`):
 
 ```rust
 commands.spawn((
@@ -101,7 +102,9 @@ one, in the same collection:
 |---|---|
 | `Rock` | the mesh seen up close |
 | `Rock_LOD1` | shown from its custom property `LodDistance` on (metres); without one, from 20 m |
-| `Rock_LOD2`, `Rock_LOD3` | the same, defaults 40 m and 60 m |
+| `Rock_LOD2`, `Rock_LOD3` ... | the same, defaults 40 m, 60 m and 20 m more for each after |
+
+A `LodHide` property on `Rock` hides it beyond that many metres.
 
 ```rust
 App::new()
@@ -126,6 +129,8 @@ Good to know:
 - The distance is from the camera of the frame before to the entity's origin.
 - `FrameStats::lod_reduced` counts the entities showing a coarser mesh.
 - It does not combine with `Instances`.
+- These meshes are all in memory. For props whose versions should be read from the
+  disc only when near their distance, see [Large worlds](tiles.md#3-versions-by-distance).
 - The coarsest step can be a `Billboard` instead of a mesh, but that swap is yours to
   write: there is no automatic one.
 

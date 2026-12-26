@@ -26,9 +26,9 @@ is the compiler and linker.
 | Status | Rows |
 |---|---|
 | built, run on a console | 17 |
-| built, not run on a console | 16 |
+| built, not run on a console | 18 |
 | partly built | 30 |
-| not built | 42 |
+| not built | 40 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
 | **total** | **105** |
 
@@ -43,7 +43,7 @@ By page:
 | [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
 | [The graphics chip](gs.md) | 18 | 2 | 1 | 8 | 7 |
-| [Memory and loading](memory-and-loading.md) | 10 | 0 | 2 | 4 | 4 |
+| [Memory and loading](memory-and-loading.md) | 10 | 0 | 4 | 4 | 2 |
 | [Program size](program-size.md) | 3 | 2 | 0 | 0 | 1 |
 | [What does not carry over](README.md#what-does-not-carry-over-to-this-hardware) | 7 | 0 | 0 | 0 | 7 |
 
@@ -184,8 +184,8 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Loading and unloading with marks | [memory](memory-and-loading.md#loading-and-unloading-levels-with-marks) | EE | built, not run on a console | `Levels::switch_to` (`levels.rs:84`), `Scenes::unload_since` (`scene.rs:1626`); same to the byte *(PC)* | **differs**: marks on `Scenes`, `Display`, `Meshes` | `heap::used`, `free_texture_kb` |
 | Loading a part each frame | [memory](memory-and-loading.md#loading-a-part-each-frame) | EE | built, not run on a console | `Loading` (`scene.rs:919-937`), 64 KB parts | — | none for a read's time |
 | A reader thread | [memory](memory-and-loading.md#a-reader-thread) | EE, IOP | not built | searched `CreateThread` | — | none |
-| A level in tiles | [memory](memory-and-loading.md#a-level-in-tiles) | converter, EE | not built | one grid per level (`scene.rs:1929`) | — | — |
-| Streaming the world | [memory](memory-and-loading.md#streaming-the-world) | EE, IOP | not built | [Roadmap](../ROADMAP.md#levels-and-loading-unreleased-not-run-on-a-console-yet) | — | — |
+| A level in tiles | [memory](memory-and-loading.md#a-level-in-tiles) | converter, EE | built, not run on a console | `Tiles` (`tiles.rs`); tiles made in Blender, not cut by the converter | — | `TileStats` |
+| Streaming the world | [memory](memory-and-loading.md#streaming-the-world) | EE, IOP | built, not run on a console | `Tiles`: load and spawn radii, fixed slots, versions by distance; 103 KB heap and 2 KB video a 128 m tile, at most 1.3 to 4.4 ms loading a frame *(PC)*; no reader thread | — | `TileStats` |
 | Fixed pools | [memory](memory-and-loading.md#fixed-pools) | EE | partly built | fixed capacities inside features; no general pool | — | `Overlaps::dropped()` |
 | A budget per level, modules as features | [memory](memory-and-loading.md#a-budget-per-level-and-modules-as-features) | build, EE | partly built | cargo features and jobs; no per-level capacities | — | — |
 | Heavy work in the converter | [memory](memory-and-loading.md#doing-the-heavy-work-in-the-converter) | converter | partly built | palettes, VU1 layout, LOD names, report; the collision grid is built on the console | — | build report |

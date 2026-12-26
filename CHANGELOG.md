@@ -6,6 +6,56 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+Large worlds: tiles streamed around the player, objects and props by distance, versions
+by distance. Built and checked on a PC and the web; **none of it has run on a console
+yet**, nor been built for one.
+
+### Added
+- **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
+  loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
+  around the point given to `center_on` each frame, a part at a time within a time
+  budget (4 ms unless set), nearest first, and gives back those too far away, in any
+  order. Which tiles: a rectangle (`around`, `around_xy`) or a load radius. Names by a
+  pattern (`{x}`, `{y:02}`, with `origin` and `flip`) or a function (`named`); `limits`;
+  a missing file is the sea. `tiles.collision(&scenes)` answers rays, sweeps, the ground
+  and a `Character` across every loaded tile as one level; `tiles.ledges()` holds every
+  tile's grab points, without the false ones along tile edges (`seam_margin`). Messages
+  `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
+  slots: every tile and prop slot has its own stretch of video memory taken once, and the
+  heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
+  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+- **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
+  `Tiles::level(name)`), each top-level object is spawned within the spawn radius
+  (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
+  within the load radius (or `prop_radius`) and given back beyond it, with a margin
+  (`hysteresis`, 8 m) and a few each frame (`spawns_per_frame`), nearest first. Blender
+  properties `SpawnRadius` and `LoadRadius` set one object's own. Messages
+  `PieceSpawned` and `PieceDespawned` with the object's number. Example `streaming`.
+  Not run on a console.
+- **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
+  `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
+  `prop_lods`, or the object's `LodDistances` property), with a margin so a version does
+  not flicker, and only the versions near their distance are in memory; beyond
+  `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
+  for by the nearest one that is. Example `lod`. Not run on a console.
+- `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
+  beyond the last one; `Rock_LOD4` and later and a `LodHide` property work from Blender.
+- `Scenes::ledges(level)` and `Ledges::of_level`: a loaded level's grab points, read
+  with the level instead of reading its `COL_` file again (`Ledges::load` still works).
+  `Ledges::translate` and `Ledges::drop_along_square`.
+
+### Changed
+- **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
+  `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
+- **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
+  `ExactSizeIterator` (`len()` still says how many).
+- Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
+  the game's own setting.
+
+### Fixed
+- The ground and push-out queries of a level wider than 64 lookup cells missed the
+  triangles beyond the 64th cell; they find them now, as rays and sweeps did.
+
 ## [0.12.0] - 2026-12-20
 
 The parkour core: collision queries, a character and camera, feet and hands placed by

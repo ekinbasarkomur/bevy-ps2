@@ -41,9 +41,8 @@ const SPAWN_RADIUS: f32 = 100.0;
 const LOAD_RADIUS: f32 = 320.0;
 const MARGIN: f32 = 8.0;
 const CHECK_FRAME: u32 = 2050;
-/// Where make-assets.py puts the crates and the barrel (x; all 6 m to the side).
+/// Where make-assets.py puts the crates (x; 6 m to the side, as the barrel at x = 40).
 const CRATES: [f32; 5] = [140.0, 240.0, 340.0, 440.0, 540.0];
-const BARREL: f32 = 40.0;
 const SIDE: f32 = 6.0;
 /// The crate with a spawn radius of its own, and that radius.
 const SHY_CRATE: usize = 2;
@@ -218,10 +217,10 @@ fn watch(
         story.near_spawned = Some(up(crates[1]));
     }
     let shy = distance(CRATES[SHY_CRATE]);
-    if shy < 60.0 && story.shy_at_60.is_none() {
+    if shy < 2.0 * SHY_RADIUS && story.shy_at_60.is_none() {
         story.shy_at_60 = Some(up(crates[SHY_CRATE]));
     }
-    if shy < 20.0 && story.shy_at_20.is_none() {
+    if shy < SHY_RADIUS - 10.0 && story.shy_at_20.is_none() {
         story.shy_at_20 = Some(up(crates[SHY_CRATE]));
     }
     let barrel = up(object("Barrel"));

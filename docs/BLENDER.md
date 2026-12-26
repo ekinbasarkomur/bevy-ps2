@@ -420,7 +420,7 @@ number or list of numbers there is an event of that name.
 ## Level of detail
 
 A coarser version of an object is another object in the same collection with the same
-name and `_LOD1`, `_LOD2` or `_LOD3` after it:
+name and `_LOD1`, `_LOD2`, `_LOD3` and so on (as many as you like) after it:
 
 | Object | Custom property | Shown |
 |---|---|---|
@@ -428,7 +428,8 @@ name and `_LOD1`, `_LOD2` or `_LOD3` after it:
 | `Rock_LOD1` | `LodDistance` = 12.0 | from 12 m |
 | `Rock_LOD2` | `LodDistance` = 24.0 | from 24 m |
 
-Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
+Without a `LodDistance` the distances are 20, 40, 60 metres and 20 more for each after.
+A `LodHide` property on the finest (`Rock`) hides it beyond that many metres. The file format is
 unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for
 this draws all of them. A game asks with one line,
 `app.add_systems(Update, bevy_ps2::lods_from_names)`; see
@@ -441,6 +442,32 @@ this draws all of them. A game asks with one line,
   modifiers). Halving the triangles each step is too little to matter: a quarter is a
   good step.
 - Not for boned meshes.
+
+## A world in tiles
+
+A world streamed in tiles ([Large worlds](tiles.md)) is many levels, one per square:
+
+- **One `.blend` per tile** (or one per row, with a collection per tile), each tile
+  exported as `levels/LVL_<name>.glb` and `collision/COL_<name>.glb`, named by the
+  game's pattern: with `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`, tile (3, 7) is
+  `LVL_Tile_03x07` and `COL_Tile_03x07`.
+- **Model each tile around its own middle.** Tile (0, 0)'s middle is the world's
+  origin; tile (3, 7)'s is at x = 3 × 512, z = 7 × 512 in the world, but in its file it
+  is at the origin. In one big `.blend`, move a tile's collection to the origin before
+  exporting it (or export with a parent empty at the tile's middle and its inverse
+  applied).
+- **Make the edges meet.** The ground of two tiles must have the same heights where
+  they meet: build the ground in one piece, then cut it along the tile lines (Knife
+  Project or a grid of Bisect), so both sides share the cut's vertices. A gap of a
+  centimetre is enough for a character to trip.
+- **Top-level objects are what is spawned.** Each top-level object (with its children)
+  is spawned and despawned by distance on its own: split a tile's ground into a few
+  pieces, and put each house or tree group under one empty.
+- **Props in versions** are collections of their own exported to `props/`:
+  `PROP_Tower` (finest), `PROP_Tower_LOD1`, `PROP_Tower_LOD2` ... Place them with an
+  empty that has `PropSpawn` = `Tower`; on that empty, `LodDistances` = `"20,45,90"`,
+  `LodHide`, `LoadRadius` and `SpawnRadius` set its own numbers.
+- **Missing tiles are the sea**: export only the tiles that have something in them.
 
 ## Bones
 

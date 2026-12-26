@@ -957,18 +957,21 @@ type Out<'a> = (
     &'a mut Messages<PieceDespawned>,
 );
 
+/// The four kinds of message the tiles send.
+type AllMessages<'w> = (
+    ResMut<'w, Messages<TileLoaded>>,
+    ResMut<'w, Messages<TileUnloaded>>,
+    ResMut<'w, Messages<PieceSpawned>>,
+    ResMut<'w, Messages<PieceDespawned>>,
+);
+
 fn run(
     mut commands: Commands,
     mut tiles: ResMut<Tiles>,
     mut scenes: ResMut<Scenes>,
     mut display: ResMut<Display>,
     mut meshes: ResMut<Meshes>,
-    mut messages: (
-        ResMut<Messages<TileLoaded>>,
-        ResMut<Messages<TileUnloaded>>,
-        ResMut<Messages<PieceSpawned>>,
-        ResMut<Messages<PieceDespawned>>,
-    ),
+    mut messages: AllMessages,
 ) {
     messages.0.update();
     messages.1.update();
@@ -1597,8 +1600,9 @@ fn tile_in(
     let mut found: Vec<Piece> = Vec::new();
     let spawn_radius = tiles.spawn_radius;
     let load_radius = tiles.prop_radius.unwrap_or(tiles.load_radius);
-    let mut wanted_props: Vec<(usize, Vec3, String, Vec<f32>, Option<f32>, f32, usize)> =
-        Vec::new();
+    // (object, place, prop, versions' distances, hidden beyond, load radius, piece)
+    type Wanted = (usize, Vec3, String, Vec<f32>, Option<f32>, f32, usize);
+    let mut wanted_props: Vec<Wanted> = Vec::new();
     scenes.top_objects(scene, meshes, |object, place, properties, ball, props| {
         let (centre, radius) = match ball {
             Some((centre, radius)) => (centre, radius),

@@ -130,9 +130,23 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - To do on a console: run `levels`; time a level's parts from a disc and over the
   development link; see that `rally` and `scene` cost what they did.
 - Known limits: one read of 64 KB or one texture still stops the picture (a reader
-  thread would cure it; see music below); unloading is everything since a mark, never
-  one thing from the middle; sounds are not unloaded; the same prop asked for by two
+  thread would cure it; see music below); unloading one thing from the middle is only
+  for what streaming loaded; sounds are not unloaded; the same prop asked for by two
   levels is read again with each.
+
+### Large worlds (unreleased, not run on a console yet)
+- Done on PC and web: `Tiles`, a world of square tiles loaded and given back around
+  the player a part each frame, in fixed slots (a stretch of video memory each), with
+  collision and ledges across tiles as one level and the ledges along tile edges left
+  out; objects spawned within a spawn radius and prop files loaded within a larger load
+  radius, per object from Blender properties; props in any number of versions by
+  distance, only the versions near their distance in memory; `Lod` with any number of
+  meshes and a distance beyond which nothing is drawn. Guide: [Large worlds](tiles.md);
+  examples `fields`, `streaming`, `lod`.
+- To do on a console: build and run the three examples; time a tile's parts from a disc.
+- Known limits: no reader thread yet (a part's read stops its frame); the converter
+  does not cut a level into tiles; a tile that began loading finishes before it can
+  leave.
 
 ### Collision and movement (unreleased, not run on a console yet)
 - Done on PC and web: rays and segments against a level (`Collision::ray`,

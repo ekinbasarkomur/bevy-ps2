@@ -300,7 +300,7 @@ fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {
     );
     t.check(
         "far away (200 m, beyond its 150 m) no version was in memory",
-        story.start_loaded == Some(false),
+        distance(START) > HIDE + MARGIN && story.start_loaded == Some(false),
     );
     t.check(
         "at 120 m only the coarsest version was in memory, never the finest",
