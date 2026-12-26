@@ -185,19 +185,20 @@ radians a second) turns it the way it goes; and `Player` = 1 or 2 puts a
 property yet: [`MoveFromAction`](reference.md#movefromaction) (it names the game's own
 actions, which stay in code), `MoveRelativeTo` (it names a camera) and `WalkOn`.
 
-**Planned, not read yet: `LineOfSight`, `GroundProbe` and `Follow`.** With the same
-mapping, three more properties will set behaviour that today is spawned in code:
+**Seeing and sensing placed in Blender.** Two more, registered the same way
+(`app.property::<LineOfSight>("LineOfSight")`, `app.property::<GroundProbe>("GroundProbe")`):
 
 | Property | Value | Becomes | Other properties on the same object |
 |---|---|---|---|
-| `LineOfSight` | text: the name of the object to look for (`"Player"`), or a number: a collider layer mask | [`LineOfSight`](reference.md#lineofsight): the object sees ([Seeing and sensing](sight.md)) | `Range` (metres), `Cone` (degrees to each side of straight ahead; 180 is all round), `EyeHeight`, `Memory` (seconds), `Every` (frames), `Blockers` (a layer mask) |
-| `GroundProbe` | number: how far down to look, in metres | [`GroundProbe`](reference.md#groundprobe): the ground under the object is kept in its `Ground` | `Lift` (metres) |
-| `Follow` | text: the name of the object to follow | on any other object, [`SpringFollow`](reference.md#springfollow): it trails the named one, keeping the offset it has from it in Blender ([Cameras](camera.md#8b-following-on-a-spring)); on a camera, a [`FollowCamera`](reference.md#followcamera) | `Stiffness` (per second), `Damping` (1 unless set) |
+| `LineOfSight` | a number: a collider layer mask, what to look for | [`LineOfSight`](reference.md#lineofsight): the object sees anything on those layers ([Seeing and sensing](sight.md)) | `Range` (metres), `Cone` (degrees to each side of straight ahead; 180 is all round), `EyeHeight`, `Memory` (seconds), `Every` (frames), `Blockers` (a layer mask) |
+| `GroundProbe` | a number: how far down to look, in metres | [`GroundProbe`](reference.md#groundprobe): the ground under the object is kept in its `Ground` | `Lift` (metres) |
 
-A name is looked up when the whole scene has been spawned, so the object named may
-come later in the file. The model's front is its −Y in Blender (−z in the game): that
-is the way a `LineOfSight` looks. Today the engine reads none of these: a game can
-read the values itself from `Properties` and spawn the components.
+The model's front is its −Y in Blender (−z in the game): that is the way a
+`LineOfSight` looks. **Not yet from a property:** a `LineOfSight` that looks for one
+object by its name (text gives no component; use `LineOfSight::of(entity)` in code),
+and `Follow` (a [`SpringFollow`](reference.md#springfollow) or a `FollowCamera` that
+trails a named object): both need the named object looked up once the whole scene is
+spawned. A game can read the name itself from `Properties` and spawn the component.
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
@@ -253,6 +254,8 @@ component from another crate, or one made two ways from two properties.
 | `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
 | `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
 | `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
+| `LineOfSight` = 2, `Range` = 12, `Cone` = 90 | `.property::<LineOfSight>("LineOfSight")` | `LineOfSight::of_layers(2).range(12.0)` seeing a quarter turn to each side ([Seeing and sensing](sight.md)) |
+| `GroundProbe` = 5, `Lift` = 0.25 | `.property::<GroundProbe>("GroundProbe")` | `GroundProbe::new(5.0).lift(0.25)` |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
 | `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 
@@ -430,6 +433,11 @@ on a collection, a mesh or a material is not carried over.
 | `WalkSpeed`, `RunSpeed`, `CrouchSpeed` | an object with `MoveIntent` | numbers: metres a second | 4, 6.5, 2.5 | How fast it walks, runs and moves crouched | Fields of the `MoveIntent` | `RunSpeed` = `8` |
 | `FaceMovement` | an object with `MoveIntent`, when the game registers it | on, or a number: radians a second | (does not turn); on: 10 | The character turns the way it goes | [`FaceMovement`](reference.md#facemovement), with `.property::<FaceMovement>("FaceMovement")` | `FaceMovement` = `6` |
 | `Player` | an object a controller drives, when the game registers it | 1 or 2 | (no controller) | The controller in that port fills the object's `ActionState` | [`PlayerInput`](reference.md#playerinput), with `.property::<PlayerInput>("Player")` | `Player` = `1` |
+| `LineOfSight` | an object that looks, when the game registers it | a whole number: the collider layers to look for | (sees nothing) | The object sees anything on those layers in front of it; its `Seen` holds the answer | [`LineOfSight`](reference.md#lineofsight), with `.property::<LineOfSight>("LineOfSight")` | `LineOfSight` = `2` |
+| `Range`, `Cone`, `EyeHeight` | an object with `LineOfSight` | numbers: metres, degrees to each side of straight ahead, metres | 20, 60, 1.6 | How far it sees, how wide (180 is all round), how high its eye is | Fields of the `LineOfSight` | `Cone` = `90` |
+| `Memory`, `Every`, `Blockers` | an object with `LineOfSight` | numbers: seconds, frames, a layer mask | 0, 1, 0 | How long it remembers, how often it looks, which colliders block the view as walls do | Fields of the `LineOfSight` | `Every` = `4` |
+| `GroundProbe` | any object, when the game registers it | a number: metres | (no probe) | The ground under the object is looked for that far down and kept in its `Ground` | [`GroundProbe`](reference.md#groundprobe), with `.property::<GroundProbe>("GroundProbe")` | `GroundProbe` = `5` |
+| `Lift` | an object with `GroundProbe` | a number: metres | 0.5 | How far above the object the line down starts | `GroundProbe::lift` | `Lift` = `0.25` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:

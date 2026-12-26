@@ -477,9 +477,12 @@ Only the level's collision is ground: colliders are not. The level is found as f
 - A game with no `LineOfSight` and no `GroundProbe` has none of this: `hello`, `quads`
   and `rally` are the same size as before (to within 5 bytes).
 
-**From Blender (not yet).** When custom properties map onto components
-(`app.property`, on its way), a `LineOfSight` property on an object will make it a
-viewer: its text names the object to look for (`LineOfSight = "Player"`), and the
-numbers `Range`, `Cone` (degrees, the half angle), `Memory` and `Every` on the same
-object set the rest. `GroundProbe = 5` will add a probe with that reach. Until then,
-spawn the components in code at a [spawn point](levels.md).
+**From Blender.** A game that says `app.property::<LineOfSight>("LineOfSight")` and
+`app.property::<GroundProbe>("GroundProbe")` gets the components from custom
+properties ([Your own properties as components](BLENDER.md#your-own-properties-as-components)).
+`LineOfSight = 2` on an object makes it a viewer of every collider on layer 2
+(`LineOfSight::of_layers(2)`), and the numbers `Range`, `Cone` (degrees, the half
+angle), `EyeHeight`, `Memory`, `Every` and `Blockers` on the same object set the rest.
+`GroundProbe = 5` adds a probe with that reach, and `Lift` its lift. Not yet: looking
+for one object by name (`LineOfSight = "Player"` gives no component), and following
+by name; spawn those in code at a [spawn point](levels.md).

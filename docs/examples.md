@@ -50,6 +50,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`gallery`](#gallery) | One feature | Five props from Blender on a turning stand | [Materials](BLENDER.md#materials) |
 | [`gamepad`](#gamepad) | One feature | The controller without Bevy: a square to move | [Without Bevy](input.md#without-bevy) |
 | [`gleamway`](#gleamway) | Game | A whole game in two levels, using the newer parts | [A whole small game](showcase.md) |
+| [`guards`](#guards) | One feature | Guards that see: a state machine of one component driven by line of sight | [Seeing and sensing](sight.md) |
 | [`hello`](#hello) | One feature | The smallest program: print a line and report success | [First run: a PC](getting-started.md#first-run-a-pc) |
 | [`hitboxes`](#hitboxes) | One feature | Hit areas on a blade, on only during the cut, and dummies with health | [Hits](hits.md) |
 | [`hopper`](#hopper) | Game | A 3D platform game: jumping across a pond | [The character controller](collision.md#5-the-character-controller) |
@@ -974,6 +975,19 @@ Input as a component: two characters on controller ports 1 and 2 and a robot the
 | Console | Not run on a console yet |
 | Guide | [Input as a component](input.md#input-as-a-component-actionstate) |
 | Files | `examples/actors/src/lib.rs` |
+
+### `guards`
+
+A state machine made of one component: guards with an `enum Guard { Patrol, Chase, Search, Return }`, changed only by `SightChanged` messages, a `Delay` and arriving at a post, and walked through their `MoveIntent`. They see with a `LineOfSight` (a range, a cone, a memory). Round them: a sentry that looks all round and a wall that hides the player from it, eight cameras that take turns to look, a drone that follows on a spring with a `GroundProbe` for its shadow, a crate that lies along the slope its probe found, and a 2D radar scrolled by `Follow2d`. No system of the game casts a ray or calls `walk`.
+
+| | |
+|---|---|
+| Run | `./x pc guards --run` (a window), `./x web guards --run` (a browser), `./x ps2 guards --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. In a test and on a console a recording plays the first seconds. |
+| Checks | 21 on a PC (`./x pc guards --test`) |
+| Console | Not run on a console yet |
+| Guide | [Seeing and sensing](sight.md) |
+| Files | `examples/guards/src/lib.rs` |
 
 ## Measuring and diagnosing
 

@@ -101,6 +101,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   in without the picture moving), a top speed, limits and an offset on the screen.
   Guide: docs/camera.md, "A 2D camera that follows", and docs/2d.md. **Not run on a
   console yet.**
+- **Viewers and probes from Blender properties.** `LineOfSight` (a layer mask, with
+  `Range`, `Cone`, `EyeHeight`, `Memory`, `Every`, `Blockers`) and `GroundProbe` (the
+  reach, with `Lift`) implement `FromProperty`. A `LineOfSight` that looks for one
+  named object, and following by name, are not made from properties yet.
 - **`examples/guards`.** A state machine made of one component, the pattern for
   per-entity behaviour: `enum Guard { Patrol, Chase, Search, Return }`, changed in one
   system by `SightChanged`, a `Delay` and arriving; entered through `Changed<Guard>`;

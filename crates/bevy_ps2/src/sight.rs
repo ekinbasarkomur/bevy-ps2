@@ -647,6 +647,39 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
     }
 }
 
+/// `app.property::<LineOfSight>("LineOfSight")`: the property's number is a collider
+/// layer mask, and the object looks for anything on those layers
+/// ([`LineOfSight::of_layers`]). Beside it: `Range` (metres), `Cone` (degrees to each
+/// side of straight ahead; 180 is all round), `EyeHeight` (metres), `Memory` (seconds),
+/// `Every` (frames) and `Blockers` (a layer mask). Text (a name to look for) gives
+/// none: looking for one named object is set in code, with [`LineOfSight::of`].
+impl crate::FromProperty for LineOfSight {
+    #[inline]
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let mut sight = LineOfSight::of_layers(value.number()? as u16);
+        let number = |name| all.number(name);
+        sight.range = number("Range").unwrap_or(sight.range);
+        if let Some(degrees) = number("Cone") {
+            sight.half_angle = degrees * (PI / 180.0);
+        }
+        sight.eye_height = number("EyeHeight").unwrap_or(sight.eye_height);
+        sight.memory = number("Memory").unwrap_or(sight.memory);
+        sight.every = number("Every").map_or(sight.every, |frames| frames.max(1.0) as u8);
+        sight.blockers = number("Blockers").map_or(sight.blockers, |layers| layers as u16);
+        Some(sight)
+    }
+}
+
+/// `app.property::<GroundProbe>("GroundProbe")`: the property's number is how far down
+/// it looks, in metres; `Lift` beside it how far above the object the line starts.
+impl crate::FromProperty for GroundProbe {
+    #[inline]
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let probe = GroundProbe::new(value.number()?);
+        Some(probe.lift(all.number("Lift").unwrap_or(probe.lift)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1075,5 +1108,38 @@ mod tests {
         assert!(seen(&app, clear).in_sight());
         // Two levels and no word of which: no walls are known, so nothing hides.
         assert!(seen(&app, unsaid).in_sight());
+    }
+
+    #[test]
+    fn blender_properties_make_a_viewer_and_a_probe() {
+        use crate::{FromProperty, Properties, Value};
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("Range"), Value::Number(12.0)),
+            (String::from("Cone"), Value::Number(90.0)),
+            (String::from("EyeHeight"), Value::Number(1.2)),
+            (String::from("Memory"), Value::Number(2.0)),
+            (String::from("Every"), Value::Number(4.0)),
+            (String::from("Blockers"), Value::Number(8.0)),
+            (String::from("Lift"), Value::Number(0.25)),
+        ]);
+        let sight = LineOfSight::from_property(&Value::Number(2.0), &all).unwrap();
+        assert_eq!(sight.target, SightTarget::Layers(2));
+        assert_eq!(
+            (sight.range, sight.eye_height, sight.memory),
+            (12.0, 1.2, 2.0)
+        );
+        assert!((sight.half_angle - PI / 2.0).abs() < 1e-6);
+        assert_eq!((sight.every, sight.blockers), (4, 8));
+        // Alone: the usual viewer of those layers. A name is not looked up.
+        let plain = LineOfSight::from_property(&Value::Number(2.0), &Properties::default());
+        assert_eq!(plain, Some(LineOfSight::of_layers(2)));
+        let name = Value::Text(String::from("Player"));
+        assert!(LineOfSight::from_property(&name, &all).is_none());
+        let probe = GroundProbe::from_property(&Value::Number(5.0), &all);
+        assert_eq!(probe, Some(GroundProbe::new(5.0).lift(0.25)));
+        let usual = GroundProbe::from_property(&Value::Number(5.0), &Properties::default());
+        assert_eq!(usual, Some(GroundProbe::new(5.0)));
+        assert!(GroundProbe::from_property(&name, &all).is_none());
     }
 }

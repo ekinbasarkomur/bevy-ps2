@@ -3904,6 +3904,8 @@ commands.spawn((
 
 A game without a `LineOfSight` has none of this code.
 
+From Blender: `app.property::<LineOfSight>("LineOfSight")` makes `LineOfSight::of_layers(mask)` from the property `LineOfSight` (a number, the layers), with `Range`, `Cone` (degrees), `EyeHeight`, `Memory`, `Every` and `Blockers` beside it. Looking for one named object is not made from a property yet.
+
 ### `SightTarget`
 
 Whom a [`LineOfSight`](#lineofsight) looks for.
@@ -3991,6 +3993,8 @@ crate, a shadow, something that hovers. Colliders are not ground. The entity nee
 ```rust
 commands.spawn((Crate, GroundProbe::new(5.0), Transform::from_xyz(3.0, 4.0, 0.0)));
 ```
+
+From Blender: `app.property::<GroundProbe>("GroundProbe")` makes one from the property `GroundProbe` (the reach), with `Lift` beside it.
 
 ### `Ground`
 
