@@ -380,6 +380,9 @@ on a collection, a mesh or a material is not carried over.
 | `LodColours` | a mesh object | a number or a Float Array: at most 255 | `[255]`, then the same | Each coarser version's number of texture colours | Smaller palettes | `LodColours` = `[255, 64]` |
 | `LodDistances` | a mesh object | a number or a Float Array: metres | `[15]`, then twice the one before | From how far each coarser version is shown | The versions' `LodDistance` | `LodDistances` = `[10, 20]` |
 | `NoAutoLod` | a mesh object | on or off | off | Nothing automatic for this object | The object as it was exported | `NoAutoLod` = on |
+| `DrawCell` | a mesh object | a number: metres; 0 for none | 0 | The converter cuts the mesh into pieces over a grid of this size, so that the draw distance and the edge of the view can leave pieces out one by one. Not for meshes with bones, animated objects or objects with levels of detail | One mesh per piece: the first on the object's entity, the others on children. See [Draw distance](draw-distance.md#4-large-meshes-cut-them-into-pieces) | `DrawCell` = `32` |
+| `DrawDistance` | any object, once the game has registered it: `.property::<DrawWithin>("DrawDistance")` | a number: metres; 0 for always | (the game's `DrawDistance`) | How far away the object and what is under it are still drawn | [`DrawWithin`](reference.md#drawwithin) | `DrawDistance` = `400` |
+| `DrawRadius` | an object with `DrawDistance` | a number: metres | 0 | The object's size around its origin, taken off the distance measured; for an object without a mesh | `DrawWithin::radius` | `DrawRadius` = `20` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:
@@ -391,9 +394,10 @@ Rules for all of them:
   = 0 is still a spawn point. Remove the property to switch it off. (`NoGrab` and
   `Ledge` are the exception: 0 or off counts as not there.)
 - An object keeps at most 255 properties, and a name is at most 255 bytes.
-- The eight `Lod…` settings and `NoAutoLod` are for the converter and are not in the
-  game's `Properties`. They can also be set for a whole game or a kind of model in
-  `assets/lod.toml`: see [Automatic levels of detail](lod.md#where-settings-go).
+- The eight `Lod…` settings, `NoAutoLod` and `DrawCell` are for the converter and are
+  not in the game's `Properties`. They can also be set for a whole game or a kind of
+  model in `assets/lod.toml`: see [Automatic levels of detail](lod.md#where-settings-go)
+  and [Draw distance](draw-distance.md#4-large-meshes-cut-them-into-pieces).
 - The exporter must have **Include → Custom Properties** on, or none of this arrives.
 
 ## What carries over

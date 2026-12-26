@@ -1194,8 +1194,9 @@ fn collect_hidden(world: &mut World, state: &mut crate::jobs::State, _: core::ti
     }
 }
 
-/// Leaves the hidden entities' meshes out of the frame's list.
-fn drop_hidden(objects: &mut Vec<Object>, hidden: &[Entity]) {
+/// Leaves the hidden entities' meshes out of the frame's list. (Also what the draw
+/// distance hands the renderer, in a game without a `Hidden`.)
+pub(crate) fn drop_hidden(objects: &mut Vec<Object>, hidden: &[Entity]) {
     if !hidden.is_empty() {
         objects.retain(|object| hidden.binary_search(&object.2).is_err());
     }
@@ -2358,6 +2359,17 @@ impl Polygon {
             self.corners[self.len] = corner;
             self.len += 1;
         }
+    }
+}
+
+// (After everything else in the file, so that no line above it moved when it was added:
+// panic messages carry line numbers.)
+impl Mesh {
+    /// The ball that holds every corner: its centre in the mesh's own space, and its
+    /// radius. What the view and the draw distance (`draw_distance.rs`) measure a mesh by.
+    #[inline]
+    pub fn ball(&self) -> (Vec3, f32) {
+        (self.centre, self.radius)
     }
 }
 

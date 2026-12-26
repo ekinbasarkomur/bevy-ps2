@@ -189,8 +189,8 @@ keys.
 | | |
 |---|---|
 | Runs on | main CPU; the converter for the keys |
-| Our status | **not built** |
-| Evidence | no rate by distance (searched `stagger`, `frame % `); skinned meshes are bent every frame in or out of view ([`skin.rs`](../../crates/bevy_ps2/src/skin.rs)); level of detail is not for boned meshes ([the roadmap](../ROADMAP.md), [More for models: level of detail](../models.md#2-level-of-detail)); `tools/gltf2scene.py` reduces no keys (searched `reduce`, `simplif`, `tolerance`: only palette reduction) |
+| Our status | **partly built, not run on a console** |
+| Evidence | out of the draw distance a skinned mesh is not bent, if asked for (`DrawDistance::resting_skins`, [`draw_distance.rs`](../../crates/bevy_ps2/src/draw_distance.rs), [Draw distance](../draw-distance.md#7-figures-with-bones)); inside it there is no rate by distance (searched `stagger`): skinned meshes are bent every frame in or out of view ([`skin.rs`](../../crates/bevy_ps2/src/skin.rs)); level of detail is not for boned meshes ([the roadmap](../ROADMAP.md), [More for models: level of detail](../models.md#2-level-of-detail)); `tools/gltf2scene.py` reduces no keys (searched `reduce`, `simplif`, `tolerance`: only palette reduction) |
 | Reach for it | "many characters": `late_micros`; there is no counter per character |
 
 **How it works.**

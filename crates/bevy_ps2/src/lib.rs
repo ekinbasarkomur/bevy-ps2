@@ -391,6 +391,11 @@ impl Plugin for Ps2Plugin {
     }
 }
 
+// The draw distance, down here for the same reason as what follows: adding it moved no
+// line above.
+mod draw_distance;
+pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
+
 // Last in the file, so that turning it off leaves every line number above (which panic
 // messages carry) as it was: a build without it is byte for byte the same.
 #[cfg(any(feature = "frame-log", test))]

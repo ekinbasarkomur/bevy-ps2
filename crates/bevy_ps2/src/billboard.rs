@@ -116,8 +116,10 @@ impl Billboard {
 /// the entity's scale across and up.
 #[derive(Clone, Copy)]
 pub(crate) struct Item {
+    /// Whose it is, and where that is: what the draw distance looks at.
+    pub(crate) entity: Entity,
     billboard: Billboard,
-    at: Vec3,
+    pub(crate) at: Vec3,
     scale: Vec2,
     /// Filled in while drawing: its rectangle on screen, its distance in front of the
     /// camera and its depth (see [`place`]).
@@ -193,6 +195,7 @@ fn enlist(mut world: DeferredWorld, _: HookContext) {
 
 /// What says how a billboard looks this frame.
 type Shown = (
+    Entity,
     &'static Billboard,
     &'static GlobalTransform,
     Option<&'static mut SpriteAnimation>,
@@ -209,33 +212,38 @@ fn collect(world: &mut World, state: &mut State, delta: Duration) {
     let mut items = core::mem::take(&mut extra.billboards);
     items.clear();
     let seconds = delta.as_secs_f32();
-    jobs::each::<Shown>(world, state, |(billboard, at, animation, has_sprite)| {
-        let mut billboard = *billboard;
-        if let Some(mut animation) = animation {
-            // (With a `Sprite` on the entity too, the plugin's own system has already
-            // moved the animation on this frame.)
-            if !has_sprite && !animation.paused && !animation.finished() {
-                animation.advance(seconds);
+    jobs::each::<Shown>(
+        world,
+        state,
+        |(entity, billboard, at, animation, has_sprite)| {
+            let mut billboard = *billboard;
+            if let Some(mut animation) = animation {
+                // (With a `Sprite` on the entity too, the plugin's own system has already
+                // moved the animation on this frame.)
+                if !has_sprite && !animation.paused && !animation.finished() {
+                    animation.advance(seconds);
+                }
+                billboard.texture = animation.sheet.texture;
+                billboard.region = Some(animation.sheet.region(animation.frame()));
             }
-            billboard.texture = animation.sheet.texture;
-            billboard.region = Some(animation.sheet.region(animation.frame()));
-        }
-        // The entity's scale across and up: the lengths of its first two axes.
-        let place = at.affine();
-        let scale = Vec2::new(
-            ps2_rt::float::sqrt(place.matrix3.x_axis.length_squared()),
-            ps2_rt::float::sqrt(place.matrix3.y_axis.length_squared()),
-        );
-        // Grows until it has held the most billboards there have been at once.
-        items.push(Item {
-            billboard,
-            at: place.translation.into(),
-            scale,
-            rect: (0, 0, 0, 0),
-            distance: 0.0,
-            depth: 0,
-        });
-    });
+            // The entity's scale across and up: the lengths of its first two axes.
+            let place = at.affine();
+            let scale = Vec2::new(
+                ps2_rt::float::sqrt(place.matrix3.x_axis.length_squared()),
+                ps2_rt::float::sqrt(place.matrix3.y_axis.length_squared()),
+            );
+            // Grows until it has held the most billboards there have been at once.
+            items.push(Item {
+                entity,
+                billboard,
+                at: place.translation.into(),
+                scale,
+                rect: (0, 0, 0, 0),
+                distance: 0.0,
+                depth: 0,
+            });
+        },
+    );
     if let Some(extra) = crate::render::extra(world) {
         extra.billboards = items;
     }

@@ -37,6 +37,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
 | [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
 | [`doors`](#doors) | One feature | Doors between two levels, with phases, messages and a game state following them | [Level flow](levels.md) |
+| [`draw-distance`](#draw-distance) | One feature | Only what is within 60 m is drawn, on a 512 m ground cut into pieces | [Draw distance](draw-distance.md) |
 | [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
 | [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
@@ -646,6 +647,21 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 | Console | Not run on a console yet |
 | Guide | [Automatic levels of detail](lod.md) |
 | Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `draw-distance`
+
+![The example draw-distance on screen](images/examples/draw-distance.png)
+
+Draw distance: a camera flies 400 m across a ground of 512 m, and only what is within 60 m of it is drawn. The ground is there four times, whole and cut by the converter into pieces of 64, 32 and 16 m; the same view is measured with each, without and with the distance, and the table is printed (the whole ground: 8,701 triangles; in 32 m pieces: 655). Crates that slide and a reed that sways go on doing so while they are not drawn.
+
+| | |
+|---|---|
+| Run | `./x pc draw-distance --run` (a window), `./x web draw-distance --run` (a browser), `./x ps2 draw-distance --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 23 on a PC (`./x pc draw-distance --test`) |
+| Console | Not run on a console yet |
+| Guide | [Draw distance](draw-distance.md) |
+| Files | `examples/draw-distance/src/lib.rs`; `assets/` holds `lod.toml` (the converter's `DrawCell`) and the level and the reed, made by `make-assets.py` |
 
 ### `dusk`
 

@@ -120,7 +120,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Character made of rigid parts | [animation](animation.md#character-made-of-rigid-parts) | EE, VU1 | built, run on a console | object animation, `examples/scene` on a console (changelog 0.9.0); `BoneAttachment` not run on a console | — | `late_micros`, `vu1_meshes` |
 | Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | built, not run on a console | `ik.rs` (`two_bone_ik`, `FootIk`); `examples/feet` (0.12.0 work) | — | none |
 | Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0; `AnimationLayers` with `BoneMask` (`layers.rs`, `examples/layers`, 0.13.0 work); not run on a console; no pose written by code | — | inside `late_micros` |
-| Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | not built | no rate by distance; skinned meshes bent every frame; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
+| Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | partly built, not run on a console | out of the draw distance a skinned mesh is not bent (`DrawDistance::resting_skins`, [guide](../draw-distance.md#7-figures-with-bones)); no rate by distance inside it; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
 
 ## Vector unit 1
 
@@ -128,7 +128,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 |---|---|---|---|---|---|---|
 | VU1 program and batches | [vu1](vu1.md#vu1-program-and-batches) | VU1, data path, EE | built, run on a console | `crates/ps2-gs/src/vu1.rs:28` (110 triangles); 70 / 82 cycles a triangle; 900 lit triangles 2.5 ms *(console)* | **differs**: one DMA chain a frame, one wait at the end | `vu1_wait_micros`, `vu1_queue_micros` |
 | Sending data without copying | [vu1](vu1.md#sending-data-without-copying) | data path, EE | built, run on a console | `REF` tags, `crates/ps2-gs/src/vu1.rs:952` | — | `vu1_queue_micros` |
-| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; converter splitting a level: not built | — | `culled_meshes` |
+| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; the converter cuts a large mesh into pieces (`DrawCell`), and a draw distance leaves the far ones out before the view test (`DrawDistance`, [guide](../draw-distance.md)): both built, not run on a console | — | `culled_meshes` |
 | Clipping and the guard band | [vu1](vu1.md#clipping-and-the-guard-band) | VU1, EE | built, run on a console | [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1); cut pieces stay on the CPU | — | `cpu_micros`, `cpu_meshes`, `cpu_reasons` |
 | The ground in tiles, negative scale applied | [vu1](vu1.md#cutting-the-ground-into-tiles-and-applying-negative-scale) | art, EE | partly built | the rule and counters; 0.3 ms *(console)*; the converter does not tile | — | `cpu_micros`, `cpu_reasons` |
 | Merging static pieces | [vu1](vu1.md#merging-static-pieces) | art, converter | partly built | by hand; `Mesh::repeated` (`render3d.rs:568`, *(PC)*); converter splitting: not built | **differs**: also in code | `collect_micros`, `vu1_meshes` |

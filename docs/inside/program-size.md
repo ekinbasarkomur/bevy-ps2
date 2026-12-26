@@ -430,6 +430,29 @@ pictures did not change (the reference checksums are the same). **Not measured o
 console:** the frame's time with one piece and `opt-level = 2`; with `"z"` it made no
 difference (above).
 
+One thing still moves a game that does not use a new module, by a few bytes: a query
+or system parameter of exactly the same type as one the game does use. The draw
+distance's job first asked for the cameras with the renderer's own query type
+(`Query<(Entity, &Camera3d, &GlobalTransform, Option<&CameraPriority>)>`), for places
+with a plain `Query<&GlobalTransform>`, and for the meshes with `Res<Meshes>`. While
+the crate is compiled, before anything unused is dropped, the code Bevy makes for such
+a type then has two users and is kept as a function of its own instead of being folded
+into its one user: `rally`, which has no draw distance, came out 128 bytes larger on
+the console and 21 smaller on the web. Measured one at a time (bytes, `rally`):
+
+| The job asks for | console | web |
+|---|---|---|
+| all three as above | +128 | −21 |
+| queries of its own (`With<Camera3d>` as a filter; the place together with a `Has<..>`), still `Res<Meshes>` | +128 | 0 |
+| the same, `Option<Res<Meshes>>` | +128 | |
+| the same, the meshes through `World::try_resource_scope` | +640 | |
+| the same, the meshes through `World::get_resource`, the rest read with `SystemState::get` | 0 | 0 |
+
+So the job reads the world with parameter types nobody else has and takes what it
+changes out of the world first (`limit` in `crates/bevy_ps2/src/draw_distance.rs`). To
+find such a thing: leave the new module's job out of its `on_add`, then put its
+parameters back one at a time, building `rally` each time.
+
 **Size everywhere, speed where the frame goes** (`exp/size-opt-z-hot`). The console
 build reads a file of its own, `tools/ps2-profile.toml`, with `"z"` for everything but
 the small crates whose code runs every frame:

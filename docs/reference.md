@@ -26,7 +26,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
@@ -315,7 +315,7 @@ Guide: [Display options: 3. The clock](display.md#3-the-clock).
 | `quads`, `sprites`, `texts: u32` | How many of each were drawn |
 | `tiles: u32` | Tiles of [`TileMap`](#tilemap)s drawn: the ones on screen that are not empty |
 | `billboards: u32` | [`Billboard`](#billboard)s drawn: the ones in view |
-| `instances: u32` | Copies handed to the renderer by [`Instances`](#instances), before the view check |
+| `instances: u32` | Copies handed to the renderer by [`Instances`](#instances), before the view check (and after a [draw distance](#drawdistance) has left some out) |
 | `lod_reduced: u32` | Entities with a [`Lod`](#lod) that show a coarser mesh than their finest |
 | `particles: u32` | Particles of [`Emitter`](#emitter)s sent to the graphics chip |
 | `triangles: u32` | 3D triangles handed to the graphics hardware: every triangle of each mesh in view (the vector unit drops the ones facing away or outside), plus the pieces the CPU cut from triangles that cross the edge of the view |
@@ -1074,6 +1074,98 @@ none of its code. Guide: [Cameras](camera.md#2-keeping-it-out-of-walls).
 commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it again
 ```
 
+### `DrawDistance`
+
+Resource: nothing 3D farther than `distance` metres from the camera is drawn. What is
+out of range stays spawned and goes on moving, animating and colliding; only its
+drawing stops, before any of its corners are worked on. Insert it to switch the limit
+on, insert it again to change it, remove it to switch it off. A game that uses neither
+this nor [`DrawWithin`](#drawwithin) has none of its code. **Not run on a console
+yet.** Guide: [Draw distance](draw-distance.md).
+
+| Field | Default | |
+|---|---|---|
+| `distance: f32` | | Metres, measured to the nearest point of a mesh's ball (`mesh.ball()`): 0 inside it |
+| `hysteresis: f32` | 0.1 | The share of the distance a thing goes past it before it is left out, and comes inside it before it is drawn again |
+| `from: DrawFrom` | `Camera` | Where from: see [`DrawFrom`](#drawfrom) |
+| `flat: bool` | `false` | Ignore height: measure along the ground |
+| `every: u8` | 1 | Each thing is looked at once in this many frames, a different share each frame. What was just spawned is looked at in its first frame |
+
+| Method | |
+|---|---|
+| `DrawDistance::new(metres)` | With the defaults above |
+| `.from(DrawFrom)`, `.flat()`, `.every(frames)`, `.hysteresis(share)` | Set one of the fields |
+| `.resting_skins()` | A skinned mesh out of range is not bent to its bones either (the costly part of a figure); its animation and bones go on. While it rests its entity has no [`Skin`](#skin), and it is drawn one frame after it returns |
+
+It covers every [`Mesh3d`](#mesh3d), every copy of an [`Instances`](#instances) by
+itself, [`Billboard`](#billboard)s, [`BlobShadow`](#blobshadow)s and 3D
+[`Emitter`](#emitter)s; not lights, and nothing 2D. The game's own
+[`Hidden`](#hidden) is left alone. A mesh is drawn whole or not at all: for a large
+level mesh, see the converter's `DrawCell` in the guide.
+
+```rust
+commands.insert_resource(DrawDistance::new(60.0).every(4));
+```
+
+### `DrawFrom`
+
+Where a [`DrawDistance`](#drawdistance) is measured from.
+
+| Variant | |
+|---|---|
+| `Camera` | The camera the frame is drawn from, as a shake or blend has placed it (the default) |
+| `Entity(Entity)` | An entity's place: the player, under a camera that swings far out. The camera while the entity does not exist |
+| `Point(Vec3)` | A point in the world |
+
+### `DrawWithin`
+
+Component: how far away this entity is still drawn, instead of the game's
+[`DrawDistance`](#drawdistance). It holds for everything under the entity that has no
+`DrawWithin` of its own. Without the resource, only what carries one (or is under
+something that does) is limited. From Blender: the custom property `DrawDistance`
+(metres; 0 for always) with `DrawRadius` beside it, once the game has registered it
+with `app.property::<DrawWithin>("DrawDistance")`. Guide:
+[Draw distance](draw-distance.md#2-one-thing-nearer-or-farther).
+
+| Field | |
+|---|---|
+| `distance: f32` | Metres; infinite for always |
+| `radius: f32` | The thing's size around its place, taken off the distance measured. For what has no mesh; a mesh's own ball is counted besides |
+
+`DrawWithin::new(metres)`, `.with_radius(metres)`, and the constant
+`DrawWithin::ALWAYS`.
+
+```rust
+commands.spawn((tower, DrawWithin::new(400.0)));
+commands.entity(player).insert(DrawWithin::ALWAYS);
+```
+
+### `OutOfDrawRange`
+
+Component, a marker: on an entity that is not drawn because it is too far away. The
+engine puts it on and takes it off; the game reads it (`Without<OutOfDrawRange>`,
+`Added<OutOfDrawRange>`, `RemovedComponents<OutOfDrawRange>`), to let what nobody sees
+think less often, say. It is on the entity that was measured: each entity with a
+[`Mesh3d`](#mesh3d) or a [`Billboard`](#billboard), and each entity with a
+[`DrawWithin`](#drawwithin). Guide:
+[Draw distance](draw-distance.md#6-what-the-game-can-read).
+
+### `DrawDistanceStats`
+
+Resource, inserted by the engine the first time a game uses a
+[`DrawDistance`](#drawdistance) or a [`DrawWithin`](#drawwithin): what was left out of
+the last frame.
+
+| Field | |
+|---|---|
+| `entities: u32` | Entities with [`OutOfDrawRange`](#outofdrawrange) |
+| `copies: u32` | Copies of [`Instances`](#instances) left out |
+| `billboards`, `shadows`, `emitters: u32` | How many of each were left out |
+| `measured: u32` | Things measured in the last frame (see `DrawDistance::every`) |
+| `resting: u32` | Skinned meshes resting (see `DrawDistance::resting_skins`) |
+
+`stats.undrawn()` is the list of those entities, in the order of their numbers.
+
 ### `UvScroll`
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
@@ -1141,7 +1233,7 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `.with_corner_colors(Vec<Color>)` | A colour per position (vertex painting), multiplied in too |
 | `.with_bone_weights(Vec<[u8; 3]>)` | For a mesh bent by bones; scenes set this up themselves |
 
-`mesh.triangle_count()` says how many triangles it has.
+`mesh.triangle_count()` says how many triangles it has. `mesh.ball()` is the ball that holds every corner (its centre in the mesh's own space, and its radius): what the view and the [draw distance](#drawdistance) measure a mesh by.
 
 ### `Meshes`
 

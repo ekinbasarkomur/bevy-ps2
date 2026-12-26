@@ -140,6 +140,9 @@ Good to know:
   and it writes `Rock_LOD1`, `Rock_LOD2`, ... itself, by settings
   ([Automatic levels of detail](lod.md), `examples/auto-lod`).
 
+Past the last version, a [draw distance](draw-distance.md) stops drawing a thing
+altogether while it goes on living.
+
 ## 3. Mixing two animations
 
 An `AnimationPlayer` plays one animation. Put an `AnimationBlend` on the same entity:

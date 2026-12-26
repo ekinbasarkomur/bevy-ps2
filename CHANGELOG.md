@@ -7,8 +7,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
-by distance. Built and checked on a PC and the web; **none of it has run on a console
-yet**, nor been built for one.
+by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
+on a console yet**.
 
 ### Added
 - **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
@@ -47,6 +47,45 @@ yet**, nor been built for one.
   again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
   of this code.
   `Ledges::translate` and `Ledges::drop_along_square`.
+- **Draw distance.** `DrawDistance { distance, hysteresis, from, flat, every }`, a
+  resource: nothing 3D farther than `distance` metres from the camera (or from an
+  entity or a point, `DrawFrom`) is drawn. It stays spawned and goes on moving,
+  animating and colliding; only its drawing stops, before any of its corners are worked
+  on. `DrawWithin { distance, radius }` on an entity is its own distance (farther for a
+  landmark, nearer for clutter, `DrawWithin::ALWAYS`), for it and everything under it;
+  without the resource only what carries one is limited. From Blender: the custom
+  property `DrawDistance` (metres, 0 for always) with `DrawRadius`, registered with
+  `app.property::<DrawWithin>("DrawDistance")`. The distance is measured to the nearest
+  point of a mesh's ball, never to its origin, so a large mesh the camera stands on is
+  at distance 0. What is too far carries the marker `OutOfDrawRange` (readable with
+  `Added`, `Without`, `RemovedComponents`) and nothing else: the game's own `Hidden` is
+  never touched. A thing leaves a little past the distance and returns a little inside
+  it (`hysteresis`, a tenth), each thing can be looked at once in `every` frames, and
+  what is spawned out of range is never drawn first. Covered: meshes, each copy of an
+  `Instances`, billboards, blob shadows, 3D emitters; not lights. With
+  `.resting_skins()` a skinned mesh out of range is not bent to its bones either, while
+  its animation goes on. `DrawDistanceStats` counts what was left out. Two jobs,
+  enlisted by the first `DrawDistance` or `DrawWithin`: a game with neither has none of
+  this code. (`docs/draw-distance.md`.) **Not run on a console yet.**
+- **Large meshes cut into pieces by the converter: `DrawCell`.** A mesh is drawn whole
+  or not at all, so one ground of 512 m is always drawn whole. With `DrawCell` (metres;
+  a custom property of the object, `DrawCell` in `assets/lod.toml` for the game, a
+  folder or a file, or `--draw-cell`), `tools/gltf2scene.py` cuts a mesh over a grid:
+  each triangle goes whole to the square its middle is in, and each piece is a mesh of
+  its own that the draw distance and the edge of the view leave out by itself. Nothing
+  is cut through and nothing is added. Left whole: meshes with bones, animated objects,
+  objects with levels of detail, and a mesh no larger than one square. 0, the default,
+  cuts nothing, and files converted before come out byte for byte the same. The build
+  prints the pieces and their triangles. `Mesh::ball()` gives a mesh's bounding ball.
+- **`examples/draw-distance`.** A camera flies 400 m across a ground of 512 m with a
+  draw distance of 60 m: 23 checks. Looking along the ground from one end, the frame has
+  8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
+  510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
+  mesh out of its range is marked and none in range is, the piece under the camera is
+  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  and an animated, skinned reed go on while not drawn; hovering at the edge changes
+  nothing; distances of an entity's own hold both ways, from code and from Blender;
+  what the game hid stays hidden in range. **Not run on a console yet.**
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and
@@ -234,11 +273,6 @@ yet**, nor been built for one.
   the thick one under coloured lights. 11 checks (each block against the graphics
   chip's mix for its distance), passing on the PC and the web; links for the console,
   not run on one.
-
-### Documentation
-- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
-  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
-  assist.
 
 ### Changed
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
