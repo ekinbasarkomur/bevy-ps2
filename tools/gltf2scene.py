@@ -333,9 +333,18 @@ def simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_f
         return {"name": part["name"], "columns": columns, "indices": indices, "material": material}
 
     read[mesh] = [made(r[0], part, m) for r, part, m in zip(results, parts, top_materials)]
-    added = []
+    added, before = [], sum(len(part["indices"]) // 3 for part in read[mesh])
     for step, (level, (_, side, colours, distance)) in enumerate(wanted):
         version = [made(r[step + 1], part, variant(m, side, colours) if side else m) for r, part, m in zip(results, parts, top_materials)]
+        count = sum(len(part["indices"]) // 3 for part in version)
+        if count >= before:
+            # A version no smaller than the one before costs memory and saves nothing.
+            notes.append(
+                f"object '{name}': _LOD{level} and after not made: it cannot go below {before} triangles "
+                "without tearing a seam or an edge (a flat-shaded model's every sharp edge is a seam)"
+            )
+            break
+        before = count
         read.append(version)
         added.append((level, len(read) - 1, distance))
     budget = lod.target(own["LodTopTriangles"], source)

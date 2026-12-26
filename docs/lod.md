@@ -207,8 +207,9 @@ object with versions (made by hand or not) under "levels of detail".
 
 | Message | Meaning, and what to do |
 |---|---|
-| `warning: Statue_LOD3: 52 triangles, over its target of 40` | The simplifier stopped more than a tenth over the target: it would have had to tear a seam or an open edge, or turn a triangle over. Usually harmless; a lower target or fewer seams (texture islands) helps |
+| `warning: Statue_LOD3: 52 triangles, over its target of 40` | The simplifier stopped more than a tenth over the target: it would have had to tear a seam or an open edge, or turn a triangle over. Usually harmless; a lower target or fewer seams (texture islands, sharp edges) helps |
 | `warning: Column: 3,840 triangles, over the budget of 2,000; not simplified, as it has versions made by hand` | Made by hand wins: cut it down in Blender, or delete its `_LOD` objects to let the converter do all of it |
+| `note: object 'X': _LOD2 and after not made: it cannot go below N triangles ...` | A version would have been no smaller than the one before, so it and the ones after it are left out. Usually a flat-shaded model (every face's corners split from its neighbours') or one made of many small separate pieces: smooth its shading in Blender, or make its far versions by hand |
 | `note: object 'X': the engine's Lod uses up to _LOD3 today; ...` | `LodLevels` over 3: see [Limits](#limits) |
 | `note: lod.toml [default]: 'X' is not a level-of-detail setting, left out` | A misspelt setting |
 | `warning: ... Rock_LOD2 has 80 triangles, no fewer than Rock_LOD1 ...` (report) | A version that saves nothing over the one before |
