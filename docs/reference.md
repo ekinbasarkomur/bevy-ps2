@@ -29,7 +29,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
-| [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
+| [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
@@ -1771,8 +1771,9 @@ whose parent is turned `parent` in the world must take it: put it before the bon
 
 ## Levels and loading
 
-The guide is [Levels and loading](levels.md); `examples/levels` uses all of this.
-Not run on a console yet.
+The guide is [Levels and loading](levels.md); `examples/levels` uses the first five,
+`examples/doors` the level flow (`LevelExit` and what follows it). Not run on a console
+yet.
 
 ### `Levels`
 
@@ -1849,6 +1850,177 @@ The same for textures and fonts alone: `Display::mark()` and
 ### `MeshMark`
 
 The same for meshes alone: `Meshes::mark()` and `Meshes::unload_since(mark)`.
+
+### `LevelExit`
+
+Component. A way out of the level: when a [`Traveller`](#traveller)'s collider begins
+to overlap this entity's, the game switches to another level and the traveller is put
+on a spawn point there. The entity needs a [`Collider`](#collider) (a trigger, mostly).
+Guide: [Level flow](levels.md#7-level-flow-by-components-and-messages);
+`examples/doors`. Not run on a console yet.
+
+| Field | |
+|---|---|
+| `to: String` | The level to switch to: the name `Levels::switch_to` takes |
+| `at: String` | The spawn point of that level to arrive at (a name `Scenes::spawn_point` knows). Empty: the level's first spawn point |
+
+| Function | |
+|---|---|
+| `LevelExit::new(to, at)` | From two `&str` |
+| `LevelExit::from_properties(&Properties) -> Option<LevelExit>` | From an object's custom properties `LevelExit` (text) and `SpawnAt` (text, optional) |
+
+```rust
+commands.spawn((
+    LevelExit::new("Yard", "from hall"),
+    Collider::cuboid(Vec3::new(1.0, 1.0, 0.3)).as_trigger(),
+    Transform::from_xyz(0.0, 1.0, -6.0),
+));
+```
+
+An exit fires once, when the overlap begins, and only in `LevelPhase::Idle`.
+
+### `Traveller`
+
+Component, a tag: this entity may use a [`LevelExit`](#levelexit). Anything else that
+overlaps an exit is ignored. It needs a `Collider`, and should be spawned before the
+first level so that it does not go with one.
+
+```rust
+commands.spawn((Player, Traveller, Collider::sphere(0.4), Transform::IDENTITY));
+```
+
+### `PlaceAtSpawn`
+
+Component: `PlaceAtSpawn(pub String)`. Puts the entity on a spawn point of the level in
+play (the spawn point's place and turn; the entity's scale stays), once, after the
+game's `Update`: at once if a level is in play, otherwise when the next one arrives.
+Then the component is removed. A [`LevelExit`](#levelexit) puts one on its traveller.
+
+| Function | |
+|---|---|
+| `PlaceAtSpawn::new(name)` | To the spawn point called `name` (the `SpawnPoint` property's text, or the object's name) |
+| `PlaceAtSpawn::first()` | To the level's first spawn point, whatever its name (an empty name) |
+
+```rust
+commands.spawn((Player, Traveller, PlaceAtSpawn::new("start"), Transform::IDENTITY));
+commands.entity(player).insert(PlaceAtSpawn::new("checkpoint 2"));   // later: back there
+```
+
+If the level has no such spawn point the entity stays where it is and a line is
+printed.
+
+### `LevelPhase`
+
+Resource, an enum to read: what the level flow is doing. `Copy`, `Eq`, `Hash`,
+`Default` (`Idle`). There from the first `LevelExit` or `PlaceAtSpawn`, or from
+[`LevelFlowPlugin`](#levelflowplugin).
+
+| Value | |
+|---|---|
+| `Idle` | A level is in play (or none was asked for); exits are open |
+| `FadingOut` | A traveller has taken an exit; the screen is being covered |
+| `Loading` | The old level has gone and the next is coming in (`Levels::progress`) |
+| `FadingIn` | The level is in and things are on their spawn points; the screen clears |
+
+Always in this order, each for one frame at least. A switch asked for with
+`Levels::switch_to` has no `FadingOut`.
+
+```rust
+fn walk(phase: Res<LevelPhase>) {
+    if *phase != LevelPhase::Idle {
+        return;
+    }
+}
+```
+
+### `LevelPhaseChanged`
+
+Message: `{ from: LevelPhase, to: LevelPhase }`. Sent at every change of
+[`LevelPhase`](#levelphase); what a game's own `States` follows.
+
+```rust
+fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextState<Game>>) {
+    for change in changes.read() {
+        next.set(match change.to {
+            LevelPhase::Idle => Game::Playing,
+            _ => Game::Loading,
+        });
+    }
+}
+```
+
+### `LevelLoaded`
+
+Message: a level has arrived, and every entity with a `PlaceAtSpawn` is on its spawn
+point. Sent for every level, however the switch was asked for.
+
+| Field | |
+|---|---|
+| `level: String` | The level's name |
+| `scene: SceneId` | Its scene, for `Scenes::collision`, `Scenes::markers` |
+| `root: Entity` | Its root entity (`Levels::root`) |
+
+```rust
+fn enter_level(mut loaded: MessageReader<LevelLoaded>, mut commands: Commands) {
+    for level in loaded.read() {
+        commands.spawn((Enemy, Transform::IDENTITY, ChildOf(level.root)));
+    }
+}
+```
+
+The level flow runs after `Update`: a system in `Update` reads this the frame after.
+
+### `LevelUnloaded`
+
+Message: `{ level: String }`. The level that was in play has gone (a switch, or
+`Levels::unload`): its entities are despawned and what was loaded for it is unloaded.
+
+```rust
+fn left(mut unloaded: MessageReader<LevelUnloaded>) {
+    for level in unloaded.read() {
+        println!("left {}", level.level);
+    }
+}
+```
+
+### `LevelExitTaken`
+
+Message: `{ exit: Entity, traveller: Entity }`. A [`Traveller`](#traveller) has walked
+into a [`LevelExit`](#levelexit) and the switch has begun. Once for each use of an
+exit; the moment for a door's sound.
+
+```rust
+fn creak(mut taken: MessageReader<LevelExitTaken>, mut audio: ResMut<Audio>, sounds: Res<Sounds>) {
+    if taken.read().last().is_some() {
+        audio.play(sounds.door, 255);
+    }
+}
+```
+
+### `LevelFade`
+
+Resource, inserted by the game: with it (and `UiPlugin`), taking a
+[`LevelExit`](#levelexit) covers the screen with [`Fade`](#fade) before the level goes
+and clears it once the next one is in. Without it the level changes at once.
+
+| Field | Default | |
+|---|---|---|
+| `color: Color` | black | What the screen fades to |
+| `seconds: f32` | 0.25 | How long each way; 0 or less: no fade |
+
+```rust
+app.insert_resource(LevelFade { color: Color(0, 0, 0), seconds: 0.3 });
+```
+
+### `LevelFlowPlugin`
+
+Plugin, for a game whose systems read the level flow's messages or `LevelPhase` before
+(or without) any `LevelExit` or `PlaceAtSpawn`: registers the four messages, inserts
+`LevelPhase` and starts the job when the app is built. Add it after `Ps2Plugin`.
+
+```rust
+App::new().add_plugins((Ps2Plugin, LevelFlowPlugin))
+```
 
 ## Collision and movement
 

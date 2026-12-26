@@ -3,7 +3,8 @@
 A game with more than one level: taking a level away so that its memory comes back,
 bringing the next one in behind a loading screen, and putting enemies and pickups where
 the level says. `examples/levels` does all of it with two levels and is the place to
-copy from:
+copy from; `examples/doors` is the one for doors between levels set up with components
+([step 7](#7-level-flow-by-components-and-messages)):
 
 ```sh
 ./x pc levels --test      # or: ./x web levels --run, ./x ps2 levels --release --run
@@ -21,11 +22,12 @@ a disc has not been measured.
 | A picture that moves while a level loads | `Levels::progress`: [step 4](#4-a-loading-screen) |
 | The player's start, enemies, pickups placed in Blender | markers and templates: [step 5](#5-markers-and-templates-from-blender) |
 | The score line, the pause menu, bullets gone with the level | [step 6](#6-what-the-game-spawned-itself) |
+| Doors between levels with no code, the player put on a named spawn point, messages for the game's state machine | `LevelExit`, `Traveller`, `PlaceAtSpawn`, `LevelLoaded`: [step 7](#7-level-flow-by-components-and-messages) |
 
 ## 1. One level
 
 Nothing changes for a game with one level, and it pays nothing for what follows: it
-draws as it did, and no faster or slower (see [costs](#7-costs-and-limits)).
+draws as it did, and no faster or slower (see [costs](#8-costs-and-limits)).
 
 ```rust
 fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
@@ -300,7 +302,260 @@ An entity that is forgotten does no harm (its stale ids draw nothing), but it st
 the world and is looked at every frame. `examples/levels` counts its entities each time
 round to show that none are left.
 
-## 7. Costs and limits
+## 7. Level flow by components and messages
+
+Steps 2 to 6 switch levels by calling `Levels` and asking it every frame how far it
+is. This step does the same with **components put on entities** and **messages that
+say what happened**, so that a door needs no code of its own and the game's state
+machine has something to follow. It sits on top of `Levels`; nothing above changes.
+`examples/doors` walks a character through two levels this way:
+
+```sh
+./x pc doors --test      # or: ./x web doors --run, ./x ps2 doors --release --run
+```
+
+| Want | Put |
+|---|---|
+| A door, a pit, the edge of the map: a way to another level | [`LevelExit`](reference.md#levelexit) on a trigger |
+| To say who may use it | [`Traveller`](reference.md#traveller) on the player |
+| A thing on a named spawn point when a level arrives | [`PlaceAtSpawn`](reference.md#placeatspawn) on it |
+| A fade round the change | the [`LevelFade`](reference.md#levelfade) resource |
+| To know what is going on | [`LevelPhase`](reference.md#levelphase) and the messages below |
+
+### A door
+
+```rust
+// The way out of the hall: a box to walk into, which leads to the level "Yard" and
+// puts whoever took it on that level's spawn point "from hall".
+commands.spawn((
+    LevelExit::new("Yard", "from hall"),
+    Collider::cuboid(Vec3::new(1.0, 1.0, 0.3)).as_trigger(),
+    Transform::from_xyz(0.0, 1.0, -6.0),
+    ChildOf(levels.root().unwrap()),          // goes with its level
+));
+
+// The player: may use exits. Spawned before the first level, so it stays.
+commands.spawn((
+    Player,
+    Traveller,
+    PlaceAtSpawn::new("start"),               // where it stands in the first level
+    Collider::sphere(0.4),
+    Transform::IDENTITY,
+));
+levels.switch_to("Hall");
+```
+
+That is the whole of it. When the player's collider begins to overlap the door's:
+
+1. `LevelExitTaken { exit, traveller }` is sent. The phase is `FadingOut`.
+2. The level is asked for (`levels.switch_to("Yard")`, as you would), and the player
+   gets a `PlaceAtSpawn("from hall")`. The phase is `Loading`; `LevelUnloaded` is sent
+   for the hall.
+3. The yard arrives. `LevelLoaded` is sent, the player is put on the spawn point
+   (place and turn; its scale stays) and the `PlaceAtSpawn` is removed. The phase is
+   `FadingIn`.
+4. The phase is `Idle` again.
+
+Rules worth knowing:
+
+- **Both need a `Collider`**, and their layers and masks must make them a pair
+  ([Colliders and layers](collision.md#3-colliders-and-layers)). The exit is usually a
+  trigger.
+- **Only a `Traveller` takes an exit.** An enemy, a crate or a bullet that overlaps the
+  door does nothing.
+- **An exit fires once**, when the overlap begins, and only in the phase `Idle`. A
+  player who arrives standing inside a door (a spawn point in the doorway) does not go
+  straight back: it has to walk out and in again.
+- **The traveller must not belong to a level**, or it goes with the level it leaves.
+- **A spawn point's name** is the one `Scenes::spawn_point` knows
+  ([step 5](#spawn-points)). An empty name (`LevelExit::new("Yard", "")`,
+  `PlaceAtSpawn::first()`) is the level's first spawn point. If the level has no spawn
+  point of that name, the entity stays where it is and a line is printed.
+
+`PlaceAtSpawn` also works by itself. Put it on anything while a level is in play and
+the thing is moved there after this frame's `Update`; put it on while a level is
+loading and it waits for the level:
+
+```rust
+// Back to the last checkpoint.
+commands.entity(player).insert(PlaceAtSpawn::new("checkpoint 2"));
+```
+
+### Doors made in Blender
+
+A door is an object with three custom properties (an empty scaled to the doorway's
+size does it; see [BLENDER.md](BLENDER.md#behaviour-custom-properties)):
+
+| Property | Value | |
+|---|---|---|
+| `Trigger` | anything | the engine makes the trigger collider |
+| `LevelExit` | the level's name, as text: `Yard` | where it leads |
+| `SpawnAt` | a spawn point's name, as text: `from hall` | where to arrive; left out: the level's first spawn point |
+
+The engine does not turn `LevelExit` into the component by itself yet. One small
+system of the game does, for every level:
+
+```rust
+fn doors(new: Query<(Entity, &Properties), Added<Properties>>, mut commands: Commands) {
+    for (entity, properties) in &new {
+        if let Some(exit) = LevelExit::from_properties(properties) {
+            commands.entity(entity).insert(exit);
+        }
+    }
+}
+```
+
+(When games can register properties themselves, `app.property::<LevelExit>("LevelExit")`,
+this system goes away; the properties' names stay the same.)
+
+### A fade round the change
+
+Insert one resource, and add `UiPlugin` (the [fade](ui.md#4-a-fade-between-screens) is
+its):
+
+```rust
+app.add_plugins((Ps2Plugin, UiPlugin))
+    .insert_resource(LevelFade { color: Color(0, 0, 0), seconds: 0.3 });
+```
+
+Taking an exit then covers the screen first (the phase stays `FadingOut` until nothing
+of the game can be seen), the level changes behind it, and the screen clears in the
+phase `FadingIn`. Without the resource the level changes at once and those two phases
+last a frame each. The fade is only put round a `LevelExit`: a switch your code asks
+for with `levels.switch_to` is yours to cover. A loading screen that should be seen
+during the change needs a `translation.z` above `Fade::Z`, as in
+[step 4](#4-a-loading-screen).
+
+### The phase and the messages
+
+[`LevelPhase`](reference.md#levelphase) is a resource to read:
+
+```rust
+fn walk(phase: Res<LevelPhase>) {
+    if *phase != LevelPhase::Idle {
+        return;                    // a level is on its way: nobody moves
+    }
+    // ...
+}
+```
+
+| Phase | Meaning | Left when |
+|---|---|---|
+| `Idle` | a level is in play (or none was asked for); exits are open | an exit is taken, or `switch_to` is called |
+| `FadingOut` | an exit was taken; the screen is being covered | the screen is covered (one frame without a fade) |
+| `Loading` | the old level is gone, the new one is coming in; `levels.progress()` says how far | the level has arrived (or failed: `levels.error()`) |
+| `FadingIn` | the level is in, things are on their spawn points; the screen clears | the fade has finished (one frame without a fade) |
+
+The phases always come in this order, and each lasts at least one frame. A switch asked
+for with `levels.switch_to` goes `Idle` → `Loading` → `FadingIn` → `Idle`.
+
+| Message | Sent when | Fields |
+|---|---|---|
+| [`LevelExitTaken`](reference.md#levelexittaken) | a traveller has walked into an exit | `exit`, `traveller` |
+| [`LevelUnloaded`](reference.md#levelunloaded) | the level in play has gone | `level` (its name) |
+| [`LevelLoaded`](reference.md#levelloaded) | a level has arrived and things are on their spawn points | `level`, `scene`, `root` |
+| [`LevelPhaseChanged`](reference.md#levelphasechanged) | the phase has changed | `from`, `to` |
+
+```rust
+/// A level has arrived: put its enemies in.
+fn enter_level(mut loaded: MessageReader<LevelLoaded>, scenes: Res<Scenes>,
+               mut commands: Commands) {
+    for level in loaded.read() {
+        for (_, at) in scenes.markers(level.scene, "Bat") {
+            commands.spawn((Enemy, at, ChildOf(level.root)));
+        }
+    }
+}
+```
+
+**When they arrive.** The level flow runs after the game's `Update` systems. A message
+it writes is read by a system in `Update` in the next frame, and `LevelPhase` changes
+between two frames, never in the middle of one. The level itself arrives before
+`Update` (step 2), so there is one frame in which `levels.scene()` is already the new
+level while the phase still says `Loading` and nothing has been put on its spawn point:
+a game that moves its player only in the phase `Idle` (or in its own playing state,
+below) never sees it.
+
+**The messages need registering.** The first `LevelExit` or `PlaceAtSpawn` of a game
+registers the four messages and inserts `LevelPhase`. A system that reads them before
+that (or a game that uses neither component and only wants the messages for its own
+`switch_to` calls) adds the plugin, which does the same when the app is built:
+
+```rust
+app.add_plugins((Ps2Plugin, LevelFlowPlugin));
+```
+
+### The game's own state machine follows
+
+Which screen a game is on is a Bevy `States` enum of the game's ([Menus and HUDs,
+"Pause"](ui.md#5-pause) has the dependency line). The engine does not know that type, and
+`bevy_ps2` does not depend on `bevy_state`. The game maps the phase to its states in
+one system:
+
+```rust
+use bevy_state::prelude::*;
+
+#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Game {
+    #[default]
+    Loading,
+    Arriving,
+    Playing,
+    Leaving,
+}
+
+fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextState<Game>>) {
+    for change in changes.read() {
+        next.set(match change.to {
+            LevelPhase::FadingOut => Game::Leaving,
+            LevelPhase::Loading => Game::Loading,
+            LevelPhase::FadingIn => Game::Arriving,
+            LevelPhase::Idle => Game::Playing,
+        });
+    }
+}
+
+app.add_plugins((Ps2Plugin, LevelFlowPlugin, bevy_state::app::StatesPlugin))
+    .init_state::<Game>()
+    .add_systems(PreUpdate, follow)
+    .add_systems(OnEnter(Game::Loading), open_loading_screen)   // DespawnOnExit(Game::Loading)
+    .add_systems(OnEnter(Game::Playing), start_music)
+    .add_systems(Update, walk.run_if(in_state(Game::Playing)));
+```
+
+`follow` is in `PreUpdate` because Bevy changes states between `PreUpdate` and
+`Update`: the game's `Update` systems then run in the new state in the very frame
+after the phase changed. (In `Update` it works too, one frame later.)
+
+A game with fewer states maps fewer arms, or follows one message only:
+
+```rust
+#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+enum Game { #[default] Loading, Playing }
+
+fn follow(mut taken: MessageReader<LevelExitTaken>, mut loaded: MessageReader<LevelLoaded>,
+          mut next: ResMut<NextState<Game>>) {
+    if taken.read().last().is_some() {
+        next.set(Game::Loading);
+    }
+    if loaded.read().last().is_some() {
+        next.set(Game::Playing);
+    }
+}
+```
+
+And a game without `bevy_state` reads `Res<LevelPhase>` where it would have asked for
+its state, as in `walk` above.
+
+### What it costs
+
+One job, in the program only if the game names `LevelExit`, `PlaceAtSpawn` or
+`LevelFlowPlugin`; `hello`, `quads` and `rally` are byte for byte what they were. Each
+frame it compares a counter, looks at the frame's new overlaps and at the entities
+that carry a `PlaceAtSpawn` (none, mostly). Nothing is allocated per frame: the names
+in `LevelLoaded` and `LevelUnloaded` are copied when a level comes or goes.
+
+## 8. Costs and limits
 
 - **A game that never unloads** pays nothing per mesh or per sprite. Until the first
   unload an id is the place in a list, exactly as before, and the renderer finds a mesh

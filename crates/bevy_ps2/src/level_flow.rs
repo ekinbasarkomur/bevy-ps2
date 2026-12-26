@@ -238,7 +238,7 @@ impl Default for LevelFade {
 }
 
 /// For a game whose systems read the level flow's messages or [`LevelPhase`] before (or
-/// without) any [`LevelExit`] or [`PlaceAtSpawn`]: registers the five messages and
+/// without) any [`LevelExit`] or [`PlaceAtSpawn`]: registers the four messages and
 /// inserts [`LevelPhase`] when the app is built, and starts the job. Add it after
 /// `Ps2Plugin`.
 ///
