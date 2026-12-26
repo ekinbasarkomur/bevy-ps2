@@ -89,6 +89,7 @@
 #![no_std]
 extern crate alloc;
 
+mod action_state;
 mod actions;
 mod animation;
 mod attach;
@@ -142,6 +143,7 @@ mod transform;
 pub mod tween;
 mod ui;
 
+pub use action_state::{ActionState, MoveFromAction, PlayerInput};
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
 pub use attach::BoneAttachment;
