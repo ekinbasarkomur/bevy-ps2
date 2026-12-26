@@ -1,0 +1,19 @@
+[package]
+name = "doors"
+description = "Level flow by components: two small levels with a door each, a character that walks through them (LevelExit, Traveller, PlaceAtSpawn), the phases and messages of a level change, and a game state that follows them."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: the game's own state machine, which follows the level flow's messages.
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }

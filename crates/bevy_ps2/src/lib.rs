@@ -26,7 +26,9 @@
 //!   an animation ([`AnimationEvent`]) and things that follow a bone
 //!   ([`BoneAttachment`]);
 //! - **levels that come and go**: [`Levels`] unloads one level and loads the next a
-//!   part each frame ([`Loading`]), behind a loading screen;
+//!   part each frame ([`Loading`]), behind a loading screen; doors between them
+//!   ([`LevelExit`], [`Traveller`], [`PlaceAtSpawn`]) and what is going on as a phase
+//!   and messages ([`LevelPhase`], [`LevelLoaded`]);
 //! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps, by a call each frame or by itself from what a
@@ -114,6 +116,7 @@ mod input;
 mod instances;
 mod jobs;
 mod layers;
+mod level_flow;
 mod level_ref;
 mod levels;
 mod lod;
@@ -174,6 +177,10 @@ pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
 pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
+pub use level_flow::{
+    LevelExit, LevelExitTaken, LevelFade, LevelFlowPlugin, LevelLoaded, LevelPhase,
+    LevelPhaseChanged, LevelUnloaded, PlaceAtSpawn, Traveller,
+};
 pub use level_ref::{WalkOn, collision_for, register_message};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
