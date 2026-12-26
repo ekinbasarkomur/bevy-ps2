@@ -62,15 +62,15 @@ Every example in which `FollowCamera` or `Swing` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |
-| [`cameras`](../examples/cameras.md) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 |
-| [`gleamway`](../examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 |
-| [`hopper`](../examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 |
-| [`motor`](../examples/motor.md) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |
-| [`scene`](../examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 |
-| [`walker`](../examples/walker.md) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
+| [`cameras`](../examples/cameras.md) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 |  |
+| [`gleamway`](../examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 |  |
+| [`hopper`](../examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 |  |
+| [`motor`](../examples/motor.md) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |  |
+| [`scene`](../examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 |  |
+| [`walker`](../examples/walker.md) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 |  |
 
 ## Cost and limits
 

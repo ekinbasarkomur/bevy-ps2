@@ -54,10 +54,10 @@ Every example in which `Anchor` or `SafeArea` is found (looked for by `tools/doc
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Anchor` at `examples/gleamway/src/lib.rs` line 435; `SafeArea` at `examples/gleamway/src/demo.rs` line 340 |
-| [`screens`](../examples/screens.md) | `Anchor` at `examples/screens/src/lib.rs` line 373; `SafeArea` at line 895 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Anchor` at `examples/gleamway/src/lib.rs` line 435; `SafeArea` at `examples/gleamway/src/demo.rs` line 340 |  |
+| [`screens`](../examples/screens.md) | `Anchor` at `examples/screens/src/lib.rs` line 373; `SafeArea` at line 895 |  |
 
 ## Cost and limits
 

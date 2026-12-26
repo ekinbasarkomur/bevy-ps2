@@ -62,10 +62,10 @@ Every example in which `Delay`, `Cooldown` or `Timer` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Delay` at `examples/gleamway/src/world.rs` line 427; `Cooldown` at line 321 |
-| [`tweens`](../examples/tweens.md) | `Delay` at `examples/tweens/src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Delay` at `examples/gleamway/src/world.rs` line 427; `Cooldown` at line 321 |  |
+| [`tweens`](../examples/tweens.md) | `Delay` at `examples/tweens/src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 |  |
 
 ## Cost and limits
 

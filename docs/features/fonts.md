@@ -60,9 +60,9 @@ Every example in which `FontId` is found (looked for by `tools/doc-page.py index
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`tiles`](../examples/tiles.md) | `FontId` at `examples/tiles/src/lib.rs` line 386 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`tiles`](../examples/tiles.md) | `FontId` at `examples/tiles/src/lib.rs` line 386 |  |
 
 ## Cost and limits
 

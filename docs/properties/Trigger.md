@@ -65,9 +65,9 @@ Every example in which `"Trigger"` is found (looked for by `tools/doc-page.py in
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
 
 ## Limits and messages
 

@@ -63,10 +63,10 @@ Every example in which `Levels` or `LoadMark` is found (looked for by `tools/doc
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 |
-| [`levels`](../examples/levels.md) | `Levels` at `examples/levels/src/lib.rs` line 200 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 |  |
+| [`levels`](../examples/levels.md) | `Levels` at `examples/levels/src/lib.rs` line 200 |  |
 
 ## Cost and limits
 

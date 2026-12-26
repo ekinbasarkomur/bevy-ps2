@@ -58,13 +58,13 @@ Every example in which `FixedUpdate` or `Fixed` is found (looked for by `tools/d
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `Fixed` at `examples/cameras/src/lib.rs` line 225 |
-| [`display`](../examples/display.md) | `FixedUpdate` at `examples/display/src/lib.rs` line 95; `Fixed` at line 245 |
-| [`gleamway`](../examples/gleamway.md) | `Fixed` at `examples/gleamway/src/world.rs` line 347 |
-| [`hopper`](../examples/hopper.md) | `Fixed` at `examples/hopper/src/lib.rs` line 179 |
-| [`tweens`](../examples/tweens.md) | `FixedUpdate` at `examples/tweens/src/lib.rs` line 172; `Fixed` at line 167 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `Fixed` at `examples/cameras/src/lib.rs` line 225 |  |
+| [`display`](../examples/display.md) | `FixedUpdate` at `examples/display/src/lib.rs` line 95; `Fixed` at line 245 |  |
+| [`gleamway`](../examples/gleamway.md) | `Fixed` at `examples/gleamway/src/world.rs` line 347 |  |
+| [`hopper`](../examples/hopper.md) | `Fixed` at `examples/hopper/src/lib.rs` line 179 |  |
+| [`tweens`](../examples/tweens.md) | `FixedUpdate` at `examples/tweens/src/lib.rs` line 172; `Fixed` at line 167 |  |
 
 ## Cost and limits
 

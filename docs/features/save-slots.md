@@ -57,10 +57,10 @@ Every example in which `Slot`, `SlotInfo` or `SUMMARY_MAX` is found (looked for 
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Slot` at `examples/gleamway/src/demo.rs` line 515 |
-| [`slots`](../examples/slots.md) | `Slot` at `examples/slots/src/lib.rs` line 172 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Slot` at `examples/gleamway/src/demo.rs` line 515 |  |
+| [`slots`](../examples/slots.md) | `Slot` at `examples/slots/src/lib.rs` line 172 |  |
 
 ## Cost and limits
 

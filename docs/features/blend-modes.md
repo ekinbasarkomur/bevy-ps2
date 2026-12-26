@@ -65,11 +65,11 @@ Every example in which `Blend` or `AlphaMode` is found (looked for by `tools/doc
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`embers`](../examples/embers.md) | `Blend` at `examples/embers/src/lib.rs` line 238; `AlphaMode` at line 238 |
-| [`gallery`](../examples/gallery.md) | `Blend` at `examples/gallery/src/lib.rs` line 262; `AlphaMode` at line 262 |
-| [`mixes`](../examples/mixes.md) | `Blend` at `examples/mixes/src/lib.rs` line 166; `AlphaMode` at line 246 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`embers`](../examples/embers.md) | `Blend` at `examples/embers/src/lib.rs` line 238; `AlphaMode` at line 238 |  |
+| [`gallery`](../examples/gallery.md) | `Blend` at `examples/gallery/src/lib.rs` line 262; `AlphaMode` at line 262 |  |
+| [`mixes`](../examples/mixes.md) | `Blend` at `examples/mixes/src/lib.rs` line 166; `AlphaMode` at line 246 |  |
 
 ## Cost and limits
 

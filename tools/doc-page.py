@@ -34,8 +34,9 @@ asset scripts and asset files:
   is looked for ("Every example in which `Fog` or `NoFog` is found ..."): change the
   words in that sentence to change the search. A name alone is a whole word of Rust
   code; `.ray` is a method or field; `"SpawnPoint"` is that text in quotes, also in
-  asset files; `file:assets/levels/LVL_*` is a file of the example. What is written
-  under the table (the experiments to try) is kept.
+  asset files; `file:assets/levels/LVL_*` is a file of the example. The table's third
+  column, "What it does there", is yours to write and is kept, and so is what is
+  written under the table (the experiments to try).
 - in every example's page, the table of "Uses": every feature and property found in
   it, linked, with where in the example it is.
 `index --check` changes nothing and fails if
@@ -63,7 +64,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The fixed sub-sections of each kind of page, in order. tools/check-docs.py reads these.
 SECTIONS = {
-    "examples": ["What it shows", "Picture", "Run it", "Controls", "A tour of the source", "What it checks", "Ideas to change", "Uses",
+    "examples": ["What it shows", "Picture", "Run it", "Controls", "Its assets", "A tour of the source", "What it checks", "Ideas to change", "Uses",
                  "Console status", "Files", "See also"],
     "properties": ["What it does", "Where to put it in Blender", "Value and default", "What it becomes in the game", "Example",
                    "The same from code", "What the converter and the loader do", "Try changing", "Common mistakes", "Shown by",
@@ -76,7 +77,7 @@ SECTIONS = {
 # walk through real code on every page. A page that has one must have it in its place.
 # (Empty once every page has been brought up; nothing new may be added here.)
 OPTIONAL = {
-    "examples": {"A tour of the source", "Ideas to change"},
+    "examples": {"Its assets", "A tour of the source", "Ideas to change"},
     "properties": {"The same from code", "What the converter and the loader do", "Try changing", "Common mistakes"},
     "features": {"How it works", "A bigger example", "Try changing", "Common mistakes"},
 }
@@ -541,8 +542,11 @@ def used_in(kind, name, text):
     else:
         listed = ", ".join(f"`{word}`" for word in words[:-1]) + (" or " if len(words) > 1 else "") + f"`{words[-1]}`"
         found = uses(words)
-        rows = (["| Example | Where |", "|---|---|"] + [f"| [`{example}`](../examples/{example}.md) | {where_words(hits, example)} |"
-                                                        for example, hits in sorted(found.items())]
+        # The third column is a person's: what the example does with it. It is kept.
+        said = dict(re.findall(r"^\| \[`([\w-]+)`\]\([^)]*\) \|[^|]*\|([^|\n]*)\|[ \t]*$", old, re.M))
+        rows = (["| Example | Where | What it does there |", "|---|---|---|"]
+                + [f"| [`{example}`](../examples/{example}.md) | {where_words(hits, example)} | {said.get(example, '').strip()} |"
+                   for example, hits in sorted(found.items())]
                 if found else ["**None.** No example's code or assets have it."])
         body = wrapped(f"Every example in which {listed} is found {USED_IN_NOTE}:") + "\n\n" + "\n".join(rows) + "\n"
         sentence = USED_IN.search(old + "\n")
@@ -601,6 +605,8 @@ def example_page(name, group):
            f"| In a browser | `./x web {name} --run` |", f"| On a console | `./x ps2 {name} --release --run` |",
            f"| Its checks | `./x pc {name} --test`, `./x web {name} --test`, `./x ps2 {name} --release --test` |", "",
            "## Controls", "", " ".join(" ".join(controls).split()) or "TODO: the controls, by the controller's buttons, or \"None: it runs by itself.\"", "",
+           "## Its assets", "", "TODO: what is in `assets/`, how each file was made (the `make-assets.py` script, or the Blender file in `art/`), "
+           "or \"None: everything is made in code.\"", "",
            "## A tour of the source", "",
            f"TODO: the source in reading order: which file, which system does what, and when it runs. Quote the parts that matter "
            f"under a line \"From `examples/{name}/src/lib.rs`:\" (tools/check-docs.py checks each quoted block against the file).", "",

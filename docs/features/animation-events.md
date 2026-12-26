@@ -55,9 +55,9 @@ Every example in which `AnimationEvents` or `AnimationEvent` is found (looked fo
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`extras`](../examples/extras.md) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](../examples/extras.md) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 |  |
 
 ## Cost and limits
 

@@ -54,9 +54,9 @@ Every example in which `"LodColours"` is found (looked for by `tools/doc-page.py
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodColours"` at `examples/auto-lod/assets/lod.toml` line 15 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodColours"` at `examples/auto-lod/assets/lod.toml` line 15 |  |
 
 ## Limits and messages
 

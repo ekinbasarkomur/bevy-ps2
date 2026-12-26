@@ -65,9 +65,9 @@ Every example in which `HitFilter`, `ColliderHit`, `FirstHit` or `HitOnce` is fo
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`targets`](../examples/targets.md) | `HitFilter` at `examples/targets/src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`targets`](../examples/targets.md) | `HitFilter` at `examples/targets/src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168 |  |
 
 ## Cost and limits
 

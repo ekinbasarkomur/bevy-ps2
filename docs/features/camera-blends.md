@@ -57,12 +57,12 @@ Every example in which `CameraPriority`, `CameraBlend` or `Ease` is found (looke
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 |
-| [`debugs`](../examples/debugs.md) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 |
-| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 |
-| [`tweens`](../examples/tweens.md) | `Ease` at `examples/tweens/src/lib.rs` line 59 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 |  |
+| [`debugs`](../examples/debugs.md) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 |  |
+| [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 |  |
+| [`tweens`](../examples/tweens.md) | `Ease` at `examples/tweens/src/lib.rs` line 59 |  |
 
 ## Cost and limits
 

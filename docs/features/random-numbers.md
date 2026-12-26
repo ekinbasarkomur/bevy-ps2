@@ -58,12 +58,12 @@ Every example in which `Rng` is found (looked for by `tools/doc-page.py index` i
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`forage`](../examples/forage.md) | `Rng` at `examples/forage/src/lib.rs` line 193 |
-| [`gleamway`](../examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 585 |
-| [`sparks`](../examples/sparks.md) | `Rng` at `examples/sparks/src/lib.rs` line 79 |
-| [`tweens`](../examples/tweens.md) | `Rng` at `examples/tweens/src/lib.rs` line 362 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`forage`](../examples/forage.md) | `Rng` at `examples/forage/src/lib.rs` line 193 |  |
+| [`gleamway`](../examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 585 |  |
+| [`sparks`](../examples/sparks.md) | `Rng` at `examples/sparks/src/lib.rs` line 79 |  |
+| [`tweens`](../examples/tweens.md) | `Rng` at `examples/tweens/src/lib.rs` line 362 |  |
 
 ## Cost and limits
 

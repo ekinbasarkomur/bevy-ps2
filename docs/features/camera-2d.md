@@ -56,10 +56,10 @@ Every example in which `Camera2d` or `Parallax` is found (looked for by `tools/d
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`screens`](../examples/screens.md) | `Parallax` at `examples/screens/src/lib.rs` line 485 |
-| [`tiles`](../examples/tiles.md) | `Camera2d` at `examples/tiles/src/lib.rs` line 700; `Parallax` at line 446 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`screens`](../examples/screens.md) | `Parallax` at `examples/screens/src/lib.rs` line 485 |  |
+| [`tiles`](../examples/tiles.md) | `Camera2d` at `examples/tiles/src/lib.rs` line 700; `Parallax` at line 446 |  |
 
 ## Cost and limits
 

@@ -56,10 +56,10 @@ Every example in which `SoundEmitter` or `SoundListener` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`echoes`](../examples/echoes.md) | `SoundEmitter` at `examples/echoes/src/lib.rs` line 282; `SoundListener` at line 142 |
-| [`gleamway`](../examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 442; `SoundListener` at line 323 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](../examples/echoes.md) | `SoundEmitter` at `examples/echoes/src/lib.rs` line 282; `SoundListener` at line 142 |  |
+| [`gleamway`](../examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 442; `SoundListener` at line 323 |  |
 
 ## Cost and limits
 

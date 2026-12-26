@@ -59,9 +59,9 @@ Every example in which `Billboard` is found (looked for by `tools/doc-page.py in
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`extras`](../examples/extras.md) | `Billboard` at `examples/extras/src/lib.rs` line 241 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](../examples/extras.md) | `Billboard` at `examples/extras/src/lib.rs` line 241 |  |
 
 ## Cost and limits
 

@@ -57,9 +57,9 @@ Every example in which `"Mask"` is found (looked for by `tools/doc-page.py index
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `"Mask"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `"Mask"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
 
 ## Limits and messages
 

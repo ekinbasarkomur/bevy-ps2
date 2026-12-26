@@ -62,9 +62,9 @@ Every example in which `"AimTarget"` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim-targets`](../examples/aim-targets.md) | `"AimTarget"` at `examples/aim-targets/make-assets.py` line 31 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `"AimTarget"` at `examples/aim-targets/make-assets.py` line 31 |  |
 
 ## Limits and messages
 

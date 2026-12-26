@@ -60,9 +60,9 @@ Every example in which `PropertyApp`, `FromProperty`, `PropertyComponents` or `V
 found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
 asset files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim-targets`](../examples/aim-targets.md) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 |  |
 
 ## Cost and limits
 

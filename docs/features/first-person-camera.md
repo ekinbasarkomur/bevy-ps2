@@ -59,9 +59,9 @@ Every example in which `FirstPerson` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `FirstPerson` at `examples/cameras/src/lib.rs` line 270 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `FirstPerson` at `examples/cameras/src/lib.rs` line 270 |  |
 
 ## Cost and limits
 

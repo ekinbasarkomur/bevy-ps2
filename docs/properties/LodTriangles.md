@@ -53,9 +53,9 @@ Every example in which `"LodTriangles"` is found (looked for by `tools/doc-page.
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodTriangles"` at `examples/auto-lod/make-assets.py` line 163 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodTriangles"` at `examples/auto-lod/make-assets.py` line 163 |  |
 
 ## Limits and messages
 

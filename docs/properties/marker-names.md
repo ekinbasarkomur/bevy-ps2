@@ -62,10 +62,10 @@ Every example in which `.marker` or `.markers` is found (looked for by `tools/do
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |
-| [`levels`](../examples/levels.md) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |  |
+| [`levels`](../examples/levels.md) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |  |
 
 ## Limits and messages
 

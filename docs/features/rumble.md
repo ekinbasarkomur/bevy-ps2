@@ -58,9 +58,9 @@ Every example in which `GamepadRumbleRequest` or `.rumble` is found (looked for 
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`players`](../examples/players.md) | `GamepadRumbleRequest` at `examples/players/src/lib.rs` line 234; `.rumble` at line 208 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`players`](../examples/players.md) | `GamepadRumbleRequest` at `examples/players/src/lib.rs` line 234; `.rumble` at line 208 |  |
 
 ## Cost and limits
 

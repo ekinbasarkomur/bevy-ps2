@@ -66,11 +66,11 @@ Every example in which `Paused` or `.pause` is found (looked for by `tools/doc-p
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 826 |
-| [`menu`](../examples/menu.md) | `Paused` at `examples/menu/src/lib.rs` line 66 |
-| [`screens`](../examples/screens.md) | `Paused` at `examples/screens/src/lib.rs` line 142; `.pause` at line 540 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 826 |  |
+| [`menu`](../examples/menu.md) | `Paused` at `examples/menu/src/lib.rs` line 66 |  |
+| [`screens`](../examples/screens.md) | `Paused` at `examples/screens/src/lib.rs` line 142; `.pause` at line 540 |  |
 
 ## Cost and limits
 

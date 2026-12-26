@@ -67,10 +67,10 @@ Every example in which `Ledges`, `vault_check`, `Vault`, `Grab`, `Climber` or `L
 is found (looked for by `tools/doc-page.py index` in every example's code, asset scripts
 and asset files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`climb`](../examples/climb.md) | `Ledges` at `examples/climb/src/lib.rs` line 102; `vault_check` at line 361; `Grab` at line 285; `LedgeRules` at line 213 |
-| [`ledges`](../examples/ledges.md) | `Ledges` at `examples/ledges/src/lib.rs` line 113; `vault_check` at line 329; `Vault` at line 340; `Grab` at line 353; `Climber` at line 49; `LedgeRules` at line 223 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`climb`](../examples/climb.md) | `Ledges` at `examples/climb/src/lib.rs` line 102; `vault_check` at line 361; `Grab` at line 285; `LedgeRules` at line 213 |  |
+| [`ledges`](../examples/ledges.md) | `Ledges` at `examples/ledges/src/lib.rs` line 113; `vault_check` at line 329; `Vault` at line 340; `Grab` at line 353; `Climber` at line 49; `LedgeRules` at line 223 |  |
 
 ## Cost and limits
 

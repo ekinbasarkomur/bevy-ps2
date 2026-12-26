@@ -57,12 +57,12 @@ Every example in which `BlobShadow` is found (looked for by `tools/doc-page.py i
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`dusk`](../examples/dusk.md) | `BlobShadow` at `examples/dusk/src/lib.rs` line 125 |
-| [`gleamway`](../examples/gleamway.md) | `BlobShadow` at `examples/gleamway/src/world.rs` line 324 |
-| [`lantern`](../examples/lantern.md) | `BlobShadow` at `examples/lantern/src/lib.rs` line 285 |
-| [`mist`](../examples/mist.md) | `BlobShadow` at `examples/mist/src/lib.rs` line 155 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`dusk`](../examples/dusk.md) | `BlobShadow` at `examples/dusk/src/lib.rs` line 125 |  |
+| [`gleamway`](../examples/gleamway.md) | `BlobShadow` at `examples/gleamway/src/world.rs` line 324 |  |
+| [`lantern`](../examples/lantern.md) | `BlobShadow` at `examples/lantern/src/lib.rs` line 285 |  |
+| [`mist`](../examples/mist.md) | `BlobShadow` at `examples/mist/src/lib.rs` line 155 |  |
 
 ## Cost and limits
 

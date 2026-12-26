@@ -60,12 +60,12 @@ Every example in which `NineSlice` or `Bar` is found (looked for by `tools/doc-p
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`display`](../examples/display.md) | `Bar` at `examples/display/src/lib.rs` line 55 |
-| [`gleamway`](../examples/gleamway.md) | `NineSlice` at `examples/gleamway/src/demo.rs` line 350; `Bar` at line 352 |
-| [`levels`](../examples/levels.md) | `Bar` at `examples/levels/src/lib.rs` line 104 |
-| [`screens`](../examples/screens.md) | `NineSlice` at `examples/screens/src/lib.rs` line 177; `Bar` at line 491 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`display`](../examples/display.md) | `Bar` at `examples/display/src/lib.rs` line 55 |  |
+| [`gleamway`](../examples/gleamway.md) | `NineSlice` at `examples/gleamway/src/demo.rs` line 350; `Bar` at line 352 |  |
+| [`levels`](../examples/levels.md) | `Bar` at `examples/levels/src/lib.rs` line 104 |  |
+| [`screens`](../examples/screens.md) | `NineSlice` at `examples/screens/src/lib.rs` line 177; `Bar` at line 491 |  |
 
 ## Cost and limits
 

@@ -63,10 +63,10 @@ Every example in which `TextBox`, `TextBoxFinished` or `UiInput` is found (looke
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 796 |
-| [`screens`](../examples/screens.md) | `TextBox` at `examples/screens/src/lib.rs` line 587; `TextBoxFinished` at line 734 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 796 |  |
+| [`screens`](../examples/screens.md) | `TextBox` at `examples/screens/src/lib.rs` line 587; `TextBoxFinished` at line 734 |  |
 
 ## Cost and limits
 

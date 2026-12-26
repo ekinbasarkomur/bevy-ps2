@@ -53,11 +53,11 @@ Every example in which `"ColliderMarker"` is found (looked for by `tools/doc-pag
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
-| [`levels`](../examples/levels.md) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
-| [`scene`](../examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| [`levels`](../examples/levels.md) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`scene`](../examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
 
 ## Limits and messages
 

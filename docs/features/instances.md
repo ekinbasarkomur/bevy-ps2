@@ -60,9 +60,9 @@ Every example in which `Instances` or `.repeated` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`extras`](../examples/extras.md) | `Instances` at `examples/extras/src/lib.rs` line 228; `.repeated` at line 493 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](../examples/extras.md) | `Instances` at `examples/extras/src/lib.rs` line 228; `.repeated` at line 493 |  |
 
 ## Cost and limits
 

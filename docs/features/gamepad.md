@@ -60,45 +60,45 @@ Every example in which `Gamepad`, `GamepadButton` or `DeadZone` is found (looked
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `Gamepad` at `examples/aim/src/lib.rs` line 295; `GamepadButton` at line 116 |
-| [`aim-targets`](../examples/aim-targets.md) | `Gamepad` at `examples/aim-targets/src/lib.rs` line 259 |
-| [`beep`](../examples/beep.md) | `Gamepad` at `examples/beep/src/lib.rs` line 87; `GamepadButton` at line 101 |
-| [`bricks`](../examples/bricks.md) | `Gamepad` at `examples/bricks/src/lib.rs` line 236; `GamepadButton` at line 261 |
-| [`bumps`](../examples/bumps.md) | `Gamepad` at `examples/bumps/src/lib.rs` line 370; `GamepadButton` at line 407 |
-| [`cameras`](../examples/cameras.md) | `Gamepad` at `examples/cameras/src/lib.rs` line 307; `GamepadButton` at line 324 |
-| [`climb`](../examples/climb.md) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 |
-| [`debugs`](../examples/debugs.md) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 |
-| [`echoes`](../examples/echoes.md) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 |
-| [`embers`](../examples/embers.md) | `Gamepad` at `examples/embers/src/lib.rs` line 377; `GamepadButton` at line 404 |
-| [`feet`](../examples/feet.md) | `Gamepad` at `examples/feet/src/lib.rs` line 247; `GamepadButton` at line 272 |
-| [`forage`](../examples/forage.md) | `Gamepad` at `examples/forage/src/lib.rs` line 303; `GamepadButton` at line 328 |
-| [`gallery`](../examples/gallery.md) | `Gamepad` at `examples/gallery/src/lib.rs` line 170; `GamepadButton` at line 184 |
-| [`gleamway`](../examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 |
-| [`hopper`](../examples/hopper.md) | `Gamepad` at `examples/hopper/src/lib.rs` line 209; `GamepadButton` at line 250 |
-| [`jukebox`](../examples/jukebox.md) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 |
-| [`launches`](../examples/launches.md) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 |
-| [`layers`](../examples/layers.md) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 |
-| [`ledges`](../examples/ledges.md) | `Gamepad` at `examples/ledges/src/lib.rs` line 286; `GamepadButton` at line 308 |
-| [`levels`](../examples/levels.md) | `Gamepad` at `examples/levels/src/lib.rs` line 424; `GamepadButton` at line 453 |
-| [`menu`](../examples/menu.md) | `Gamepad` at `examples/menu/src/lib.rs` line 349; `GamepadButton` at line 358 |
-| [`motor`](../examples/motor.md) | `Gamepad` at `examples/motor/src/lib.rs` line 436; `GamepadButton` at line 449 |
-| [`music`](../examples/music.md) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 |
-| [`players`](../examples/players.md) | `Gamepad` at `examples/players/src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 |
-| [`puppet`](../examples/puppet.md) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 |
-| [`quads`](../examples/quads.md) | `Gamepad` at `examples/quads/src/lib.rs` line 123; `GamepadButton` at line 141 |
-| [`rally`](../examples/rally.md) | `Gamepad` at `examples/rally/src/lib.rs` line 267; `GamepadButton` at line 275 |
-| [`scene`](../examples/scene.md) | `Gamepad` at `examples/scene/src/lib.rs` line 175; `GamepadButton` at line 196 |
-| [`screens`](../examples/screens.md) | `Gamepad` at `examples/screens/src/lib.rs` line 770; `GamepadButton` at line 310 |
-| [`sparks`](../examples/sparks.md) | `Gamepad` at `examples/sparks/src/lib.rs` line 122; `GamepadButton` at line 140 |
-| [`sprites`](../examples/sprites.md) | `Gamepad` at `examples/sprites/src/lib.rs` line 163 |
-| [`stress`](../examples/stress.md) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 |
-| [`sweeps`](../examples/sweeps.md) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 |
-| [`targets`](../examples/targets.md) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 |
-| [`tiles`](../examples/tiles.md) | `Gamepad` at `examples/tiles/src/lib.rs` line 582; `GamepadButton` at line 603 |
-| [`tweens`](../examples/tweens.md) | `Gamepad` at `examples/tweens/src/lib.rs` line 309; `GamepadButton` at line 313 |
-| [`walker`](../examples/walker.md) | `Gamepad` at `examples/walker/src/lib.rs` line 341; `GamepadButton` at line 351 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `Gamepad` at `examples/aim/src/lib.rs` line 295; `GamepadButton` at line 116 |  |
+| [`aim-targets`](../examples/aim-targets.md) | `Gamepad` at `examples/aim-targets/src/lib.rs` line 259 |  |
+| [`beep`](../examples/beep.md) | `Gamepad` at `examples/beep/src/lib.rs` line 87; `GamepadButton` at line 101 |  |
+| [`bricks`](../examples/bricks.md) | `Gamepad` at `examples/bricks/src/lib.rs` line 236; `GamepadButton` at line 261 |  |
+| [`bumps`](../examples/bumps.md) | `Gamepad` at `examples/bumps/src/lib.rs` line 370; `GamepadButton` at line 407 |  |
+| [`cameras`](../examples/cameras.md) | `Gamepad` at `examples/cameras/src/lib.rs` line 307; `GamepadButton` at line 324 |  |
+| [`climb`](../examples/climb.md) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 |  |
+| [`debugs`](../examples/debugs.md) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 |  |
+| [`echoes`](../examples/echoes.md) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 |  |
+| [`embers`](../examples/embers.md) | `Gamepad` at `examples/embers/src/lib.rs` line 377; `GamepadButton` at line 404 |  |
+| [`feet`](../examples/feet.md) | `Gamepad` at `examples/feet/src/lib.rs` line 247; `GamepadButton` at line 272 |  |
+| [`forage`](../examples/forage.md) | `Gamepad` at `examples/forage/src/lib.rs` line 303; `GamepadButton` at line 328 |  |
+| [`gallery`](../examples/gallery.md) | `Gamepad` at `examples/gallery/src/lib.rs` line 170; `GamepadButton` at line 184 |  |
+| [`gleamway`](../examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 |  |
+| [`hopper`](../examples/hopper.md) | `Gamepad` at `examples/hopper/src/lib.rs` line 209; `GamepadButton` at line 250 |  |
+| [`jukebox`](../examples/jukebox.md) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 |  |
+| [`launches`](../examples/launches.md) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 |  |
+| [`layers`](../examples/layers.md) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 |  |
+| [`ledges`](../examples/ledges.md) | `Gamepad` at `examples/ledges/src/lib.rs` line 286; `GamepadButton` at line 308 |  |
+| [`levels`](../examples/levels.md) | `Gamepad` at `examples/levels/src/lib.rs` line 424; `GamepadButton` at line 453 |  |
+| [`menu`](../examples/menu.md) | `Gamepad` at `examples/menu/src/lib.rs` line 349; `GamepadButton` at line 358 |  |
+| [`motor`](../examples/motor.md) | `Gamepad` at `examples/motor/src/lib.rs` line 436; `GamepadButton` at line 449 |  |
+| [`music`](../examples/music.md) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 |  |
+| [`players`](../examples/players.md) | `Gamepad` at `examples/players/src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 |  |
+| [`puppet`](../examples/puppet.md) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 |  |
+| [`quads`](../examples/quads.md) | `Gamepad` at `examples/quads/src/lib.rs` line 123; `GamepadButton` at line 141 |  |
+| [`rally`](../examples/rally.md) | `Gamepad` at `examples/rally/src/lib.rs` line 267; `GamepadButton` at line 275 |  |
+| [`scene`](../examples/scene.md) | `Gamepad` at `examples/scene/src/lib.rs` line 175; `GamepadButton` at line 196 |  |
+| [`screens`](../examples/screens.md) | `Gamepad` at `examples/screens/src/lib.rs` line 770; `GamepadButton` at line 310 |  |
+| [`sparks`](../examples/sparks.md) | `Gamepad` at `examples/sparks/src/lib.rs` line 122; `GamepadButton` at line 140 |  |
+| [`sprites`](../examples/sprites.md) | `Gamepad` at `examples/sprites/src/lib.rs` line 163 |  |
+| [`stress`](../examples/stress.md) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 |  |
+| [`sweeps`](../examples/sweeps.md) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 |  |
+| [`targets`](../examples/targets.md) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 |  |
+| [`tiles`](../examples/tiles.md) | `Gamepad` at `examples/tiles/src/lib.rs` line 582; `GamepadButton` at line 603 |  |
+| [`tweens`](../examples/tweens.md) | `Gamepad` at `examples/tweens/src/lib.rs` line 309; `GamepadButton` at line 313 |  |
+| [`walker`](../examples/walker.md) | `Gamepad` at `examples/walker/src/lib.rs` line 341; `GamepadButton` at line 351 |  |
 
 ## Cost and limits
 

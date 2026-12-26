@@ -60,13 +60,13 @@ Every example in which `"PropSpawn"` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `"PropSpawn"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
-| [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` |
-| [`levels`](../examples/levels.md) | `"PropSpawn"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
-| [`rally`](../examples/rally.md) | `"PropSpawn"` in `examples/rally/assets/levels/LVL_Circuit.glb` |
-| [`scene`](../examples/scene.md) | `"PropSpawn"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `"PropSpawn"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` |  |
+| [`levels`](../examples/levels.md) | `"PropSpawn"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`rally`](../examples/rally.md) | `"PropSpawn"` in `examples/rally/assets/levels/LVL_Circuit.glb` |  |
+| [`scene`](../examples/scene.md) | `"PropSpawn"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
 
 ## Limits and messages
 

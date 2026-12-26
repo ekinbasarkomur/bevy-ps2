@@ -60,10 +60,10 @@ Every example in which `"LodDistance"` is found (looked for by `tools/doc-page.p
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodDistance"` at `examples/auto-lod/make-assets.py` line 165 |
-| [`extras`](../examples/extras.md) | `"LodDistance"` in `examples/extras/assets/props/PROP_Rock.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodDistance"` at `examples/auto-lod/make-assets.py` line 165 |  |
+| [`extras`](../examples/extras.md) | `"LodDistance"` in `examples/extras/assets/props/PROP_Rock.glb` |  |
 
 ## Limits and messages
 

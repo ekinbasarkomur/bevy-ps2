@@ -63,10 +63,10 @@ Every example in which `FootIk`, `Leg`, `Ankle`, `two_bone_ik` or `turn_in_paren
 found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
 asset files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`climb`](../examples/climb.md) | `Leg` at `examples/climb/src/lib.rs` line 231 |
-| [`feet`](../examples/feet.md) | `FootIk` at `examples/feet/src/lib.rs` line 207; `Leg` at line 210 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`climb`](../examples/climb.md) | `Leg` at `examples/climb/src/lib.rs` line 231 |  |
+| [`feet`](../examples/feet.md) | `FootIk` at `examples/feet/src/lib.rs` line 207; `Leg` at line 210 |  |
 
 ## Cost and limits
 

@@ -55,12 +55,12 @@ Every example in which `SaveError`, `SaveData`, `SaveWriter` or `SaveReader` is 
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `SaveError` at `examples/gleamway/src/lib.rs` line 143; `SaveData` at line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
-| [`launches`](../examples/launches.md) | `SaveError` at `examples/launches/src/lib.rs` line 63; `SaveData` at line 55; `SaveWriter` at line 59; `SaveReader` at line 63 |
-| [`saves`](../examples/saves.md) | `SaveError` at `examples/saves/src/lib.rs` line 48 |
-| [`slots`](../examples/slots.md) | `SaveError` at `examples/slots/src/lib.rs` line 69; `SaveData` at line 58; `SaveWriter` at line 62; `SaveReader` at line 69 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `SaveError` at `examples/gleamway/src/lib.rs` line 143; `SaveData` at line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |  |
+| [`launches`](../examples/launches.md) | `SaveError` at `examples/launches/src/lib.rs` line 63; `SaveData` at line 55; `SaveWriter` at line 59; `SaveReader` at line 63 |  |
+| [`saves`](../examples/saves.md) | `SaveError` at `examples/saves/src/lib.rs` line 48 |  |
+| [`slots`](../examples/slots.md) | `SaveError` at `examples/slots/src/lib.rs` line 69; `SaveData` at line 58; `SaveWriter` at line 62; `SaveReader` at line 69 |  |
 
 ## Cost and limits
 

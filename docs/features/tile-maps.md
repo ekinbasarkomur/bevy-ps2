@@ -61,13 +61,13 @@ Every example in which `TileMap`, `TileMapError` or `SpriteSheet` is found (look
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`embers`](../examples/embers.md) | `SpriteSheet` at `examples/embers/src/lib.rs` line 137 |
-| [`extras`](../examples/extras.md) | `SpriteSheet` at `examples/extras/src/lib.rs` line 272 |
-| [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264 |
-| [`screens`](../examples/screens.md) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 |
-| [`tiles`](../examples/tiles.md) | `TileMap` at `examples/tiles/src/lib.rs` line 425; `SpriteSheet` at line 385 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`embers`](../examples/embers.md) | `SpriteSheet` at `examples/embers/src/lib.rs` line 137 |  |
+| [`extras`](../examples/extras.md) | `SpriteSheet` at `examples/extras/src/lib.rs` line 272 |  |
+| [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264 |  |
+| [`screens`](../examples/screens.md) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 |  |
+| [`tiles`](../examples/tiles.md) | `TileMap` at `examples/tiles/src/lib.rs` line 425; `SpriteSheet` at line 385 |  |
 
 ## Cost and limits
 

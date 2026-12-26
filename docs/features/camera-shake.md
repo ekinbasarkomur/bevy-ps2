@@ -53,10 +53,10 @@ Every example in which `CameraShake` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `CameraShake` at `examples/cameras/src/lib.rs` line 239 |
-| [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 359 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `CameraShake` at `examples/cameras/src/lib.rs` line 239 |  |
+| [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 359 |  |
 
 ## Cost and limits
 

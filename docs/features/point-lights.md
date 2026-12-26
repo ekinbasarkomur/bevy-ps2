@@ -55,9 +55,9 @@ Every example in which `PointLight` is found (looked for by `tools/doc-page.py i
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`lantern`](../examples/lantern.md) | `PointLight` at `examples/lantern/src/lib.rs` line 305 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`lantern`](../examples/lantern.md) | `PointLight` at `examples/lantern/src/lib.rs` line 305 |  |
 
 ## Cost and limits
 

@@ -61,19 +61,19 @@ Every example in which `Sprite`, `Flip` or `TextureId` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`bigvram`](../examples/bigvram.md) | `Sprite` at `examples/bigvram/src/lib.rs` line 136; `TextureId` at line 112 |
-| [`bilin`](../examples/bilin.md) | `Sprite` at `examples/bilin/src/lib.rs` line 94 |
-| [`extras`](../examples/extras.md) | `TextureId` at `examples/extras/src/lib.rs` line 197 |
-| [`forage`](../examples/forage.md) | `Sprite` at `examples/forage/src/lib.rs` line 252; `TextureId` at line 296 |
-| [`gleamway`](../examples/gleamway.md) | `TextureId` at `examples/gleamway/src/lib.rs` line 254 |
-| [`levels`](../examples/levels.md) | `Sprite` at `examples/levels/src/lib.rs` line 234; `TextureId` at line 125 |
-| [`mixes`](../examples/mixes.md) | `Sprite` at `examples/mixes/src/lib.rs` line 191 |
-| [`pictures`](../examples/pictures.md) | `Sprite` at `examples/pictures/src/lib.rs` line 82 |
-| [`sprites`](../examples/sprites.md) | `Sprite` at `examples/sprites/src/lib.rs` line 108 |
-| [`tiles`](../examples/tiles.md) | `Flip` at `examples/tiles/src/lib.rs` line 466 |
-| [`tweens`](../examples/tweens.md) | `Sprite` at `examples/tweens/src/lib.rs` line 273 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bigvram`](../examples/bigvram.md) | `Sprite` at `examples/bigvram/src/lib.rs` line 136; `TextureId` at line 112 |  |
+| [`bilin`](../examples/bilin.md) | `Sprite` at `examples/bilin/src/lib.rs` line 94 |  |
+| [`extras`](../examples/extras.md) | `TextureId` at `examples/extras/src/lib.rs` line 197 |  |
+| [`forage`](../examples/forage.md) | `Sprite` at `examples/forage/src/lib.rs` line 252; `TextureId` at line 296 |  |
+| [`gleamway`](../examples/gleamway.md) | `TextureId` at `examples/gleamway/src/lib.rs` line 254 |  |
+| [`levels`](../examples/levels.md) | `Sprite` at `examples/levels/src/lib.rs` line 234; `TextureId` at line 125 |  |
+| [`mixes`](../examples/mixes.md) | `Sprite` at `examples/mixes/src/lib.rs` line 191 |  |
+| [`pictures`](../examples/pictures.md) | `Sprite` at `examples/pictures/src/lib.rs` line 82 |  |
+| [`sprites`](../examples/sprites.md) | `Sprite` at `examples/sprites/src/lib.rs` line 108 |  |
+| [`tiles`](../examples/tiles.md) | `Flip` at `examples/tiles/src/lib.rs` line 466 |  |
+| [`tweens`](../examples/tweens.md) | `Sprite` at `examples/tweens/src/lib.rs` line 273 |  |
 
 ## Cost and limits
 

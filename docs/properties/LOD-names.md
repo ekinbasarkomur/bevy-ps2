@@ -59,10 +59,10 @@ Every example in which `"_LOD` or `lods_from_names` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 282; `lods_from_names` at line 95 |
-| [`extras`](../examples/extras.md) | `"_LOD` at `examples/extras/src/lib.rs` line 776; `lods_from_names` at line 191 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 282; `lods_from_names` at line 95 |  |
+| [`extras`](../examples/extras.md) | `"_LOD` at `examples/extras/src/lib.rs` line 776; `lods_from_names` at line 191 |  |
 
 ## Limits and messages
 

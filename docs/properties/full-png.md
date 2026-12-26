@@ -52,7 +52,9 @@ Every example in which `file:.full.png` is found (looked for by `tools/doc-page.
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`fullcolour`](../examples/fullcolour.md) | the file `examples/fullcolour/assets/gradient.full.png` |  |
 
 ## Limits and messages
 

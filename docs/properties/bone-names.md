@@ -61,13 +61,13 @@ Every example in which `BoneAttachment`, `BoneMask` or `.entity_named` is found 
 for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
 the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`climb`](../examples/climb.md) | `.entity_named` at `examples/climb/src/lib.rs` line 544 |
-| [`extras`](../examples/extras.md) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |
-| [`feet`](../examples/feet.md) | `.entity_named` at `examples/feet/src/lib.rs` line 349 |
-| [`layers`](../examples/layers.md) | `BoneMask` at `examples/layers/src/lib.rs` line 50; `.entity_named` at line 258 |
-| [`levels`](../examples/levels.md) | `.entity_named` at `examples/levels/src/lib.rs` line 384 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`climb`](../examples/climb.md) | `.entity_named` at `examples/climb/src/lib.rs` line 544 |  |
+| [`extras`](../examples/extras.md) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |  |
+| [`feet`](../examples/feet.md) | `.entity_named` at `examples/feet/src/lib.rs` line 349 |  |
+| [`layers`](../examples/layers.md) | `BoneMask` at `examples/layers/src/lib.rs` line 50; `.entity_named` at line 258 |  |
+| [`levels`](../examples/levels.md) | `.entity_named` at `examples/levels/src/lib.rs` line 384 |  |
 
 ## Limits and messages
 

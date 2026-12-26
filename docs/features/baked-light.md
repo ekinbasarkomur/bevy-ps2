@@ -62,14 +62,14 @@ Every example in which `.unlit` is found (looked for by `tools/doc-page.py index
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |
-| [`embers`](../examples/embers.md) | `.unlit` at `examples/embers/src/lib.rs` line 204 |
-| [`fog`](../examples/fog.md) | `.unlit` at `examples/fog/src/lib.rs` line 116 |
-| [`lantern`](../examples/lantern.md) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |
-| [`mist`](../examples/mist.md) | `.unlit` at `examples/mist/src/lib.rs` line 144 |
-| [`mixes`](../examples/mixes.md) | `.unlit` at `examples/mixes/src/lib.rs` line 112 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |  |
+| [`embers`](../examples/embers.md) | `.unlit` at `examples/embers/src/lib.rs` line 204 |  |
+| [`fog`](../examples/fog.md) | `.unlit` at `examples/fog/src/lib.rs` line 116 |  |
+| [`lantern`](../examples/lantern.md) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |  |
+| [`mist`](../examples/mist.md) | `.unlit` at `examples/mist/src/lib.rs` line 144 |  |
+| [`mixes`](../examples/mixes.md) | `.unlit` at `examples/mixes/src/lib.rs` line 112 |  |
 
 ## Cost and limits
 

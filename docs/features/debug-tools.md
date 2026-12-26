@@ -62,12 +62,12 @@ Every example in which `DebugPlugin`, `DebugDraw`, `DebugOverlay`, `OverlayReado
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-| Example | Where |
-|---|---|
-| [`debugs`](../examples/debugs.md) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |
-| [`ledges`](../examples/ledges.md) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 |
-| [`sweeps`](../examples/sweeps.md) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |
-| [`targets`](../examples/targets.md) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`debugs`](../examples/debugs.md) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |  |
+| [`ledges`](../examples/ledges.md) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 |  |
+| [`sweeps`](../examples/sweeps.md) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |  |
+| [`targets`](../examples/targets.md) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 |  |
 
 ## Cost and limits
 

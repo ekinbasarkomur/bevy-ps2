@@ -60,10 +60,10 @@ Every example in which `Loading` is found (looked for by `tools/doc-page.py inde
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 |
-| [`levels`](../examples/levels.md) | `Loading` at `examples/levels/src/lib.rs` line 91 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 |  |
+| [`levels`](../examples/levels.md) | `Loading` at `examples/levels/src/lib.rs` line 91 |  |
 
 ## Cost and limits
 

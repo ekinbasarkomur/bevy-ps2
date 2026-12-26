@@ -64,10 +64,10 @@ Every example in which `Actions`, `ActionMap`, `Action` or `Binding` is found (l
 by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 |
-| [`players`](../examples/players.md) | `Actions` at `examples/players/src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 |  |
+| [`players`](../examples/players.md) | `Actions` at `examples/players/src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 |  |
 
 ## Cost and limits
 

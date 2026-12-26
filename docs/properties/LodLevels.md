@@ -54,9 +54,9 @@ Every example in which `"LodLevels"` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163 |  |
 
 ## Limits and messages
 

@@ -60,9 +60,9 @@ Every example in which `"Layers"` is found (looked for by `tools/doc-page.py ind
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `"Layers"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `"Layers"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
 
 ## Limits and messages
 

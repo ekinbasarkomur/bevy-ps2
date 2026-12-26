@@ -63,21 +63,21 @@ Every example in which `AlphaMode`, `.textured`, `.double_sided` or `.unlit` is 
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`assets`](../examples/assets.md) | `.textured` at `examples/assets/src/lib.rs` line 83 |
-| [`bigvram`](../examples/bigvram.md) | `.textured` at `examples/bigvram/src/lib.rs` line 149 |
-| [`bumps`](../examples/bumps.md) | `.double_sided` at `examples/bumps/src/lib.rs` line 285 |
-| [`cameras`](../examples/cameras.md) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |
-| [`embers`](../examples/embers.md) | `AlphaMode` at `examples/embers/src/lib.rs` line 238; `.unlit` at line 204 |
-| [`fog`](../examples/fog.md) | `.unlit` at `examples/fog/src/lib.rs` line 116 |
-| [`gallery`](../examples/gallery.md) | `AlphaMode` at `examples/gallery/src/lib.rs` line 262; `.double_sided` at line 265 |
-| [`gleamway`](../examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 405 |
-| [`lantern`](../examples/lantern.md) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |
-| [`levels`](../examples/levels.md) | `.textured` at `examples/levels/src/lib.rs` line 230 |
-| [`mist`](../examples/mist.md) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 |
-| [`mixes`](../examples/mixes.md) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 |
-| [`models`](../examples/models.md) | `.textured` at `examples/models/src/lib.rs` line 103 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`assets`](../examples/assets.md) | `.textured` at `examples/assets/src/lib.rs` line 83 |  |
+| [`bigvram`](../examples/bigvram.md) | `.textured` at `examples/bigvram/src/lib.rs` line 149 |  |
+| [`bumps`](../examples/bumps.md) | `.double_sided` at `examples/bumps/src/lib.rs` line 285 |  |
+| [`cameras`](../examples/cameras.md) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |  |
+| [`embers`](../examples/embers.md) | `AlphaMode` at `examples/embers/src/lib.rs` line 238; `.unlit` at line 204 |  |
+| [`fog`](../examples/fog.md) | `.unlit` at `examples/fog/src/lib.rs` line 116 |  |
+| [`gallery`](../examples/gallery.md) | `AlphaMode` at `examples/gallery/src/lib.rs` line 262; `.double_sided` at line 265 |  |
+| [`gleamway`](../examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 405 |  |
+| [`lantern`](../examples/lantern.md) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |  |
+| [`levels`](../examples/levels.md) | `.textured` at `examples/levels/src/lib.rs` line 230 |  |
+| [`mist`](../examples/mist.md) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 |  |
+| [`mixes`](../examples/mixes.md) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 |  |
+| [`models`](../examples/models.md) | `.textured` at `examples/models/src/lib.rs` line 103 |  |
 
 ## Cost and limits
 

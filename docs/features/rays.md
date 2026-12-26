@@ -55,14 +55,14 @@ Every example in which `.ray` is found (looked for by `tools/doc-page.py index` 
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `.ray` at `examples/aim/src/lib.rs` line 528 |
-| [`bumps`](../examples/bumps.md) | `.ray` at `examples/bumps/src/lib.rs` line 754 |
-| [`cameras`](../examples/cameras.md) | `.ray` at `examples/cameras/src/lib.rs` line 589 |
-| [`debugs`](../examples/debugs.md) | `.ray` at `examples/debugs/src/script.rs` line 163 |
-| [`gleamway`](../examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436 |
-| [`ledges`](../examples/ledges.md) | `.ray` at `examples/ledges/src/lib.rs` line 524 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `.ray` at `examples/aim/src/lib.rs` line 528 |  |
+| [`bumps`](../examples/bumps.md) | `.ray` at `examples/bumps/src/lib.rs` line 754 |  |
+| [`cameras`](../examples/cameras.md) | `.ray` at `examples/cameras/src/lib.rs` line 589 |  |
+| [`debugs`](../examples/debugs.md) | `.ray` at `examples/debugs/src/script.rs` line 163 |  |
+| [`gleamway`](../examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436 |  |
+| [`ledges`](../examples/ledges.md) | `.ray` at `examples/ledges/src/lib.rs` line 524 |  |
 
 ## Cost and limits
 

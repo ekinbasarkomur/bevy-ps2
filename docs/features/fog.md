@@ -53,11 +53,11 @@ Every example in which `Fog` or `NoFog` is found (looked for by `tools/doc-page.
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-| Example | Where |
-|---|---|
-| [`fog`](../examples/fog.md) | `Fog` at `examples/fog/src/lib.rs` line 136 |
-| [`mist`](../examples/mist.md) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 |
-| [`vu1test`](../examples/vu1test.md) | `Fog` at `examples/vu1test/src/lib.rs` line 252 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`fog`](../examples/fog.md) | `Fog` at `examples/fog/src/lib.rs` line 136 |  |
+| [`mist`](../examples/mist.md) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 |  |
+| [`vu1test`](../examples/vu1test.md) | `Fog` at `examples/vu1test/src/lib.rs` line 252 |  |
 
 ## Cost and limits
 

@@ -51,11 +51,11 @@ Every example in which `SettingsPlugin`, `SettingsFile` or `SaveData` is found (
 by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 319; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338; `SaveData` at `examples/gleamway/src/lib.rs` line 135 |
-| [`launches`](../examples/launches.md) | `SaveData` at `examples/launches/src/lib.rs` line 55 |
-| [`slots`](../examples/slots.md) | `SettingsPlugin` at `examples/slots/src/lib.rs` line 179; `SettingsFile` at line 398; `SaveData` at line 58 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 319; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338; `SaveData` at `examples/gleamway/src/lib.rs` line 135 |  |
+| [`launches`](../examples/launches.md) | `SaveData` at `examples/launches/src/lib.rs` line 55 |  |
+| [`slots`](../examples/slots.md) | `SettingsPlugin` at `examples/slots/src/lib.rs` line 179; `SettingsFile` at line 398; `SaveData` at line 58 |  |
 
 ## Cost and limits
 

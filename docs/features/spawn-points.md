@@ -57,13 +57,13 @@ Every example in which `SpawnPoint` or `.spawn_point` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 311 |
-| [`gleamway`](../examples/gleamway.md) | `.spawn_point` at `examples/gleamway/src/world.rs` line 300 |
-| [`hopper`](../examples/hopper.md) | `SpawnPoint` at `examples/hopper/src/lib.rs` line 157 |
-| [`levels`](../examples/levels.md) | `.spawn_point` at `examples/levels/src/lib.rs` line 337 |
-| [`scene`](../examples/scene.md) | `SpawnPoint` at `examples/scene/src/lib.rs` line 105 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `SpawnPoint` at `examples/bumps/src/lib.rs` line 311 |  |
+| [`gleamway`](../examples/gleamway.md) | `.spawn_point` at `examples/gleamway/src/world.rs` line 300 |  |
+| [`hopper`](../examples/hopper.md) | `SpawnPoint` at `examples/hopper/src/lib.rs` line 157 |  |
+| [`levels`](../examples/levels.md) | `.spawn_point` at `examples/levels/src/lib.rs` line 337 |  |
+| [`scene`](../examples/scene.md) | `SpawnPoint` at `examples/scene/src/lib.rs` line 105 |  |
 
 ## Cost and limits
 

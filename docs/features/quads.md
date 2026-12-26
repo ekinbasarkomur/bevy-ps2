@@ -55,26 +55,26 @@ Every example in which `Quad` is found (looked for by `tools/doc-page.py index` 
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `Quad` at `examples/aim/src/lib.rs` line 253 |
-| [`bricks`](../examples/bricks.md) | `Quad` at `examples/bricks/src/lib.rs` line 157 |
-| [`cameras`](../examples/cameras.md) | `Quad` at `examples/cameras/src/lib.rs` line 285 |
-| [`display`](../examples/display.md) | `Quad` at `examples/display/src/lib.rs` line 115 |
-| [`echoes`](../examples/echoes.md) | `Quad` at `examples/echoes/src/lib.rs` line 143 |
-| [`forage`](../examples/forage.md) | `Quad` at `examples/forage/src/lib.rs` line 241 |
-| [`jukebox`](../examples/jukebox.md) | `Quad` at `examples/jukebox/src/lib.rs` line 152 |
-| [`levels`](../examples/levels.md) | `Quad` at `examples/levels/src/lib.rs` line 258 |
-| [`menu`](../examples/menu.md) | `Quad` at `examples/menu/src/lib.rs` line 263 |
-| [`mixes`](../examples/mixes.md) | `Quad` at `examples/mixes/src/lib.rs` line 152 |
-| [`players`](../examples/players.md) | `Quad` at `examples/players/src/lib.rs` line 172 |
-| [`quads`](../examples/quads.md) | `Quad` at `examples/quads/src/lib.rs` line 79 |
-| [`screens`](../examples/screens.md) | `Quad` at `examples/screens/src/lib.rs` line 465 |
-| [`sparks`](../examples/sparks.md) | `Quad` at `examples/sparks/src/lib.rs` line 168 |
-| [`sprites`](../examples/sprites.md) | `Quad` at `examples/sprites/src/lib.rs` line 98 |
-| [`targets`](../examples/targets.md) | `Quad` at `examples/targets/src/lib.rs` line 311 |
-| [`tiles`](../examples/tiles.md) | `Quad` at `examples/tiles/src/lib.rs` line 511 |
-| [`tweens`](../examples/tweens.md) | `Quad` at `examples/tweens/src/lib.rs` line 191 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `Quad` at `examples/aim/src/lib.rs` line 253 |  |
+| [`bricks`](../examples/bricks.md) | `Quad` at `examples/bricks/src/lib.rs` line 157 |  |
+| [`cameras`](../examples/cameras.md) | `Quad` at `examples/cameras/src/lib.rs` line 285 |  |
+| [`display`](../examples/display.md) | `Quad` at `examples/display/src/lib.rs` line 115 |  |
+| [`echoes`](../examples/echoes.md) | `Quad` at `examples/echoes/src/lib.rs` line 143 |  |
+| [`forage`](../examples/forage.md) | `Quad` at `examples/forage/src/lib.rs` line 241 |  |
+| [`jukebox`](../examples/jukebox.md) | `Quad` at `examples/jukebox/src/lib.rs` line 152 |  |
+| [`levels`](../examples/levels.md) | `Quad` at `examples/levels/src/lib.rs` line 258 |  |
+| [`menu`](../examples/menu.md) | `Quad` at `examples/menu/src/lib.rs` line 263 |  |
+| [`mixes`](../examples/mixes.md) | `Quad` at `examples/mixes/src/lib.rs` line 152 |  |
+| [`players`](../examples/players.md) | `Quad` at `examples/players/src/lib.rs` line 172 |  |
+| [`quads`](../examples/quads.md) | `Quad` at `examples/quads/src/lib.rs` line 79 |  |
+| [`screens`](../examples/screens.md) | `Quad` at `examples/screens/src/lib.rs` line 465 |  |
+| [`sparks`](../examples/sparks.md) | `Quad` at `examples/sparks/src/lib.rs` line 168 |  |
+| [`sprites`](../examples/sprites.md) | `Quad` at `examples/sprites/src/lib.rs` line 98 |  |
+| [`targets`](../examples/targets.md) | `Quad` at `examples/targets/src/lib.rs` line 311 |  |
+| [`tiles`](../examples/tiles.md) | `Quad` at `examples/tiles/src/lib.rs` line 511 |  |
+| [`tweens`](../examples/tweens.md) | `Quad` at `examples/tweens/src/lib.rs` line 191 |  |
 
 ## Cost and limits
 

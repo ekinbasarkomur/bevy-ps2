@@ -62,18 +62,18 @@ Every example in which `Assist`, `AssistPrefer`, `AssistHelp` or `FollowCamera` 
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `Assist` at `examples/aim/src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |
-| [`aim-targets`](../examples/aim-targets.md) | `Assist` at `examples/aim-targets/src/lib.rs` line 55; `AssistPrefer` at line 60 |
-| [`bumps`](../examples/bumps.md) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |
-| [`cameras`](../examples/cameras.md) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 |
-| [`gleamway`](../examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 |
-| [`hopper`](../examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177 |
-| [`motor`](../examples/motor.md) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |
-| [`scene`](../examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 |
-| [`targets`](../examples/targets.md) | `Assist` at `examples/targets/src/lib.rs` line 103; `AssistPrefer` at line 108; `AssistHelp` at line 175 |
-| [`walker`](../examples/walker.md) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `Assist` at `examples/aim/src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |  |
+| [`aim-targets`](../examples/aim-targets.md) | `Assist` at `examples/aim-targets/src/lib.rs` line 55; `AssistPrefer` at line 60 |  |
+| [`bumps`](../examples/bumps.md) | `FollowCamera` at `examples/bumps/src/lib.rs` line 116 |  |
+| [`cameras`](../examples/cameras.md) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 |  |
+| [`gleamway`](../examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 |  |
+| [`hopper`](../examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177 |  |
+| [`motor`](../examples/motor.md) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 |  |
+| [`scene`](../examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 |  |
+| [`targets`](../examples/targets.md) | `Assist` at `examples/targets/src/lib.rs` line 103; `AssistPrefer` at line 108; `AssistHelp` at line 175 |  |
+| [`walker`](../examples/walker.md) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 |  |
 
 ## Cost and limits
 

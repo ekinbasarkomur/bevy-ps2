@@ -57,13 +57,13 @@ Every example in which `DisplaySettings`, `Region` or `Aspect` is found (looked 
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 86 |
-| [`display`](../examples/display.md) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |
-| [`extras`](../examples/extras.md) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |
-| [`motor`](../examples/motor.md) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |
-| [`walker`](../examples/walker.md) | `DisplaySettings` at `examples/walker/src/lib.rs` line 178 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 86 |  |
+| [`display`](../examples/display.md) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |  |
+| [`extras`](../examples/extras.md) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |  |
+| [`motor`](../examples/motor.md) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |  |
+| [`walker`](../examples/walker.md) | `DisplaySettings` at `examples/walker/src/lib.rs` line 178 |  |
 
 ## Cost and limits
 

@@ -64,9 +64,9 @@ Every example in which `"Event.` is found (looked for by `tools/doc-page.py inde
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`extras`](../examples/extras.md) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](../examples/extras.md) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` |  |
 
 ## Limits and messages
 

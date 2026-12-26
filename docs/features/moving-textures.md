@@ -54,9 +54,9 @@ Every example in which `UvScroll` is found (looked for by `tools/doc-page.py ind
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`mist`](../examples/mist.md) | `UvScroll` at `examples/mist/src/lib.rs` line 200 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`mist`](../examples/mist.md) | `UvScroll` at `examples/mist/src/lib.rs` line 200 |  |
 
 ## Cost and limits
 

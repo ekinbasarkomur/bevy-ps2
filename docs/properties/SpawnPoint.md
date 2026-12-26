@@ -60,14 +60,14 @@ Every example in which `"SpawnPoint"` is found (looked for by `tools/doc-page.py
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-| Example | Where |
-|---|---|
-| [`bumps`](../examples/bumps.md) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
-| [`dusk`](../examples/dusk.md) | `"SpawnPoint"` in `examples/dusk/assets/levels/LVL_Yard.glb` |
-| [`gleamway`](../examples/gleamway.md) | `"SpawnPoint"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
-| [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` |
-| [`levels`](../examples/levels.md) | `"SpawnPoint"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
-| [`scene`](../examples/scene.md) | `"SpawnPoint"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](../examples/bumps.md) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+| [`dusk`](../examples/dusk.md) | `"SpawnPoint"` in `examples/dusk/assets/levels/LVL_Yard.glb` |  |
+| [`gleamway`](../examples/gleamway.md) | `"SpawnPoint"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` |  |
+| [`levels`](../examples/levels.md) | `"SpawnPoint"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`scene`](../examples/scene.md) | `"SpawnPoint"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
 
 ## Limits and messages
 

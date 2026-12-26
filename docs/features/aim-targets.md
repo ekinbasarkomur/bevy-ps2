@@ -66,11 +66,11 @@ Every example in which `AimTarget`, `AimAssist`, `AimFrom`, `AimHelp` or `Assist
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `Assist` at `examples/aim/src/lib.rs` line 76 |
-| [`aim-targets`](../examples/aim-targets.md) | `AimTarget` at `examples/aim-targets/src/lib.rs` line 145; `AimAssist` at line 190; `AimFrom` at line 201; `AimHelp` at line 143; `Assist` at line 55 |
-| [`targets`](../examples/targets.md) | `Assist` at `examples/targets/src/lib.rs` line 103 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `Assist` at `examples/aim/src/lib.rs` line 76 |  |
+| [`aim-targets`](../examples/aim-targets.md) | `AimTarget` at `examples/aim-targets/src/lib.rs` line 145; `AimAssist` at line 190; `AimFrom` at line 201; `AimHelp` at line 143; `Assist` at line 55 |  |
+| [`targets`](../examples/targets.md) | `Assist` at `examples/targets/src/lib.rs` line 103 |  |
 
 ## Cost and limits
 

@@ -56,60 +56,60 @@ Every example in which `Ps2Plugin` or `small_app` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim`](../examples/aim.md) | `Ps2Plugin` at `examples/aim/src/lib.rs` line 171 |
-| [`aim-targets`](../examples/aim-targets.md) | `Ps2Plugin` at `examples/aim-targets/src/lib.rs` line 151 |
-| [`assets`](../examples/assets.md) | `Ps2Plugin` at `examples/assets/src/lib.rs` line 37 |
-| [`auto-lod`](../examples/auto-lod.md) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 90 |
-| [`beep`](../examples/beep.md) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 |
-| [`bigvram`](../examples/bigvram.md) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 |
-| [`bricks`](../examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 128 |
-| [`bumps`](../examples/bumps.md) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 |
-| [`cameras`](../examples/cameras.md) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 |
-| [`climb`](../examples/climb.md) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 |
-| [`cubes`](../examples/cubes.md) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 |
-| [`debugs`](../examples/debugs.md) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 |
-| [`display`](../examples/display.md) | `Ps2Plugin` at `examples/display/src/lib.rs` line 85 |
-| [`dusk`](../examples/dusk.md) | `Ps2Plugin` at `examples/dusk/src/lib.rs` line 96 |
-| [`echoes`](../examples/echoes.md) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 |
-| [`embers`](../examples/embers.md) | `Ps2Plugin` at `examples/embers/src/lib.rs` line 156 |
-| [`extras`](../examples/extras.md) | `Ps2Plugin` at `examples/extras/src/lib.rs` line 186 |
-| [`feet`](../examples/feet.md) | `Ps2Plugin` at `examples/feet/src/lib.rs` line 102 |
-| [`fog`](../examples/fog.md) | `Ps2Plugin` at `examples/fog/src/lib.rs` line 78 |
-| [`forage`](../examples/forage.md) | `Ps2Plugin` at `examples/forage/src/lib.rs` line 214 |
-| [`gallery`](../examples/gallery.md) | `Ps2Plugin` at `examples/gallery/src/lib.rs` line 93 |
-| [`gleamway`](../examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 312; `small_app` at line 310 |
-| [`hopper`](../examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 128 |
-| [`jukebox`](../examples/jukebox.md) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 |
-| [`lantern`](../examples/lantern.md) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 |
-| [`launches`](../examples/launches.md) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 |
-| [`layers`](../examples/layers.md) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 |
-| [`ledges`](../examples/ledges.md) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 |
-| [`levels`](../examples/levels.md) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 |
-| [`menu`](../examples/menu.md) | `Ps2Plugin` at `examples/menu/src/lib.rs` line 112 |
-| [`mist`](../examples/mist.md) | `Ps2Plugin` at `examples/mist/src/lib.rs` line 110 |
-| [`mixes`](../examples/mixes.md) | `Ps2Plugin` at `examples/mixes/src/lib.rs` line 81 |
-| [`models`](../examples/models.md) | `Ps2Plugin` at `examples/models/src/lib.rs` line 31 |
-| [`motor`](../examples/motor.md) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 |
-| [`music`](../examples/music.md) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 |
-| [`pictures`](../examples/pictures.md) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 |
-| [`players`](../examples/players.md) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 |
-| [`puppet`](../examples/puppet.md) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 |
-| [`quads`](../examples/quads.md) | `Ps2Plugin` at `examples/quads/src/lib.rs` line 42 |
-| [`rally`](../examples/rally.md) | `Ps2Plugin` at `examples/rally/src/lib.rs` line 99 |
-| [`saves`](../examples/saves.md) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 22 |
-| [`scene`](../examples/scene.md) | `Ps2Plugin` at `examples/scene/src/lib.rs` line 68 |
-| [`screens`](../examples/screens.md) | `Ps2Plugin` at `examples/screens/src/lib.rs` line 267 |
-| [`slots`](../examples/slots.md) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 |
-| [`sparks`](../examples/sparks.md) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 |
-| [`sprites`](../examples/sprites.md) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 |
-| [`stress`](../examples/stress.md) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 |
-| [`sweeps`](../examples/sweeps.md) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 |
-| [`targets`](../examples/targets.md) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 |
-| [`tiles`](../examples/tiles.md) | `Ps2Plugin` at `examples/tiles/src/lib.rs` line 400 |
-| [`tweens`](../examples/tweens.md) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 |
-| [`walker`](../examples/walker.md) | `Ps2Plugin` at `examples/walker/src/lib.rs` line 182 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](../examples/aim.md) | `Ps2Plugin` at `examples/aim/src/lib.rs` line 171 |  |
+| [`aim-targets`](../examples/aim-targets.md) | `Ps2Plugin` at `examples/aim-targets/src/lib.rs` line 151 |  |
+| [`assets`](../examples/assets.md) | `Ps2Plugin` at `examples/assets/src/lib.rs` line 37 |  |
+| [`auto-lod`](../examples/auto-lod.md) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 90 |  |
+| [`beep`](../examples/beep.md) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 |  |
+| [`bigvram`](../examples/bigvram.md) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 |  |
+| [`bricks`](../examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 128 |  |
+| [`bumps`](../examples/bumps.md) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 |  |
+| [`cameras`](../examples/cameras.md) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 |  |
+| [`climb`](../examples/climb.md) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 |  |
+| [`cubes`](../examples/cubes.md) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 |  |
+| [`debugs`](../examples/debugs.md) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 |  |
+| [`display`](../examples/display.md) | `Ps2Plugin` at `examples/display/src/lib.rs` line 85 |  |
+| [`dusk`](../examples/dusk.md) | `Ps2Plugin` at `examples/dusk/src/lib.rs` line 96 |  |
+| [`echoes`](../examples/echoes.md) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 |  |
+| [`embers`](../examples/embers.md) | `Ps2Plugin` at `examples/embers/src/lib.rs` line 156 |  |
+| [`extras`](../examples/extras.md) | `Ps2Plugin` at `examples/extras/src/lib.rs` line 186 |  |
+| [`feet`](../examples/feet.md) | `Ps2Plugin` at `examples/feet/src/lib.rs` line 102 |  |
+| [`fog`](../examples/fog.md) | `Ps2Plugin` at `examples/fog/src/lib.rs` line 78 |  |
+| [`forage`](../examples/forage.md) | `Ps2Plugin` at `examples/forage/src/lib.rs` line 214 |  |
+| [`gallery`](../examples/gallery.md) | `Ps2Plugin` at `examples/gallery/src/lib.rs` line 93 |  |
+| [`gleamway`](../examples/gleamway.md) | `Ps2Plugin` at `examples/gleamway/src/lib.rs` line 312; `small_app` at line 310 |  |
+| [`hopper`](../examples/hopper.md) | `Ps2Plugin` at `examples/hopper/src/lib.rs` line 128 |  |
+| [`jukebox`](../examples/jukebox.md) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 |  |
+| [`lantern`](../examples/lantern.md) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 |  |
+| [`launches`](../examples/launches.md) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 |  |
+| [`layers`](../examples/layers.md) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 |  |
+| [`ledges`](../examples/ledges.md) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 |  |
+| [`levels`](../examples/levels.md) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 |  |
+| [`menu`](../examples/menu.md) | `Ps2Plugin` at `examples/menu/src/lib.rs` line 112 |  |
+| [`mist`](../examples/mist.md) | `Ps2Plugin` at `examples/mist/src/lib.rs` line 110 |  |
+| [`mixes`](../examples/mixes.md) | `Ps2Plugin` at `examples/mixes/src/lib.rs` line 81 |  |
+| [`models`](../examples/models.md) | `Ps2Plugin` at `examples/models/src/lib.rs` line 31 |  |
+| [`motor`](../examples/motor.md) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 |  |
+| [`music`](../examples/music.md) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 |  |
+| [`pictures`](../examples/pictures.md) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 |  |
+| [`players`](../examples/players.md) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 |  |
+| [`puppet`](../examples/puppet.md) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 |  |
+| [`quads`](../examples/quads.md) | `Ps2Plugin` at `examples/quads/src/lib.rs` line 42 |  |
+| [`rally`](../examples/rally.md) | `Ps2Plugin` at `examples/rally/src/lib.rs` line 99 |  |
+| [`saves`](../examples/saves.md) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 22 |  |
+| [`scene`](../examples/scene.md) | `Ps2Plugin` at `examples/scene/src/lib.rs` line 68 |  |
+| [`screens`](../examples/screens.md) | `Ps2Plugin` at `examples/screens/src/lib.rs` line 267 |  |
+| [`slots`](../examples/slots.md) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 |  |
+| [`sparks`](../examples/sparks.md) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 |  |
+| [`sprites`](../examples/sprites.md) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 |  |
+| [`stress`](../examples/stress.md) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 |  |
+| [`sweeps`](../examples/sweeps.md) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 |  |
+| [`targets`](../examples/targets.md) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 |  |
+| [`tiles`](../examples/tiles.md) | `Ps2Plugin` at `examples/tiles/src/lib.rs` line 400 |  |
+| [`tweens`](../examples/tweens.md) | `Ps2Plugin` at `examples/tweens/src/lib.rs` line 164 |  |
+| [`walker`](../examples/walker.md) | `Ps2Plugin` at `examples/walker/src/lib.rs` line 182 |  |
 
 ## Cost and limits
 

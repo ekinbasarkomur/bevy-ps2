@@ -60,11 +60,11 @@ Every example in which `Volumes`, `Group` or `Playback` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`echoes`](../examples/echoes.md) | `Volumes` at `examples/echoes/src/lib.rs` line 377; `Group` at line 303; `Playback` at line 268 |
-| [`gleamway`](../examples/gleamway.md) | `Volumes` at `examples/gleamway/src/lib.rs` line 154; `Group` at line 632; `Playback` at line 645 |
-| [`slots`](../examples/slots.md) | `Volumes` at `examples/slots/src/lib.rs` line 101 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](../examples/echoes.md) | `Volumes` at `examples/echoes/src/lib.rs` line 377; `Group` at line 303; `Playback` at line 268 |  |
+| [`gleamway`](../examples/gleamway.md) | `Volumes` at `examples/gleamway/src/lib.rs` line 154; `Group` at line 632; `Playback` at line 645 |  |
+| [`slots`](../examples/slots.md) | `Volumes` at `examples/slots/src/lib.rs` line 101 |  |
 
 ## Cost and limits
 

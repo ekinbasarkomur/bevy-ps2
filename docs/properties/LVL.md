@@ -66,18 +66,18 @@ Every example in which `file:assets/levels/LVL_*` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`aim-targets`](../examples/aim-targets.md) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |
-| [`bumps`](../examples/bumps.md) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |
-| [`dusk`](../examples/dusk.md) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |
-| [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |
-| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
-| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` |
-| [`levels`](../examples/levels.md) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |
-| [`puppet`](../examples/puppet.md) | the file `examples/puppet/assets/levels/LVL_Tank.glb` |
-| [`rally`](../examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` |
-| [`scene`](../examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` |
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
+| [`bumps`](../examples/bumps.md) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+| [`dusk`](../examples/dusk.md) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |  |
+| [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |  |
+| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` |  |
+| [`levels`](../examples/levels.md) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`puppet`](../examples/puppet.md) | the file `examples/puppet/assets/levels/LVL_Tank.glb` |  |
+| [`rally`](../examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` |  |
+| [`scene`](../examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
 
 ## Limits and messages
 

@@ -61,9 +61,9 @@ Every example in which `Hidden` is found (looked for by `tools/doc-page.py index
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`walker`](../examples/walker.md) | `Hidden` at `examples/walker/src/lib.rs` line 307 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`walker`](../examples/walker.md) | `Hidden` at `examples/walker/src/lib.rs` line 307 |  |
 
 ## Cost and limits
 

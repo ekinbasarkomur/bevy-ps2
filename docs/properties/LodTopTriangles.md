@@ -53,9 +53,9 @@ Every example in which `"LodTopTriangles"` is found (looked for by `tools/doc-pa
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodTopTriangles"` at `examples/auto-lod/assets/lod.toml` line 7 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodTopTriangles"` at `examples/auto-lod/assets/lod.toml` line 7 |  |
 
 ## Limits and messages
 

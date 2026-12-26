@@ -62,9 +62,9 @@ Every example in which `AnimationLayers`, `Layer`, `BoneMask` or `LayerMode` is 
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`layers`](../examples/layers.md) | `AnimationLayers` at `examples/layers/src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`layers`](../examples/layers.md) | `AnimationLayers` at `examples/layers/src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |  |
 
 ## Cost and limits
 

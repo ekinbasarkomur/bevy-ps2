@@ -53,9 +53,9 @@ Every example in which `"LodTopTexture"` is found (looked for by `tools/doc-page
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-| Example | Where |
-|---|---|
-| [`auto-lod`](../examples/auto-lod.md) | `"LodTopTexture"` at `examples/auto-lod/assets/lod.toml` line 8 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodTopTexture"` at `examples/auto-lod/assets/lod.toml` line 8 |  |
 
 ## Limits and messages
 

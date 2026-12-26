@@ -57,11 +57,11 @@ Every example in which `Skin` is found (looked for by `tools/doc-page.py index` 
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-| Example | Where |
-|---|---|
-| [`extras`](../examples/extras.md) | `Skin` at `examples/extras/src/lib.rs` line 427 |
-| [`puppet`](../examples/puppet.md) | `Skin` at `examples/puppet/src/lib.rs` line 196 |
-| [`scene`](../examples/scene.md) | `Skin` at `examples/scene/src/lib.rs` line 255 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](../examples/extras.md) | `Skin` at `examples/extras/src/lib.rs` line 427 |  |
+| [`puppet`](../examples/puppet.md) | `Skin` at `examples/puppet/src/lib.rs` line 196 |  |
+| [`scene`](../examples/scene.md) | `Skin` at `examples/scene/src/lib.rs` line 255 |  |
 
 ## Cost and limits
 

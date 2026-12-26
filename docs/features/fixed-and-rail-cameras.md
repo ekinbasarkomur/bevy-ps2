@@ -65,10 +65,10 @@ Every example in which `FixedCamera` or `RailCamera` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`cameras`](../examples/cameras.md) | `FixedCamera` at `examples/cameras/src/lib.rs` line 250; `RailCamera` at line 260 |
-| [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 424 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](../examples/cameras.md) | `FixedCamera` at `examples/cameras/src/lib.rs` line 250; `RailCamera` at line 260 |  |
+| [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 424 |  |
 
 ## Cost and limits
 

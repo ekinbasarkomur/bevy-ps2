@@ -53,12 +53,12 @@ Every example in which `.play_music`, `.crossfade_music`, `.stop_music` or `Musi
 found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
 asset files; the words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`echoes`](../examples/echoes.md) | `.crossfade_music` at `examples/echoes/src/lib.rs` line 253; `MusicError` at line 75 |
-| [`gleamway`](../examples/gleamway.md) | `.crossfade_music` at `examples/gleamway/src/lib.rs` line 444 |
-| [`jukebox`](../examples/jukebox.md) | `.play_music` at `examples/jukebox/src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |
-| [`music`](../examples/music.md) | `.play_music` at `examples/music/src/lib.rs` line 39; `MusicError` at line 21 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](../examples/echoes.md) | `.crossfade_music` at `examples/echoes/src/lib.rs` line 253; `MusicError` at line 75 |  |
+| [`gleamway`](../examples/gleamway.md) | `.crossfade_music` at `examples/gleamway/src/lib.rs` line 444 |  |
+| [`jukebox`](../examples/jukebox.md) | `.play_music` at `examples/jukebox/src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |  |
+| [`music`](../examples/music.md) | `.play_music` at `examples/music/src/lib.rs` line 39; `MusicError` at line 21 |  |
 
 ## Cost and limits
 

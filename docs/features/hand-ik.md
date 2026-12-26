@@ -58,10 +58,10 @@ Every example in which `HandIk`, `Leg` or `two_bone_ik` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-| Example | Where |
-|---|---|
-| [`climb`](../examples/climb.md) | `HandIk` at `examples/climb/src/lib.rs` line 230; `Leg` at line 231 |
-| [`feet`](../examples/feet.md) | `Leg` at `examples/feet/src/lib.rs` line 210 |
+| Example | Where | What it does there |
+|---|---|---|
+| [`climb`](../examples/climb.md) | `HandIk` at `examples/climb/src/lib.rs` line 230; `Leg` at line 231 |  |
+| [`feet`](../examples/feet.md) | `Leg` at `examples/feet/src/lib.rs` line 210 |  |
 
 ## Cost and limits
 
