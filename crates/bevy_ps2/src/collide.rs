@@ -66,7 +66,10 @@ impl Collision {
     /// How far along `along` (0..=1) the line from `from` first meets a triangle, and
     /// that triangle's direction (not of length 1).
     #[optimize(speed)]
-    fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+    pub(crate) fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.cast(from, along);
+        }
         if self.triangles.is_empty() {
             return None;
         }

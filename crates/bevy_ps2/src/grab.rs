@@ -26,7 +26,7 @@
 //! each ledge: 3 f32 start, 3 f32 end, f32 outward x, f32 outward z (along the ground,
 //! length 1). Each lies inside its square: the converter cuts longer ones.
 //! ```
-use crate::Collision;
+use crate::{Collision, SceneId, Scenes};
 use alloc::vec::Vec;
 use bevy_math::{Vec2, Vec3, Vec3A};
 use core::ops::Range;
@@ -98,7 +98,15 @@ pub struct Ledges {
     origin: Vec2,
     size: (usize, usize),
     cell: f32,
+    /// For the ledges of several levels side by side (the tiles of a large world, see
+    /// [`crate::Tiles::ledges`]): each level's, by its place. A ledge's number is then
+    /// its place times 65 536 plus its number in that level's, so that it stays the
+    /// same while other tiles come and go. Empty otherwise.
+    pub(crate) pieces: Vec<Option<Ledges>>,
 }
+
+/// Where a piece's ledge numbers start, in [`Ledges::pieces`].
+pub(crate) const PIECE_SHIFT: u32 = 16;
 
 /// The rules [`Ledges::find`] keeps to. The defaults are the converter's (its
 /// `--ledge-...` options change them for a file).
@@ -173,7 +181,66 @@ impl Ledges {
     /// (to the millimetre). Slow for a large level and allocates: once, when the level
     /// is built.
     pub fn find(collision: &Collision, rules: &LedgeRules) -> Ledges {
+        if let Some(pieces) = &collision.pieces {
+            // The collision of several tiles: each tile's ledges, in the same places.
+            let mut out = Ledges::default();
+            pieces.each(&mut |base, piece| {
+                let place = base >> PIECE_SHIFT;
+                if out.pieces.len() <= place {
+                    out.pieces.resize(place + 1, None);
+                }
+                out.pieces[place] = Some(Ledges::find(piece, rules));
+            });
+            return out;
+        }
         Ledges::from_ledges(find_ledges(collision, rules), rules.cell)
+    }
+
+    /// The grab points of a level loaded by [`Scenes::load_level`] (or
+    /// [`Levels`](crate::Levels)), from its `COL_` file: the loader keeps that part of
+    /// the file beside the level's collision, unread until this is called, so nothing
+    /// is read twice. Allocates: once, when the level starts.
+    pub fn of_level(scenes: &Scenes, level: SceneId) -> Ledges {
+        Ledges::from_file(scenes.ledge_bytes(level))
+    }
+
+    /// Moves every ledge by `by` (for a level placed away from where it was exported).
+    pub fn translate(&mut self, by: Vec3) {
+        let by = Vec3A::from(by);
+        for ledge in &mut self.ledges {
+            ledge.start += by;
+            ledge.end += by;
+        }
+        self.origin += Vec2::new(by.x, by.z);
+        for piece in self.pieces.iter_mut().flatten() {
+            piece.translate(by.into());
+        }
+    }
+
+    /// Leaves out every ledge that lies along the edge of the square from `low` to `high`
+    /// (seen from above, within `margin` metres of it, and along it): where a tile meets
+    /// the next one, an edge of the ground is no ledge. Returns how many were left out.
+    pub fn drop_along_square(&mut self, low: Vec2, high: Vec2, margin: f32) -> usize {
+        let on_edge = |a: Vec3A, b: Vec3A| {
+            let near = |v: f32, line: f32| (v - line).abs() <= margin;
+            (near(a.x, low.x) && near(b.x, low.x))
+                || (near(a.x, high.x) && near(b.x, high.x))
+                || (near(a.z, low.y) && near(b.z, low.y))
+                || (near(a.z, high.y) && near(b.z, high.y))
+        };
+        let before = self.ledges.len();
+        let kept: Vec<Ledge> = self
+            .ledges
+            .iter()
+            .filter(|ledge| !on_edge(ledge.start, ledge.end))
+            .copied()
+            .collect();
+        let dropped = before - kept.len();
+        if dropped > 0 {
+            let cell = self.cell;
+            *self = Ledges::from_ledges(kept, cell);
+        }
+        dropped
     }
 
     /// Ledges of your own, put in squares of `cell` metres (a ledge that crosses from
@@ -251,26 +318,37 @@ impl Ledges {
             origin: low,
             size,
             cell,
+            pieces: Vec::new(),
         }
     }
 
     /// Number of ledge pieces.
     pub fn len(&self) -> usize {
-        self.ledges.len()
+        self.ledges.len() + self.pieces.iter().flatten().map(Ledges::len).sum::<usize>()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.ledges.is_empty()
+        self.len() == 0
     }
 
     /// One ledge piece, by its number.
     pub fn get(&self, ledge: usize) -> Option<&Ledge> {
+        if !self.pieces.is_empty() {
+            let piece = self.pieces.get(ledge >> PIECE_SHIFT)?.as_ref()?;
+            return piece.get(ledge & ((1 << PIECE_SHIFT) - 1));
+        }
         self.ledges.get(ledge)
     }
 
-    /// Every ledge piece, square by square.
-    pub fn iter(&self) -> impl ExactSizeIterator<Item = &Ledge> {
-        self.ledges.iter()
+    /// Every ledge piece, square by square (with the ledges of several tiles: tile by
+    /// tile).
+    pub fn iter(&self) -> impl Iterator<Item = &Ledge> {
+        self.ledges.iter().chain(
+            self.pieces
+                .iter()
+                .flatten()
+                .flat_map(|piece| piece.ledges.iter()),
+        )
     }
 
     /// Side of a lookup square, in metres.
@@ -282,6 +360,20 @@ impl Ledges {
     /// nearest to it. Looks only at the squares within `reach`: keep it small (a
     /// character's arm, not the level). Allocates nothing.
     pub fn near(&self, point: Vec3, reach: f32) -> impl Iterator<Item = LedgePoint> + '_ {
+        let pieces = self.pieces.iter().enumerate();
+        let others = pieces.flat_map(move |(place, piece)| {
+            piece.iter().flat_map(move |piece| {
+                piece.near_own(point, reach).map(move |mut near| {
+                    near.ledge |= place << PIECE_SHIFT;
+                    near
+                })
+            })
+        });
+        self.near_own(point, reach).chain(others)
+    }
+
+    /// [`Ledges::near`] among this level's own ledges.
+    fn near_own(&self, point: Vec3, reach: f32) -> impl Iterator<Item = LedgePoint> + '_ {
         let p = Vec3A::from(point);
         let reach = reach.max(0.0);
         let xs = self.span(p.x - reach, p.x + reach, self.origin.x, self.size.0);
@@ -317,6 +409,14 @@ impl Ledges {
             return 0..0;
         }
         low.max(0.0) as usize..(high as usize).min(count - 1) + 1
+    }
+}
+
+impl Scenes {
+    /// The grab points of a level, from its `COL_` file: the same as
+    /// [`Ledges::of_level`]. Allocates: once, when the level starts.
+    pub fn ledges(&self, level: SceneId) -> Ledges {
+        Ledges::of_level(self, level)
     }
 }
 
@@ -358,6 +458,7 @@ fn decode(data: &[u8]) -> Option<Ledges> {
         origin: Vec2::new(x, z),
         size: (across, deep),
         cell,
+        pieces: Vec::new(),
     })
 }
 

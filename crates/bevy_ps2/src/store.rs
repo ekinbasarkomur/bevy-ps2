@@ -19,6 +19,12 @@
 //!   used again, but an id whose number does not match what is there now is stale.
 //!
 //! A stale id gets `None`: the renderer draws nothing for it.
+//!
+//! One thing more, for what streams in and out in any order (the tiles of a large
+//! world, see [`crate::Tiles`]): [`Store::free`] gives back one thing of `later` from the
+//! middle. Its place is marked with unload number 0, which no id carries, and the next
+//! [`Store::push`] made while [`Store::reuse`] is on takes it again under a new number.
+//! A game that never frees has an empty list of free places and nothing else.
 use alloc::vec::Vec;
 
 /// Set in the ids of things loaded after the first unload.
@@ -32,9 +38,14 @@ pub(crate) struct Store<T> {
     first: Vec<T>,
     /// Each with the number of the unload it was loaded after.
     later: Vec<(u16, T)>,
-    /// Unloads so far (0: none yet). After 32 767 it starts again at 1: an id kept
-    /// through that many unloads could be taken for a new one.
+    /// Unloads (and frees) so far (0: none yet). After 32 767 it starts again at 1: an
+    /// id kept through that many unloads could be taken for a new one.
     round: u16,
+    /// Places in `later` given back by [`Store::free`], for [`Store::push`] to take again
+    /// while `reuse` is on.
+    free: Vec<u16>,
+    /// Whether a push takes a freed place first (on while a tile is being loaded).
+    pub reuse: bool,
 }
 
 /// What a [`Store`] held at some moment.
@@ -50,6 +61,8 @@ impl<T> Default for Store<T> {
             first: Vec::new(),
             later: Vec::new(),
             round: 0,
+            free: Vec::new(),
+            reuse: false,
         }
     }
 }
@@ -60,6 +73,12 @@ impl<T> Store<T> {
         if self.round == 0 {
             self.first.push(value);
             return self.first.len() as u32 - 1;
+        }
+        if self.reuse
+            && let Some(place) = self.free.pop()
+        {
+            self.later[place as usize] = (self.round, value);
+            return LATER | (self.round as u32) << 16 | place as u32;
         }
         assert!(
             self.later.len() <= PLACE as usize,
@@ -116,6 +135,12 @@ impl<T> Store<T> {
     pub fn unload_since(&mut self, mark: StoreMark) {
         self.first.truncate(mark.first as usize);
         self.later.truncate(mark.later as usize);
+        let kept = self.later.len();
+        self.free.retain(|&place| (place as usize) < kept);
+        self.next_round();
+    }
+
+    fn next_round(&mut self) {
         self.round = if self.round as u32 == ROUNDS {
             1
         } else {
@@ -123,16 +148,48 @@ impl<T> Store<T> {
         };
     }
 
+    /// Gives back one thing loaded after the first unload, putting `empty` in its place
+    /// (so that what it held is dropped now). Its id, and every copy of it, is stale
+    /// from now on. Returns false, and does nothing, for an id that is stale already or
+    /// was loaded before the first unload (those go only with [`Store::unload_since`]).
+    pub fn free(&mut self, id: u32, empty: T) -> bool {
+        if self.get_later(id).is_none() {
+            return false;
+        }
+        let place = (id & PLACE) as usize;
+        self.later[place] = (0, empty);
+        self.free.push(place as u16);
+        // A new number, so that what takes the place next is not this id's.
+        self.next_round();
+        true
+    }
+
+    /// Starts the second list if nothing has been unloaded yet, so that what is pushed
+    /// from now on can be freed one by one ([`Store::free`]).
+    pub fn begin_later(&mut self) {
+        if self.round == 0 {
+            self.round = 1;
+        }
+    }
+
+    /// Whether the thing with this id can be given back by [`Store::free`].
+    pub fn can_free(&self, id: u32) -> bool {
+        self.get_later(id).is_some()
+    }
+
     /// Everything held, oldest first.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
-        self.first
-            .iter()
-            .chain(self.later.iter().map(|(_, value)| value))
+        self.first.iter().chain(
+            self.later
+                .iter()
+                .filter(|(round, _)| *round != 0)
+                .map(|(_, value)| value),
+        )
     }
 
     /// How many things are held.
     pub fn len(&self) -> usize {
-        self.first.len() + self.later.len()
+        self.first.len() + self.later.len() - self.free.len()
     }
 }
 
@@ -199,6 +256,40 @@ mod tests {
         store.unload_since(outer);
         assert_eq!((store.get(a), store.get(c)), (None, None));
         assert_eq!(store.len(), 0);
+    }
+
+    #[test]
+    fn one_thing_can_be_freed_from_the_middle_and_its_place_taken_again() {
+        let mut store = Store::default();
+        let kept = store.push('k');
+        store.begin_later();
+        let (a, b, c) = (store.push('a'), store.push('b'), store.push('c'));
+        // Before the first unload: not freed one by one.
+        assert!(!store.free(kept, ' '));
+        assert!(store.free(b, ' '));
+        assert!(!store.free(b, ' '));
+        assert_eq!(store.get(b), None);
+        assert_eq!(store.len(), 3);
+        assert_eq!(store.iter().copied().collect::<Vec<_>>(), ['k', 'a', 'c']);
+        // Without reuse a push goes to the end; with it, into the freed place.
+        let d = store.push('d');
+        assert_ne!(d & PLACE, b & PLACE);
+        store.reuse = true;
+        let e = store.push('e');
+        assert_eq!(e & PLACE, b & PLACE);
+        assert_ne!(e, b);
+        assert_eq!((store.get(b), store.get(e)), (None, Some(&'e')));
+        assert_eq!(
+            (store.get(a), store.get(c), store.get(d)),
+            (Some(&'a'), Some(&'c'), Some(&'d'))
+        );
+        // An unload past a freed place forgets it.
+        let mark = store.mark();
+        let f = store.push('f');
+        assert!(store.free(f, ' '));
+        store.unload_since(mark);
+        assert!(store.free.is_empty());
+        assert_eq!(store.len(), 5);
     }
 
     #[test]

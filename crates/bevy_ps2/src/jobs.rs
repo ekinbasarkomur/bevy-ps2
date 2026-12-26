@@ -102,6 +102,11 @@ pub fn enlist<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Update, TypeId::of::<T>(), LAST, run);
 }
 
+/// The same for an early job, which runs before the game's `Update` (in `PreUpdate`).
+pub fn enlist_early<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Early, TypeId::of::<T>(), LAST, run);
+}
+
 /// The same for a late job, which runs once every entity's `GlobalTransform` is set.
 pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Late, TypeId::of::<T>(), LAST, run);

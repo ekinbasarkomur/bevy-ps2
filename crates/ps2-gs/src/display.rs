@@ -84,6 +84,9 @@ pub struct Screen {
     pub(crate) far: crate::texture::Far,
     /// Whether a depth buffer has been set up (see [`Screen::enable_depth`]).
     depth: bool,
+    /// While set, textures are taken from this stretch of video memory (the next free
+    /// block and the end) instead of the stack: see [`Screen::set_texture_arena`].
+    pub(crate) arena: Option<(u32, u32)>,
 }
 
 impl Screen {
@@ -111,6 +114,7 @@ impl Screen {
             drawing: 0,
             texture_blocks_used: 0,
             texture_blocks_kept: 0,
+            arena: None,
             #[cfg(not(target_arch = "mips64"))]
             far: crate::texture::Far::new(),
             depth: false,

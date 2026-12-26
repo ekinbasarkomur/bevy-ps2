@@ -132,6 +132,7 @@ mod store;
 mod sweep;
 mod text;
 mod tilemap;
+mod tiles;
 mod time;
 mod timers;
 mod transform;
@@ -198,6 +199,9 @@ pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
 pub use tilemap::{TileMap, TileMapError};
+pub use tiles::{
+    PieceDespawned, PieceSpawned, TileCoord, TileLoaded, TileStats, TileUnloaded, Tiles,
+};
 pub use timers::{Cooldown, Delay};
 pub use tween::{Ease, Repeat, Tween};
 pub use ui::{
