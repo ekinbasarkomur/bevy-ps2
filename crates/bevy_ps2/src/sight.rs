@@ -49,7 +49,6 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::query::QueryState;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec3;
-use bevy_transform::components::Transform;
 use core::f32::consts::PI;
 use core::time::Duration;
 use ps2_rt::float::{cos, sqrt};
@@ -77,7 +76,8 @@ pub enum SightTarget {
 /// The entity looks for a target. A few times a second (or every frame) the engine
 /// asks: is it within `range`, inside the cone in front, and is the straight line from
 /// the eye to it free of the level's walls? The answer is in the entity's [`Seen`],
-/// and a [`SightChanged`] is sent when it changes.
+/// which is added with this component, and a [`SightChanged`] is sent when it changes.
+/// The entity needs a `Transform`.
 ///
 /// The eye is `eye_height` over the entity's place and looks along its −z, the front
 /// of a model from Blender. The level is found as for a
@@ -100,7 +100,6 @@ pub enum SightTarget {
 /// ```
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_sight)]
-#[require(Seen, Transform)]
 pub struct LineOfSight {
     /// Whom to look for.
     pub target: SightTarget,
@@ -146,6 +145,7 @@ impl LineOfSight {
         LineOfSight::new(SightTarget::Layers(layers))
     }
 
+    #[inline]
     const fn new(target: SightTarget) -> LineOfSight {
         LineOfSight {
             target,
@@ -325,9 +325,15 @@ fn in_view(eye: Vec3, facing: Vec3, point: Vec3, range: f32, half_angle: f32) ->
 }
 
 #[inline]
-fn enlist_sight(mut world: DeferredWorld, _: HookContext) {
+fn enlist_sight(mut world: DeferredWorld, context: HookContext) {
     jobs::enlist::<LineOfSight>(&mut world, watch);
     register_message::<SightChanged>(&mut world);
+    // The answer's place. (From here and not with `#[require]`: that attribute alone
+    // made games without a `LineOfSight` 4 KB larger on the web, measured.)
+    world
+        .commands()
+        .entity(context.entity)
+        .insert_if_new(Seen::default());
 }
 
 /// What the sight job keeps between frames.
@@ -490,7 +496,8 @@ fn look(
 }
 
 /// The entity asks what ground is under it: each frame a line goes straight down from
-/// it into the level, and what it meets is written into the entity's [`Ground`].
+/// it into the level, and what it meets is written into the entity's [`Ground`], which
+/// is added with this component. The entity needs a `Transform`.
 ///
 /// For what is not a [`Character`](crate::Character) (which finds its own floor): a
 /// crate that should lie along a slope, a shadow or a marker put on the ground, a
@@ -513,7 +520,6 @@ fn look(
 /// ```
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_ground)]
-#[require(Ground, Transform)]
 pub struct GroundProbe {
     /// How far below the entity's place ground is looked for, in metres. 10.0 unless
     /// set.
@@ -577,8 +583,13 @@ impl Default for Ground {
 }
 
 #[inline]
-fn enlist_ground(mut world: DeferredWorld, _: HookContext) {
+fn enlist_ground(mut world: DeferredWorld, context: HookContext) {
     jobs::enlist::<GroundProbe>(&mut world, probe);
+    // (As for `Seen`: not with `#[require]`.)
+    world
+        .commands()
+        .entity(context.entity)
+        .insert_if_new(Ground::default());
 }
 
 /// What the ground job keeps between frames.
@@ -646,7 +657,7 @@ mod tests {
     use bevy_app::{App, PostUpdate};
     use bevy_ecs::message::Messages;
     use bevy_math::Quat;
-    use bevy_transform::components::GlobalTransform;
+    use bevy_transform::components::{GlobalTransform, Transform};
 
     const WALL: u16 = 2;
     const ENEMY: u16 = 4;
