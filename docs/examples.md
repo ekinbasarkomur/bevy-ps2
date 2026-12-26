@@ -91,6 +91,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ### `rally`
 
+![The example rally on screen](images/examples/rally.png)
+
 **Pebble Rally**: three laps of a circuit against three computer drivers. The level, its collision, the props and the cars come from Blender.
 
 | | |
@@ -103,6 +105,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Files | `examples/rally/src/lib.rs` (the scene, the race rules, the camera, the display, the sounds), `track.rs` and `car.rs` beside it; `assets/` holds the circuit, its collision, the car and four props; `art/Circuit.blend` is the source |
 
 ### `scene`
+
+![The example scene on screen](images/examples/scene.png)
 
 **Hamlet**: a small place to walk around in, laid out the way a Blender game is: a level, an animated character, a flag on bones, collision and custom properties. It is the starter that `./x new` copies.
 
@@ -117,6 +121,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ### `bricks`
 
+![The example bricks on screen](images/examples/bricks.png)
+
 **Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine.
 
 | | |
@@ -129,6 +135,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Files | `examples/bricks/src/lib.rs` |
 
 ### `forage`
+
+![The example forage on screen](images/examples/forage.png)
 
 **Dew Run**: a beetle gathers dewdrops from a lawn before the morning is over. It shows animated sprites from a sprite sheet drawn in code, a score and a clock.
 
@@ -143,6 +151,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ### `tiles`
 
+![The example tiles on screen](images/examples/tiles.png)
+
 **Tile Trot**: a chick walks along a meadow that is wider than the screen. It shows a tile map with collision, an animated and mirrored sprite, parallax, and a HUD with wrapped, aligned and shadowed text in a font from a picture.
 
 | | |
@@ -156,6 +166,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ### `hopper`
 
+![The example hopper on screen](images/examples/hopper.png)
+
 **Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again.
 
 | | |
@@ -168,6 +180,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Files | `examples/hopper/src/lib.rs`; `assets/` holds the pond, its collision, the hopper and the gem; `art/Pond.blend` is the source |
 
 ### `gleamway`
+
+![The example gleamway on screen](images/examples/gleamway.png)
 
 **Gleamway**: a whole small game in two levels. A title menu, options kept as settings, a save slot with an autosave, a character on a follow camera, glints to collect, a gate, a level change behind a fade and a loading screen, a pause menu, sound and music.
 
@@ -197,6 +211,8 @@ The smallest program: it prints one line and reports success.
 
 ### `quads`
 
+![The example quads on screen](images/examples/quads.png)
+
 A Bevy game loop: 500 bouncing quads and a square that the player steers. After 150 frames it checks timing, input and the picture, and keeps running.
 
 | | |
@@ -209,6 +225,8 @@ A Bevy game loop: 500 bouncing quads and a square that the player steers. After 
 | Files | `examples/quads/src/lib.rs` |
 
 ### `sprites`
+
+![The example sprites on screen](images/examples/sprites.png)
 
 Textures and text: sprites at several sizes, tints and opacities, and the built-in font. The art is made in code, so the example needs no files.
 
@@ -223,6 +241,8 @@ Textures and text: sprites at several sizes, tints and opacities, and the built-
 
 ### `pictures`
 
+![The example pictures on screen](images/examples/pictures.png)
+
 Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all.
 
 | | |
@@ -235,6 +255,8 @@ Pictures loaded from QOI files while the program runs, and one picture built int
 | Files | `examples/pictures/src/lib.rs`; `assets/` holds three pictures, drawn by `make-assets.py` |
 
 ### `menu`
+
+![The example menu on screen](images/examples/menu.png)
 
 Which screen the game is on is a Bevy state: a title screen, an options screen, a game and a pause screen, with the menus of `UiPlugin`.
 
@@ -249,6 +271,8 @@ Which screen the game is on is a Bevy state: a title screen, an options screen, 
 
 ### `screens`
 
+![The example screens on screen](images/examples/screens.png)
+
 The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause, a text box that types, and fades between screens.
 
 | | |
@@ -261,6 +285,8 @@ The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider
 | Files | `examples/screens/src/lib.rs` |
 
 ### `sparks`
+
+![The example sparks on screen](images/examples/sparks.png)
 
 A fountain of sparks made of small quads, one entity for each spark, with the frame's work time on screen. The engine's own particle system is in [`embers`](#embers).
 
@@ -275,6 +301,8 @@ A fountain of sparks made of small quads, one entity for each spark, with the fr
 
 ### `tweens`
 
+![The example tweens on screen](images/examples/tweens.png)
+
 Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator.
 
 | | |
@@ -287,6 +315,8 @@ Time helpers on one screen: sixteen easing curves side by side, a sequence, a de
 | Files | `examples/tweens/src/lib.rs` |
 
 ### `mixes`
+
+![The example mixes on screen](images/examples/mixes.png)
 
 The three ways something can be mixed with what is behind it: over it, added to it, taken away from it. Rectangles, sprites and meshes in each mode, every one checked against the graphics chip's blend formula.
 
@@ -301,6 +331,8 @@ The three ways something can be mixed with what is behind it: over it, added to 
 
 ### `display`
 
+![The example display on screen](images/examples/display.png)
+
 Display options: a clock that steps one TV frame per update, so a bar is at the same place in every run, and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV.
 
 | | |
@@ -313,6 +345,8 @@ Display options: a clock that steps one TV frame per update, so a bar is at the 
 | Files | `examples/display/src/lib.rs` |
 
 ### `embers`
+
+![The example embers on screen](images/examples/embers.png)
 
 Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-shot, with and without a picture, in 2D and in 3D behind and in front of a wall and a pane of glass. In a test it also prints what 200, 500 and 1000 particles cost.
 
@@ -327,6 +361,8 @@ Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-s
 
 ### `cubes`
 
+![The example cubes on screen](images/examples/cubes.png)
+
 3D: lit cubes, a camera and a depth buffer, with text on top. A red cube stands in front of a larger blue one that is drawn after it; the checks make sure the blue one does not cover it.
 
 | | |
@@ -339,6 +375,8 @@ Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-s
 | Files | `examples/cubes/src/lib.rs` |
 
 ### `models`
+
+![The example models on screen](images/examples/models.png)
 
 Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from differently coloured parts. The texture is made in code.
 
@@ -353,6 +391,8 @@ Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built fro
 
 ### `bumps`
 
+![The example bumps on screen](images/examples/bumps.png)
+
 What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays.
 
 | | |
@@ -365,6 +405,8 @@ What touches what: a character that walks, climbs a kerb and a ramp and jumps a 
 | Files | `examples/bumps/src/lib.rs`; `assets/levels/` holds one scene file, written by hand, with the two triggers |
 
 ### `sweeps`
+
+![The example sweeps on screen](images/examples/sweeps.png)
 
 Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so that it never passes through. The work the questions were is on screen.
 
@@ -379,6 +421,8 @@ Collision for things that move: a ball bounced round a small level and a capsule
 
 ### `walker`
 
+![The example walker on screen](images/examples/walker.png)
+
 A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head.
 
 | | |
@@ -391,6 +435,8 @@ A character and its camera for a game on foot: a capsule that crouches under a b
 | Files | `examples/walker/src/lib.rs` |
 
 ### `targets`
+
+![The example targets on screen](images/examples/targets.png)
 
 Hit queries: a crosshair that finds the first thing under it; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the two crates in front once each; aim assist.
 
@@ -405,6 +451,8 @@ Hit queries: a crosshair that finds the first thing under it; shots that skip th
 
 ### `aim`
 
+![The example aim on screen](images/examples/aim.png)
+
 Aim assist and nothing else: a view turned with the right stick and five targets round it, one of them behind a wall. The target that helps turns orange, and the turn and the stick's slow-down are on screen.
 
 | | |
@@ -417,6 +465,8 @@ Aim assist and nothing else: a view turned with the right stick and five targets
 | Files | `examples/aim/src/lib.rs` |
 
 ### `ledges`
+
+![The example ledges on screen](images/examples/ledges.png)
 
 Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs a high one, hangs and pulls itself up. The ledges found in the level are drawn.
 
@@ -431,6 +481,8 @@ Grab points and vaulting: a character walks along a row of blocks, vaults a fenc
 
 ### `climb`
 
+![The example climb on screen](images/examples/climb.png)
+
 Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up. The body hangs on a spring and the hands are held to the ledge.
 
 | | |
@@ -443,6 +495,8 @@ Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand o
 | Files | `examples/climb/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
 
 ### `cameras`
+
+![The example cameras on screen](images/examples/cameras.png)
 
 Every kind of camera the engine has: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen onto the ground.
 
@@ -457,6 +511,8 @@ Every kind of camera the engine has: one that follows a character and stays out 
 
 ### `levels`
 
+![The example levels on screen](images/examples/levels.png)
+
 Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers.
 
 | | |
@@ -469,6 +525,8 @@ Two levels switched back and forth behind a loading screen: unloading with memor
 | Files | `examples/levels/src/lib.rs`; `assets/` holds the levels and props of `scene` and `hopper` |
 
 ### `debugs`
+
+![The example debugs on screen](images/examples/debugs.png)
 
 The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion.
 
@@ -483,6 +541,8 @@ The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, 
 
 ### `extras`
 
+![The example extras on screen](images/examples/extras.png)
+
 More for models: a field of crates that is one entity, pictures that face the camera, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, and a box riding on its fin.
 
 | | |
@@ -495,6 +555,8 @@ More for models: a field of crates that is one entity, pictures that face the ca
 | Files | `examples/extras/src/lib.rs`; `assets/` holds the fish, the rock and the crate; `art/Extras.blend` is the source |
 
 ### `auto-lod`
+
+![The example auto-lod on screen](images/examples/auto-lod.png)
 
 Automatic levels of detail: a statue of 20,160 triangles, cut by the converter to 2,000 triangles and three coarser versions with smaller textures, and a column whose version made by hand is kept. Both slide away from the camera and back, switching at their distances.
 
@@ -509,6 +571,8 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 
 ### `dusk`
 
+![The example dusk on screen](images/examples/dusk.png)
+
 A walled yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, and a sky.
 
 | | |
@@ -521,6 +585,8 @@ A walled yard at dusk from Blender: light baked into the level's vertex colours,
 | Files | `examples/dusk/src/lib.rs`; `assets/` holds the yard and its collision; `art/Yard.blend` is the source |
 
 ### `mist`
+
+![The example mist on screen](images/examples/mist.png)
 
 Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, and a pond whose texture slides.
 
@@ -535,6 +601,8 @@ Fog by distance and a moving texture: posts receding into mist that joins the sk
 
 ### `lantern`
 
+![The example lantern on screen](images/examples/lantern.png)
+
 A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, and a lantern that lights the crate beside it.
 
 | | |
@@ -547,6 +615,8 @@ A night walk made in code: a picture as the sky that slides as the camera turns,
 | Files | `examples/lantern/src/lib.rs` |
 
 ### `gallery`
+
+![The example gallery on screen](images/examples/gallery.png)
 
 Five props made in Blender, shown one at a time on a turning stand: vertex colours, a texture, several materials, see-through glass and a cut-out.
 
@@ -561,6 +631,8 @@ Five props made in Blender, shown one at a time on a turning stand: vertex colou
 
 ### `puppet`
 
+![The example puppet on screen](images/examples/puppet.png)
+
 A character on bones: a lantern fish bent by a five-bone armature from Blender, with three animations to switch between, faster, slower, backwards and paused.
 
 | | |
@@ -573,6 +645,8 @@ A character on bones: a lantern fish bent by a five-bone armature from Blender, 
 | Files | `examples/puppet/src/lib.rs`; `assets/` holds the fish and its tank; `art/Lumen.blend` is the source |
 
 ### `feet`
+
+![The example feet on screen](images/examples/feet.png)
 
 Feet on the ground: a character on stairs and a slope, each foot put on the floor under it, the hips lowered and the knees bending forwards.
 
@@ -587,6 +661,8 @@ Feet on the ground: a character on stairs and a slope, each foot put on the floo
 
 ### `layers`
 
+![The example layers on screen](images/examples/layers.png)
+
 Animation layers: five copies of one figure. The legs walk while a layer holds an aim on the upper body; beside it walking alone, a layer at weight 0, the aim alone, and a breath added on top.
 
 | | |
@@ -599,6 +675,8 @@ Animation layers: five copies of one figure. The legs walk while a layer holds a
 | Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
 
 ### `assets`
+
+![The example assets on screen](images/examples/assets.png)
 
 A game's files: a model, a picture and a sound loaded by name while the program runs. The same three calls work on every platform.
 
@@ -613,6 +691,8 @@ A game's files: a model, a picture and a sound loaded by name while the program 
 
 ### `beep`
 
+![The example beep on screen](images/examples/beep.png)
+
 Sound: three seconds of a 1000 Hz test tone, then notes and noises on the controller's buttons.
 
 | | |
@@ -625,6 +705,8 @@ Sound: three seconds of a 1000 Hz test tone, then notes and noises on the contro
 | Files | `examples/beep/src/lib.rs` |
 
 ### `music`
+
+![The example music on screen](images/examples/music.png)
 
 Music played from a file as it goes: a short tune loops and a sound effect plays over it. The file is never loaded whole.
 
@@ -639,6 +721,8 @@ Music played from a file as it goes: a short tune loops and a sound effect plays
 
 ### `jukebox`
 
+![The example jukebox on screen](images/examples/jukebox.png)
+
 A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in code and music from a file, with a level meter.
 
 | | |
@@ -651,6 +735,8 @@ A sound playground: single sounds, a looped voice with its pitch bent, a tune se
 | Files | `examples/jukebox/src/lib.rs`; `assets/` holds one tune, made by `make-music.py` |
 
 ### `saves`
+
+![The example saves on screen](images/examples/saves.png)
 
 Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report. On a console the save goes to the memory card in slot 1.
 
@@ -665,6 +751,8 @@ Saved games: it writes a save, reads it back, replaces it, and checks what a mis
 
 ### `launches`
 
+![The example launches on screen](images/examples/launches.png)
+
 A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together. It is a typed save that still reads the older layout, written by the autosave.
 
 | | |
@@ -677,6 +765,8 @@ A save that counts: how many times the program has been started, and how many ti
 | Files | `examples/launches/src/lib.rs` |
 
 ### `slots`
+
+![The example slots on screen](images/examples/slots.png)
 
 Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice.
 
@@ -704,6 +794,8 @@ The controller without Bevy: a square moved with the d-pad or the left stick. It
 
 ### `echoes`
 
+![The example echoes on screen](images/examples/echoes.png)
+
 Sound with controls: volume groups set from a menu, a sound and music that fade, a crossfade between two tunes, and a sound that circles the listener.
 
 | | |
@@ -716,6 +808,8 @@ Sound with controls: volume groups set from a menu, a sound and music that fade,
 | Files | `examples/echoes/src/lib.rs`; `assets/` holds two tunes, made by `make-tunes.py` |
 
 ### `players`
+
+![The example players on screen](images/examples/players.png)
 
 Two players, two controllers: each moves a square of their own. It is the example to read for a second controller, an action map, rumble, pressure, a dead zone and input played back from a recording.
 
@@ -758,6 +852,8 @@ Checks that the basics behave on the real console: 64-bit and 128-bit integers, 
 
 ### `triangle`
 
+![The example triangle on screen](images/examples/triangle.png)
+
 The first picture: a shaded triangle and a flat rectangle on a dark blue background. Then it reads the framebuffer back and checks pixels exactly.
 
 | | |
@@ -784,6 +880,8 @@ How much Bevy costs on the PS2: the frame time and memory of Bevy's `App` and EC
 
 ### `stress`
 
+![The example stress on screen](images/examples/stress.png)
+
 A 3D load test: a grid of turning cubes or balls, and where each frame's time went, on screen and once a second on the output.
 
 | | |
@@ -797,6 +895,8 @@ A 3D load test: a grid of turning cubes or balls, and where each frame's time we
 
 ### `bigvram`
 
+![The example bigvram on screen](images/examples/bigvram.png)
+
 More video memory than a PS2 has, on a PC and in a browser. With 8 MB it loads seventeen textures, over 4 MB of them; with a PS2's 4 MB it loads three. Every texture is shown as a tile and read back.
 
 | | |
@@ -809,6 +909,8 @@ More video memory than a PS2 has, on a PC and in a browser. With 8 MB it loads s
 | Files | `examples/bigvram/src/lib.rs` |
 
 ### `vu1test`
+
+![The example vu1test on screen](images/examples/vu1test.png)
 
 The vector unit step by step: it runs both of the unit's programs (one white light; coloured lights) on a few triangles, compares what they wrote with the Rust reference, and checks the picture.
 
@@ -901,6 +1003,8 @@ A program that hangs on purpose: after reporting, it loops for ever. It proves t
 
 ### `oops`
 
+![The example oops on screen](images/examples/oops.png)
+
 A program that fails on purpose, to show what each kind of failure looks like on the TV: a panic, a CPU fault, a stack overflow or running out of memory.
 
 | | |
@@ -914,6 +1018,8 @@ A program that fails on purpose, to show what each kind of failure looks like on
 
 ### `trial-own`
 
+![The example trial-own on screen](images/examples/trial-own.png)
+
 The physics trial on the project's own prototype engine: a walled yard of boxes and balls, a larger ball to roll through them, and what a physics step costs.
 
 | | |
@@ -926,6 +1032,8 @@ The physics trial on the project's own prototype engine: a walled yard of boxes 
 | Files | `examples/trial-own/src/lib.rs` only says which engine; the game is `crates/physics-trial` |
 
 ### `trial-bullet`
+
+![The example trial-bullet on screen](images/examples/trial-bullet.png)
 
 The physics trial on `bullet-physics` 0.3.0, a Rust port of Bullet: the same yard of boxes and balls as [`trial-own`](#trial-own), with this engine behind it.
 

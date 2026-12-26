@@ -47,6 +47,11 @@ collide with; `PROP_Lantern` and `CH_Walker` are exported on their own (the arro
 and `Rock_LOD2` are the coarser versions of `Rock` (see
 [Level of detail](#level-of-detail)).*
 
+![Blender's 3D viewport: a flat yard with a wall along one side, a plank, a rock, a pond, a small lantern and three empties](images/blender/scene.png)
+
+*The same level in the 3D viewport. The pictures of Blender on this page are all of this
+small scene; a script builds it and takes them (`tools/doc-shots/run.sh`).*
+
 Both the `.blend` files and the exported `.glb` files are committed. People without
 Blender can then build the game, and a pull request shows which exports changed.
 
