@@ -53,10 +53,13 @@ const _: () = assert!(MAX_POINTS <= 32);
 
 /// The longest frame a rope is moved by, seconds: a slower frame moves it this far.
 const LONGEST_STEP: f32 = 0.05;
-/// A rope whose fastest point has been slower than this (metres a second, smoothed)
-/// for [`SLEEP_AFTER`] seconds sleeps.
-const STILL_SPEED: f32 = 0.03;
-const SLEEP_AFTER: f32 = 0.5;
+/// A rope none of whose points has gone further than [`STILL_DISTANCE`] metres from
+/// where it was, for [`SLEEP_AFTER`] seconds, sleeps. (Not "slower than": a rope lying
+/// over an edge trembles by less than a millimetre a frame for ever, and the top of a
+/// swing is slow for a moment. The time is longer than half a swing of any rope a few
+/// metres long.)
+const STILL_DISTANCE: f32 = 0.012;
+const SLEEP_AFTER: f32 = 1.5;
 /// A point that touches the level and would slide along it slower than this (metres a
 /// second) stays put: what lets a rope lying over a crate come to rest.
 const GRIP_SPEED: f32 = 0.12;
@@ -254,13 +257,13 @@ pub struct RopePoints {
     held: [Option<Vec3A>; 2],
     /// The parameters the last step used: a change wakes the rope.
     seen: Option<Rope>,
-    /// The fastest point of the last step, metres a second, and the same smoothed.
+    /// The fastest point of the last step, metres a second.
     speed: f32,
-    calm: f32,
-    /// Seconds it has been calm for.
+    /// Where the points were when it was last seen to move, and the seconds since.
+    anchor: [Vec3A; MAX_POINTS],
     still: f32,
     asleep: bool,
-    /// The worst segment of the last step: its error as a share of its length.
+    /// The longest segment of the last step: how much too long, as a share of its length.
     stretch: f32,
     /// Set by a step that moved a point, until whoever draws it has looked.
     moved: bool,
@@ -283,7 +286,7 @@ impl RopePoints {
         held: [None; 2],
         seen: None,
         speed: 0.0,
-        calm: 0.0,
+        anchor: [Vec3A::ZERO; MAX_POINTS],
         still: 0.0,
         asleep: false,
         stretch: 0.0,
@@ -343,9 +346,10 @@ impl RopePoints {
         sum
     }
 
-    /// The segment that was furthest from its length after the last step: its error as
-    /// a share of that length (0.02 is two per cent too long or too short). A rope
-    /// pulled tight between two pins further apart than it is long shows it here.
+    /// How much too long the longest segment was after the last step, as a share of
+    /// the length it should have (0.02 is two per cent too long; 0 when none is). A
+    /// rope pulled tight between two pins further apart than it is long shows it here.
+    /// (A segment may be shorter than its length: that is slack, as in a heap.)
     pub fn stretch(&self) -> f32 {
         self.stretch
     }
@@ -391,7 +395,6 @@ impl RopePoints {
     pub fn wake(&mut self) {
         self.asleep = false;
         self.still = 0.0;
-        self.calm = STILL_SPEED * 2.0;
     }
 
     /// Adds `velocity` (metres a second) to point number `index`: a gust of wind, a
@@ -664,28 +667,27 @@ impl RopePoints {
             fastest = fastest.max(self.now[index].distance_squared(started[index]));
             if index < segments && rest > 0.0 {
                 let length = sqrt(self.now[index].distance_squared(self.now[index + 1]));
-                worst = worst.max((length - rest).abs() / rest);
+                worst = worst.max((length - rest) / rest);
             }
         }
         self.speed = sqrt(fastest) / dt;
         self.stretch = worst;
         self.moved = true;
-        // Smoothed over about ten steps: one jolt does not keep it awake, and the top
-        // of a swing, where every point is slow for a moment, does not send it to
-        // sleep.
-        if fresh {
-            self.calm = STILL_SPEED * 2.0;
-        }
-        self.calm = (self.calm + (self.speed - self.calm) * 0.1).max(self.speed * 0.5);
-        if self.calm < STILL_SPEED {
+        // Sleep: once no point has left the place it had when last looked at.
+        let moved_away = (0..=segments).any(|index| {
+            self.now[index].distance_squared(self.anchor[index]) > STILL_DISTANCE * STILL_DISTANCE
+        });
+        // (`still` is 0 only before the first look, and after waking.)
+        if moved_away || self.still == 0.0 {
+            self.anchor = self.now;
+            self.still = f32::MIN_POSITIVE;
+        } else {
             self.still += dt;
             if self.still >= SLEEP_AFTER {
                 self.asleep = true;
                 // At rest: no speed left to start with when it wakes.
                 self.before = self.now;
             }
-        } else {
-            self.still = 0.0;
         }
         true
     }
@@ -1112,7 +1114,7 @@ mod tests {
         let mut rope = Rope::hanging(3.0);
         let pin = Vec3::new(0.0, 5.0, 0.0);
         let mut points = RopePoints::NONE;
-        run(&mut points, &rope, [Some(pin), None], Vec3::ZERO, None, 100);
+        run(&mut points, &rope, [Some(pin), None], Vec3::ZERO, None, 300);
         assert!(points.resting());
         // (A little each frame. All at once, the points would be thrown: where the
         // segments put a point is also the speed it has next frame.)
