@@ -300,8 +300,8 @@ def automatic_lods(nodes, parent_of, roots, read, variant, material_info, textur
                 parent_of[len(nodes) - 1] = parent_of[index]
             siblings.insert(at, len(nodes) - 1)
             at += 1
-        if any(level > 3 for level, _, _ in levels):
-            notes.append(f"object '{name}': the engine's Lod uses up to _LOD3 today; the versions after it are drawn as objects of their own")
+        if any(level > 31 for level, _, _ in levels):
+            notes.append(f"object '{name}': the engine's Lod reads up to _LOD31 from names; the versions after it are drawn as objects of their own")
     return report
 
 

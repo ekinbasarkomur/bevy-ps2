@@ -67,7 +67,10 @@ impl Collision {
     /// How far along `along` (0..=1) the line from `from` first meets a triangle, and
     /// that triangle's direction (not of length 1).
     #[optimize(speed)]
-    fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+    pub(crate) fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.cast(from, along);
+        }
         if self.triangles.is_empty() {
             return None;
         }
@@ -81,7 +84,8 @@ impl Collision {
         // The part of the line that is over the grid.
         let (mut enter, mut leave) = (0.0f32, 1.0f32);
         for axis in 0..2 {
-            // A level wider than the grid keeps everything further out in its last cells.
+            // (The cells grow so a level fits in 64 a side; a full row is still taken as
+            // open-ended, a guard for a corner rounded just past the last cell.)
             let width = if size[axis] == 64 {
                 f32::MAX
             } else {

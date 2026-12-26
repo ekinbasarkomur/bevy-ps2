@@ -6,7 +6,47 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+Large worlds: tiles streamed around the player, objects and props by distance, versions
+by distance. Built and checked on a PC and the web; **none of it has run on a console
+yet**, nor been built for one.
+
 ### Added
+- **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
+  loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
+  around the point given to `center_on` each frame, a part at a time within a time
+  budget (4 ms unless set), nearest first, and gives back those too far away, in any
+  order. Which tiles: a rectangle (`around`, `around_xy`) or a load radius. Names by a
+  pattern (`{x}`, `{y:02}`, with `origin` and `flip`) or a function (`named`); `limits`;
+  a missing file is the sea. `tiles.collision(&scenes)` answers rays, sweeps, the ground
+  and a `Character` across every loaded tile as one level; `tiles.ledges()` holds every
+  tile's grab points, without the false ones along tile edges (`seam_margin`). Messages
+  `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
+  slots: every tile and prop slot has its own stretch of video memory taken once, and the
+  heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
+  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+- **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
+  `Tiles::level(name)`), each top-level object is spawned within the spawn radius
+  (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
+  within the load radius (or `prop_radius`) and given back beyond it, with a margin
+  (`hysteresis`, 8 m) and a few each frame (`spawns_per_frame`), nearest first. Blender
+  properties `SpawnRadius` and `LoadRadius` set one object's own. Messages
+  `PieceSpawned` and `PieceDespawned` with the object's number. Example `streaming`.
+  Not run on a console.
+- **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
+  `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
+  `prop_lods`, or the object's `PropLodDistances` property), with a margin so a version does
+  not flicker, and only the versions near their distance are in memory; beyond
+  `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
+  for by the nearest one that is. Example `lod`. Not run on a console.
+- `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
+  beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
+  it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
+  texture (the converter's smaller ones), and a `LodHide` property work.
+- `Scenes::keep_ledges()`, then `Scenes::ledges(level)` or `Ledges::of_level`: a
+  loaded level's grab points, read with the level instead of reading its `COL_` file
+  again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
+  of this code.
+  `Ledges::translate` and `Ledges::drop_along_square`.
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and
@@ -107,7 +147,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
   and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
   the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
-  that names none of them has none of the code. ([Levels and
+  that names none of them has none of the code. It runs in `PreUpdate`, right after
+  `Levels`' own job, so a level's things are on their spawn points the frame it
+  arrives and `Update` reads the messages the same frame. ([Levels and
   loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
@@ -144,13 +186,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   texture, bytes and distance, and warns when one is over its target; `--report` lists
   every object's versions. A model under its budget with no `LodLevels` is converted
   byte for byte as before (checked against every example's files). The engine's `Lod`
-  still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
-  as objects of their own and the smaller textures are not shown yet. Guide:
+  takes them all (up to `_LOD31` from names) and shows each version's own smaller
+  texture. Guide:
   [Automatic levels of detail](docs/lod.md).
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
-  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
   the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
   Compiles for the console, **not run on one**.
 - **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
@@ -193,9 +235,20 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   chip's mix for its distance), passing on the PC and the web; links for the console,
   not run on one.
 
+### Documentation
+- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
+  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
+  assist.
+
 ### Changed
--- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+- **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
+  `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
+- **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
+  `ExactSizeIterator` (`len()` still says how many).
+- Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
+  the game's own setting.
+- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
   `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
 - `examples/vu1test` loads the fog programs and compares them on a console (two checks
   more on a PC, six more on a console).

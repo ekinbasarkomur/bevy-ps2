@@ -340,7 +340,9 @@ a level against. Names are spelt exactly, capitals included.
 | `PROP_<Name>` | a collection, exported to `assets/props/` | A thing used on its own, any number of times | What `Scenes::load_prop`, `spawn_prop` and a `PropSpawn` property place | `PROP_Lantern` |
 | `CH_<Name>` | a collection, exported to `assets/characters/` | A character, with its bones and animations | What `Scenes::load("characters/CH_<Name>.scn", ..)` loads | `CH_Walker` |
 | `DEV_<Name>`, or no prefix | a collection | Not exported: notes, references | Nothing | `DEV_Notes` |
-| `<name>_LOD1`, `_LOD2`, `_LOD3` | an object beside the object `<name>`, same parent, same place | A coarser version of `<name>`, shown from further away | A level of the [`Lod`](reference.md#lod) on `<name>`, when the game runs `lods_from_names` | `Rock_LOD1` |
+| `<name>_LOD1`, `_LOD2` ... `_LOD31` | an object beside the object `<name>`, same parent, same place | A coarser version of `<name>`, shown from further away, with its own material's texture | A level of the [`Lod`](reference.md#lod) on `<name>`, when the game runs `lods_from_names` | `Rock_LOD1` |
+| `PROP_<Name>_LOD1`, `_LOD2` ... | a collection, exported to `assets/props/` | A coarser version of the prop `PROP_<Name>`, a file of its own, read only near its distance | A version [`Tiles`](reference.md#tiles) draws by distance | `PROP_Tower_LOD1` |
+| a tile's name, by the game's pattern | `LVL_` and `COL_` collections, each tile modelled around its own middle | One square of a world in tiles | A tile [`Tiles`](reference.md#tiles) loads around the player | `LVL_Tile_03x07` |
 | `<name>`, `<name>.001`, `<name>.002` | objects, usually empties | A family of markers: places the game asks for by name | `scenes.marker(level, "<name>")`, `scenes.markers(level, "<name>")` | `Bat.001` |
 | an NLA track's name | a track in the Nonlinear Animation editor, on every object that takes part | One animation; tracks of the same name on several objects play together | `scenes.animation(scene, "<name>")` | `Walk` |
 | a bone's name | a bone of an armature | The bone is an entity with that name | A `Name`, to find for a [`BoneAttachment`](reference.md#boneattachment) or a [`BoneMask`](reference.md#bonemask) | `Hand.R` |
@@ -362,7 +364,11 @@ on a collection, a mesh or a material is not carried over.
 | `ScrollU` | a mesh object with a texture that repeats | a number: widths of the texture a second | 0 | The texture slides across | [`UvScroll`](reference.md#uvscroll) | `ScrollU` = `0.25` |
 | `ScrollV` | the same | a number: heights of the texture a second | 0 | The texture slides down | [`UvScroll`](reference.md#uvscroll) | `ScrollV` = `0.1` |
 | `NoFog` | a mesh object | anything | (fogged like the rest) | The game's `Fog` leaves the object alone | [`NoFog`](reference.md#nofog) | `NoFog` = on |
-| `LodDistance` | an object named `<name>_LOD1` to `_LOD3` | a number: metres | 20, 40 and 60 for the three | From how far away this version is shown | A distance of the [`Lod`](reference.md#lod) | `LodDistance` = `12.0` |
+| `LodDistance` | an object named `<name>_LOD1` to `_LOD31` | a number: metres | 20, 40, 60, and 20 more for each after | From how far away this version is shown | A distance of the [`Lod`](reference.md#lod) | `LodDistance` = `12.0` |
+| `LodHide` | the finest object of a `Lod` (`<name>`), or a `PropSpawn` object in a world of [`Tiles`](tiles.md) | a number: metres | (drawn as far as it is there) | Beyond it, nothing is drawn (and, streamed, no version is in memory) | [`Lod::hide_beyond`](reference.md#lod), or the prop's hiding distance | `LodHide` = `150` |
+| `SpawnRadius` | a top-level object of a level streamed by [`Tiles`](tiles.md) | a number: metres | the game's `spawn_radius` (100) | Within it the object is spawned, beyond it despawned | The object's own spawn distance | `SpawnRadius` = `30` |
+| `LoadRadius` | a `PropSpawn` object of a level streamed by `Tiles` | a number: metres | the game's `prop_radius`, or `load_radius` | Within it the prop's file is in memory | The prop's own load distance | `LoadRadius` = `200` |
+| `PropLodDistances` | a `PropSpawn` object of a level streamed by `Tiles` | text: metres between commas | the game's `prop_lods` or `lod_distances` | Where `PROP_<Name>_LOD1`, `_LOD2` ... take over | The prop's version distances | `PropLodDistances` = `30,70` |
 | `Event.<animation>.<name>` | any object of the collection; the armature is the natural place | a number or a Float Array: seconds into the animation | (no events) | The game is told when the animation passes each time | An [`AnimationEvent`](reference.md#animationevent) message; not kept as a property | `Event.Walk.Step` = `[0.25, 0.75]` |
 | `NoGrab` | an object of a `COL_` collection | on (any value but 0 or off) | off | None of its edges are grab points | Fewer [`Ledges`](reference.md#ledges) | `NoGrab` = on |
 | `Ledge` | an object of a `COL_` collection | on (any value but 0 or off) | off | The open edges of its floors are grab points too | More [`Ledges`](reference.md#ledges) | `Ledge` = on |
@@ -594,7 +600,7 @@ number or list of numbers there is an event of that name.
 ## Level of detail
 
 A coarser version of an object is another object in the same collection with the same
-name and `_LOD1`, `_LOD2` or `_LOD3` after it:
+name and `_LOD1`, `_LOD2`, `_LOD3` and so on (as many as you like) after it:
 
 | Object | Custom property | Shown |
 |---|---|---|
@@ -606,15 +612,16 @@ name and `_LOD1`, `_LOD2` or `_LOD3` after it:
 
 *The first coarser version of `Rock`, with the distance it is shown from.*
 
-Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
+Without a `LodDistance` the distances are 20, 40, 60 metres and 20 more for each after.
+A `LodHide` property on the finest (`Rock`) hides it beyond that many metres. The file format is
 unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for
 this draws all of them. A game asks with one line,
 `app.add_systems(Update, bevy_ps2::lods_from_names)`; see
 [More for models](models.md#2-level-of-detail).
 
 - Put the coarser objects at the same place as the fine one, with the same parent.
-- One material per object, and the same one on all of them: the coarser meshes are
-  drawn with the fine object's material and texture.
+- One material per object. A coarser one may use a material with a smaller texture
+  of its own; colour and the other settings are the fine object's.
 - A Decimate modifier on a copy is a quick way to make one (the exporter applies
   modifiers). Halving the triangles each step is too little to matter: a quarter is a
   good step.
@@ -625,6 +632,32 @@ cuts that model down to the console's budget first, by settings you choose for t
 game, a kind of model or one object (custom properties `LodLevels`, `LodTriangles`,
 `LodTextures`, `LodDistances`, `NoAutoLod` and others). Versions made by hand always
 win over automatic ones. See [Automatic levels of detail](lod.md).
+
+## A world in tiles
+
+A world streamed in tiles ([Large worlds](tiles.md)) is many levels, one per square:
+
+- **One `.blend` per tile** (or one per row, with a collection per tile), each tile
+  exported as `levels/LVL_<name>.glb` and `collision/COL_<name>.glb`, named by the
+  game's pattern: with `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`, tile (3, 7) is
+  `LVL_Tile_03x07` and `COL_Tile_03x07`.
+- **Model each tile around its own middle.** Tile (0, 0)'s middle is the world's
+  origin; tile (3, 7)'s is at x = 3 × 512, z = 7 × 512 in the world, but in its file it
+  is at the origin. In one big `.blend`, move a tile's collection to the origin before
+  exporting it (or export with a parent empty at the tile's middle and its inverse
+  applied).
+- **Make the edges meet.** The ground of two tiles must have the same heights where
+  they meet: build the ground in one piece, then cut it along the tile lines (Knife
+  Project or a grid of Bisect), so both sides share the cut's vertices. A gap of a
+  centimetre is enough for a character to trip.
+- **Top-level objects are what is spawned.** Each top-level object (with its children)
+  is spawned and despawned by distance on its own: split a tile's ground into a few
+  pieces, and put each house or tree group under one empty.
+- **Props in versions** are collections of their own exported to `props/`:
+  `PROP_Tower` (finest), `PROP_Tower_LOD1`, `PROP_Tower_LOD2` ... Place them with an
+  empty that has `PropSpawn` = `Tower`; on that empty, `PropLodDistances` = `"20,45,90"`,
+  `LodHide`, `LoadRadius` and `SpawnRadius` set its own numbers.
+- **Missing tiles are the sea**: export only the tiles that have something in them.
 
 ## Bones
 

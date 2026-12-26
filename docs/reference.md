@@ -31,6 +31,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
+| [Large worlds](#large-worlds) | [`Tiles`](#tiles) · [`TileCoord`](#tilecoord) · [`TileLoaded`](#tileloaded) · [`TileUnloaded`](#tileunloaded) · [`PieceSpawned`](#piecespawned) · [`PieceDespawned`](#piecedespawned) · [`TileStats`](#tilestats) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
@@ -102,7 +103,7 @@ run between the first and the second.
 
 | When | Order | What runs |
 |---|---|---|
-| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch |
+| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch, [`Tiles`](#tiles); last, the level flow ([`LevelPhase`](#levelphase)) |
 | After `Update`, before transforms go down to children | 1 | Animations pose the objects of scenes ([`AnimationPlayer`](#animationplayer), blends, layers) |
 | | 2 | [`Rotate`](#rotate) turns objects |
 | | 3, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
@@ -1479,6 +1480,8 @@ Resource. Every scene that is loaded.
 | `add_animation_event(scene, animation, time, name) -> bool` | Declares an event `time` seconds into an animation; see [`AnimationEvents`](#animationevents). False if there is no such animation |
 | `animation_events(scene, animation)` | That animation's events in the order of their times: (seconds, name) |
 | `event_name(&event) -> &str` | The name of the event an [`AnimationEvent`](#animationevent) is about |
+| `keep_ledges()` | From now on, keep each loaded level's grab points as its `COL_` file has them, for `ledges` ([`Tiles`](#tiles) calls it) |
+| `ledges(level) -> Ledges` | The grab points the converter wrote into a loaded level's `COL_` file, without reading the file again (see [`Ledges`](#ledges)); only for a level loaded after `keep_ledges()` |
 | `apply_lods(&player, &mut commands) -> usize` | Gives a spawned scene's objects their [`Lod`](#lod)s from their names; what [`lods_from_names`](#lods_from_names) calls |
 | `mark(&display, &meshes) -> LoadMark` | Notes everything that is loaded now |
 | `unload_since(mark, &mut display, &mut meshes)` | Unloads everything loaded since the mark: scenes, meshes, textures, fonts. See [Levels and loading](#levels-and-loading) |
@@ -1655,10 +1658,11 @@ Guide: [More for models: 2. Level of detail](models.md#2-level-of-detail).
 | Member | |
 |---|---|
 | `Lod::new(finest: MeshId)` | Starts with the mesh shown up close |
-| `.then(mesh, distance)` | A coarser mesh, shown from `distance` metres on. Up to three (`Lod::LEVELS` is 4, the finest included), in rising order of distance |
+| `.then(mesh, distance)` | A coarser mesh, shown from `distance` metres on. As many as you like, in rising order of distance (`Lod::LEVELS`, 4, is no longer a limit) |
+| `.hide_beyond(distance)` | Not drawn at all beyond `distance` metres (with the same margin); `hidden_beyond()` reads it back |
 | `hysteresis: f32` | How far past a distance the switch happens, as a share of it. 0.1 by default: with 20 m, coarser from 22 m, finer again inside 18 m |
 | `levels() -> &[(MeshId, f32)]` | The meshes with their distances, finest first |
-| `level() -> usize` | The one showing now: 0 is the finest |
+| `level() -> usize` | The one showing now: 0 is the finest, `levels().len()` hidden |
 
 ```rust
 commands.spawn((
@@ -1668,7 +1672,9 @@ commands.spawn((
 ));
 ```
 
-Only the mesh changes: colour, texture and the rest of the `Mesh3d` stay.
+Only the mesh changes: colour, texture and the rest of the `Mesh3d` stay. `Lod` is
+`Clone` but no longer `Copy` (it holds a list). For versions read from the disc only
+near their distance, see [`Tiles`](#tiles).
 
 ### `lods_from_names`
 
@@ -2122,8 +2128,8 @@ commands.spawn((Player, Traveller, Collider::sphere(0.4), Transform::IDENTITY));
 ### `PlaceAtSpawn`
 
 Component: `PlaceAtSpawn(pub String)`. Puts the entity on a spawn point of the level in
-play (the spawn point's place and turn; the entity's scale stays), once, after the
-game's `Update`: at once if a level is in play, otherwise when the next one arrives.
+play (the spawn point's place and turn; the entity's scale stays), once, before the
+game's next `Update`: at once if a level is in play, otherwise when the next one arrives.
 Then the component is removed. A [`LevelExit`](#levelexit) puts one on its traveller.
 
 | Function | |
@@ -2198,7 +2204,7 @@ fn enter_level(mut loaded: MessageReader<LevelLoaded>, mut commands: Commands) {
 }
 ```
 
-The level flow runs after `Update`: a system in `Update` reads this the frame after.
+The level flow runs in `PreUpdate`, after `Levels`: a system in `Update` reads this the same frame.
 
 ### `LevelUnloaded`
 
@@ -2251,6 +2257,102 @@ Plugin, for a game whose systems read the level flow's messages or `LevelPhase` 
 ```rust
 App::new().add_plugins((Ps2Plugin, LevelFlowPlugin))
 ```
+
+## Large worlds
+
+The guide is [Large worlds](tiles.md); `examples/fields`, `examples/streaming` and
+`examples/lod` use all of this. Not run on a console yet. Nothing here is linked into a
+game that does not insert `Tiles`.
+
+### `Tiles`
+
+Resource. A world of square tiles (each a level, `LVL_` and `COL_`) loaded and given
+back around a point; the top-level objects of loaded tiles spawned and despawned by
+distance; the props they place loaded and given back by distance, in versions.
+
+| Builder | | Unless set |
+|---|---|---|
+| `Tiles::new(pattern, size)` | Tiles of `size` metres named by `pattern`: `{x}`, `{y}`, `{x:02}` | — |
+| `Tiles::level(name)` | One level always there, its objects and props streamed by distance | — |
+| `.named(rule)` | Names from a function of a [`TileCoord`](#tilecoord); `None`: no such tile | — |
+| `.origin(x, y)`, `.flip(flip_x, flip_y)` | The numbers in tile (0, 0)'s name; names counting the other way | (0, 0), neither |
+| `.around(rings)`, `.around_xy(x, y)` | Keep a rectangle around the player's tile, instead of the load radius | — |
+| `.limits(low, high)` | Only these tiles exist | none |
+| `.load_radius(m)` | Tiles within it are loaded, and props | the tile size |
+| `.prop_radius(m)` | Props' own load radius | the load radius |
+| `.spawn_radius(m)` | Objects within it are spawned | 100 |
+| `.hysteresis(m)` | The margin past every distance | 8 |
+| `.preload(m)` | How early a version is read before its distance | 10 |
+| `.budget_micros(us)` | Loading time a frame (one part always) | 4000 |
+| `.spawns_per_frame(n)` | Objects spawned or props swapped a frame | 8 |
+| `.tile_slots(n)` | Tiles in memory at once | what the rectangle or radius needs, and a row |
+| `.tile_budget(video_kb, heap_kb)` | Each tile slot's video memory, and its heap budget | 64, 2048 |
+| `.prop_budget(count, video_kb, heap_kb)` | Prop slots, each one's video memory and heap budget | 16, 16, 256 |
+| `.lod_distances(&[m])`, `.prop_lods(name, &[m])` | Where `PROP_<name>_LOD1`, `_LOD2` ... take over, for all props or one | one version |
+| `.lod_hide(m)` | Props not drawn beyond | as far as spawned |
+| `.seam_margin(m)` | Ledges this close along a tile's edge are left out | 0.05 |
+
+| Method | |
+|---|---|
+| `center_on(point)` | Where the player is; call it every frame |
+| `collision(&scenes) -> &Collision` | Every loaded tile's collision, as one level |
+| `collision_scene() -> Option<SceneId>` | The scene that holds it |
+| `ledges() -> &Ledges` | Every loaded tile's grab points, without those along tile edges |
+| `tile_at(point)`, `origin_of(tile)`, `name_of(tile)`, `size()` | Places, tiles and names |
+| `loaded()`, `is_loaded(tile)`, `scene_of(tile)` | The tiles in memory and their scenes (`None`: the sea) |
+| `piece(tile, object) -> Option<Entity>` | A top-level object's root while it is spawned |
+| `prop_loaded(name, version) -> bool` | Whether that version of `PROP_<name>` is in memory (0: the finest) |
+| `prop_shown(tile, object) -> Option<usize>` | Which version a `PropSpawn` object draws |
+| `busy()`, `stats() -> TileStats`, `video_kb()`, `slot_count()` | Loading now; counters; the video memory taken for good; tile slots |
+
+```rust
+app.insert_resource(Tiles::new("Tile_{x:02}x{y:02}", 512.0).around(1).spawn_radius(100.0));
+
+fn follow(mut tiles: ResMut<Tiles>, player: Single<&Transform, With<Player>>) {
+    tiles.center_on(player.translation);
+}
+```
+
+Object properties override the numbers for one object: `SpawnRadius`, and on a
+`PropSpawn` object `LoadRadius`, `PropLodDistances` (text, `"30,70"`) and `LodHide`.
+
+### `TileCoord`
+
+A tile: `x` (its column, along the world's x axis) and `y` (its row, along z), from the
+tile whose middle is the origin. `TileCoord::new(x, y)`. `Copy`.
+
+### `TileLoaded`
+
+Message: a tile is in. `tile`, and `scene` (`None` for the sea: no file).
+
+### `TileUnloaded`
+
+Message: a tile was given back. `tile`.
+
+### `PieceSpawned`
+
+Message: a top-level object of a tile was spawned. `tile`, `object` (its number among
+the level's objects, the same each time), `root` (its entity).
+
+### `PieceDespawned`
+
+Message: that object was despawned (it went beyond its spawn radius, or its tile left).
+Same fields.
+
+### `TileStats`
+
+What streaming did and holds, from `Tiles::stats()`.
+
+| Field | |
+|---|---|
+| `tiles`, `most_tiles` | Tiles in memory now, and at most |
+| `pieces`, `spawned`, `despawned` | Objects spawned now; spawns and despawns in all |
+| `props`, `most_props` | Prop versions in memory now, and at most |
+| `stand_ins`, `swaps` | Objects drawing another version than theirs (not in yet); version changes in all |
+| `parts`, `micros`, `most_micros` | Parts loaded in all; loading time this frame and at most |
+| `tile_heap`, `prop_heap` | The most heap one tile, one prop version kept (bytes) |
+| `tile_video_kb`, `prop_video_kb` | The most video memory one tile, one prop version used |
+| `waits`, `over_budget`, `errors` | Versions that waited for a slot; slots over their heap budget; files that failed |
 
 ## Collision and movement
 
@@ -2368,12 +2470,14 @@ question looks only at the squares near the point it asks about. The guide is
 | Method | |
 |---|---|
 | `Ledges::load(name)` | The ones the asset converter wrote into the level's `COL_` file, `collision/COL_<name>.scn` (empty if none). Reads the file again and allocates: once, when the level starts |
+| `Ledges::of_level(&scenes, level)`, `scenes.ledges(level)` | The same from a level already loaded, if `scenes.keep_ledges()` was called before it was: its `COL_` file is read once, with the level |
 | `Ledges::from_file(&bytes)` | The same from a `COL_` file's contents already in memory (`include_bytes!`) |
 | `Ledges::find(&collision, &LedgeRules::default())` | Finds them in a level made in code, by the converter's rule. Slow on a large level; once |
 | `Ledges::from_ledges(list, cell)` | Ledges of your own ([`Ledge`](#ledge)), put in squares of `cell` metres |
 | `near(point, reach)` | Each ledge with a point within `reach` metres of `point`, as a [`LedgePoint`](#ledgepoint). Allocates nothing |
 | `nearest(point, reach)` | The nearest of those |
 | `len()`, `is_empty()`, `get(n)`, `iter()`, `cell_size()` | How many pieces; one by its number; all of them; the side of a square |
+| `translate(by)`, `drop_along_square(low, high, margin) -> usize` | Moves every ledge; leaves out those lying along the edge of a square seen from above (what a tile's border makes), saying how many |
 
 ```rust
 #[derive(Resource)]

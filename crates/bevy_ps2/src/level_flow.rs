@@ -38,7 +38,8 @@
 //!
 //! All of it is one job, on the plugin's list from the first [`LevelExit`] or
 //! [`PlaceAtSpawn`] of a game, or from [`LevelFlowPlugin`] (see [`crate::jobs`]). It runs
-//! after the game's `Update`, so a system in `Update` reads a message the frame after;
+//! before the game's `Update`, right after [`Levels`]' own job, so a level is placed the
+//! frame it arrives and a system in `Update` reads a message the same frame;
 //! the job itself does nothing but compare two numbers while no level is on its way.
 //! A game that names none of these types has none of this code (every function here is
 //! `#[inline]`, so that it is compiled only into a game that uses it: without that the
@@ -192,8 +193,8 @@ impl crate::FromProperty for LevelExit {
 pub struct Traveller;
 
 /// Puts the entity on a spawn point of the level in play: its `Transform` gets the
-/// spawn point's place and turn (its own scale stays). Done once, after the game's
-/// `Update`: at once if a level is in play, otherwise when the next one arrives. Then
+/// spawn point's place and turn (its own scale stays). Done once, before the game's
+/// next `Update`: at once if a level is in play, otherwise when the next one arrives. Then
 /// this component is removed.
 ///
 /// ```ignore
@@ -269,7 +270,7 @@ impl Plugin for LevelFlowPlugin {
     fn build(&self, app: &mut App) {
         let world = app.world_mut();
         install(world);
-        jobs::enlist::<LevelPhase>(&mut DeferredWorld::from(&mut *world), job);
+        jobs::enlist_early_last::<LevelPhase>(&mut DeferredWorld::from(&mut *world), job);
         world.flush();
     }
 }
@@ -299,7 +300,7 @@ fn enlist(mut world: DeferredWorld, _: HookContext) {
     if !world.contains_resource::<LevelPhase>() {
         world.commands().queue(install);
     }
-    jobs::enlist::<LevelPhase>(&mut world, job);
+    jobs::enlist_early_last::<LevelPhase>(&mut world, job);
 }
 
 /// An exit that has been taken, until the screen is covered.
