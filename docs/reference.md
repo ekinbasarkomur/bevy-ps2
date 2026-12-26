@@ -33,6 +33,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
+| [Kinds, fields and spawners](#kinds-fields-and-spawners) | [`Kind`](#kind) · [`KindOf`](#kindof) · [`UnknownKind`](#unknownkind) · [`KindCommands`](#kindcommands) · [`Model`](#model) · [`Field`](#field) · [`FieldType`](#fieldtype) · [`Unit`](#unit) · [`Asset`](#asset) · [`Fields`](#fields) · [`KindInfo`](#kindinfo) · [`KindShape`](#kindshape) · [`Ready`](#ready) · [`SceneReady`](#sceneready) · [`Spawner`](#spawner) · [`SpawnedBy`](#spawnedby) · [`Spawned`](#spawned) · [`SpawnedGone`](#spawnedgone) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
@@ -68,6 +69,9 @@ Everything the engine tells a game is a Bevy message: read it in a system with a
 | [`FadeFinished`](#fadefinished) | A fade has ended: the screen is clear again | none | [`UiPlugin`](#uiplugin) |
 | [`TextBoxFinished`](#textboxfinished) | The player dismissed a text box's last page | `entity` | [`UiPlugin`](#uiplugin) |
 | [`Autosaved`](#autosaved) | An autosave was written, or could not be | the `Result` | [`AutosavePlugin`](#autosaveplugin) |
+| [`Ready`](#ready) | A spawned scene is set up: components, kinds, references | `root`, `scene` | The first `app.kind`, `add_kind` or `property` |
+| [`Spawned`](#spawned) | A spawner made one | `spawner`, `entity`, `number` | The first [`Spawner`](#spawner) |
+| [`SpawnedGone`](#spawnedgone) | One that a spawner made was despawned | `spawner`, `entity` | The first [`Spawner`](#spawner) |
 
 ```rust
 fn collect(mut started: MessageReader<OverlapStarted>, coins: Query<(), With<Coin>>, mut commands: Commands) {
@@ -85,10 +89,11 @@ see [Input](input.md).
 
 ### Cargo features
 
-`bevy_ps2` has four, all off unless asked for: `window` (the PC build in a window;
+`bevy_ps2` has five, all off unless asked for: `window` (the PC build in a window;
 `./x pc <game> --run` switches it on), `debug` ([the debugging tools](#debugging)),
-`frame-log` (sums the timing counters over a run, for measuring) and `reflect` (Bevy's
-reflection, about 430 KiB of a console program). The table with what each costs and how
+`frame-log` (sums the timing counters over a run, for measuring), `reflect` (Bevy's
+reflection, about 430 KiB of a console program) and `describe` (for the tools: a game
+built with it writes the list of its kinds and properties; `./x props` uses it). The table with what each costs and how
 to switch it on is in
 [Settings and environment variables](settings.md#5-cargo-features).
 
@@ -3176,6 +3181,14 @@ the engine's own properties need no registering. Guide:
 |---|---|
 | `property::<T: FromProperty>(name)` | Objects with the property `name` get a `T`, made by [`FromProperty`](#fromproperty) |
 | `property_with(name, make: fn(&Value, &Properties) -> Option<T>)` | The same with a function of the game's |
+| `property_object::<T>(name, make: fn(Entity) -> T)` | The property names another object of the same scene; the component is made from that object's entity, once every object of the scene exists |
+| `property_objects::<T>(name, make: fn(Vec<Entity>) -> T)` | The same for a list of names with commas |
+| `add_kind::<T: Kind>()` | Registers a [`Kind`](#kind): objects whose `Kind` property is `T::NAME` are set up by `T::setup`; adds `T::systems` |
+| `kind(name, fields: &'static [Field], build: impl Fn(&mut EntityCommands, &Fields))` | A kind without a type of its own |
+| `kind_property(name)` | Another property than `Kind` names an object's kind |
+| `property_default(name, value)` | A game-wide value for a field, used where neither the object nor its prop sets it; a number or text, as stored |
+| `describe(field: Field)` | Describes a property rule's property for the tools (type, range, description) |
+| `describe_kind(info: KindInfo)` | Describes a kind made with `kind` for the tools |
 
 ```rust
 App::new()
@@ -3202,8 +3215,10 @@ impl FromProperty for Points {
 
 ### `PropertyComponents`
 
-Resource: the rules registered with [`PropertyApp`](#propertyapp). `len()` and
-`is_empty()`; there only once a rule has been registered.
+Resource: the rules and kinds registered with [`PropertyApp`](#propertyapp). `len()`
+and `is_empty()` count the rules; `kinds()` gives the names of the kinds,
+`kind_fields(name)` a kind's fields, `kind_property()` the property that names an
+object's kind. There only once something has been registered.
 
 ### `SpawnPoint`
 
@@ -3246,6 +3261,225 @@ collection `PROP_<prop>` is spawned as this entity's child when the level is, wi
 [`AnimationPlayer`](#animationplayer) on this entity if the prop has animations.
 Despawning the entity removes the prop. To place props from code instead (enemies,
 pickups), see `Scenes::spawn_prop` and [markers and templates](levels.md#5-markers-and-templates-from-blender).
+
+## Kinds, fields and spawners
+
+What an object from Blender *is*, said once in Rust and chosen in Blender with the
+custom property `Kind`. Guide: [From Godot to Blender + bevy-ps2](workflow/README.md).
+All of it is checked by `examples/workflow`. A game that registers no kind and no
+property has none of this code.
+
+### `Kind`
+
+Trait: one kind of object, as a type. The type is a component every object of the kind
+carries. Register with `app.add_kind::<T>()` ([`PropertyApp`](#propertyapp)). Guide:
+[Kinds](workflow/kinds.md).
+
+| Item | |
+|---|---|
+| `const NAME: &'static str` | What the object's `Kind` property says |
+| `const FIELDS: &'static [Field]` | The kind's parameters ([`Field`](#field)); none by default |
+| `fn setup(entity: &mut EntityCommands, fields: &Fields) -> Self` | Once for each object: reads its [`Fields`](#fields), may insert more components and children, returns the kind's component |
+| `fn systems(app: &mut App)` | Once, when the kind is added: the systems that drive every object of the kind. Nothing by default |
+| `fn info() -> KindInfo` | For the tools: [`KindInfo`](#kindinfo). The name alone by default |
+
+```rust
+#[derive(Component)]
+struct Crate { weight: f32 }
+
+impl Kind for Crate {
+    const NAME: &'static str = "Crate";
+    const FIELDS: &'static [Field] = &[Field::number("Weight", 10.0)];
+    fn setup(_: &mut EntityCommands, fields: &Fields) -> Self {
+        Crate { weight: fields.number("Weight") }
+    }
+}
+
+app.add_kind::<Crate>();
+```
+
+### `KindOf`
+
+Component `KindOf(pub &'static str)`: on every entity a kind was built on, with the
+kind's name. `Query<&KindOf>` finds every object of any kind.
+
+### `UnknownKind`
+
+Component `UnknownKind(pub String)`: on an entity whose `Kind` names a kind the game
+did not register, with the name asked for. The game also prints
+`Kind: there is no kind called '<name>'`. See [Checks](workflow/validation.md).
+
+### `KindCommands`
+
+Trait on `Commands`: `spawn_kind(name: &str, place: Transform, properties: Properties) -> Entity`
+spawns an entity and builds the kind on it, as if an object with that `Kind` and those
+properties had come from a scene. The entity keeps the properties, so property rules
+apply too. With no such kind the entity is there with an [`UnknownKind`](#unknownkind).
+
+```rust
+let guard = commands.spawn_kind("Guard", Transform::from_xyz(4.0, 0.0, 2.0),
+    Properties::default().with("Speed", 3.0));
+```
+
+### `Model`
+
+Component `Model(pub String)`: loads a prop or character file and spawns it as the
+entity's child, when the component is added. `Model::prop("Bot")` is
+`props/PROP_Bot.scn`, `Model::character("Guard")` is `characters/CH_Guard.scn`,
+`Model::collection("CH_Guard")` takes the whole name and gives an `Option<Model>`
+(`None` for a name that starts with neither `PROP_` nor `CH_`). A kind's `setup` inserts it to
+give an empty its figure; it is also a [`FromProperty`](#fromproperty), for a `Model`
+property in Blender. The file is loaded the first time and shared after that (have it
+loaded with the level: `levels.switch_to("Yard").with_prop("Bot")`). The spawned
+scene gets a [`Ready`](#ready) of its own, with the entity as its root. A file that
+cannot be loaded prints a line and leaves the entity as it was.
+
+### `Field`
+
+One parameter of a kind or a property rule: a name, a type and a default, made with
+`const` functions so that a kind's `FIELDS` is a constant. Guide:
+[Fields and their types](workflow/fields.md), with a page for each type.
+
+| Constructor | Type | Read with |
+|---|---|---|
+| `Field::number(name, default: f32)` | a number | `fields.number` |
+| `Field::whole(name, default: i32)` | a whole number | `fields.whole` |
+| `Field::switch(name, default: bool)` | on or off | `fields.switch` |
+| `Field::text(name, default)`, `Field::multiline(name, default)` | text | `fields.text` |
+| `Field::choice(name, names: &[&str], default: &str)` | one of the names | `fields.choice` → its index |
+| `Field::flags(name, names: &[&str], default: u32)` | any of the names, as bits | `fields.flags` |
+| `Field::color(name, default: Color)`, `Field::color_alpha(name, default: Color, alpha: u8)` | a colour | `fields.color`, `fields.color_alpha` |
+| `Field::vector2(name, [f32; 2])`, `Field::vector3(name, [f32; 3])`, `Field::direction(name, [f32; 3])` | numbers | `fields.vector2`, `fields.vector3` |
+| `Field::angle(name, default_degrees: f32)` | an angle, stored in radians | `fields.number` → radians |
+| `Field::object(name)`, `Field::objects(name)`, `Field::mesh(name)` | another object of the scene | `fields.entity`, `fields.entities` |
+| `Field::asset(name, what: Asset, default: &str)` | the name of something loaded ([`Asset`](#asset)) | `fields.text` |
+| `Field::marker(name)` | a property that counts by being there | `fields.is_set` |
+
+Notes, each returning the field: `.list()` (several values, with commas),
+`.about(text)`, `.range(min, max)`, `.step(step)`, `.unit(Unit)`, `.group(heading)`,
+`.renamed_from(old_name)`, `.companion_of(main_property)`, `.on(what_kind_of_object)`.
+All but `.list()` are for the tools: they are compiled only with the `describe`
+feature and do nothing in a game. `name()` gives the field's name.
+
+### `FieldType`
+
+Enum: what a [`Field`](#field) holds. `Number`, `Whole`, `Switch`, `Text`,
+`Multiline`, `Choice`, `Flags`, `Color`, `ColorAlpha`, `Vector2`, `Vector3`, `Angle`,
+`Direction`, `Object`, `Mesh`, `Asset(Asset)`, `Marker`. A game rarely names it: the
+constructors of `Field` set it.
+
+### `Unit`
+
+Enum for `Field::unit`: how the tools show a number. `None`, `Metres`, `Seconds`,
+`MetresPerSecond`, `Degrees` and `DegreesPerSecond` (shown in degrees, stored in
+radians), `Percent` (shown 0 % to 100 %, stored 0 to 1).
+
+### `Asset`
+
+Enum for `Field::asset`: what the field names, so that the Blender add-on's picker
+lists only what fits. `Prop`, `Character`, `Scene` (either, with its prefix), `Level`,
+`Texture`, `Sound`, `Music`, `Animation`, `SpawnPoint`, `Kind`. The value is text in
+every case. Guide: [A reference to an asset](workflow/field-asset.md).
+
+### `Fields`
+
+What a kind's `setup` reads its parameters from. Each reader gives the object's own
+value if it has one, otherwise the copy's prop root's, the game-wide value
+(`app.property_default`), or the field's default
+([where a value comes from](workflow/overrides.md#where-a-value-comes-from)).
+
+| Method | Gives |
+|---|---|
+| `number(name) -> f32`, `whole(name) -> i32`, `switch(name) -> bool` | A number (an angle in radians), a whole number, on or off |
+| `text(name) -> &str`, `list(name) -> impl Iterator<Item = &str>` | Text; the items of a list |
+| `choice(name) -> usize`, `flags(name) -> u32` | The chosen name's index; the bits |
+| `color(name) -> Color`, `color_alpha(name) -> (Color, u8)` | A colour |
+| `vector2(name) -> Vec2`, `vector3(name) -> Vec3` | Numbers |
+| `entity(name) -> Option<Entity>`, `entities(name) -> Vec<Entity>` | The entities of the objects of the same scene the field names |
+| `is_set(name) -> bool` | Whether the object (or its prop) has the property at all |
+| `properties() -> &Properties` | Every custom property of the object |
+
+A name that is not one of the kind's `FIELDS` gives 0, `false`, empty text or `None`.
+
+### `KindInfo`
+
+How a kind is described to the tools ([`Kind::info`](#kind), or
+`app.describe_kind(..)` for a kind made with `app.kind`): `KindInfo::new(name)` and
+then `.about(text)`, `.group(heading)` (in the add-on's Add menu),
+`.shape(KindShape, size)` (how an empty of the kind is drawn in Blender),
+`.color(Color)` (its label and viewport colour), `.model("PROP_Bot")` (a collection it
+looks like: **Add → bevy-ps2** places a copy of it). Everything but the name is
+compiled only with the `describe` feature.
+
+### `KindShape`
+
+Enum for `KindInfo::shape`: Blender's empty shapes. `PlainAxes`, `Arrows`,
+`SingleArrow`, `Circle`, `Cube`, `Sphere`, `Cone`.
+
+### `Ready`
+
+Message `Ready { root: Entity, scene: SceneId }`: a spawned scene is set up. Every
+object under `root` has its components and its kind, and references to other objects
+are found. Sent for a copy of a prop before the scene it stands in, and for a level
+before its [`LevelLoaded`](#levelloaded). Only in a game that registers a kind or a
+property rule. Guide: [The order things happen in](workflow/order.md).
+
+```rust
+fn wire(mut ready: MessageReader<Ready>, levels: Res<Levels>) {
+    for ready in ready.read() {
+        if Some(ready.root) == levels.root() { /* the level and its copies are complete */ }
+    }
+}
+```
+
+### `SceneReady`
+
+Component on the root of a scene from the moment its [`Ready`](#ready) is sent:
+`Query<Entity, Added<SceneReady>>` finds the scenes that became ready this frame
+without reading the message.
+
+### `Spawner`
+
+Component: makes objects of a kind where it stands, over time. From Blender: the
+property `Spawner` with `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnRadius`,
+`SpawnRespawn`, in a game with `app.property::<Spawner>("Spawner")`; the object's other
+properties are handed to each one made. Guide: [Spawners and bots](workflow/spawners.md).
+
+| Field | Default (`Spawner::new(kind)`) | |
+|---|---|---|
+| `kind: String` | | The kind it makes |
+| `count: u32` | 1 | How many in all; 0 for no end |
+| `every: f32` | 0 | Seconds between two; 0: one a frame |
+| `max_alive: u32` | 0 | How many at once; 0 for no limit |
+| `radius: f32` | 0 | They appear within this many metres |
+| `respawn: bool` | false | Whether one that is gone is made again |
+| `made: u32`, `gone: u32` | 0 | Counted by the engine |
+
+`alive() -> &[Entity]`: the ones still there. `finished()`: it has made its count and
+does not respawn. What it makes is a sibling of the spawner and carries
+[`SpawnedBy`](#spawnedby). One job, on the plugin's list from the first `Spawner`.
+
+```rust
+commands.spawn((
+    Spawner { count: 6, every: 2.0, max_alive: 3, radius: 4.0, ..Spawner::new("Guard") },
+    Transform::from_xyz(10.0, 0.0, -4.0),
+));
+```
+
+### `SpawnedBy`
+
+Component `SpawnedBy(pub Entity)`: on what a [`Spawner`](#spawner) made, with the
+spawner's entity.
+
+### `Spawned`
+
+Message `Spawned { spawner, entity, number }`: a [`Spawner`](#spawner) made one;
+`number` is 1 for its first.
+
+### `SpawnedGone`
+
+Message `SpawnedGone { spawner, entity }`: one that a [`Spawner`](#spawner) made was
+despawned. The entity is no longer there.
 
 ## Sound
 

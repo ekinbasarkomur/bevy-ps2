@@ -134,6 +134,12 @@ the way a Bevy camera looks), and their code turns them from there.
 
 ## Behaviour: custom properties
 
+> **There is a panel for this.** The Blender add-on in `tools/blender/` shows every
+> property below with an editor that fits it, the game's own kinds and their fields,
+> and what is wrong in a file: [From Godot to Blender + bevy-ps2](workflow/README.md).
+> It writes the same custom properties this page describes; typing them by hand works
+> as before.
+
 A custom property on an **object** (Object properties tab → Custom Properties → New)
 arrives with it. These are understood by the engine and become components:
 
@@ -374,13 +380,28 @@ on a collection, a mesh or a material is not carried over.
 | `LodColours` | a mesh object | a number or a Float Array: at most 255 | `[255]`, then the same | Each coarser version's number of texture colours | Smaller palettes | `LodColours` = `[255, 64]` |
 | `LodDistances` | a mesh object | a number or a Float Array: metres | `[15]`, then twice the one before | From how far each coarser version is shown | The versions' `LodDistance` | `LodDistances` = `[10, 20]` |
 | `NoAutoLod` | a mesh object | on or off | off | Nothing automatic for this object | The object as it was exported | `NoAutoLod` = on |
-| any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
+| `Kind` | any object; the root object of a `PROP_` or `CH_` collection for every copy of it | text: the name of a kind the game registered | (a plain object) | The object becomes one of that kind: the game's code for it sets it up, with the object's other properties as its settings. The name `Kind` itself can be changed by the game | What the kind's `setup` inserts, and [`KindOf`](reference.md#kindof); [Kinds](workflow/kinds.md) | `Kind` = `Guard` |
+| `Model` | any object, in a game that registers it (`app.property::<Model>("Model")`) | text: a collection's whole name | (nothing appears) | That prop or character is loaded and spawned as the object's child. A kind usually inserts it itself | [`Model`](reference.md#model) | `Model` = `CH_Guard` |
+| `Spawner` | any object, usually an empty, in a game that registers it (`app.property::<Spawner>("Spawner")`) | text: the name of a kind | (nothing is made) | Makes objects of that kind there over time; the object's other properties are handed to each one | [`Spawner`](reference.md#spawner); [Spawners and bots](workflow/spawners.md) | `Spawner` = `Guard` |
+| `SpawnCount` | an object with `Spawner` | a whole number; 0 for no end | 1 | How many it makes in all | `Spawner::count` | `SpawnCount` = `6` |
+| `SpawnEvery` | an object with `Spawner` | a number: seconds | 0 (one a frame) | The pause between two | `Spawner::every` | `SpawnEvery` = `2.0` |
+| `SpawnMaxAlive` | an object with `Spawner` | a whole number; 0 for no limit | 0 | How many may be alive at once | `Spawner::max_alive` | `SpawnMaxAlive` = `3` |
+| `SpawnRadius` | an object with `Spawner` | a number: metres | 0 (on the spawner) | They appear within this distance | `Spawner::radius` | `SpawnRadius` = `4.0` |
+| `SpawnRespawn` | an object with `Spawner` | on or off | off | Whether one that is gone is made again | `Spawner::respawn` | `SpawnRespawn` = on |
+| `InstanceOf` | a collection instance | text: the collection's whole name | | Says which collection the instance is a copy of, which the export leaves out. The Blender add-on writes it; the converter then leaves the exported copy of the collection's objects out of the file | Nothing: it is not kept. [Placing copies](workflow/addon-copies.md) | `InstanceOf` = `PROP_Lamp` |
+| any other name | any object | a number, an on/off switch or text; a list of numbers (a colour, a vector) arrives as text, the numbers with spaces between; a pointer to another object arrives as that object's name | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:
 
-- A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list
-  arrives only for `Event.…` and the `Lod…` settings; any other list is left out with
-  a note in the build's output.
+- A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list of
+  numbers (Blender's Float Array: a colour, a vector) arrives as text, the numbers
+  with spaces between: `1 0.5 0.25`. A property that points at another object
+  arrives as that object's name. `Event.…` and the `Lod…` settings are lists read by
+  the converter. [Fields and their types](workflow/fields.md) has what each type is
+  stored as.
+- If the game has a list of its properties (`assets/properties.json`, written by the
+  build of a game that registers kinds or properties), every property is checked
+  against it: [Checks](workflow/validation.md).
 - "Anything" means the engine only looks at whether the property is there: `SpawnPoint`
   = 0 is still a spawn point. Remove the property to switch it off. (`NoGrab` and
   `Ledge` are the exception: 0 or off counts as not there.)
@@ -689,7 +710,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | Message | Meaning, and what to do |
 |---|---|
 | `assets: note: props/LVL_X.glb is a LVL_ collection; it belongs in levels/` | The file is in the wrong folder for its prefix. `load_level` looks in `levels/` and `collision/` |
-| `note: object 'X': property 'Y' is neither a number nor text, left out` | Arrays and nested tables are not carried over; use a number, a switch or text |
+| `note: object 'X': property 'Y' is neither a number nor text, left out` | Nested tables and lists of anything but numbers are not carried over; use a number, a switch, text or a list of numbers |
 | `note: material 'X': normalTexture left out` (also `occlusionTexture`, `emissiveTexture`) | Harmless: the console has no use for them |
 | `note: material 'X': texture has no plain image, skipped` | The texture uses an image format extension; use PNG or JPEG |
 | `note: mesh 'X': a part that is not triangles was left out` | Loose edges or points in the mesh |

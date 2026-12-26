@@ -294,7 +294,7 @@ def main():
     out = os.path.join(WORK, "converted")
     said = ""
     for sub, name in (("props", "PROP_Lamp"), ("levels", "LVL_Yard")):
-        ran = subprocess.run([os.environ.get("PYTHON", "python3"), os.path.join(ROOT, "tools", "gltf2scene.py"), os.path.join(assets, sub, name + ".glb"), os.path.join(out, sub), f"{sub}/", f"--properties={listed}", f"--lod={os.path.join(assets, 'lod.toml')}"], capture_output=True, text=True)
+        ran = subprocess.run([os.environ.get("PYTHON", "python3"), os.path.join(ROOT, "tools", "gltf2scene.py"), os.path.join(assets, sub, name + ".glb"), os.path.join(out, sub), f"{sub}/", f"--properties={listed}", f"--lod-settings={os.path.join(assets, 'lod.toml')}"], capture_output=True, text=True)
         said += ran.stdout + ran.stderr
     print("\n".join("      " + line for line in said.splitlines()))
     check("the converter takes the export without a warning", "warning" not in said and "ERROR" not in said and said.count(".scn:") == 2)

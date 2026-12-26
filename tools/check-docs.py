@@ -12,8 +12,12 @@ in its lib.rs) must have a heading of its own in docs/reference.md.
 Examples: every folder in examples/ must be in a table of README.md's "Examples" section
 and have a heading of its own in docs/examples.md.
 
-Blender: every custom property the loader (crates/bevy_ps2/src/scene.rs) or the converter
-(tools/gltf2scene.py, tools/lod.py) reads by name must be named in docs/BLENDER.md.
+Blender: every custom property the loader (crates/bevy_ps2/src/scene.rs), the converter
+(tools/gltf2scene.py, tools/lod.py) or an engine component made from a property (an
+`impl FromProperty` in crates/bevy_ps2/src/) reads by name must be named in
+docs/BLENDER.md and listed in tools/engine-properties.json, the table the converter's
+checks and the Blender add-on go by; and what that table lists of today's engine must be
+in docs/BLENDER.md.
 
 Settings: every cargo feature of a crate in crates/, and every environment variable the
 build, the tools or a running game reads, must be named in docs/settings.md.
@@ -136,10 +140,30 @@ properties.update(re.findall(r'extras\.get\("(\w+)"\)', converter))
 properties.update(re.findall(r'startswith\("(Event\.)"\)', converter))
 defaults = re.search(r"^DEFAULTS = \{(.*?)^\}", read("tools/lod.py"), re.M | re.S)
 properties.update(re.findall(r'^    "(\w+)":', defaults.group(1) if defaults else "", re.M))
+# So is every property an engine component reads when it is made from one (an
+# `impl FromProperty`: the property's own value, and the others it looks at beside it).
+for path in sorted(glob.glob(os.path.join(ROOT, "crates", "bevy_ps2", "src", "*.rs"))):
+    source = open(path, encoding="utf-8").read().split("\nmod tests")[0]
+    for body in re.findall(r"^impl FromProperty for \w+ \{\n(.*?)^\}", source, re.M | re.S):
+        properties.update(re.findall(r'\.(?:has|number|text|get)\("([A-Z]\w*)"\)', body))
+    properties.update(re.findall(r'^(?:pub\(crate\) )?const \w+: \[&str; \d+\] = \[(.*?)\];', source, re.M | re.S) and
+                      re.findall(r'"([A-Z]\w*)"', " ".join(re.findall(r'^(?:pub\(crate\) )?const \w+: \[&str; \d+\] = \[(.*?)\];', source, re.M | re.S))))
 blender = read("docs/BLENDER.md")
 for name in sorted(properties):
     if f"`{name}" not in blender:
         undocumented.append(f"docs/BLENDER.md does not name the custom property `{name}`")
+# The one table the tools go by (the converter's checks, the Blender add-on) has every
+# one of them too, and names nothing of today's engine that the guide leaves out.
+import json
+table = json.loads(read("tools/engine-properties.json"))
+listed = {entry["name"]: entry for entry in table["properties"]}
+patterns = tuple(pattern["pattern"].split("<")[0] for pattern in table.get("patterns", []))
+for name in sorted(properties):
+    if name not in listed and not (patterns and name.startswith(patterns)):
+        undocumented.append(f"tools/engine-properties.json does not list the custom property `{name}`")
+for name, entry in sorted(listed.items()):
+    if not entry.get("arrives_with") and f"`{name}" not in blender:
+        undocumented.append(f"docs/BLENDER.md does not name `{name}`, which tools/engine-properties.json lists")
 # Every cargo feature and every environment variable is on the settings page.
 settings = named(read("docs/settings.md"))
 features = set()

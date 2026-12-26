@@ -57,6 +57,7 @@ first run to a disc image, assuming you know none of them.
 |---|---|
 | [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes |
+| [From Godot to Blender + bevy-ps2](workflow/README.md) | Blender as the editor: kinds (a Rust type for each sort of object, chosen in Blender), typed fields, copies of a prop with their own values, the order things are set up in, spawners and bots, and the Blender add-on with one panel for all of it. Twenty short pages, each with code from `examples/workflow` |
 | [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
 | [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
 | [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |

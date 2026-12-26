@@ -24,6 +24,11 @@ a disc has not been measured.
 | The score line, the pause menu, bullets gone with the level | [step 6](#6-what-the-game-spawned-itself) |
 | Doors between levels with no code, the player put on a named spawn point, messages for the game's state machine | `LevelExit`, `Traveller`, `PlaceAtSpawn`, `LevelLoaded`: [step 7](#7-level-flow-by-components-and-messages) |
 
+> **Laying a level out in Blender, with parameters.** What each object of a level *is*
+> (a guard, a door, a spawner) and its settings can be chosen in Blender and built by
+> the game without code that knows the level: [From Godot to Blender + bevy-ps2](workflow/README.md).
+> `Ready` is sent for a level before its `LevelLoaded`: [The order things happen in](workflow/order.md).
+
 ## 1. One level
 
 Nothing changes for a game with one level, and it pays nothing for what follows: it
