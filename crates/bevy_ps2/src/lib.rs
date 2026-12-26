@@ -105,6 +105,7 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod follow;
 mod grab;
 mod hands;
 mod hits;
@@ -129,6 +130,7 @@ mod saves;
 mod scene;
 mod self_play;
 mod sheet;
+mod sight;
 mod skin;
 mod small_app;
 mod spring;
@@ -160,6 +162,7 @@ pub use collide::{
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
 };
+pub use follow::{Follow2d, SpringFollow, spring_toward};
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
@@ -203,6 +206,7 @@ pub use scene::{
 };
 pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
+pub use sight::{Ground, GroundProbe, LineOfSight, Seen, SightChanged, SightTarget, sees};
 pub use skin::Skin;
 pub use small_app::small_app;
 pub use spring::{Spring, SpringStep};
