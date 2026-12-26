@@ -2868,6 +2868,233 @@ there). Fields `queries` (questions asked) and `shapes` (colliders tested exactl
 `HitStats::total()` and `since(earlier)`.
 
 Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+### Hits and damage
+
+Hit areas, health and projectiles as components: the game sets them, jobs do the work
+and messages say what happened. The guide is [Hits](hits.md); `examples/hitboxes` and
+`examples/projectiles` use all of them. A game that uses none has none of their code.
+Not run on a console yet.
+
+#### `Damage`
+
+What a hit does, carried by a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a
+[`Shoot`](#shoot) and handed on in [`HitLanded`](#hitlanded).
+
+| Field | Default | |
+|---|---|---|
+| `amount` | | How much [`Health`](#health) it takes |
+| `kind: u8` | 0 | Which kind of damage: a number the game gives meaning to |
+| `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply |
+
+`Damage::new(amount)`, `.of_kind(kind)`, `.with_knock(knock)`; all `const`.
+
+#### `Health`
+
+Component: something hits wear down. The entity (or a [`Hurtbox`](#hurtbox) naming it)
+needs a [`Collider`](#collider).
+
+| Field | Default | |
+|---|---|---|
+| `now` | `max` | What is left; 0 is dead |
+| `max` | | What it is when whole |
+| `invulnerable` | 0.0 | Seconds without harm after each hit that counts |
+| `safe` | 0.0 | Seconds left without harm; counted down each frame, settable (a dodge) |
+
+| Method | |
+|---|---|
+| `Health::new(max)`, `.invulnerable_for(seconds)` | Whole; the same with a safe time |
+| `take(amount) -> bool` | Takes health as a hit does; `false` while safe or dead |
+| `heal(amount)` | Gives back, never past `max` |
+| `is_dead()`, `fraction()` | Nothing left; what is left from 0 to 1 |
+
+Each [`HitLanded`](#hitlanded) on the entity is taken at the end of the frame it was
+sent in; [`Hurt`](#hurt) and [`Died`](#died) follow. The entity is not despawned.
+
+```rust
+commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5).with_layers(ENEMY, 0), Transform::IDENTITY));
+```
+
+#### `Hurtbox`
+
+Component, on an entity with a [`Collider`](#collider) that is a part of something: a
+hit on it is a hit on `owner`, its damage multiplied by `scale`.
+`Hurtbox::of(owner)`, `.scaled(2.0)`. All parts of one owner are one target in a swing.
+
+#### `Team`
+
+Component `Team(u8)`: an attacker and a target with the same team do not hit each
+other. Looked for on the attacker (the `owner` of the hitbox or projectile, or its own
+entity) and on the target.
+
+#### `InLevel`
+
+Component `InLevel(SceneId)`: which level's collision this entity's shots and
+projectiles meet, and its [`AimProbe`](#aimprobe). Without it: the level
+[`Levels`](#levels) has in play. For a level made with `Scenes::add_collision`.
+
+#### `HitLanded`
+
+Message: a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a [`Shoot`](#shoot) met
+a target. Sent whether or not the target has [`Health`](#health). A game may write one
+itself.
+
+| Field | |
+|---|---|
+| `attacker` | The owner of what hit, or `source` |
+| `source` | The entity with the hitbox, the projectile, or the one that shot |
+| `target` | Who was hit: the collider's entity, or its [`Hurtbox`](#hurtbox)'s owner |
+| `collider` | The entity whose collider was met |
+| `damage` | After the hurtbox's scale |
+| `point`, `normal` | Where on the target, and the direction from it towards what hit it |
+
+#### `Hurt`
+
+Message: a hit lowered a [`Health`](#health). `target`, `attacker`, `damage`, and
+`left` (the health left). Not sent for a hit on a safe or dead target.
+
+#### `Died`
+
+Message: a [`Health`](#health) reached zero. `entity`, and `by` (the last hit's
+attacker). Sent once.
+
+#### `Hitbox`
+
+Component: a hit area that follows its entity. While `active`, every collider `filter`
+sees that the shape touches, or has passed through since last frame, is hit once.
+
+| Field | Default | |
+|---|---|---|
+| `shape: HitShape` | | In the entity's own space; see [`HitShape`](#hitshape) |
+| `damage` | | The [`Damage`](#damage) of each hit |
+| `filter` | `HitFilter::ALL` | Which colliders are hit |
+| `active` | false | Whether it hits now; off and on again is a new swing |
+| `owner` | `None` | Who attacks, when not this entity |
+| `sweep` | 4 | The most shapes tested between two frames; 0: only where it is |
+
+| Method | |
+|---|---|
+| `Hitbox::capsule(a, b, radius, damage)`, `ball(centre, radius, damage)`, `cuboid(centre, half, damage)` | One of each shape, switched off |
+| `.with_filter(filter)`, `.owned_by(entity)`, `.with_sweep(shapes)`, `.on()` | The same with that changed |
+| `hit() -> &[Entity]` | Whom this swing has hit |
+| `placed(&GlobalTransform) -> PlacedHitbox` | The shape in the world |
+
+```rust
+commands.spawn((
+    Hitbox::capsule(Vec3::ZERO, Vec3::NEG_Z * 1.2, 0.08, Damage::new(10.0)).with_filter(HitFilter::mask(ENEMY)).owned_by(player),
+    HitboxWindow::events("hit_on", "hit_off"),
+    Transform::IDENTITY,
+    ChildOf(blade),
+));
+```
+
+#### `HitShape`
+
+The shape of a [`Hitbox`](#hitbox): `Capsule { a, b, radius }`, `Ball { centre, radius }`
+or `Box { centre, half }` (turned with the entity).
+
+#### `PlacedHitbox`
+
+A [`Hitbox`](#hitbox)'s shape in the world: `Capsule { a, b, radius }` (a ball when the
+two ends are one point) or `Box { centre, axes, half }`.
+
+#### `HitboxWindow`
+
+Component beside a [`Hitbox`](#hitbox): sets its `active`.
+
+| | |
+|---|---|
+| `HitboxWindow::events(on, off)` | On between the animation events of those names, of this entity's or a parent's player |
+| `HitboxWindow::time(from, to)` | On from `from` to `to` seconds after `start()` |
+| `.of_player(entity)` | Listens to that player's events only |
+| `start()`, `cancel()`, `running()` | The timed window: begin, end early, still going |
+
+Fields `on`, `off` (names), `player`, `from`, `to`.
+
+#### `AimProbe`
+
+Component on a camera: each frame, what is under the middle of the screen goes into
+[`Aimed`](#aimed) beside it. `reach` (100 metres) and `filter`.
+
+#### `Aimed`
+
+Component `Aimed(Option<FirstHit>)`: what an [`AimProbe`](#aimprobe) found.
+`entity()` and `point()`.
+
+#### `Projectile`
+
+Component: a ball that flies. Its `Transform` is its place in the world.
+
+| Field | Default | |
+|---|---|---|
+| `velocity` | | Metres a second |
+| `gravity` | 0.0 | Pulled down this fast |
+| `radius` | 0.0 | The ball's size |
+| `life` | 5.0 | Seconds left |
+| `damage`, `filter` | | What it does, and to which colliders |
+| `on_hit: OnHit` | `Stop` | See [`OnHit`](#onhit) |
+| `owner` | `None` | Who shot it: never hit by it |
+| `despawn` | true | Whether the entity goes when it ends |
+| `turn` | false | Whether it looks along its flight |
+| `flying` | true | Off once it has ended |
+
+`Projectile::new(velocity, damage)` and `.with_radius`, `.with_gravity`, `.with_life`,
+`.with_filter`, `.on_hit`, `.owned_by`, `.kept()`, `.turned()`.
+
+```rust
+commands.spawn((Projectile::new(direction * 30.0, Damage::new(8.0)).with_radius(0.1).with_gravity(9.8), Transform::from_translation(muzzle)));
+```
+
+#### `OnHit`
+
+What a [`Projectile`](#projectile) does at a target: `Stop`, `Pierce(n)` (through `n`
+targets, ending at the next) or `Bounce(keep)` (off targets and the level, keeping that
+share of its speed).
+
+#### `ProjectileStopped`
+
+Message: a [`Projectile`](#projectile) ended. `projectile`, `by`
+([`StoppedBy`](#stoppedby)), `at` (the ball's middle) and `normal`.
+
+#### `StoppedBy`
+
+Why a projectile ended: `Target(entity)`, `Level` or `Time`.
+
+#### `Launch`
+
+Component, taken off again once it has fired: one [`Projectile`](#projectile) leaves
+from this entity after the frame's `Update`.
+
+| | |
+|---|---|
+| `round` | The projectile as it will be; its velocity is added to the shot's |
+| `speed` | Metres a second along the direction |
+| `from` | Where it leaves from, in the entity's own space |
+| `direction` | In the world; `None`: the entity's forward (−z) |
+| `Launch::new(round, speed)`, `.from(point)`, `.towards(direction)` | Building one |
+
+#### `Magazine`
+
+Component beside a [`Launch`](#launch): rounds made once and used in turn, so nothing is
+spawned in play. `Magazine::new(entities)`; `.in_sight()` leaves rounds that wait
+unhidden; `rounds()`.
+
+#### `Shoot`
+
+Component, taken off again once it has fired: a shot that arrives at once. The first
+thing on its line gets a [`HitLanded`](#hitlanded) if it is a target, and a
+[`Shot`](#shot) message says where the line ended.
+
+| | |
+|---|---|
+| `from`, `direction` | As for [`Launch`](#launch) |
+| `reach` | How far, in metres |
+| `damage`, `filter`, `owner` | What it does, to which colliders, for whom |
+| `Shoot::new(damage, reach)`, `.with_filter`, `.towards`, `.owned_by` | Building one |
+
+#### `Shot`
+
+Message: a [`Shoot`](#shoot) was fired. `shooter`, `from`, `to` (where the line ended)
+and `hit: Option<FirstHit>`.
 
 ### `OverlapStarted`
 
@@ -4336,6 +4563,17 @@ fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) 
 
 A line is two flat triangles (the software model of the graphics chip has no line
 rasteriser). Nothing is allocated per frame.
+
+#### `draw_hit_areas`
+
+A system (with the `debug` feature): draws every [`Hitbox`](#hitbox), red while it is on
+and grey while off, and every [`Projectile`](#projectile) in flight.
+`debug.hitbox(&hitbox, &global_transform, color)` and
+`debug.projectile(&projectile, at, color)` draw one.
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_hit_areas);
+```
 
 ### `DebugOverlay`
 

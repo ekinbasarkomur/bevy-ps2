@@ -101,6 +101,7 @@ mod billboard;
 mod camera;
 mod climb;
 mod collide;
+mod damage;
 #[cfg(any(feature = "debug", test))]
 mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
@@ -110,6 +111,7 @@ extern crate std;
 pub mod desktop;
 mod grab;
 mod hands;
+mod hitbox;
 mod hits;
 mod ik;
 mod input;
@@ -123,6 +125,7 @@ mod lod;
 mod motor;
 mod options;
 mod particles;
+mod projectile;
 mod properties;
 mod random;
 mod record;
@@ -162,14 +165,17 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
+pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
+    draw_hit_areas,
 };
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
 pub use hands::HandIk;
+pub use hitbox::{AimProbe, Aimed, HitShape, Hitbox, HitboxWindow, PlacedHitbox};
 pub use hits::{
     Assist, AssistHelp, AssistPrefer, ColliderHit, FirstHit, HitFilter, HitOnce, HitStats,
 };
@@ -189,6 +195,9 @@ pub use motor::{
 };
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};
+pub use projectile::{
+    Launch, Magazine, OnHit, Projectile, ProjectileStopped, Shoot, Shot, StoppedBy,
+};
 pub use properties::{FromProperty, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;

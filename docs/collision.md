@@ -530,6 +530,13 @@ points of the arc instead (the hilt plus the blade's direction turned part of th
 The swing in `examples/targets` (`swing`) is this, with its checks: the two crates in
 front are hit once each, the one behind not at all.
 
+You do not have to write this yourself. A [`Hitbox`](reference.md#hitbox) component on
+the blade does it each frame (swept, once a target a swing, switched on by the attack
+animation's events), carries the damage and sends a message for each hit; a
+[`Projectile`](reference.md#projectile) does the same for a ball in flight. See
+[Hits: hit areas, damage and projectiles](hits.md). The queries on this page are what
+they use underneath, and stay for questions of your own.
+
 ### Aim assist
 
 [`Assist`](reference.md#hit-queries) helps a pad aim: a target near the middle of the

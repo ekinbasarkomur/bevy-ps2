@@ -65,6 +65,43 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `Recording`: the states seen once each and in order through
   `Changed<CharacterState>`, the messages counted, a `Character` without an intent
   left alone. **Not run on a console yet.**
+- **Hit areas, damage and projectiles, by components.** A game sets components and
+  reads messages; it asks no hit query and counts no targets itself.
+  - `Health { now, max, invulnerable, safe }` on a target with a `Collider`; `Damage
+    { amount, kind, knock }` carried by whatever hits; `Hurtbox` (a part of a body:
+    whose health, and a scale for the damage); `Team` (the same team does not hit
+    itself). Messages `HitLanded` (always), `Hurt` (a health went down), `Died` (once).
+  - `Hitbox`: a capsule, ball or box in its entity's own space that follows the entity
+    (a blade, a child of a bone). While `active` it is swept from last frame's place to
+    this frame's (the paths of its ends and up to `sweep` shapes between), so a fast
+    swing does not pass through a thin target; each target is hit once until it is
+    switched off and on again. `HitboxWindow` switches it: between two animation events
+    (`hit_on`, `hit_off`, any names) or for a stretch of time after `start()`.
+  - `Projectile` (velocity, gravity, radius, life, damage, filter; `OnHit::Stop`,
+    `Pierce(n)` or `Bounce(keep)`), moved as a swept ball against the level and the
+    colliders; `ProjectileStopped` says where it ended. `Launch` on a muzzle fires one;
+    a `Magazine` beside it reuses rounds made once, hidden while they wait.
+  - `Shoot` on a muzzle: a shot that arrives at once; `Shot` says where its line ended.
+  - `AimProbe` on a camera writes what is under the middle of the screen to `Aimed`.
+  - `InLevel(SceneId)` names the level whose walls they meet, for a level made in code.
+  - With the `debug` feature: `draw_hit_areas`, `DebugDraw::hitbox` and `::projectile`.
+  Each job is enlisted by its component's `on_add` hook and the messages are registered
+  there too, so a game without these components has none of the code (`hello`, `quads`
+  and `rally` are within the size guard; registering the five messages in the plugin
+  instead made `quads` 49 KB larger). A system that reads one of the messages before
+  the first such component exists adds `app.add_message::<...>()`. New guide:
+  [Hits](docs/hits.md). **Not run on a console yet.**
+- **`examples/hitboxes`**: a figure made by the Blender pipeline whose blade hurts only
+  between the two events of its "Slash" animation; dummies in the arc (hit once a
+  swing; one dies on the third, one is safe for a second and a half after each hit), in
+  the follow-through and behind (untouched); and a blade turned 50 degrees a frame
+  whose swept hit area finds a 4 cm post that an unswept one misses. 12 checks. **Not
+  run on a console yet.**
+- **`examples/projectiles`**: six lanes: balls that stop at a target (three from a
+  magazine of two rounds, past a friend of the muzzle's team), go through two targets
+  and stop at the third, stop at a wall, are lobbed over a low wall and bounce to rest;
+  shots that arrive at once and stop at the wall. 17 checks. **Not run on a console
+  yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a
@@ -119,6 +156,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   spawn point each door names. **Not run on a console yet.**
 
 ### Documentation
+- New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
+  collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
