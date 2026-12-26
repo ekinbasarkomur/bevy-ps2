@@ -120,6 +120,7 @@ mod options;
 mod particles;
 mod projectile;
 mod random;
+mod reactions;
 mod record;
 mod render;
 mod render3d;
@@ -186,6 +187,11 @@ pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use random::Rng;
+pub use reactions::{
+    BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,
+    FlashOnHit, HitSide, HitWhen, KnockOnHit, SoundOnDeath, SoundOnEnter, SoundOnEvent, SoundOnHit,
+    burst_at,
+};
 pub use record::{Recording, RecordingError};
 pub use render::{
     Blend, Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax,
