@@ -1480,7 +1480,8 @@ Resource. Every scene that is loaded.
 | `add_animation_event(scene, animation, time, name) -> bool` | Declares an event `time` seconds into an animation; see [`AnimationEvents`](#animationevents). False if there is no such animation |
 | `animation_events(scene, animation)` | That animation's events in the order of their times: (seconds, name) |
 | `event_name(&event) -> &str` | The name of the event an [`AnimationEvent`](#animationevent) is about |
-| `ledges(level) -> Ledges` | The grab points the converter wrote into a loaded level's `COL_` file, without reading the file again (see [`Ledges`](#ledges)) |
+| `keep_ledges()` | From now on, keep each loaded level's grab points as its `COL_` file has them, for `ledges` ([`Tiles`](#tiles) calls it) |
+| `ledges(level) -> Ledges` | The grab points the converter wrote into a loaded level's `COL_` file, without reading the file again (see [`Ledges`](#ledges)); only for a level loaded after `keep_ledges()` |
 | `apply_lods(&player, &mut commands) -> usize` | Gives a spawned scene's objects their [`Lod`](#lod)s from their names; what [`lods_from_names`](#lods_from_names) calls |
 | `mark(&display, &meshes) -> LoadMark` | Notes everything that is loaded now |
 | `unload_since(mark, &mut display, &mut meshes)` | Unloads everything loaded since the mark: scenes, meshes, textures, fonts. See [Levels and loading](#levels-and-loading) |
@@ -2469,7 +2470,7 @@ question looks only at the squares near the point it asks about. The guide is
 | Method | |
 |---|---|
 | `Ledges::load(name)` | The ones the asset converter wrote into the level's `COL_` file, `collision/COL_<name>.scn` (empty if none). Reads the file again and allocates: once, when the level starts |
-| `Ledges::of_level(&scenes, level)`, `scenes.ledges(level)` | The same from a level already loaded: its `COL_` file is read once, with the level |
+| `Ledges::of_level(&scenes, level)`, `scenes.ledges(level)` | The same from a level already loaded, if `scenes.keep_ledges()` was called before it was: its `COL_` file is read once, with the level |
 | `Ledges::from_file(&bytes)` | The same from a `COL_` file's contents already in memory (`include_bytes!`) |
 | `Ledges::find(&collision, &LedgeRules::default())` | Finds them in a level made in code, by the converter's rule. Slow on a large level; once |
 | `Ledges::from_ledges(list, cell)` | Ledges of your own ([`Ledge`](#ledge)), put in squares of `cell` metres |

@@ -199,9 +199,11 @@ impl Ledges {
     }
 
     /// The grab points of a level loaded by [`Scenes::load_level`] (or
-    /// [`Levels`](crate::Levels)), from its `COL_` file: the loader keeps that part of
-    /// the file beside the level's collision, unread until this is called, so nothing
-    /// is read twice. Allocates: once, when the level starts.
+    /// [`Levels`](crate::Levels)), from its `COL_` file: once a game has called
+    /// [`Scenes::keep_ledges`] before loading it, the loader keeps that part of the file
+    /// beside the level's collision, unread until this is called, so nothing is read
+    /// twice. Without that, none (use [`Ledges::load`]). Allocates: once, when the
+    /// level starts.
     #[inline]
     pub fn of_level(scenes: &Scenes, level: SceneId) -> Ledges {
         Ledges::from_file(scenes.ledge_bytes(level))

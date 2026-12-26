@@ -91,7 +91,9 @@ pub struct Screen {
     depth: bool,
     /// While set, textures are taken from this stretch of video memory (the next free
     /// block and the end) instead of the stack: see [`Screen::set_texture_arena`].
-    pub(crate) arena: Option<(u32, u32)>,
+    /// (With the function that takes from it, kept here so that a program that never
+    /// sets a stretch has none of its code.)
+    pub(crate) arena: Option<(u32, u32, crate::texture::TakeFromArena)>,
 }
 
 impl Screen {

@@ -975,7 +975,9 @@ impl Collision {
     #[inline]
     fn of_tiles() -> Collision {
         let mut collision = Collision::from_triangles(Vec::new());
-        collision.pieces = Some(Box::new(TileCollision::default()));
+        collision.pieces = Some(crate::scene::PiecesBox::new(Box::new(
+            TileCollision::default(),
+        )));
         collision
     }
 

@@ -415,7 +415,7 @@ struct SceneData {
     by_name: Vec<u16>,
     /// For a level whose `COL_` file has grab points: that block of the file as it is
     /// (see [`Scenes::ledges`](crate::Scenes::ledges)), read only if a game asks.
-    pub(crate) ledges: Vec<u8>,
+    pub(crate) ledges: Option<Kept<[u8]>>,
 }
 
 /// A mesh as it comes out of a scene file.
@@ -468,6 +468,10 @@ pub struct Scenes {
     /// While streaming loads, the game's `converter_cells` is kept here: see
     /// [`Scenes::stream`].
     streaming_cells: bool,
+    /// What keeps the grab points of a level's `COL_` file as it is loaded, once a game
+    /// has asked ([`Scenes::keep_ledges`]): a function, so that a game that never asks
+    /// has none of its code.
+    keep_ledges: Option<fn(&[u8]) -> Option<Kept<[u8]>>>,
 }
 
 /// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
@@ -772,7 +776,7 @@ impl SceneData {
             collision: None,
             props: Vec::new(),
             by_name: Vec::new(),
-            ledges: Vec::new(),
+            ledges: None,
         }
     }
 
@@ -1236,7 +1240,7 @@ impl Loading {
                         collision: None,
                         props: core::mem::take(&mut job.props),
                         by_name,
-                        ledges: Vec::new(),
+                        ledges: None,
                     }));
                     if let Some(path) = job.path.take() {
                         scenes.by_path.push((path, scene));
@@ -1274,12 +1278,14 @@ impl Loading {
                     };
                     let mut triangles = Vec::new();
                     let mut cell = None;
-                    let mut ledges = Vec::new();
+                    let mut ledges = None;
                     if let Some(file) = file {
                         let parsed = parse(&file)?;
                         parsed.triangles(|_| true, &mut triangles);
                         cell = parsed.cell;
-                        ledges = ledge_block(&file);
+                        if let Some(keep) = scenes.keep_ledges {
+                            ledges = keep(&file);
+                        }
                     }
                     triangles.append(&mut job.own);
                     let scene = job.scene.unwrap();
@@ -1330,16 +1336,14 @@ impl Loading {
 /// The grab points at the end of a `COL_` file, as they are in it (the block, its
 /// length and "LDGE"), or nothing if it has none: kept beside the level's collision
 /// for [`Scenes::ledges`](crate::Scenes::ledges), and only read if a game asks.
-fn ledge_block(file: &[u8]) -> Vec<u8> {
+fn ledge_block(file: &[u8]) -> Option<Kept<[u8]>> {
     let length = match file {
         [.., a, b, c, d, b'L', b'D', b'G', b'E'] => u32::from_le_bytes([*a, *b, *c, *d]),
-        _ => return Vec::new(),
+        _ => return None,
     };
     let whole = (length as usize).saturating_add(8);
-    match file.len().checked_sub(whole) {
-        Some(start) => file[start..].to_vec(),
-        None => Vec::new(),
-    }
+    let start = file.len().checked_sub(whole)?;
+    Some(Kept::new(file[start..].into()))
 }
 
 /// Reads the next piece of the asset `name` (the whole file if `whole`), opening it
@@ -1401,12 +1405,14 @@ impl Scenes {
     fn collision_of_loaded(&mut self, scene: SceneId, name: &str) -> Result<(), SceneError> {
         let mut triangles = Vec::new();
         let mut cell = None;
-        let mut ledges = Vec::new();
+        let mut ledges = None;
         if let Ok(file) = ps2_rt::fs::asset(&format!("collision/COL_{name}.scn")) {
             let parsed = parse(&file)?;
             parsed.triangles(|_| true, &mut triangles);
             cell = parsed.cell;
-            ledges = ledge_block(&file);
+            if let Some(keep) = self.keep_ledges {
+                ledges = keep(&file);
+            }
         }
         let file =
             ps2_rt::fs::asset(&format!("levels/LVL_{name}.scn")).map_err(SceneError::File)?;
@@ -1491,7 +1497,7 @@ impl Scenes {
             armatures: Vec::new(),
             collision: Some(collision),
             props: Vec::new(),
-            ledges: Vec::new(),
+            ledges: None,
         }))
     }
 
@@ -1850,8 +1856,17 @@ impl Scenes {
     /// From now on, what is loaded can be given back one scene at a time
     /// ([`Scenes::release`]) and what is pushed while `reuse` is on takes freed places:
     /// for streaming (see [`crate::Tiles`]).
+    /// Keeps the grab points of every level loaded from now on, as they are in its
+    /// `COL_` file, for [`Scenes::ledges`] (which reads them without opening the file
+    /// again). Call it before the level is loaded; [`crate::Tiles`] does it by itself.
+    #[inline]
+    pub fn keep_ledges(&mut self) {
+        self.keep_ledges = Some(ledge_block);
+    }
+
     #[inline]
     pub(crate) fn stream(&mut self, display: &mut Display, meshes: &mut Meshes, reuse: bool) {
+        self.keep_ledges();
         self.scenes.begin_later();
         self.scenes.set_reuse(reuse);
         // What streams in is built with the converter's cell: a tile is often wider
@@ -1928,7 +1943,8 @@ impl Scenes {
     pub(crate) fn ledge_bytes(&self, level: SceneId) -> &[u8] {
         self.scenes
             .get(level.0)
-            .map_or(&[], |data| &data.ledges[..])
+            .and_then(|data| data.ledges.as_deref())
+            .unwrap_or(&[])
     }
 
     /// Takes a level's collision out of it (for a tile's, which goes into the
@@ -1995,6 +2011,10 @@ impl Scenes {
     /// under it (`only`; all of them with `None`), with the props in `props` in place
     /// of those loaded with the scene. Returns the entity of every object, with
     /// `Entity::PLACEHOLDER` for those not made (empty when `only` is `None`).
+    ///
+    /// Always inlined: in [`Scenes::spawn_under`] both are `None`, and what they would
+    /// do is left out, so a game that does not stream spawns with the code it had.
+    #[inline(always)]
     pub(crate) fn spawn_part(
         &self,
         scene: SceneId,
@@ -2162,9 +2182,10 @@ impl Scenes {
         }
         // Props: each `PropSpawn` object gets its prop's objects as children.
         for &(object, prop) in props.unwrap_or(&data.props) {
-            if entities[object] != Entity::PLACEHOLDER {
-                self.spawn_under(prop, entities[object], commands);
+            if only.is_some() && entities[object] == Entity::PLACEHOLDER {
+                continue;
             }
+            self.spawn_under(prop, entities[object], commands);
         }
         let made = if only.is_some() {
             entities.clone()
@@ -2359,7 +2380,52 @@ pub struct Collision {
     /// see [`crate::Tiles::collision`]): those levels, asked in place of this one's own
     /// (empty) grid. Behind a pointer that does not say what it points to, so that a game
     /// without tiles has none of that code: only the tiles make one.
-    pub(crate) pieces: Option<alloc::boxed::Box<dyn Pieces>>,
+    pub(crate) pieces: Option<PiecesBox>,
+}
+
+/// A box dropped by a function its maker gave: the code that drops what it holds is
+/// linked only into a game that makes one (the tiles' [`Pieces`], the grab points kept
+/// after [`Scenes::keep_ledges`]), not into every game that drops what has a place for
+/// one ([`Collision`], a scene).
+pub(crate) struct Kept<T: ?Sized + 'static> {
+    value: core::mem::ManuallyDrop<alloc::boxed::Box<T>>,
+    drop: fn(&mut core::mem::ManuallyDrop<alloc::boxed::Box<T>>),
+}
+
+/// The tiles' collision behind a [`Kept`] box.
+pub(crate) type PiecesBox = Kept<dyn Pieces>;
+
+impl<T: ?Sized + 'static> Kept<T> {
+    #[inline]
+    pub(crate) fn new(value: alloc::boxed::Box<T>) -> Self {
+        Kept {
+            value: core::mem::ManuallyDrop::new(value),
+            // SAFETY: called once, from `Drop`, and `value` is not used after it.
+            drop: |value| unsafe { core::mem::ManuallyDrop::drop(value) },
+        }
+    }
+}
+
+impl<T: ?Sized + 'static> Drop for Kept<T> {
+    #[inline]
+    fn drop(&mut self) {
+        (self.drop)(&mut self.value);
+    }
+}
+
+impl<T: ?Sized + 'static> core::ops::Deref for Kept<T> {
+    type Target = T;
+    #[inline]
+    fn deref(&self) -> &T {
+        &self.value
+    }
+}
+
+impl<T: ?Sized + 'static> core::ops::DerefMut for Kept<T> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.value
+    }
 }
 
 /// The collision of several levels, each with its own grid, asked as one: what a
@@ -2996,7 +3062,7 @@ mod tests {
             collision: None,
             props: Vec::new(),
             by_name,
-            ledges: Vec::new(),
+            ledges: None,
         }
     }
 

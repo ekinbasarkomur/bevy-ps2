@@ -23,8 +23,8 @@
 //! One thing more, for what streams in and out in any order (the tiles of a large
 //! world, see [`crate::Tiles`]): [`Store::free`] gives back one thing of `later` from the
 //! middle. Its place is marked with unload number 0, which no id carries, and the next
-//! [`Store::push`] made while reuse is on ([`Store::set_reuse`]) takes it again under a new number.
-//! A game that never frees has an empty list of free places and nothing else.
+//! [`Store::push`] made while reuse is on ([`Store::set_reuse`]) takes it again under a
+//! new number. A game that never frees has none of that code.
 use alloc::vec::Vec;
 
 /// Set in the ids of things loaded after the first unload.
@@ -41,9 +41,6 @@ pub(crate) struct Store<T> {
     /// Unloads (and frees) so far (0: none yet). After 32 767 it starts again at 1: an
     /// id kept through that many unloads could be taken for a new one.
     round: u16,
-    /// Places in `later` given back by [`Store::free`], for [`Store::push`] to take again
-    /// while `reuse` is on.
-    free: Vec<u16>,
     /// While on (a tile is being loaded), what a push does with a freed place: set by
     /// [`Store::set_reuse`]. A function kept here rather than a flag, so that a game
     /// that never streams links none of it.
@@ -63,7 +60,6 @@ impl<T> Default for Store<T> {
             first: Vec::new(),
             later: Vec::new(),
             round: 0,
-            free: Vec::new(),
             reuse: None,
         }
     }
@@ -76,9 +72,7 @@ impl<T> Store<T> {
             self.first.push(value);
             return self.first.len() as u32 - 1;
         }
-        if let Some(push_into_free) = self.reuse
-            && !self.free.is_empty()
-        {
+        if let Some(push_into_free) = self.reuse {
             return push_into_free(self, value);
         }
         assert!(
@@ -136,17 +130,24 @@ impl<T> Store<T> {
     pub fn unload_since(&mut self, mark: StoreMark) {
         self.first.truncate(mark.first as usize);
         self.later.truncate(mark.later as usize);
-        let kept = self.later.len();
-        self.free.retain(|&place| (place as usize) < kept);
         self.next_round();
     }
 
-    /// [`Store::push`] into a place [`Store::free`] gave back. Out of line, so that a
-    /// push in a game that never frees does not carry what replacing a value costs
-    /// (dropping the empty one: for a scene, a good deal of code).
+    /// [`Store::push`] while reuse is on: into the first place [`Store::free`] gave back
+    /// (marked with unload number 0), or at the end if there is none. Reached only
+    /// through the function [`Store::set_reuse`] keeps, so a game that never streams
+    /// has none of it. (The places are found by looking, not kept in a list: a list
+    /// would be one more thing for every store of every game to drop.)
     fn push_into_free(&mut self, value: T) -> u32 {
-        let place = self.free.pop().unwrap_or_default();
-        self.later[place as usize] = (self.round, value);
+        let Some(place) = self.later.iter().position(|(round, _)| *round == 0) else {
+            assert!(
+                self.later.len() <= PLACE as usize,
+                "more than 65 536 things loaded since the first unload"
+            );
+            self.later.push((self.round, value));
+            return LATER | (self.round as u32) << 16 | (self.later.len() as u32 - 1);
+        };
+        self.later[place] = (self.round, value);
         LATER | (self.round as u32) << 16 | place as u32
     }
 
@@ -174,7 +175,6 @@ impl<T> Store<T> {
         }
         let place = (id & PLACE) as usize;
         self.later[place] = (0, empty);
-        self.free.push(place as u16);
         // A new number, so that what takes the place next is not this id's.
         self.next_round();
         true
@@ -207,7 +207,7 @@ impl<T> Store<T> {
 
     /// How many things are held.
     pub fn len(&self) -> usize {
-        self.first.len() + self.later.len() - self.free.len()
+        self.first.len() + self.later.iter().filter(|(round, _)| *round != 0).count()
     }
 }
 
@@ -306,7 +306,7 @@ mod tests {
         let f = store.push('f');
         assert!(store.free(f, ' '));
         store.unload_since(mark);
-        assert!(store.free.is_empty());
+        assert!(store.later.iter().all(|(round, _)| *round != 0));
         assert_eq!(store.len(), 5);
     }
 

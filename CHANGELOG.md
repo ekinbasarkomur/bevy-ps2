@@ -42,8 +42,10 @@ yet**, nor been built for one.
   beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
   it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
   texture (the converter's smaller ones), and a `LodHide` property work.
-- `Scenes::ledges(level)` and `Ledges::of_level`: a loaded level's grab points, read
-  with the level instead of reading its `COL_` file again (`Ledges::load` still works).
+- `Scenes::keep_ledges()`, then `Scenes::ledges(level)` or `Ledges::of_level`: a
+  loaded level's grab points, read with the level instead of reading its `COL_` file
+  again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
+  of this code.
   `Ledges::translate` and `Ledges::drop_along_square`.
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`

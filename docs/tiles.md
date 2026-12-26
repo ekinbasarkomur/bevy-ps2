@@ -80,8 +80,8 @@ file are loaded with the tile: `tiles.ledges()` holds every loaded tile's, ready
 [`Climb`](reference.md#climb) or your own climbing. An edge of the ground along a tile's
 border looks like a drop to the converter, so it writes a ledge there; those are left
 out (`seam_margin`, 5 cm unless set). For one level without tiles,
-`scenes.ledges(level)` gives the same from the loaded level, without reading the file
-again; `Ledges::load(name)` still works as before.
+`scenes.keep_ledges()` before loading the level, then `scenes.ledges(level)`, gives the
+same without reading the file again; `Ledges::load(name)` still works as before.
 
 ### Naming
 
