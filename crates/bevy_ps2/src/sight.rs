@@ -333,7 +333,7 @@ fn enlist_sight(mut world: DeferredWorld, context: HookContext) {
     world
         .commands()
         .entity(context.entity)
-        .insert_if_new(Seen::default());
+        .try_insert_if_new(Seen::default());
 }
 
 /// What the sight job keeps between frames.
@@ -589,7 +589,7 @@ fn enlist_ground(mut world: DeferredWorld, context: HookContext) {
     world
         .commands()
         .entity(context.entity)
-        .insert_if_new(Ground::default());
+        .try_insert_if_new(Ground::default());
 }
 
 /// What the ground job keeps between frames.

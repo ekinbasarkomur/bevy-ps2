@@ -29,6 +29,8 @@
 //! - **the radar** (bottom right) is 2D: a [`Follow2d`] scrolls it after the player's
 //!   blip once the blip leaves a small box, the dead zone.
 //!
+//! `docs/sight.md` is the guide; `docs/camera.md` has the two that follow.
+//!
 //! Left stick or d-pad: walk (R1 held: run). Stay behind the blue guard's back, or let
 //! it see you and outrun it: it sees 8.5 m, runs slower than you and gives up 1.5 s
 //! after it last saw you. (Keyboard, on the web and in the PC's window: W A S D walk,
@@ -772,6 +774,7 @@ fn control(gamepads: Query<&Gamepad>, mut players: Query<&mut MoveIntent, With<P
 }
 
 /// A camera turns its lens to where it last saw the drone.
+#[allow(clippy::type_complexity)]
 fn track(mut cameras: Query<(&Seen, &mut Transform), (With<Watcher>, Changed<Seen>)>) {
     for (seen, mut at) in &mut cameras {
         if seen.target.is_some() {
@@ -781,6 +784,7 @@ fn track(mut cameras: Query<(&Seen, &mut Transform), (With<Watcher>, Changed<See
 }
 
 /// The crate comes to lie on the ground its probe found, along the slope.
+#[allow(clippy::type_complexity)]
 fn settle(mut crates: Query<(&Ground, &mut Transform), (With<Crate>, Changed<Ground>)>) {
     for (ground, mut at) in &mut crates {
         if ground.found {

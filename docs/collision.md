@@ -28,6 +28,7 @@ out from PC measurements, not measured.
 | A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
+| Guards, turrets and cameras that see, by a component; the ground under a crate or a shadow | [`LineOfSight`](reference.md#lineofsight), [`GroundProbe`](reference.md#groundprobe) ([Seeing and sensing](sight.md)) | a line a look; nothing in a game without one |
 | Characters walked by the engine from what they want (a player, guards, a crowd), with a state and messages to read | [`MoveIntent`](reference.md#moveintent) ([Moving by intent](#moving-by-intent-components)) | the walks, and nothing in a game without one |
 
 ## 1. Level collision from Blender
@@ -99,7 +100,9 @@ if let Some(hit) = collision.segment(head, camera_at) {
 ```
 
 (The engine's [`FollowCamera`](camera.md#2-keeping-it-out-of-walls) does that last one
-for you when it is given the level.)
+for you when it is given the level. And the first one, with a range, a cone, a memory
+and a message when it changes, is the [`LineOfSight`](sight.md) component: a guard
+needs no ray of its own.)
 
 These rays see the level only. For "did the shot hit an enemy, and which one", ask
 [`Overlaps::first_hit`](#3b-hit-queries-shots-aiming-and-swings): the same ray against

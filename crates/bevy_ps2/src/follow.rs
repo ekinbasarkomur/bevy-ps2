@@ -620,7 +620,7 @@ mod tests {
         let rig = world
             .spawn(Follow2d::new(hero).dead_zone(30.0, 30.0).speed(100.0))
             .id();
-        let mut walk = |app: &mut App, to: f32, count: u32| {
+        let walk = |app: &mut App, to: f32, count: u32| {
             app.world_mut()
                 .get_mut::<Transform>(hero)
                 .unwrap()
