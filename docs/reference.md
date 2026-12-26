@@ -112,7 +112,8 @@ run between the first and the second.
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
-transforms are passed down sees this frame's.
+transforms are passed down sees this frame's. The same from the game's side, with where
+to put a system for each need: [The engine's place in the frame](lifecycle/engine.md).
 
 ## The plugin
 

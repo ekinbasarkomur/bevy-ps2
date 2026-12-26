@@ -213,8 +213,11 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 1. Installs the clock above, and makes sure no controller is left rumbling however the
    program ends.
-2. Adds three plugins: Bevy's `TimePlugin` and `InputPlugin`, and the engine's own
-   version of Bevy's transform plugin (below).
+2. Sets up what three of Bevy's plugins would, without adding them: the clocks and
+   fixed steps of `TimePlugin`, the `Gamepad`s of `InputPlugin` (filled in by the
+   engine's own system, see [Input](../input.md) and
+   [Performance](../performance.md) for why), and the engine's own version of Bevy's
+   transform plugin (below).
 3. Opens the screen (PAL or NTSC, as the console is set or as the game asked), and
    inserts the resources a game may ask for: the `Display`, `ClearColor`, `FrameStats`,
    `Meshes`, `Scenes`, `Audio` and others.
@@ -233,11 +236,14 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 5. Sets the runner.
 
+The same frame from a game's side (where its systems go, and what they see of the
+engine's work) is in [The engine's place in the frame](../lifecycle/engine.md).
+
 ### The controller as a Bevy `Gamepad`
 
 The controller is read through PS2SDK's controller library (`ps2-pad`), and each change
-is handed to Bevy as a raw gamepad event, which Bevy's own `InputPlugin` turns into the
-`Gamepad` component. A game asks `gamepad.pressed(GamepadButton::South)` for ✕, as it
+is written straight into Bevy's `Gamepad` component by the engine's own system
+(`input::read_controller`, in `First`). A game asks `gamepad.pressed(GamepadButton::South)` for ✕, as it
 would on a PC with any gamepad ([Input](../input.md)).
 
 One thing had to be adjusted (unreleased, not run on a console yet): Bevy's default

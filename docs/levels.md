@@ -522,7 +522,9 @@ app.add_plugins((Ps2Plugin, LevelFlowPlugin, bevy_state::app::StatesPlugin))
 
 `follow` is in `PreUpdate` because Bevy changes states between `PreUpdate` and
 `Update`: the game's `Update` systems then run in the new state in the very frame
-after the phase changed. (In `Update` it works too, one frame later.)
+after the phase changed. (In `Update` it works too, one frame later.) The frames of a
+level change one by one are in [Levels in the cycle](lifecycle/levels.md); when states
+change, in [States](lifecycle/states.md#when-does-the-change-happen).
 
 A game with fewer states maps fewer arms, or follows one message only:
 

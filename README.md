@@ -276,6 +276,7 @@ yet.*
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
+| `lifecycle` | How a game's code runs: a tiny game with states (title, playing, paused as a sub-state, over, a computed state for the menus) that writes down the order of its own systems, state schedules, hooks, observers and messages, shows it on screen and checks it frame by frame; also where the engine's tweens, `Rotate`, overlaps and drawing fall, and what a pause stops | 29 | not yet |
 | `menu` | Screens as Bevy states (`bevy_state`): title, options, game, pause, with the menus of `UiPlugin` | 6 | not since its menus moved to `UiPlugin` |
 | `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |
 | `sparks` | A particle fountain of a few hundred small quads, with the frame's work time on screen | 6 | ✅ |
