@@ -115,6 +115,7 @@ mod levels;
 mod lod;
 mod options;
 mod particles;
+mod ragdoll;
 mod random;
 mod record;
 mod render;
@@ -172,6 +173,10 @@ pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes}
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
+pub use ragdoll::{
+    MAX_BONES, MAX_HINGES, MAX_POINTS, MAX_STICKS, MAX_TRUNK, Ragdoll, RagdollBody, RagdollBone,
+    RagdollFrame, RagdollHinge,
+};
 pub use random::Rng;
 pub use record::{Recording, RecordingError};
 pub use render::{
