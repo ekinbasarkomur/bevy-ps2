@@ -44,7 +44,8 @@ use crate::collide::Character;
 use crate::input::Port;
 use crate::jobs::{self, State};
 use crate::motor::MoveIntent;
-use bevy_ecs::lifecycle::HookContext;
+use bevy_ecs::component::{ComponentId, Mutable, RequiredComponentsRegistrator, StorageType};
+use bevy_ecs::lifecycle::{ComponentHook, HookContext};
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec2;
@@ -75,10 +76,28 @@ const NEVER: f32 = 1.0e9;
 /// // Cut scene: the game takes the hero over.
 /// commands.entity(hero).remove::<PlayerInput>();
 /// ```
-#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
-#[component(on_remove = let_go)]
-#[require(ActionState)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlayerInput(pub Port);
+
+// Written out, where `#[derive(Component)]` with `#[require(ActionState)]` would do
+// the same: the derive's `register_required_components` is not `#[inline]`, and with
+// it in the crate `quads` and `rally`, which use none of this, came out 13 KB and
+// 18 KB larger on the web (measured on a Mac, 27 December 2026; the hooks alone cost
+// nothing). The same for `MoveFromAction` below.
+impl Component for PlayerInput {
+    const STORAGE_TYPE: StorageType = StorageType::Table;
+    type Mutability = Mutable;
+
+    #[inline]
+    fn on_remove() -> Option<ComponentHook> {
+        Some(let_go)
+    }
+
+    #[inline]
+    fn register_required_components(_: ComponentId, required: &mut RequiredComponentsRegistrator) {
+        required.register_required(ActionState::default);
+    }
+}
 
 /// What is asked of each action, by a controller or by the game, until the next frame
 /// takes it.
@@ -88,6 +107,30 @@ struct Wanted {
     pressed: u16,
     value: [f32; ACTIONS],
     axis: [Vec2; ACTIONS],
+}
+
+impl Wanted {
+    /// Nothing asked: everything up.
+    const NOTHING: Wanted = Wanted {
+        pressed: 0,
+        value: [0.0; ACTIONS],
+        axis: [Vec2::ZERO; ACTIONS],
+    };
+
+    /// Every action as a map has it.
+    #[inline]
+    fn of(map: &ActionMap) -> Wanted {
+        let mut wanted = Wanted::NOTHING;
+        for index in 0..ACTIONS {
+            let action = Action(index as u8);
+            if map.pressed(action) {
+                wanted.pressed |= 1 << index;
+            }
+            wanted.value[index] = map.value(action);
+            wanted.axis[index] = map.axis(action);
+        }
+        wanted
+    }
 }
 
 /// An entity's actions this frame. The questions are those of the action map
@@ -144,11 +187,7 @@ impl Default for ActionState {
     #[inline]
     fn default() -> ActionState {
         ActionState {
-            wanted: Wanted {
-                pressed: 0,
-                value: [0.0; ACTIONS],
-                axis: [Vec2::ZERO; ACTIONS],
-            },
+            wanted: Wanted::NOTHING,
             taps: 0,
             pressed: 0,
             was: 0,
@@ -313,11 +352,7 @@ impl ActionState {
     #[inline]
     pub fn release_all(&mut self) {
         self.taps = 0;
-        self.wanted = Wanted {
-            pressed: 0,
-            value: [0.0; ACTIONS],
-            axis: [Vec2::ZERO; ACTIONS],
-        };
+        self.wanted = Wanted::NOTHING;
     }
 
     /// Asks for every action as `map` has it: what the engine does each frame for an
@@ -325,16 +360,7 @@ impl ActionState {
     /// own (a replay kept by the game, say).
     #[inline]
     pub fn read(&mut self, map: &ActionMap) {
-        self.taps = 0;
-        self.wanted.pressed = 0;
-        for index in 0..ACTIONS {
-            let action = Action(index as u8);
-            if map.pressed(action) {
-                self.wanted.pressed |= 1 << index;
-            }
-            self.wanted.value[index] = map.value(action);
-            self.wanted.axis[index] = map.axis(action);
-        }
+        (self.wanted, self.taps) = (Wanted::of(map), 0);
     }
 
     /// A frame begins: what was asked for becomes what is, and the times move on by
@@ -396,9 +422,7 @@ impl ActionState {
 /// when one is due; the speeds are left alone. A system of the game's that also writes
 /// those four fields is overruled: remove this component while the game drives the
 /// intent itself.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_glue)]
-#[require(ActionState, MoveIntent)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MoveFromAction {
     /// The action whose direction ([`ActionState::axis`]) is the intent's `wish`: one
     /// bound to a stick, the d-pad or both.
@@ -413,6 +437,22 @@ pub struct MoveFromAction {
     /// landing. 0.0 unless set: only a press with the feet on the ground jumps.
     /// 0.1 to 0.2 is what most games on foot use.
     pub jump_buffer: f32,
+}
+
+impl Component for MoveFromAction {
+    const STORAGE_TYPE: StorageType = StorageType::Table;
+    type Mutability = Mutable;
+
+    #[inline]
+    fn on_add() -> Option<ComponentHook> {
+        Some(enlist_glue)
+    }
+
+    #[inline]
+    fn register_required_components(_: ComponentId, required: &mut RequiredComponentsRegistrator) {
+        required.register_required(ActionState::default);
+        required.register_required(MoveIntent::default);
+    }
 }
 
 impl MoveFromAction {
@@ -477,48 +517,43 @@ fn let_go(mut world: DeferredWorld, context: HookContext) {
     }
 }
 
-/// What the early job asks the world for.
-type Fill = (
-    Option<Res<'static, Actions>>,
-    Query<'static, 'static, (&'static mut ActionState, Option<&'static PlayerInput>)>,
-);
-
 /// The early job: every state with a [`PlayerInput`] reads its port's actions, and
 /// every state begins its frame.
+///
+/// (The two players' actions are copied out first and the states are then walked with
+/// a plain query, as in `motor.rs`: written as a system with a resource and a query
+/// for parameters, this job made games that have no `ActionState` larger.)
 #[inline]
 fn fill(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
-    jobs::with::<Fill>(world, state, |(actions, mut states)| {
-        for (mut state, player) in &mut states {
-            if let Some(&PlayerInput(port)) = player {
-                match &actions {
-                    Some(actions) => state.read(actions.player(port)),
-                    None => state.release_all(),
-                }
+    let ports = world
+        .get_resource::<Actions>()
+        .map(|actions| [Port::ONE, Port::TWO].map(|port| Wanted::of(actions.player(port))));
+    jobs::each::<(&mut ActionState, Option<&PlayerInput>)>(world, state, |(mut state, player)| {
+        if let Some(&PlayerInput(port)) = player {
+            match &ports {
+                Some(ports) => (state.wanted, state.taps) = (ports[port.index()], 0),
+                None => state.release_all(),
             }
-            state.step(seconds);
         }
+        state.step(seconds);
     });
 }
-
-/// What the other job asks for.
-type Drive = Query<
-    'static,
-    'static,
-    (
-        &'static MoveFromAction,
-        &'static mut ActionState,
-        &'static mut MoveIntent,
-        &'static Character,
-    ),
->;
 
 /// The job before [`jobs::MOVE`]: every [`MoveFromAction`] writes its entity's intent,
 /// and only when it is different, so `Changed<MoveIntent>` still means something.
 #[inline]
 fn drive(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<Drive>(world, state, |mut movers| {
-        for (from, mut actions, mut intent, character) in &mut movers {
+    type Movers = (
+        &'static MoveFromAction,
+        &'static mut ActionState,
+        &'static mut MoveIntent,
+        &'static Character,
+    );
+    jobs::each::<Movers>(
+        world,
+        state,
+        |(from, mut actions, mut intent, character)| {
             let mut next = *intent;
             next.wish = actions.axis(from.stick);
             next.run = from.run.is_some_and(|run| actions.pressed(run));
@@ -534,8 +569,8 @@ fn drive(world: &mut World, state: &mut State, _: Duration) {
             if *intent != next {
                 *intent = next;
             }
-        }
-    });
+        },
+    );
 }
 
 #[cfg(test)]

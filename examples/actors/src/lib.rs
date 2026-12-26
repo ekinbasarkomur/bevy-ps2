@@ -54,9 +54,9 @@ const CROUCH: Action = Action(3);
 const SKY: Color = Color(150, 185, 220);
 /// Where each character's feet start, by [`Cast`].
 const STARTS: [Vec3; 3] = [
-    Vec3::new(-5.0, 0.0, 4.0),
-    Vec3::new(5.0, 0.0, 4.0),
-    Vec3::new(-2.0, 0.0, -5.0),
+    Vec3::new(-4.0, 0.0, 3.0),
+    Vec3::new(4.0, 0.0, 3.0),
+    Vec3::new(-1.5, 0.0, -4.0),
 ];
 /// A jump pressed up to this long before landing is still made: player one's.
 const BUFFER: f32 = 0.25;
@@ -275,12 +275,12 @@ fn setup(
             near: 0.3,
             far: 60.0,
         },
-        Transform::from_xyz(0.0, 9.0, 13.0).looking_at(Vec3::new(0.0, 0.0, -1.0), Vec3::Y),
+        Transform::from_xyz(0.0, 6.5, 10.5).looking_at(Vec3::new(0.0, 0.5, -0.5), Vec3::Y),
     ));
     commands.spawn((
         Hud,
-        Text::new("", 2, Color(255, 255, 255)),
-        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 24.0, 0.0),
+        Text::new("", 1, Color(255, 255, 255)),
+        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 16.0, 0.0),
     ));
     if bevy_ps2::self_play() {
         let [one, two] = scripts();
