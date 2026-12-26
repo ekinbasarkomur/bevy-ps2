@@ -66,7 +66,9 @@ id = "SLUS_990.42"
 ```
 
 The same heading takes `ram_mb = 64` and `vram_mb = 8`: more memory than a PS2 has, for
-experiments on a PC and the web ([Three platforms](PLATFORMS.md#a-games-own-sizes)).
+experiments on a PC and the web ([Three platforms](PLATFORMS.md#a-games-own-sizes)), and
+`test_frames = 6000`: how many frames the web test waits for a self-test longer than the
+usual 3000 ([Testing](testing.md#a-longer-self-test-on-the-web)).
 
 ## How the game finds the engine
 

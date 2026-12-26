@@ -432,6 +432,7 @@ and swings with all of it:
 | The first collider a moving ball meets | `sweep_ball_colliders(from, to, radius, filter)` | `ColliderHit` |
 | The first thing at all, the level or a collider | `first_hit(Some(&collision), from, direction, reach, filter)`, `first_ball_hit(...)` | [`FirstHit`](reference.md#hit-queries): `Level(Hit)` or `Collider(ColliderHit)` |
 | What is under the crosshair | [`View::aimed_at`](reference.md#hit-queries)`(&overlaps, Some(&collision), reach, filter)` | `FirstHit` |
+| Aim assist: a target near the crosshair draws the aim on | [`Assist::help`](reference.md#hit-queries)`(eye, yaw, pitch, targets, Some(&collision), seconds)` (not on `Overlaps`) | [`AssistHelp`](reference.md#hit-queries): a turn, a stick slow-down, which target |
 | Every collider in a ball (a punch, a blast) | `hits_in_ball(centre, radius, filter, &mut list)` | the entities, in `list` |
 | Every collider along a capsule (a blade, a swing) | `hits_in_capsule(a, b, radius, filter, &mut list)` | the entities, in `list` |
 
@@ -472,6 +473,115 @@ fn swing(overlaps: Res<Overlaps>, mut blades: Query<(&Blade, &mut HitOnce)>,
 }
 ```
 
+### A swept blade
+
+A blade in a swing is a line from the hilt to the tip that turns a long way between two
+frames: at the tip, often further than the blade is thick. Asking only along the blade
+where it is now misses what the tip passed through between the frames. Ask twice each
+frame, with one `HitOnce` for the whole swing so that a target met by both questions, or
+on several frames, counts once:
+
+1. along the blade now, hilt to tip;
+2. along the path of the tip, from where it was last frame to where it is now.
+
+```rust
+#[derive(Component)]
+struct Sword {
+    /// The frame the swing began; `None` when the sword is not swinging.
+    swinging: Option<u32>,
+    /// The tip last frame, for the second question.
+    last_tip: Vec3,
+    struck: HitOnce,
+}
+
+const EDGE: f32 = 0.1; // half the blade's thickness, metres
+
+fn swing(overlaps: Res<Overlaps>, stats: Res<FrameStats>,
+         mut swords: Query<(&mut Sword, &GlobalTransform)>,
+         mut enemies: Query<&mut Health>, mut found: Local<Vec<Entity>>) {
+    for (mut sword, hand) in &mut swords {
+        let Some(began) = sword.swinging else { continue };
+        let hilt = hand.translation();
+        let tip = hand.transform_point(Vec3::new(0.0, 0.0, -1.2)); // a 1.2 m blade
+        if stats.frame == began {
+            sword.struck.reset();     // a new swing: nobody struck yet
+            sword.last_tip = tip;     // no path on the first frame
+        }
+        let filter = HitFilter::mask(ENEMY);
+        for (a, b) in [(hilt, tip), (sword.last_tip, tip)] {
+            overlaps.hits_in_capsule(a, b, EDGE, filter, &mut found);
+            for &enemy in found.iter() {
+                if sword.struck.first_time(enemy)
+                    && let Ok(mut health) = enemies.get_mut(enemy)
+                {
+                    health.0 -= 25;
+                }
+            }
+        }
+        sword.last_tip = tip;
+    }
+}
+```
+
+The path of the tip is a straight line, while the tip really moves round an arc. For a
+blade that turns more than about a quarter turn in one frame, ask along two or three
+points of the arc instead (the hilt plus the blade's direction turned part of the way).
+The swing in `examples/targets` (`swing`) is this, with its checks: the two crates in
+front are hit once each, the one behind not at all.
+
+### Aim assist
+
+[`Assist`](reference.md#hit-queries) helps a pad aim: a target near the middle of the
+screen draws the aim onto itself, a share of the angle each frame, and the stick turns
+more slowly over it. It is not a lock: the target is chosen anew each frame, and turned
+further away than its cone, the aim is let go. Every number is a setting:
+
+| Field | Default | What it is |
+|---|---|---|
+| `cone` | 0.12 | How far from the middle a target pulls: the angle (radians) between the view and the line to it |
+| `pull` | 6.0 | How quickly: this many times the frame's length of the angle that is left, each frame. Never past the target |
+| `slow` | 0.6 | The stick's speed over a target, as a share of its usual speed |
+| `reach` | 50.0 | The furthest a target pulls, metres |
+| `prefer` | `AssistPrefer::Centre` | With more than one target in the cone: the one nearest the middle, or `AssistPrefer::Nearest`, the nearest in metres |
+
+`Assist::help` is a plain function: it keeps nothing between frames and allocates
+nothing. It works with any camera that keeps the way it is **told** to look as a yaw
+(radians about the upright axis, 0 looking along −z, more turning left) and a pitch
+(radians above level), with the eye those angles put it at:
+
+```rust
+const ASSIST: Assist = Assist { cone: 0.12, pull: 6.0, slow: 0.6, reach: 40.0,
+                                prefer: AssistPrefer::Centre };
+
+fn aim(time: Res<Time>, level: Res<Level>, mut look: ResMut<Look>,
+       enemies: Query<&GlobalTransform, With<Enemy>>) {
+    let points = enemies.iter().map(|enemy| enemy.translation() + Vec3::Y * 1.2); // the chest
+    let help = ASSIST.help(look.eye, look.yaw, look.pitch, points, Some(&level.0), time.delta_secs());
+    look.yaw += help.turn.x;
+    look.pitch += help.turn.y;
+    look.stick_speed = TURN_SPEED * help.slow;
+    look.on_target = help.target.is_some(); // e.g. a crosshair that changes colour
+}
+```
+
+Give it the angles the camera is told to have, not the way the drawn view looks. A
+camera that eases (or springs) towards its angles lags behind them; a pull measured from
+the lagging view keeps pulling after the angles are already on the target, goes past and
+swings back. With the commanded angles the gap only ever shrinks.
+
+A [`FollowCamera`](reference.md#followcamera) does that sum itself:
+`FollowCamera::assist((target, facing), points, Some(&level), &ASSIST, seconds)` works
+out where the camera is told to be (its `yaw`, `pitch` and aiming place round the
+target, not where its easing has it yet) and answers in the camera's own terms: add
+`turn.x` to its `yaw` and `turn.y` to its `pitch`, and multiply its `turn_speed` and
+`tilt_speed` by `slow`. A `Swing::Free` camera keeps its yaw only while it aims, so it
+gets no help before that.
+
+With a level, a target behind a wall does not pull (one ray to the best candidate, not
+one to every target). `examples/targets` uses it while aiming, with checks: a target
+outside the cone leaves the aim where it is, one inside draws it on, closer each frame
+and never past. Not run on a console yet.
+
 Things to know:
 
 - **Where the colliders are.** Where the overlap pass put them at the end of the last
@@ -486,7 +596,8 @@ Things to know:
   gun towards the point it found (or the far end, when it found nothing), so that what
   is between the gun and the target is not missed.
 - **A fast blade.** The tip can move further in a frame than the blade is thick. Ask
-  twice: once along the blade, once from the tip's place last frame to this frame's.
+  twice: once along the blade, once from the tip's place last frame to this frame's
+  ([a swept blade](#a-swept-blade)).
 - **Counting each target once a swing.** [`HitOnce`](reference.md#hit-queries)
   remembers who was hit; `reset` it when a swing begins.
 - **Shapes.** A box is met by the line exactly; a ball met by a box has round edges and

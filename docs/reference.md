@@ -1109,6 +1109,10 @@ Builders: `new(target)`, `.at(distance, height)`, `.swing(swing)`, `.stick(port)
 frame of it, for a game that drives a camera by hand; `look(...)` is the same with the
 whole right stick (`Vec2`), which tilts it when `tilt_speed` is more than 0. Without the
 new fields set it places the camera exactly as it always did.
+`assist((target, facing), points, level, &assist, seconds) -> AssistHelp` is aim assist
+from where the camera is told to be ([`Assist`](#assist)), in the camera's own terms: add
+`turn.x` to `yaw` and `turn.y` to `pitch`, multiply `turn_speed` and `tilt_speed` by
+`slow`. A `Swing::Free` camera gets no help until it aims.
 
 ```rust
 commands.spawn((
@@ -2165,6 +2169,7 @@ is [Collision: hit queries](collision.md#3b-hit-queries-shots-aiming-and-swings)
 | `hits_in_ball(centre, radius, filter, &mut Vec<Entity>)` | Every collider overlapping a ball; the list is emptied first |
 | `hits_in_capsule(a, b, radius, filter, &mut Vec<Entity>)` | Every collider overlapping the capsule from `a` to `b` (any direction) |
 | `View::aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen (see [`View`](#view)) |
+| `Assist::help(eye, yaw, pitch, targets, level, seconds) -> AssistHelp` | Aim assist (see [`Assist`](#assist)) |
 
 ```rust
 let filter = HitFilter::mask(ENEMY).skipping(player);
@@ -2172,6 +2177,50 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
     if let Ok(mut health) = enemies.get_mut(hit.entity) { health.0 -= 10; }
 }
 ```
+
+#### `Assist`
+
+Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
+the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
+[Collision: aim assist](collision.md#aim-assist). A game that never calls it has none of
+its code. Not run on a console yet.
+
+| Field | Default | |
+|---|---|---|
+| `cone` | 0.12 | Radians between the view and the line to a target, at most, for it to pull |
+| `pull` | 6.0 | Each frame the aim closes this many times the frame's length of the angle left (at most all of it: never past) |
+| `slow` | 0.6 | The stick's speed over a target, as a share of its usual speed |
+| `reach` | 50.0 | Metres: a target further away does not pull |
+| `prefer: AssistPrefer` | `Centre` | With several in the cone, which pulls; see [`AssistPrefer`](#assistprefer) |
+
+| Method | |
+|---|---|
+| `help(eye, yaw, pitch, targets: impl IntoIterator<Item = Vec3>, level: Option<&Collision>, seconds) -> AssistHelp` | One frame, for a view from `eye` told to look the way `yaw` (0 along −z, more turns left) and `pitch` (above level) say. Give the commanded angles, not the eased view's. With `level`, a target behind a wall does not pull. Keeps nothing, allocates nothing |
+| `FollowCamera::assist(...)` | The same for a [`FollowCamera`](#followcamera) |
+
+```rust
+let help = Assist::default().help(eye, yaw, pitch, aim_points, Some(&level), dt);
+yaw += help.turn.x;
+pitch += help.turn.y;
+stick *= help.slow;
+```
+
+#### `AssistPrefer`
+
+Which target an [`Assist`](#assist) takes when several are in its cone: `Centre` (the
+default), the one nearest the middle of the screen; `Nearest`, the one nearest in metres.
+
+#### `AssistHelp`
+
+What an [`Assist`](#assist) does this frame.
+
+| Field | |
+|---|---|
+| `turn: Vec2` | Add `x` to the yaw and `y` to the pitch |
+| `slow` | Multiply the stick's turn by it; 1 with no target |
+| `target: Option<usize>` | The index, in the order given, of the target that pulls |
+
+`AssistHelp::NONE`: no target, no turn, the stick at its usual speed.
 
 #### `HitFilter`
 
