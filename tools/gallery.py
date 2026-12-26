@@ -1068,9 +1068,13 @@ def make_docs(site, examples):
             here = ' class="here" aria-current="page"' if other == key else ""
             return f'<li{chapter_class if chapter else ""}><a{here} href="{docs_prefix}{doc_file(other)}">{markdown.inline(title or titles[other])}</a></li>'
 
-        # The sidebar: the folders of short pages first, each sub-category folded away
-        # unless the page is in it; then the guides by category.
+        # The sidebar: the guides by category first ("Start here" on top), then the
+        # folders of short pages, each sub-category folded away unless the page is in it.
         sidebar = []
+        for group, pages in contents:
+            rows = [entry(other, title, nested(pages, at)) for at, (other, title, _) in enumerate(pages) if other not in folders]
+            if rows:
+                sidebar.append(f'<p class="group">{html.escape(group)}</p><ul>' + "".join(rows) + "</ul>")
         for folder, inside in folders.items():
             name = next(short for _, other, short, _ in top if other == folder)
             sidebar.append(f'<p class="group">{html.escape(name)}</p><ul class="folder">')
@@ -1081,10 +1085,6 @@ def make_docs(site, examples):
                 sidebar.extend(entry(other, title) for other, title, _ in pages)
                 sidebar.append("</ul></details></li>")
             sidebar.append("</ul>")
-        for group, pages in contents:
-            rows = [entry(other, title, nested(pages, at)) for at, (other, title, _) in enumerate(pages) if other not in folders]
-            if rows:
-                sidebar.append(f'<p class="group">{html.escape(group)}</p><ul>' + "".join(rows) + "</ul>")
         pager = []
         place = next(at for at, other in enumerate(walk) if other[1] == key)
         for step, label, kind in ((-1, "Previous", "prev"), (1, "Next", "next")):
