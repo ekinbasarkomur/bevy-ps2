@@ -194,7 +194,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   not run on one.
 
 ### Changed
-- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+-- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+ `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
   `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
 - `examples/vu1test` loads the fog programs and compares them on a console (two checks
   more on a PC, six more on a console).
