@@ -318,7 +318,9 @@ def check_object(extras, table, objects=None):
     kind = plain(extras.get(table.kind_property))
     kind = kind if isinstance(kind, str) else None
     for name, value in extras.items():
-        if table.is_pattern(name):
+        # (`InstanceOf` is the tools' own note on a collection instance, known even to
+        # a list written before it was.)
+        if table.is_pattern(name) or name == "InstanceOf":
             continue
         entry = table.entry(name, kind)
         if entry is None:

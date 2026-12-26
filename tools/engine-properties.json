@@ -34,6 +34,17 @@
    "on": "any object, usually an empty"
   },
   {
+   "name": "InstanceOf",
+   "type": "asset",
+   "default": "",
+   "about": "Which collection a collection instance is a copy of, by its whole name: the export does not say. The add-on writes it; the converter then leaves the copy out, and does not keep the property.",
+   "group": "Placement",
+   "asset": "scene",
+   "reads": "converter",
+   "on": "a collection instance",
+   "automatic": true
+  },
+  {
    "name": "Kind",
    "type": "asset",
    "default": "",

@@ -35,8 +35,9 @@ What is carried over:
     range is a warning, a `Kind` the game does not have stops the build
     (`--unknown-kind=warn` makes that a warning too).
   - copies of props placed as collection instances: an empty with a `PropSpawn` property
-    keeps its place and properties and loses the copy of the prop's objects under it
-    (the game spawns the prop there). The engine itself knows a few (docs/BLENDER.md): among them
+    (or `InstanceOf` = the collection's whole name, which is not kept) keeps its place
+    and properties and loses the copy of the collection's objects under it (the game
+    spawns the prop there). The engine itself knows a few (docs/BLENDER.md): among them
     `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
   - levels of detail (tools/lod.py, docs/lod.md): a mesh over its triangle budget is
@@ -162,8 +163,9 @@ def properties_of(node, notes, table=None):
         # `Event.<animation>.<name>` is an animation event, not a property of the object.
         if key.startswith("Event.") and key.count(".") >= 2:
             continue
-        # The level-of-detail settings are for the converter (tools/lod.py), not the game.
-        if key in lod.KEYS:
+        # The level-of-detail settings are for the converter (tools/lod.py), not the game;
+        # so is the note of which collection an instance is a copy of.
+        if key in lod.KEYS or key == "InstanceOf":
             continue
         # A number, an on/off switch or text as it is. A property written as a small
         # table with one entry ({"speed": 2}) counts as that entry's value. A list of
@@ -201,22 +203,26 @@ def check_properties(nodes, order, table, stem, options):
 def drop_instance_copies(doc, path, notes):
     """A collection instance in Blender (Add > Collection Instance) is exported as an
     empty with a whole copy of the collection's objects under it, and nothing that says
-    which collection it was. With a `PropSpawn` property on the empty (the add-on writes
-    it; so can a person) the game spawns the prop there itself, so the copy is left out:
-    the empty's children that are named like the top-level objects of the prop's own
-    file. Returns whether anything was dropped."""
+    which collection it was. So the empty says it itself, in a custom property: either
+    `PropSpawn` (the game spawns that prop there) or `InstanceOf` with the collection's
+    whole name (the Blender add-on writes both; so can a person). The copy is then left
+    out: the empty's children that are named like the top-level objects of the
+    collection's own file. Returns whether anything was dropped."""
     nodes = doc.get("nodes", [])
     dropped = False
     for node in nodes:
         extras = node.get("extras")
-        if not isinstance(extras, dict) or "PropSpawn" not in extras or not node.get("children"):
+        if not isinstance(extras, dict) or not node.get("children"):
             continue
-        prop = props.stored("PropSpawn", extras["PropSpawn"], None)
-        if not isinstance(prop, str):
-            continue
-        tops = prop_top_names(path, prop)
+        whole = props.stored("InstanceOf", extras.get("InstanceOf"), None)
+        prop = props.stored("PropSpawn", extras.get("PropSpawn"), None)
+        if not isinstance(whole, str):
+            if not isinstance(prop, str):
+                continue
+            whole = f"PROP_{prop}"
+        tops = top_names(path, whole)
         if tops is None:
-            notes.append(f"object '{node.get('name')}': PROP_{prop} was not found beside this file, so the objects under it are kept as they are")
+            notes.append(f"object '{node.get('name')}': {whole} was not found beside this file, so the objects under it are kept as they are")
             continue
         kept = [child for child in node["children"] if nodes[child].get("name") not in tops]
         if len(kept) != len(node["children"]):
@@ -227,13 +233,14 @@ def drop_instance_copies(doc, path, notes):
     return dropped
 
 
-def prop_top_names(path, prop):
-    """The names of the top-level objects of PROP_<prop>, read from its exported file:
-    in the folder `props` beside this file's folder, or in this file's own."""
+def top_names(path, collection):
+    """The names of the top-level objects of a prop or character collection, read from
+    its exported file: in its folder beside this file's folder, or in this file's own."""
     here = os.path.dirname(os.path.abspath(path))
-    for folder in (os.path.join(os.path.dirname(here), "props"), here):
+    home = "characters" if collection.startswith("CH_") else "props"
+    for folder in (os.path.join(os.path.dirname(here), home), here):
         for ending in (".glb", ".gltf"):
-            file = os.path.join(folder, f"PROP_{prop}{ending}")
+            file = os.path.join(folder, collection + ending)
             if os.path.isfile(file):
                 doc = Gltf(file).doc
                 nodes = doc.get("nodes", [])
