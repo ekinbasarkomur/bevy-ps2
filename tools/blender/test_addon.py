@@ -188,6 +188,7 @@ def main():
     bpy.ops.bevy_ps2.add_property(name="Spawner")
     bpy.ops.bevy_ps2.pick(name="Spawner", value="Guard")
     core.write(nest, core.table().entry("SpawnCount"), 3)
+    check("a spawner shows the fields of the kind it makes, to hand on", core.kind_for_fields(nest) == "Guard" and core.entry_for(nest, "Speed")["unit"] == "metres_per_second")
 
     # -- Copies of a prop: collection instances. ----------------------------------------
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children["LVL_Yard"]
@@ -198,6 +199,7 @@ def main():
     first.name = "Lamp.A"
     entry = core.entry_for(first, "Brightness")
     check("a copy's field shows the prop root's value and says where it is from", core.source_of(first, entry) == (2.0, "the root of PROP_Lamp"))
+    check("a field nobody set shows the game's own setting, where it has one", core.source_of(first, core.entry_for(first, "Tint")) == ([1.0, 0.902, 0.706], "the game's setting"))
     second = bpy.data.objects.new("Lamp.B", None)
     second.instance_type, second.instance_collection, second.location = "COLLECTION", lamp, (4.0, 2.0, 0.0)
     yard.objects.link(second)

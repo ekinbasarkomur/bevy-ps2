@@ -61,7 +61,8 @@ def merge(game, engine, name):
     # A rule without a description: known by name, so it is no typing mistake.
     for rule in sorted(registered - seen):
         properties.append({"name": rule, "type": "any", "about": "", "group": "", "from": "game", "registered": True})
-    out = {"format": 1, "game": name, "kind_property": kind_property, "kinds": kinds, "properties": properties}
+    out = {"format": 1, "game": name, "kind_property": kind_property, "kinds": kinds, "properties": properties,
+           "settings": dict(sorted(game.get("settings", {}).items()))}
     for key in ("patterns", "names", "export", "material_notes"):
         out[key] = engine.get(key, [])
     return out
@@ -89,6 +90,8 @@ class Table:
         self.kinds = {kind["name"]: kind for kind in content.get("kinds", [])}
         self.properties = {entry["name"]: entry for entry in content.get("properties", [])}
         self.patterns = content.get("patterns", [])
+        # The game-wide values: what a field is when neither the object nor its prop says.
+        self.settings = content.get("settings", {})
         # Every field of every kind, by name (the first kind that has it).
         self.fields = {}
         for kind in content.get("kinds", []):

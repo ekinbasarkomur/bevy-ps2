@@ -139,7 +139,7 @@ pub struct PropertyComponents {
     refers: Vec<(&'static str, Refer)>,
     kinds: Vec<KindRule>,
     kind_property: &'static str,
-    settings: Vec<(&'static str, Value)>,
+    pub(crate) settings: Vec<(&'static str, Value)>,
     #[cfg(feature = "describe")]
     pub(crate) described: Vec<Field>,
     #[cfg(feature = "describe")]

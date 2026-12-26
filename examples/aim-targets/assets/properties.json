@@ -889,6 +889,7 @@
    "registered": true
   }
  ],
+ "settings": {},
  "patterns": [
   {
    "pattern": "Event.<animation>.<name>",

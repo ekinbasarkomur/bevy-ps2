@@ -184,7 +184,8 @@ fn fields(out: &mut String, list: &[Field], indent: &str) {
 }
 
 /// The game's registrations as JSON: `kind_property`, `kinds`, `properties` (the ones
-/// described with `app.describe`) and `registered` (the names of every property rule).
+/// described with `app.describe`), `registered` (the names of every property rule) and
+/// `settings` (the game-wide values given with `app.property_default`).
 pub fn game_json(rules: Option<&PropertyComponents>) -> String {
     let mut out = String::from("{\n");
     let empty = PropertyComponents::default();
@@ -243,7 +244,18 @@ pub fn game_json(rules: Option<&PropertyComponents>) -> String {
     out.push_str(",\n \"registered\": ");
     let registered: std::vec::Vec<&str> = rules.rule_names().collect();
     names(&mut out, &registered);
-    out.push_str("\n}\n");
+    // The game-wide values (`app.property_default`), as they are stored.
+    out.push_str(",\n \"settings\": {");
+    for (n, (name, value)) in rules.settings.iter().enumerate() {
+        out.push_str(if n > 0 { ", " } else { "" });
+        quoted(&mut out, name);
+        out.push_str(": ");
+        match value {
+            crate::Value::Number(value) => number(&mut out, *value),
+            crate::Value::Text(text) => quoted(&mut out, text),
+        }
+    }
+    out.push_str("}\n}\n");
     out
 }
 

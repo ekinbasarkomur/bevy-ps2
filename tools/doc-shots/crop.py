@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts and shrinks the raw pictures of Blender for the book. Usage: crop.py <raw-folder> <out-folder>
+"""Cuts and shrinks the raw pictures of Blender for the book. Usage: crop.py <raw-folder> <out-folder> [--addon]
 
 Each picture is cut to the part that matters, halved (the window is drawn at twice the
 size on a high-density screen; a picture from an ordinary screen is kept as it is) and
@@ -26,15 +26,37 @@ KEEP = {
     "scene": (0.0, 0.07, 1.0, 0.93),
 }
 
+# The add-on's pictures (workflow_shots.py), for docs/images/workflow/: a panel is cut
+# below its last line by itself (`None` for the bottom), since panels differ in length.
+ADDON = {name: (0.065, 0.085, 1.0, None) for name in (
+    "panel-guard", "panel-door", "panel-lamp-copy", "panel-lamp-plain", "panel-lamp-root", "panel-crates", "panel-spawner",
+    "panel-wrong", "panel-typo", "panel-lod", "panel-search", "panel-role", "panel-game")}
+ADDON["view-hints"] = (0.1, 0.22, 0.95, 0.76)
+
+
+def last_line(picture):
+    """The share of the picture's height where its content ends: below it every row is
+    of one colour (the editor's empty background)."""
+    width, height = picture.size
+    pixels = picture.load()
+    # (Not the last rows nor the right edge: the area's rounded corners are there.)
+    for y in range(height - 24, 0, -1):
+        first = pixels[width // 8, y]
+        if any(pixels[x, y] != first for x in range(width // 8, width - 24, 3)):
+            return min(1.0, (y + 12) / height)
+    return 1.0
+
+
 raw, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-for name, (left, top, right, bottom) in KEEP.items():
+for name, (left, top, right, bottom) in (ADDON if "--addon" in sys.argv else KEEP).items():
     path = os.path.join(raw, name + ".png")
     if not os.path.exists(path):
         print(f"crop: no {name}.png: Blender did not write it")
         continue
     picture = Image.open(path).convert("RGB")
     width, height = picture.size
+    bottom = last_line(picture) if bottom is None else bottom
     picture = picture.crop((int(left * width), int(top * height), int(right * width), int(bottom * height)))
     if width > 700:  # a narrow area is over 700 pixels wide only at twice the size
         picture = picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS)

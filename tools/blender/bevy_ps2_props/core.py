@@ -37,10 +37,10 @@ props, lod = module("props"), module("lod")
 ROLES = {"LVL_": ("level", "levels"), "COL_": ("collision", "collision"), "PROP_": ("prop", "props"),
          "CH_": ("character", "characters"), "DEV_": ("developer", None)}
 ROLE_TEXT = {
-    "level": "a level: what you see. Exported to assets/levels/",
-    "collision": "a level's collision: never drawn. Exported to assets/collision/",
-    "prop": "a prop: a thing placed any number of times. Exported to assets/props/",
-    "character": "a character, with bones and animations. Exported to assets/characters/",
+    "level": "a level, exported to assets/levels/",
+    "collision": "a level's collision (never drawn), exported to assets/collision/",
+    "prop": "a prop, exported to assets/props/",
+    "character": "a character, exported to assets/characters/",
     "developer": "for the people who make the game: not exported",
     None: "not exported (no LVL_, COL_, PROP_ or CH_ at the start of its name)",
 }
@@ -174,10 +174,13 @@ def copy_root(thing):
 
 
 def kind_for_fields(thing):
-    """The kind whose fields the object shows: its own, or for a copy its prop's."""
+    """The kind whose fields the object shows: its own; for a copy its prop's; for a
+    spawner the kind it makes (its other properties are handed to each one made)."""
     kind = kind_of(thing)
     if kind is None and copy_root(thing) is not None:
         kind = kind_of(copy_root(thing))
+    if kind is None and isinstance(thing.get("Spawner"), str) and thing["Spawner"] in table().kinds:
+        kind = thing["Spawner"]
     return kind
 
 
@@ -285,7 +288,7 @@ def shown(entry, value):
             return f"{value * 100:g} %"
         return f"{value:g}{UNIT_WORD.get(unit, '')}"
     if isinstance(value, (list, tuple)):
-        return " ".join(f"{v:g}" for v in value) or "none"
+        return " ".join(f"{v:.3g}" if isinstance(v, float) else f"{v}" for v in value) or "none"
     return f"{value}" if value != "" else "empty"
 
 
@@ -301,6 +304,10 @@ def source_of(thing, entry):
         if entry.get("type") == "angle" and isinstance(value, (int, float)):
             value = math.degrees(value)
         return props.plain(value), f"the root of {thing.instance_collection.name}"
+    if name in table().settings:
+        value = table().settings[name]
+        numbers = props.numbers_of(value) if isinstance(value, str) and entry.get("type") in props.VECTOR_SIZE else None
+        return numbers or value, "the game's setting"
     kind = kind_for_fields(thing)
     known = table().kinds.get(kind, {}).get("fields", []) if kind else []
     if any(field["name"] == name for field in known):

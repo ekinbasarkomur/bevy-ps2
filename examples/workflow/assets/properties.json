@@ -1078,6 +1078,9 @@
    "registered": true
   }
  ],
+ "settings": {
+  "Tint": "1 0.902 0.706"
+ },
  "patterns": [
   {
    "pattern": "Event.<animation>.<name>",

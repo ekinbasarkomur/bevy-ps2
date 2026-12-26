@@ -544,19 +544,26 @@ def draw_role(layout, context, thing):
     if base:
         column.label(text=f"A coarser version of '{base[0]}' (level {base[1]}), by its name")
     if thing.instance_type == "COLLECTION" and thing.instance_collection:
-        column.label(text=f"A copy of {thing.instance_collection.name}")
-        column.label(text="Fields set here are this copy's own; the rest are the prop's")
+        if core.brings_model(thing, thing.instance_collection):
+            column.label(text=f"Shown as {thing.instance_collection.name}, which its kind loads in the game")
+        else:
+            column.label(text=f"A copy of {thing.instance_collection.name}")
+            column.label(text="Fields set here are this copy's own; the rest are the prop's")
     if home and core.prop_root(home) == thing and core.role_of(home.name)[0] in ("prop", "character"):
         column.label(text=f"The root of {home.name}: its values are every copy's defaults")
+    manager = context.window_manager
+    row = column.row()
+    row.alignment = "LEFT"
+    row.prop(manager, "bevy_ps2_role_tools", text="Change", icon="TRIA_DOWN" if manager.bevy_ps2_role_tools else "TRIA_RIGHT", emboss=False)
+    if not manager.bevy_ps2_role_tools:
+        return
     active = context.collection
     if active and active != context.scene.collection:
-        column.separator()
-        column.label(text=f"Collection {active.name}: make it")
+        column.label(text=f"Make the collection {active.name}:")
         row = column.row(align=True)
         for prefix, label in (("LVL_", "Level"), ("COL_", "Collision"), ("PROP_", "Prop"), ("CH_", "Character"), ("DEV_", "Dev only")):
             row.operator(SetRole.bl_idname, text=label, depress=active.name.startswith(prefix)).prefix = prefix
     if thing.type == "MESH":
-        column.separator()
         column.operator(AddCoarser.bl_idname, icon="MOD_DECIM")
 
 
@@ -566,23 +573,25 @@ def draw_kind(layout, context, thing, problems):
     kind = core.kind_for_fields(thing)
     if not known.kinds and name not in thing.keys():
         return
-    title = f"Kind: {kind}" if kind else "Kind"
+    own = core.kind_of(thing)
+    made = kind is not None and own is None and core.copy_root(thing) is None
+    title = f"Handed to each {kind} it makes" if made else f"Kind: {kind}" if kind else "Kind"
     body = section(layout, "bevy_ps2_kind", title, icon="SCRIPT")
     if body is None:
         return
-    own = core.kind_of(thing)
-    row = body.row(align=True)
-    row.alert = bool(problems.get(name))
-    row.label(text=name, icon="DOT" if own else "BLANK1")
-    row.operator(Pick.bl_idname, text=own or (f"{kind}  ·  the prop's" if kind else "(none)"), icon="DOWNARROW_HLT").name = name
-    if own:
-        row.operator(ResetField.bl_idname, text="", icon="X").name = name
+    if not made:
+        row = body.row(align=True)
+        row.alert = bool(problems.get(name))
+        row.label(text=name, icon="DOT" if own else "BLANK1")
+        row.operator(Pick.bl_idname, text=own or (f"{kind}  ·  the prop's" if kind else "(none)"), icon="DOWNARROW_HLT").name = name
+        if own:
+            row.operator(ResetField.bl_idname, text="", icon="X").name = name
     for message in problems.get(name, []):
         body.label(text=message, icon="ERROR")
     described = known.kinds.get(kind)
     if not described:
         return
-    if described.get("about"):
+    if described.get("about") and not made:
         body.label(text=described["about"], icon="INFO")
     for group, fields in grouped(described.get("fields", [])).items():
         target = body
@@ -633,6 +642,16 @@ def draw_unknown(layout, context, thing, problems):
             body.label(text="Event.<animation>.<name> = seconds into the animation")
             for key in events:
                 body.prop(thing, escape(key), text=key)
+    kind_fields = {f["name"] for f in known.kinds.get(kind or "", {}).get("fields", [])}
+    stray = [key for key in thing.keys() if key in known.fields and key not in known.properties and key not in kind_fields and not known.is_pattern(key)]
+    if stray:
+        body = section(layout, "bevy_ps2_stray", "Fields of a kind this object is not", icon="INFO")
+        if body is not None:
+            for key in stray:
+                owners = ", ".join(name for name, one in known.kinds.items() if any(f["name"] == key for f in one.get("fields", [])))
+                row = body.row(align=True)
+                row.label(text=f"{key} = {value_text(thing, key)}  ·  a field of {owners}: nothing reads it here")
+                row.operator(ResetField.bl_idname, text="", icon="X").name = key
     if odd:
         body = section(layout, "bevy_ps2_unknown", "Not known to the game", icon="ERROR")
         if body is None:
@@ -653,7 +672,9 @@ def draw_lod(layout, context, thing, problems):
     if thing.type != "MESH" or "LodLevels" not in known.properties:
         return
     in_use = any(key in thing.keys() for key in core.lod.KEYS + ("LodDistance",))
-    body = section(layout, "bevy_ps2_lod", "Levels of detail", open_by_default=in_use, icon="MOD_DECIM")
+    # (A heading remembers whether it was folded by its name: one name for objects that
+    # use it, another for those that do not, so that it is open exactly where in use.)
+    body = section(layout, "bevy_ps2_lod_used" if in_use else "bevy_ps2_lod", "Levels of detail", open_by_default=in_use, icon="MOD_DECIM")
     if body is None:
         return
     column = body.column(align=True)
@@ -781,7 +802,7 @@ def draw_game(layout, context):
         row.alert = item.level == "error"
         icon = {"error": "CANCEL", "warning": "ERROR"}.get(item.level, "INFO")
         row.operator(SelectFinding.bl_idname, text=item.thing, icon=icon).thing = item.thing
-        row.label(text=item.message)
+        column.label(text=item.message, icon="BLANK1")
 
 
 class AddMenu(bpy.types.Menu):
@@ -930,7 +951,7 @@ def draw_hints_3d():
         for radius, colour, label in rings:
             circle = [at + Vector((math.cos(a) * radius, math.sin(a) * radius, 0.0)) for a in (math.tau * step / 48 for step in range(49))]
             strip(circle, colour)
-            _labels.append((at + Vector((radius, 0.0, 0.0)), label, colour))
+            _labels.append((at + Vector((radius * 0.7071, radius * 0.7071, 0.0)), label, colour))
         forward = thing.matrix_world.to_3x3() @ Vector((0.0, 1.0, 0.0))
         heading = math.atan2(forward.y, forward.x)
         for reach, half in cones:
@@ -1023,6 +1044,7 @@ def register():
     manager = bpy.types.WindowManager
     manager.bevy_ps2_search = bpy.props.StringProperty(name="Search", description="Show only the properties whose names have this in them", options={"TEXTEDIT_UPDATE"})
     manager.bevy_ps2_hints = bpy.props.BoolProperty(name="Hints", default=True, description="Draw the selected objects' distances as rings, their references as lines, and kinds as labels")
+    manager.bevy_ps2_role_tools = bpy.props.BoolProperty(name="Change", description="Show the buttons that give the active collection a role by renaming it, and add a coarser version of the object")
     manager.bevy_ps2_findings = bpy.props.CollectionProperty(type=Finding)
     manager.bevy_ps2_checked = bpy.props.StringProperty()
     manager.bevy_ps2_preview = bpy.props.StringProperty()
@@ -1046,7 +1068,7 @@ def unregister():
     bpy.app.handlers.load_post.remove(on_load)
     bpy.app.handlers.save_pre.remove(on_save)
     bpy.types.VIEW3D_MT_add.remove(add_menu)
-    for name in ("bevy_ps2_search", "bevy_ps2_hints", "bevy_ps2_findings", "bevy_ps2_checked", "bevy_ps2_preview"):
+    for name in ("bevy_ps2_role_tools", "bevy_ps2_search", "bevy_ps2_hints", "bevy_ps2_findings", "bevy_ps2_checked", "bevy_ps2_preview"):
         delattr(bpy.types.WindowManager, name)
     del bpy.types.Scene.bevy_ps2_list
     del bpy.types.Scene.bevy_ps2_assets
