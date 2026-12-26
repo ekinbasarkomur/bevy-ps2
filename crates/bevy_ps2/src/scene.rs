@@ -1555,12 +1555,13 @@ impl Scenes {
     /// artist made (`_LOD1`, `_LOD2`, ... with no gap). The distance at which each
     /// takes over is its custom property `LodDistance` in metres; without one, 20 m
     /// for `_LOD1`, 40 m for `_LOD2`, and 20 m more for each after. A `LodHide`
-    /// property (metres) on the finest object hides it beyond that distance.
+    /// property (metres) on the finest object hides it beyond that distance. Up to
+    /// 31 coarser versions are looked for (`_LOD31`). A
+    /// version with a texture of its own (a smaller one) shows it.
     ///
     /// `player` is the [`AnimationPlayer`] of the root the scene was spawned under.
-    /// Returns how many objects got a `Lod`. Both objects must have one material (the
-    /// coarser mesh is drawn with the finer one's material); others are left as they
-    /// are. The system [`lods_from_names`](crate::lods_from_names) calls this for
+    /// Returns how many objects got a `Lod`. Both objects must have one material; others
+    /// are left as they are. The system [`lods_from_names`](crate::lods_from_names) calls this for
     /// every scene that is spawned.
     pub fn apply_lods(&self, player: &AnimationPlayer, commands: &mut Commands) -> usize {
         let Some(data) = self.scenes.get(player.scene.0) else {
@@ -1575,8 +1576,12 @@ impl Scenes {
             let Some(entity) = player.entity(number) else {
                 continue;
             };
-            let mut lod = crate::Lod::new(data.meshes[object.meshes.start].0);
-            for level in 1.. {
+            let finest = data.part(&data.meshes[object.meshes.start]);
+            let mut lod = crate::Lod::new(finest.mesh);
+            // Each version's own texture: the converter's automatic versions may have a
+            // smaller one (`<file>.<n>.qoi`). Swapped only if some version's differs.
+            let mut textures = alloc::vec![finest.texture];
+            for level in 1..=crate::lod::MOST_VERSIONS {
                 let name = format!("{}_LOD{level}", object.name);
                 let Some(coarser) = self.object_named(player.scene, &name) else {
                     break;
@@ -1593,10 +1598,15 @@ impl Scenes {
                         _ => None,
                     })
                     .unwrap_or(20.0 * level as f32);
-                lod = lod.then(data.meshes[other.meshes.start].0, distance);
+                let part = data.part(&data.meshes[other.meshes.start]);
+                lod = lod.then(part.mesh, distance);
+                textures.push(part.texture);
                 if let Some(coarser) = player.entity(coarser) {
                     commands.entity(coarser).remove::<Mesh3d>();
                 }
+            }
+            if textures.iter().any(|texture| *texture != finest.texture) {
+                lod = lod.textures(&textures);
             }
             // `LodHide` on the finest: beyond that distance, nothing is drawn.
             let hide = object

@@ -13,7 +13,7 @@
 //! The coarser meshes can come from Blender by name: an object `Tree_LOD1` beside an
 //! object `Tree` (see [`lods_from_names`] and `docs/BLENDER.md`).
 use crate::jobs::{self, State};
-use crate::render::FrameStats;
+use crate::render::{FrameStats, TextureId};
 use crate::render3d::{Mesh3d, MeshId};
 use crate::scene::{AnimationPlayer, Scenes};
 use alloc::vec::Vec;
@@ -39,8 +39,9 @@ use core::time::Duration;
 /// meshes, a switch to a coarser mesh happens a little beyond the distance and the
 /// switch back a little inside it ([`Lod::hysteresis`]).
 ///
-/// Only the mesh is swapped: colour, texture and the other settings of the `Mesh3d`
-/// stay, so the coarser meshes use the same texture layout.
+/// Only the mesh is swapped, unless [`Lod::textures`] gives each mesh its own texture
+/// (a coarser version with a smaller one, as the asset converter's automatic versions
+/// have): colour and the other settings of the `Mesh3d` stay.
 #[derive(Component, Clone, Debug, PartialEq)]
 #[component(on_add = enlist)]
 pub struct Lod {
@@ -51,6 +52,9 @@ pub struct Lod {
     hide: Option<f32>,
     /// The one showing now (`levels.len()`: none, hidden).
     current: usize,
+    /// Each mesh's own texture, finest first, if [`Lod::textures`] set them (empty:
+    /// the `Mesh3d`'s texture stays).
+    textures: Vec<Option<TextureId>>,
     /// How far past a distance the switch happens, as a share of that distance: with
     /// 0.1 and a distance of 20 m, coarser from 22 m on and finer again inside 18 m.
     pub hysteresis: f32,
@@ -69,6 +73,7 @@ impl Lod {
             levels: alloc::vec![(finest, 0.0)],
             hide: None,
             current: 0,
+            textures: Vec::new(),
             hysteresis: 0.1,
         }
     }
@@ -84,6 +89,16 @@ impl Lod {
     /// a switch, [`Lod::hysteresis`]).
     pub fn hide_beyond(mut self, distance: f32) -> Self {
         self.hide = Some(distance);
+        self
+    }
+
+    /// Gives each mesh its own texture, finest first, one for every mesh (`None`: no
+    /// texture): the texture is swapped with the mesh. A list of another length is
+    /// ignored. Call it after the last [`Lod::then`].
+    pub fn textures(mut self, textures: &[Option<TextureId>]) -> Self {
+        if textures.len() == self.levels.len() {
+            self.textures = textures.to_vec();
+        }
         self
     }
 
@@ -144,6 +159,10 @@ pub(crate) fn level_at(starts: &[f32], current: usize, distance: f32, hysteresis
     level
 }
 
+/// The most coarser versions read from Blender names (`_LOD1` to `_LOD31`); a
+/// [`Lod`] made in code has no limit.
+pub(crate) const MOST_VERSIONS: usize = 31;
+
 /// For an object named `Tree_LOD2`: the name of the object it is a coarser version of
 /// and which one it is (`("Tree", 2)`). `None` for any other name.
 pub(crate) fn coarser_name(name: &str) -> Option<(&str, usize)> {
@@ -180,6 +199,11 @@ fn choose(world: &mut World, state: &mut State, _: Duration) {
             let mesh = lod.levels.get(now).map_or(MeshId::NONE, |level| level.0);
             if part.mesh != mesh {
                 part.mesh = mesh;
+            }
+            if let Some(&texture) = lod.textures.get(now)
+                && part.texture != texture
+            {
+                part.texture = texture;
             }
             reduced += (now > 0) as u32;
         },
@@ -261,6 +285,16 @@ mod tests {
         hidden.current = 7;
         assert_eq!(hidden.pick(95.0), 7);
         assert_eq!(hidden.pick(89.0), 6);
+    }
+
+    #[test]
+    fn each_version_may_bring_its_own_texture() {
+        let mesh = |n| crate::render3d::MeshId::for_test(n);
+        let lod = Lod::new(mesh(0)).then(mesh(1), 10.0).then(mesh(2), 20.0);
+        let three = [Some(TextureId(4)), Some(TextureId(7)), None];
+        assert!(lod.clone().textures(&three[..2]).textures.is_empty());
+        let lod = lod.textures(&three);
+        assert_eq!(lod.textures, three);
     }
 
     #[test]
