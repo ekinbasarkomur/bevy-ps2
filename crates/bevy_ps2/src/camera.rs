@@ -312,6 +312,7 @@ pub enum Swing {
 #[component(on_add = enlist_follow)]
 #[require(Transform)]
 pub struct FollowCamera {
+    /// The entity the camera follows and looks at.
     pub target: Entity,
     /// Metres from the target, along the ground.
     pub distance: f32,
@@ -683,6 +684,7 @@ fn enlist_follow(mut world: DeferredWorld, _: HookContext) {
 #[component(on_add = enlist_fixed)]
 #[require(Transform)]
 pub struct FixedCamera {
+    /// The entity the camera keeps looking at.
     pub target: Entity,
     /// The camera looks at a point this far above the target's origin.
     pub look_height: f32,
@@ -720,6 +722,7 @@ fn enlist_fixed(mut world: DeferredWorld, _: HookContext) {
 #[component(on_add = enlist_rail)]
 #[require(Transform)]
 pub struct RailCamera {
+    /// The entity the camera keeps looking at, and stays beside along the rail.
     pub target: Entity,
     points: [Vec3; Self::POINTS],
     count: usize,
@@ -1018,7 +1021,9 @@ fn wobble(channel: u32, at: f32) -> f32 {
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 #[component(on_add = enlist_rig)]
 pub struct CameraBlend {
+    /// How long the move from one camera to the next takes, in seconds.
     pub seconds: f32,
+    /// The curve the move follows. `CameraBlend::new` gives `Ease::QuadraticInOut`.
     pub ease: Ease,
 }
 

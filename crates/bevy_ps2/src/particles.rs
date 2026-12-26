@@ -107,6 +107,7 @@ pub struct Emitter {
     /// The velocity a particle starts with, in units a second (pixels for a 2D
     /// emitter, metres for a 3D one), before [`spread`](Emitter::spread).
     pub velocity: Vec3,
+    /// How the start velocities differ from one particle to the next.
     pub spread: Spread,
     /// The start speed is multiplied by a number between these two: (1, 1) for none.
     pub speed: (f32, f32),

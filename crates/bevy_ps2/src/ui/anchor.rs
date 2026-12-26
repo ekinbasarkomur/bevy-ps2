@@ -22,7 +22,9 @@ use bevy_transform::components::Transform;
 /// let the player set it.
 #[derive(Resource, Clone, Copy, PartialEq, Debug)]
 pub struct SafeArea {
+    /// Pixels kept free at the left and at the right. 32 by default.
     pub x: f32,
+    /// Pixels kept free at the top and at the bottom. 24 by default.
     pub y: f32,
 }
 
@@ -60,14 +62,23 @@ pub struct Anchor {
 }
 
 impl Anchor {
+    /// The top left corner of the safe area.
     pub const TOP_LEFT: Anchor = Anchor::new(Align::Left, VAlign::Top);
+    /// The middle of the top edge.
     pub const TOP: Anchor = Anchor::new(Align::Centre, VAlign::Top);
+    /// The top right corner.
     pub const TOP_RIGHT: Anchor = Anchor::new(Align::Right, VAlign::Top);
+    /// The middle of the left edge.
     pub const LEFT: Anchor = Anchor::new(Align::Left, VAlign::Centre);
+    /// The centre of the screen.
     pub const CENTRE: Anchor = Anchor::new(Align::Centre, VAlign::Centre);
+    /// The middle of the right edge.
     pub const RIGHT: Anchor = Anchor::new(Align::Right, VAlign::Centre);
+    /// The bottom left corner.
     pub const BOTTOM_LEFT: Anchor = Anchor::new(Align::Left, VAlign::Bottom);
+    /// The middle of the bottom edge.
     pub const BOTTOM: Anchor = Anchor::new(Align::Centre, VAlign::Bottom);
+    /// The bottom right corner.
     pub const BOTTOM_RIGHT: Anchor = Anchor::new(Align::Right, VAlign::Bottom);
 
     /// At this side and this height of the safe area.

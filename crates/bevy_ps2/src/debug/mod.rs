@@ -91,11 +91,17 @@ impl Plugin for DebugPlugin {
 pub struct DebugKeys {
     /// The controller they are read from: port 1 unless changed.
     pub port: Port,
+    /// Held together, these show and hide the [`DebugOverlay`]. SELECT + L1 + R1.
     pub overlay: &'static [GamepadButton],
+    /// These show and hide colliders and level collision. SELECT + L1 + □.
     pub colliders: &'static [GamepadButton],
+    /// These take the [`FlyCamera`] and hand back. SELECT + L2 + R2.
     pub fly: &'static [GamepadButton],
+    /// These stop and start the game's clock. SELECT + START.
     pub pause: &'static [GamepadButton],
+    /// These move the game on by one frame, with the clock stopped. SELECT + d-pad right.
     pub step: &'static [GamepadButton],
+    /// These switch slow motion (`slow_speed`) on and off. SELECT + d-pad down.
     pub slow: &'static [GamepadButton],
     /// How fast the game's clock runs in slow motion: a quarter of its speed.
     pub slow_speed: f32,
@@ -234,6 +240,7 @@ impl DebugTime {
         }
     }
 
+    /// Whether the clock is stopped.
     pub fn is_paused(&self) -> bool {
         self.paused
     }
@@ -251,6 +258,7 @@ impl DebugTime {
         self.speed = speed.max(0.0);
     }
 
+    /// How fast the game's clock runs: 1 is as ever. See [`set_speed`](Self::set_speed).
     pub fn speed(&self) -> f32 {
         self.speed
     }

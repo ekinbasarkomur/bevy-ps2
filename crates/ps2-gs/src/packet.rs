@@ -32,6 +32,7 @@ impl Default for Packet {
 }
 
 impl Packet {
+    /// An empty packet.
     pub fn new() -> Self {
         Self {
             q: Vec::new(),
@@ -121,6 +122,7 @@ impl Packet {
         self.writes
     }
 
+    /// True when the packet holds nothing to send.
     pub fn is_empty(&self) -> bool {
         self.q.is_empty()
     }

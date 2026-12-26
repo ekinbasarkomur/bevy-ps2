@@ -330,10 +330,14 @@ yet.*
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
 | `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
 | `bilin` | A measuring program for smoothed textures, which the engine does not have: probes drawn smoothed and with their texture coordinates, to be dumped from a console and fitted (`tools/fit-bilinear.py`). Not run on a console yet | 3 | not yet |
+| `trial-own`, `trial-bullet` | The physics trial: one small game of falling crates on the engine's own physics and on Bullet, to compare what each costs ([docs/physics-trial.md](docs/physics-trial.md)) | 12 each | ✅ |
 | `threads`, `spin`, `oops` | The console's threads; a program that hangs on purpose; one that panics, faults and overflows on purpose, to show the message on the TV | — | ✅ |
 
 "Checks" is the number of checks in the example's PC run (a console run can have one
-more, for timing).
+more, for timing). [Every example](docs/examples.md) has the same list with a picture of
+each, how to run it and its controls; every option of `./x`, every environment variable
+and every cargo feature is in
+[Settings and environment variables](docs/settings.md).
 
 `hopper`, `scene` and the starter from `./x new` now move their player with the
 engine's `Character` instead of code of their own. Their checks pass unchanged on PC

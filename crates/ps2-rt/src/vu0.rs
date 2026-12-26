@@ -51,8 +51,11 @@ use glam::{Affine3A, Mat4, Quat, Vec3, Vec3A, Vec4};
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TransformLayout {
+    /// Where it is, as in Bevy's `Transform`.
     pub translation: Vec3,
+    /// Which way it is turned.
     pub rotation: Quat,
+    /// How much bigger or smaller it is along each axis.
     pub scale: Vec3,
 }
 

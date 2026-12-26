@@ -23,6 +23,7 @@ type Rect<T> = (T, T, T, T);
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 #[require(Transform)]
 pub struct NineSlice {
+    /// The picture the panel is stretched from.
     pub texture: TextureId,
     /// The part of the texture that is the panel's picture, as (left, top, right,
     /// bottom) in texels; `None` = all of it. (A frame of a sheet:
@@ -36,6 +37,7 @@ pub struct NineSlice {
     pub size: Vec2,
     /// As for a [`Sprite`].
     pub tint: Color,
+    /// 255 = as opaque as the texture says, 0 = invisible.
     pub opacity: u8,
 }
 
@@ -111,9 +113,11 @@ pub(crate) struct Slices([Entity; 9]);
 #[derive(Component, Clone, Copy, PartialEq, Debug)]
 #[require(Transform)]
 pub struct Bar {
+    /// Width and height of the whole bar on screen, in pixels.
     pub size: Vec2,
     /// How full: 0 to 1.
     pub value: f32,
+    /// The colour of the filled part.
     pub fill: Color,
     /// The colour of the empty part; `None` = nothing is drawn there.
     pub back: Option<Color>,

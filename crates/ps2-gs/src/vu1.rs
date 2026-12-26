@@ -34,13 +34,18 @@ pub const OUTPUT: usize = 10;
 /// The same two for a batch with coloured lights ([`Setup::lights`]), whose settings
 /// take five quadwords more.
 const LIT_HEADER: usize = 21;
+/// Address (in quadwords) of the first quadword the program with coloured lights
+/// sends to the GS.
 pub const LIT_OUTPUT: usize = 15;
 /// The same for the two programs that also do fog and moving texture points
 /// (`vu/mesh_fog.vsm` and `vu/mesh_lit_fog.vsm`): one register write more goes to the
 /// GS (the fog's colour), and the lit one has a quadword more of settings.
 const FOG_HEADER: usize = 17;
+/// Address (in quadwords) of the first quadword the fog program sends to the GS.
 pub const FOG_OUTPUT: usize = 10;
 const LIT_FOG_HEADER: usize = 23;
+/// Address (in quadwords) of the first quadword the program with coloured lights and
+/// fog sends to the GS.
 pub const LIT_FOG_OUTPUT: usize = 16;
 /// Quadwords per corner, in and out.
 pub const CORNER: usize = 3;
@@ -111,6 +116,7 @@ pub struct Fog {
     pub color: [u8; 3],
     /// Nearer than this there is no fog; from `end` on there is nothing else.
     pub start: f32,
+    /// From this depth on there is nothing but the fog's colour.
     pub end: f32,
 }
 
@@ -146,6 +152,7 @@ pub struct Lights {
     /// The light a surface facing straight up gets from all around, and one facing
     /// straight down; surfaces in between get a mix of the two.
     pub sky: [f32; 3],
+    /// The light a surface facing straight down gets from all around: red, green, blue.
     pub ground: [f32; 3],
 }
 
@@ -596,10 +603,12 @@ impl Batch {
         self.data.extend_from_slice(corners);
     }
 
+    /// How many triangles the batch holds.
     pub fn len(&self) -> usize {
         self.triangles
     }
 
+    /// True when the batch holds no triangles.
     pub fn is_empty(&self) -> bool {
         self.triangles == 0
     }
@@ -832,12 +841,15 @@ pub fn settle(corners: &[u128]) {
 mod imp {
     use super::Batch;
 
+    /// The vector unit's stand-in on PC and web: it keeps what each batch would send to
+    /// the GS.
     pub struct Vu1 {
         /// What the batches queued so far would send to the GS.
         queued: alloc::vec::Vec<alloc::vec::Vec<u128>>,
     }
 
     impl Vu1 {
+        /// Always there off the console.
         pub fn new() -> Option<Vu1> {
             Some(Vu1 {
                 queued: alloc::vec::Vec::new(),
@@ -853,6 +865,7 @@ mod imp {
             true
         }
 
+        /// Nothing to wait for off the console: always true.
         pub fn wait(&mut self) -> bool {
             true
         }
@@ -993,6 +1006,7 @@ mod imp {
     /// Longest we wait for VU1 before giving up on it, in loop turns (roughly a quarter second).
     const PATIENCE: u32 = 4_000_000;
 
+    /// The second vector unit (VU1), with the mesh programs loaded.
     pub struct Vu1 {
         /// The VIF packet being sent; kept to reuse its memory.
         packet: Vec<u128>,

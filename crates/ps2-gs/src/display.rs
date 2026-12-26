@@ -9,9 +9,11 @@ use ps2_sys::kernel;
 pub struct Corner {
     /// Position in 1/16 pixel from the top-left of the screen.
     pub x: i32,
+    /// Down from the top of the screen, in 1/16 pixel.
     pub y: i32,
     /// 0 (farthest) to 65535 (nearest).
     pub depth: u32,
+    /// The colour at this corner.
     pub color: Rgb,
     /// 128 is solid, 0 invisible (matters to blended and cut-out triangles).
     pub alpha: u8,
@@ -68,8 +70,11 @@ pub(crate) const CENTER: i32 = 2048;
 /// `flip` once per frame: the finished picture goes on screen and drawing moves to the other
 /// buffer, so a half-drawn frame is never visible.
 pub struct Screen {
+    /// The TV system the screen was set up for: PAL or NTSC.
     pub region: Region,
+    /// Width of the picture, in pixels.
     pub width: u32,
+    /// Height of the picture, in pixels.
     pub height: u32,
     /// Buffer (0 or 1) the TV shows.
     shown: u32,
@@ -246,6 +251,7 @@ impl Screen {
         p.send();
     }
 
+    /// Whether the screen has a depth buffer.
     pub fn has_depth(&self) -> bool {
         self.depth
     }

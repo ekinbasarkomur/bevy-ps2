@@ -44,21 +44,37 @@ pub enum Error {
 pub struct Buttons(pub u16);
 
 impl Buttons {
+    /// SELECT.
     pub const SELECT: Buttons = Buttons(0x0001);
+    /// L3: the left stick pressed in.
     pub const L3: Buttons = Buttons(0x0002);
+    /// R3: the right stick pressed in.
     pub const R3: Buttons = Buttons(0x0004);
+    /// START.
     pub const START: Buttons = Buttons(0x0008);
+    /// D-pad up.
     pub const UP: Buttons = Buttons(0x0010);
+    /// D-pad right.
     pub const RIGHT: Buttons = Buttons(0x0020);
+    /// D-pad down.
     pub const DOWN: Buttons = Buttons(0x0040);
+    /// D-pad left.
     pub const LEFT: Buttons = Buttons(0x0080);
+    /// L2, the lower left shoulder button.
     pub const L2: Buttons = Buttons(0x0100);
+    /// R2, the lower right shoulder button.
     pub const R2: Buttons = Buttons(0x0200);
+    /// L1, the upper left shoulder button.
     pub const L1: Buttons = Buttons(0x0400);
+    /// R1, the upper right shoulder button.
     pub const R1: Buttons = Buttons(0x0800);
+    /// Triangle (△).
     pub const TRIANGLE: Buttons = Buttons(0x1000);
+    /// Circle (○).
     pub const CIRCLE: Buttons = Buttons(0x2000);
+    /// Cross (✕).
     pub const CROSS: Buttons = Buttons(0x4000);
+    /// Square (□).
     pub const SQUARE: Buttons = Buttons(0x8000);
 
     /// True if every button in `which` is held down.

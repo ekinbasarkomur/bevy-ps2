@@ -106,6 +106,7 @@ impl Default for HitFilter {
 /// it is gone, so ask with `Query::get` rather than unwrap.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ColliderHit {
+    /// The entity whose collider is met.
     pub entity: Entity,
     /// Metres from the start of the ray, or travelled by the ball before it touches.
     /// 0 when the ray starts inside the shape or the ball already overlaps it.
@@ -125,6 +126,7 @@ pub enum FirstHit {
     /// A surface of the level's [`Collision`]. For a ball, `distance` is how far it
     /// travelled and `point` the point of the level it touches.
     Level(Hit),
+    /// A [`Collider`](crate::Collider) on an entity.
     Collider(ColliderHit),
 }
 
@@ -550,8 +552,11 @@ impl Default for Assist {
 /// given, of the target that pulls (for a crosshair that changes over it).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AssistHelp {
+    /// Radians to add to the camera's yaw (`x`) and pitch (`y`) this frame.
     pub turn: Vec2,
+    /// What to multiply the stick's turn by: 1 with no target, [`Assist::slow`] with one.
     pub slow: f32,
+    /// The index, in the list given, of the target that pulls; `None` when there is none.
     pub target: Option<usize>,
 }
 

@@ -26,6 +26,7 @@ use ps2_rt::float::sqrt;
 pub struct Hit {
     /// Metres from the start of the line.
     pub distance: f32,
+    /// Where the line meets the surface, in the world.
     pub point: Vec3,
     /// The direction the surface faces there, length 1, on the side the line came from.
     pub normal: Vec3,
@@ -183,9 +184,15 @@ fn meets(triangle: &[Vec3; 3], from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Shape {
     /// A ball.
-    Sphere { radius: f32 },
+    Sphere {
+        /// Its radius, in metres, before the entity's scale.
+        radius: f32,
+    },
     /// A box whose sides lie along the world's axes; `half` is half its size.
-    Cuboid { half: Vec3 },
+    Cuboid {
+        /// Half its width, height and depth, in metres, before the entity's scale.
+        half: Vec3,
+    },
 }
 
 /// A shape on an entity, for asking what touches what. The entity needs a `Transform`.
@@ -200,6 +207,7 @@ pub enum Shape {
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist)]
 pub struct Collider {
+    /// What it looks like: a ball or a box.
     pub shape: Shape,
     /// The shape's middle, from the entity's own place, in the entity's own space.
     pub offset: Vec3,
@@ -361,7 +369,9 @@ fn touch(a: &Solid, b: &Solid) -> bool {
 /// If one of the two is a trigger it is `a`; otherwise the order is of no meaning.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OverlapStarted {
+    /// One of the two entities; the trigger, if one of them is a trigger.
     pub a: Entity,
+    /// The other entity.
     pub b: Entity,
 }
 
@@ -369,7 +379,9 @@ pub struct OverlapStarted {
 /// so an entity named here may not exist any more. See [`OverlapStarted`].
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OverlapEnded {
+    /// One of the two entities; the trigger, if one of them is a trigger.
     pub a: Entity,
+    /// The other entity.
     pub b: Entity,
 }
 

@@ -543,6 +543,7 @@ impl Mesh {
         Self::cuboid(Vec3::splat(size))
     }
 
+    /// How many triangles the mesh has.
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
     }
@@ -772,6 +773,7 @@ impl Meshes {
         Ok(self.add(Mesh::from_obj(text)?))
     }
 
+    /// Keeps a mesh made in code and gives the number to draw it by.
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
         MeshId(self.0.push(mesh))
     }
@@ -786,6 +788,7 @@ impl Meshes {
         self.0.len()
     }
 
+    /// True when no meshes are loaded.
     pub fn is_empty(&self) -> bool {
         self.0.len() == 0
     }
@@ -806,6 +809,7 @@ impl Meshes {
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Mesh3d {
+    /// The mesh to draw.
     pub mesh: MeshId,
     /// The mesh's colour; with a texture or face colours, multiplied with them (white = unchanged).
     pub color: Color,
@@ -868,11 +872,13 @@ impl Mesh3d {
         }
     }
 
+    /// The same mesh with this picture wrapped over it. The mesh must have texture coordinates.
     pub fn textured(mut self, texture: TextureId) -> Self {
         self.texture = Some(texture);
         self
     }
 
+    /// The same mesh shaded smoothly across faces, for round things.
     pub fn smooth(mut self) -> Self {
         self.smooth = true;
         self
@@ -890,6 +896,7 @@ pub struct Camera3d {
     pub fov_degrees: f32,
     /// Nearest and farthest distance drawn. Keep `far / near` small: depth has only 16 bits.
     pub near: f32,
+    /// The farthest distance drawn, in metres. 100 by default.
     pub far: f32,
 }
 
@@ -955,11 +962,14 @@ impl Sun {
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
 #[component(on_add = enlist_coloured)]
 pub struct Ambient {
+    /// The colour of the light from above.
     pub sky: Color,
+    /// The colour of the light from below.
     pub ground: Color,
 }
 
 impl Ambient {
+    /// This colour from above and this one from below.
     pub fn new(sky: Color, ground: Color) -> Self {
         Ambient { sky, ground }
     }
@@ -1046,6 +1056,7 @@ pub struct Sky {
 }
 
 impl Sky {
+    /// A sky of these three colours: overhead, at the horizon, and below it.
     pub fn new(top: Color, horizon: Color, below: Color) -> Self {
         Sky {
             top,
@@ -1076,13 +1087,16 @@ impl Sky {
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_fog)]
 pub struct Fog {
+    /// The colour things fade to with distance.
     pub color: Color,
     /// Where the fog begins and where nothing else is left, in metres from the camera.
     pub start: f32,
+    /// Where nothing but the fog's colour is left, in metres from the camera.
     pub end: f32,
 }
 
 impl Fog {
+    /// Fog of this colour from `start` to `end` metres from the camera.
     pub fn new(color: Color, start: f32, end: f32) -> Self {
         Fog { color, start, end }
     }

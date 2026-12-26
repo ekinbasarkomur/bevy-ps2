@@ -56,16 +56,23 @@ impl Rgb {
 /// pixels; see [`Screen::triangle_fine`].
 #[derive(Clone, Copy)]
 pub struct FineVertex {
+    /// From the left of the screen, in sixteenths of a pixel.
     pub x: i32,
+    /// From the top of the screen, in sixteenths of a pixel.
     pub y: i32,
+    /// The colour at this point.
     pub color: Rgb,
+    /// How solid it is: 0x80 is solid, 0 invisible.
     pub alpha: u8,
 }
 
 /// A 2D point in pixels, with a colour.
 #[derive(Clone, Copy)]
 pub struct Vertex {
+    /// From the left of the screen, in pixels.
     pub x: i32,
+    /// From the top of the screen, in pixels.
     pub y: i32,
+    /// The colour at this point.
     pub color: Rgb,
 }

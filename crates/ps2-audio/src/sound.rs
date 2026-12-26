@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 /// A recording: 16-bit samples, mono, at [`SAMPLE_RATE`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sound {
+    /// The samples, one after another, [`SAMPLE_RATE`] of them a second.
     pub samples: Vec<i16>,
 }
 

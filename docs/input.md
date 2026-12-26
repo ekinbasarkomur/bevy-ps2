@@ -414,6 +414,21 @@ everything else it depends on is the same. Move things per frame, or keep the ch
 tolerant, where a console's clock could differ from a PC's (see
 [Testing a game](testing.md#scripted-and-recorded-input)).
 
+## What it costs
+
+- **Reading the controllers** is done once a frame for the two ports, before the game's
+  systems run. Only what changed since the last frame is written to the `Gamepad`
+  component, so a controller nobody touches costs a comparison. This is the part that
+  has run on a console; its time is inside every frame time this book quotes (for
+  example the 2.8 ms of `examples/quads`, see
+  [Performance](performance.md#what-things-cost)).
+- **The action map** has a fixed size (two players, a fixed number of actions and
+  bindings), allocates nothing, and is worked out once a frame only in a game that
+  binds something: a game that binds nothing has none of its code. Not measured on
+  a console yet.
+- **Rumble, pressures, the dead zone and a recording** cost nothing until a game asks
+  for them. Not run on a console yet.
+
 ## Not there yet
 
 The multitap (more than two controllers), and controllers other than the standard pad

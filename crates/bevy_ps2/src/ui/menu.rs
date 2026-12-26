@@ -22,6 +22,7 @@ pub struct MenuStyle {
     pub scale: i32,
     /// The colour of an item, and of the item the focus is on.
     pub plain: Color,
+    /// The colour of the item the focus is on.
     pub focused: Color,
     /// Written before and after the item the focus is on; `("", "")` for nothing.
     pub marks: (&'static str, &'static str),
@@ -63,6 +64,7 @@ pub struct Menu {
     pub active: bool,
     /// Pixels from one column to the next and from one row to the next.
     pub spacing: Vec2,
+    /// How the items look: text size, colours, the marks round the focused item.
     pub style: MenuStyle,
 }
 
@@ -128,9 +130,13 @@ pub enum Widget {
     /// A number from `min` to `max`; left and right change it by `step`:
     /// [`MenuChanged`] with the new value.
     Slider {
+        /// The number it holds now.
         value: i32,
+        /// The smallest number it can hold.
         min: i32,
+        /// The largest number it can hold.
         max: i32,
+        /// How much one push to the left or right changes it.
         step: i32,
     },
 }
@@ -169,7 +175,9 @@ impl Widget {
 #[derive(Component, Clone, Debug)]
 #[require(Transform)]
 pub struct MenuItem {
+    /// The item's words, written before its value.
     pub label: String,
+    /// What kind of item it is, and the value it holds.
     pub widget: Widget,
     /// Its place in the menu, set by the plugin.
     index: usize,
@@ -261,7 +269,9 @@ impl MenuItem {
 /// The player chose a button: confirm was pressed with the focus on it.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuChosen {
+    /// The menu's entity.
     pub menu: Entity,
+    /// The chosen item's entity.
     pub item: Entity,
     /// The item's place in the menu.
     pub index: usize,
@@ -270,15 +280,20 @@ pub struct MenuChosen {
 /// The player changed a toggle (`value` 1 or 0) or a slider (its new number).
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuChanged {
+    /// The menu's entity.
     pub menu: Entity,
+    /// The changed item's entity.
     pub item: Entity,
+    /// The item's place in the menu.
     pub index: usize,
+    /// The new value: 1 or 0 for a toggle, the number for a slider.
     pub value: i32,
 }
 
 /// The player pressed back while this menu was active.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuBack {
+    /// The menu's entity.
     pub menu: Entity,
 }
 

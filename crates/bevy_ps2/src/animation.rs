@@ -422,6 +422,7 @@ pub struct AnimationEvent {
     pub entity: Entity,
     /// The player's scene, and the number of the animation in it.
     pub scene: SceneId,
+    /// The number of the animation among the scene's animations, counted from 0.
     pub animation: usize,
     /// The number of the event among that animation's events, in the order of their
     /// times ([`Scenes::animation_events`](crate::Scenes::animation_events)).

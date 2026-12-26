@@ -168,12 +168,14 @@ pub struct Autosaved(pub Result<(), SaveError>);
 /// THE MEMORY CARD".
 #[derive(Component)]
 pub struct SaveNotice {
+    /// The words the text shows while a save is being written.
     pub words: String,
     /// Whether the text holds the words now.
     shown: bool,
 }
 
 impl SaveNotice {
+    /// A notice with these words, not shown yet.
     pub fn new(words: impl Into<String>) -> SaveNotice {
         SaveNotice {
             words: words.into(),

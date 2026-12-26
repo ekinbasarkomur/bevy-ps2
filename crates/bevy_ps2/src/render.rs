@@ -30,6 +30,7 @@ use ps2_rt::time;
 pub struct Quad {
     /// Width and height in pixels.
     pub size: Vec2,
+    /// The colour it is filled with.
     pub color: Color,
 }
 
@@ -87,7 +88,9 @@ impl TextureId {
 /// `y` top to bottom. One picture of a character facing right is then enough for both ways.
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Flip {
+    /// Mirrored left to right.
     pub x: bool,
+    /// Mirrored top to bottom.
     pub y: bool,
 }
 
@@ -103,6 +106,7 @@ impl Flip {
 /// screen. Keep it on whole pixels, or what is drawn is moved by the nearest whole pixel.
 #[derive(Resource, Clone, Copy, PartialEq, Debug, Default)]
 pub struct Camera2d {
+    /// The point of the 2D world at the centre of the screen, in pixels. (0, 0) by default.
     pub position: Vec2,
 }
 
@@ -123,6 +127,7 @@ impl Parallax {
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Sprite {
+    /// The picture it shows.
     pub texture: TextureId,
     /// Width and height on screen, in pixels. The texture is stretched to fit, without smoothing.
     pub size: Vec2,
@@ -151,13 +156,16 @@ impl Sprite {
 #[derive(Component, Clone)]
 #[require(Transform)]
 pub struct Text {
+    /// The characters to show.
     pub text: String,
     /// Each character is `8 * scale` pixels wide and tall.
     pub scale: i32,
+    /// The colour of the characters.
     pub color: Color,
 }
 
 impl Text {
+    /// This text, with characters of `8 * scale` pixels, in this colour.
     pub fn new(text: impl Into<String>, scale: i32, color: Color) -> Self {
         Text {
             text: text.into(),
@@ -180,6 +188,7 @@ impl Default for ClearColor {
 /// The screen, its textures and the packet being built for the current frame.
 #[derive(Resource)]
 pub struct Display {
+    /// The screen: its size, its TV system and its two buffers.
     pub screen: Screen,
     packet: Packet,
     font: Font,
@@ -470,6 +479,7 @@ pub struct FrameStats {
     pub lod_reduced: u32,
     /// Microseconds the last frame spent drawing 3D, and drawing 2D (both part of `work_micros`).
     pub draw_3d_micros: u32,
+    /// Microseconds the last frame spent drawing 2D (part of `work_micros`).
     pub draw_2d_micros: u32,
     /// Where the last frame's time went, in more detail: for finding what to speed up.
     pub profile: Profile,
@@ -491,18 +501,24 @@ pub struct Profile {
     /// `PostUpdate` (the game's systems, fixed-step schedules, state changes); and from
     /// there to the start of drawing (animation, passing transforms down, bones).
     pub early_micros: u32,
+    /// Microseconds from the start of `PreUpdate` to the start of `PostUpdate`: the game's
+    /// systems, fixed-step schedules, state changes.
     pub update_micros: u32,
+    /// Microseconds from the start of `PostUpdate` to the start of drawing: animation,
+    /// passing transforms down, bones.
     pub late_micros: u32,
     /// Listing what there is to draw and where.
     pub collect_micros: u32,
     /// Meshes cut on the CPU at the edge of the view, and how many there were.
     pub cpu_micros: u32,
+    /// How many meshes were cut on the CPU.
     pub cpu_meshes: u32,
     /// Why those meshes were on the CPU: they reached the near plane; they were mirrored
     /// (a negative scale); or they reached the sides of what the graphics chip can draw.
     pub cpu_reasons: [u32; 3],
     /// Handing meshes to the vector unit, and how many there were.
     pub vu1_queue_micros: u32,
+    /// How many meshes were handed to the vector unit.
     pub vu1_meshes: u32,
     /// Sending the queue and waiting for the vector unit and the graphics chip to finish.
     pub vu1_wait_micros: u32,
@@ -512,6 +528,7 @@ pub struct Profile {
     /// `late_micros`), and sending them to the graphics chip (part of
     /// `draw_3d_micros` for 3D emitters, of `draw_2d_micros` for 2D ones).
     pub particle_step_micros: u32,
+    /// Microseconds spent sending particles to the graphics chip.
     pub particle_draw_micros: u32,
 }
 

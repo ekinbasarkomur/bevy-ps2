@@ -90,6 +90,7 @@ impl Audio {
         self.mixer.play_with(sound, how)
     }
 
+    /// Loudness of a playing sound, 0..=255. Nothing happens if it has ended.
     pub fn set_volume(&mut self, voice: Voice, volume: u8) {
         self.mixer.set_volume(voice, volume);
     }
@@ -104,6 +105,7 @@ impl Audio {
         self.mixer.set_pitch(voice, per_mille);
     }
 
+    /// Stops a playing sound at once. Nothing happens if it has ended.
     pub fn stop(&mut self, voice: Voice) {
         self.mixer.stop(voice);
     }
@@ -186,6 +188,7 @@ impl Audio {
         self.leaving.is_some()
     }
 
+    /// Stops the music at once, and any music that was still fading out.
     pub fn stop_music(&mut self) {
         self.music = None;
         self.leaving = None;
@@ -303,12 +306,14 @@ fn loudest<'a>(samples: impl Iterator<Item = &'a i16>) -> i16 {
 #[require(Transform)]
 #[component(on_add = enlist, on_remove = silence)]
 pub struct SoundEmitter {
+    /// The sound it plays.
     pub sound: SoundId,
     /// How loud it is right at the listener, 0..=255.
     pub volume: u8,
     /// The distance at which it can no longer be heard, in the world's units. The
     /// loudness falls in a straight line from `volume` at the listener to nothing here.
     pub range: f32,
+    /// Whether the sound repeats (true) or plays once (false).
     pub looped: bool,
     /// The volume control it obeys.
     pub group: Group,
@@ -345,11 +350,13 @@ impl SoundEmitter {
         }
     }
 
+    /// The same emitter this loud right at the listener, 0..=255.
     pub fn with_volume(mut self, volume: u8) -> Self {
         self.volume = volume;
         self
     }
 
+    /// The same emitter obeying this volume control instead of `Group::Effects`.
     pub fn with_group(mut self, group: Group) -> Self {
         self.group = group;
         self
