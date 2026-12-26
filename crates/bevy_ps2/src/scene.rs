@@ -410,6 +410,9 @@ pub struct Scenes {
     sweep: crate::jobs::Request,
     /// Whether a level's collision is built with the cell its `COL_` file names.
     converter_cells: bool,
+    /// While streaming loads, the game's `converter_cells` is kept here: see
+    /// [`Scenes::stream`].
+    streaming_cells: bool,
 }
 
 /// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
@@ -1770,6 +1773,13 @@ impl Scenes {
     pub(crate) fn stream(&mut self, display: &mut Display, meshes: &mut Meshes, reuse: bool) {
         self.scenes.begin_later();
         self.scenes.reuse = reuse;
+        // What streams in is built with the converter's cell: a tile is often wider
+        // than 64 cells of 4 m. (The game's own setting is kept for its own levels.)
+        if reuse {
+            self.streaming_cells = core::mem::replace(&mut self.converter_cells, true);
+        } else {
+            self.converter_cells = self.streaming_cells;
+        }
         meshes.stream(reuse);
         display.stream(reuse);
         // Entities of a released scene are despawned like those of an unloaded one.
@@ -2395,10 +2405,19 @@ impl Collision {
             (x - self.origin.x) / self.cell,
             (z - self.origin.y) / self.cell,
         );
-        let inside =
-            cx >= 0.0 && cz >= 0.0 && (cx as usize) < self.size.0 && (cz as usize) < self.size.1;
-        let cell = if inside {
-            &self.cells[cz as usize * self.size.0 + cx as usize][..]
+        // A level wider than the grid (64 cells) keeps everything further out in its last
+        // cells, as the rays and sweeps know.
+        let at = |c: f32, count: usize| {
+            let c = c as usize;
+            if count == 64 { c.min(63) } else { c }
+        };
+        let (cx, cz) = if cx >= 0.0 && cz >= 0.0 {
+            (at(cx, self.size.0), at(cz, self.size.1))
+        } else {
+            (usize::MAX, usize::MAX)
+        };
+        let cell = if cx < self.size.0 && cz < self.size.1 {
+            &self.cells[cz * self.size.0 + cx][..]
         } else {
             &[]
         };

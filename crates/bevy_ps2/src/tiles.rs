@@ -188,10 +188,10 @@ fn fill(pattern: &str, x: i32, y: i32) -> String {
     let mut out = String::new();
     let mut rest = pattern;
     while let Some(open) = rest.find('{') {
-        out.push_str(&rest[..open]);
         let Some(close) = rest[open..].find('}') else {
             break;
         };
+        out.push_str(&rest[..open]);
         let inside = &rest[open + 1..open + close];
         let (key, width) = match inside.split_once(':') {
             Some((key, width)) => (key, width.trim_start_matches('0').parse().unwrap_or(0)),
@@ -1678,4 +1678,173 @@ fn properties_lods(text: Option<&str>) -> Vec<f32> {
             .collect()
     })
     .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_come_from_the_pattern_with_its_origin_and_directions() {
+        assert_eq!(fill("Tile_{x:02}x{y:02}", 3, 7), "Tile_03x07");
+        assert_eq!(fill("T{x}_{y:03}", -2, 5), "T-2_005");
+        assert_eq!(fill("{z} and {x", 1, 2), "{z} and {x");
+        let tiles = Tiles::new("F_{x:02}_{y:02}", 100.0)
+            .origin(8, 8)
+            .flip(false, true);
+        assert_eq!(
+            tiles.name_of(TileCoord::new(0, 0)).as_deref(),
+            Some("F_08_08")
+        );
+        assert_eq!(
+            tiles.name_of(TileCoord::new(2, 3)).as_deref(),
+            Some("F_10_05")
+        );
+        let tiles = tiles.limits(TileCoord::new(-1, -1), TileCoord::new(1, 1));
+        assert_eq!(tiles.name_of(TileCoord::new(2, 0)), None);
+        let ruled =
+            Tiles::new("", 64.0).named(|tile| (tile.x >= 0).then(|| format!("R{}", tile.x)));
+        assert_eq!(ruled.name_of(TileCoord::new(4, 9)).as_deref(), Some("R4"));
+        assert_eq!(ruled.name_of(TileCoord::new(-1, 0)), None);
+    }
+
+    #[test]
+    fn places_and_tiles_agree() {
+        let tiles = Tiles::new("{x}", 512.0);
+        assert_eq!(
+            tiles.tile_at(Vec3::new(255.0, 0.0, -255.0)),
+            TileCoord::new(0, 0)
+        );
+        assert_eq!(
+            tiles.tile_at(Vec3::new(257.0, 9.0, -257.0)),
+            TileCoord::new(1, -1)
+        );
+        assert_eq!(
+            tiles.origin_of(TileCoord::new(-2, 3)),
+            Vec3::new(-1024.0, 0.0, 1536.0)
+        );
+        assert_eq!(
+            tiles.square_distance(Vec3::new(0.0, 0.0, 0.0), TileCoord::new(1, 0)),
+            256.0
+        );
+    }
+
+    #[test]
+    fn a_rectangle_keeps_a_tile_a_margin_longer() {
+        let tiles = Tiles::new("{x}", 100.0).around(1).hysteresis(10.0);
+        let centre = Vec3::new(51.0, 0.0, 0.0); // just into tile (1, 0)
+        assert!(tiles.wants(centre, TileCoord::new(0, 0), false));
+        assert!(!tiles.wants(centre, TileCoord::new(-1, 0), false));
+        // Loaded already: kept while within 10 m of the edge it was crossed at.
+        assert!(tiles.wants(centre, TileCoord::new(-1, 0), true));
+        assert!(!tiles.wants(Vec3::new(61.0, 0.0, 0.0), TileCoord::new(-1, 0), true));
+        assert_eq!(tiles.slot_count(), 12);
+        assert_eq!(Tiles::new("{x}", 100.0).around_xy(2, 0).slot_count(), 10);
+        assert_eq!(Tiles::level("One").slot_count(), 1);
+        let limited = Tiles::new("{x}", 128.0)
+            .load_radius(180.0)
+            .limits(TileCoord::new(-1, 0), TileCoord::new(3, 0));
+        assert_eq!(limited.slot_count(), 5);
+    }
+
+    #[test]
+    fn versions_change_only_past_their_distance_and_its_margin() {
+        let starts = [30.0, 70.0];
+        assert_eq!(level_at(&starts, 0, 10.0, 8.0), 0);
+        assert_eq!(level_at(&starts, 0, 37.0, 8.0), 0);
+        assert_eq!(level_at(&starts, 0, 38.0, 8.0), 1);
+        assert_eq!(level_at(&starts, 1, 23.0, 8.0), 1);
+        assert_eq!(level_at(&starts, 1, 21.9, 8.0), 0);
+        assert_eq!(level_at(&starts, 0, 500.0, 8.0), 2);
+        assert_eq!(level_at(&[], 0, 500.0, 8.0), 0);
+        assert_eq!(properties_lods(Some("30, 70 ,x,120")), [30.0, 70.0, 120.0]);
+    }
+
+    /// A flat square of ground from `low` to `high` (x, z) at height `y`.
+    fn floor(low: Vec2, high: Vec2, y: f32) -> Collision {
+        let (a, b, c, d) = (
+            Vec3::new(low.x, y, low.y),
+            Vec3::new(high.x, y, low.y),
+            Vec3::new(low.x, y, high.y),
+            Vec3::new(high.x, y, high.y),
+        );
+        Collision::from_triangles(alloc::vec![[a, c, b], [b, c, d]])
+    }
+
+    #[test]
+    fn the_collision_of_several_tiles_answers_as_one_level() {
+        let mut all = Collision::of_tiles();
+        {
+            let parts = all.tiles_mut().unwrap();
+            parts.parts.resize_with(3, || None);
+            let mut east = floor(Vec2::new(-50.0, -50.0), Vec2::new(50.0, 50.0), 1.0);
+            east.translate(Vec3::new(100.0, 0.0, 0.0));
+            parts.parts[0] = Some(floor(Vec2::new(-50.0, -50.0), Vec2::new(50.0, 50.0), 1.0));
+            parts.parts[2] = Some(east);
+        }
+        assert_eq!(all.len(), 4);
+        // The ground on both sides of the seam at x = 50.
+        assert_eq!(all.ground(Vec3::new(49.9, 2.0, 0.0), 0.5), Some(1.0));
+        assert_eq!(all.ground(Vec3::new(50.1, 2.0, 0.0), 0.5), Some(1.0));
+        assert_eq!(all.ground(Vec3::new(160.0, 2.0, 0.0), 0.5), None);
+        // A ray down in the second tile, and the triangle numbers carry the slot.
+        let hit = all
+            .ray(Vec3::new(120.0, 5.0, 3.0), Vec3::NEG_Y, 10.0)
+            .unwrap();
+        assert!((hit.distance - 4.0).abs() < 1e-4);
+        let sweep = all
+            .sweep_ball(Vec3::new(120.0, 3.0, 3.0), Vec3::new(120.0, 0.0, 3.0), 0.5)
+            .unwrap();
+        assert_eq!(sweep.triangle >> PIECE_SHIFT, 2);
+        assert!(all.triangle(sweep.triangle).is_some());
+        assert!(all.overlap_ball(Vec3::new(10.0, 1.2, 0.0), 0.5));
+        let mut found = Vec::new();
+        all.overlap_ball_into(Vec3::new(50.0, 1.2, 0.0), 0.5, &mut found);
+        assert!(
+            found.iter().any(|n| n >> PIECE_SHIFT == 0)
+                && found.iter().any(|n| n >> PIECE_SHIFT == 2)
+        );
+        // A character walks across the seam without stopping or falling.
+        let mut character = crate::Character::default();
+        let mut feet = Vec3::new(40.0, 1.0, 0.0);
+        for _ in 0..100 {
+            feet = character.walk(&all, feet, Vec3::X * 5.0, false, 0.02);
+        }
+        assert!(
+            (feet.x - 50.0).abs() < 0.1 && (feet.y - 1.0).abs() < 1e-3,
+            "{feet:?}"
+        );
+        // A tile leaves: its ground is gone.
+        all.tiles_mut().unwrap().parts[2] = None;
+        assert_eq!(all.ground(Vec3::new(120.0, 2.0, 0.0), 0.5), None);
+    }
+
+    #[test]
+    fn ledges_along_a_tile_edge_are_left_out() {
+        use crate::grab::Ledge;
+        use bevy_math::Vec3A;
+        let ledge = |a: Vec3, b: Vec3| Ledge {
+            start: Vec3A::from(a),
+            end: Vec3A::from(b),
+            out: Vec3A::X,
+        };
+        let mut ledges = Ledges::from_ledges(
+            alloc::vec![
+                ledge(Vec3::new(50.0, 1.0, -10.0), Vec3::new(50.0, 1.0, 10.0)),
+                ledge(Vec3::new(10.0, 2.0, -3.0), Vec3::new(10.0, 2.0, 3.0)),
+            ],
+            4.0,
+        );
+        let before = ledges.len();
+        let dropped = ledges.drop_along_square(Vec2::splat(-50.0), Vec2::splat(50.0), 0.05);
+        assert!(dropped > 0 && ledges.len() < before);
+        assert!(ledges.near(Vec3::new(50.0, 1.0, 0.0), 1.0).next().is_none());
+        assert!(ledges.near(Vec3::new(10.0, 2.0, 0.0), 1.0).next().is_some());
+        // As one piece of several: numbers carry the slot and find the ledge again.
+        let mut all = Ledges::default();
+        all.pieces = alloc::vec![None, Some(ledges)];
+        let near = all.nearest(Vec3::new(10.0, 2.0, 0.0), 1.0).unwrap();
+        assert_eq!(near.ledge >> PIECE_SHIFT, 1);
+        assert!(all.get(near.ledge).is_some());
+    }
 }
