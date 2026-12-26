@@ -130,6 +130,9 @@ struct Log {
     /// Questions asked of the level in ten frames with every rope asleep.
     asked_asleep: Option<u32>,
     quiet_from: Option<(u32, CollisionStats)>,
+    /// Each rope just before the gust: asleep or not, its length, where its end is
+    /// and how many of its points lie on the level. Printed with the checks.
+    before_gust: [(bool, f32, Vec3, u32); 5],
     /// The gust: ropes asleep before it and awake after it.
     woken: u32,
     reported: bool,
@@ -168,6 +171,7 @@ fn main() {
             hung_again: false,
             asked_asleep: None,
             quiet_from: None,
+            before_gust: [(false, 0.0, Vec3::ZERO, 0); 5],
             woken: 0,
             reported: false,
         })
@@ -283,13 +287,14 @@ fn setup(
     }
 }
 
-/// A rope that came from the level has nothing to be drawn with: give it an
-/// [`Instances`] with room for the most segments a rope can have.
+/// A rope that came from the level (the only one this file did not give a [`Which`])
+/// has nothing to be drawn with: give it an [`Instances`] with room for the most
+/// segments a rope can have.
 fn dress(
     mut commands: Commands,
     link: Res<Link>,
     mut log: ResMut<Log>,
-    made: Query<(Entity, &Rope), (Added<Rope>, Without<Which>)>,
+    made: Query<(Entity, &Rope), Without<Which>>,
 ) {
     for (entity, rope) in &made {
         // For the checks: the property's values arrived, and it hangs from itself.
@@ -399,7 +404,6 @@ fn watch(
     stats: Res<FrameStats>,
     mut log: ResMut<Log>,
     ropes: Query<(&Which, &Rope, &RopePoints, &GlobalTransform)>,
-    trolleys: Query<&GlobalTransform, With<Trolley>>,
 ) {
     let frame = stats.frame;
     let find = |wanted: Which| ropes.iter().find(|(which, ..)| **which == wanted);
@@ -413,6 +417,14 @@ fn watch(
         log.stretch[slot] = log.stretch[slot].max(points.stretch());
         let too_long = points.length() / rope.length - 1.0;
         log.too_long[slot] = log.too_long[slot].max(too_long);
+        if frame == GUST - 1 {
+            log.before_gust[slot] = (
+                points.resting(),
+                points.length(),
+                points.end(),
+                points.touches(),
+            );
+        }
         if points.resting() {
             log.too_long_asleep[slot] = log.too_long_asleep[slot].max(too_long);
         }
@@ -484,7 +496,6 @@ fn watch(
             _ => {}
         }
     }
-    let _ = trolleys;
 }
 
 fn hud(
@@ -561,6 +572,15 @@ fn checks(stats: Res<FrameStats>, mut log: ResMut<Log>, ropes: Query<(&Which, &R
         "all asleep at frame {:?}, asked asleep {:?}, woken {}, awake {}, points {:#010x}",
         log.all_rested, log.asked_asleep, log.woken, awake, sum
     );
+    for (name, (asleep, length, end, touches)) in ["bell", "cable", "hook", "loose", "twin"]
+        .iter()
+        .zip(log.before_gust)
+    {
+        println!(
+            "{name:5} before the gust: {}, {length:.3} m long, its end at {end:.2}, {touches} points on the level",
+            if asleep { "asleep" } else { "awake" }
+        );
+    }
     let mut t = Checks::new();
     t.check(
         "the Rope property in the level made a rope with its length, segments and radius",

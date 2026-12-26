@@ -218,6 +218,7 @@ component from another crate, or one made two ways from two properties.
 | In Blender, on the object | Registered with | The entity gets |
 |---|---|---|
 | `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
+| `Rope` = 3.5 (metres), with `RopeSegments` = 14, `RopeCollide` = on, `RopeRadius` = 0.05 beside it if wanted | `.property::<Rope>("Rope")` | `Rope { length: 3.5, segments: 14, .. }`: a rope that hangs from the object ([Ropes](rope.md#a-rope-made-in-blender)) |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
 | `Team` = `red` | `.property_with("Team", ..)` | `Team("red")` |
 

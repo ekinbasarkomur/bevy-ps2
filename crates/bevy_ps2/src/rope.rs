@@ -774,21 +774,20 @@ fn enlist(mut world: DeferredWorld, context: HookContext) {
     });
 }
 
-/// What [`sway`] reads and changes.
+/// What [`sway`] reads and changes of each rope.
+type Swayed = (
+    Entity,
+    &'static Rope,
+    &'static mut RopePoints,
+    Option<&'static WalkOn>,
+    Option<&'static mut Instances>,
+);
+
+/// And everything it is handed.
 type Swaying<'w, 's> = (
     Option<Res<'w, Scenes>>,
     Option<Res<'w, Levels>>,
-    Query<
-        'w,
-        's,
-        (
-            Entity,
-            &'static Rope,
-            &'static mut RopePoints,
-            Option<&'static WalkOn>,
-            Option<&'static mut Instances>,
-        ),
-    >,
+    Query<'w, 's, Swayed>,
     Query<'w, 's, (&'static mut Transform, Option<&'static ChildOf>)>,
 );
 
@@ -798,13 +797,7 @@ fn sway(
     seconds: f32,
     scenes: Option<Res<Scenes>>,
     levels: Option<Res<Levels>>,
-    mut ropes: Query<(
-        Entity,
-        &Rope,
-        &mut RopePoints,
-        Option<&WalkOn>,
-        Option<&mut Instances>,
-    )>,
+    mut ropes: Query<Swayed>,
     places: Query<(&mut Transform, Option<&ChildOf>)>,
 ) {
     for (entity, rope, mut points, walk_on, instances) in &mut ropes {

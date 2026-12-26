@@ -69,6 +69,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
 | [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
+| [`rope`](#rope) | One feature | Four ropes by component: one from a Blender property, a cable, one under a moving trolley, one lying over a crate | [Ropes, chains and cables](rope.md) |
 | [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
 | [`scene`](#scene) | Game | A walk round a Blender level; the starter for `./x new` | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
 | [`screens`](#screens) | One feature | The menu and HUD kit in one small program | [Menus, HUDs and screens](ui.md) |
@@ -890,6 +891,19 @@ Level flow by components: two small levels with a door in each. A character walk
 | Console | Not run on a console yet |
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
+
+### `rope`
+
+Ropes by component: each is one entity with a `Rope` (length, segments, what holds its ends) and an `Instances` to be drawn with. A bell rope comes from a `Rope` property in the level and sways to rest; a cable sags between a point and an entity; a rope hangs under a trolley the stick drives, is let go, lies on the floor and is pinned again; a loose rope falls over a crate and sleeps there.
+
+| | |
+|---|---|
+| Run | `./x pc rope --run` (a window), `./x web rope --run` (a browser), `./x ps2 rope --release --run` (a console) |
+| Controls | Left stick or d-pad: move the trolley. Cross: let the trolley's rope go, or pin it again. Circle: a gust of wind. In a test and on a console a recording plays the first seconds. |
+| Checks | 18 on a PC (`./x pc rope --test`) |
+| Console | Not run on a console yet |
+| Guide | [Ropes, chains and cables](rope.md) |
+| Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
 
 ## Measuring and diagnosing
 
