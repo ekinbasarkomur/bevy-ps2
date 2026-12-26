@@ -729,6 +729,11 @@ fn plates(
 
 In code, any collider becomes a trigger with `.as_trigger()`.
 
+A trigger that leads to another level needs no code like this: give it `LevelExit` and
+`SpawnAt` properties and the engine switches the level when a
+[`Traveller`](reference.md#traveller) walks in
+([Level flow](levels.md#7-level-flow-by-components-and-messages)).
+
 ## 5. The character controller
 
 [`Character`](reference.md#character) is a component that walks an entity over a

@@ -92,10 +92,38 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   self-test that plays longer. When it gives up it says after how many frames.
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
 
+- **Level flow by components and messages** (`level_flow.rs`, beside `Levels`, which
+  is unchanged). A door is a trigger with `LevelExit { to, at }`; who may use it
+  carries `Traveller`; when the two begin to overlap the engine switches the level
+  and puts the traveller on the named spawn point. `PlaceAtSpawn(name)` puts any
+  entity on a spawn point of the level in play, at once or when the next level
+  arrives (`PlaceAtSpawn::first()`: the level's first). With the `LevelFade` resource
+  and `UiPlugin` the change happens behind a fade. What is going on is a resource to
+  read, `LevelPhase` (`Idle`, `FadingOut`, `Loading`, `FadingIn`, always in that
+  order), and four messages: `LevelPhaseChanged`, `LevelLoaded { level, scene, root }`,
+  `LevelUnloaded { level }` and `LevelExitTaken { exit, traveller }`; they are sent
+  for a switch the game asks for with `Levels::switch_to` too. The engine still does
+  not depend on `bevy_state`: a game maps the phase to its own `States` in one system
+  (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
+  and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
+  the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
+  that names none of them has none of the code. ([Levels and
+  loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
+  console yet.**
+- **`examples/doors`: level flow on its own.** Two small levels made by a script as
+  Blender would export them, a door in each; a recorded stick walks a character hall,
+  yard, hall, yard. Thirteen checks: each door fires once and only for the
+  `Traveller` (a cart in the doorway does nothing), the phases and a game-side
+  `States` enum go in order, each level goes while the fade covers the screen,
+  `LevelLoaded` and `LevelUnloaded` name the levels in turn, the player stands on the
+  spawn point each door names. **Not run on a console yet.**
+
 ### Documentation
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
+- Levels guide, step 7: level flow by components and messages, doors made in Blender,
+  and a game's own `States` following `LevelPhase`.
 - **Automatic levels of detail in the asset converter.** Give it a high-detail model
   and it makes the console's versions: the top version cut down to a triangle budget
   (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
@@ -166,7 +194,8 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   not run on one.
 
 ### Changed
-- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+-- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+ `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
   `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
 - `examples/vu1test` loads the fog programs and compares them on a console (two checks
   more on a PC, six more on a console).

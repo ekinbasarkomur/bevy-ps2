@@ -36,6 +36,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`cubes`](#cubes) | One feature | 3D: lit cubes, a camera, a depth buffer | [Performance: 3D](performance.md#3d) |
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
 | [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
+| [`doors`](#doors) | One feature | Doors between two levels, with phases, messages and a game state following them | [Level flow](levels.md) |
 | [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
 | [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
@@ -876,6 +877,19 @@ Movement by components: a player and a scripted walker are both moved only by `M
 | Console | Not run on a console yet |
 | Guide | [Moving by intent](collision.md#moving-by-intent-components) |
 | Files | `examples/motor/src/lib.rs` |
+
+### `doors`
+
+Level flow by components: two small levels with a door in each. A character walks through them and back; each door fires once and only for the `Traveller`, the phases go in order behind a fade, and the game's own Bevy `States` follow the messages. The doors come from Blender properties.
+
+| | |
+|---|---|
+| Run | `./x pc doors --run` (a window), `./x web doors --run` (a browser), `./x ps2 doors --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. In a test and on a console a recording holds the stick forward. |
+| Checks | 13 on a PC (`./x pc doors --test`) |
+| Console | Not run on a console yet |
+| Guide | [Level flow](levels.md) |
+| Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
 
 ## Measuring and diagnosing
 

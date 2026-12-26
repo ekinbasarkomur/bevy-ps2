@@ -34,6 +34,12 @@ panic = "abort"
 opt-level = 2
 lto = true
 panic = "abort"
+# Each crate compiled as one piece. With the usual sixteen, adding a module that a game
+# does not use moved where the pieces were cut, and that game came out up to 10 KB
+# larger or smaller for no code of its own: the size guard could not tell that from a
+# real cost. With one piece the programs are also 5 to 7 % smaller; the build is slower.
+# (docs/inside/program-size.md, "One piece a crate".)
+codegen-units = 1
 
 # Bevy crates with a small change of ours: each `patches/<crate>/PATCH.md` says what and why.
 [patch.crates-io]
