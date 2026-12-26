@@ -798,8 +798,11 @@ walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts
 ## 6. Costs and limits
 
 **Collision** keeps its triangles in a grid of 4 m squares seen from above, at most 64
-squares a side (larger levels still work; their far ends share the last squares) and at
-most 65 535 triangles. `ground`, `push_out` and a character look only at the squares
+squares a side and at most 65 535 triangles. A level wider than 64 squares still works:
+the squares grow to cover it (a level 1536 m across gets squares of 24 m), so every
+question finds its triangles, but tries many more of them. The converter warns when it
+happens and stops the build over 65 535 triangles: cut a large world into tiles of
+512 m or less, one `COL_` collection each. `ground`, `push_out` and a character look only at the squares
 they stand on; a ray looks at the squares it crosses and stops at the first hit; a
 sweep, `closest_point` and the overlaps look at the squares under the box round the
 shape (and its move). A tall level with many floors above each other has all of them

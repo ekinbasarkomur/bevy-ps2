@@ -2019,10 +2019,13 @@ impl Collision {
     /// [`Collision::from_triangles`] with lookup cells of `cell` metres a side instead of
     /// 4 (kept between 0.5 and 32). Cells about the size of the level's triangles make
     /// rays and sweeps look at fewer triangles; [`Collision::suggested_cell`] picks one
-    /// the way the asset converter does. A grid still has at most 64 cells a side.
+    /// the way the asset converter does. A grid still has at most 64 cells a side: for a
+    /// level wider than 64 cells the cells are made as large as it takes to cover it
+    /// (a level 1536 m across gets cells of 24 m whatever is asked), so every question
+    /// still finds its triangles, only more slowly. Cut such a level into tiles.
     pub fn from_triangles_with_cell(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
         // (Also catches a cell that is not a number.)
-        let cell_size = if cell >= 0.5 { cell.min(32.0) } else { CELL };
+        let asked = if cell >= 0.5 { cell.min(32.0) } else { CELL };
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -2032,7 +2035,12 @@ impl Collision {
         if triangles.is_empty() {
             (low, high) = (Vec2::ZERO, Vec2::ZERO);
         }
-        // At most 64 cells a side, however large the level is.
+        // At most 64 cells a side, however large the level is: the cells grow to cover
+        // it. (They used to stay as asked, with the far end of the level put in the last
+        // cells, but the lookups took a place past the 64th cell for outside the level:
+        // a character there fell through the ground.)
+        let widest = (high.x - low.x).max(high.y - low.y);
+        let cell_size = asked.max(widest / 64.0);
         let cell = |v: f32| ((v / cell_size) as usize).min(63);
         let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
         let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
@@ -2782,5 +2790,48 @@ mod tests {
         assert_eq!(keys_around(&times, 2.0, true), Some((1, 2, 0.0)));
         assert_eq!(keys_around(&times, 9.0, false), Some((2, 2, 0.0)));
         assert_eq!(keys_around(&[], 0.0, false), None);
+    }
+    #[test]
+    fn a_level_wider_than_the_grid_is_covered_to_its_far_end() {
+        // 1536 m across in squares of 8 m asked: 192 cells, three times what the grid
+        // holds. The floor is found at the far corner and in the middle alike.
+        let mut triangles = Vec::new();
+        let step = 48.0;
+        for z in 0..32 {
+            for x in 0..32 {
+                let (x0, z0) = (x as f32 * step, z as f32 * step);
+                let (x1, z1) = (x0 + step, z0 + step);
+                let y = 2.0;
+                triangles.push([
+                    Vec3::new(x0, y, z0),
+                    Vec3::new(x0, y, z1),
+                    Vec3::new(x1, y, z0),
+                ]);
+                triangles.push([
+                    Vec3::new(x1, y, z0),
+                    Vec3::new(x0, y, z1),
+                    Vec3::new(x1, y, z1),
+                ]);
+            }
+        }
+        let level = Collision::from_triangles_with_cell(triangles, 8.0);
+        assert_eq!(level.cell_size(), 24.0);
+        for (x, z) in [
+            (1.0, 1.0),
+            (700.0, 900.0),
+            (1535.0, 1535.0),
+            (1535.0, 3.0),
+            (520.0, 520.0),
+        ] {
+            assert_eq!(
+                level.ground(Vec3::new(x, 5.0, z), 0.5),
+                Some(2.0),
+                "at {x}, {z}"
+            );
+            let hit = level.ray(Vec3::new(x, 10.0, z), Vec3::NEG_Y, 20.0);
+            assert!(hit.is_some(), "a ray down at {x}, {z}");
+        }
+        // And outside it there is still nothing.
+        assert_eq!(level.ground(Vec3::new(1600.0, 5.0, 10.0), 0.5), None);
     }
 }

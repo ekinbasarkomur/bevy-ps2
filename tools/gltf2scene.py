@@ -711,6 +711,14 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
             f"the middle size); {describe_grid(grid['chosen'], grid['cell'])}; at the usual 4 m, "
             f"{describe_grid(grid['fixed'], 4.0)}"
         )
+        if grid["grown"]:
+            cell = grid["grown"]
+            print(
+                f"gltf2scene:   WARNING: the collision is {grid['widest']:.0f} m across, more than the grid's "
+                f"64 cells of 8 m (512 m). The engine makes the cells {cell:.1f} m to cover it: "
+                f"{describe_grid(grid_of(triangles, cell), cell)}. Every question then tries that many "
+                "triangles: cut the level into tiles of 512 m or less (one COL_ collection each)."
+            )
     for line in describe_lods(lod_report, read, mesh_runs, meshes_out, material_info, texture_files, texture_source, gltf):
         print(f"gltf2scene:   {line}")
     for note in sorted(set(notes)):
@@ -790,9 +798,12 @@ def world_triangles(nodes, order, parent_of, geometry, owners=None):
             triangles += [(moved[indices[i]], moved[indices[i + 1]], moved[indices[i + 2]]) for i in range(0, len(indices) - 2, 3)]
             if owners is not None:
                 owners += [index] * (len(indices) // 3)
-    if owners is not None:
-        del owners[65535:]
-    return triangles[:65535]
+    if len(triangles) > 65535:
+        fail(
+            f"the collision has {len(triangles)} triangles; a level holds 65535 at most. "
+            "Cut the level into tiles (one COL_ collection each), or make the collision coarser."
+        )
+    return triangles
 
 
 def grid_of(triangles, cell):
@@ -802,6 +813,8 @@ def grid_of(triangles, cell):
     xs = [c[0] for t in triangles for c in t]
     zs = [c[2] for t in triangles for c in t]
     low_x, low_z = min(xs), min(zs)
+    # The grid holds 64 cells a side: for a wider level the cells grow to cover it.
+    cell = max(cell, max(max(xs) - low_x, max(zs) - low_z) / 64.0)
 
     def at(v):
         return min(int(max(v, 0.0) / cell), 63)
@@ -838,6 +851,9 @@ def collision_grid(triangles):
     chosen, fixed = grid_of(triangles, cell), grid_of(triangles, 4.0)
     return {
         "cell": cell,
+        # Wider than 64 cells of 8 m: the engine makes the cells this large to cover it.
+        "grown": widest / 64.0 if widest > 64.0 * 8.0 else None,
+        "widest": widest,
         "median": median,
         # (cells across, cells deep, most triangles in a cell, mean in a cell that has any)
         "chosen": chosen,
