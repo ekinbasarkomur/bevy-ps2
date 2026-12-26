@@ -82,6 +82,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`sparks`](#sparks) | One feature | A particle fountain of a few hundred small quads | [Particles](effects.md#particles) |
 | [`spin`](#spin) | Measuring | A program that hangs on purpose | [The protocol](testing.md#the-protocol) |
 | [`sprites`](#sprites) | One feature | Textures, tints, transparency and text | [The rules of 2D](2d.md#the-rules-of-2d-in-one-place) |
+| [`states`](#states) | One feature | Animations chosen by a state component: legs by one state machine, the upper body by another | [Animation from a state machine](models.md#animation-from-a-state-machine) |
 | [`stress`](#stress) | Measuring | A 3D load test: grids of 16 to 256 meshes | [Measure first](performance.md#measure-first) |
 | [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
 | [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
@@ -703,7 +704,7 @@ Animation layers: five copies of one figure. The legs walk while a layer holds a
 |---|---|
 | Run | `./x pc layers --run` (a window), `./x web layers --run` (a browser), `./x ps2 layers --release --run` (a console) |
 | Controls | Cross: ease the first copy's aim layer out, or in again. Square: the fifth copy's breathing off or on |
-| Checks | 8 on a PC (`./x pc layers --test`) |
+| Checks | 9 on a PC (`./x pc layers --test`) |
 | Console | Not run on a console yet |
 | Guide | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
@@ -946,6 +947,19 @@ A ragdoll of points and sticks: a figure goes limp at the top of four steps, tum
 | Console | Not run on a console yet |
 | Guide | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | Files | `examples/ragdoll/src/lib.rs`, `examples/ragdoll/src/rest.rs`, `examples/ragdoll/make-assets.py` |
+
+### `states`
+
+Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player.
+
+| | |
+|---|---|
+| Run | `./x pc states --run` (a window), `./x web states --run` (a browser), `./x ps2 states --release --run` (a console) |
+| Controls | Left stick: walk. Square held: run. Cross: jump. R1 held: aim. In a test and on a console a recording holds the controller. |
+| Checks | 15 on a PC (`./x pc states --test`) |
+| Console | Not run on a console yet |
+| Guide | [Animation from a state machine](models.md#animation-from-a-state-machine) |
+| Files | `examples/states/src/lib.rs`, `examples/states/make-assets.py` |
 
 ## Measuring and diagnosing
 
