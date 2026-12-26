@@ -112,8 +112,10 @@ mod input;
 mod instances;
 mod jobs;
 mod layers;
+mod level_ref;
 mod levels;
 mod lod;
+mod motor;
 mod options;
 mod particles;
 mod random;
@@ -168,8 +170,12 @@ pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
 pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
+pub use level_ref::{WalkOn, collision_for, register_message};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
+pub use motor::{
+    CharacterState, FaceMovement, HeldAtLedge, Jumped, Landed, MoveIntent, MoveRelativeTo,
+};
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
