@@ -71,6 +71,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
 | [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
+| [`reactions`](#reactions) | One feature | What things do when hit: a sound, sparks, a blink, a push, and gone after dying | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
 | [`scene`](#scene) | Game | A walk round a Blender level; the starter for `./x new` | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
 | [`screens`](#screens) | One feature | The menu and HUD kit in one small program | [Menus, HUDs and screens](ui.md) |
@@ -918,6 +919,19 @@ Projectiles and shots by components, in six lanes: balls launched from muzzles t
 | Console | Not run on a console yet |
 | Guide | [Hits: projectiles](hits.md#5-projectiles) |
 | Files | `examples/projectiles/src/lib.rs` |
+
+### `reactions`
+
+Reactions by components: dummies that thud, throw sparks from the point of the hit, blink and are pushed when a blade or a ball hits them, and are removed half a second after dying; one that reacts only to fire of 50 damage or more; a walker from Blender's pipeline whose animation events play steps and puff dust at each foot; a trigger that chimes; and things that remove themselves when their sound or delay is over. No system of the game plays a sound, starts a particle or despawns anything.
+
+| | |
+|---|---|
+| Run | `./x pc reactions --run` (a window), `./x web reactions --run` (a browser), `./x ps2 reactions --release --run` (a console) |
+| Controls | Square: the blade swings. Cross: the muzzles fire. In a test and on a console a script swings and fires for the first seconds. |
+| Checks | 19 on a PC (`./x pc reactions --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
+| Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
 
 ## Measuring and diagnosing
 

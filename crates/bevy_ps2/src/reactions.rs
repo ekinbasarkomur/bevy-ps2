@@ -40,7 +40,7 @@ use crate::particles::Emitter;
 use crate::random::Rng;
 use crate::render::{Quad, Sprite};
 use crate::render3d::Mesh3d;
-use crate::scene::Scenes;
+use crate::scene::{Properties, Scenes, Value};
 use crate::sheet::SpriteAnimation;
 use crate::timers::Delay;
 use alloc::borrow::Cow;
@@ -1347,6 +1347,30 @@ fn despawn_finished<T: Finishes>(world: &mut World, state: &mut State, _: Durati
     });
 }
 
+/// `app.property::<KnockOnHit>("KnockOnHit")`: the property's number is the scale (on
+/// alone is 1); `KnockDrag` beside it the share of its speed lost a second, and
+/// `HitKind` and `MinDamage` which hits count ([`HitWhen`]).
+impl crate::FromProperty for KnockOnHit {
+    #[inline]
+    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        let mut when = HitWhen::ANY.at_least(all.number("MinDamage").unwrap_or(0.0));
+        if let Some(kind) = all.number("HitKind") {
+            when = when.of_kind(kind as u8);
+        }
+        let knock = KnockOnHit::new(value.number()?).when(when);
+        Some(knock.with_drag(all.number("KnockDrag").unwrap_or(knock.drag)))
+    }
+}
+
+/// `app.property::<DespawnOnDeath>("DespawnOnDeath")`: the property's number is the
+/// seconds between dying and going.
+impl crate::FromProperty for DespawnOnDeath {
+    #[inline]
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        Some(DespawnOnDeath::after(value.number()?))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1661,5 +1685,26 @@ mod tests {
         }
         assert!(world.get_entity(timed).is_err() && world.get_entity(particles).is_err());
         assert!(world.get_entity(kept).is_ok());
+    }
+
+    #[test]
+    fn blender_properties_make_a_push_and_a_clean_up() {
+        use crate::FromProperty;
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("KnockDrag"), Value::Number(4.0)),
+            (String::from("HitKind"), Value::Number(2.0)),
+            (String::from("MinDamage"), Value::Number(5.0)),
+        ]);
+        let knock = KnockOnHit::from_property(&Value::Number(1.5), &all).unwrap();
+        let when = HitWhen::ANY.of_kind(2).at_least(5.0);
+        assert_eq!(knock, KnockOnHit::new(1.5).with_drag(4.0).when(when));
+        let plain = KnockOnHit::from_property(&Value::Number(1.0), &Properties::default());
+        assert_eq!(plain, Some(KnockOnHit::new(1.0)));
+        let text = Value::Text(String::from("hard"));
+        assert!(KnockOnHit::from_property(&text, &all).is_none());
+        let gone = DespawnOnDeath::from_property(&Value::Number(0.5), &all);
+        assert_eq!(gone, Some(DespawnOnDeath::after(0.5)));
+        assert!(DespawnOnDeath::from_property(&text, &all).is_none());
     }
 }

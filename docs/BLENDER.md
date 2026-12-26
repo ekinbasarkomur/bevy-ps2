@@ -222,6 +222,8 @@ component from another crate, or one made two ways from two properties.
 | `Team` = 1 | `.property::<Team>("Team")` | `Team(1)` (the engine's `Team`, a number) |
 | `Hitbox` = 0.08, `HitLength` = 1.2, `Damage` = 10, `DamageKind` = 1, `Knock` = 3, `Mask` = 2 | `.property::<Hitbox>("Hitbox")` | a capsule `Hitbox` of that radius, 1.2 m along the object's −z, with that `Damage`, hitting colliders of layer 2; switched off |
 | `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
+| `KnockOnHit` = 1.0, `KnockDrag` = 4 | `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
+| `DespawnOnDeath` = 0.5 | `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath::after(0.5)` |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
 | `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 
@@ -388,6 +390,11 @@ on a collection, a mesh or a material is not carried over.
 | `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
 | `HitboxWindow` | an object with `Hitbox`, when the game registers it | on, or text: the animation event that switches the hit area on | `hit_on` | The hit area is on only between two animation events | [`HitboxWindow`](reference.md#hitboxwindow), with `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow` = on |
 | `HitboxWindowOff` | an object with `HitboxWindow` | text: the animation event that switches the hit area off | `hit_off` | Names the other event | `HitboxWindow::off` | `HitboxWindowOff` = `cut_end` |
+| `KnockOnHit` | an object with a collider, when the game registers it | a number: how much of each hit's knock pushes it | (not pushed) | Hits push the object, and it slows to rest | [`KnockOnHit`](reference.md#knockonhit), with `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit` = `1.0` |
+| `KnockDrag` | an object with `KnockOnHit` | a number: the share of its speed lost a second | 8 | How soon the push dies away | `KnockOnHit::drag` | `KnockDrag` = `4` |
+| `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
+| `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
+| `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:

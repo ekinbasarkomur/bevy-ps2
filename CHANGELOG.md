@@ -188,7 +188,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
   answer a hit in the frame after it landed. Guide:
   [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
-  with short sections in the audio and effects guides. **Not run on a console yet.**
+  with short sections in the audio and effects guides. From Blender: `KnockOnHit` and
+  `DespawnOnDeath` implement `FromProperty` (`KnockDrag`, `HitKind`, `MinDamage`
+  beside the first); the sounds, bursts and the flash are not made from properties
+  yet. **Not run on a console yet.**
 - **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
   spark at the point of the hit, blink and are pushed, and are gone half a second after
   dying; one that answers only fire of 50 or more; a walker made by the Blender

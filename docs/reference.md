@@ -3290,6 +3290,8 @@ Component: pushes the entity away from what hit it, by the hit's `Damage::knock`
 `velocity` to its [`Character::walk`](#character)), `.when(hit_when)`, `.of(entity)`;
 `push_of(&hit)` and `step(seconds)` are what the job calls.
 
+From Blender: `app.property::<KnockOnHit>("KnockOnHit")` makes one from the property `KnockOnHit` (the scale), with `KnockDrag`, `HitKind` and `MinDamage` beside it.
+
 #### `DespawnOnDeath`
 
 Component: despawns the entity, with its children, `after` seconds after it died
@@ -3299,6 +3301,8 @@ reactions. `DespawnOnDeath::after(seconds)`, `.of(entity)`; `remaining()`.
 ```rust
 commands.entity(enemy).insert(DespawnOnDeath::after(0.5));
 ```
+
+From Blender: `app.property::<DespawnOnDeath>("DespawnOnDeath")` makes one from the property `DespawnOnDeath`, the seconds.
 
 #### `DespawnWhenFinished`
 

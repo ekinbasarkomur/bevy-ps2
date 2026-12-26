@@ -794,25 +794,26 @@ death are not lost with it.
 
 ### From Blender
 
-Like the rest of this page, the reactions are added in code today. With
-`app.property` (in work) the plan is that these properties on an object give it the
-component. A sound's value is the name of a sound file; an effect's is a name the game
-has registered an emitter under.
+Two reactions can come from custom properties, once the game has registered them
+([From Blender](#11-from-blender) above has the hit areas' and the health's):
+
+```rust
+app.property::<KnockOnHit>("KnockOnHit")
+    .property::<DespawnOnDeath>("DespawnOnDeath");
+```
 
 | Property on the object | Becomes |
 |---|---|
-| `SoundOnHit = "thud"` (and `SoundVolume = 200`, `PitchSpread = 0.1`, `HitKind = 1`, `MinDamage = 5`) | `SoundOnHit::new(Cue::new(thud).with_volume(200).with_pitch_spread(0.1)).when(HitWhen::ANY.of_kind(1).at_least(5.0))` |
-| `SoundOnDeath = "groan"` | `SoundOnDeath::new(groan)` |
-| `SoundOnEvent = "Step:step"` (event name, a colon, the sound) | `SoundOnEvent::new("Step", step)` |
-| `SoundOnEnter = "chime"` on an object with `Trigger` | `SoundOnEnter::new(chime)` |
-| `BurstOnHit = "Sparks"` (and `BurstCount = 8`) | `BurstOnHit::new(the emitter registered as "Sparks", 8)` |
-| `BurstOnEvent = "Step:Dust"`, `BurstOnDeath = "Smoke"` | the same for events and deaths |
-| `FlashOnHit = 0.1` (and `FlashColor = [1, 1, 1]`) | `FlashOnHit::new(Color(255, 255, 255), 0.1)` on each mesh of the object |
-| `KnockOnHit = 1.0` (and `KnockDrag = 8`) | `KnockOnHit::new(1.0).with_drag(8.0)` |
+| `KnockOnHit = 1.0` (and `KnockDrag = 8`, `HitKind = 1`, `MinDamage = 5`) | `KnockOnHit::new(1.0).with_drag(8.0).when(HitWhen::ANY.of_kind(1).at_least(5.0))` |
 | `DespawnOnDeath = 0.5` | `DespawnOnDeath::after(0.5)` |
 
-The names are a proposal; the mapping is not built. It needs a mapping function that
-can reach the `Audio` resource and a table of named emitters.
+**Not yet from a property**, so added in code: the sounds (`SoundOnHit`,
+`SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a `Cue` holds a loaded sound, and
+making one needs the `Audio` resource, which a property's mapping cannot reach), the
+bursts (`BurstOnHit`, `BurstOnEvent`, `BurstOnDeath`: they name an emitter entity),
+`FlashOnHit` (it goes on each mesh, and a Blender object's meshes are its children) and
+`DespawnWhenFinished`. A game can do these itself with `app.property_with` for a
+marker and one small system that swaps the marker for the reaction.
 
 ### What reactions cost
 
