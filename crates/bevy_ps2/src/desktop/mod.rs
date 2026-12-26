@@ -19,6 +19,8 @@ use std::time::{Duration, Instant};
 pub mod keys;
 #[cfg(any(feature = "window", test))]
 mod picture;
+#[cfg(any(feature = "window", test))]
+mod recentre;
 #[cfg(feature = "window")]
 mod sound;
 #[cfg(feature = "window")]

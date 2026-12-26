@@ -207,6 +207,19 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Fixed
 
+- **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
+  The window library cannot hold the pointer, so at the screen's edge the mouse used to
+  stop turning the right stick. Now, while the game has the mouse (after a click, until
+  Escape) and its window is in front, the cursor is put back at the window's centre
+  whenever it is more than an eighth of the window from it, with the system's own call
+  (CoreGraphics `CGWarpMouseCursorPosition` on macOS, `SetCursorPos` on Windows, through
+  `extern "C"`, no new crate), and only the player's movement counts, never the jump
+  (`desktop/recentre.rs`, six unit tests of the arithmetic). Linux is as before. Desktop
+  code only: console and web builds, the tests' runs (no window, the mouse never taken)
+  and the reference pictures are untouched (quads 0x3d83e41d on PC). Checked on this Mac:
+  the tests, a 90-frame window run, and the system calls themselves (a warp to where the
+  cursor already was succeeds); and a person tried it with a real mouse on a Mac
+  (`./x pc cameras --run`) and reported that it works. Windows only type-checked, not run.
 - Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
 - **Everything documented, and a check that keeps it so.** New pages:
   [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
