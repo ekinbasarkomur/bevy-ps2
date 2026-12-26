@@ -170,7 +170,7 @@ fn run(
     let mut velocity = Vec3::ZERO;
     if script {
         // 45 m from the tower (8 m to the side of the line), on the way in.
-        let sway_at = TOWER.x - (VERSIONS[1] * VERSIONS[1] - TOWER.z * TOWER.z).sqrt();
+        let sway_at = TOWER.x - ps2_rt::float::sqrt(VERSIONS[1] * VERSIONS[1] - TOWER.z * TOWER.z);
         if !story.swayed && feet.x >= sway_at {
             story.swayed = true;
             story.sway_left = SWAY_FRAMES;

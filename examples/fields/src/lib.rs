@@ -192,7 +192,7 @@ fn run(
     if script {
         story.started.get_or_insert(stats.frame);
         // 70 m from the beacon (10 m to the side of the line), on the way to it.
-        let sway_at = BEACON.x - (VERSIONS[1] * VERSIONS[1] - 100.0).sqrt();
+        let sway_at = BEACON.x - ps2_rt::float::sqrt(VERSIONS[1] * VERSIONS[1] - 100.0);
         if !story.swayed && story.sway_left == 0 && feet.x >= sway_at {
             story.sway_left = SWAY_FRAMES;
             story.swayed = true;

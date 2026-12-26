@@ -71,6 +71,7 @@ pub struct TileCoord {
 }
 
 impl TileCoord {
+    #[inline]
     pub const fn new(x: i32, y: i32) -> Self {
         TileCoord { x, y }
     }
@@ -166,6 +167,7 @@ enum Names {
 }
 
 impl Names {
+    #[inline]
     fn name(&self, tile: TileCoord) -> Option<String> {
         match self {
             Names::Rule(rule) => rule(tile),
@@ -184,6 +186,7 @@ impl Names {
 
 /// A pattern with `{x}` and `{y}` (`{x:03}`: at least three digits, zeros in front)
 /// filled in.
+#[inline]
 fn fill(pattern: &str, x: i32, y: i32) -> String {
     let mut out = String::new();
     let mut rest = pattern;
@@ -220,6 +223,7 @@ struct Slot {
 }
 
 impl Slot {
+    #[inline]
     fn new(stretch: (u32, u32)) -> Slot {
         Slot {
             stretch,
@@ -230,12 +234,14 @@ impl Slot {
     }
 
     /// Takes the slot for something new: its video memory empty again.
+    #[inline]
     fn take(&mut self) {
         self.used = true;
         self.next = self.stretch.0;
         self.heap = 0;
     }
 
+    #[inline]
     fn video_kb(&self) -> u32 {
         (self.next - self.stretch.0).div_ceil(4)
     }
@@ -381,6 +387,7 @@ impl Tiles {
     /// `COL_Tile_03x07`) for tile (3, 7). Each tile's files are exported around the
     /// tile's middle; tile (0, 0)'s middle is the world's origin. A tile with no file
     /// is empty (the sea).
+    #[inline]
     pub fn new(pattern: &str, size: f32) -> Tiles {
         Tiles::with_names(
             Names::Pattern {
@@ -394,6 +401,7 @@ impl Tiles {
 
     /// One level that is always there, `LVL_<name>` and its `COL_<name>`, with its
     /// objects spawned and its props loaded by distance as in a world of tiles.
+    #[inline]
     pub fn level(name: &str) -> Tiles {
         let name = String::from(name);
         Tiles::with_names(
@@ -405,6 +413,7 @@ impl Tiles {
         .around(0)
     }
 
+    #[inline]
     fn with_names(names: Names, size: f32) -> Tiles {
         Tiles {
             size,
@@ -446,6 +455,7 @@ impl Tiles {
 
     /// Names tiles by the game's own rule instead of a pattern: `None` for a tile that
     /// does not exist (no file is looked for).
+    #[inline]
     pub fn named(
         mut self,
         rule: impl Fn(TileCoord) -> Option<String> + Send + Sync + 'static,
@@ -457,6 +467,7 @@ impl Tiles {
     /// For a pattern: the number the name gives the tile whose middle is the world's
     /// origin (names that count from a corner: `origin(8, 8)` names tile (0, 0)
     /// `..._08x08`).
+    #[inline]
     pub fn origin(mut self, x: i32, y: i32) -> Self {
         if let Names::Pattern { origin, .. } = &mut self.names {
             *origin = TileCoord::new(x, y);
@@ -466,6 +477,7 @@ impl Tiles {
 
     /// For a pattern: names count the other way along x (`flip_x`: towards −x) or along
     /// the rows (`flip_y`: towards −z, "north" in Blender's top view).
+    #[inline]
     pub fn flip(mut self, flip_x: bool, flip_y: bool) -> Self {
         if let Names::Pattern { flip, .. } = &mut self.names {
             *flip = (flip_x, flip_y);
@@ -475,17 +487,20 @@ impl Tiles {
 
     /// Keeps a rectangle of tiles loaded instead of those within the load radius: the
     /// player's tile and `rings` around it each way (1: 3 x 3).
+    #[inline]
     pub fn around(self, rings: i32) -> Self {
         self.around_xy(rings, rings)
     }
 
     /// [`Tiles::around`] with a different number of rings along x and along the rows.
+    #[inline]
     pub fn around_xy(mut self, x: i32, y: i32) -> Self {
         self.around = Some((x.max(0), y.max(0)));
         self
     }
 
     /// Only tiles from `low` to `high` (both included) exist; others are not looked for.
+    #[inline]
     pub fn limits(mut self, low: TileCoord, high: TileCoord) -> Self {
         self.limits = Some((low, high));
         self
@@ -494,6 +509,7 @@ impl Tiles {
     /// Metres from the player within which tiles are loaded (unless [`Tiles::around`]
     /// is used), and props too unless [`Tiles::prop_radius`] says otherwise. The tile
     /// size unless set.
+    #[inline]
     pub fn load_radius(mut self, metres: f32) -> Self {
         self.load_radius = metres.max(0.0);
         self
@@ -502,6 +518,7 @@ impl Tiles {
     /// Metres from the player within which props are loaded, if not the load radius (a
     /// `LoadRadius` property on a `PropSpawn` object is its own). A prop is only known
     /// once its tile is loaded: a radius beyond the tiles' sees no further.
+    #[inline]
     pub fn prop_radius(mut self, metres: f32) -> Self {
         self.prop_radius = Some(metres.max(0.0));
         self
@@ -509,6 +526,7 @@ impl Tiles {
 
     /// Metres from the player within which a tile's objects are spawned (100 unless
     /// set; a `SpawnRadius` property on an object is its own).
+    #[inline]
     pub fn spawn_radius(mut self, metres: f32) -> Self {
         self.spawn_radius = metres.max(0.0);
         self
@@ -516,6 +534,7 @@ impl Tiles {
 
     /// Metres past a distance before what came in at it goes again (8 unless set): the
     /// margin that stops things flickering in and out at the edge.
+    #[inline]
     pub fn hysteresis(mut self, metres: f32) -> Self {
         self.hysteresis = metres.max(0.0);
         self
@@ -523,18 +542,21 @@ impl Tiles {
 
     /// Metres before a version's distance at which it is loaded, so it is in memory by
     /// the time it is needed (10 unless set).
+    #[inline]
     pub fn preload(mut self, metres: f32) -> Self {
         self.preload = metres.max(0.0);
         self
     }
 
     /// Microseconds of loading each frame at most (4000 unless set; one part always).
+    #[inline]
     pub fn budget_micros(mut self, micros: u32) -> Self {
         self.budget_micros = micros;
         self
     }
 
     /// Objects spawned (or props swapped) each frame at most (8 unless set).
+    #[inline]
     pub fn spawns_per_frame(mut self, count: u32) -> Self {
         self.spawns_per_frame = count.max(1);
         self
@@ -542,6 +564,7 @@ impl Tiles {
 
     /// Tile slots: how many tiles can be in memory at once. Unless set, as many as the
     /// rectangle or the load radius can ask for, and one row more for those coming in.
+    #[inline]
     pub fn tile_slots(mut self, count: usize) -> Self {
         self.tile_slots = Some(count.max(1));
         self
@@ -549,6 +572,7 @@ impl Tiles {
 
     /// The video memory of each tile slot, in kilobytes (64 unless set), and the heap a
     /// tile may keep (2048 KB unless set; over it, [`TileStats::over_budget`] counts).
+    #[inline]
     pub fn tile_budget(mut self, video_kb: u32, heap_kb: u32) -> Self {
         self.tile_video_kb = video_kb;
         self.tile_heap_kb = heap_kb;
@@ -557,6 +581,7 @@ impl Tiles {
 
     /// Prop slots: how many prop versions can be in memory at once (16 unless set), the
     /// video memory of each in kilobytes (16) and the heap each may keep (256 KB).
+    #[inline]
     pub fn prop_budget(mut self, count: usize, video_kb: u32, heap_kb: u32) -> Self {
         self.prop_slots = count;
         self.prop_video_kb = video_kb;
@@ -568,12 +593,14 @@ impl Tiles {
     /// `[30.0, 80.0]` draws `PROP_<name>` up to 30 m, `PROP_<name>_LOD1` up to 80 m and
     /// `PROP_<name>_LOD2` beyond. Empty (the default): one version. A prop's own
     /// ([`Tiles::prop_lods`]) or its object's `PropLodDistances` property comes first.
+    #[inline]
     pub fn lod_distances(mut self, metres: &[f32]) -> Self {
         self.lod_distances = metres.to_vec();
         self
     }
 
     /// [`Tiles::lod_distances`] for the prop `PROP_<name>` alone.
+    #[inline]
     pub fn prop_lods(mut self, name: &str, metres: &[f32]) -> Self {
         self.prop_lods.push((String::from(name), metres.to_vec()));
         self
@@ -581,6 +608,7 @@ impl Tiles {
 
     /// Beyond this many metres a prop is not drawn at all (its object's `LodHide`
     /// property comes first). Unless set, props are drawn as far as they are spawned.
+    #[inline]
     pub fn lod_hide(mut self, metres: f32) -> Self {
         self.lod_hide = Some(metres);
         self
@@ -588,6 +616,7 @@ impl Tiles {
 
     /// Ledges within this many metres of a tile's edge and along it are left out (0.05
     /// unless set): an edge of the ground where two tiles meet is no ledge.
+    #[inline]
     pub fn seam_margin(mut self, metres: f32) -> Self {
         self.seam_margin = metres;
         self
@@ -595,23 +624,27 @@ impl Tiles {
 
     /// Where the player is: call it every frame. The tiles and objects around it are
     /// loaded, spawned and given back before the next frame's `Update`.
+    #[inline]
     pub fn center_on(&mut self, point: Vec3) {
         self.centre = Some(point);
     }
 
     /// The tile that holds `point`.
+    #[inline]
     pub fn tile_at(&self, point: Vec3) -> TileCoord {
         let at = |v: f32| bevy_math::ops::floor(v / self.size + 0.5) as i32;
         TileCoord::new(at(point.x), at(point.z))
     }
 
     /// Where a tile's middle is in the world: its files' origin.
+    #[inline]
     pub fn origin_of(&self, tile: TileCoord) -> Vec3 {
         Vec3::new(tile.x as f32 * self.size, 0.0, tile.y as f32 * self.size)
     }
 
     /// The name the tile's files have (without `LVL_`/`COL_`), or `None` if it does not
     /// exist.
+    #[inline]
     pub fn name_of(&self, tile: TileCoord) -> Option<String> {
         if let Some((low, high)) = self.limits
             && (tile.x < low.x || tile.y < low.y || tile.x > high.x || tile.y > high.y)
@@ -623,6 +656,7 @@ impl Tiles {
 
     /// Whether the tile exists: within the limits, and named (by a rule that may say
     /// `None`). A tile that exists and has no file is the sea.
+    #[inline]
     fn exists(&self, tile: TileCoord) -> bool {
         if let Some((low, high)) = self.limits
             && (tile.x < low.x || tile.y < low.y || tile.x > high.x || tile.y > high.y)
@@ -635,6 +669,7 @@ impl Tiles {
     }
 
     /// The scene of a loaded tile (`None` too for the sea).
+    #[inline]
     pub fn scene_of(&self, tile: TileCoord) -> Option<SceneId> {
         self.tiles
             .iter()
@@ -643,12 +678,14 @@ impl Tiles {
     }
 
     /// The side of a tile, in metres.
+    #[inline]
     pub fn size(&self) -> f32 {
         self.size
     }
 
     /// What every loaded tile collides with, as one level: for a [`Character`](crate::Character),
     /// rays, sweeps and [`Climb`](crate::Climb). Empty before streaming has started.
+    #[inline]
     pub fn collision<'a>(&self, scenes: &'a Scenes) -> &'a Collision {
         self.collision_scene
             .and_then(|scene| scenes.collision(scene))
@@ -658,16 +695,19 @@ impl Tiles {
     /// The scene that holds [`Tiles::collision`]: name it where a level is named (a
     /// [`FollowCamera`](crate::FollowCamera)'s walls). Blob shadows find its ground by
     /// themselves.
+    #[inline]
     pub fn collision_scene(&self) -> Option<SceneId> {
         self.collision_scene
     }
 
     /// The grab points of every loaded tile, without those along the tiles' edges.
+    #[inline]
     pub fn ledges(&self) -> &Ledges {
         &self.ledges
     }
 
     /// The tiles loaded now, with their scenes (`None`: no file).
+    #[inline]
     pub fn loaded(&self) -> impl Iterator<Item = (TileCoord, Option<SceneId>)> + '_ {
         self.tiles
             .iter()
@@ -676,11 +716,13 @@ impl Tiles {
     }
 
     /// Whether the tile is loaded.
+    #[inline]
     pub fn is_loaded(&self, tile: TileCoord) -> bool {
         self.tiles.iter().any(|t| t.coord == tile && !t.loading)
     }
 
     /// The root of a tile's top-level object while it is spawned.
+    #[inline]
     pub fn piece(&self, tile: TileCoord, object: usize) -> Option<Entity> {
         self.pieces
             .iter()
@@ -689,6 +731,7 @@ impl Tiles {
     }
 
     /// Whether version `version` (0: the finest) of the prop `PROP_<name>` is in memory.
+    #[inline]
     pub fn prop_loaded(&self, name: &str, version: usize) -> bool {
         self.props
             .iter()
@@ -699,6 +742,7 @@ impl Tiles {
 
     /// For the `PropSpawn` object `object` of a tile: which version of its prop is
     /// drawn (0: the finest), if one is.
+    #[inline]
     pub fn prop_shown(&self, tile: TileCoord, object: usize) -> Option<usize> {
         self.pieces
             .iter()
@@ -709,22 +753,26 @@ impl Tiles {
     }
 
     /// Whether anything is being loaded, or waits to be.
+    #[inline]
     pub fn busy(&self) -> bool {
         self.pending.is_some()
     }
 
     /// What streaming has done and holds.
+    #[inline]
     pub fn stats(&self) -> TileStats {
         self.stats
     }
 
     /// The video memory streaming takes for good once started, in kilobytes: every tile
     /// slot's and every prop slot's.
+    #[inline]
     pub fn video_kb(&self) -> u32 {
         self.slot_count() as u32 * self.tile_video_kb + self.prop_slots as u32 * self.prop_video_kb
     }
 
     /// How many tile slots there are.
+    #[inline]
     pub fn slot_count(&self) -> usize {
         if let Some(count) = self.tile_slots {
             return count;
@@ -749,6 +797,7 @@ impl Tiles {
 
     /// Whether the tile should be loaded with the player at `centre`: `keep` for one
     /// that is loaded already (it may stay a margin further).
+    #[inline]
     fn wants(&self, centre: Vec3, tile: TileCoord, keep: bool) -> bool {
         if let Some((x, y)) = self.around {
             // In the rectangle round the player's tile; one that is loaded stays while
@@ -771,6 +820,7 @@ impl Tiles {
     }
 
     /// Metres from `point` to the nearest point of the tile's square, seen from above.
+    #[inline]
     fn square_distance(&self, point: Vec3, tile: TileCoord) -> f32 {
         if self.size >= 1.0e6 {
             return 0.0;
@@ -793,6 +843,7 @@ static EMPTY: Collision = Collision {
     pieces: None,
 };
 
+#[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_early::<Tiles>(&mut world, job);
     world.commands().queue(|world: &mut World| {
@@ -810,6 +861,7 @@ struct TileCollision {
 }
 
 impl TileCollision {
+    #[inline]
     fn each_part(&self) -> impl Iterator<Item = (usize, &Collision)> {
         self.parts
             .iter()
@@ -819,24 +871,28 @@ impl TileCollision {
 }
 
 impl Pieces for TileCollision {
+    #[inline]
     fn surface(&self, point: Vec3, step: f32, floor: f32) -> Option<(f32, Vec3)> {
         self.each_part()
             .filter_map(|(_, part)| part.surface_raw(point, step, floor))
             .max_by(|a, b| a.0.total_cmp(&b.0))
     }
 
+    #[inline]
     fn push_out(&self, centre: Vec3, radius: f32, floor: f32) -> Vec3 {
         self.each_part().fold(centre, |centre, (_, part)| {
             part.push_out_of(centre, radius, floor)
         })
     }
 
+    #[inline]
     fn cast(&self, from: Vec3, along: Vec3) -> Option<(f32, Vec3)> {
         self.each_part()
             .filter_map(|(_, part)| part.cast(from, along))
             .min_by(|a, b| a.0.total_cmp(&b.0))
     }
 
+    #[inline]
     fn sweep(&self, from: Vec3, to: Vec3, radius: f32, half: f32) -> Option<SweepHit> {
         self.each_part()
             .filter_map(|(base, part)| {
@@ -848,6 +904,7 @@ impl Pieces for TileCollision {
             .min_by(|a, b| a.time.total_cmp(&b.time))
     }
 
+    #[inline]
     fn closest(&self, point: Vec3, max_distance: f32) -> Option<Nearest> {
         self.each_part()
             .filter_map(|(base, part)| {
@@ -859,6 +916,7 @@ impl Pieces for TileCollision {
             .min_by(|a, b| a.distance.total_cmp(&b.distance))
     }
 
+    #[inline]
     fn overlapping(
         &self,
         centre: Vec3,
@@ -883,16 +941,19 @@ impl Pieces for TileCollision {
         part.triangle(index & ((1 << PIECE_SHIFT) - 1))
     }
 
+    #[inline]
     fn len(&self) -> usize {
         self.each_part().map(|(_, part)| part.len()).sum()
     }
 
+    #[inline]
     fn each(&self, each: &mut dyn FnMut(usize, &Collision)) {
         for (base, part) in self.each_part() {
             each(base, part);
         }
     }
 
+    #[inline]
     fn as_any(&mut self) -> &mut dyn core::any::Any {
         self
     }
@@ -900,6 +961,7 @@ impl Pieces for TileCollision {
 
 impl Collision {
     /// Moves every triangle by `by`.
+    #[inline]
     fn translate(&mut self, by: Vec3) {
         for triangle in &mut self.triangles {
             for corner in triangle {
@@ -910,12 +972,14 @@ impl Collision {
     }
 
     /// The collision of several tiles, empty to begin with.
+    #[inline]
     fn of_tiles() -> Collision {
         let mut collision = Collision::from_triangles(Vec::new());
         collision.pieces = Some(Box::new(TileCollision::default()));
         collision
     }
 
+    #[inline]
     fn tiles_mut(&mut self) -> Option<&mut TileCollision> {
         self.pieces
             .as_mut()?
@@ -939,6 +1003,7 @@ type Streaming<'w, 's> = (
     ),
 );
 
+#[inline]
 fn job(world: &mut World, state: &mut jobs::State, _: Duration) {
     jobs::with::<Streaming>(
         world,
@@ -965,6 +1030,7 @@ type AllMessages<'w> = (
     ResMut<'w, Messages<PieceDespawned>>,
 );
 
+#[inline]
 fn run(
     mut commands: Commands,
     mut tiles: ResMut<Tiles>,
@@ -1026,6 +1092,7 @@ fn run(
 }
 
 /// The first frame: the slots' video memory, and the collision every tile goes into.
+#[inline]
 fn start(tiles: &mut Tiles, scenes: &mut Scenes, display: &mut Display) {
     tiles.started = true;
     tiles.collision_scene = Some(scenes.add_collision(Collision::of_tiles()));
@@ -1039,6 +1106,7 @@ fn start(tiles: &mut Tiles, scenes: &mut Scenes, display: &mut Display) {
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline]
 fn unload_far_tiles(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1063,6 +1131,7 @@ fn unload_far_tiles(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline]
 fn unload_tile(
     tiles: &mut Tiles,
     index: usize,
@@ -1114,6 +1183,7 @@ fn unload_tile(
 }
 
 /// Which prop versions each object wants in memory, and which it draws.
+#[inline]
 fn choose_props(tiles: &mut Tiles, centre: Vec3) {
     for prop in &mut tiles.props {
         for version in &mut prop.versions {
@@ -1155,6 +1225,7 @@ fn choose_props(tiles: &mut Tiles, centre: Vec3) {
 /// Which version to draw at `distance`, where version `n` (from 1) starts at
 /// `starts[n - 1]` and `current` is drawn: a coarser one only from `margin` metres past
 /// its start, a finer one only from `margin` inside.
+#[inline]
 fn level_at(starts: &[f32], current: usize, distance: f32, margin: f32) -> usize {
     let mut level = current.min(starts.len());
     while level < starts.len() && distance >= starts[level] + margin {
@@ -1167,6 +1238,7 @@ fn level_at(starts: &[f32], current: usize, distance: f32, margin: f32) -> usize
 }
 
 /// Gives back the prop versions nobody wants and nobody draws.
+#[inline]
 fn release_unwanted_props(
     tiles: &mut Tiles,
     scenes: &mut Scenes,
@@ -1203,6 +1275,7 @@ fn release_unwanted_props(
 
 /// Spawns the objects that came within their spawn radius, despawns those beyond it,
 /// and puts in each spawned object's prop the version for its distance.
+#[inline]
 fn spawn_and_despawn(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1327,6 +1400,7 @@ fn spawn_and_despawn(
 
 /// Loads, within the frame's budget: the tile being loaded or the nearest wanted one,
 /// then the nearest wanted prop version.
+#[inline]
 fn load(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1351,6 +1425,7 @@ fn load(
 
 /// Starts loading the nearest tile or prop version wanted and not loaded. False if
 /// there is none (or no slot for it).
+#[inline]
 fn start_next(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1454,6 +1529,7 @@ fn start_next(
 }
 
 /// Does one part of what is being loaded, in its slot's video memory.
+#[inline]
 fn step(
     tiles: &mut Tiles,
     scenes: &mut Scenes,
@@ -1557,6 +1633,7 @@ fn step(
 }
 
 /// A tile has come in: its collision, its ledges and its objects.
+#[inline]
 fn tile_in(
     tiles: &mut Tiles,
     coord: TileCoord,
@@ -1675,6 +1752,7 @@ fn tile_in(
 }
 
 /// The distances in a `PropLodDistances` property: numbers between commas.
+#[inline]
 fn properties_lods(text: Option<&str>) -> Vec<f32> {
     text.map(|text| {
         text.split(',')
