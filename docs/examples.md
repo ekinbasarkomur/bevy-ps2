@@ -894,6 +894,8 @@ Level flow by components: two small levels with a door in each. A character walk
 
 ### `rope`
 
+![The example rope on screen](images/examples/rope.png)
+
 Ropes by component: each is one entity with a `Rope` (length, segments, what holds its ends) and an `Instances` to be drawn with. A bell rope comes from a `Rope` property in the level and sways to rest; a cable sags between a point and an entity; a rope hangs under a trolley the stick drives, is let go, lies on the floor and is pinned again; a loose rope falls over a crate and sleeps there.
 
 | | |

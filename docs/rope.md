@@ -273,7 +273,7 @@ walk on: the level in play, or the only one loaded, or the one a
 
 `Rope::loose(4.0, Vec3::X)` is held by nothing and is first laid out from its
 entity's place along +x: four metres of rope in the air above the crate. It falls,
-folds over the crate and comes to rest with 15 of its 21 points on the crate and the
+folds over the crate and comes to rest with 16 of its 21 points on the crate and the
 floor. The checks watch every point every frame: none goes below the floor (check 12)
 and none is ever inside the crate (check 13).
 
@@ -460,7 +460,76 @@ Each row is one change to `examples/rope/src/lib.rs`, tried on a PC with
 `./x pc rope --test`; the numbers are from the lines that run prints. A check that
 fails after a change is not a bug: it is the example noticing the change.
 
-TRYTABLE
+Unchanged, the run prints this, and it is what the rows are compared with: the
+trolley's rope asleep at 3.257 m of 3.2 (1.8 per cent long), at its worst moment 6.0
+per cent long, its end swung 2.89 m out, still moving at 1.20 m/s when let go at frame
+330; the cable sagging 1.052 m; the bell rope asleep at frame 409; the loose rope
+asleep with 16 points on the level; every rope asleep at frame 677; 18 checks passed.
+
+**The rope under the trolley** (`Which::Hook`, in `setup`):
+
+| Change | What you see | What the run prints |
+|---|---|---|
+| `segments: 16` → `4` | Four stiff rods with three joints: it swings like a folding ruler | Exact length (0.2 per cent at worst); all 18 pass. It is also the cheapest: 4 × 8 square roots a frame instead of 16 × 8 |
+| `segments: 16` → `8` | Still smooth enough from this far; let go, it comes to rest with one kink standing 40 cm off the floor | 0.4 per cent long asleep; check 10 fails (the kink) |
+| `segments: 16` → `24` | A smoother curve, and a little springy | 4.2 per cent long asleep (3.336 m), 12.9 at worst; checks 7, 8 and 11 fail |
+| `segments: 16` → `31`, and the `16` in `drawn(.., 16)` → `31` | Rubber: it hangs 22 cm lower than it should and stretches visibly behind the trolley | 7.0 per cent long asleep (3.424 m), 21.2 at worst; checks 7, 8, 11 and 16 fail |
+| `segments: 16` → `31` only | The same rope, of which only the upper half is drawn: the `Instances` has room for 16 copies and the rope has 31 segments | The same numbers; no check sees it (they read the points, not the picture) |
+| `segments: 31` and `iterations: 16` | The long rope behaves again | 3.5 per cent long asleep, 11.1 at worst: twice the iterations, half the stretch (checks 7, 8 and 11 still fail: their limits are for 16 segments) |
+| add `iterations: 1,` | A rubber band; it never stops bouncing | 32.7 per cent long at worst; still awake at the gust; 5 checks fail |
+| add `iterations: 2,` | Springy | 7.2 per cent long asleep, 21.7 at worst; 4 checks fail |
+| add `iterations: 4,` | Slightly springy | 3.6 per cent asleep, 11.4 at worst; checks 7, 8 and 11 fail |
+| add `iterations: 16,` | Tauter; hard to tell from 8 by eye. Let go, it happens to rest with a kink 21 cm off the floor | 0.9 per cent asleep, 2.9 at worst; check 10 fails (the kink) |
+| add `iterations: 32,` | No visible difference from 16 | 0.4 per cent asleep, 1.3 at worst; all 18 pass. Four times the square roots of the default |
+| add `damping: 0.0,` | It goes on swinging as hard as the trolley set it: wider, and it does not calm down | Swung 3.23 m; still at 3.25 m/s when let go (1.20 unchanged); 10 per cent long at worst, so check 7 fails |
+| add `damping: 5.0,` | It moves as if under water: a short swing that dies at once; let go, it sinks slowly | Swung 2.62 m; 0.17 m/s when let go; not at rest on the floor by frame 560, so check 10 fails |
+| add `gravity: Vec3::new(0.0, -1.6, 0.0),` | The Moon: slow, wide swings; let go, it drifts down | 0.3 per cent long asleep (less pull, less stretch); not at rest by frame 560, check 10 fails |
+| add `gravity: Vec3::new(4.0, -9.8, 0.0),` | A steady wind from the left: it hangs at an angle, its end 1.3 m to the right of the trolley | Its end at x 6.22 (the trolley is at 4.90); still swinging at the gust; checks 11, 16 and 17 fail |
+| add `start: RopePin::Free,` | Nothing holds it from the first frame: it drops, falls over and lies on the floor under the trolley. ✕ then pins it | "17 points on the level" before the gust (the recording's second ✕ let it go again); checks 6 and 11 fail |
+| add `stiffness: 0.2,` | A bungee cord: it stretches to nearly half as long again and keeps bobbing | 39 per cent long at worst (one segment 63); awake at the gust; 6 checks fail |
+| `collide: true` → `false` | No difference until ✕: then it falls through the floor and is gone | "dropped: never came to rest"; check 10 fails |
+| `length: 3.2` → `6.0` | Longer than the trolley is high (5.15 m): its tail lies on the floor and is dragged along when the trolley moves | "3 points on the level" before the gust, and still awake then; checks 11, 16 and 17 fail |
+| `length: 3.2` → `1.5` | A short rope that is oddly springy | 3.8 per cent long asleep, 14.6 at worst: its 16 segments are only 9 cm each, and gravity moves a point 4 mm a frame whatever the segment's length. Short ropes want fewer segments. Checks 7 and 8 fail |
+| add `lay: Vec3::X,` | No difference at first (it was laid out before you could see). After ✕ ✕ it is laid out sideways from the trolley and swings down | Still awake at the gust; 4 checks fail |
+
+**The cable** (`CABLE`, and `Rope::between` in `setup`):
+
+| Change | What you see | What the run prints |
+|---|---|---|
+| `CABLE` `4.6` → `6.0` | A deep curve, 2 m down: it nearly reaches the floor | sag 2.037; check 4 fails (it expects about a metre) |
+| `CABLE` `4.6` → `4.0` (exactly the gap) | Nearly straight, but not quite: its own weight stretches it | sag 0.451; 4.131 m long, 3.3 per cent too long; checks 4 and 8 fail |
+| `CABLE` `4.6` → `3.6` (shorter than the gap) | A taut line. Both ends stay on their pins, so the rope is stretched over the gap | 4.013 m long, 11.5 per cent too long (`stretch()` is how a game sees a rope pulled too far); checks 4, 7 and 8 fail |
+| `.with_segments(16)` → `.with_segments(3)` | Three straight pieces in a V with a flat bottom | sag 0.913; exact length; all 18 pass |
+| `RopePin::Entity(post, ..)` → `RopePin::Free` | The cable drops from the left post and hangs down it, through the floor (`collide` is off for the cable) | Its end at y −1.66; checks 3 and 4 fail |
+
+**The loose rope** (`let loose = ...`):
+
+| Change | What you see | What the run prints |
+|---|---|---|
+| remove `.colliding()` | It falls through the crate and the floor and never stops | Its end at y −144 at the gust; never asleep; checks 13, 14, 16 and 18 fail |
+| `.with_segments(20)` → `.with_segments(6)` | Six rods of 67 cm propped over a crate 1.2 m wide: they cut through its corners, because the level is asked about the points only | "5 points on the level"; check 14 fails |
+| add `let loose = Rope { friction: 0.0, ..loose };` | It slips as it lands and comes to rest a little askew | Its end at (−0.70, 0.04, 2.70) instead of (−0.50, 0.04, 2.60); 1.1 per cent long asleep instead of 2.7 (it slips over the edges instead of being held stretched across them); all 18 pass |
+| add `let loose = Rope { radius: 0.2, ..loose };` | It lies 20 cm off the crate and the floor, as a thick hawser would if its mesh were that thick | Its end at y 0.20; its worst segment was 9 per cent long instead of 33; all 18 pass |
+| `Vec3::X` → `Vec3::Z` in `Rope::loose` | Laid out towards the camera instead of across the crate: it hangs over the crate's near side and over the front edge of the floor | Its end at y −1.76 (below the floor's level, past its edge at z 5); checks 12 and 14 fail |
+
+**The bell rope** (`examples/rope/make-assets.py`; run the script again after each
+change):
+
+| Change | What you see | What the run prints |
+|---|---|---|
+| `"Rope": 3.5` → `2.0` | A shorter bell rope | 2.043 m long, its end at y 2.76 instead of 1.26; check 1 fails (it expects 3.5) |
+| `"Rope": 6.0, "RopeCollide": 1, "RopeSegments": 24` | Longer than the gallows is high: the rope's last metre lies on the floor | "6 points on the level"; check 1 fails |
+| `"Rope"` misspelt (`"Ropee"`) | No bell rope at all: the property is not the one the game registered | Checks 1, 2 and 17 fail |
+
+What the rows add up to:
+
+- **Stretch is set by segments × iterations.** Gravity moves every point about 4 mm a
+  frame; each iteration hands the error on by one segment. With 16 segments, 8
+  iterations keep it under 2 per cent at rest; 24 or more want 16.
+- **Short segments stretch more**, as a share of their length. A rope of 1.5 m is
+  better with 6 segments than with 16.
+- **`damping` is how soon it calms down**, not how it hangs.
+- **`collide` only matters when the rope can reach something.**
 
 ## Common mistakes
 
@@ -482,7 +551,60 @@ TRYTABLE
 
 ## What it costs
 
-COSTS
+Measured with `examples/rope` and with the two programs the size guard watches.
+
+**A game without a rope pays nothing.** `hello`, `quads` and `rally` are byte for
+byte the size they were before ropes existed, on the console and on the web. The job
+that moves ropes is enlisted when the first `Rope` is added, so without one it is not
+in the program.
+
+**The first rope adds about 75 KiB to the program.** A single
+`commands.spawn(Rope::default())` added to another example and built for release:
+
+| Program | Console | Web |
+|---|---|---|
+| `quads` (2D, no level) | +81,408 bytes | +69,439 bytes |
+| `rally` (3D, a level with collision) | +76,544 bytes | +64,323 bytes |
+
+Most of that is not the rope's own arithmetic. It is what a rope touches: the job with
+its queries, the copies (`Instances`), the level's collision and the Blender property.
+A second rope adds no code.
+
+**Memory: 1,824 bytes a rope**, whatever its `segments`: 96 for `Rope` and 1,728 for
+`RopePoints` (32 points now, 32 before, 32 anchors for the sleep test, and a few
+counters). Nothing is allocated when a rope is added or while it moves. The rope's
+`Instances` is the game's: 16 copies are 16 transforms. The whole example links to
+2,046 KiB of the console's RAM.
+
+**Time: one step a rope a frame.** Measured on a PC (one step, release build; a
+console is many times slower and has not been measured, see
+[console-todo/rope.md](../console-todo/rope.md)):
+
+| Rope | A step | The level is asked |
+|---|---|---|
+| Asleep | Nothing but reading its pins | Never (check 16) |
+| 12 segments, 8 iterations, swinging | 2.1 µs | Never |
+| 16 segments, 8 iterations, swinging | 2.2 µs | Never |
+| 31 segments, 16 iterations, swinging | 12.0 µs | Never |
+| 16 segments, `collide` on, swinging in the air | 5.2 µs | 32 times |
+| 16 segments, `collide` on, falling and lying on a floor | 8.1 µs | 28 times |
+
+What the work is made of:
+
+- **`segments × iterations` square roots**: 96 for the default rope, 128 for the
+  trolley's, 496 for the longest at 16 iterations. This is the knob that matters.
+- **With `collide`, about two questions a free point** (`sweep_ball`), every frame the
+  rope is awake, whether or not anything is near: the trolley's rope asks 32 times a frame while it
+  swings two metres above the floor. Turn `collide` on only for ropes that can touch
+  something.
+- **Drawing**: one transform a segment written into the `Instances`, then what
+  [`Instances`](reference.md#instances) cost to draw. The link mesh in the example is a box of
+  12 triangles, so the trolley's rope is 192 triangles.
+
+**Sleep is what makes many ropes affordable.** A rope whose points have not moved
+12 mm for a second and a half stops stepping. In the example every rope is asleep by
+frame 677 and stays so until the gust. A rope on something that never stops (a
+trolley that always moves) never sleeps.
 
 ## Limits
 
