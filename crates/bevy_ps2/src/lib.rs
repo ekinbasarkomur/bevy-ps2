@@ -155,6 +155,7 @@ mod spring;
 mod store;
 mod sweep;
 mod text;
+mod tile_body;
 mod tilemap;
 mod time;
 mod timers;
@@ -252,6 +253,10 @@ pub use small_app::small_app;
 pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
+pub use tile_body::{
+    Move2d, TileBody, TileBumped, TileContact, TileHit, TileJumped, TileKinds, TileLanded,
+    TileSide, TileSweep, sweep_tiles,
+};
 pub use tilemap::{TileMap, TileMapError};
 pub use timers::{Cooldown, Delay};
 pub use tween::{Ease, Repeat, Tween};
