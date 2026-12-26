@@ -22,6 +22,10 @@ one short page per example, feature and property (tools/doc-page.py starts one).
   tools/doc-page.py), a `Category:` line, and no `TODO` left by the scaffold. A property's
   "Shown by" and a feature's "Example program" must link to an example's page or say that
   there is none yet ("No example shows this yet." / "None yet.").
+- Code these pages quote from the repository (a line "From `path`:" or "From `path`,
+  lines 10-24:" above a code block, in any page of docs/) must still be in that file,
+  line for line in order, and at those lines: `tools/doc-page.py quotes` writes moved
+  line numbers again. A page with a "How it works" must quote some.
 - The three indexes (docs/<folder>/README.md) and the examples' "Uses" lines must be in
   step with the pages: `tools/doc-page.py index` writes them.
 
@@ -165,10 +169,16 @@ for kind, wanted in doc_page.SECTIONS.items():
         where, text = f"docs/{kind}/{name}.md", read("docs", kind, name + ".md")
         outside = "\n".join(line for line in text.split("```")[0::2])
         found = [heading for heading in re.findall(r"^## (.*?)\s*$", outside, re.M)]
-        if found != wanted:
+        optional = doc_page.OPTIONAL[kind]
+        if found != [heading for heading in wanted if heading in found] or any(h not in found for h in wanted if h not in optional):
             undocumented.append(f"{where}: its sub-sections must be, in this order: {' · '.join(wanted)} "
-                                f"(missing: {', '.join(h for h in wanted if h not in found) or 'none'}; "
-                                f"not expected: {', '.join(h for h in found if h not in wanted) or 'none'})")
+                                f"(missing: {', '.join(h for h in wanted if h not in found and h not in optional) or 'none'}; "
+                                f"not expected or out of order: {', '.join(h for h in found if h not in wanted) or 'see the order'})")
+        for heading in ("Try changing", "Ideas to change"):
+            if heading in found and not re.search(r"^\|", doc_page.section(text, heading), re.M):
+                undocumented.append(f"{where}: its \"{heading}\" has no table of changes and what each does")
+        if "How it works" in found and not doc_page.quotes(text):
+            undocumented.append(f"{where}: it quotes no code from the repository (a line \"From `examples/<name>/src/lib.rs`:\" above a code block)")
         if not doc_page.category(text):
             undocumented.append(f"{where}: no line `Category: [{doc_page.KINDS[kind][0]}](README.md) › <category>` under its title")
         if "TODO" in text:
@@ -180,6 +190,11 @@ for kind, wanted in doc_page.SECTIONS.items():
             elif not doc_page.linked(part, "examples"):
                 undocumented.append(f"{where}: its \"{'Shown by' if kind == 'properties' else 'Example program'}\" links to no page of "
                                     f"docs/examples/ and does not begin \"{doc_page.NO_EXAMPLE[kind]}\"")
+# Code quoted from the repository is still in the file it is quoted from.
+quoted = 0
+for path in sorted(doc_page.book_pages()):
+    quoted += len(doc_page.quotes(read(path)))
+    undocumented.extend(doc_page.check_quotes(path))
 for path in doc_page.reindex(check=True):
     undocumented.append(f"{path} is not in step with the short pages: run tools/doc-page.py index")
 # Every cargo feature and every environment variable is on the settings page.
@@ -221,6 +236,6 @@ if "--list" in sys.argv:
 print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
       f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference; "
       f"{len(examples)} examples, {len(properties)} Blender properties and {len(doc_page.pages('features'))} features with a page each, "
-      f"{len(features)} cargo features and "
+      f"{quoted} blocks of code quoted from the repository, {len(features)} cargo features and "
       f"{len(variables)} environment variables, {len(undocumented)} not documented")
 sys.exit(1 if dead or missing or undocumented else 0)

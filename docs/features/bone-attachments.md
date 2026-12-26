@@ -47,6 +47,16 @@ hand, insert a new `BoneAttachment`.
 - [`extras`](../examples/extras.md): a box that rides on a fish's fin while the fish
   mixes its animations.
 
+## Used in
+
+Every example in which `BoneAttachment` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. It passes its checks on

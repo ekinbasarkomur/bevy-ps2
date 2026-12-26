@@ -54,6 +54,17 @@ None: this is set in code.
 - [`gleamway`](../examples/gleamway.md): a loading screen in front of a fade, its text
   and bar above `Fade::Z`.
 
+## Used in
+
+Every example in which `Loading` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 |
+| [`levels`](../examples/levels.md) | `Loading` at `examples/levels/src/lib.rs` line 91 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. How long a part takes

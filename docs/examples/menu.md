@@ -38,8 +38,19 @@ START: pause. In a test and on a console a recording plays the first seconds.
 
 ## Uses
 
-- **Features:** [Menus](../features/menus.md), [Pause](../features/pause.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 112 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 103 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 381 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 349; `GamepadButton` at line 358 |
+| [Menus](../features/menus.md) | `Menu` at `src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |
+| [Pause](../features/pause.md) | `Paused` at `src/lib.rs` line 66 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 263 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 169 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 392 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 183 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Controllers`](../reference.md#controllers),
   [`FrameStats`](../reference.md#framestats), [`Menu`](../reference.md#menu),

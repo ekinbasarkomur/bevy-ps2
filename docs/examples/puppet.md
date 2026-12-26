@@ -43,8 +43,21 @@ fish. In a test and on a console a script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Animations from Blender](../features/animations.md), [Bones and skins](../features/bones.md), [Vector maths on VU0](../features/vu0-maths.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [`LVL_<Name>` collections](../properties/LVL.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Bone names](../properties/bone-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 137; `.animation` at line 181 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Lumen.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 88 |
+| [Bones and skins](../features/bones.md) | `Skin` at `src/lib.rs` line 196 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 132 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 135; `GamepadButton` at line 154 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 144 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 258 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 120 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Lumen.glb` |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Tank.glb` |
+| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 181 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

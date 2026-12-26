@@ -52,8 +52,26 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [The character controller](../features/character-controller.md), [A camera that follows](../features/follow-camera.md), [A clock that steps one TV frame](../features/frame-clock.md), [Hiding an entity and all under it](../features/hidden.md), [Recorded input and games that play by themselves](../features/recorded-input.md), [Sweeps: things that move](../features/sweeps.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 282 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 182 |
+| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 260; `CharacterShape` at line 261; `.walk` at line 350 |
+| [Display options: PAL, NTSC and 16:9](../features/display-options.md) | `DisplaySettings` at `src/lib.rs` line 178 |
+| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 282 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 179 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 323 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 341; `GamepadButton` at line 351 |
+| [Hiding an entity and all under it](../features/hidden.md) | `Hidden` at `src/lib.rs` line 307 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 254 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 293 |
+| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 260 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 117; `self_play` at line 315 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 237; `SceneId` at line 141 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 284 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 570 |
+| [Sweeps: things that move](../features/sweeps.md) | `.overlap_ball` at `src/lib.rs` line 479 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 312 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character),
   [`CharacterShape`](../reference.md#charactershape),

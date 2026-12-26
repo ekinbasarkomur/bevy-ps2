@@ -60,6 +60,19 @@ None: this is set in code.
 - [`menu`](../examples/menu.md): title, options, game and pause as Bevy states.
 - [`gleamway`](../examples/gleamway.md): title, options that are kept, and pause menus.
 
+## Used in
+
+Every example in which `Menu`, `MenuItem`, `MenuStyle`, `UiInput`, `MenuChosen`,
+`MenuChanged` or `MenuBack` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Menu` at `examples/gleamway/src/demo.rs` line 344; `MenuItem` at `examples/gleamway/src/lib.rs` line 499; `MenuChosen` at `examples/gleamway/src/demo.rs` line 342; `MenuChanged` at `examples/gleamway/src/lib.rs` line 612; `MenuBack` at line 614 |
+| [`menu`](../examples/menu.md) | `Menu` at `examples/menu/src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |
+| [`screens`](../examples/screens.md) | `Menu` at `examples/screens/src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

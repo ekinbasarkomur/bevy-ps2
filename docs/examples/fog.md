@@ -50,8 +50,19 @@ The source has 7 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Coloured lights for what moves](../features/coloured-lights.md), [Fog by distance](../features/fog.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 116 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 78 |
+| [Coloured lights for what moves](../features/coloured-lights.md) | `Ambient` at `src/lib.rs` line 148 |
+| [Fog by distance](../features/fog.md) | `Fog` at `src/lib.rs` line 136 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 259 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 329 |
+| [Materials](../features/materials.md) | `.unlit` at `src/lib.rs` line 116 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 115; `Camera3d` at line 95 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 260 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 70 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 131 |
 - **Engine types:** [`Ambient`](../reference.md#ambient),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

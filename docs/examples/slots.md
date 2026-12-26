@@ -53,8 +53,16 @@ None: it runs by itself: the whole run is a script.
 
 ## Uses
 
-- **Features:** [An autosave with its notice](../features/autosave.md), [Save slots](../features/save-slots.md), [Settings that are kept](../features/saved-settings.md), [Saves](../features/saves.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [An autosave with its notice](../features/autosave.md) | `AutosavePlugin` at `src/lib.rs` line 185; `Autosave` at line 186; `Autosaved` at line 436; `SaveNotice` at line 232 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 182 |
+| [Save slots](../features/save-slots.md) | `Slot` at `src/lib.rs` line 172 |
+| [Settings that are kept](../features/saved-settings.md) | `SettingsPlugin` at `src/lib.rs` line 179; `SettingsFile` at line 398; `SaveData` at line 58 |
+| [Saves](../features/saves.md) | `SaveError` at `src/lib.rs` line 69; `SaveData` at line 58; `SaveWriter` at line 62; `SaveReader` at line 69 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 158 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 210 |
+| [Volume groups, fades and crossfades](../features/volume-groups.md) | `Volumes` at `src/lib.rs` line 101 |
 - **Engine types:** [`Autosave`](../reference.md#autosave),
   [`AutosavePlugin`](../reference.md#autosaveplugin),
   [`Autosaved`](../reference.md#autosaved), [`ClearColor`](../reference.md#clearcolor),

@@ -70,8 +70,21 @@ The source has 11 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Blend modes: glow and shade](../features/blend-modes.md), [Particles](../features/particles.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 204 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 156 |
+| [Blend modes: glow and shade](../features/blend-modes.md) | `Blend` at `src/lib.rs` line 238; `AlphaMode` at line 238 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 374 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 377; `GamepadButton` at line 404 |
+| [Materials](../features/materials.md) | `AlphaMode` at `src/lib.rs` line 238; `.unlit` at line 204 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 227 |
+| [Particles](../features/particles.md) | `Emitter` at `src/lib.rs` line 209; `Spread` at line 213 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 476 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 142 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 137 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 242 |
+| [Tile maps](../features/tile-maps.md) | `SpriteSheet` at `src/lib.rs` line 137 |
 - **Engine types:** [`AlphaMode`](../reference.md#alphamode),
   [`Blend`](../reference.md#blend), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

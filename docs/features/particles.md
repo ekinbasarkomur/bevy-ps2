@@ -59,6 +59,20 @@ None: this is set in code.
 - [`sparks`](../examples/sparks.md): the older way, for comparison: one entity with a
   `Quad` per spark.
 
+## Used in
+
+Every example in which `Emitter`, `Spread`, `Particle` or `Rng` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`embers`](../examples/embers.md) | `Emitter` at `examples/embers/src/lib.rs` line 209; `Spread` at line 213 |
+| [`forage`](../examples/forage.md) | `Rng` at `examples/forage/src/lib.rs` line 193 |
+| [`gleamway`](../examples/gleamway.md) | `Rng` at `examples/gleamway/src/world.rs` line 585 |
+| [`sparks`](../examples/sparks.md) | `Rng` at `examples/sparks/src/lib.rs` line 79 |
+| [`tweens`](../examples/tweens.md) | `Rng` at `examples/tweens/src/lib.rs` line 362 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Its times on a console

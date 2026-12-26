@@ -56,8 +56,25 @@ The source has 20 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [A scrolling 2D camera and parallax](../features/camera-2d.md), [Fades between screens](../features/fades.md), [Menus](../features/menus.md), [Panels, bars and icons](../features/panels-and-bars.md), [Pause](../features/pause.md), [Recorded input and games that play by themselves](../features/recorded-input.md), [Anchors and the TV's safe area](../features/safe-area.md), [A text box that types](../features/text-box.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 267 |
+| [A scrolling 2D camera and parallax](../features/camera-2d.md) | `Parallax` at `src/lib.rs` line 485 |
+| [Fades between screens](../features/fades.md) | `Fade` at `src/lib.rs` line 620; `FadeCovered` at line 700; `FadeFinished` at line 701 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 816 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 770; `GamepadButton` at line 310 |
+| [Menus](../features/menus.md) | `Menu` at `src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |
+| [Panels, bars and icons](../features/panels-and-bars.md) | `NineSlice` at `src/lib.rs` line 177; `Bar` at line 491 |
+| [Pause](../features/pause.md) | `Paused` at `src/lib.rs` line 142; `.pause` at line 540 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 465 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |
+| [Anchors and the TV's safe area](../features/safe-area.md) | `Anchor` at `src/lib.rs` line 373; `SafeArea` at line 895 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 365 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 907 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 178 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 |
+| [A text box that types](../features/text-box.md) | `TextBox` at `src/lib.rs` line 587; `TextBoxFinished` at line 734 |
+| [Tile maps](../features/tile-maps.md) | `SpriteSheet` at `src/lib.rs` line 178 |
 - **Engine types:** [`Align`](../reference.md#align), [`Anchor`](../reference.md#anchor),
   [`Bar`](../reference.md#bar), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Controllers`](../reference.md#controllers),

@@ -149,10 +149,19 @@ The command writes the page with what it can read from the repository (an exampl
 description, controls, checks, engine types and files; where a property is read; which
 examples name a feature) and leaves a `TODO` wherever you must write. It then runs
 `python3 tools/doc-page.py index`, which puts the page in its category's table of the
-folder's index (`docs/<folder>/README.md`) and writes each example's "Features" and
-"Properties" lines from the pages that name it. Run `index` again whenever you change a
-page's first sentence, its `Category:` line or the examples it names; do not edit the
-indexes' rows by hand (their order is yours to change). A category that does not exist
+folder's index (`docs/<folder>/README.md`) and writes where things are used: the table
+"Used in" of every feature's and property's page (every example that uses it, with file
+and line, found by looking through the examples for the words the section's first
+sentence names) and the table "Uses" of every example's page (the reverse). Run `index`
+again whenever you change an example's code, a page's first sentence, its `Category:`
+line or the words it looks for; do not edit those tables or the indexes' rows by hand
+(the rows' order is yours to change).
+
+Code in these pages is quoted from the examples, never made up, under a line that says
+where it is from: ``From `examples/mist/src/lib.rs`, lines 160-166:`` right above the
+code block. `tools/check-docs.py` fails when the block is no longer in that file (every
+line of it, in order; `// ...` marks lines left out); `python3 tools/doc-page.py quotes`
+writes the line numbers again when the code has only moved. A category that does not exist
 yet is made by naming it.
 
 Keep a page short (40 to 80 lines): it sums up and links to the guide's section and the

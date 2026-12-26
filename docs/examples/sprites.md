@@ -43,8 +43,16 @@ Left stick or d-pad: move the big gem, after the checks.
 
 ## Uses
 
-- **Features:** [Sprites](../features/sprites.md), [Text](../features/text.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 35 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 162 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 163 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 202 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 98 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 189 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 108 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 136 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
   [`FrameStats`](../reference.md#framestats), [`Ps2Plugin`](../reference.md#ps2plugin),

@@ -38,8 +38,15 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Materials](../features/materials.md), [3D meshes, a camera and a light](../features/meshes.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 31 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 117 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 191 |
+| [Materials](../features/materials.md) | `.textured` at `src/lib.rs` line 103 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 130 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 112 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

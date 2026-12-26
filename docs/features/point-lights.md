@@ -49,6 +49,16 @@ one at a [marker](../properties/marker-names.md)'s place.
   near it is warm on the side that faces it, the crate out of range is left alone, and
   the baked level takes no light from it.
 
+## Used in
+
+Every example in which `PointLight` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`lantern`](../examples/lantern.md) | `PointLight` at `examples/lantern/src/lib.rs` line 305 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. It gives the vector

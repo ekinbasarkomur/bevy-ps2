@@ -56,8 +56,24 @@ The source has 22 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Fixed steps](../features/fixed-steps.md), [Random numbers that repeat](../features/random-numbers.md), [Timers, delays and cooldowns](../features/timers.md), [Tweens](../features/tweens.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 164 |
+| [Several cameras and glides between them](../features/camera-blends.md) | `Ease` at `src/lib.rs` line 59 |
+| [Fixed steps](../features/fixed-steps.md) | `FixedUpdate` at `src/lib.rs` line 172; `Fixed` at line 167 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 309 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 309; `GamepadButton` at line 313 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 290; `Camera3d` at line 285 |
+| [Particles](../features/particles.md) | `Rng` at `src/lib.rs` line 362 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 191 |
+| [Random numbers that repeat](../features/random-numbers.md) | `Rng` at `src/lib.rs` line 362 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 310 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 485 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `Repeat` at `src/lib.rs` line 218 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 273 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 181 |
+| [Timers, delays and cooldowns](../features/timers.md) | `Delay` at `src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 |
+| [Tweens](../features/tweens.md) | `Tween` at `src/lib.rs` line 216; `Ease` at line 59; `Repeat` at line 218 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Cooldown`](../reference.md#cooldown), [`Delay`](../reference.md#delay),

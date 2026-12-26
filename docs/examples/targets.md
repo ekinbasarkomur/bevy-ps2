@@ -53,8 +53,23 @@ The source has 15 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Aim assist](../features/aim-assist.md), [Debugging tools](../features/debug-tools.md), [Hit queries: shots and swings](../features/hit-queries.md), [World to screen and screen to world](../features/screen-points.md), [Trigger zones](../features/triggers.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `Assist` at `src/lib.rs` line 103; `AssistPrefer` at line 108; `AssistHelp` at line 175 |
+| [Aim assist by property](../features/aim-targets.md) | `Assist` at `src/lib.rs` line 103 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 187 |
+| [Colliders and layers](../features/colliders.md) | `Collider` at `src/lib.rs` line 254; `Overlaps` at line 460 |
+| [Debugging tools](../features/debug-tools.md) | `DebugPlugin` at `src/lib.rs` line 199; `DebugDraw` at line 593 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 347 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 348; `GamepadButton` at line 392 |
+| [Hit queries: shots and swings](../features/hit-queries.md) | `HitFilter` at `src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 207 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 242; `Camera3d` at line 300 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 311 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 353 |
+| [World to screen and screen to world](../features/screen-points.md) | `.screen_to_ray` at `src/lib.rs` line 492; `View` at line 458 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 618 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 320 |
 - **Engine types:** [`Assist`](../reference.md#assist),
   [`AssistHelp`](../reference.md#assisthelp), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Collider`](../reference.md#collider),

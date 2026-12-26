@@ -51,6 +51,19 @@ None: this is set in code. The floor it lies on is the level's
 - [`lantern`](../examples/lantern.md): a fitted shadow that is cut off at a platform's
   edge and lies on two treads of a stair in two pieces.
 
+## Used in
+
+Every example in which `BlobShadow` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`dusk`](../examples/dusk.md) | `BlobShadow` at `examples/dusk/src/lib.rs` line 125 |
+| [`gleamway`](../examples/gleamway.md) | `BlobShadow` at `examples/gleamway/src/world.rs` line 324 |
+| [`lantern`](../examples/lantern.md) | `BlobShadow` at `examples/lantern/src/lib.rs` line 285 |
+| [`mist`](../examples/mist.md) | `BlobShadow` at `examples/mist/src/lib.rs` line 155 |
+
 ## Cost and limits
 
 - Console status: the plain shadow is **run on a real PlayStation 2** (`dusk`). The

@@ -61,8 +61,10 @@ or `FAIL`:
 
 ## Uses
 
-- **Features:** [Checks that run the same everywhere](../features/self-checks.md), [Vector maths on VU0](../features/vu0-maths.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 28 |
+| [Vector maths on VU0](../features/vu0-maths.md) | `vu0` at `src/lib.rs` line 197 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `portable-atomic`, `glam`.
 - **Assets:** none: everything is made in code.

@@ -49,6 +49,16 @@ fn footsteps(scenes: Res<Scenes>, mut audio: ResMut<Audio>, sounds: Res<Sounds>,
 - [`extras`](../examples/extras.md): a fish with `Event.Swim.Beat` and `Event.Roll.Over`
   on its armature; the beats of its tail are counted.
 
+## Used in
+
+Every example in which `AnimationEvents` or `AnimationEvent` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

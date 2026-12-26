@@ -54,6 +54,16 @@ Collider::sphere(0.35).with_layers(PLAYER, COIN | ZONE)
 - [`bumps`](../examples/bumps.md): both triggers of its level, `Plate` and `Finish`, have
   `Layers` = 4, a kind of their own that only the player's collider notices.
 
+## Used in
+
+Every example in which `"Layers"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `"Layers"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

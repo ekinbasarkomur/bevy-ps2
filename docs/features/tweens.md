@@ -49,6 +49,18 @@ None: this is set in code.
   steps, a tween that repeats.
 - [`gleamway`](../examples/gleamway.md): tweens in a whole small game.
 
+## Used in
+
+Every example in which `Tween`, `Ease` or `Repeat` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Tween` at `examples/gleamway/src/world.rs` line 443; `Ease` at line 425; `Repeat` at line 445 |
+| [`tiles`](../examples/tiles.md) | `Repeat` at `examples/tiles/src/lib.rs` line 656 |
+| [`tweens`](../examples/tweens.md) | `Tween` at `examples/tweens/src/lib.rs` line 216; `Ease` at line 59; `Repeat` at line 218 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. What it costs there is

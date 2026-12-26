@@ -51,6 +51,17 @@ None: this is set in code.
   damaged ones told apart.
 - [`gleamway`](../examples/gleamway.md): one save slot in a whole small game.
 
+## Used in
+
+Every example in which `Slot`, `SlotInfo` or `SUMMARY_MAX` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Slot` at `examples/gleamway/src/demo.rs` line 515 |
+| [`slots`](../examples/slots.md) | `Slot` at `examples/slots/src/lib.rs` line 172 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Reading a folder and

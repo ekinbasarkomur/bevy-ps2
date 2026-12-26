@@ -53,6 +53,18 @@ colours to match yours.
   `SkyPicture`, which comes round five times in a full turn.
 - [`mist`](../examples/mist.md): a sky whose horizon is the fog's colour.
 
+## Used in
+
+Every example in which `Sky` or `SkyPicture` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`dusk`](../examples/dusk.md) | `Sky` at `examples/dusk/src/lib.rs` line 98 |
+| [`lantern`](../examples/lantern.md) | `Sky` at `examples/lantern/src/lib.rs` line 129; `SkyPicture` at line 232 |
+| [`mist`](../examples/mist.md) | `Sky` at `examples/mist/src/lib.rs` line 112 |
+
 ## Cost and limits
 
 - Console status: the `Sky` is **run on a real PlayStation 2** (`dusk`), with the same

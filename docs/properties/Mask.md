@@ -51,6 +51,16 @@ Collider::cuboid(Vec3::ONE).with_layers(4, 0).as_trigger()
   nothing themselves; the player's collider, whose mask has their layer 4, makes the
   pair.
 
+## Used in
+
+Every example in which `"Mask"` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `"Mask"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

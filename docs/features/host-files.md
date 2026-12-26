@@ -47,6 +47,30 @@ None: this is set in code.
 - [`files`](../examples/files.md): writes 10,000 bytes to the development machine, reads
   them back and compares; a missing file is an error.
 
+## Used in
+
+Every example in which `fs` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`bilin`](../examples/bilin.md) | `fs` at `examples/bilin/src/lib.rs` line 765 |
+| [`blends`](../examples/blends.md) | `fs` at `examples/blends/src/lib.rs` line 287 |
+| [`cubes`](../examples/cubes.md) | `fs` at `examples/cubes/src/lib.rs` line 159 |
+| [`dusk`](../examples/dusk.md) | `fs` at `examples/dusk/src/lib.rs` line 413 |
+| [`files`](../examples/files.md) | `fs` at `examples/files/src/lib.rs` line 16 |
+| [`fog`](../examples/fog.md) | `fs` at `examples/fog/src/lib.rs` line 329 |
+| [`lantern`](../examples/lantern.md) | `fs` at `examples/lantern/src/lib.rs` line 698 |
+| [`mist`](../examples/mist.md) | `fs` at `examples/mist/src/lib.rs` line 497 |
+| [`models`](../examples/models.md) | `fs` at `examples/models/src/lib.rs` line 191 |
+| [`oops`](../examples/oops.md) | `fs` at `examples/oops/src/lib.rs` line 35 |
+| [`pictures`](../examples/pictures.md) | `fs` at `examples/pictures/src/lib.rs` line 169 |
+| [`shades`](../examples/shades.md) | `fs` at `examples/shades/src/lib.rs` line 265 |
+| [`sprites`](../examples/sprites.md) | `fs` at `examples/sprites/src/lib.rs` line 202 |
+| [`texels`](../examples/texels.md) | `fs` at `examples/texels/src/lib.rs` line 258 |
+| [`triangle`](../examples/triangle.md) | `fs` at `examples/triangle/src/lib.rs` line 51 |
+
 ## Cost and limits
 
 - Console status: reading and writing `host:` files has **run on a real PlayStation 2**

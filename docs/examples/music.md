@@ -39,8 +39,16 @@ The program ends when they are done.
 
 ## Uses
 
-- **Features:** [Music from a file](../features/music.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/stereo.wav` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 29 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 69 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 60; `GamepadButton` at line 63 |
+| [Music from a file](../features/music.md) | `.play_music` at `src/lib.rs` line 39; `MusicError` at line 21 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 75 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 51 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`FrameStats`](../reference.md#framestats), [`MusicError`](../reference.md#musicerror),

@@ -47,6 +47,16 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 - [`auto-lod`](../examples/auto-lod.md): `LodTriangles` = `[0.25, 0.01]` on the object
   `Column` (3,840 triangles). Its second entry gives `Column_LOD2` its 38 triangles.
 
+## Used in
+
+Every example in which `"LodTriangles"` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodTriangles"` at `examples/auto-lod/make-assets.py` line 163 |
+
 ## Limits and messages
 
 - Console status: the converter runs on the development machine; the drawing of

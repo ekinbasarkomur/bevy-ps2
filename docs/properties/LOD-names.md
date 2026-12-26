@@ -53,6 +53,17 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 - [`auto-lod`](../examples/auto-lod.md): `Column_LOD1` beside `Column` made by hand in its
   script; the converter adds `Column_LOD2` and all the versions of `Statue`.
 
+## Used in
+
+Every example in which `"_LOD` or `lods_from_names` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 282; `lods_from_names` at line 95 |
+| [`extras`](../examples/extras.md) | `"_LOD` at `examples/extras/src/lib.rs` line 776; `lods_from_names` at line 191 |
+
 ## Limits and messages
 
 - Without `lods_from_names` (or `Scenes::apply_lods`) every version is drawn, one on

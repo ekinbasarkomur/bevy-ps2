@@ -54,6 +54,16 @@ App::new()
   would export it; its properties become `AimTarget` and the game's own components,
   and the checks look at what they became.
 
+## Used in
+
+Every example in which `PropertyApp`, `FromProperty`, `PropertyComponents` or `Value` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

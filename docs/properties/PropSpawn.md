@@ -54,6 +54,20 @@ gems: Query<(&GlobalTransform, &Properties), With<PropSpawn>>,
 - [`levels`](../examples/levels.md) and [`gleamway`](../examples/gleamway.md): the same
   lanterns, flag and gems, loaded and unloaded with their levels.
 
+## Used in
+
+Every example in which `"PropSpawn"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `"PropSpawn"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
+| [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` |
+| [`levels`](../examples/levels.md) | `"PropSpawn"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
+| [`rally`](../examples/rally.md) | `"PropSpawn"` in `examples/rally/assets/levels/LVL_Circuit.glb` |
+| [`scene`](../examples/scene.md) | `"PropSpawn"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+
 ## Limits and messages
 
 - Console status: `examples/scene` and `examples/rally` have passed their checks on a

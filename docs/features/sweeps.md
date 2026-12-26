@@ -56,6 +56,21 @@ None: this is set in code.
 - [`walker`](../examples/walker.md): a capsule character moved by sweeps, and a camera
   kept out of walls by a swept ball.
 
+## Used in
+
+Every example in which `.sweep_ball`, `.sweep_capsule`, `.nearest`, `.overlap_ball` or
+`SweepHit` is found (looked for by `tools/doc-page.py index` in every example's code,
+asset scripts and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `.nearest` at `examples/cameras/src/lib.rs` line 530 |
+| [`climb`](../examples/climb.md) | `.sweep_capsule` at `examples/climb/src/lib.rs` line 494; `.nearest` at line 460 |
+| [`ledges`](../examples/ledges.md) | `.sweep_capsule` at `examples/ledges/src/lib.rs` line 442 |
+| [`rally`](../examples/rally.md) | `.nearest` at `examples/rally/src/car.rs` line 131 |
+| [`sweeps`](../examples/sweeps.md) | `.sweep_ball` at `examples/sweeps/src/lib.rs` line 259; `.sweep_capsule` at line 318; `.overlap_ball` at line 274; `SweepHit` at line 149 |
+| [`walker`](../examples/walker.md) | `.overlap_ball` at `examples/walker/src/lib.rs` line 479 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

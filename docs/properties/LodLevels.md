@@ -48,6 +48,16 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
   game's own 3 in `assets/lod.toml`. `Column_LOD1` is made by hand, so the converter
   makes only `Column_LOD2`.
 
+## Used in
+
+Every example in which `"LodLevels"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163 |
+
 ## Limits and messages
 
 - Console status: the converter runs on the development machine; the drawing of

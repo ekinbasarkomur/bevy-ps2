@@ -67,6 +67,19 @@ app.property::<Points>("Points")
   [`gallery`](../examples/gallery.md): `Stand` says where the props are shown.
 - [`bumps`](../examples/bumps.md): `Opens` = `Door` on a trigger says what it opens.
 
+## Used in
+
+Every example in which `.property`, `.property_with` or `Properties` is found (looked for
+by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 |
+| [`bumps`](../examples/bumps.md) | `Properties` at `examples/bumps/src/lib.rs` line 464 |
+| [`gleamway`](../examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 |
+| [`hopper`](../examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211 |
+
 ## Limits and messages
 
 - Console status: reading `Properties` runs on a real PlayStation 2 (`examples/rally`);

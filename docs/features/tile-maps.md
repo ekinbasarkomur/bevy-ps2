@@ -55,6 +55,20 @@ None: this is set in code. The text can be copied from a Tiled `.tmx` layer
 - [`tiles`](../examples/tiles.md): a meadow read from `level.csv` with solid tiles to
   stand on and bump into, and a second map of far hills made in code.
 
+## Used in
+
+Every example in which `TileMap`, `TileMapError` or `SpriteSheet` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`embers`](../examples/embers.md) | `SpriteSheet` at `examples/embers/src/lib.rs` line 137 |
+| [`extras`](../examples/extras.md) | `SpriteSheet` at `examples/extras/src/lib.rs` line 272 |
+| [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264 |
+| [`screens`](../examples/screens.md) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 |
+| [`tiles`](../examples/tiles.md) | `TileMap` at `examples/tiles/src/lib.rs` line 425; `SpriteSheet` at line 385 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Checked on PC and web

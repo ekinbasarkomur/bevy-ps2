@@ -45,6 +45,14 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 
 No example shows this yet.
 
+## Used in
+
+Every example in which `"NoAutoLod"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - Console status: the converter runs on the development machine; the drawing of

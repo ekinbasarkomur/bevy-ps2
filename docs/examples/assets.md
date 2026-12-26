@@ -39,8 +39,16 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Assets by name](../features/assets.md), [3D meshes, a camera and a light](../features/meshes.md), [Sound effects](../features/sound-effects.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/chime.wav` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 37 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 95 |
+| [Materials](../features/materials.md) | `.textured` at `src/lib.rs` line 83 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 83; `Camera3d` at line 70 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 108 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 50 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 90 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

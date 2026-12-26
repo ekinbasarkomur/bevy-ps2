@@ -47,6 +47,18 @@ blockers: Query<Has<Mesh3d>, With<ColliderMarker>>,
 - [`levels`](../examples/levels.md) and [`gleamway`](../examples/gleamway.md): the same
   `PondEdge` in their hamlet level.
 
+## Used in
+
+Every example in which `"ColliderMarker"` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
+| [`levels`](../examples/levels.md) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
+| [`scene`](../examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+
 ## Limits and messages
 
 - Console status: `examples/scene` has passed its checks on a real PlayStation 2.

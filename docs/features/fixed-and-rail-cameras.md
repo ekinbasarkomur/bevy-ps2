@@ -59,6 +59,17 @@ None: this is set in code.
   slides along three points.
 - [`gleamway`](../examples/gleamway.md): a fixed camera in a whole game.
 
+## Used in
+
+Every example in which `FixedCamera` or `RailCamera` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `FixedCamera` at `examples/cameras/src/lib.rs` line 250; `RailCamera` at line 260 |
+| [`gleamway`](../examples/gleamway.md) | `FixedCamera` at `examples/gleamway/src/world.rs` line 424 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

@@ -40,8 +40,13 @@ The program ends when they are done.
 
 ## Uses
 
-- **Features:** [Saves](../features/saves.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 22 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 37 |
+| [Saves](../features/saves.md) | `SaveError` at `src/lib.rs` line 48 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 42 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 32 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`FrameStats`](../reference.md#framestats),
   [`Ps2Plugin`](../reference.md#ps2plugin), [`SaveError`](../reference.md#saveerror),

@@ -40,8 +40,10 @@ The source has 7 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Files on the development machine](../features/host-files.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 16 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 11 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.

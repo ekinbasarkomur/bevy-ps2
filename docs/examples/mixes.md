@@ -76,8 +76,18 @@ The source has 10 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Blend modes: glow and shade](../features/blend-modes.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 112 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 81 |
+| [Blend modes: glow and shade](../features/blend-modes.md) | `Blend` at `src/lib.rs` line 166; `AlphaMode` at line 246 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 319 |
+| [Materials](../features/materials.md) | `AlphaMode` at `src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 110; `Camera3d` at line 215 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 152 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 74 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 191 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 209 |
 - **Engine types:** [`AlphaMode`](../reference.md#alphamode),
   [`Blend`](../reference.md#blend), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

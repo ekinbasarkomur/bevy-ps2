@@ -51,6 +51,17 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 - [`auto-lod`](../examples/auto-lod.md): versions made by the converter, switched the
   same way.
 
+## Used in
+
+Every example in which `Lod` or `lods_from_names` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `Lod` at `examples/auto-lod/src/lib.rs` line 154; `lods_from_names` at line 95 |
+| [`extras`](../examples/extras.md) | `Lod` at `examples/extras/src/lib.rs` line 422; `lods_from_names` at line 191 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

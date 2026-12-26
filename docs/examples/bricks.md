@@ -42,8 +42,16 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Rectangles](../features/quads.md), [Sound effects](../features/sound-effects.md), [Text](../features/text.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 128 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 235 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 236; `GamepadButton` at line 261 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 157 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 242 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 413 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 190 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

@@ -54,6 +54,17 @@ Lod::new(tree).then(tree_coarse, 15.0).then(tree_coarsest, 40.0),
 - [`auto-lod`](../examples/auto-lod.md): `Column_LOD1` has 10.0 by hand; the converter
   writes the property on `Column_LOD2` and on the statue's three versions.
 
+## Used in
+
+Every example in which `"LodDistance"` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodDistance"` at `examples/auto-lod/make-assets.py` line 165 |
+| [`extras`](../examples/extras.md) | `"LodDistance"` in `examples/extras/assets/props/PROP_Rock.glb` |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

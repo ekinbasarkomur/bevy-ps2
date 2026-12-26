@@ -36,8 +36,11 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Blend modes: glow and shade](../features/blend-modes.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 287 |
+| [Level collision from Blender](../features/level-collision.md) | `.ground` at `src/lib.rs` line 240 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 328 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.

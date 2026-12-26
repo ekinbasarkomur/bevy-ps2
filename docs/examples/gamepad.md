@@ -38,8 +38,9 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [The controller](../features/gamepad.md), [A window on the PC build](../features/pc-window.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 16 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`, `ps2-pad`.
 - **Assets:** none: everything is made in code.

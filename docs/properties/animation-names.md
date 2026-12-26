@@ -60,6 +60,22 @@ if let Some(walk) = scenes.animation(player.scene(), "Walk") {
   [`layers`](../examples/layers.md): `Walk`, `Aim` and `Breathe`. Their files are written
   by scripts, with the names an export would have.
 
+## Used in
+
+Every example in which `.animation` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`climb`](../examples/climb.md) | `.animation` at `examples/climb/src/lib.rs` line 469 |
+| [`extras`](../examples/extras.md) | `.animation` at `examples/extras/src/lib.rs` line 295 |
+| [`feet`](../examples/feet.md) | `.animation` at `examples/feet/src/lib.rs` line 304 |
+| [`gleamway`](../examples/gleamway.md) | `.animation` at `examples/gleamway/src/world.rs` line 665 |
+| [`layers`](../examples/layers.md) | `.animation` at `examples/layers/src/lib.rs` line 170 |
+| [`puppet`](../examples/puppet.md) | `.animation` at `examples/puppet/src/lib.rs` line 181 |
+| [`scene`](../examples/scene.md) | `.animation` at `examples/scene/src/lib.rs` line 163 |
+
 ## Limits and messages
 
 - The name is the *track's*, not the action's.

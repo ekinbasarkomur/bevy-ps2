@@ -51,8 +51,37 @@ None: it runs by itself: a script of nine seconds.
 
 ## Uses
 
-- **Features:** [Mixing and cross-fading animations](../features/animation-blends.md), [Animation events](../features/animation-events.md), [Billboards](../features/billboards.md), [Things attached to bones](../features/bone-attachments.md), [Bones and skins](../features/bones.md), [A clock that steps one TV frame](../features/frame-clock.md), [Many copies of one mesh](../features/instances.md), [Level of detail by distance](../features/lod.md), [Sprite sheets and animation](../features/sprite-animation.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [`Event.<animation>.<name>`](../properties/Event.md), [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../properties/LOD-names.md), [`LodDistance`](../properties/LodDistance.md), [`PROP_<Name>` collections](../properties/PROP.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Bone names](../properties/bone-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Mixing and cross-fading animations](../features/animation-blends.md) | `AnimationBlend` at `src/lib.rs` line 300 |
+| [Animation events](../features/animation-events.md) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Lumen.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 186 |
+| [Billboards](../features/billboards.md) | `Billboard` at `src/lib.rs` line 241 |
+| [Things attached to bones](../features/bone-attachments.md) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [Bones and skins](../features/bones.md) | `Skin` at `src/lib.rs` line 427 |
+| [Display options: PAL, NTSC and 16:9](../features/display-options.md) | `DisplaySettings` at `src/lib.rs` line 182 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 183 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 409 |
+| [Many copies of one mesh](../features/instances.md) | `Instances` at `src/lib.rs` line 228; `.repeated` at line 493 |
+| [Level of detail by distance](../features/lod.md) | `Lod` at `src/lib.rs` line 422; `lods_from_names` at line 191 |
+| [Markers and templates](../features/markers-and-templates.md) | `.spawn_prop` at `src/lib.rs` line 286 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 109; `Camera3d` at line 215 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 357 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 210; `SceneId` at line 108 |
+| [World to screen and screen to world](../features/screen-points.md) | `.world_to_screen` at `src/lib.rs` line 397; `View` at line 396 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 173 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 272; `SpriteAnimation` at line 275 |
+| [Sprites](../features/sprites.md) | `TextureId` at `src/lib.rs` line 197 |
+| [Tile maps](../features/tile-maps.md) | `SpriteSheet` at `src/lib.rs` line 272 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Lumen.glb` |
+| [`Event.<animation>.<name>`](../properties/Event.md) (property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../properties/LOD-names.md) (property) | `"_LOD` at `src/lib.rs` line 776; `lods_from_names` at line 191 |
+| [`LodDistance`](../properties/LodDistance.md) (property) | `"LodDistance"` in `assets/props/PROP_Rock.glb` |
+| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Crate.glb` |
+| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 295 |
+| [Bone names](../properties/bone-names.md) (property) | `BoneAttachment` at `src/lib.rs` line 310 |
 - **Engine types:** [`AnimationBlend`](../reference.md#animationblend),
   [`AnimationEvent`](../reference.md#animationevent),
   [`AnimationEvents`](../reference.md#animationevents),

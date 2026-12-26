@@ -62,8 +62,22 @@ first seconds.
 
 ## Uses
 
-- **Features:** [A scrolling 2D camera and parallax](../features/camera-2d.md), [Fonts from a picture](../features/fonts.md), [Sprite sheets and animation](../features/sprite-animation.md), [Sprites](../features/sprites.md), [Text](../features/text.md), [Tile maps](../features/tile-maps.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 400 |
+| [A scrolling 2D camera and parallax](../features/camera-2d.md) | `Camera2d` at `src/lib.rs` line 700; `Parallax` at line 446 |
+| [The character controller](../features/character-controller.md) | `.walk` at `src/lib.rs` line 589 |
+| [Fonts from a picture](../features/fonts.md) | `FontId` at `src/lib.rs` line 386 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 580 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 582; `GamepadButton` at line 603 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 511 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 405 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 747 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 385; `SpriteAnimation` at line 465; `Repeat` at line 656; `SpriteAnimationFinished` at line 621 |
+| [Sprites](../features/sprites.md) | `Flip` at `src/lib.rs` line 466 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 |
+| [Tile maps](../features/tile-maps.md) | `TileMap` at `src/lib.rs` line 425; `SpriteSheet` at line 385 |
+| [Tweens](../features/tweens.md) | `Repeat` at `src/lib.rs` line 656 |
 - **Engine types:** [`Align`](../reference.md#align),
   [`Camera2d`](../reference.md#camera2d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

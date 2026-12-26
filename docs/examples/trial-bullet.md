@@ -45,8 +45,9 @@ Four at each of 10, 25 and 50 bodies (`./x pc trial-bullet --test`).
 
 ## Uses
 
-- **Features:** none of the features' pages names this example.
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Colliders and layers](../features/colliders.md) | `Shape` at `src/lib.rs` line 50 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

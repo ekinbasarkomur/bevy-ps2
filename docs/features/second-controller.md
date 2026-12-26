@@ -46,6 +46,24 @@ None: this is set in code.
 - [`players`](../examples/players.md): two controllers, each moving a square of their
   own, driven by recorded input.
 
+## Used in
+
+Every example in which `Port` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`aim`](../examples/aim.md) | `Port` at `examples/aim/src/lib.rs` line 308 |
+| [`cameras`](../examples/cameras.md) | `Port` at `examples/cameras/src/lib.rs` line 226 |
+| [`debugs`](../examples/debugs.md) | `Port` at `examples/debugs/src/script.rs` line 214 |
+| [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 |
+| [`menu`](../examples/menu.md) | `Port` at `examples/menu/src/lib.rs` line 169 |
+| [`motor`](../examples/motor.md) | `Port` at `examples/motor/src/lib.rs` line 336 |
+| [`players`](../examples/players.md) | `Port` at `examples/players/src/lib.rs` line 157 |
+| [`screens`](../examples/screens.md) | `Port` at `examples/screens/src/lib.rs` line 365 |
+| [`walker`](../examples/walker.md) | `Port` at `examples/walker/src/lib.rs` line 284 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

@@ -54,6 +54,21 @@ let floor = scenes.collision(island).and_then(|collision| collision.ground(point
 - [`levels`](../examples/levels.md) and [`gleamway`](../examples/gleamway.md): `COL_Hamlet`
   and `COL_Pond`, loaded and unloaded with their levels.
 
+## Used in
+
+Every example in which `file:assets/collision/COL_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`dusk`](../examples/dusk.md) | the file `examples/dusk/assets/collision/COL_Yard.glb` |
+| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/collision/COL_Hamlet.glb` |
+| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/collision/COL_Pond.glb` |
+| [`levels`](../examples/levels.md) | the file `examples/levels/assets/collision/COL_Hamlet.glb` |
+| [`rally`](../examples/rally.md) | the file `examples/rally/assets/collision/COL_Circuit.glb` |
+| [`scene`](../examples/scene.md) | the file `examples/scene/assets/collision/COL_Hamlet.glb` |
+
 ## Limits and messages
 
 - The build prints two more lines for a `COL_` file, for example

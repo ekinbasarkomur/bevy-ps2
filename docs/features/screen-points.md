@@ -54,6 +54,22 @@ None: this is set in code.
   and a ray from the screen onto the ground.
 - [`targets`](../examples/targets.md): the crosshair's line into the world.
 
+## Used in
+
+Every example in which `.world_to_screen`, `.screen_to_ray` or `View` is found (looked for
+by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |
+| [`debugs`](../examples/debugs.md) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 |
+| [`display`](../examples/display.md) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 |
+| [`extras`](../examples/extras.md) | `.world_to_screen` at `examples/extras/src/lib.rs` line 397; `View` at line 396 |
+| [`gleamway`](../examples/gleamway.md) | `.world_to_screen` at `examples/gleamway/src/world.rs` line 704; `View` at line 678 |
+| [`lantern`](../examples/lantern.md) | `.world_to_screen` at `examples/lantern/src/lib.rs` line 439; `View` at line 413 |
+| [`targets`](../examples/targets.md) | `.screen_to_ray` at `examples/targets/src/lib.rs` line 492; `View` at line 458 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

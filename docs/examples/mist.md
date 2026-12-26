@@ -48,8 +48,22 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Fog by distance](../features/fog.md), [Textures that move](../features/moving-textures.md), [A sky](../features/sky.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 144 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 110 |
+| [Blob shadows](../features/blob-shadows.md) | `BlobShadow` at `src/lib.rs` line 155 |
+| [Coloured lights for what moves](../features/coloured-lights.md) | `Ambient` at `src/lib.rs` line 114 |
+| [Fog by distance](../features/fog.md) | `Fog` at `src/lib.rs` line 233; `NoFog` at line 166 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 277 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 497 |
+| [Materials](../features/materials.md) | `.textured` at `src/lib.rs` line 193; `.unlit` at line 144 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 143; `Camera3d` at line 124 |
+| [Textures that move](../features/moving-textures.md) | `UvScroll` at `src/lib.rs` line 200 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 281 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 85 |
+| [A sky](../features/sky.md) | `Sky` at `src/lib.rs` line 112 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 206 |
 - **Engine types:** [`Ambient`](../reference.md#ambient),
   [`BlobShadow`](../reference.md#blobshadow), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

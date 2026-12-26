@@ -46,6 +46,11 @@ None: this is set in code.
 None yet. Every example that reads the controller can be played this way in the window
 and on the page; none is about the keyboard itself.
 
+## Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
 ## Cost and limits
 
 - Console status: not for the console. This is the PC build's window and the web page.

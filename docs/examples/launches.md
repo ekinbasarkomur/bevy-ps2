@@ -38,8 +38,16 @@ Cross: count a press and save. Triangle: start counting from nothing again.
 
 ## Uses
 
-- **Features:** [An autosave with its notice](../features/autosave.md), [Saves](../features/saves.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [An autosave with its notice](../features/autosave.md) | `AutosavePlugin` at `src/lib.rs` line 117; `Autosave` at line 118; `Autosaved` at line 174 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 112 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 150 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 184; `GamepadButton` at line 196 |
+| [Settings that are kept](../features/saved-settings.md) | `SaveData` at `src/lib.rs` line 55 |
+| [Saves](../features/saves.md) | `SaveError` at `src/lib.rs` line 63; `SaveData` at line 55; `SaveWriter` at line 59; `SaveReader` at line 63 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 247 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 138 |
 - **Engine types:** [`Autosave`](../reference.md#autosave),
   [`AutosavePlugin`](../reference.md#autosaveplugin),
   [`Autosaved`](../reference.md#autosaved), [`ClearColor`](../reference.md#clearcolor),

@@ -36,8 +36,10 @@ None: it draws, checks and ends.
 
 ## Uses
 
-- **Features:** [Checks that run the same everywhere](../features/self-checks.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 51 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 52 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.

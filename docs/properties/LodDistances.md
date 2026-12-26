@@ -48,6 +48,16 @@ app.add_systems(Update, bevy_ps2::lods_from_names);
 - [`auto-lod`](../examples/auto-lod.md): `LodDistances` = `[10.0, 20.0]` on the object
   `Column`. The second entry is the distance of `Column_LOD2`, which the converter makes.
 
+## Used in
+
+Every example in which `"LodDistances"` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodDistances"` at `examples/auto-lod/make-assets.py` line 163 |
+
 ## Limits and messages
 
 - Console status: the converter runs on the development machine; the drawing of

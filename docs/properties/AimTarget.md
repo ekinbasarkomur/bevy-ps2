@@ -56,6 +56,16 @@ commands.spawn((Camera3d::default(), Transform::default(), Look::default(),
   component's priority, and `Boss` wins over `Grunt` nearer the middle. The level is
   written by a script as Blender would export it.
 
+## Used in
+
+Every example in which `"AimTarget"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `"AimTarget"` at `examples/aim-targets/make-assets.py` line 31 |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

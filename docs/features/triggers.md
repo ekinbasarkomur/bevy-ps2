@@ -59,6 +59,17 @@ fn plates(
 - [`targets`](../examples/targets.md): a trigger made in code that shots pass through.
 - [`debugs`](../examples/debugs.md): triggers drawn over the picture.
 
+## Used in
+
+Every example in which `"Trigger"`, `OverlapStarted` or `OverlapEnded` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `examples/bumps/src/lib.rs` line 458; `OverlapEnded` at line 459 |
+| [`gleamway`](../examples/gleamway.md) | `OverlapStarted` at `examples/gleamway/src/world.rs` line 761 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

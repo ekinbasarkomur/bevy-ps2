@@ -38,8 +38,15 @@ script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Frame counters](../features/frame-counters.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 85 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 126 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 126; `GamepadButton` at line 159 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 108 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 127 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 324 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 119 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`FrameStats`](../reference.md#framestats), [`Mesh`](../reference.md#mesh),

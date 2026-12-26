@@ -54,6 +54,16 @@ None: this is set in code.
 - [`tiles`](../examples/tiles.md): a HUD in a font made from a picture, with lower-case
   letters of their own widths.
 
+## Used in
+
+Every example in which `FontId` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`tiles`](../examples/tiles.md) | `FontId` at `examples/tiles/src/lib.rs` line 386 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Checked on PC and web.

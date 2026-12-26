@@ -54,6 +54,24 @@ fn start(scenes: Res<Scenes>, mut players: Query<&mut AnimationPlayer, With<Play
   and a flag with "Wave".
 - [`gallery`](../examples/gallery.md): a buoy prop with a "Bob" animation.
 
+## Used in
+
+Every example in which `AnimationPlayer` or `.animation` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`climb`](../examples/climb.md) | `AnimationPlayer` at `examples/climb/src/lib.rs` line 350; `.animation` at line 469 |
+| [`extras`](../examples/extras.md) | `AnimationPlayer` at `examples/extras/src/lib.rs` line 334; `.animation` at line 295 |
+| [`feet`](../examples/feet.md) | `AnimationPlayer` at `examples/feet/src/lib.rs` line 249; `.animation` at line 304 |
+| [`gallery`](../examples/gallery.md) | `AnimationPlayer` at `examples/gallery/src/lib.rs` line 210 |
+| [`gleamway`](../examples/gleamway.md) | `AnimationPlayer` at `examples/gleamway/src/world.rs` line 591; `.animation` at line 665 |
+| [`layers`](../examples/layers.md) | `AnimationPlayer` at `examples/layers/src/lib.rs` line 162; `.animation` at line 170 |
+| [`levels`](../examples/levels.md) | `AnimationPlayer` at `examples/levels/src/lib.rs` line 326 |
+| [`puppet`](../examples/puppet.md) | `AnimationPlayer` at `examples/puppet/src/lib.rs` line 137; `.animation` at line 181 |
+| [`scene`](../examples/scene.md) | `AnimationPlayer` at `examples/scene/src/lib.rs` line 156; `.animation` at line 163 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2** (`puppet` and `scene` ran there).

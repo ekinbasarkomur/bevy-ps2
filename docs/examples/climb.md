@@ -43,8 +43,27 @@ and on a console a script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Climbing](../features/climbing.md), [Grab points and vaulting](../features/grab-points.md), [Hands on points](../features/hand-ik.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Bone names](../properties/bone-names.md), [Marker names: `<name>`, `<name>.001`, `<name>.002`](../properties/marker-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 350; `.animation` at line 469 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Climber.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 159 |
+| [Climbing](../features/climbing.md) | `Climb` at `src/lib.rs` line 114; `ClimbInput` at line 279; `ClimbRules` at line 103; `ClimbState` at line 296 |
+| [Feet on the ground](../features/foot-ik.md) | `Leg` at `src/lib.rs` line 231 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 341 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 278; `GamepadButton` at line 332 |
+| [Grab points and vaulting](../features/grab-points.md) | `Ledges` at `src/lib.rs` line 102; `vault_check` at line 361; `Grab` at line 285; `LedgeRules` at line 213 |
+| [Hands on points](../features/hand-ik.md) | `HandIk` at `src/lib.rs` line 230; `Leg` at line 231 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 101; `.ground` at line 504 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 245 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 280 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 196; `SceneId` at line 104 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 596 |
+| [Sweeps: things that move](../features/sweeps.md) | `.sweep_capsule` at `src/lib.rs` line 494; `.nearest` at line 460 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 255 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Climber.glb` |
+| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 469 |
+| [Bone names](../properties/bone-names.md) (property) | `.entity_named` at `src/lib.rs` line 544 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Climb`](../reference.md#climb), [`ClimbInput`](../reference.md#climbinput),

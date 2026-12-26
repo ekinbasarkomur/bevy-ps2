@@ -54,6 +54,25 @@ None: this is set in code.
 - [`assets`](../examples/assets.md): a sound loaded from a WAV file by name.
 - [`bricks`](../examples/bricks.md): a bat-and-ball game with generated sounds.
 
+## Used in
+
+Every example in which `Audio`, `Sound`, `SoundId` or `Voice` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`assets`](../examples/assets.md) | `Audio` at `examples/assets/src/lib.rs` line 50 |
+| [`beep`](../examples/beep.md) | `Audio` at `examples/beep/src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |
+| [`bricks`](../examples/bricks.md) | `Audio` at `examples/bricks/src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 |
+| [`echoes`](../examples/echoes.md) | `Audio` at `examples/echoes/src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 |
+| [`forage`](../examples/forage.md) | `Audio` at `examples/forage/src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |
+| [`gleamway`](../examples/gleamway.md) | `Audio` at `examples/gleamway/src/demo.rs` line 533; `Sound` at `examples/gleamway/src/lib.rs` line 406; `SoundId` at line 265; `Voice` at line 298 |
+| [`hopper`](../examples/hopper.md) | `Audio` at `examples/hopper/src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 |
+| [`jukebox`](../examples/jukebox.md) | `Audio` at `examples/jukebox/src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |
+| [`music`](../examples/music.md) | `Audio` at `examples/music/src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |
+| [`rally`](../examples/rally.md) | `Audio` at `examples/rally/src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2**. The output of `beep` was recorded

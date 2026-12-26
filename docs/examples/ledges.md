@@ -44,8 +44,20 @@ test and on a console a script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Debugging tools](../features/debug-tools.md), [Grab points and vaulting](../features/grab-points.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 168 |
+| [Debugging tools](../features/debug-tools.md) | `DebugPlugin` at `src/lib.rs` line 176; `DebugDraw` at line 505 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 314 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 286; `GamepadButton` at line 308 |
+| [Grab points and vaulting](../features/grab-points.md) | `Ledges` at `src/lib.rs` line 113; `vault_check` at line 329; `Vault` at line 340; `Grab` at line 353; `Climber` at line 49; `LedgeRules` at line 223 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 112; `.ground` at line 452 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 213; `Camera3d` at line 253 |
+| [Rays](../features/rays.md) | `.ray` at `src/lib.rs` line 524 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 288 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 542 |
+| [Sweeps: things that move](../features/sweeps.md) | `.sweep_capsule` at `src/lib.rs` line 442 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 265 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Climber`](../reference.md#climber),
   [`Collision`](../reference.md#collision), [`Color`](../reference.md#color),

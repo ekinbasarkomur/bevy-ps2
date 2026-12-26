@@ -54,6 +54,21 @@ for (name, at) in scenes.spawn_points(level) { /* all of them, in file order */ 
 - [`dusk`](../examples/dusk.md): its level has a `Start` with the property; the
   example's code does not ask for it.
 
+## Used in
+
+Every example in which `"SpawnPoint"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `"SpawnPoint"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+| [`dusk`](../examples/dusk.md) | `"SpawnPoint"` in `examples/dusk/assets/levels/LVL_Yard.glb` |
+| [`gleamway`](../examples/gleamway.md) | `"SpawnPoint"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
+| [`hopper`](../examples/hopper.md) | `"SpawnPoint"` in `examples/hopper/assets/levels/LVL_Pond.glb` |
+| [`levels`](../examples/levels.md) | `"SpawnPoint"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
+| [`scene`](../examples/scene.md) | `"SpawnPoint"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+
 ## Limits and messages
 
 - Console status: `examples/scene`, which uses it, has passed its checks on a real

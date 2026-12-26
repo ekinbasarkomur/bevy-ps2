@@ -52,8 +52,34 @@ first seconds.
 
 ## Uses
 
-- **Features:** [The character controller](../features/character-controller.md), [Colliders and layers](../features/colliders.md), [Level collision from Blender](../features/level-collision.md), [Rays](../features/rays.md), [Trigger zones](../features/triggers.md)
-- **Properties:** [`LVL_<Name>` collections](../properties/LVL.md), [`Layers`](../properties/Layers.md), [`Mask`](../properties/Mask.md), [`SpawnPoint`](../properties/SpawnPoint.md), [`Trigger`](../properties/Trigger.md), [Your own properties](../properties/your-own.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 116 |
+| [Assets by name](../features/assets.md) | the file `assets/levels/LVL_Bumps.gltf` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 167 |
+| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 317; `.walk` at line 392 |
+| [Colliders and layers](../features/colliders.md) | `Collider` at `src/lib.rs` line 323; `Shape` at line 683; `Overlaps` at line 457; `OverlapStarted` at line 458; `OverlapEnded` at line 459 |
+| [Behaviour from custom properties](../features/custom-properties.md) | `Properties` at `src/lib.rs` line 464; `Rotate` at line 340 |
+| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 116 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 368 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 370; `GamepadButton` at line 407 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 82; `.ground` at line 393 |
+| [Materials](../features/materials.md) | `.double_sided` at `src/lib.rs` line 285 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 278; `Camera3d` at line 352 |
+| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 317 |
+| [Rays](../features/rays.md) | `.ray` at `src/lib.rs` line 754 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 376 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 268 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 646 |
+| [Spawn points](../features/spawn-points.md) | `SpawnPoint` at `src/lib.rs` line 311 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 361 |
+| [Trigger zones](../features/triggers.md) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `src/lib.rs` line 458; `OverlapEnded` at line 459 |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Bumps.gltf` |
+| [`Layers`](../properties/Layers.md) (property) | `"Layers"` in `assets/levels/LVL_Bumps.gltf` |
+| [`Mask`](../properties/Mask.md) (property) | `"Mask"` in `assets/levels/LVL_Bumps.gltf` |
+| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Bumps.gltf` |
+| [`Trigger`](../properties/Trigger.md) (property) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf` |
+| [Your own properties](../properties/your-own.md) (property) | `Properties` at `src/lib.rs` line 464 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character), [`ClearColor`](../reference.md#clearcolor),
   [`Collider`](../reference.md#collider), [`Collision`](../reference.md#collision),

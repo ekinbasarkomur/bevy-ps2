@@ -57,6 +57,17 @@ The component itself is set in code.
 - [`feet`](../examples/feet.md): a character on stairs and a slope, each foot on the
   floor under it, the hips lowered, the knees bending forwards.
 
+## Used in
+
+Every example in which `FootIk`, `Leg`, `Ankle`, `two_bone_ik` or `turn_in_parent` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`climb`](../examples/climb.md) | `Leg` at `examples/climb/src/lib.rs` line 231 |
+| [`feet`](../examples/feet.md) | `FootIk` at `examples/feet/src/lib.rs` line 207; `Leg` at line 210 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

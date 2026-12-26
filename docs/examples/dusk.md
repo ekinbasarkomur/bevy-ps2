@@ -58,8 +58,23 @@ The source has 24 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Baked light](../features/baked-light.md), [Blob shadows](../features/blob-shadows.md), [Coloured lights for what moves](../features/coloured-lights.md), [A sky](../features/sky.md)
-- **Properties:** [`COL_<Name>` collections](../properties/COL.md), [`LVL_<Name>` collections](../properties/LVL.md), [`SpawnPoint`](../properties/SpawnPoint.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/collision/COL_Yard.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 96 |
+| [Blob shadows](../features/blob-shadows.md) | `BlobShadow` at `src/lib.rs` line 125 |
+| [Coloured lights for what moves](../features/coloured-lights.md) | `Ambient` at `src/lib.rs` line 100; `Sun` at line 189 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 184 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 413 |
+| [Level collision from Blender](../features/level-collision.md) | `.ground` at `src/lib.rs` line 152 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 124; `Camera3d` at line 188 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 110; `SceneId` at line 64 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 80 |
+| [A sky](../features/sky.md) | `Sky` at `src/lib.rs` line 98 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 137 |
+| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Yard.glb` |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Yard.glb` |
+| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Yard.glb` |
 - **Engine types:** [`Ambient`](../reference.md#ambient),
   [`BlobShadow`](../reference.md#blobshadow), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

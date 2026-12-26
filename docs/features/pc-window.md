@@ -48,6 +48,11 @@ None: this is set in code.
 
 Every example built on the plugin opens in a window with `--run`.
 
+## Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
 ## Cost and limits
 
 - Console status: not for the console. The `window` feature's code is for PC builds

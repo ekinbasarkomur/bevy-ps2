@@ -63,6 +63,23 @@ let bat = scenes
   cuts down.
 - [`gleamway`](../examples/gleamway.md): the lanterns, the flag and the gems of its levels.
 
+## Used in
+
+Every example in which `file:assets/props/PROP_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | the file `examples/auto-lod/assets/props/PROP_Statue.glb` |
+| [`extras`](../examples/extras.md) | the file `examples/extras/assets/props/PROP_Crate.glb` |
+| [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/props/PROP_Buoy.glb` |
+| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/props/PROP_Flag.glb` |
+| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/props/PROP_Gem.glb` |
+| [`levels`](../examples/levels.md) | the file `examples/levels/assets/props/PROP_Flag.glb` |
+| [`rally`](../examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` |
+| [`scene`](../examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` |
+
 ## Limits and messages
 
 - The first `spawn_prop` of a prop reads its file, which stops the game for a moment:

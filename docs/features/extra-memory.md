@@ -48,6 +48,11 @@ None: this is set in code.
 - [`bigvram`](../examples/bigvram.md): seventeen textures, over 4 MB of them, with 8 MB;
   three with a PS2's 4 MB. It runs both ways and says which.
 
+## Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
 ## Cost and limits
 
 - Console status: not for the console, by its nature: there it is always 32 MB and

@@ -56,6 +56,19 @@ fn enter_level(mut commands: Commands, levels: Res<Levels>, mut scenes: ResMut<S
   starts with the level's marker name.
 - [`gleamway`](../examples/gleamway.md): each level's goal found by the marker `Goal`.
 
+## Used in
+
+Every example in which `.marker`, `.markers` or `.spawn_prop` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `.spawn_prop` at `examples/auto-lod/src/lib.rs` line 123 |
+| [`extras`](../examples/extras.md) | `.spawn_prop` at `examples/extras/src/lib.rs` line 286 |
+| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |
+| [`levels`](../examples/levels.md) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348; `.spawn_prop` at line 354 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

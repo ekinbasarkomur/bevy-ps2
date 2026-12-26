@@ -55,6 +55,19 @@ The `Ambient` is set in code.
 - [`lantern`](../examples/lantern.md): a sun spawned in code, with a point light.
 - [`fog`](../examples/fog.md): fogged blocks under coloured lights.
 
+## Used in
+
+Every example in which `Ambient` or `Sun` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`dusk`](../examples/dusk.md) | `Ambient` at `examples/dusk/src/lib.rs` line 100; `Sun` at line 189 |
+| [`fog`](../examples/fog.md) | `Ambient` at `examples/fog/src/lib.rs` line 148 |
+| [`lantern`](../examples/lantern.md) | `Ambient` at `examples/lantern/src/lib.rs` line 131; `Sun` at line 274 |
+| [`mist`](../examples/mist.md) | `Ambient` at `examples/mist/src/lib.rs` line 114 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2**. Untextured surfaces are the same

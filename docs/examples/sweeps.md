@@ -45,8 +45,18 @@ seconds.
 
 ## Uses
 
-- **Features:** [Debugging tools](../features/debug-tools.md), [Sweeps: things that move](../features/sweeps.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 156 |
+| [Debugging tools](../features/debug-tools.md) | `DebugPlugin` at `src/lib.rs` line 164; `DebugDraw` at line 370 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 281 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 283 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 121 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 206; `Camera3d` at line 231 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 291 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 407 |
+| [Sweeps: things that move](../features/sweeps.md) | `.sweep_ball` at `src/lib.rs` line 259; `.sweep_capsule` at line 318; `.overlap_ball` at line 274; `SweepHit` at line 149 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 240 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Collision`](../reference.md#collision),
   [`CollisionStats`](../reference.md#collisionstats), [`Color`](../reference.md#color),

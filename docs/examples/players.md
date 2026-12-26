@@ -49,8 +49,17 @@ seconds.
 
 ## Uses
 
-- **Features:** [An action map](../features/action-map.md), [The controller](../features/gamepad.md), [Recorded input and games that play by themselves](../features/recorded-input.md), [Rumble](../features/rumble.md), [A second controller](../features/second-controller.md), [Checks that run the same everywhere](../features/self-checks.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [An action map](../features/action-map.md) | `Actions` at `src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 99 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 172 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 94; `self_play` at line 161 |
+| [Rumble](../features/rumble.md) | `GamepadRumbleRequest` at `src/lib.rs` line 234; `.rumble` at line 208 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 157 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 311 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 181 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Binding`](../reference.md#binding),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

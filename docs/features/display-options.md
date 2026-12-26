@@ -51,6 +51,20 @@ None: this is set in code.
 - [`display`](../examples/display.md): the frame clock, and a switch from 4:3 to 16:9
   with a cube that stays square and a disc that stays round.
 
+## Used in
+
+Every example in which `DisplaySettings`, `Region` or `Aspect` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 86 |
+| [`display`](../examples/display.md) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |
+| [`extras`](../examples/extras.md) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |
+| [`motor`](../examples/motor.md) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |
+| [`walker`](../examples/walker.md) | `DisplaySettings` at `examples/walker/src/lib.rs` line 178 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Nobody has watched it

@@ -42,8 +42,23 @@ a console a script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Sprite sheets and animation](../features/sprite-animation.md), [Sprites](../features/sprites.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 214 |
+| [The character controller](../features/character-controller.md) | `.walk` at `src/lib.rs` line 317 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 177 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 302 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 303; `GamepadButton` at line 328 |
+| [Particles](../features/particles.md) | `Rng` at `src/lib.rs` line 193 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 241 |
+| [Random numbers that repeat](../features/random-numbers.md) | `Rng` at `src/lib.rs` line 193 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 309 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 459 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |
+| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 264; `SpriteAnimation` at line 264 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 252; `TextureId` at line 296 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 278 |
+| [Tile maps](../features/tile-maps.md) | `SpriteSheet` at `src/lib.rs` line 264 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

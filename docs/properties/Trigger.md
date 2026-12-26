@@ -59,6 +59,16 @@ for &OverlapStarted { a: trigger, b: who } in started.read() {
   (`Trigger` = `sphere`) ends the walk. Its level file was written by hand as Blender
   would export it.
 
+## Used in
+
+Every example in which `"Trigger"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

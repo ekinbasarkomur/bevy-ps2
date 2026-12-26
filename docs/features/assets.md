@@ -48,6 +48,36 @@ web. Only that one place is tried.
 - [`assets`](../examples/assets.md): a model, a picture and a sound loaded by name.
 - [`oops`](../examples/oops.md): reads a small text file with `ps2_rt::fs::asset`.
 
+## Used in
+
+Every example in which `file:assets/` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |
+| [`assets`](../examples/assets.md) | the file `examples/assets/assets/chime.wav` |
+| [`auto-lod`](../examples/auto-lod.md) | the file `examples/auto-lod/assets/lod.toml` |
+| [`bumps`](../examples/bumps.md) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |
+| [`climb`](../examples/climb.md) | the file `examples/climb/assets/characters/CH_Climber.glb` |
+| [`dusk`](../examples/dusk.md) | the file `examples/dusk/assets/collision/COL_Yard.glb` |
+| [`echoes`](../examples/echoes.md) | the file `examples/echoes/assets/day.wav` |
+| [`extras`](../examples/extras.md) | the file `examples/extras/assets/characters/CH_Lumen.glb` |
+| [`feet`](../examples/feet.md) | the file `examples/feet/assets/characters/CH_Strider.glb` |
+| [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |
+| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/gate.png` |
+| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |
+| [`jukebox`](../examples/jukebox.md) | the file `examples/jukebox/assets/drift.wav` |
+| [`layers`](../examples/layers.md) | the file `examples/layers/assets/characters/CH_Layered.glb` |
+| [`levels`](../examples/levels.md) | the file `examples/levels/assets/characters/CH_Walker.glb` |
+| [`music`](../examples/music.md) | the file `examples/music/assets/stereo.wav` |
+| [`oops`](../examples/oops.md) | the file `examples/oops/assets/oops.txt` |
+| [`pictures`](../examples/pictures.md) | the file `examples/pictures/assets/hills.qoi` |
+| [`puppet`](../examples/puppet.md) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |
+| [`rally`](../examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |
+| [`scene`](../examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2** over the network (`examples/assets`).

@@ -53,6 +53,16 @@ None: this is set in code.
 - [`puppet`](../examples/puppet.md), [`rally`](../examples/rally.md): the two programs
   whose frames were timed with and without VU0.
 
+## Used in
+
+Every example in which `vu0` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`selftest`](../examples/selftest.md) | `vu0` at `examples/selftest/src/lib.rs` line 197 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2 and measured**. Every function gives

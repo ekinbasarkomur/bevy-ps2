@@ -47,6 +47,16 @@ No example shows this yet. [`auto-lod`](../examples/auto-lod.md) sets the same s
 for the whole game in its `assets/lod.toml` (`LodTopTexture = 256`), not as a
 Blender property.
 
+## Used in
+
+Every example in which `"LodTopTexture"` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodTopTexture"` at `examples/auto-lod/assets/lod.toml` line 8 |
+
 ## Limits and messages
 
 - Console status: the converter runs on the development machine; the drawing of

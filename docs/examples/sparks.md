@@ -42,8 +42,17 @@ The source has 7 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Particles](../features/particles.md), [Rectangles](../features/quads.md), [Random numbers that repeat](../features/random-numbers.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 95 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 120 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 122; `GamepadButton` at line 140 |
+| [Particles](../features/particles.md) | `Rng` at `src/lib.rs` line 79 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 168 |
+| [Random numbers that repeat](../features/random-numbers.md) | `Rng` at `src/lib.rs` line 79 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 125 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 239 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 113 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
   [`FrameStats`](../reference.md#framestats), [`Ps2Plugin`](../reference.md#ps2plugin),

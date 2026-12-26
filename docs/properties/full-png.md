@@ -46,6 +46,14 @@ let title = display.load_image_asset("title.qoi").expect("title.qoi is missing")
 No example shows this yet. [`gleamway`](../examples/gleamway.md) has ordinary `.png`
 pictures in its `assets/` (`panel.png`, `gate.png`), which become palette pictures.
 
+## Used in
+
+Every example in which `file:.full.png` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - For each picture the build prints one line that says which kind it made:

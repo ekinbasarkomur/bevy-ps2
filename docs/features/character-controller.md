@@ -56,6 +56,24 @@ A `Character` property is planned and not read yet; spawn the component at a
   stairs and is held at a high ledge.
 - [`hopper`](../examples/hopper.md): jumping across a pond.
 
+## Used in
+
+Every example in which `Character`, `CharacterShape` or `.walk` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`bumps`](../examples/bumps.md) | `Character` at `examples/bumps/src/lib.rs` line 317; `.walk` at line 392 |
+| [`cameras`](../examples/cameras.md) | `Character` at `examples/cameras/src/lib.rs` line 211; `.walk` at line 393 |
+| [`forage`](../examples/forage.md) | `.walk` at `examples/forage/src/lib.rs` line 317 |
+| [`gleamway`](../examples/gleamway.md) | `Character` at `examples/gleamway/src/world.rs` line 290; `.walk` at line 636 |
+| [`hopper`](../examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 93; `.walk` at line 235 |
+| [`motor`](../examples/motor.md) | `Character` at `examples/motor/src/lib.rs` line 323; `CharacterShape` at line 324 |
+| [`scene`](../examples/scene.md) | `Character` at `examples/scene/src/lib.rs` line 124; `.walk` at line 222 |
+| [`tiles`](../examples/tiles.md) | `.walk` at `examples/tiles/src/lib.rs` line 589 |
+| [`walker`](../examples/walker.md) | `Character` at `examples/walker/src/lib.rs` line 260; `CharacterShape` at line 261; `.walk` at line 350 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. (`hopper` and `scene`

@@ -56,6 +56,21 @@ None: it is the material's Emission shader that says so, not a custom property. 
 - [`lantern`](../examples/lantern.md): a baked level made in code, which takes no light
   from the point light beside it.
 
+## Used in
+
+Every example in which `.unlit` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |
+| [`embers`](../examples/embers.md) | `.unlit` at `examples/embers/src/lib.rs` line 204 |
+| [`fog`](../examples/fog.md) | `.unlit` at `examples/fog/src/lib.rs` line 116 |
+| [`lantern`](../examples/lantern.md) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |
+| [`mist`](../examples/mist.md) | `.unlit` at `examples/mist/src/lib.rs` line 144 |
+| [`mixes`](../examples/mixes.md) | `.unlit` at `examples/mixes/src/lib.rs` line 112 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2**. `dusk` (a baked level of 900

@@ -58,6 +58,16 @@ None: this is set in code.
 - [`climb`](../examples/climb.md): a figure grabs a shelf, lets go, grabs it again,
   moves along it, reaches up to the top of the wall and pulls itself up.
 
+## Used in
+
+Every example in which `Climb`, `ClimbInput`, `ClimbRules`, `ClimbState` or `Spring` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`climb`](../examples/climb.md) | `Climb` at `examples/climb/src/lib.rs` line 114; `ClimbInput` at line 279; `ClimbRules` at line 103; `ClimbState` at line 296 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. On a PC the example

@@ -52,8 +52,34 @@ They run once, 40 frames in, and then the program ends.
 
 ## Uses
 
-- **Features:** [Animations from Blender](../features/animations.md), [Bones and skins](../features/bones.md), [Behaviour from custom properties](../features/custom-properties.md), [Level collision from Blender](../features/level-collision.md), [Materials](../features/materials.md), [Scenes from Blender](../features/scenes-from-blender.md), [Spawn points](../features/spawn-points.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [`COL_<Name>` collections](../properties/COL.md), [`ColliderMarker`](../properties/ColliderMarker.md), [`LVL_<Name>` collections](../properties/LVL.md), [`PROP_<Name>` collections](../properties/PROP.md), [`PropSpawn`](../properties/PropSpawn.md), [`Rotate`](../properties/Rotate.md), [`SpawnPoint`](../properties/SpawnPoint.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Bone names](../properties/bone-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 144 |
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 156; `.animation` at line 163 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Walker.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 68 |
+| [Bones and skins](../features/bones.md) | `Skin` at `src/lib.rs` line 255 |
+| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 124; `.walk` at line 222 |
+| [Behaviour from custom properties](../features/custom-properties.md) | `Rotate` at `src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 |
+| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 144 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 246 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 175; `GamepadButton` at line 196 |
+| [Level collision from Blender](../features/level-collision.md) | `.ground` at `src/lib.rs` line 332; `.push_out` at line 334 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |
+| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 124 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 266 |
+| [Spawn points](../features/spawn-points.md) | `SpawnPoint` at `src/lib.rs` line 105 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 93 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Walker.glb` |
+| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Hamlet.glb` |
+| [`ColliderMarker`](../properties/ColliderMarker.md) (property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Hamlet.glb` |
+| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Flag.glb` |
+| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
+| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 163 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`Camera3d`](../reference.md#camera3d), [`Character`](../reference.md#character),
   [`ClearColor`](../reference.md#clearcolor),

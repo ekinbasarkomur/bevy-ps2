@@ -51,8 +51,20 @@ first seconds.
 
 ## Uses
 
-- **Features:** [Music from a file](../features/music.md), [Sounds placed in the world](../features/positional-sound.md), [Volume groups, fades and crossfades](../features/volume-groups.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/day.wav` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 112 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 178 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 178; `GamepadButton` at line 220 |
+| [Music from a file](../features/music.md) | `.crossfade_music` at `src/lib.rs` line 253; `MusicError` at line 75 |
+| [Sounds placed in the world](../features/positional-sound.md) | `SoundEmitter` at `src/lib.rs` line 282; `SoundListener` at line 142 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 143 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 181 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 483 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 129 |
+| [Volume groups, fades and crossfades](../features/volume-groups.md) | `Volumes` at `src/lib.rs` line 377; `Group` at line 303; `Playback` at line 268 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`FrameStats`](../reference.md#framestats), [`Group`](../reference.md#group),

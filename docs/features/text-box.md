@@ -57,6 +57,17 @@ None: this is set in code.
   two pages of text.
 - [`gleamway`](../examples/gleamway.md): a text box in a whole game.
 
+## Used in
+
+Every example in which `TextBox`, `TextBoxFinished` or `UiInput` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 796 |
+| [`screens`](../examples/screens.md) | `TextBox` at `examples/screens/src/lib.rs` line 587; `TextBoxFinished` at line 734 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

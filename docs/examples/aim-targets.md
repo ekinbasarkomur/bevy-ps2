@@ -46,8 +46,25 @@ Right stick: turn the view. In a test and on a console a recording plays the fir
 
 ## Uses
 
-- **Features:** [Aim assist by property](../features/aim-targets.md), [Properties that become components](../features/properties-as-components.md)
-- **Properties:** [`AimHeight`](../properties/AimHeight.md), [`AimTarget`](../properties/AimTarget.md), [`LVL_<Name>` collections](../properties/LVL.md), [Your own properties](../properties/your-own.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `Assist` at `src/lib.rs` line 55; `AssistPrefer` at line 60 |
+| [Aim assist by property](../features/aim-targets.md) | `AimTarget` at `src/lib.rs` line 145; `AimAssist` at line 190; `AimFrom` at line 201; `AimHelp` at line 143; `Assist` at line 55 |
+| [Assets by name](../features/assets.md) | the file `assets/levels/LVL_Range.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 151 |
+| [Behaviour from custom properties](../features/custom-properties.md) | `Properties` at `src/lib.rs` line 70; `Value` at line 70 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 258 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 259 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 355; `Camera3d` at line 184 |
+| [Properties that become components](../features/properties-as-components.md) | `FromProperty` at `src/lib.rs` line 69; `Value` at line 70 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 221 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 171; `SceneId` at line 136 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 427 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 213 |
+| [`AimHeight`](../properties/AimHeight.md) (property) | `"AimHeight"` at `make-assets.py` line 31 |
+| [`AimTarget`](../properties/AimTarget.md) (property) | `"AimTarget"` at `make-assets.py` line 31 |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Range.glb` |
+| [Your own properties](../properties/your-own.md) (property) | `.property` at `src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 |
 - **Engine types:** [`AimAssist`](../reference.md#aimassist),
   [`AimFrom`](../reference.md#aimfrom), [`AimHelp`](../reference.md#aimhelp),
   [`AimTarget`](../reference.md#aimtarget), [`Assist`](../reference.md#assist),

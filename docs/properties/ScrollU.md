@@ -44,6 +44,14 @@ commands.spawn((pond, UvScroll::new(Vec2::new(0.25, 0.1)), Transform::default())
 No example shows this yet. [`mist`](../examples/mist.md) puts a `UvScroll` on its pond in
 code and checks that the texture moves.
 
+## Used in
+
+Every example in which `"ScrollU"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet. There a mesh with a moving

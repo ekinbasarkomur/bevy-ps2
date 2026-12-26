@@ -55,6 +55,16 @@ None: this is set in code.
   when a wall brings the camera into its head; a box that starts hidden shows that what
   is under a hidden entity is left out too.
 
+## Used in
+
+Every example in which `Hidden` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`walker`](../examples/walker.md) | `Hidden` at `examples/walker/src/lib.rs` line 307 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. `walker` checks it on a

@@ -56,6 +56,16 @@ Layers themselves are set in code.
 - [`layers`](../examples/layers.md): five copies of one figure walking, aiming, both,
   and breathing on top, with the bones compared every frame.
 
+## Used in
+
+Every example in which `AnimationLayers`, `Layer`, `BoneMask` or `LayerMode` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`layers`](../examples/layers.md) | `AnimationLayers` at `examples/layers/src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

@@ -41,8 +41,22 @@ breathing off or on.
 
 ## Uses
 
-- **Features:** [Animation layers](../features/animation-layers.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Bone names](../properties/bone-names.md), [Marker names: `<name>`, `<name>.001`, `<name>.002`](../properties/marker-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Animation layers](../features/animation-layers.md) | `AnimationLayers` at `src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 162; `.animation` at line 170 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Layered.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 100 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 197 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 198; `GamepadButton` at line 209 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 117; `Camera3d` at line 136 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 201 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 111; `SceneId` at line 74 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 337 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 146 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Layered.glb` |
+| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 170 |
+| [Bone names](../properties/bone-names.md) (property) | `BoneMask` at `src/lib.rs` line 50; `.entity_named` at line 258 |
 - **Engine types:** [`AnimationLayers`](../reference.md#animationlayers),
   [`AnimationPlayer`](../reference.md#animationplayer),
   [`BoneMask`](../reference.md#bonemask), [`Camera3d`](../reference.md#camera3d),

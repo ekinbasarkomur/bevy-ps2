@@ -56,6 +56,23 @@ None: this is set in code.
   the character round when its message arrives.
 - [`extras`](../examples/extras.md): a billboard that shows an animation's frames.
 
+## Used in
+
+Every example in which `SpriteSheet`, `SpriteAnimation`, `Frames`, `Repeat` or
+`SpriteAnimationFinished` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`embers`](../examples/embers.md) | `SpriteSheet` at `examples/embers/src/lib.rs` line 137 |
+| [`extras`](../examples/extras.md) | `SpriteSheet` at `examples/extras/src/lib.rs` line 272; `SpriteAnimation` at line 275 |
+| [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264; `SpriteAnimation` at line 264 |
+| [`gleamway`](../examples/gleamway.md) | `Repeat` at `examples/gleamway/src/world.rs` line 445 |
+| [`screens`](../examples/screens.md) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 |
+| [`tiles`](../examples/tiles.md) | `SpriteSheet` at `examples/tiles/src/lib.rs` line 385; `SpriteAnimation` at line 465; `Repeat` at line 656; `SpriteAnimationFinished` at line 621 |
+| [`tweens`](../examples/tweens.md) | `Repeat` at `examples/tweens/src/lib.rs` line 218 |
+
 ## Cost and limits
 
 - Console status: `SpriteSheet` and `SpriteAnimation` are **built for the console, not

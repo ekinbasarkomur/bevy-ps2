@@ -60,6 +60,16 @@ Each setting has the same name in `assets/lod.toml` and as a custom property.
 - [`auto-lod`](../examples/auto-lod.md): a statue of 20,160 triangles cut to 2,000 and
   three coarser versions, and a column whose version made by hand is kept.
 
+## Used in
+
+Every example in which `"LodLevels"` or `file:assets/lod.toml` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163; the file `examples/auto-lod/assets/lod.toml` |
+
 ## Cost and limits
 
 - Console status: the converter runs on the development machine; the example's

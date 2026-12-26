@@ -59,6 +59,16 @@ None: this is set in code.
   through a trigger and a friend and stop at a wall, and a swing that hits two crates
   once each.
 
+## Used in
+
+Every example in which `HitFilter`, `ColliderHit`, `FirstHit` or `HitOnce` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`targets`](../examples/targets.md) | `HitFilter` at `examples/targets/src/lib.rs` line 467; `FirstHit` at line 159; `HitOnce` at line 168 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

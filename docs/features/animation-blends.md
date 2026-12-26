@@ -50,6 +50,16 @@ None: this is set in code.
 
 - [`extras`](../examples/extras.md): a fish that mixes and cross-fades its animations.
 
+## Used in
+
+Every example in which `AnimationBlend` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `AnimationBlend` at `examples/extras/src/lib.rs` line 300 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

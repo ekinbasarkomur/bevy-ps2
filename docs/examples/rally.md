@@ -42,8 +42,25 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Behaviour from custom properties](../features/custom-properties.md), [A window on the PC build](../features/pc-window.md), [Scenes from Blender](../features/scenes-from-blender.md), [Vector maths on VU0](../features/vu0-maths.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [`COL_<Name>` collections](../properties/COL.md), [`LVL_<Name>` collections](../properties/LVL.md), [`PROP_<Name>` collections](../properties/PROP.md), [`PropSpawn`](../properties/PropSpawn.md), [`Rotate`](../properties/Rotate.md), [Your own properties](../properties/your-own.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Car.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 99 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 92 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 531 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 267; `GamepadButton` at line 275 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 544 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
+| [Sweeps: things that move](../features/sweeps.md) | `.nearest` at `src/car.rs` line 131 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 223 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Car.glb` |
+| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Circuit.glb` |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Circuit.glb` |
+| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_PostRed.glb` |
+| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Circuit.glb` |
+| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Circuit.glb` |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

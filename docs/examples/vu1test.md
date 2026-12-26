@@ -55,8 +55,10 @@ The source has 25 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** none of the features' pages names this example.
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Fog by distance](../features/fog.md) | `Fog` at `src/lib.rs` line 252 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 26 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.

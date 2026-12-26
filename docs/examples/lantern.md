@@ -56,8 +56,24 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Baked light](../features/baked-light.md), [Blob shadows](../features/blob-shadows.md), [Coloured lights for what moves](../features/coloured-lights.md), [Point lights](../features/point-lights.md), [A sky](../features/sky.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 198 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 127 |
+| [Blob shadows](../features/blob-shadows.md) | `BlobShadow` at `src/lib.rs` line 285 |
+| [Coloured lights for what moves](../features/coloured-lights.md) | `Ambient` at `src/lib.rs` line 131; `Sun` at line 274 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 412 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 698 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 270; `.ground` at line 573 |
+| [Materials](../features/materials.md) | `.unlit` at `src/lib.rs` line 198 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 197; `Camera3d` at line 312 |
+| [Point lights](../features/point-lights.md) | `PointLight` at `src/lib.rs` line 305 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 418 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 218; `SceneId` at line 113 |
+| [World to screen and screen to world](../features/screen-points.md) | `.world_to_screen` at `src/lib.rs` line 439; `View` at line 413 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 121 |
+| [A sky](../features/sky.md) | `Sky` at `src/lib.rs` line 129; `SkyPicture` at line 232 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 318 |
 - **Engine types:** [`Ambient`](../reference.md#ambient),
   [`BlobShadow`](../reference.md#blobshadow), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Collision`](../reference.md#collision),

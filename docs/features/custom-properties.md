@@ -59,6 +59,21 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 - [`rally`](../examples/rally.md), [`gallery`](../examples/gallery.md): the games' own
   `Waypoint` and `Stand`.
 
+## Used in
+
+Every example in which `Properties`, `Value`, `Rotate`, `ColliderMarker` or `PropSpawn` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 |
+| [`bumps`](../examples/bumps.md) | `Properties` at `examples/bumps/src/lib.rs` line 464; `Rotate` at line 340 |
+| [`gallery`](../examples/gallery.md) | `Rotate` at `examples/gallery/src/lib.rs` line 156 |
+| [`gleamway`](../examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 |
+| [`hopper`](../examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211; `Rotate` at line 376; `PropSpawn` at line 211 |
+| [`scene`](../examples/scene.md) | `Rotate` at `examples/scene/src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2** for `SpawnPoint`, `Rotate`,

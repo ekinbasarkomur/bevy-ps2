@@ -53,8 +53,24 @@ The source has 9 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [A camera that follows](../features/follow-camera.md), [A clock that steps one TV frame](../features/frame-clock.md), [Characters moved by intent](../features/move-intent.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 334 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 203 |
+| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 323; `CharacterShape` at line 324 |
+| [Display options: PAL, NTSC and 16:9](../features/display-options.md) | `DisplaySettings` at `src/lib.rs` line 199 |
+| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 334 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 200 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 398 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 436; `GamepadButton` at line 449 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 314 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 276; `Camera3d` at line 341 |
+| [Characters moved by intent](../features/move-intent.md) | `MoveIntent` at `src/lib.rs` line 321; `CharacterState` at line 182; `Character` at line 323 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 119; `self_play` at line 389 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 292 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 336 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 658 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 386 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character),
   [`CharacterShape`](../reference.md#charactershape),

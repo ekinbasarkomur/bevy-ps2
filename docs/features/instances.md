@@ -54,6 +54,16 @@ None: this is set in code. The places can come from a level's
 
 - [`extras`](../examples/extras.md): a field of 120 crates that is one entity.
 
+## Used in
+
+Every example in which `Instances` or `.repeated` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `Instances` at `examples/extras/src/lib.rs` line 228; `.repeated` at line 493 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. None of the three ways

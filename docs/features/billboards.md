@@ -53,6 +53,16 @@ None: this is set in code. To place billboards from a level, spawn them at
   fully, one hidden inside a box, a soft see-through one, and one that shows a
   `SpriteAnimation`.
 
+## Used in
+
+Every example in which `Billboard` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `Billboard` at `examples/extras/src/lib.rs` line 241 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. It passes its checks on

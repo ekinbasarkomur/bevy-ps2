@@ -56,6 +56,17 @@ for (name, at) in scenes.markers(level, "Bat") { /* a bat at each */ }
   [`feet`](../examples/feet.md): `scenes.entity_named(player, name)` finds a bone's
   entity by its name.
 
+## Used in
+
+Every example in which `.marker` or `.markers` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |
+| [`levels`](../examples/levels.md) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |
+
 ## Limits and messages
 
 - `markers` matches the **start** of a name: `markers(level, "Bat")` also finds an

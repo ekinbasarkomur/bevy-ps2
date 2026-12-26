@@ -38,8 +38,10 @@ on a PC and on the web leave it out.
 
 ## Uses
 
-- **Features:** none of the features' pages names this example.
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 265 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 280 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.

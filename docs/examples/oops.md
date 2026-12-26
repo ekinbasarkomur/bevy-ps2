@@ -31,8 +31,10 @@ example leave it out on a PC and on the web
 
 ## Uses
 
-- **Features:** [Assets by name](../features/assets.md), [Crash screens](../features/crash-screens.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/oops.txt` |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 35 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** 1 file in `examples/oops/assets/`. The build converts them ([Assets and file

@@ -42,8 +42,15 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Sprites](../features/sprites.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/hills.qoi` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 40 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 117 |
+| [Files on the development machine](../features/host-files.md) | `fs` at `src/lib.rs` line 169 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 121 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 82 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 107 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
   [`FrameStats`](../reference.md#framestats), [`Image`](../reference.md#image),

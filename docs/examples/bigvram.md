@@ -44,8 +44,15 @@ The source has 10 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [More memory than a PS2 has](../features/extra-memory.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 58 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 168 |
+| [Materials](../features/materials.md) | `.textured` at `src/lib.rs` line 149 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 147; `Camera3d` at line 142 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 172 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 136; `TextureId` at line 112 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 154 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

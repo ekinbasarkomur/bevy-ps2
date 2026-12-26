@@ -50,6 +50,14 @@ No example shows this yet. [`ledges`](../examples/ledges.md) and
 [`climb`](../examples/climb.md) build their levels in code and find their grab points
 with `Ledges::find`, where no object can carry a property.
 
+## Used in
+
+Every example in which `"Ledge"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - Console status: grab points are built for the console, not run on one yet.

@@ -51,6 +51,18 @@ There is nothing to set. These are fixed:
 - [`scene`](../examples/scene.md): a flag of 24 triangles on four bones.
 - [`extras`](../examples/extras.md): the same fish, with a box riding on its fin.
 
+## Used in
+
+Every example in which `Skin` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `Skin` at `examples/extras/src/lib.rs` line 427 |
+| [`puppet`](../examples/puppet.md) | `Skin` at `examples/puppet/src/lib.rs` line 196 |
+| [`scene`](../examples/scene.md) | `Skin` at `examples/scene/src/lib.rs` line 255 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2** (`puppet` and `scene` ran there).

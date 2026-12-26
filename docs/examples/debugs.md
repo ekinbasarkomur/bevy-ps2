@@ -79,8 +79,23 @@ The source has 4 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Colliders and layers](../features/colliders.md), [Debugging tools](../features/debug-tools.md), [Frame counters](../features/frame-counters.md), [Trigger zones](../features/triggers.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 94 |
+| [Several cameras and glides between them](../features/camera-blends.md) | `CameraPriority` at `src/script.rs` line 248 |
+| [Colliders and layers](../features/colliders.md) | `Collider` at `src/lib.rs` line 148 |
+| [Debugging tools](../features/debug-tools.md) | `DebugPlugin` at `src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 86 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 184 |
+| [The controller](../features/gamepad.md) | `GamepadButton` at `src/script.rs` line 88 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 142 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 138; `Camera3d` at line 163 |
+| [Rays](../features/rays.md) | `.ray` at `src/script.rs` line 163 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/script.rs` line 92; `self_play` at `src/lib.rs` line 185 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 131 |
+| [World to screen and screen to world](../features/screen-points.md) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/script.rs` line 214 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 190 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`CameraPriority`](../reference.md#camerapriority),
   [`ClearColor`](../reference.md#clearcolor), [`Collider`](../reference.md#collider),

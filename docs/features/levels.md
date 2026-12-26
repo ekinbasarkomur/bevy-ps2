@@ -57,6 +57,17 @@ There is nothing to set: these are the calls and what they answer.
 - [`gleamway`](../examples/gleamway.md): a whole game in two levels, the change behind
   a fade.
 
+## Used in
+
+Every example in which `Levels` or `LoadMark` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 |
+| [`levels`](../examples/levels.md) | `Levels` at `examples/levels/src/lib.rs` line 200 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

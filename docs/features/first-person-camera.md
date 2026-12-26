@@ -53,6 +53,16 @@ None: this is set in code.
 - [`cameras`](../examples/cameras.md): a camera at the character's eyes, among the
   other kinds.
 
+## Used in
+
+Every example in which `FirstPerson` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `FirstPerson` at `examples/cameras/src/lib.rs` line 270 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

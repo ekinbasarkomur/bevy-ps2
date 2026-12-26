@@ -43,6 +43,11 @@ None: this is set in code.
 
 None yet. Any example can be made into an image with `--iso`; no example is about it.
 
+## Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**, by the guide and the

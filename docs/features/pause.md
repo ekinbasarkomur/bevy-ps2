@@ -60,6 +60,18 @@ None: this is set in code.
 - [`menu`](../examples/menu.md): a pause screen as a Bevy state.
 - [`gleamway`](../examples/gleamway.md): a pause menu in a whole game.
 
+## Used in
+
+Every example in which `Paused` or `.pause` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 826 |
+| [`menu`](../examples/menu.md) | `Paused` at `examples/menu/src/lib.rs` line 66 |
+| [`screens`](../examples/screens.md) | `Paused` at `examples/screens/src/lib.rs` line 142; `.pause` at line 540 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet** with the menus of

@@ -31,8 +31,7 @@ No named checks. None: it lists the threads and reports success
 
 ## Uses
 
-- **Features:** none of the features' pages names this example.
-- **Properties:** none: it reads no custom property from Blender.
+No feature's or property's page finds its names in this example.
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.

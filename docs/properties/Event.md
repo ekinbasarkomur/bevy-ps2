@@ -58,6 +58,16 @@ for event in events.read() {
   `Event.Swim.Beat` = `[0.25, 0.75]` and `Event.Roll.Over` = `0.75`; the example reads the
   messages and checks that they arrive.
 
+## Used in
+
+Every example in which `"Event.` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`extras`](../examples/extras.md) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

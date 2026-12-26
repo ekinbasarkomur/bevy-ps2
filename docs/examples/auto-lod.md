@@ -41,8 +41,31 @@ None: it runs by itself.
 
 ## Uses
 
-- **Features:** [Automatic levels of detail](../features/automatic-lod.md), [A clock that steps one TV frame](../features/frame-clock.md), [Level of detail by distance](../features/lod.md)
-- **Properties:** [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../properties/LOD-names.md), [`LodDistance`](../properties/LodDistance.md), [`LodDistances`](../properties/LodDistances.md), [`LodLevels`](../properties/LodLevels.md), [`LodTriangles`](../properties/LodTriangles.md), [`PROP_<Name>` collections](../properties/PROP.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/lod.toml` |
+| [Automatic levels of detail](../features/automatic-lod.md) | `"LodLevels"` at `make-assets.py` line 163; the file `assets/lod.toml` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 90 |
+| [Display options: PAL, NTSC and 16:9](../features/display-options.md) | `DisplaySettings` at `src/lib.rs` line 86 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 87 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 146 |
+| [Level of detail by distance](../features/lod.md) | `Lod` at `src/lib.rs` line 154; `lods_from_names` at line 95 |
+| [Markers and templates](../features/markers-and-templates.md) | `.spawn_prop` at `src/lib.rs` line 123 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 116; `Camera3d` at line 107 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 189 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 102 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 241 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 134 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../properties/LOD-names.md) (property) | `"_LOD` at `src/lib.rs` line 282; `lods_from_names` at line 95 |
+| [`LodColours`](../properties/LodColours.md) (property) | `"LodColours"` at `assets/lod.toml` line 15 |
+| [`LodDistance`](../properties/LodDistance.md) (property) | `"LodDistance"` at `make-assets.py` line 165 |
+| [`LodDistances`](../properties/LodDistances.md) (property) | `"LodDistances"` at `make-assets.py` line 163 |
+| [`LodLevels`](../properties/LodLevels.md) (property) | `"LodLevels"` at `make-assets.py` line 163 |
+| [`LodTextures`](../properties/LodTextures.md) (property) | `"LodTextures"` at `assets/lod.toml` line 14 |
+| [`LodTopTexture`](../properties/LodTopTexture.md) (property) | `"LodTopTexture"` at `assets/lod.toml` line 8 |
+| [`LodTopTriangles`](../properties/LodTopTriangles.md) (property) | `"LodTopTriangles"` at `assets/lod.toml` line 7 |
+| [`LodTriangles`](../properties/LodTriangles.md) (property) | `"LodTriangles"` at `make-assets.py` line 163 |
+| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Statue.glb` |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Clock`](../reference.md#clock),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

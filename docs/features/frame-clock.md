@@ -49,6 +49,24 @@ None: this is set in code.
   [`extras`](../examples/extras.md), [`auto-lod`](../examples/auto-lod.md): ask for the
   frame clock so that their checks see the same run every time.
 
+## Used in
+
+Every example in which `Clock` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where |
+|---|---|
+| [`auto-lod`](../examples/auto-lod.md) | `Clock` at `examples/auto-lod/src/lib.rs` line 87 |
+| [`debugs`](../examples/debugs.md) | `Clock` at `examples/debugs/src/lib.rs` line 86 |
+| [`display`](../examples/display.md) | `Clock` at `examples/display/src/lib.rs` line 82 |
+| [`extras`](../examples/extras.md) | `Clock` at `examples/extras/src/lib.rs` line 183 |
+| [`forage`](../examples/forage.md) | `Clock` at `examples/forage/src/lib.rs` line 177 |
+| [`menu`](../examples/menu.md) | `Clock` at `examples/menu/src/lib.rs` line 103 |
+| [`motor`](../examples/motor.md) | `Clock` at `examples/motor/src/lib.rs` line 200 |
+| [`rally`](../examples/rally.md) | `Clock` at `examples/rally/src/lib.rs` line 92 |
+| [`walker`](../examples/walker.md) | `Clock` at `examples/walker/src/lib.rs` line 179 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

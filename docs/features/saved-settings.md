@@ -45,6 +45,18 @@ None: this is set in code.
 - [`slots`](../examples/slots.md): settings in a save of their own, beside the slots.
 - [`gleamway`](../examples/gleamway.md): an options menu whose choices are kept.
 
+## Used in
+
+Every example in which `SettingsPlugin`, `SettingsFile` or `SaveData` is found (looked for
+by `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `SettingsPlugin` at `examples/gleamway/src/lib.rs` line 319; `SettingsFile` at `examples/gleamway/src/demo.rs` line 338; `SaveData` at `examples/gleamway/src/lib.rs` line 135 |
+| [`launches`](../examples/launches.md) | `SaveData` at `examples/launches/src/lib.rs` line 55 |
+| [`slots`](../examples/slots.md) | `SettingsPlugin` at `examples/slots/src/lib.rs` line 179; `SettingsFile` at line 398; `SaveData` at line 58 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

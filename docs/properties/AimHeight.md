@@ -49,6 +49,16 @@ commands.spawn((enemy, AimTarget { offset: Vec3::Y * 1.2, ..default() }));
   `AimHeight` = 1.6, the middle of its head: each figure is a post with a head and its
   origin at its feet. The example checks what the properties became.
 
+## Used in
+
+Every example in which `"AimHeight"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `"AimHeight"` at `examples/aim-targets/make-assets.py` line 31 |
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet.

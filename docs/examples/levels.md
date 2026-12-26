@@ -52,8 +52,36 @@ Cross: the other level. In a test and on a console a script switches twelve time
 
 ## Uses
 
-- **Features:** [Switching and unloading levels](../features/levels.md), [A loading screen](../features/loading-screens.md), [Markers and templates](../features/markers-and-templates.md), [Spawn points](../features/spawn-points.md)
-- **Properties:** [`CH_<Name>` collections](../properties/CH.md), [`COL_<Name>` collections](../properties/COL.md), [`ColliderMarker`](../properties/ColliderMarker.md), [`LVL_<Name>` collections](../properties/LVL.md), [`PROP_<Name>` collections](../properties/PROP.md), [`PropSpawn`](../properties/PropSpawn.md), [`Rotate`](../properties/Rotate.md), [`SpawnPoint`](../properties/SpawnPoint.md), [Animation names: the names of NLA tracks](../properties/animation-names.md), [Marker names: `<name>`, `<name>.001`, `<name>.002`](../properties/marker-names.md)
+| Feature or property | Where in this example |
+|---|---|
+| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 326 |
+| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Walker.glb` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 167 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 464 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 424; `GamepadButton` at line 453 |
+| [Switching and unloading levels](../features/levels.md) | `Levels` at `src/lib.rs` line 200 |
+| [A loading screen](../features/loading-screens.md) | `Loading` at `src/lib.rs` line 91 |
+| [Markers and templates](../features/markers-and-templates.md) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348; `.spawn_prop` at line 354 |
+| [Materials](../features/materials.md) | `.textured` at `src/lib.rs` line 230 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 230 |
+| [Panels, bars and icons](../features/panels-and-bars.md) | `Bar` at `src/lib.rs` line 104 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 258 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 450 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 197; `SceneId` at line 98 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 493 |
+| [Spawn points](../features/spawn-points.md) | `.spawn_point` at `src/lib.rs` line 337 |
+| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 234; `TextureId` at line 125 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 253 |
+| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Walker.glb` |
+| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Hamlet.glb` |
+| [`ColliderMarker`](../properties/ColliderMarker.md) (property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
+| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Hamlet.glb` |
+| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Flag.glb` |
+| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
+| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [Bone names](../properties/bone-names.md) (property) | `.entity_named` at `src/lib.rs` line 384 |
+| [Marker names: `<name>`, `<name>.001`, `<name>.002`](../properties/marker-names.md) (property) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

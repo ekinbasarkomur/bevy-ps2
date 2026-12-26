@@ -47,6 +47,18 @@ Fog itself is not set in Blender: the game inserts the resource.
 - [`fog`](../examples/fog.md): blocks out to 100 metres, the fog changed while it runs.
 - [`mist`](../examples/mist.md): fog with a sky, a beacon with `NoFog`, and moving water.
 
+## Used in
+
+Every example in which `Fog` or `NoFog` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`fog`](../examples/fog.md) | `Fog` at `examples/fog/src/lib.rs` line 136 |
+| [`mist`](../examples/mist.md) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 |
+| [`vu1test`](../examples/vu1test.md) | `Fog` at `examples/vu1test/src/lib.rs` line 252 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. There fogged meshes go

@@ -61,6 +61,21 @@ fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
 - [`bumps`](../examples/bumps.md): three coins taken by overlap, with layers.
 - [`debugs`](../examples/debugs.md): colliders and triggers drawn over the picture.
 
+## Used in
+
+Every example in which `Collider`, `Shape`, `Overlaps`, `OverlapStarted` or `OverlapEnded`
+is found (looked for by `tools/doc-page.py index` in every example's code, asset scripts
+and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`bilin`](../examples/bilin.md) | `Shape` at `examples/bilin/src/lib.rs` line 90 |
+| [`bumps`](../examples/bumps.md) | `Collider` at `examples/bumps/src/lib.rs` line 323; `Shape` at line 683; `Overlaps` at line 457; `OverlapStarted` at line 458; `OverlapEnded` at line 459 |
+| [`debugs`](../examples/debugs.md) | `Collider` at `examples/debugs/src/lib.rs` line 148 |
+| [`gleamway`](../examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 325; `Overlaps` at line 677; `OverlapStarted` at line 761 |
+| [`targets`](../examples/targets.md) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460 |
+| [`trial-bullet`](../examples/trial-bullet.md) | `Shape` at `examples/trial-bullet/src/lib.rs` line 50 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Expected there, not

@@ -47,6 +47,14 @@ No example shows this yet. [`mixes`](../examples/mixes.md) puts `Blend::Add` and
 `Blend::Subtract` on meshes, sprites and rectangles in code and checks the colours that
 come out.
 
+## Used in
+
+Every example in which `"Blend"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - Console status: built for the console, not run on one yet. The rule from Blender is

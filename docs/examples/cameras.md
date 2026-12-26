@@ -56,8 +56,33 @@ The source has 5 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Several cameras and glides between them](../features/camera-blends.md), [Camera shake](../features/camera-shake.md), [A first-person camera](../features/first-person-camera.md), [Fixed cameras and cameras on a rail](../features/fixed-and-rail-cameras.md), [A camera that follows](../features/follow-camera.md), [Rays](../features/rays.md), [World to screen and screen to world](../features/screen-points.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 223 |
+| [Baked light](../features/baked-light.md) | `.unlit` at `src/lib.rs` line 207 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 149 |
+| [Several cameras and glides between them](../features/camera-blends.md) | `CameraPriority` at `src/lib.rs` line 333; `CameraBlend` at line 233 |
+| [Camera shake](../features/camera-shake.md) | `CameraShake` at `src/lib.rs` line 239 |
+| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 211; `.walk` at line 393 |
+| [A first-person camera](../features/first-person-camera.md) | `FirstPerson` at `src/lib.rs` line 270 |
+| [Fixed cameras and cameras on a rail](../features/fixed-and-rail-cameras.md) | `FixedCamera` at `src/lib.rs` line 250; `RailCamera` at line 260 |
+| [Fixed steps](../features/fixed-steps.md) | `Fixed` at `src/lib.rs` line 225 |
+| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 223; `Swing` at line 225 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 306 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 307; `GamepadButton` at line 324 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 200 |
+| [Materials](../features/materials.md) | `.unlit` at `src/lib.rs` line 207 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 196; `Camera3d` at line 228 |
+| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 211 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 285 |
+| [Rays](../features/rays.md) | `.ray` at `src/lib.rs` line 589 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 316; `self_play` at line 313 |
+| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 185; `SceneId` at line 97 |
+| [World to screen and screen to world](../features/screen-points.md) | `.world_to_screen` at `src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 226 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 659 |
+| [Sweeps: things that move](../features/sweeps.md) | `.nearest` at `src/lib.rs` line 530 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 293 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`CameraBlend`](../reference.md#camerablend),
   [`CameraPriority`](../reference.md#camerapriority),

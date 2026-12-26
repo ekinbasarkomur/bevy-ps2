@@ -50,6 +50,17 @@ None: this is set in code.
   than the screen; hills and clouds move more slowly, and the HUD is `Parallax::FIXED`.
 - [`screens`](../examples/screens.md): a HUD held in place with `Parallax::FIXED`.
 
+## Used in
+
+Every example in which `Camera2d` or `Parallax` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`screens`](../examples/screens.md) | `Parallax` at `examples/screens/src/lib.rs` line 485 |
+| [`tiles`](../examples/tiles.md) | `Camera2d` at `examples/tiles/src/lib.rs` line 700; `Parallax` at line 446 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. Checked on PC and web.

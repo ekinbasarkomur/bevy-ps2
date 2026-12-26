@@ -47,8 +47,7 @@ Four at each of 10, 25 and 50 bodies (`./x pc trial-own --test`).
 
 ## Uses
 
-- **Features:** none of the features' pages names this example.
-- **Properties:** none: it reads no custom property from Blender.
+No feature's or property's page finds its names in this example.
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

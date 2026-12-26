@@ -52,6 +52,16 @@ None: this is set in code.
 - [`players`](../examples/players.md): a button shakes that player's controller for a
   moment.
 
+## Used in
+
+Every example in which `GamepadRumbleRequest` or `.rumble` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`players`](../examples/players.md) | `GamepadRumbleRequest` at `examples/players/src/lib.rs` line 234; `.rumble` at line 208 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

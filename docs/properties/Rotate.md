@@ -49,6 +49,20 @@ Rotate { speed: spin },
 - [`levels`](../examples/levels.md) and [`gleamway`](../examples/gleamway.md): the same
   hub, vane and gems.
 
+## Used in
+
+Every example in which `"Rotate"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`gleamway`](../examples/gleamway.md) | `"Rotate"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |
+| [`hopper`](../examples/hopper.md) | `"Rotate"` in `examples/hopper/assets/levels/LVL_Pond.glb` |
+| [`levels`](../examples/levels.md) | `"Rotate"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |
+| [`rally`](../examples/rally.md) | `"Rotate"` in `examples/rally/assets/levels/LVL_Circuit.glb` |
+| [`scene`](../examples/scene.md) | `"Rotate"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |
+
 ## Limits and messages
 
 - Console status: `examples/scene` and `examples/rally` have passed their checks on a

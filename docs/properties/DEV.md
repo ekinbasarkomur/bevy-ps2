@@ -45,6 +45,14 @@ No example shows this yet. The small scene of the Blender screenshots
 (`tools/doc-shots/blender_shots.py`) has a `DEV_Notes` collection with one object,
 `Reference`, which is what the picture above shows.
 
+## Used in
+
+Every example in which `"DEV_` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - The prefix itself is a habit, not a rule the tools check: what keeps a collection out

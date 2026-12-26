@@ -48,6 +48,16 @@ Change `speed` at any time: a belt that stops, a river that rises.
 - [`mist`](../examples/mist.md): a pond whose texture slides; the checks move it by
   hand, a sixteenth of a turn at a time, and read the texel under one pixel.
 
+## Used in
+
+Every example in which `UvScroll` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`mist`](../examples/mist.md) | `UvScroll` at `examples/mist/src/lib.rs` line 200 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. It passes its checks on

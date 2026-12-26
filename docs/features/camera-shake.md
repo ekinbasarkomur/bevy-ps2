@@ -47,6 +47,17 @@ None: this is set in code.
 - [`cameras`](../examples/cameras.md): a shake among every kind of camera.
 - [`gleamway`](../examples/gleamway.md): a shake in a whole game.
 
+## Used in
+
+Every example in which `CameraShake` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where |
+|---|---|
+| [`cameras`](../examples/cameras.md) | `CameraShake` at `examples/cameras/src/lib.rs` line 239 |
+| [`gleamway`](../examples/gleamway.md) | `CameraShake` at `examples/gleamway/src/world.rs` line 359 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**.

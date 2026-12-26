@@ -44,8 +44,18 @@ music's volume. In a test and on a console a script plays the first seconds.
 
 ## Uses
 
-- **Features:** [Music from a file](../features/music.md), [Sound effects](../features/sound-effects.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](../features/assets.md) | the file `assets/drift.wav` |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 115 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 181 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 181; `GamepadButton` at line 201 |
+| [Music from a file](../features/music.md) | `.play_music` at `src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 152 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 183 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 376 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 142 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`FrameStats`](../reference.md#framestats), [`MusicError`](../reference.md#musicerror),

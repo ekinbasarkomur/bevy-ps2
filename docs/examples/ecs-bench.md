@@ -35,8 +35,9 @@ None: it prints its lines and ends.
 
 ## Uses
 
-- **Features:** [Bevy's App and ECS on the console](../features/bevy-app.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 37 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.

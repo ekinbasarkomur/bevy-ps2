@@ -60,6 +60,25 @@ scenes.spawn_under(hero, player, &mut commands);
   [`layers`](../examples/layers.md): `CH_Climber`, `CH_Strider` and `CH_Layered`, boned
   figures written by scripts as Blender would export them.
 
+## Used in
+
+Every example in which `file:assets/characters/CH_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`climb`](../examples/climb.md) | the file `examples/climb/assets/characters/CH_Climber.glb` |
+| [`extras`](../examples/extras.md) | the file `examples/extras/assets/characters/CH_Lumen.glb` |
+| [`feet`](../examples/feet.md) | the file `examples/feet/assets/characters/CH_Strider.glb` |
+| [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/characters/CH_Walker.glb` |
+| [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |
+| [`layers`](../examples/layers.md) | the file `examples/layers/assets/characters/CH_Layered.glb` |
+| [`levels`](../examples/levels.md) | the file `examples/levels/assets/characters/CH_Walker.glb` |
+| [`puppet`](../examples/puppet.md) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |
+| [`rally`](../examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |
+| [`scene`](../examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |
+
 ## Limits and messages
 
 - The examples' characters are modelled facing Blender's **+Y**, and their code turns

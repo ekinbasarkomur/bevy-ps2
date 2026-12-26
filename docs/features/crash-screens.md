@@ -50,6 +50,11 @@ None: this is set in code.
 - [`spin`](../examples/spin.md): hangs on purpose, to show that a stuck program cannot
   lock up the console.
 
+## Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2**.

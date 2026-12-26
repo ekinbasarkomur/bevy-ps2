@@ -53,8 +53,19 @@ The source has 12 `.check(` calls: some run more than once, or only on some plat
 
 ## Uses
 
-- **Features:** [Display options: PAL, NTSC and 16:9](../features/display-options.md), [Fixed steps](../features/fixed-steps.md), [A clock that steps one TV frame](../features/frame-clock.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 85 |
+| [Display options: PAL, NTSC and 16:9](../features/display-options.md) | `DisplaySettings` at `src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |
+| [Fixed steps](../features/fixed-steps.md) | `FixedUpdate` at `src/lib.rs` line 95; `Fixed` at line 245 |
+| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 82 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 241 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 107; `Camera3d` at line 103; `Light` at line 88 |
+| [Panels, bars and icons](../features/panels-and-bars.md) | `Bar` at `src/lib.rs` line 55 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 115 |
+| [World to screen and screen to world](../features/screen-points.md) | `.world_to_screen` at `src/lib.rs` line 267; `View` at line 243 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 74 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 134 |
 - **Engine types:** [`Aspect`](../reference.md#aspect),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Clock`](../reference.md#clock), [`Color`](../reference.md#color),

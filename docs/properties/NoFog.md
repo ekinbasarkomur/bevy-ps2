@@ -44,6 +44,14 @@ commands.spawn((beacon, NoFog, Transform::from_translation(BEACON)));
 No example shows this yet. [`mist`](../examples/mist.md) puts the
 `NoFog` component on a mesh in code and checks that it keeps its colour.
 
+## Used in
+
+Every example in which `"NoFog"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## Limits and messages
 
 - The converter prints nothing for it: the property travels as a plain number or text.

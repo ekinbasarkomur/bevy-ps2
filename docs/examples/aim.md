@@ -44,8 +44,21 @@ seconds.
 
 ## Uses
 
-- **Features:** [Aim assist](../features/aim-assist.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Aim assist](../features/aim-assist.md) | `Assist` at `src/lib.rs` line 76; `AssistPrefer` at line 81; `AssistHelp` at line 160 |
+| [Aim assist by property](../features/aim-targets.md) | `Assist` at `src/lib.rs` line 76 |
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 171 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 294 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 295; `GamepadButton` at line 116 |
+| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 208 |
+| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 217; `Camera3d` at line 243 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 253 |
+| [Rays](../features/rays.md) | `.ray` at `src/lib.rs` line 528 |
+| [Recorded input and games that play by themselves](../features/recorded-input.md) | `Recording` at `src/lib.rs` line 302; `self_play` at line 281 |
+| [A second controller](../features/second-controller.md) | `Port` at `src/lib.rs` line 308 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 438 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 264 |
 - **Engine types:** [`Assist`](../reference.md#assist),
   [`AssistHelp`](../reference.md#assisthelp),
   [`AssistPrefer`](../reference.md#assistprefer), [`Camera3d`](../reference.md#camera3d),

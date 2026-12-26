@@ -41,8 +41,13 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 ## Uses
 
-- **Features:** [Bevy's App and ECS on the console](../features/bevy-app.md), [Frame counters](../features/frame-counters.md), [The controller](../features/gamepad.md), [Rectangles](../features/quads.md), [Checks that run the same everywhere](../features/self-checks.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 42 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 125 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 123; `GamepadButton` at line 141 |
+| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 79 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 168 |
 - **Engine types:** [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
   [`FrameStats`](../reference.md#framestats), [`Ps2Plugin`](../reference.md#ps2plugin),

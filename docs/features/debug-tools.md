@@ -55,6 +55,20 @@ None: this is set in code.
 - [`sweeps`](../examples/sweeps.md), [`ledges`](../examples/ledges.md),
   [`targets`](../examples/targets.md): draw what their queries found with `DebugDraw`.
 
+## Used in
+
+Every example in which `DebugPlugin`, `DebugDraw`, `DebugOverlay`, `OverlayReadout`,
+`FlyCamera`, `DebugTime` or `DebugKeys` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where |
+|---|---|
+| [`debugs`](../examples/debugs.md) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |
+| [`ledges`](../examples/ledges.md) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 |
+| [`sweeps`](../examples/sweeps.md) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |
+| [`targets`](../examples/targets.md) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 |
+
 ## Cost and limits
 
 - Console status: **built for the console, not run on one yet**. What it costs there has

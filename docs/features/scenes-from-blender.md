@@ -58,6 +58,35 @@ fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
 - [`rally`](../examples/rally.md), [`hopper`](../examples/hopper.md): whole games on
   Blender levels.
 
+## Used in
+
+Every example in which `Scenes`, `SceneId` or `SceneError` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where |
+|---|---|
+| [`aim-targets`](../examples/aim-targets.md) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 |
+| [`auto-lod`](../examples/auto-lod.md) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 |
+| [`bumps`](../examples/bumps.md) | `Scenes` at `examples/bumps/src/lib.rs` line 268 |
+| [`cameras`](../examples/cameras.md) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 |
+| [`climb`](../examples/climb.md) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 |
+| [`debugs`](../examples/debugs.md) | `Scenes` at `examples/debugs/src/lib.rs` line 131 |
+| [`dusk`](../examples/dusk.md) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 |
+| [`extras`](../examples/extras.md) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 |
+| [`feet`](../examples/feet.md) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 |
+| [`gallery`](../examples/gallery.md) | `Scenes` at `examples/gallery/src/lib.rs` line 103; `SceneId` at line 64 |
+| [`gleamway`](../examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 334; `SceneId` at `examples/gleamway/src/lib.rs` line 222 |
+| [`hopper`](../examples/hopper.md) | `Scenes` at `examples/hopper/src/lib.rs` line 139; `SceneId` at line 76 |
+| [`lantern`](../examples/lantern.md) | `Scenes` at `examples/lantern/src/lib.rs` line 218; `SceneId` at line 113 |
+| [`layers`](../examples/layers.md) | `Scenes` at `examples/layers/src/lib.rs` line 111; `SceneId` at line 74 |
+| [`levels`](../examples/levels.md) | `Scenes` at `examples/levels/src/lib.rs` line 197; `SceneId` at line 98 |
+| [`motor`](../examples/motor.md) | `Scenes` at `examples/motor/src/lib.rs` line 292 |
+| [`puppet`](../examples/puppet.md) | `Scenes` at `examples/puppet/src/lib.rs` line 98; `SceneId` at line 55 |
+| [`rally`](../examples/rally.md) | `Scenes` at `examples/rally/src/lib.rs` line 141; `SceneId` at line 134 |
+| [`scene`](../examples/scene.md) | `Scenes` at `examples/scene/src/lib.rs` line 78; `SceneId` at line 53 |
+| [`walker`](../examples/walker.md) | `Scenes` at `examples/walker/src/lib.rs` line 237; `SceneId` at line 141 |
+
 ## Cost and limits
 
 - Console status: **run on a real PlayStation 2** (objects, parents, materials,

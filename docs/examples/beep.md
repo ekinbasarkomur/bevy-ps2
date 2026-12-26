@@ -34,8 +34,14 @@ pitch of a quiet hum.
 
 ## Uses
 
-- **Features:** [Sound effects](../features/sound-effects.md)
-- **Properties:** none: it reads no custom property from Blender.
+| Feature or property | Where in this example |
+|---|---|
+| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 32 |
+| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 72 |
+| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 87; `GamepadButton` at line 101 |
+| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 76 |
+| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |
+| [Text](../features/text.md) | `Text` at `src/lib.rs` line 54 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`FrameStats`](../reference.md#framestats), [`Ps2Plugin`](../reference.md#ps2plugin),
