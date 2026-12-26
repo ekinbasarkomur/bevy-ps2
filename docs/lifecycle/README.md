@@ -26,7 +26,7 @@ what an entity, a component, a system, a resource and a query are.
 
 **Not run on a console yet.** The orders on these pages were checked on a PC and in a
 browser, where `examples/lifecycle` passes its 29 checks; the example links for the
-console (2310 KiB of the 4096 KiB a program may have). The game's code and Bevy's
+console (2304 KiB of the 4096 KiB a program may have). The game's code and Bevy's
 scheduler are the same on all three, but nobody has watched it on a TV.
 
 ## The pages

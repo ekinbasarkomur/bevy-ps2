@@ -253,7 +253,7 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 `bevy_state` is not free on a console whose program may be 4096 KiB: `examples/menu`
 with it took 2490 KiB where a 2D game of similar size without it took 2228 KiB
 ([Menus, HUDs and screens](../ui.md#5-pause)); `examples/lifecycle`, with three state
-types, links at 2310 KiB. A game with one screen does not need it: a resource and
+types, links at 2304 KiB. A game with one screen does not need it: a resource and
 `run_if(|paused: Res<Paused>| !paused.0)` do the little it needs.
 
 ## See it in
