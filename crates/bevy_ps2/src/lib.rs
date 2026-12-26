@@ -106,6 +106,7 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod draw_distance;
 mod grab;
 mod hands;
 mod hits;
@@ -163,6 +164,7 @@ pub use collide::{
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
 };
+pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };

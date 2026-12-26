@@ -34,6 +34,11 @@ What is carried over:
     simplified, and coarser versions `<name>_LOD1`, ... are added as asked, by the
     game's settings (`--lod-settings=<assets>/lod.toml`, which tools/assets.py passes)
     and the objects' custom properties; `--lod-cache=<folder>` remembers the results
+  - pieces for the draw distance (docs/draw-distance.md): a mesh object with the
+    setting `DrawCell` (metres; a custom property of the object, or `DrawCell` in the
+    game's `lod.toml` for every model, a folder or a file, or `--draw-cell=<metres>`)
+    is cut into pieces over a grid of that size, each drawn or left out by itself.
+    0, the default, cuts nothing
 Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
@@ -151,7 +156,7 @@ def properties_of(node, notes):
         if key.startswith("Event.") and key.count(".") >= 2:
             continue
         # The level-of-detail settings are for the converter (tools/lod.py), not the game.
-        if key in lod.KEYS:
+        if key in lod.KEYS or key in lod.OTHER_KEYS:
             continue
         # A property written as a small table with one entry ({"speed": 2}) counts as
         # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
@@ -303,6 +308,128 @@ def automatic_lods(nodes, parent_of, roots, read, variant, material_info, textur
         if any(level > 3 for level, _, _ in levels):
             notes.append(f"object '{name}': the engine's Lod uses up to _LOD3 today; the versions after it are drawn as objects of their own")
     return report
+
+
+def draw_cell(value, where, notes):
+    """A `DrawCell` setting as metres, or None for one that is not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        notes.append(f"{where}: 'DrawCell' must be a number of metres (0 for none), left out")
+        return None
+    return float(value)
+
+
+def file_draw_cell(stem, prefix, options, notes):
+    """The piece size of a file's objects that say nothing themselves: `--draw-cell`,
+    else the game's settings file (`[default]`, then the folder's table, then the
+    file's; a later one wins), else 0."""
+    cell = 0.0
+    path = options.get("lod-settings")
+    if path and os.path.isfile(path):
+        tables = lod.read_toml(path)
+        for table in ("default", lod.kind_of(stem, prefix), stem):
+            if table and isinstance(tables.get(table), dict) and "DrawCell" in tables[table]:
+                found = draw_cell(tables[table]["DrawCell"], f"{os.path.basename(path)} [{table}]", notes)
+                cell = cell if found is None else found
+    if "draw-cell" in options:
+        try:
+            cell = max(0.0, float(options["draw-cell"]))
+        except ValueError:
+            fail(f"--draw-cell={options['draw-cell']}: not a number of metres")
+    return cell
+
+
+def cut_part(part, cell):
+    """One mesh part cut over a grid of `cell` metres across x and z (the mesh's own
+    axes): each triangle goes, whole, to the square its middle is in. Returns the
+    pieces in the order of their squares; each has only the corners it uses, with their
+    normals, texture coordinates and colours as they were. Nothing is cut through: a
+    triangle on a line between two squares is in one of them and reaches into the other.
+    A part that fits in one square (no wider or deeper than `cell`) is returned as it is."""
+    columns, indices = part["columns"], part["indices"]
+    positions = columns[0]
+    # A mesh no larger than one square stays whole, wherever the grid's lines fall: a
+    # crate standing on a line is not cut in four.
+    used = [positions[i] for i in set(indices)]
+    if not used or all(max(p[axis] for p in used) - min(p[axis] for p in used) <= cell for axis in (0, 2)):
+        return [part]
+    squares = {}
+    for start in range(0, len(indices), 3):
+        corners = indices[start : start + 3]
+        x = sum(positions[i][0] for i in corners) / 3.0
+        z = sum(positions[i][2] for i in corners) / 3.0
+        squares.setdefault((math.floor(x / cell), math.floor(z / cell)), []).extend(corners)
+    if len(squares) < 2:
+        return [part]
+    pieces = []
+    for square in sorted(squares):
+        new_number, kept, piece_indices = {}, [], []
+        for index in squares[square]:
+            if index not in new_number:
+                new_number[index] = len(kept)
+                kept.append(index)
+            piece_indices.append(new_number[index])
+        pieces.append(dict(part, columns=[[column[i] for i in kept] if column else [] for column in columns], indices=piece_indices))
+    return pieces
+
+
+def cut_into_pieces(doc, nodes, read, stem, prefix, options, notes):
+    """The pieces for the draw distance: cuts the mesh of every object whose `DrawCell`
+    setting is over 0 (see cut_part); `read` is changed in place, and each piece is then
+    written as a mesh of its own, which the engine draws or leaves out by itself.
+    Left whole, with a note: a mesh bent by an armature, an animated object, and an
+    object with levels of detail (each version would need the same pieces). Returns the
+    report: (object, cell, triangles of each piece)."""
+    if stem.startswith("COL_"):
+        return []
+    default = file_draw_cell(stem, prefix, options, notes)
+    animated = {channel["target"].get("node") for animation in doc.get("animations", []) for channel in animation["channels"]}
+    names = {node.get("name", "") for node in nodes}
+    asked = {}
+    for index, node in enumerate(nodes):
+        if "mesh" not in node:
+            continue
+        name = node.get("name", "")
+        cell = default
+        extras = node.get("extras")
+        if isinstance(extras, dict) and "DrawCell" in extras:
+            found = draw_cell(extras["DrawCell"], f"object '{name}'", notes)
+            cell = cell if found is None else found
+        if cell <= 0:
+            continue
+        coarser = coarser_name(name)
+        if "skin" in node or any(part["columns"][4] for part in read[node["mesh"]]):
+            why = "it is bent by an armature"
+        elif index in animated:
+            why = "it is animated"
+        elif (coarser and coarser[0] in names) or f"{name}_LOD1" in names:
+            why = "it has levels of detail"
+        else:
+            why = None
+        if why:
+            # (Only worth a word where somebody asked for this object by name.)
+            if isinstance(extras, dict) and "DrawCell" in extras:
+                notes.append(f"object '{name}': not cut into pieces (DrawCell), as {why}")
+            continue
+        known = asked.setdefault(node["mesh"], (cell, name))
+        if known[0] != cell:
+            notes.append(f"object '{name}' shares its mesh with '{known[1]}': cut by that object's DrawCell of {known[0]:g} m")
+    report = []
+    for mesh, (cell, name) in asked.items():
+        pieces = [piece for part in read[mesh] for piece in cut_part(part, cell)]
+        if len(pieces) > len(read[mesh]):
+            read[mesh] = pieces
+            report.append((name, cell, [len(piece["indices"]) // 3 for piece in pieces]))
+    return report
+
+
+def describe_pieces(report):
+    lines = []
+    for name, cell, triangles in report:
+        lines.append(
+            f"pieces '{name}': {sum(triangles):,} triangles in {len(triangles)} pieces of {cell:g} m "
+            f"({min(triangles)} to {max(triangles)} triangles a piece, {sum(triangles) / len(triangles):.0f} on average)"
+        )
+    return lines
 
 
 def simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_files, max_size, cache, notes, report):
@@ -520,6 +647,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
         nodes, parent_of, roots, read, variant, material_info, texture_files, stem, prefix, max_size, options, notes
     )
 
+    piece_report = cut_into_pieces(doc, nodes, read, stem, prefix, options, notes)
+
     meshes_out, mesh_runs = [], []
     # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
     geometry = []
@@ -720,6 +849,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
                 "triangles: cut the level into tiles of 512 m or less (one COL_ collection each)."
             )
     for line in describe_lods(lod_report, read, mesh_runs, meshes_out, material_info, texture_files, texture_source, gltf):
+        print(f"gltf2scene:   {line}")
+    for line in describe_pieces(piece_report):
         print(f"gltf2scene:   {line}")
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
@@ -1159,7 +1290,41 @@ def describe_ledges(ledges):
     )
 
 
+def self_test():
+    """Checks the cutting into pieces on a flat grid of 8 by 8 squares of 4 m."""
+    positions = [(x * 4.0, 0.0, z * 4.0) for z in range(9) for x in range(9)]
+    colours = [(x / 8.0, z / 8.0, 0.5, 1.0) for z in range(9) for x in range(9)]
+    indices = []
+    for z in range(8):
+        for x in range(8):
+            a, b, c, d = z * 9 + x, z * 9 + x + 1, (z + 1) * 9 + x, (z + 1) * 9 + x + 1
+            indices += [a, c, b, b, c, d]
+    part = {"name": "Grid", "columns": [positions, [], [], colours, []], "indices": indices, "material": 0}
+    checks = []
+    pieces = cut_part(part, 16.0)
+    checks.append(("32 m cut at 16 m: four pieces of 32 triangles", [len(p["indices"]) // 3 for p in pieces] == [32] * 4))
+    whole = sorted(tuple(sorted(positions[i] for i in indices[t : t + 3])) for t in range(0, len(indices), 3))
+    cut = sorted(tuple(sorted(p["columns"][0][i] for i in p["indices"][t : t + 3])) for p in pieces for t in range(0, len(p["indices"]), 3))
+    checks.append(("every triangle is in exactly one piece, unchanged", whole == cut))
+    checks.append(("each piece keeps only its own corners (25)", all(len(p["columns"][0]) == 25 for p in pieces)))
+    checks.append(("colours follow their corners", all(p["columns"][3][i] == colours[positions.index(p["columns"][0][i])] for p in pieces for i in range(25))))
+    checks.append(("empty columns stay empty", all(p["columns"][1] == [] and p["columns"][4] == [] for p in pieces)))
+    checks.append(("a cell larger than the mesh leaves it whole", cut_part(part, 64.0) == [part]))
+    small = {"name": "Crate", "columns": [[(-1.0, 0.0, -1.0), (1.0, 0.0, -1.0), (1.0, 0.0, 1.0), (-1.0, 0.0, 1.0)], [], [], [], []], "indices": [0, 1, 2, 0, 2, 3], "material": 0}
+    checks.append(("a small mesh across a grid line stays whole", cut_part(small, 16.0) == [small]))
+    checks.append(("8 m: sixteen pieces", len(cut_part(part, 8.0)) == 16))
+    notes = []
+    checks.append(("a setting that is not a number is refused", draw_cell("big", "x", notes) is None and len(notes) == 1 and draw_cell(32, "x", notes) == 32.0))
+    failed = [name for name, passed in checks if not passed]
+    for name, passed in checks:
+        print(f"  {'ok  ' if passed else 'FAIL'} {name}")
+    print(f"gltf2scene: self-test: {len(checks) - len(failed)} of {len(checks)} passed")
+    sys.exit(1 if failed else 0)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     options = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if len(args) not in (1, 2, 3):

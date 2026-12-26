@@ -543,6 +543,13 @@ impl Mesh {
         Self::cuboid(Vec3::splat(size))
     }
 
+    /// The ball that holds every corner: its centre in the mesh's own space, and its
+    /// radius. What the view and the draw distance (`draw_distance.rs`) measure a mesh by.
+    #[inline]
+    pub fn ball(&self) -> (Vec3, f32) {
+        (self.centre, self.radius)
+    }
+
     /// How many triangles the mesh has.
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
