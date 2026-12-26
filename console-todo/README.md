@@ -117,6 +117,7 @@ Then the rest, in any order:
 | [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
+| [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
 | [reactions.md](reactions.md) | Reactions as components (sounds, bursts, flash, push, clean-up): the example's checks, voices on the sound chip, the cost of each job |

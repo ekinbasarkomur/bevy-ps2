@@ -38,12 +38,14 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
 | [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
 | [`doors`](#doors) | One feature | Doors between two levels, with phases, messages and a game state following them | [Level flow](levels.md) |
+| [`draw-distance`](#draw-distance) | One feature | Only what is within 60 m is drawn, on a 512 m ground cut into pieces | [Draw distance](draw-distance.md) |
 | [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
 | [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
 | [`embers`](#embers) | One feature | Particles from the engine's `Emitter`, in 2D and 3D | [Particles](effects.md#particles) |
 | [`extras`](#extras) | One feature | Billboards, level of detail, mixed animations, many copies | [More for models](models.md) |
 | [`feet`](#feet) | One feature | Feet put on stairs and a slope by two-bone IK | [Feet on the ground](models.md#7-feet-on-the-ground) |
+| [`fields`](#fields) | One feature | A world in tiles: tiles come and go, seams, objects and prop versions by distance | [Large worlds](tiles.md) |
 | [`files`](#files) | One feature | Writes a file on the development machine, reads it back | [Reading and writing files directly](assets.md#reading-and-writing-files-directly) |
 | [`fog`](#fog) | One feature | Fog by distance out to 100 metres, on the vector unit | [Fog](effects.md) |
 | [`forage`](#forage) | Game | A top-down collecting game with animated sprites | [Play an animation](2d.md#3-play-an-animation) |
@@ -60,6 +62,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`layers`](#layers) | One feature | Animation layers: legs walk while the body aims | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | [`ledges`](#ledges) | One feature | Grab points and vaulting on a row of blocks | [Grab points and vaulting](collision.md#2d-grab-points-and-vaulting) |
 | [`levels`](#levels) | One feature | Two levels switched behind a loading screen | [Levels and loading](levels.md) |
+| [`lod`](#lod) | One feature | Versions by distance: a prop in four files, a `Lod` of six meshes | [Versions by distance](tiles.md#3-versions-by-distance) |
 | [`menu`](#menu) | One feature | Screens as Bevy states: title, options, game, pause | [A menu](ui.md#1-a-menu) |
 | [`mist`](#mist) | One feature | Fog by distance and a texture that moves | [Fog](effects.md#fog) |
 | [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
@@ -86,6 +89,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`spin`](#spin) | Measuring | A program that hangs on purpose | [The protocol](testing.md#the-protocol) |
 | [`sprites`](#sprites) | One feature | Textures, tints, transparency and text | [The rules of 2D](2d.md#the-rules-of-2d-in-one-place) |
 | [`states`](#states) | One feature | Animations chosen by a state component: legs by one state machine, the upper body by another | [Animation from a state machine](models.md#animation-from-a-state-machine) |
+| [`streaming`](#streaming) | One feature | One level streamed by distance: spawn and load radii | [Two radii](tiles.md#2-two-radii-loaded-then-spawned) |
 | [`stress`](#stress) | Measuring | A 3D load test: grids of 16 to 256 meshes | [Measure first](performance.md#measure-first) |
 | [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
 | [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
@@ -562,6 +566,51 @@ Two levels switched back and forth behind a loading screen: unloading with memor
 | Guide | [Levels and loading](levels.md) |
 | Files | `examples/levels/src/lib.rs`; `assets/` holds the levels and props of `scene` and `hopper` |
 
+### `fields`
+
+![The example fields on screen](images/examples/fields.png)
+
+A world streamed in tiles: a runner crosses four tiles of 128 m in a line. Tiles come in (the sea to the west among them) and go again in fixed slots; the runner walks across the seams without a stop or a fall, no ledge appears where two tiles meet, objects are spawned near and despawned far, and a beacon is loaded at 300 m, spawned at 80 m and drawn in three versions by distance without flicker.
+
+| | |
+|---|---|
+| Run | `./x pc fields --run` (a window), `./x web fields --run` (a browser), `./x ps2 fields --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 1,800 frames |
+| Checks | 15 on a PC (`./x pc fields --test`) |
+| Console | Not run on a console yet |
+| Guide | [Large worlds](tiles.md) |
+| Files | `examples/fields/src/lib.rs`, `examples/fields/make-assets.py` |
+
+### `streaming`
+
+![The example streaming on screen](images/examples/streaming.png)
+
+One level streamed by distance (`Tiles::level`): ten pieces of ground, five crates and a barrel spawned within 100 m and despawned beyond, their prop files loaded within 320 m and given back beyond; a crate with a spawn radius of its own, and memory kept in its slots.
+
+| | |
+|---|---|
+| Run | `./x pc streaming --run` (a window), `./x web streaming --run` (a browser), `./x ps2 streaming --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 2,050 frames |
+| Checks | 10 on a PC (`./x pc streaming --test`) |
+| Console | Not run on a console yet |
+| Guide | [Two radii: loaded, then spawned](tiles.md#2-two-radii-loaded-then-spawned) |
+| Files | `examples/streaming/src/lib.rs`, `examples/streaming/make-assets.py` |
+
+### `lod`
+
+![The example lod on screen](images/examples/lod.png)
+
+Versions by distance: a tower in four files, drawn in the one for its distance, with its finest version not in memory while it is far and nothing loaded beyond 150 m, and no flicker while standing at a switching distance; beside it a `Lod` of six meshes made in code, hidden far away.
+
+| | |
+|---|---|
+| Run | `./x pc lod --run` (a window), `./x web lod --run` (a browser), `./x ps2 lod --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 1,900 frames |
+| Checks | 8 on a PC (`./x pc lod --test`) |
+| Console | Not run on a console yet |
+| Guide | [Versions by distance](tiles.md#3-versions-by-distance) |
+| Files | `examples/lod/src/lib.rs`, `examples/lod/make-assets.py` |
+
 ### `debugs`
 
 ![The example debugs on screen](images/examples/debugs.png)
@@ -606,6 +655,21 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 | Console | Not run on a console yet |
 | Guide | [Automatic levels of detail](lod.md) |
 | Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `draw-distance`
+
+![The example draw-distance on screen](images/examples/draw-distance.png)
+
+Draw distance: a camera flies 400 m across a ground of 512 m, and only what is within 60 m of it is drawn. The ground is there four times, whole and cut by the converter into pieces of 64, 32 and 16 m; the same view is measured with each, without and with the distance, and the table is printed (the whole ground: 8,701 triangles; in 32 m pieces: 655). Crates that slide and a reed that sways go on doing so while they are not drawn.
+
+| | |
+|---|---|
+| Run | `./x pc draw-distance --run` (a window), `./x web draw-distance --run` (a browser), `./x ps2 draw-distance --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 23 on a PC (`./x pc draw-distance --test`) |
+| Console | Not run on a console yet |
+| Guide | [Draw distance](draw-distance.md) |
+| Files | `examples/draw-distance/src/lib.rs`; `assets/` holds `lod.toml` (the converter's `DrawCell`) and the level and the reed, made by `make-assets.py` |
 
 ### `dusk`
 

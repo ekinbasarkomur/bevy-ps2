@@ -1,0 +1,16 @@
+[package]
+name = "fields"
+description = "Field Walk: a world streamed in tiles. A runner crosses four 128 m tiles in a line; tiles load and unload around it, it walks across the seams as on one level, the ledges where tiles meet are left out, and objects are spawned near and despawned far."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

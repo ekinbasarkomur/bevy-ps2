@@ -8,7 +8,7 @@ forbidden instructions, 1998 KiB of RAM); not run on one. Delete this file after
 ## Run
 
 ```sh
-./x ps2 auto-lod --release --test      # 8 checks
+./x ps2 auto-lod --release --test      # 9 checks
 ./x ps2 extras --release --test        # the rock's versions made by hand: still 19 checks
 ```
 

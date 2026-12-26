@@ -1,0 +1,15 @@
+[package]
+name = "draw-distance"
+description = "Draw distance: only what is within 60 m of the camera is drawn, on a 512 m ground cut into pieces by the converter; what is out of range goes on moving and animating, and the numbers on screen show the triangles saved."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

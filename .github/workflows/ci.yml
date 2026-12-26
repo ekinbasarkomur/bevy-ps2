@@ -95,6 +95,8 @@ jobs:
         run: python3 -m pip install --user --break-system-packages -r requirements.txt
       - name: The automatic levels of detail (simplifier, settings, the auto-lod example's files)
         run: python3 tools/lod.py --self-test
+      - name: The pieces for the draw distance (the converter's cutting of large meshes)
+        run: python3 tools/gltf2scene.py --self-test
       - name: Build every example
         run: cargo build --workspace --bins
       - name: Run every example's checks

@@ -6,7 +6,86 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+Large worlds: tiles streamed around the player, objects and props by distance, versions
+by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
+on a console yet**.
+
 ### Added
+- **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
+  loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
+  around the point given to `center_on` each frame, a part at a time within a time
+  budget (4 ms unless set), nearest first, and gives back those too far away, in any
+  order. Which tiles: a rectangle (`around`, `around_xy`) or a load radius. Names by a
+  pattern (`{x}`, `{y:02}`, with `origin` and `flip`) or a function (`named`); `limits`;
+  a missing file is the sea. `tiles.collision(&scenes)` answers rays, sweeps, the ground
+  and a `Character` across every loaded tile as one level; `tiles.ledges()` holds every
+  tile's grab points, without the false ones along tile edges (`seam_margin`). Messages
+  `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
+  slots: every tile and prop slot has its own stretch of video memory taken once, and the
+  heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
+  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+- **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
+  `Tiles::level(name)`), each top-level object is spawned within the spawn radius
+  (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
+  within the load radius (or `prop_radius`) and given back beyond it, with a margin
+  (`hysteresis`, 8 m) and a few each frame (`spawns_per_frame`), nearest first. Blender
+  properties `SpawnRadius` and `LoadRadius` set one object's own. Messages
+  `PieceSpawned` and `PieceDespawned` with the object's number. Example `streaming`.
+  Not run on a console.
+- **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
+  `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
+  `prop_lods`, or the object's `PropLodDistances` property), with a margin so a version does
+  not flicker, and only the versions near their distance are in memory; beyond
+  `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
+  for by the nearest one that is. Example `lod`. Not run on a console.
+- `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
+  beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
+  it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
+  texture (the converter's smaller ones), and a `LodHide` property work.
+- `Scenes::keep_ledges()`, then `Scenes::ledges(level)` or `Ledges::of_level`: a
+  loaded level's grab points, read with the level instead of reading its `COL_` file
+  again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
+  of this code.
+  `Ledges::translate` and `Ledges::drop_along_square`.
+- **Draw distance.** `DrawDistance { distance, hysteresis, from, flat, every }`, a
+  resource: nothing 3D farther than `distance` metres from the camera (or from an
+  entity or a point, `DrawFrom`) is drawn. It stays spawned and goes on moving,
+  animating and colliding; only its drawing stops, before any of its corners are worked
+  on. `DrawWithin { distance, radius }` on an entity is its own distance (farther for a
+  landmark, nearer for clutter, `DrawWithin::ALWAYS`), for it and everything under it;
+  without the resource only what carries one is limited. From Blender: the custom
+  property `DrawDistance` (metres, 0 for always) with `DrawRadius`, registered with
+  `app.property::<DrawWithin>("DrawDistance")`. The distance is measured to the nearest
+  point of a mesh's ball, never to its origin, so a large mesh the camera stands on is
+  at distance 0. What is too far carries the marker `OutOfDrawRange` (readable with
+  `Added`, `Without`, `RemovedComponents`) and nothing else: the game's own `Hidden` is
+  never touched. A thing leaves a little past the distance and returns a little inside
+  it (`hysteresis`, a tenth), each thing can be looked at once in `every` frames, and
+  what is spawned out of range is never drawn first. Covered: meshes, each copy of an
+  `Instances`, billboards, blob shadows, 3D emitters; not lights. With
+  `.resting_skins()` a skinned mesh out of range is not bent to its bones either, while
+  its animation goes on. `DrawDistanceStats` counts what was left out. Two jobs,
+  enlisted by the first `DrawDistance` or `DrawWithin`: a game with neither has none of
+  this code. (`docs/draw-distance.md`.) **Not run on a console yet.**
+- **Large meshes cut into pieces by the converter: `DrawCell`.** A mesh is drawn whole
+  or not at all, so one ground of 512 m is always drawn whole. With `DrawCell` (metres;
+  a custom property of the object, `DrawCell` in `assets/lod.toml` for the game, a
+  folder or a file, or `--draw-cell`), `tools/gltf2scene.py` cuts a mesh over a grid:
+  each triangle goes whole to the square its middle is in, and each piece is a mesh of
+  its own that the draw distance and the edge of the view leave out by itself. Nothing
+  is cut through and nothing is added. Left whole: meshes with bones, animated objects,
+  objects with levels of detail, and a mesh no larger than one square. 0, the default,
+  cuts nothing, and files converted before come out byte for byte the same. The build
+  prints the pieces and their triangles. `Mesh::ball()` gives a mesh's bounding ball.
+- **`examples/draw-distance`.** A camera flies 400 m across a ground of 512 m with a
+  draw distance of 60 m: 23 checks. Looking along the ground from one end, the frame has
+  8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
+  510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
+  mesh out of its range is marked and none in range is, the piece under the camera is
+  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  and an animated, skinned reed go on while not drawn; hovering at the edge changes
+  nothing; distances of an entity's own hold both ways, from code and from Blender;
+  what the game hid stays hidden in range. **Not run on a console yet.**
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and
@@ -263,7 +342,6 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a
   self-test that plays longer. When it gives up it says after how many frames.
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
-
 - **Level flow by components and messages** (`level_flow.rs`, beside `Levels`, which
   is unchanged). A door is a trigger with `LevelExit { to, at }`; who may use it
   carries `Traveller`; when the two begin to overlap the engine switches the level
@@ -279,7 +357,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
   and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
   the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
-  that names none of them has none of the code. ([Levels and
+  that names none of them has none of the code. It runs in `PreUpdate`, right after
+  `Levels`' own job, so a level's things are on their spawn points the frame it
+  arrives and `Update` reads the messages the same frame. ([Levels and
   loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
@@ -289,8 +369,6 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `States` enum go in order, each level goes while the fade covers the screen,
   `LevelLoaded` and `LevelUnloaded` name the levels in turn, the player stands on the
   spawn point each door names. **Not run on a console yet.**
-
-### Documentation
 - **Reactions, by components**: what a thing does when something happens to it, with no
   system of the game.
   - Sounds: `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent { event, .. }` (an animation
@@ -328,114 +406,6 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   pipeline whose "Walk" events play steps and puff dust at each foot; a post with a
   trigger that chimes; a sound and a crate that remove themselves. 19 checks. **Not run
   on a console yet.**
-- New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
-  collision guide's section on a swept blade.
-- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
-  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
-  assist.
-- Levels guide, step 7: level flow by components and messages, doors made in Blender,
-  and a game's own `States` following `LevelPhase`.
-- **Automatic levels of detail in the asset converter.** Give it a high-detail model
-  and it makes the console's versions: the top version cut down to a triangle budget
-  (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
-  texture at most 256 a side, and any number of coarser versions (`LodLevels`), each
-  with its own triangles (a share of the top version or a count), texture side,
-  palette colours and distance. They are written exactly as versions made by hand:
-  objects `<name>_LOD1`, `_LOD2`, ... with a `LodDistance`, so `lods_from_names` uses
-  them as it is; versions made by hand always win, and only the levels missing are
-  made. Settings in three places, each over the one before: the engine's defaults, the
-  game's `assets/lod.toml` (`[default]`, a table per folder, a table per file), and an
-  object's custom properties in Blender (`LodTopTriangles`, `LodTopTexture`,
-  `LodLevels`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`,
-  `NoAutoLod`). The simplifier (`tools/lod.py`) is Garland and Heckbert's quadric error
-  metric with half-edge collapses, in pure Python: seams, open edges and material
-  borders kept, bone weights never mixed, deterministic, and remembered between builds
-  in `target/assets/.lod-cache/` (20,000 triangles in about 1.5 s, 200,000 in about
-  20 s; then a fraction of a second). The build prints each version's triangles,
-  texture, bytes and distance, and warns when one is over its target; `--report` lists
-  every object's versions. A model under its budget with no `LodLevels` is converted
-  byte for byte as before (checked against every example's files). The engine's `Lod`
-  still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
-  as objects of their own and the smaller textures are not shown yet. Guide:
-  [Automatic levels of detail](docs/lod.md).
-- **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
-  a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
-  128, 64, 32), and a column whose version made by hand is kept beside one made
-  automatically; both slide away and back. 8 checks, passing on the PC and the web;
-  the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
-  Compiles for the console, **not run on one**.
-- **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
-  the entity with the `AnimationPlayer` (beside an `AnimationBlend` or not) and holds up
-  to `MAX_LAYERS` (8) layers, in slots the game numbers. Each `Layer` plays its own
-  animation with its own `time`, `speed`, `repeat` and `in_step`, on the bones of a
-  `BoneMask` (`from_bone`: a bone and all under it; `bones`: a list; `and_below`,
-  `and_bone`, `except_below`, `all`; any names, matched against the scene once), with a
-  `weight` held (`hold`) or eased (`fade_to`, and `speed_to` for the speed, along an
-  `Ease`, `SmoothStep` by default). `LayerMode::Override` (default) puts the layer's
-  pose in place of what is under it, `LayerMode::Additive` adds its change from the rest
-  pose. A layer at weight 0 leaves the pose exactly as it was; only bones something
-  moves are written, and only when they change; nothing is allocated per frame once
-  every layer has played. A job: a game without `AnimationLayers` has none of its code,
-  and players without it are moved as before. **Not run on a console yet.** Guide:
-  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
-- **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
-  ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
-  "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
-  and an additive breath turns the torso about its x axis only. 8 checks, passing on the
-  PC and the web; compiles for the console, not run on one.
-- **Fog on the vector unit.** The two vector-unit programs with fog and moving texture
-  points (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) are assembled, and on a console a game
-  with a `Fog` now draws its fogged meshes there instead of on the main CPU: the first
-  frame with fog loads them (`Vu1::load_fog_programs`, 1.8 KB), behind the two programs
-  VU1 always has. Only the `Fog` resource's own job names them, so a game without fog
-  does not carry them (`hello` and `rally` did not grow; `quads` grew 512 bytes, see
-  below). The fog's colour, start and end are the game's to choose and change at any
-  time. A moving texture (`UvScroll`) uses the same programs in a game with fog; in a
-  game without fog a console still draws it on the main CPU. **Not run on a console**:
-  `console-todo/fog.md` lists what to run there.
-- **A model of VU1 for tests** (`ps2-gs`, `src/vu1_model.rs`, tests only): runs the
-  assembled bytes of all four vector-unit programs on a PC and compares what they write
-  with their Rust references, word for word, with no waits. It gives `mesh` and
-  `mesh_lit` the 70 and 82 cycles a triangle a console measured, and the two fog
-  programs 73 and 85. `cargo test -p ps2-gs` runs it, now also on CI.
-- **`examples/fog`**: nine blocks from 5 to 99.5 metres, the camera's far end at 100; a
-  fog from 45 to 95 metres, then one from 10 to 40 in another colour, then none, then
-  the thick one under coloured lights. 11 checks (each block against the graphics
-  chip's mix for its distance), passing on the PC and the web; links for the console,
-  not run on one.
-
-### Changed
--- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
-  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
-- `examples/vu1test` loads the fog programs and compares them on a console (two checks
-  more on a PC, six more on a console).
-- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
-- A console game with fog grows by the two programs and the code that sends batches to
-  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
-  (the renderer now decides at run time whether a fogged mesh can go to the vector
-  unit).
-
-### Fixed
-
-- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
-- **Everything documented, and a check that keeps it so.** New pages:
-  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
-  its controls, its checks, whether it has run on a console) and
-  [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
-  `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
-  feature and tool option, each in one table with its default). `docs/BLENDER.md` has
-  one table of every name and custom property the converter and the loader read, with
-  where it goes, its value, its default and the component it becomes, and pictures of
-  Blender for the collections, custom properties, exporter and animation tracks
-  (made again with `tools/doc-shots/run.sh`). `docs/reference.md` has an "At a glance"
-  section (every message, the cargo features, the order the engine's work runs in a
-  frame), a `Guide:` link in every entry, and the members that were missing. Every
-  public item of `bevy_ps2`, `ps2-rt`, `ps2-gs`, `ps2-pad` and `ps2-audio` has a doc
-  comment (about 250 were missing). `tools/check-docs.py` now also fails when an example is
-  not in the README's tables and the examples' index, when a custom property the
-  loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
-  an environment variable is not in `docs/settings.md`. No behaviour changed.
 - **Ragdolls, ropes and chains: `Ragdoll`, a body of points and sticks.** Moved by
   Verlet's method a fixed step at a time (0.02 s, at most two a frame) and stopped by a
   loaded level's collision; on a character, the points turn the bones of its scene after
@@ -469,11 +439,135 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   thirteen points made in code swings down from a pin and hangs, its end on the ground.
   Scripted, 10 checks, passing on the PC and the web; compiles for the console, not run
   on one.
+
+### Documentation
+- New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
+  collision guide's section on a swept blade.
+- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
+  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
+  assist.
+- Levels guide, step 7: level flow by components and messages, doors made in Blender,
+  and a game's own `States` following `LevelPhase`.
+- **Automatic levels of detail in the asset converter.** Give it a high-detail model
+  and it makes the console's versions: the top version cut down to a triangle budget
+  (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
+  texture at most 256 a side, and any number of coarser versions (`LodLevels`), each
+  with its own triangles (a share of the top version or a count), texture side,
+  palette colours and distance. They are written exactly as versions made by hand:
+  objects `<name>_LOD1`, `_LOD2`, ... with a `LodDistance`, so `lods_from_names` uses
+  them as it is; versions made by hand always win, and only the levels missing are
+  made. Settings in three places, each over the one before: the engine's defaults, the
+  game's `assets/lod.toml` (`[default]`, a table per folder, a table per file), and an
+  object's custom properties in Blender (`LodTopTriangles`, `LodTopTexture`,
+  `LodLevels`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`,
+  `NoAutoLod`). The simplifier (`tools/lod.py`) is Garland and Heckbert's quadric error
+  metric with half-edge collapses, in pure Python: seams, open edges and material
+  borders kept, bone weights never mixed, deterministic, and remembered between builds
+  in `target/assets/.lod-cache/` (20,000 triangles in about 1.5 s, 200,000 in about
+  20 s; then a fraction of a second). The build prints each version's triangles,
+  texture, bytes and distance, and warns when one is over its target; `--report` lists
+  every object's versions. A model under its budget with no `LodLevels` is converted
+  byte for byte as before (checked against every example's files). The engine's `Lod`
+  takes them all (up to `_LOD31` from names) and shows each version's own smaller
+  texture. Guide:
+  [Automatic levels of detail](docs/lod.md).
+- **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
+  a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
+  128, 64, 32), and a column whose version made by hand is kept beside one made
+  automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
+  the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
+  Compiles for the console, **not run on one**.
+- **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
+  the entity with the `AnimationPlayer` (beside an `AnimationBlend` or not) and holds up
+  to `MAX_LAYERS` (8) layers, in slots the game numbers. Each `Layer` plays its own
+  animation with its own `time`, `speed`, `repeat` and `in_step`, on the bones of a
+  `BoneMask` (`from_bone`: a bone and all under it; `bones`: a list; `and_below`,
+  `and_bone`, `except_below`, `all`; any names, matched against the scene once), with a
+  `weight` held (`hold`) or eased (`fade_to`, and `speed_to` for the speed, along an
+  `Ease`, `SmoothStep` by default). `LayerMode::Override` (default) puts the layer's
+  pose in place of what is under it, `LayerMode::Additive` adds its change from the rest
+  pose. A layer at weight 0 leaves the pose exactly as it was; only bones something
+  moves are written, and only when they change; nothing is allocated per frame once
+  every layer has played. A job: a game without `AnimationLayers` has none of its code,
+  and players without it are moved as before. **Not run on a console yet.** Guide:
+  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
+- **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
+  ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
+  "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
   and an additive breath turns the torso about its x axis only; three more copies lose
   their layer (eased out, at once, stopped) and must then be the walk alone exactly. 9
   checks, passing on the PC and the web; compiles for the console, not run on one.
+- **Fog on the vector unit.** The two vector-unit programs with fog and moving texture
+  points (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) are assembled, and on a console a game
+  with a `Fog` now draws its fogged meshes there instead of on the main CPU: the first
+  frame with fog loads them (`Vu1::load_fog_programs`, 1.8 KB), behind the two programs
+  VU1 always has. Only the `Fog` resource's own job names them, so a game without fog
+  does not carry them (`hello` and `rally` did not grow; `quads` grew 512 bytes, see
+  below). The fog's colour, start and end are the game's to choose and change at any
+  time. A moving texture (`UvScroll`) uses the same programs in a game with fog; in a
+  game without fog a console still draws it on the main CPU. **Not run on a console**:
+  `console-todo/fog.md` lists what to run there.
+- **A model of VU1 for tests** (`ps2-gs`, `src/vu1_model.rs`, tests only): runs the
+  assembled bytes of all four vector-unit programs on a PC and compares what they write
+  with their Rust references, word for word, with no waits. It gives `mesh` and
+  `mesh_lit` the 70 and 82 cycles a triangle a console measured, and the two fog
+  programs 73 and 85. `cargo test -p ps2-gs` runs it, now also on CI.
+- **`examples/fog`**: nine blocks from 5 to 99.5 metres, the camera's far end at 100; a
+  fog from 45 to 95 metres, then one from 10 to 40 in another colour, then none, then
+  the thick one under coloured lights. 11 checks (each block against the graphics
+  chip's mix for its distance), passing on the PC and the web; links for the console,
+  not run on one.
+- **Everything documented, and a check that keeps it so.** New pages:
+  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
+  its controls, its checks, whether it has run on a console) and
+  [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
+  `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
+  feature and tool option, each in one table with its default). `docs/BLENDER.md` has
+  one table of every name and custom property the converter and the loader read, with
+  where it goes, its value, its default and the component it becomes, and pictures of
+  Blender for the collections, custom properties, exporter and animation tracks
+  (made again with `tools/doc-shots/run.sh`). `docs/reference.md` has an "At a glance"
+  section (every message, the cargo features, the order the engine's work runs in a
+  frame), a `Guide:` link in every entry, and the members that were missing. Every
+  public item of `bevy_ps2`, `ps2-rt`, `ps2-gs`, `ps2-pad` and `ps2-audio` has a doc
+  comment (about 250 were missing). `tools/check-docs.py` now also fails when an example is
+  not in the README's tables and the examples' index, when a custom property the
+  loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
+  an environment variable is not in `docs/settings.md`. No behaviour changed.
+
+### Changed
+- **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
+  `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
+- **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
+  `ExactSizeIterator` (`len()` still says how many).
+- Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
+  the game's own setting.
+- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
+- `examples/vu1test` loads the fog programs and compares them on a console (two checks
+  more on a PC, six more on a console).
+- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
+- A console game with fog grows by the two programs and the code that sends batches to
+  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
+  (the renderer now decides at run time whether a fogged mesh can go to the vector
+  unit).
 
 ### Fixed
+- **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
+  The window library cannot hold the pointer, so at the screen's edge the mouse used to
+  stop turning the right stick. Now, while the game has the mouse (after a click, until
+  Escape) and its window is in front, the cursor is put back at the window's centre
+  whenever it is more than an eighth of the window from it, with the system's own call
+  (CoreGraphics `CGWarpMouseCursorPosition` on macOS, `SetCursorPos` on Windows, through
+  `extern "C"`, no new crate), and only the player's movement counts, never the jump
+  (`desktop/recentre.rs`, six unit tests of the arithmetic). Linux is as before. Desktop
+  code only: console and web builds, the tests' runs (no window, the mouse never taken)
+  and the reference pictures are untouched (quads 0x3d83e41d on PC). Checked on this Mac:
+  the tests, a 90-frame window run, and the system calls themselves (a warp to where the
+  cursor already was succeeds); and a person tried it with a real mouse on a Mac
+  (`./x pc cameras --run`) and reported that it works. Windows only type-checked, not run.
+- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
 - **A layer that went out left its last pose on bones only it moved.** When a layer of
   an `AnimationLayers` came to weight 0 or was stopped, a masked bone that the
   animation under it does not move (the head, in a walk that only moves limbs) kept the

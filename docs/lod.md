@@ -170,9 +170,8 @@ What the numbers mean on the console ([Performance](performance.md),
   (the statue: 46,892 bytes for 2,000 triangles). With the default quarter steps, all
   the coarser versions together are a third of the top version's size again.
 - **Video memory for the smaller textures.** The coarser versions' textures add about
-  a third to the top one's (89 KB instead of 65 KB for the statue's four). Today they
-  are loaded with the scene and not used: the engine draws a coarser mesh with the top
-  version's texture (see [Limits](#limits)). Until it swaps textures too, set
+  a third to the top one's (89 KB instead of 65 KB for the statue's four). They are
+  loaded with the scene, and each version is drawn with its own. Set
   `LodTextures = [0]` to share the top version's texture and pay nothing for them.
 - **Build time.** Pure Python: a 20,000-triangle model takes about 1.5 seconds, a
   200,000-triangle one about 20 seconds (measured on a recent laptop). The result is
@@ -210,7 +209,7 @@ object with versions (made by hand or not) under "levels of detail".
 | `warning: Statue_LOD3: 52 triangles, over its target of 40` | The simplifier stopped more than a tenth over the target: it would have had to tear a seam or an open edge, or turn a triangle over. Usually harmless; a lower target or fewer seams (texture islands, sharp edges) helps |
 | `warning: Column: 3,840 triangles, over the budget of 2,000; not simplified, as it has versions made by hand` | Made by hand wins: cut it down in Blender, or delete its `_LOD` objects to let the converter do all of it |
 | `note: object 'X': _LOD2 and after not made: it cannot go below N triangles ...` | A version would have been no smaller than the one before, so it and the ones after it are left out. Usually a flat-shaded model (every face's corners split from its neighbours') or one made of many small separate pieces: smooth its shading in Blender, or make its far versions by hand |
-| `note: object 'X': the engine's Lod uses up to _LOD3 today; ...` | `LodLevels` over 3: see [Limits](#limits) |
+| `note: object 'X': the engine's Lod reads up to _LOD31 from names; ...` | `LodLevels` over 31: see [Limits](#limits) |
 | `note: lod.toml [default]: 'X' is not a level-of-detail setting, left out` | A misspelt setting |
 | `warning: ... Rock_LOD2 has 80 triangles, no fewer than Rock_LOD1 ...` (report) | A version that saves nothing over the one before |
 
@@ -278,13 +277,13 @@ the build's self-test checks it (`python3 tools/lod.py --self-test`).
 
 ## Limits
 
-- **The engine's `Lod` takes up to four meshes today** (the top version and
-  `_LOD1`..`_LOD3`). Versions after `_LOD3` are written and the build says so, but until
-  the engine takes more they are drawn as objects of their own, on top of the others.
-  Keep `LodLevels` at 3 or fewer for now.
-- **Only the mesh is swapped.** The engine draws a coarser version with the top
-  version's material and texture, so the smaller textures are written but not shown
-  yet (and cost video memory: `LodTextures = [0]` avoids that).
+- **Up to `_LOD31`.** The engine's `Lod` reads 31 coarser versions from names (a `Lod`
+  made in code has no limit); versions after `_LOD31` would be drawn as objects of
+  their own.
+- **All the versions in one file are in memory together**, with their textures. For a
+  prop in a streamed world whose versions should be read only near their distance,
+  make each version a file of its own (`PROP_Tower_LOD1` ...; see
+  [Large worlds](tiles.md#3-versions-by-distance)).
 - **One material per object**, for the engine's `Lod` from names: an object of several
   materials gets its versions written (each part simplified on its own), but
   `lods_from_names` leaves such an object as it is.

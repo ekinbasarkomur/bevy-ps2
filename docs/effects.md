@@ -529,6 +529,17 @@ what the middle should look like. Give floors and long walls an edge every few m
 (`examples/mist` uses ground pieces of four metres). A level cut into tiles for baked
 light is already fine.
 
+### 5. Pair it with a draw distance
+
+Fog hides the far end of the world; a [draw distance](draw-distance.md) stops drawing
+it. Together nothing is seen to appear: let the fog close a little before the distance
+at which things come back.
+
+```rust
+commands.insert_resource(DrawDistance::new(60.0));    // out from 66 m, back from 54 m
+commands.insert_resource(Fog::new(SKY, 30.0, 52.0));
+```
+
 ### How it works
 
 - The distance is the mesh corner's depth straight ahead of the camera, not the length

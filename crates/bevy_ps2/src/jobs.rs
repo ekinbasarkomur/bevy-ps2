@@ -115,6 +115,20 @@ pub fn enlist<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Update, TypeId::of::<T>(), LAST, run);
 }
 
+/// The same for an early job, which runs before the game's `Update` (in `PreUpdate`).
+pub fn enlist_early<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Early, TypeId::of::<T>(), LAST, run);
+}
+
+/// [`enlist_early`] for a job that reads what the other early jobs have worked out: it
+/// runs after every one of them, whenever it was listed. The level flow runs after
+/// [`Levels`](crate::Levels)' own job, so it sees a level the frame it arrives;
+/// [`ActionState`](crate::ActionState) copies the frame's actions to entities after
+/// the job that works them out. Two such jobs run in the order they were listed.
+pub fn enlist_early_last<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Early, TypeId::of::<T>(), POSE, run);
+}
+
 /// The same for a late job, which runs once every entity's `GlobalTransform` is set.
 pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Late, TypeId::of::<T>(), LAST, run);
@@ -130,14 +144,6 @@ pub fn enlist_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
 /// [`HAND_ON`].
 pub fn enlist_late_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
     enlist_at(world, When::Late, TypeId::of::<T>(), rank, run);
-}
-
-/// For an early job that reads what the other early jobs have worked out: it runs in
-/// `PreUpdate` after every one of them, whichever was listed first. (The actions of the
-/// frame are worked out by an early job; [`ActionState`](crate::ActionState) copies
-/// them to entities with this.)
-pub fn enlist_early_last<T: 'static>(world: &mut DeferredWorld, run: Job) {
-    enlist_at(world, When::Early, TypeId::of::<T>(), u8::MAX, run);
 }
 
 fn enlist_at(world: &mut DeferredWorld, when: When, kind: TypeId, rank: u8, run: Job) {
