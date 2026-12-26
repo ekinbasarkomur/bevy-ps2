@@ -34,8 +34,8 @@ the docs say what was seen.
 ## Sizes
 
 Built on a Mac for the console and the web (linked for the console:
-"no forbidden instructions"). Against v0.12.0 (7868de1): ps2 hello +0, quads −512,
-rally −384 bytes; web hello +0, quads +1,553, rally −1,197 bytes. None of it is layer
+"no forbidden instructions"). Against v0.12.0 (7868de1): ps2 hello +0, quads −128,
+rally +0 bytes; web hello +0, quads +1,553, rally −1,197 bytes. None of it is layer
 code (the module is `#[inline]` and only enlisted by `AnimationLayers`); the web quads
 difference is how LLVM split the plugin, and moved with unrelated edits during the
 work (from +5 to +1,989 against the guard's record).
