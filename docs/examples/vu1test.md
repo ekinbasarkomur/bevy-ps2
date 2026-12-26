@@ -27,22 +27,18 @@ None: it runs its steps and ends.
 
 ## What it checks
 
-25 checks (`./x pc vu1test --test`); the program prints each with `ok` or `FAIL`:
+20 checks in a run on a PC (`./x pc vu1test --test`); the program prints each with `ok` or
+`FAIL`:
 
 - VU1 accepts its program
 - VU1 ran the batch
 - VU1 and the GS are idle afterwards
-- VU1 memory holds the batch's settings
-- VU1 output equals the reference
 - a batch with coloured lights knows it
 - the batch says what its program will send
 - VU1 ran the lit batch
 - VU1 and the GS are idle after the lit batch
-- VU1 memory holds the lit batch's settings
-- the lit program's output equals the reference
 - VU1 takes the programs with fog
-- `ran_it` (a name worked out as it runs)
-- `equal` (a name worked out as it runs)
+- VU1 takes the programs with fog
 - red triangle at the centre
 - green triangle up and to the right
 - a surface turned from the light is half as bright
@@ -55,11 +51,13 @@ None: it runs its steps and ends.
 - the lit program skips what faces away or reaches outside
 - background elsewhere
 
+The source has 25 `.check(` calls: some run more than once, or only on some platforms.
+
 ## Uses
 
 - **Features:** none of the features' pages names this example.
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.
 

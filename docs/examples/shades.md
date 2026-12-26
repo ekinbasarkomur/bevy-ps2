@@ -28,7 +28,8 @@ None: it runs by itself.
 
 ## What it checks
 
-1 checks (`./x pc shades --test`); the program prints each with `ok` or `FAIL`:
+1 checks in a run on a PC (`./x pc shades --test`); the program prints each with `ok` or
+`FAIL`:
 
 - every picture was written
 
@@ -39,7 +40,7 @@ on a PC and on the web leave it out.
 
 - **Features:** none of the features' pages names this example.
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** none: everything is made in code.
 

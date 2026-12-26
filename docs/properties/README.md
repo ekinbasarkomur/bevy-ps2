@@ -65,7 +65,7 @@ How an object is drawn.
 | [`Blend`](Blend.md) | The object is added to what is behind it (a glow: a flame, a lamp's halo, a beam of light) or taken away from it (shade, dark smoke), instead of covering it | none yet |
 | [`ScrollU`](ScrollU.md) | The object's texture slides **across** it, all the time: water, lava, a conveyor belt | none yet |
 | [`ScrollV`](ScrollV.md) | The object's texture slides **down** it, all the time: a waterfall, rain on glass, a belt | none yet |
-| [`NoFog`](NoFog.md) | The game's fog leaves the object alone: it keeps its own colour at any distance | [`mist`](../examples/mist.md) |
+| [`NoFog`](NoFog.md) | The game's fog leaves the object alone: it keeps its own colour at any distance | none yet |
 
 ## Animation
 

@@ -28,13 +28,31 @@ shake. In a test and on a console a script plays the first seconds.
 
 ## What it checks
 
-5 checks (`./x pc cameras --test`); the program prints each with `ok` or `FAIL`:
+20 checks in a run on a PC (`./x pc cameras --test`); the program prints each with `ok` or
+`FAIL`:
 
-- `name` (a name worked out as it runs)
+- the follow camera keeps its distance and height in the open
+- without priorities the first camera is the one in use
+- the character walked behind the wall
+- the camera came forward to this side of the wall
+- nothing was ever between the camera and the character
+- the rail camera is at the place on its rail nearest the character
+- a marker put on the hat is on the hat on screen
+- the ray through the marker passes through the hat
+- a pick ray finds a known spot of the ground
+- the right stick swings the follow camera round the character
+- and turns the first-person camera
+- a blend starts from the camera the view is leaving
+- on the way the view is between the two, field of view and all
+- the blend ends on the fixed camera
+- the fixed camera has turned to the character
+- a shaken camera's picture moves at once
 - the shake moves the picture, no further than it may, and not the camera
 - the shake has faded and the view is the camera's again
 - the camera in use is the one with the highest priority
 - something was drawn
+
+The source has 5 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

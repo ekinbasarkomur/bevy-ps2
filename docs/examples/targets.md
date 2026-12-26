@@ -28,9 +28,11 @@ test and on a console a script plays the first seconds.
 
 ## What it checks
 
-15 checks (`./x pc targets --test`); the program prints each with `ok` or `FAIL`:
+16 checks in a run on a PC (`./x pc targets --test`); the program prints each with `ok` or
+`FAIL`:
 
 - four shots were fired
+- a shot at a target hits that target, at its near side
 - a shot at a target hits that target, at its near side
 - the targets shot were hit once each and turned red
 - a shot at the target behind the wall passes the friend and the trigger and stops at the
@@ -46,6 +48,8 @@ test and on a console a script plays the first seconds.
 - aim assist leaves a target outside its cone alone
 - aim assist draws the aim onto a target inside its cone, without going past
 - something was drawn
+
+The source has 15 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

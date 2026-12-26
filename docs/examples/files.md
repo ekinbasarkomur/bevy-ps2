@@ -26,21 +26,23 @@ None: it prints its lines and ends.
 
 ## What it checks
 
-7 checks (`./x pc files --test`); the program prints each with `ok` or `FAIL`:
+6 checks in a run on a PC (`./x pc files --test`); the program prints each with `ok` or
+`FAIL`:
 
 - write host: file
 - read it back
 - contents identical
 - empty file round trip
 - missing file is an error
-- console ROM is readable
 - a device this machine lacks is an error
+
+The source has 7 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 
 - **Features:** [Files on the development machine](../features/host-files.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.
 

@@ -275,7 +275,7 @@ yet.*
 
 | Example | What it shows | Checks | Console |
 |---|---|:-:|:-:|
-| `hello` | The smallest program | 1 | ✅ |
+| `hello` | The smallest program | — | ✅ |
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
@@ -326,14 +326,14 @@ yet.*
 
 | Example | What it shows | Checks | Console |
 |---|---|:-:|:-:|
-| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 25 | ✅ |
+| `selftest` | 64/128-bit integers, hardware floats, heap, formatting, atomics | 28 | ✅ |
 | `triangle` | A shaded triangle and a rectangle; reads the framebuffer back | 5 | ✅ |
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
 | `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | |
 | `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 20 (28 on a console) | ✅ |
-| `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
-| `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
+| `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | 1 | ✅ |
+| `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | 2 | ✅ |
 | `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
 | `bilin` | A measuring program for smoothed textures, which the engine does not have: probes drawn smoothed and with their texture coordinates, to be dumped from a console and fitted (`tools/fit-bilinear.py`). Not run on a console yet | 3 | not yet |
 | `trial-own`, `trial-bullet` | The physics trial: one small game of falling crates on the engine's own physics and on Bullet, to compare what each costs ([docs/physics-trial.md](docs/physics-trial.md)) | 12 each | ✅ |

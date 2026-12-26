@@ -34,7 +34,7 @@ No named checks. None: it reports success, then hangs
 
 - **Features:** [Crash screens](../features/crash-screens.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.
 

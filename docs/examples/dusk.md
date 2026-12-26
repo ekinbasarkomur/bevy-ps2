@@ -27,12 +27,12 @@ None: it runs by itself: the ball circles the yard on its own.
 
 ## What it checks
 
-24 checks (`./x pc dusk --test`); the program prints each with `ok` or `FAIL`:
+23 checks in a run on a PC (`./x pc dusk --test`); the program prints each with `ok` or
+`FAIL`:
 
 - the yard is drawn
 - the level's collision came with it
 - the level's two suns arrived
-- one sun is warm and one is cool
 - one sun is warm and one is cool
 - the warm sun has Blender's colour and full strength
 - the cool sun is blue and weaker
@@ -53,6 +53,8 @@ None: it runs by itself: the ball circles the yard on its own.
 - the shadow lies on the platform when the ball is over it
 - a shadow keeps its colour's balance: it only darkens
 - paving that nothing passes over is the same picture both times
+
+The source has 24 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

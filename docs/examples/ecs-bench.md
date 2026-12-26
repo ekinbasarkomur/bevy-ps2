@@ -37,7 +37,7 @@ None: it prints its lines and ends.
 
 - **Features:** [Bevy's App and ECS on the console](../features/bevy-app.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`.
 - **Assets:** none: everything is made in code.
 

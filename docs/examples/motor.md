@@ -29,9 +29,17 @@ Circle held: crouch. In a test and on a console a recording plays the first seco
 
 ## What it checks
 
-9 checks (`./x pc motor --test`); the program prints each with `ok` or `FAIL`:
+16 checks in a run on a PC (`./x pc motor --test`); the program prints each with `ok` or
+`FAIL`:
 
-- `name` (a name worked out as it runs)
+- moved by its MoveIntent alone, the player walks into the beam and is stopped
+- crouched under the beam, it stays down when the intent no longer asks
+- with run on it is Running, at its run speed
+- up the stairs and held at the platform's far edge, which a message told once
+- a jump asked for in one frame is made, taken from the intent and told
+- it lands below the platform, and the landing says how hard
+- with the camera swung round, up on the stick is away from the camera
+- and it has turned to face the way it goes
 - every part was checked
 - Changed<CharacterState> showed the player's states once each, in order
 - the patrol, by the same component, climbed its ramp, fell off the end and ran back
@@ -40,6 +48,8 @@ Circle held: crouch. In a test and on a console a recording plays the first seco
 - a state changes when something begins, not every frame
 - a Character without a MoveIntent is not moved and gets no state
 - something was drawn
+
+The source has 9 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

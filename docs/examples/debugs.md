@@ -30,12 +30,52 @@ and on a console a recording plays the first seconds.
 
 ## What it checks
 
-4 checks (`./x pc debugs --test`); the program prints each with `ok` or `FAIL`:
+41 checks in a run on a PC (`./x pc debugs --test`); the program prints each with `ok` or
+`FAIL`:
 
-- the level was drawn
-- `name` (a name worked out as it runs)
+- an idle debugger draws nothing
+- a line is on the pixels between its ends
+- a box has its edges
+- a ball is three circles
+- a cross and a dot are where they were put
+- a grid has a line every step, and a ray ends in a dot
+- a label is written over its point
+- 2D lines are on the pixels they name
+- by default a line shows through what is in front of it
+- everything asked for was drawn, and nothing left out
+- what was drawn is gone the frame after
+- with the depth test a line behind a wall is hidden
+- and lines in the open and on the ground still show
+- more lines than there is room for: the rest is left out and counted
+- colliders are shown: a box and a ball
+- a trigger is shown in another colour
+- the level's collision is shown: the wall's triangles
+- with nothing asked for the picture is the level's own
+- two buttons of the three do not open the overlay
+- SELECT + L1 + R1 opens the overlay, inside the safe area
+- it has a bar for each part of the frame, and the budget line
+- the bars stand for the times in FrameStats
+- its counts are the engine's: triangles, meshes, memory, entities
+- and they are written out
+- the same buttons close it, and the picture is the level's own again
+- SELECT + L2 + R2: the fly camera takes over from where the picture was
+- while it flies the game's clock is stopped
+- the left stick flies it the way it looks
+- the right stick turns it
+- R1 lifts it, and R2 makes it faster
+- the game underneath did not move, and its camera was left alone
+- the same buttons hand back: the fly camera is gone and the game goes on
+- SELECT + START stops the game's clock, and the real one goes on
+- three presses of SELECT + right are exactly three frames
+- a step of five frames from code is exactly five
+- SELECT + START lets the clock run again
+- in slow motion the game's clock runs at a quarter of the real one
+- and at its own speed again afterwards
+- SELECT + down is slow motion too
 - and SELECT + down again ends it
 - after all that the picture is the level's own
+
+The source has 4 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

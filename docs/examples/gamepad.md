@@ -27,18 +27,20 @@ D-pad or left stick: move the square. Cross, Circle, Triangle, Square: change it
 
 ## What it checks
 
-4 checks (`./x pc gamepad --test`); the program prints each with `ok` or `FAIL`:
+3 checks in a run on a PC (`./x pc gamepad --test`); the program prints each with `ok` or
+`FAIL`:
 
 - drivers load
 - port 0 opens
 - driver reports no fault
-- a connected controller can be read
+
+The source has 4 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 
 - **Features:** [The controller](../features/gamepad.md), [A window on the PC build](../features/pc-window.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`, `ps2-pad`.
 - **Assets:** none: everything is made in code.
 

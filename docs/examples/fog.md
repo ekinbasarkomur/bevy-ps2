@@ -28,21 +28,25 @@ Nothing to steer: the show plays by itself.
 
 ## What it checks
 
-7 checks (`./x pc fog --test`); the program prints each with `ok` or `FAIL`:
+11 checks in a run on a PC (`./x pc fog --test`); the program prints each with `ok` or
+`FAIL`:
 
-- `&alloc::format!("{name}: blocks nearer than its start look as without it")` (a name
-  worked out as it runs)
-- `&alloc::format!("{name}: each block further into it is nearer its colour")` (a name
-  worked out as it runs)
-- `&alloc::format!(
-            "{name}: a block in it is its own colour and the fo` (a name worked out as it
-runs)
-- `&alloc::format!("{name}: a block beyond its end is its colour and nothing else")` (a
-  name worked out as it runs)
 - without fog every block's front has the same colour, near or far
+- the fog from 45 to 95 metres: blocks nearer than its start look as without it
+- the fog from 45 to 95 metres: each block further into it is nearer its colour
+- the fog from 45 to 95 metres: a block in it is its own colour and the fog's, mixed by
+  its distance
+- the fog from 45 to 95 metres: a block beyond its end is its colour and nothing else
+- the fog from 10 to 40 metres: blocks nearer than its start look as without it
+- the fog from 10 to 40 metres: each block further into it is nearer its colour
+- the fog from 10 to 40 metres: a block in it is its own colour and the fog's, mixed by
+  its distance
+- the fog from 10 to 40 metres: a block beyond its end is its colour and nothing else
 - with the fog taken out, every block is as it was before
 - under coloured lights: a block before the fog is not its colour, one in it is mixed, one
   beyond is its colour
+
+The source has 7 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

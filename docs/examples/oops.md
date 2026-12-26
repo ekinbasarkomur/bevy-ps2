@@ -33,7 +33,7 @@ example leave it out on a PC and on the web
 
 - **Features:** [Assets by name](../features/assets.md), [Crash screens](../features/crash-screens.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`.
 - **Assets:** 1 file in `examples/oops/assets/`. The build converts them ([Assets and file
   names](../assets.md)).

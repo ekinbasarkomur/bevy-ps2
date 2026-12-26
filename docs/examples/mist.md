@@ -49,7 +49,7 @@ None: it runs by itself.
 ## Uses
 
 - **Features:** [Fog by distance](../features/fog.md), [Textures that move](../features/moving-textures.md), [A sky](../features/sky.md)
-- **Properties:** [`NoFog`](../properties/NoFog.md)
+- **Properties:** none: it reads no custom property from Blender.
 - **Engine types:** [`Ambient`](../reference.md#ambient),
   [`BlobShadow`](../reference.md#blobshadow), [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

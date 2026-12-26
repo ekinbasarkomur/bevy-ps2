@@ -27,11 +27,11 @@ None: it runs by itself.
 
 ## What it checks
 
-10 checks (`./x pc bigvram --test`); the program prints each with `ok` or `FAIL`:
+9 checks in a run on a PC (`./x pc bigvram --test`); the program prints each with `ok` or
+`FAIL`:
 
 - free video memory went down by the textures' size
 - the textures alone are more than a PS2's video memory
-- the small set of textures fits in what a PS2 has free
 - video memory is not taken from the game's RAM
 - all tiles and the ball are drawn
 - the first texture shows its colour
@@ -39,6 +39,8 @@ None: it runs by itself.
 - the last texture (a palette one, last in video memory) shows its colour
 - a 3D mesh shows the last 32-bit texture
 - background between the tiles
+
+The source has 10 `.check(` calls: some run more than once, or only on some platforms.
 
 ## Uses
 

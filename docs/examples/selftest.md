@@ -63,7 +63,7 @@ or `FAIL`:
 
 - **Features:** [Checks that run the same everywhere](../features/self-checks.md), [Vector maths on VU0](../features/vu0-maths.md)
 - **Properties:** none: it reads no custom property from Blender.
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Crates under them:
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `portable-atomic`, `glam`.
 - **Assets:** none: everything is made in code.
 
