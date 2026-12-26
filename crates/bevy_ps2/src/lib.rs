@@ -29,7 +29,8 @@
 //!   part each frame ([`Loading`]), behind a loading screen;
 //! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
-//!   walks, climbs steps and jumps;
+//!   walks, climbs steps and jumps, by a call each frame or by itself from what a
+//!   [`MoveIntent`] says it wants, with a [`CharacterState`] to read;
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;

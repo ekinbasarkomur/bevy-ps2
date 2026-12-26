@@ -138,6 +138,16 @@ Two more are read when the game asks for them: `LodDistance` on an object named
 (see [Animation events](#animation-events)), which becomes an event and is not kept as a
 property.
 
+**Planned, not read yet: `Character`.** Once properties map onto components by name
+(`app.property`, being built), a `Character` property on an empty will make a character
+the engine walks: a [`Character`](reference.md#character) and a
+[`MoveIntent`](reference.md#moveintent) at that place. The numbers `Radius`, `Height`,
+`Step` and `Jump` on the same object will set the character's sizes, `WalkSpeed`,
+`RunSpeed` and `CrouchSpeed` the intent's speeds, and `FaceMovement` (radians a second)
+its turning. Today the engine does not read these: spawn the components in code
+([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
+the numbers itself from `Properties`.
+
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives

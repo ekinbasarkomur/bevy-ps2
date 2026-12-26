@@ -30,7 +30,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -2425,6 +2425,172 @@ How a [`Character`](#character) feels the level.
 |---|---|
 | `Ball` (the default) | A ball at the waist pushed out of walls, a point at the feet for floors, one at the top of the head for ceilings. The cheapest; a wall below the ball or a beam above it is not felt while walking |
 | `Capsule` | An upright capsule from the feet to the top of the head, moved by sweeps in three stages: up by `step`, forward sliding along what it touches (up to four sweeps), down to the floor. Feels low walls and beams, never passes through a thin wall; about five times the ball's cost |
+
+### `MoveIntent`
+
+Component: what a character wants to do this frame. The game writes it; after `Update`
+the engine crouches and walks the entity's [`Character`](#character) by it on the
+level's collision and moves its `Transform` (where the feet are). Adding it gives the
+entity a `Character::default()`, a [`CharacterState`](#characterstate) and a
+`Transform` unless it has them. Guide:
+[Moving by intent](collision.md#moving-by-intent-components); `examples/motor`.
+
+| Field | Default | |
+|---|---|---|
+| `wish` | `Vec2::ZERO` | Where it wants to go, as a stick says it: `x` right, `y` forwards; length 1 is full speed, more counts as 1. Forwards is the world's −z unless the entity has a [`MoveRelativeTo`](#moverelativeto) |
+| `run` | false | At `run_speed` rather than `walk_speed` |
+| `jump` | false | Start a jump if the feet are on the ground. Taken by the engine: false again after the frame's move |
+| `crouch` | false | Crouch; when it is let go the character stands up where there is room |
+| `walk_speed` | 4.0 | Metres a second at full stick |
+| `run_speed` | 6.5 | ... with `run` |
+| `crouch_speed` | 2.5 | ... crouched |
+
+`speeds(walk, run, crouch)` sets the three speeds when building. `go(direction)` wants
+to go that way in the world at full speed; `head_for(from, to) -> f32` wants to go to
+a place and returns the metres still to go along the ground (under 5 cm it wants to
+stand); `stop()` wants nothing; `speed(crouched) -> f32` is the speed the settings
+ask for.
+
+```rust
+commands.spawn((Player, MoveIntent::default(), FaceMovement::default()));
+
+fn control(gamepads: Query<&Gamepad>, mut players: Query<&mut MoveIntent, With<Player>>) {
+    let (Some(pad), Ok(mut intent)) = (gamepads.iter().next(), players.single_mut()) else {
+        return;
+    };
+    intent.wish = pad.left_stick();
+    intent.run = pad.pressed(GamepadButton::RightTrigger);
+    intent.jump = pad.just_pressed(GamepadButton::South);
+    intent.crouch = pad.pressed(GamepadButton::East);
+}
+```
+
+The level is the one [`collision_for`](#collision_for) finds. The entity should have
+no parent. A game without a `MoveIntent` has none of this code; `Character::walk` is
+still there to call yourself.
+
+### `CharacterState`
+
+Component, written by the engine on every entity with a [`MoveIntent`](#moveintent),
+and only when it is different: `Changed<CharacterState>` finds the characters that
+have just begun something.
+
+| | |
+|---|---|
+| `Idle` (the default) | On the ground, wanting to go nowhere |
+| `Walking` | On the ground, wanting to go somewhere (against a wall too) |
+| `Running` | The same with `run` on |
+| `Crouching` | Crouched on the ground, moving or not |
+| `Rising` | In the air, going up |
+| `Falling` | In the air, going down |
+
+`airborne()` is true for the last two, `grounded()` for the first four.
+
+```rust
+fn steps(changed: Query<(Entity, &CharacterState), Changed<CharacterState>>) {
+    for (who, state) in &changed {
+        if *state == CharacterState::Running { /* start the running sound for `who` */ }
+    }
+}
+```
+
+### `FaceMovement`
+
+Component, beside a [`MoveIntent`](#moveintent): `FaceMovement { turn_speed }` turns
+the entity about the upright axis until its −z points where it wants to go, at
+`turn_speed` radians a second (10.0 by default). Standing, it keeps its facing.
+
+```rust
+commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
+```
+
+### `MoveRelativeTo`
+
+Component, beside a [`MoveIntent`](#moveintent): `MoveRelativeTo(camera)` reads `wish`
+relative to that entity, so "forwards" is away from the camera along the ground. For a
+[`FollowCamera`](#followcamera) or a [`FirstPerson`](#firstperson) the direction is
+where the camera has been told to be (its place round its target, or its `yaw`), not
+its eased `Transform`; for any other entity it is the way its `Transform` faces. If
+the entity is gone, forwards is the world's −z.
+
+```rust
+commands.entity(player).insert(MoveRelativeTo(camera));
+```
+
+### `Jumped`
+
+Message: `Jumped { entity }`, a character moved by a [`MoveIntent`](#moveintent) left
+the ground in a jump. Written after `Update`; a system in `Update` reads it the frame
+after. This and the two below are made known when the first `MoveIntent` is added; a
+game whose reader can run before that adds them too (`app.add_message::<Jumped>()`).
+
+### `Landed`
+
+Message: `Landed { entity, speed }`, a character moved by a
+[`MoveIntent`](#moveintent) came down on a floor from a jump or a fall. `speed` is how
+fast it was falling, in metres a second: about 7.5 after a jump on level ground.
+Walking down steps and slopes sends nothing.
+
+```rust
+fn thud(mut landed: MessageReader<Landed>, mut shakes: Query<&mut CameraShake>) {
+    for landing in landed.read() {
+        if landing.speed > 10.0 {
+            shakes.iter_mut().for_each(|mut shake| shake.add(0.4));
+        }
+    }
+}
+```
+
+### `HeldAtLedge`
+
+Message: `HeldAtLedge { entity }`, the ledge guard (`Character::max_drop`) of a
+character moved by a [`MoveIntent`](#moveintent) stopped it at an edge. Sent once when
+it is first held; `character.held_at_ledge` says whether it still is.
+
+### `WalkOn`
+
+Component: `WalkOn(level)`, the scene whose [`Collision`](#collision) the engine uses
+for this entity. Only needed when several levels with collision are loaded at once
+and the entity is not in the one [`Levels`](#levels) has in play.
+
+```rust
+commands.spawn((MoveIntent::default(), WalkOn(arena_two)));
+```
+
+### `collision_for`
+
+`collision_for(world, walk_on) -> Option<&Collision>`: the collision an entity's jobs
+use. In turn: the level its [`WalkOn`](#walkon) names; the level in play
+([`Levels::scene`](#levels)); the one loaded scene that has collision. `None` when
+there is none, or several and nothing says which. For a job or an exclusive system of
+your own that should find the level the way [`MoveIntent`](#moveintent) does.
+
+```rust
+fn floors(world: &mut World) {
+    let walk_on = world.get::<WalkOn>(entity).copied();
+    if let Some(collision) = collision_for(world, walk_on.as_ref()) {
+        let floor = collision.ground(feet, 0.3);
+    }
+}
+```
+
+### `register_message`
+
+`register_message::<M>(&mut world)`, for a component's `on_add` hook: makes the
+message `M` known, unless it is, when the commands that added the component are
+carried out. A feature that only some games use registers its messages this way, so
+the others have no code for them. A system that reads `M` and can run before the
+first such component still needs `app.add_message::<M>()` in the game.
+
+```rust
+#[derive(Component)]
+#[component(on_add = known)]
+struct Bell;
+
+fn known(mut world: DeferredWorld, _: HookContext) {
+    bevy_ps2::register_message::<Rang>(&mut world);
+}
+```
 
 ## Behaviour from custom properties
 

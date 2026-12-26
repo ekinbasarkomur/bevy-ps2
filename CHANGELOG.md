@@ -7,6 +7,36 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Characters moved by components: `MoveIntent`.** The game writes what a character
+  wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
+  fields) and the engine crouches and walks it on the level, after `Update` and before
+  the cameras. The same component for a player (copied from the controller) and for
+  anyone else (`go`, `head_for`, `stop`), on any number of entities; it brings a
+  default `Character` with it, or uses the one beside it. `MoveRelativeTo(camera)`
+  reads the stick relative to where a camera has been *told* to be (a `FollowCamera`'s
+  place round its target or its `yaw`, a `FirstPerson`'s `yaw`), not its eased
+  `Transform`; `FaceMovement { turn_speed }` turns the entity the way it goes.
+  `CharacterState` (`Idle`, `Walking`, `Running`, `Crouching`, `Rising`, `Falling`) is
+  written only when it is different, for `Changed<CharacterState>`; the messages
+  `Jumped`, `Landed { speed }` and `HeldAtLedge` tell of the moments.
+  `Character::walk` and `crouch` are unchanged underneath and stay public: a game that
+  calls them itself, or has no character, has none of the new code (`hello`, `quads`
+  and `rally` pass the size guard). New file `motor.rs`; guide: docs/collision.md,
+  "Moving by intent". **Not run on a console yet.**
+- **`WalkOn(level)`, `collision_for` and `register_message`.** Which level an entity
+  walks on is found by itself (the level in play, or the one scene with collision)
+  and said with `WalkOn` when several are loaded; `collision_for(world, walk_on)` is
+  that lookup for a job of your own. `register_message::<M>` makes a message known
+  from a component's hook, so the three messages above cost nothing in a game without
+  a `MoveIntent`. A new job rank, `MOVE`, runs after animations and `Rotate` and
+  before the cameras.
+- **`examples/motor`.** Three characters and no call to `walk` in the game: a player by
+  the controller (a beam, crouching, stairs, a ledge, a jump off it, the stick relative
+  to a camera swung round), a patrol that walks a ramp, drops off its end and runs
+  back, and a hopper that asks to jump every frame. 16 checks, played by a
+  `Recording`: the states seen once each and in order through
+  `Changed<CharacterState>`, the messages counted, a `Character` without an intent
+  left alone. **Not run on a console yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a
