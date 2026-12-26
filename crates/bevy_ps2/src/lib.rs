@@ -89,6 +89,7 @@
 extern crate alloc;
 
 mod actions;
+mod aim;
 mod animation;
 mod attach;
 mod audio;
@@ -111,10 +112,12 @@ mod ik;
 mod input;
 mod instances;
 mod jobs;
+mod layers;
 mod levels;
 mod lod;
 mod options;
 mod particles;
+mod properties;
 mod random;
 mod record;
 mod render;
@@ -140,6 +143,7 @@ pub mod tween;
 mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
+pub use aim::{AimAssist, AimFrom, AimHelp, AimTarget};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
@@ -161,14 +165,18 @@ pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
 pub use hands::HandIk;
-pub use hits::{ColliderHit, FirstHit, HitFilter, HitOnce, HitStats};
+pub use hits::{
+    Assist, AssistHelp, AssistPrefer, ColliderHit, FirstHit, HitFilter, HitOnce, HitStats,
+};
 pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
+pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};
+pub use properties::{FromProperty, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;

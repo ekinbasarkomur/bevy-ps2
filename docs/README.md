@@ -19,7 +19,8 @@ first run to a disc image, assuming you know none of them.
 - **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
-  [the examples' gallery](gallery.md), with its code beside it.
+  [the examples' gallery](gallery.md), with its code beside it;
+  [Every example](examples.md) lists them with a picture each.
 
 ## Start here
 
@@ -32,6 +33,7 @@ first run to a disc image, assuming you know none of them.
 | [Getting started](getting-started.md) | What to install, then your first run on a PC, in a browser and on a console |
 | [Your first game](first-game.md) | A small game made step by step from `./x new`, with checks that it works |
 | [A whole small game](showcase.md) | A finished game of two levels, and which part of the engine each of its pieces uses |
+| [Every example](examples.md) | An index of every example: what it shows, a picture, how to run it, its controls, how many checks it has and whether it has run on a console |
 | [The examples' gallery](gallery.md) | Every example running in a web page, with its code, its files and its models; how to build the gallery yourself |
 
 ## How Bevy runs on a PS2
@@ -104,6 +106,7 @@ first run to a disc image, assuming you know none of them.
 
 | Page | What is in it |
 |---|---|
+| [Settings and environment variables](settings.md) | Every switch in one place: the options of `./x`, the keys of a game's `Cargo.toml`, environment variables, options in a web page's address, cargo features, the tools' options |
 | [Reference](reference.md) | Every type of the engine's plugin: what it is for, what its fields mean, a short example each |
 | [Roadmap](ROADMAP.md) | What is done, what comes next, and the known limits |
 | [Changelog](../CHANGELOG.md) | What changed in each version, with the measurements taken on a console |

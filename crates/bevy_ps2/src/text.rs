@@ -47,7 +47,9 @@ pub enum VAlign {
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug, Default)]
 #[component(on_add = enlist)]
 pub struct TextStyle {
+    /// Where the lines are, left to right, relative to the entity. `Centre` by default.
     pub align: Align,
+    /// Where the text is, top to bottom, relative to the entity. `Centre` by default.
     pub valign: VAlign,
     /// Lines longer than this many pixels are broken between words; 0 = never.
     pub wrap: u32,

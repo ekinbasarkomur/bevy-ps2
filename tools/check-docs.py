@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks this repository's Markdown documentation. Usage: tools/check-docs.py [--web]
+"""Checks this repository's Markdown documentation. Usage: tools/check-docs.py [--web] [--list]
 
 Links: for every `[text](target)` and `![alt](target)` in every `.md` file, a relative
 target must be a file or folder that exists, and a `#heading` part must be a heading of
@@ -9,9 +9,20 @@ only listed with `--web`.
 Reference: every type the `bevy_ps2` crate exports (the `pub use` lines and `pub struct`
 in its lib.rs) must have a heading of its own in docs/reference.md.
 
-Exit status 1 if a link is dead or a type is missing.
+Examples: every folder in examples/ must be in a table of README.md's "Examples" section
+and have a heading of its own in docs/examples.md.
+
+Blender: every custom property the loader (crates/bevy_ps2/src/scene.rs) or the converter
+(tools/gltf2scene.py, tools/lod.py) reads by name must be named in docs/BLENDER.md.
+
+Settings: every cargo feature of a crate in crates/, and every environment variable the
+build, the tools or a running game reads, must be named in docs/settings.md.
+
+`--list` prints the properties, features and variables it found, to see what is checked.
+
+Exit status 1 if a link is dead or any of these is missing.
 """
-import os, re, subprocess, sys
+import glob, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
@@ -92,10 +103,79 @@ for name in sorted(described - exported):
     missing.append(name)
     print(f"docs/reference.md describes `{name}`, which bevy_ps2 does not export")
 
+
+
+def read(*parts):
+    return open(os.path.join(ROOT, *parts), encoding="utf-8").read()
+
+
+def named(text):
+    """Everything a Markdown text names in `backticks` (the words inside them)."""
+    return set(re.findall(r"[\w.<>-]+", " ".join(re.findall(r"`([^`\n]+)`", text))))
+
+
+undocumented = []
+# Every example is in README's tables and in the examples' index.
+examples = sorted(name for name in os.listdir(os.path.join(ROOT, "examples"))
+                  if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")))
+section = re.search(r"^## Examples\n(.*?)^## ", read("README.md"), re.M | re.S)
+in_tables = named("\n".join(line for line in (section.group(1) if section else "").splitlines() if line.startswith("|")))
+indexed = set(re.findall(r"^### `([\w-]+)`", read("docs/examples.md"), re.M))
+for name in examples:
+    if name not in in_tables:
+        undocumented.append(f"README.md: the example `{name}` is in no table of the Examples section")
+    if name not in indexed:
+        undocumented.append(f"docs/examples.md has no heading for the example `{name}`")
+# Every custom property the loader or the converter reads is in the Blender guide.
+loader = read("crates/bevy_ps2/src/scene.rs").split("\nmod tests")[0]      # its tests name properties of their own
+properties = set(re.findall(r'(?:\.has|\.number|\.text|\bnumber|\bbits)\("([A-Z]\w*)"', loader))
+properties.update(re.findall(r'\b(?:name|n|key) == "([A-Z]\w*)"', loader))
+properties.update(re.findall(r'\("([A-Z]\w*)", Value::', loader))
+converter = read("tools/gltf2scene.py")
+properties.update(re.findall(r'extras\.get\("(\w+)"\)', converter))
+properties.update(re.findall(r'startswith\("(Event\.)"\)', converter))
+defaults = re.search(r"^DEFAULTS = \{(.*?)^\}", read("tools/lod.py"), re.M | re.S)
+properties.update(re.findall(r'^    "(\w+)":', defaults.group(1) if defaults else "", re.M))
+blender = read("docs/BLENDER.md")
+for name in sorted(properties):
+    if f"`{name}" not in blender:
+        undocumented.append(f"docs/BLENDER.md does not name the custom property `{name}`")
+# Every cargo feature and every environment variable is on the settings page.
+settings = named(read("docs/settings.md"))
+features = set()
+for manifest in sorted(glob.glob(os.path.join(ROOT, "crates", "*", "Cargo.toml"))):
+    block = re.search(r"^\[features\]\n(.*?)(?=^\[|\Z)", open(manifest, encoding="utf-8").read(), re.M | re.S)
+    for feature in re.findall(r"^([\w-]+)\s*=", block.group(1) if block else "", re.M):
+        features.add(feature)
+        if feature != "default" and feature not in settings:
+            undocumented.append(f"docs/settings.md does not name the cargo feature `{feature}` ({os.path.relpath(manifest, ROOT)})")
+variables = set()
+sources = [os.path.join(ROOT, "x")] + [path for pattern in ("tools/*", "tools/template-own/x", "web/*.js", "crates/*/src/**/*.rs")
+                                       for path in glob.glob(os.path.join(ROOT, pattern), recursive=True) if os.path.isfile(path)]
+for path in sources:
+    try:
+        text = open(path, encoding="utf-8").read()
+    except UnicodeDecodeError:
+        continue
+    variables.update(re.findall(r'(?:var|var_os|option_env!)\("((?:PS2|BEVY_PS2)\w+)"\)', text))
+    variables.update(re.findall(r"process\.env\.((?:PS2|BEVY_PS2)\w+)", text))
+    variables.update(re.findall(r"\$\{((?:PS2|BEVY_PS2)[A-Z0-9_]+)[:}?-]", text))
+for name in sorted(variables):
+    if name not in settings:
+        undocumented.append(f"docs/settings.md does not name the environment variable `{name}`")
+for line in undocumented:
+    print(line)
+
 if "--web" in sys.argv:
     print("\n".join(sorted(web)))
 for line in dead:
     print("dead link:", line)
+if "--list" in sys.argv:
+    print("Blender properties:", " ".join(sorted(properties)))
+    print("cargo features:", " ".join(sorted(features)))
+    print("environment variables:", " ".join(sorted(variables)))
 print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
-      f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference")
-sys.exit(1 if dead or missing else 0)
+      f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference; "
+      f"{len(examples)} examples, {len(properties)} Blender properties, {len(features)} cargo features and "
+      f"{len(variables)} environment variables, {len(undocumented)} not documented")
+sys.exit(1 if dead or missing or undocumented else 0)

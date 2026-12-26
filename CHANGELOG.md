@@ -45,7 +45,60 @@ yet**, nor been built for one.
 - `Scenes::ledges(level)` and `Ledges::of_level`: a loaded level's grab points, read
   with the level instead of reading its `COL_` file again (`Ledges::load` still works).
   `Ledges::translate` and `Ledges::drop_along_square`.
-
+- **Custom properties become components of the game's choosing.** A game says once
+  which Blender custom property becomes which component: `app.property::<T>("Name")`
+  for a component that implements `FromProperty` (made from the property's value and
+  the object's other properties), or `app.property_with("Name", function)`. Every
+  entity later given its `Properties` (each object of a spawned scene, or by hand) gets
+  the component, so systems find objects by query and what they do is set in Blender.
+  `Value` gains `number()`, `text()` and `is_on()`, `Properties` gains `get()`. The
+  converter already kept every custom property; the built-in ones work as before. One
+  observer, added by the first registration: a game that registers none has none of
+  this code. (`docs/BLENDER.md`, "Your own properties as components".)
+- **Aim assist by property.** `AimTarget { priority, offset }` on whatever may be
+  aimed at (from Blender: the property `AimTarget`, a number for the priority, with
+  `AimHeight`), `AimAssist { assist, from, priority, stick, level }` on the camera or
+  any entity that aims, and its `AimHelp { turn, slow, target }` written every frame
+  from every entity with an `AimTarget`: no list of targets anywhere. A higher priority
+  wins inside the cone (`priority`, 1 by default), and the target that helped last
+  frame keeps a lead (`stick`, 0.25) so the help does not flip between two equal
+  targets. Removing `AimTarget` stops a target's help; removing `AimAssist` sets the
+  help back to none. Underneath, `Assist::help_scored` is `Assist::help` with a bonus
+  per target (with no bonus it chooses as `help` does). The job is enlisted by the
+  first `AimAssist`. **Not run on a console yet.**
+- **`examples/aim-targets`.** A range made by `make-assets.py` as Blender would export
+  it, five objects with `AimTarget`, one without; eleven checks: only objects with the
+  property are targets and its value is the component's, the game's own `Points` and
+  `Team` come from a number and from text, the object without it is never helped,
+  priority wins over closeness, stickiness keeps one of two equal targets while the
+  view shakes (an entity without it flips every frame), removing either component stops
+  the help. **Not run on a console yet.**
+- **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
+  near the middle of the screen draws the aim onto itself, a share of the angle each
+  frame (never past it), and the stick turns more slowly over it. Every number is a
+  setting with a default: `cone` (0.12 radians), `pull` (6 a second), `slow` (0.6),
+  `reach` (50 m) and `prefer` (`AssistPrefer::Centre`, the target nearest the middle,
+  or `Nearest`, the nearest in metres). A plain function on the angles a camera is
+  *told* to have, so it works with any camera, keeps nothing and allocates nothing;
+  with a level, a target behind a wall does not pull. It answers an `AssistHelp` (a
+  turn, the stick's slow-down, which target). `FollowCamera::assist` does the same from
+  where a `FollowCamera` is told to be, in its own `yaw` and `pitch`. Measured from an
+  eased view instead, the pull overshoots and swings: a unit test runs 300 frames of an
+  eased camera and the gap only shrinks. `examples/targets` uses it while aiming, with
+  two new checks. A game that does not call it has none of its code. **Not run on a
+  console yet.**
+- **`examples/aim`: aim assist on its own.** A view turned with the right stick (the
+  mouse on a PC), five targets near and far, one of them behind a wall; ✕ switches the assist
+  on and off, □ switches `prefer` between `Centre` and `Nearest`; which target helps,
+  the turn and the stick's slow-down on screen. Ten checks, played by a `Recording`:
+  outside the cone nothing moves, inside the view closes every frame and never passes,
+  the walled target never pulls, `Centre` and `Nearest` pick different targets from
+  the same place, with the assist off nothing moves. **Not run on a console yet.**
+- **The web test's frame limit is a setting.** `tools/web-test.mjs` still gives a game
+  3000 frames by default; `test_frames = N` under `[package.metadata.ps2]` in the game's
+  `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a
+  self-test that plays longer. When it gives up it says after how many frames.
+  ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
 - **Automatic levels of detail in the asset converter.** Give it a high-detail model
   and it makes the console's versions: the top version cut down to a triangle budget
   (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
@@ -75,6 +128,50 @@ yet**, nor been built for one.
   automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
   the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
   Compiles for the console, **not run on one**.
+- **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
+  the entity with the `AnimationPlayer` (beside an `AnimationBlend` or not) and holds up
+  to `MAX_LAYERS` (8) layers, in slots the game numbers. Each `Layer` plays its own
+  animation with its own `time`, `speed`, `repeat` and `in_step`, on the bones of a
+  `BoneMask` (`from_bone`: a bone and all under it; `bones`: a list; `and_below`,
+  `and_bone`, `except_below`, `all`; any names, matched against the scene once), with a
+  `weight` held (`hold`) or eased (`fade_to`, and `speed_to` for the speed, along an
+  `Ease`, `SmoothStep` by default). `LayerMode::Override` (default) puts the layer's
+  pose in place of what is under it, `LayerMode::Additive` adds its change from the rest
+  pose. A layer at weight 0 leaves the pose exactly as it was; only bones something
+  moves are written, and only when they change; nothing is allocated per frame once
+  every layer has played. A job: a game without `AnimationLayers` has none of its code,
+  and players without it are moved as before. **Not run on a console yet.** Guide:
+  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
+- **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
+  ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
+  "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
+  and an additive breath turns the torso about its x axis only. 8 checks, passing on the
+  PC and the web; compiles for the console, not run on one.
+- **Fog on the vector unit.** The two vector-unit programs with fog and moving texture
+  points (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) are assembled, and on a console a game
+  with a `Fog` now draws its fogged meshes there instead of on the main CPU: the first
+  frame with fog loads them (`Vu1::load_fog_programs`, 1.8 KB), behind the two programs
+  VU1 always has. Only the `Fog` resource's own job names them, so a game without fog
+  does not carry them (`hello` and `rally` did not grow; `quads` grew 512 bytes, see
+  below). The fog's colour, start and end are the game's to choose and change at any
+  time. A moving texture (`UvScroll`) uses the same programs in a game with fog; in a
+  game without fog a console still draws it on the main CPU. **Not run on a console**:
+  `console-todo/fog.md` lists what to run there.
+- **A model of VU1 for tests** (`ps2-gs`, `src/vu1_model.rs`, tests only): runs the
+  assembled bytes of all four vector-unit programs on a PC and compares what they write
+  with their Rust references, word for word, with no waits. It gives `mesh` and
+  `mesh_lit` the 70 and 82 cycles a triangle a console measured, and the two fog
+  programs 73 and 85. `cargo test -p ps2-gs` runs it, now also on CI.
+- **`examples/fog`**: nine blocks from 5 to 99.5 metres, the camera's far end at 100; a
+  fog from 45 to 95 metres, then one from 10 to 40 in another colour, then none, then
+  the thick one under coloured lights. 11 checks (each block against the graphics
+  chip's mix for its distance), passing on the PC and the web; links for the console,
+  not run on one.
+
+### Documentation
+- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
+  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
+  assist.
 
 ### Changed
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
@@ -83,10 +180,36 @@ yet**, nor been built for one.
   `ExactSizeIterator` (`len()` still says how many).
 - Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
   the game's own setting.
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
+- `examples/vu1test` loads the fog programs and compares them on a console (two checks
+  more on a PC, six more on a console).
+- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
+- A console game with fog grows by the two programs and the code that sends batches to
+  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
+  (the renderer now decides at run time whether a fogged mesh can go to the vector
+  unit).
 
 ### Fixed
-- The ground and push-out queries of a level wider than 64 lookup cells missed the
-  triangles beyond the 64th cell; they find them now, as rays and sweeps did.
+
+- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
+- **Everything documented, and a check that keeps it so.** New pages:
+  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
+  its controls, its checks, whether it has run on a console) and
+  [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
+  `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
+  feature and tool option, each in one table with its default). `docs/BLENDER.md` has
+  one table of every name and custom property the converter and the loader read, with
+  where it goes, its value, its default and the component it becomes, and pictures of
+  Blender for the collections, custom properties, exporter and animation tracks
+  (made again with `tools/doc-shots/run.sh`). `docs/reference.md` has an "At a glance"
+  section (every message, the cargo features, the order the engine's work runs in a
+  frame), a `Guide:` link in every entry, and the members that were missing. Every
+  public item of `bevy_ps2`, `ps2-rt`, `ps2-gs`, `ps2-pad` and `ps2-audio` has a doc
+  comment (about 250 were missing). `tools/check-docs.py` now also fails when an example is
+  not in the README's tables and the examples' index, when a custom property the
+  loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
+  an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ## [0.12.0] - 2026-12-20
 

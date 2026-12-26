@@ -10,6 +10,7 @@
 pub struct Reg<T>(usize, core::marker::PhantomData<T>);
 
 impl<T: Copy + Bits> Reg<T> {
+    /// The register at this address.
     pub const fn at(addr: usize) -> Self {
         Self(addr, core::marker::PhantomData)
     }
@@ -20,6 +21,7 @@ impl<T: Copy + Bits> Reg<T> {
         unsafe { core::ptr::read_volatile(self.0 as *const T) }
     }
 
+    /// PS2: a volatile write to the real register.
     #[cfg(target_arch = "mips64")]
     pub fn write(self, v: T) {
         unsafe { core::ptr::write_volatile(self.0 as *mut T, v) }
@@ -36,6 +38,7 @@ impl<T: Copy + Bits> Reg<T> {
         }
     }
 
+    /// PC and web: the software GS takes writes to its own registers; others are ignored.
     #[cfg(not(target_arch = "mips64"))]
     pub fn write(self, v: T) {
         if self.0 >> 24 == 0x12 {
@@ -46,7 +49,9 @@ impl<T: Copy + Bits> Reg<T> {
 
 /// Register contents as raw bits.
 pub trait Bits {
+    /// The value as the register's raw bits.
     fn bits(self) -> u64;
+    /// The value these raw bits stand for.
     fn from_bits(bits: u64) -> Self;
 }
 
@@ -79,8 +84,11 @@ pub const DISPLAY2: Reg<u64> = Reg::at(0x1200_00A0);
 pub const BGCOLOR: Reg<u64> = Reg::at(0x1200_00E0);
 /// Status/control. Bit 1 = FINISH seen, bit 3 = vertical sync seen (write 1 to clear), bit 9 = reset.
 pub const CSR: Reg<u64> = Reg::at(0x1200_1000);
+/// [`CSR`] bit 1: the GS has reached a FINISH.
 pub const CSR_FINISH: u64 = 1 << 1;
+/// [`CSR`] bit 3: a vertical sync has been seen. Write 1 to clear.
 pub const CSR_VSYNC: u64 = 1 << 3;
+/// [`CSR`] bit 9: write 1 to reset the GS.
 pub const CSR_RESET: u64 = 1 << 9;
 
 // --- GIF: the port packets enter the GS through ---
@@ -94,7 +102,9 @@ pub const D2_CHCR: Reg<u32> = Reg::at(0x1000_A000);
 pub const D2_MADR: Reg<u32> = Reg::at(0x1000_A010);
 /// Length in quadwords (16-byte units).
 pub const D2_QWC: Reg<u32> = Reg::at(0x1000_A020);
+/// [`D2_CHCR`] bit 0: the transfer goes from memory to the GIF.
 pub const CHCR_FROM_MEMORY: u32 = 1 << 0;
+/// [`D2_CHCR`] bit 8: write 1 to start; reads 1 while the transfer is busy.
 pub const CHCR_START: u32 = 1 << 8;
 
 /// GS general-purpose register numbers (used inside packets).
@@ -154,6 +164,7 @@ pub mod gp {
 
 /// PRIM values.
 pub const PRIM_TRIANGLE: u64 = 3;
+/// PRIM value: a sprite, a rectangle given by two corners.
 pub const PRIM_SPRITE: u64 = 6;
 /// PRIM bit: interpolate vertex colours (Gouraud shading).
 pub const PRIM_GOURAUD: u64 = 1 << 3;

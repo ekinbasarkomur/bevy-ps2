@@ -12,6 +12,9 @@
 //!   swept from right to left in front of the player; the crates in front are hit, the
 //!   one behind is not, and [`HitOnce`] counts each once although the blade is in it
 //!   for several frames ([`swing`]);
+//! - **aim assist** ([`Assist`]): while aiming, a target near the middle of the screen
+//!   draws the aim onto itself and the stick turns more slowly over it; one further
+//!   off does not ([`assist`]);
 //! - **what the questions cost** ([`HitStats`]): queries and colliders tested, on screen;
 //! - **debug drawing** (with the `debug` feature, on by default): each shot's line and
 //!   where it stopped, and the blade, through [`DebugDraw`](bevy_ps2::DebugDraw).
@@ -32,8 +35,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{EulerRot, Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Camera3d, ClearColor, Collider, Collision, Color, Display, FirstHit, FrameStats, HitFilter,
-    HitOnce, HitStats, Mesh, Mesh3d, Meshes, Overlaps, Ps2Plugin, Quad, Text, View,
+    Assist, AssistHelp, Camera3d, ClearColor, Collider, Collision, Color, Display, FirstHit,
+    FrameStats, HitFilter, HitOnce, HitStats, Mesh, Mesh3d, Meshes, Overlaps, Ps2Plugin, Quad,
+    Text, View,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -89,6 +93,20 @@ const SCRIPT: [(u32, Vec3, u32); 4] = [
     (170, Vec3::new(0.0, 60.0, -20.0), 200),
 ];
 const SWING_AT: u32 = 230;
+/// Aim assist in the script: from `ASSIST_FAR` the aim starts 0.25 radians to the right
+/// of the first target (outside the cone: it stays), from `ASSIST_NEAR` 0.07 radians
+/// (inside: it is drawn on), and from `ASSIST_END` it looks ahead and down again.
+const ASSIST_FAR: u32 = 250;
+const ASSIST_NEAR: u32 = 265;
+const ASSIST_END: u32 = 282;
+/// The assist's settings: the defaults, written out (any game picks its own).
+const ASSIST: Assist = Assist {
+    cone: 0.12,
+    pull: 6.0,
+    slow: 0.6,
+    reach: REACH,
+    prefer: bevy_ps2::AssistPrefer::Centre,
+};
 
 #[derive(Component)]
 struct Player;
@@ -110,13 +128,28 @@ struct Hud;
 
 /// Where the player aims (radians; yaw 0 looks along −z), whether they aim closer, and
 /// what they ask for this frame.
-#[derive(Resource, Default)]
+#[derive(Resource)]
 struct Aim {
     yaw: f32,
     pitch: f32,
     close: bool,
     fire: bool,
     swing: bool,
+    /// How fast the stick turns the aim, from last frame's assist (1: its usual speed).
+    slow: f32,
+}
+
+impl Default for Aim {
+    fn default() -> Self {
+        Aim {
+            yaw: 0.0,
+            pitch: 0.0,
+            close: false,
+            fire: false,
+            swing: false,
+            slow: 1.0,
+        }
+    }
 }
 
 /// What has happened so far, for the screen and the checks.
@@ -137,6 +170,11 @@ struct Story {
     crates_hit: u32,
     /// The blade this frame, for drawing.
     blade: Option<(Vec3, Vec3)>,
+    /// This frame's assist, and for the checks: the aim's distance from the first
+    /// target (radians across) on each frame of the scripted assist.
+    help: Option<AssistHelp>,
+    assist_far: Vec<f32>,
+    assist_near: Vec<f32>,
     /// This frame's cost of the hit queries, and the most queries in one frame.
     work: HitStats,
     most_queries: u32,
@@ -153,7 +191,7 @@ fn main() {
         .add_systems(Startup, setup)
         .add_systems(
             Update,
-            (control, look, aim, fire, swing, count, hud).chain(),
+            (control, assist, look, aim, fire, swing, count, hud).chain(),
         )
         .add_systems(First, checks);
     #[cfg(feature = "debug")]
@@ -313,6 +351,17 @@ fn control(
     aim.fire = false;
     aim.swing = false;
     if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
+        // The assist: the aim is set at each start, then left to it.
+        if (ASSIST_FAR..ASSIST_END).contains(&stats.frame) {
+            aim.close = true;
+            let (yaw, pitch) = aim_at(TARGETS[0], true);
+            if stats.frame == ASSIST_FAR {
+                (aim.yaw, aim.pitch) = (yaw - 0.25, pitch);
+            } else if stats.frame == ASSIST_NEAR {
+                (aim.yaw, aim.pitch) = (yaw - 0.07, pitch);
+            }
+            return;
+        }
         // The script: aim (close) at each thing in turn, fire, then swing.
         aim.close = true;
         for (from, point, fire) in SCRIPT {
@@ -336,7 +385,7 @@ fn control(
     let turn = if stick.length_squared() < 0.04 {
         Vec2::ZERO
     } else {
-        stick * 2.5 * time.delta_secs()
+        stick * 2.5 * aim.slow * time.delta_secs()
     };
     aim.yaw -= turn.x;
     aim.pitch = (aim.pitch + turn.y).clamp(-1.2, 1.2);
@@ -344,6 +393,46 @@ fn control(
     let pressed = gamepad.just_pressed(GamepadButton::RightTrigger2);
     aim.fire = pressed && aim.close;
     aim.swing = pressed && !aim.close;
+}
+
+/// Aim assist while aiming: a target in sight near the middle of the screen draws the
+/// aim onto itself. It works on the aim the player commands (`Aim`'s yaw and pitch, the
+/// camera's place worked out from them), not on the view drawn last frame.
+fn assist(
+    time: Res<Time>,
+    stats: Res<FrameStats>,
+    level: Res<Level>,
+    mut aim: ResMut<Aim>,
+    mut story: ResMut<Story>,
+    targets: Query<&Transform, With<Target>>,
+) {
+    story.help = None;
+    aim.slow = 1.0;
+    if !aim.close {
+        return;
+    }
+    let eye = camera_place(aim.yaw, true);
+    let points = targets.iter().map(|target| target.translation);
+    let help = ASSIST.help(
+        eye,
+        aim.yaw,
+        aim.pitch,
+        points,
+        Some(&level.0),
+        time.delta_secs(),
+    );
+    aim.yaw += help.turn.x;
+    aim.pitch += help.turn.y;
+    aim.slow = help.slow;
+    story.help = Some(help);
+    if bevy_ps2::self_play() && (ASSIST_FAR..ASSIST_END).contains(&stats.frame) {
+        let off = aim_at(TARGETS[0], true).0 - aim.yaw;
+        if stats.frame < ASSIST_NEAR {
+            story.assist_far.push(off);
+        } else {
+            story.assist_near.push(off);
+        }
+    }
 }
 
 /// Puts the camera behind the player looking along the aim, and turns the player.
@@ -488,8 +577,13 @@ fn hud(
         Some(FirstHit::Level(hit)) => format!("WALL {:.1} M", hit.distance),
         None => "NOTHING".into(),
     };
+    let assist = if story.help.is_some_and(|help| help.target.is_some()) {
+        "  ASSIST"
+    } else {
+        ""
+    };
     text.text = format!(
-        "TARGETS {hit}/3  CRATES {}  {under}  QUERIES {} TESTED {}",
+        "TARGETS {hit}/3  CRATES {}  {under}  QUERIES {} TESTED {}{assist}",
         story.crates_hit, story.work.queries, story.work.shapes
     );
 }
@@ -653,6 +747,26 @@ fn checks(
     t.check(
         "hit queries were counted, and tested few colliders",
         story.most_queries >= 1 && story.most_queries <= 4 && story.work.shapes < 10,
+    );
+    // Aim assist: outside the cone the aim stayed where it was put; inside, it was
+    // drawn onto the target, closer every frame and never past it.
+    t.check(
+        "aim assist leaves a target outside its cone alone",
+        story.assist_far.len() > 5
+            && story
+                .assist_far
+                .iter()
+                .all(|&off| (off - 0.25).abs() < 1e-4),
+    );
+    let near = &story.assist_near;
+    t.check(
+        "aim assist draws the aim onto a target inside its cone, without going past",
+        near.len() > 10
+            && near.first().is_some_and(|&off| off < 0.07)
+            && near
+                .windows(2)
+                .all(|pair| pair[1] <= pair[0] && pair[1] >= 0.0)
+            && near.last().is_some_and(|&off| off < 0.02),
     );
     t.check("something was drawn", stats.triangles > 20);
     t.report(); // the test runner stops here; the aim is yours from now on

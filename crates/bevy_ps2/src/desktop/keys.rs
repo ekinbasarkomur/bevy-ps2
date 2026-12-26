@@ -57,6 +57,8 @@ pub const SELF_PLAY_KEY: &str = "F1";
 /// movement in a frame pushes it. Steady movement of `1 / (sensitivity / (1 - spring))`
 /// = 16 pixels a frame is all the way.
 pub const MOUSE_SPRING: f32 = 0.5;
+/// How far one pixel of mouse movement in a frame pushes the right stick, where 1 is
+/// all the way. See [`MOUSE_SPRING`].
 pub const MOUSE_SENSITIVITY: f32 = 1.0 / 32.0;
 
 /// The same in a line, as printed when the window opens and shown beside the web page's

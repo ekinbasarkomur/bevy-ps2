@@ -1,0 +1,23 @@
+#!/bin/bash
+# Makes the pictures of Blender in docs/images/blender/ again.
+#
+#   tools/doc-shots/run.sh [path-to-blender]
+#
+# It opens a Blender window for about half a minute, on a small scene the script builds
+# in memory, and closes it. Blender runs with a settings folder of its own, made new in
+# a temporary folder: your own settings, add-ons and list of recent files are neither
+# read nor changed, and none of them can end up in a picture. Needs Blender 5.1 (the
+# pictures were taken with 5.1.1) and Python with Pillow (requirements.txt).
+set -e
+cd "$(dirname "$0")/../.."
+BLENDER=${1:-blender}
+[ -x /Applications/Blender.app/Contents/MacOS/Blender ] && [ $# = 0 ] && BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
+mkdir -p "$WORK/config" "$WORK/scripts" "$WORK/raw"
+export BLENDER_USER_CONFIG=$WORK/config BLENDER_USER_SCRIPTS=$WORK/scripts
+# Settings without the splash screen, kept in the temporary folder.
+"$BLENDER" -b --factory-startup --python-expr \
+    "import bpy; bpy.context.preferences.view.show_splash = False; bpy.ops.wm.save_userpref()" > "$WORK/prefs.log" 2>&1
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/blender_shots.py -- "$WORK/raw" > "$WORK/shots.log" 2>&1
+grep "doc-shots:" "$WORK/shots.log" || true
+python3 tools/doc-shots/crop.py "$WORK/raw" docs/images/blender

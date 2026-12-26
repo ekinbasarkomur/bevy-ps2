@@ -77,13 +77,17 @@ pub struct OverlayReadout {
     pub bars: [i32; PHASES],
     /// The time a frame may take: 20 000 at 50 Hz, 16 667 at 60 Hz.
     pub budget_micros: u32,
+    /// 3D triangles handed to the graphics hardware in the last frame.
     pub triangles: u32,
     /// Meshes drawn by the vector unit, cut on the CPU, and skipped as out of view.
     pub vu1_meshes: u32,
+    /// Meshes cut on the CPU.
     pub cpu_meshes: u32,
+    /// Meshes skipped as out of view.
     pub culled_meshes: u32,
     /// Bytes of memory the game has allocated, and the most it ever had.
     pub heap_used: usize,
+    /// The most bytes of memory the game ever had allocated.
     pub heap_peak: usize,
     /// Kilobytes of video memory free for textures.
     pub vram_free_kb: u32,
@@ -121,6 +125,7 @@ impl OverlayReadout {
 /// counts it shows.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct DebugOverlay {
+    /// Whether the overlay is drawn. False by default.
     pub shown: bool,
     /// Where on the screen the panel is; inside the [`SafeArea`] unless the anchor says
     /// otherwise. The default is the top left.
@@ -142,9 +147,13 @@ impl DebugOverlay {
     /// The colours it is drawn in: the panel, a bar's empty track, the bars, the bar
     /// of a frame that took too long, and the budget line.
     pub const PANEL: Color = ps2_gs::Rgb(16, 16, 32);
+    /// The colour of a bar's empty track.
     pub const TRACK: Color = ps2_gs::Rgb(48, 48, 72);
+    /// The colour of the bars.
     pub const BAR: Color = ps2_gs::Rgb(64, 208, 96);
+    /// The colour of the bar of a frame that took too long.
     pub const OVER: Color = ps2_gs::Rgb(240, 64, 48);
+    /// The colour of the budget line.
     pub const BUDGET: Color = ps2_gs::Rgb(255, 255, 255);
     const INK: Color = ps2_gs::Rgb(232, 232, 232);
 

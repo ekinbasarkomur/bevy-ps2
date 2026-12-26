@@ -94,7 +94,10 @@ An example is a small program that shows one thing and checks itself.
    with the script that makes them (`make-*.py`), so their origin is plain.
 5. Keep a frame's work modest (the budget is 20 ms on a 294 MHz CPU), and say in the
    header and the changelog whether it has been run on a console.
-6. Add a row to the README's example table, an entry under `[Unreleased]` in
+6. Add a row to the README's example table, a section in
+   [docs/examples.md](docs/examples.md) (what it shows, how to run it, its controls,
+   its checks, its guide; `tools/check-docs.py` fails without the two), a section or an
+   example in the guide of its feature, an entry under `[Unreleased]` in
    `CHANGELOG.md`, and, if it cannot run on some platform, a line with the reason in
    the skip list at the top of `tools/matrix`.
 7. Run `./x pc <name> --test`, `./x web <name> --test`, `./x ps2 <name> --release`.
@@ -114,6 +117,29 @@ public API changes, change the page that describes it in the same pull request; 
 public type in `bevy_ps2` needs a section in `docs/reference.md`
 (`tools/check-docs.py` fails without it). Numbers quoted anywhere must match
 `CHANGELOG.md`, which is where measurements are recorded.
+
+Everything is documented, old and new. The check enforces the parts it can:
+
+| What | Where it must be |
+|---|---|
+| A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
+| An example | A row in the README's tables and a section in `docs/examples.md` |
+| A custom property or a name the converter or the loader reads from Blender | The table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
+| A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
+| A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
+| A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |
+
+A guide's section on a feature has a small example, what it costs, and "not run on a
+console" where that is true.
+
+**Pictures.** A picture goes in `docs/images/<page>/`, as a PNG of about 200 KB at
+most, with alt text that says what is in it and a caption in italics under it. No
+names of people and no paths of a home folder may be visible in one. The pictures of
+Blender are made by a script, so that they can be made again when Blender or the
+conventions change: `tools/doc-shots/run.sh` opens Blender for half a minute on a small
+scene it builds in memory, with a settings folder of its own, and writes
+`docs/images/blender/`. The pictures in `docs/images/examples/` are each example's
+thumbnail from the gallery: `./x gallery`, then `python3 tools/doc-shots/examples.py`.
 
 ## Versions and releases
 

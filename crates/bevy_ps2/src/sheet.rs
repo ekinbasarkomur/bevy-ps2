@@ -17,10 +17,13 @@ use bevy_time::Time;
 /// row by row. Frame 0 is the top-left one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct SpriteSheet {
+    /// The picture that holds the frames.
     pub texture: TextureId,
     /// Width and height of one frame, in texels.
     pub frame: (u32, u32),
+    /// Frames in a row.
     pub columns: u32,
+    /// Rows of frames.
     pub rows: u32,
     /// Texels between the texture's edge and the first frame.
     pub margin: u32,
@@ -84,7 +87,12 @@ impl SpriteSheet {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Frames {
     /// Every frame from `first` to `last`, both included.
-    Range { first: u32, last: u32 },
+    Range {
+        /// The first frame shown, counted from 0.
+        first: u32,
+        /// The last frame shown.
+        last: u32,
+    },
     /// These frames in this order. (A list in the program itself, so that playing an
     /// animation never takes memory.)
     List(&'static [u32]),
@@ -114,13 +122,17 @@ impl Frames {
 #[derive(Component, Clone, Copy, Debug)]
 #[component(on_add = enlist)]
 pub struct SpriteAnimation {
+    /// The sheet the frames come from.
     pub sheet: SpriteSheet,
+    /// Which frames of the sheet are shown, in order.
     pub frames: Frames,
     /// Seconds each frame is shown.
     pub frame_seconds: f32,
+    /// What happens after the last frame: stop, start again, or run back and forth.
     pub repeat: Repeat,
     /// 1 = as fast as `frame_seconds` says, 2 = twice as fast, 0 = standing still.
     pub speed: f32,
+    /// Whether the picture is held still. False by default.
     pub paused: bool,
     /// Which of `frames` is showing, counted from 0.
     step: u32,
@@ -241,6 +253,7 @@ impl SpriteAnimation {
 /// with a `MessageReader<SpriteAnimationFinished>`.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SpriteAnimationFinished {
+    /// The entity whose animation finished.
     pub entity: Entity,
 }
 

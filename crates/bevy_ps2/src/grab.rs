@@ -35,7 +35,9 @@ use ps2_rt::float::sqrt;
 /// One straight grab edge.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ledge {
+    /// One end of the edge, in the world, in metres.
     pub start: Vec3A,
+    /// The other end of the edge.
     pub end: Vec3A,
     /// Out of the wall, away from the floor on top: level (no up or down part), length 1.
     pub out: Vec3A,
@@ -327,6 +329,7 @@ impl Ledges {
         self.ledges.len() + self.pieces.iter().flatten().map(Ledges::len).sum::<usize>()
     }
 
+    /// True when there are no ledge pieces.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -639,6 +642,7 @@ fn room_along(collision: &Collision, ledge: Ledge, rules: &LedgeRules, kept: &mu
 pub struct Climber {
     /// Its capsule: radius and whole height, feet to head, in metres.
     pub radius: f32,
+    /// The capsule's whole height, feet to head, in metres. 1.8 by default.
     pub height: f32,
     /// How far in front of its body its hands reach.
     pub reach: f32,
@@ -646,7 +650,9 @@ pub struct Climber {
     /// chest); higher ones up to `grab_high` are grabbed. Lower ones are stepped or
     /// jumped onto: not a ledge move.
     pub vault_low: f32,
+    /// The highest ledge above the feet that is vaulted, in metres. 1.3 by default.
     pub vault_high: f32,
+    /// The highest ledge above the feet that is grabbed, in metres. 2.3 by default.
     pub grab_high: f32,
     /// Feet to hands with the arms up, hanging.
     pub hands_up: f32,
@@ -672,7 +678,9 @@ impl Default for Climber {
 /// What a character can do with a ledge in front of it, from [`vault_check`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LedgeMove {
+    /// The ledge is low enough to vault: over it, or up onto it.
     Vault(Vault),
+    /// The ledge is higher: it can be grabbed and hung from.
     Grab(Grab),
 }
 

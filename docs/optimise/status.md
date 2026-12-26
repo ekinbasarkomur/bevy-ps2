@@ -119,7 +119,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Skinning, and moving it off the CPU | [animation](animation.md#skinning-and-moving-it-off-the-cpu) | EE, VU0 macro; VU1 later | partly built | `skin.rs`: one bend a position, two bones a corner; sums on VU0, `puppet` 3,970 → 3,434 µs a frame *(console)*; nothing on VU1; bent whether seen or not | — | `late_micros`; none for skinning alone |
 | Character made of rigid parts | [animation](animation.md#character-made-of-rigid-parts) | EE, VU1 | built, run on a console | object animation, `examples/scene` on a console (changelog 0.9.0); `BoneAttachment` not run on a console | — | `late_micros`, `vu1_meshes` |
 | Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | built, not run on a console | `ik.rs` (`two_bone_ik`, `FootIk`); `examples/feet` (0.12.0 work) | — | none |
-| Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0, not run on a console; no pose written by code | — | inside `late_micros` |
+| Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0; `AnimationLayers` with `BoneMask` (`layers.rs`, `examples/layers`, 0.13.0 work); not run on a console; no pose written by code | — | inside `late_micros` |
 | Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | not built | no rate by distance; skinned meshes bent every frame; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
 
 ## Vector unit 1
@@ -135,7 +135,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Double buffering in VU1 memory | [vu1](vu1.md#double-buffering-in-vu1-memory) | VU1, data path | not built | `crates/ps2-gs/src/vu1.rs:980-982` | — | `vu1_wait_micros` over 1 ms |
 | Early kick | [vu1](vu1.md#early-kick) | EE, VU1, GS | not built | `crates/bevy_ps2/src/render3d.rs:1868` | — | `vu1_wait_micros`; no overlap counter |
 | Triangle strips | [vu1](vu1.md#triangle-strips) | converter, VU1 | not built | searched "strip" | — | `vu1_wait_micros`, `triangles` |
-| Program variants per material | [vu1](vu1.md#program-variants-per-material) | VU1 | partly built | `mesh`, `mesh_lit` on a console; two fog programs not assembled (`vu1.rs:923`) | — | none at run time |
+| Program variants per material | [vu1](vu1.md#program-variants-per-material) | VU1 | partly built | `mesh`, `mesh_lit` on a console; `mesh_fog`, `mesh_lit_fog` assembled, checked on a model of VU1, loaded only by a game with fog (`vu1.rs:1304`), not run on a console | — | none at run time |
 | Instancing | [vu1](vu1.md#instancing) | EE, VU1 | partly built | level 1: `spawn_prop`, `Instances`, `Mesh::repeated`; level 2 not built | **differs**: `Instances` | `instances` |
 | Smaller vertex data | [vu1](vu1.md#smaller-vertex-data) | converter, data path, VU1 | not built | only `UNPACK_V4_32` (`vu1.rs:986`) | — | heap totals, build report |
 | Levels of detail | [vu1](vu1.md#levels-of-detail) | EE, art | built, not run on a console | `Lod` (`crates/bevy_ps2/src/lod.rs:40`); versions made by the converter (`tools/lod.py`, [guide](../lod.md)) | **differs**: exists (the catalog says not) | `lod_reduced`, build report |
@@ -164,7 +164,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Uploading textures in the frame, sorting by texture | [gs](gs.md#uploading-textures-within-the-frame-sorting-by-texture) | EE, GIF, GS | not built | textures stay from load to unload | **differs**: solids in arrival order on purpose | `free_texture_kb` |
 | Fewer see-through surfaces, particle budget | [gs](gs.md#fewer-see-through-surfaces-and-a-particle-budget) | GS, EE | partly built | `Emitter::MOST` (`particles.rs:169`); no shared budget | **differs**: a hard cap, dropped silently | `particles`, `vu1_wait_micros` |
 | Blend modes | [gs](gs.md#blend-modes) | GS | built, not run on a console | `Blend` (`render.rs:47`); `examples/blends` waits for a console | — | inside `vu1_wait_micros` |
-| Fog | [gs](gs.md#fog) | VU1, GS | partly built | `Fog` (`render3d.rs:1044`); on a console drawn by the CPU | **differs**: merged; counted with mirrored meshes | `cpu_micros`, `cpu_meshes` |
+| Fog | [gs](gs.md#fog) | VU1, GS | built, not run on a console | `Fog` (`render3d.rs:1073`); on a console on the vector unit (`mesh_fog`, `mesh_lit_fog`), checked on a model of VU1; `examples/fog` | **differs**: merged; counted with mirrored meshes | `cpu_micros`, `cpu_meshes` |
 | Blob shadow | [gs](gs.md#blob-shadow) | EE, GS | built, run on a console | `BlobShadow` (`render3d.rs:957`); `dusk` 4.5 ms *(console)*; `fitted()` not run on a console | **differs**: bends at an edge now | — |
 | Decals | [gs](gs.md#decals) | EE, GS, converter | not built | searched "decal" | — | — |
 | Baked lighting | [gs](gs.md#baked-lighting) | converter, VU1 | partly built | vertex colours, 70 / 82 cycles *(console)*; light maps not built | — | — |
@@ -238,4 +238,4 @@ and the web, none run on a console:
 | 3. Pose tools, two-bone IK | built, not run on a console | `two_bone_ik`, `FootIk` at the job rank `POSE`; `examples/feet` | IK on a console; a rate by distance |
 | 4. Grab points | built, not run on a console | the converter writes ledges (`NoGrab`, `Ledge`); `Ledges::near`, `vault_check`; `examples/ledges` | ledges on moving objects |
 | 5. A body on a spring | built, not run on a console | `Spring`, `Climb` (along, up, over the top, let go), `HandIk`; `examples/climb` | climbing down, round corners, across gaps; a swinging body |
-| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`; `examples/targets` | the surface type |
+| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`, aim assist (`Assist`, `FollowCamera::assist`; by property with `AimTarget` and `AimAssist`; not run on a console); `examples/targets`, `examples/aim`, `examples/aim-targets` | the surface type |

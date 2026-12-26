@@ -33,9 +33,13 @@ pub enum Group {
 /// everything and one per [`Group`]. Four plain numbers, so a save can store them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Volumes {
+    /// Loudness of everything, 0 (silent) to 255 (full). 255 by default.
     pub master: u8,
+    /// Loudness of the music, 0 to 255, on top of `master`. 255 by default.
     pub music: u8,
+    /// Loudness of sound effects, 0 to 255, on top of `master`. 255 by default.
     pub effects: u8,
+    /// Loudness of speech, 0 to 255, on top of `master`. 255 by default.
     pub voice: u8,
 }
 
@@ -63,6 +67,7 @@ impl Volumes {
         }
     }
 
+    /// Sets one group's volume control, 0 (silent) to 255 (full).
     pub fn set(&mut self, group: Group, volume: u8) {
         match group {
             Group::Effects => self.effects = volume,
@@ -244,6 +249,7 @@ impl Default for Mixer {
 }
 
 impl Mixer {
+    /// A mixer with no sounds loaded and nothing playing.
     pub fn new() -> Self {
         Mixer {
             sounds: Vec::new(),
@@ -343,6 +349,7 @@ impl Mixer {
         self.voices.iter().flatten().count()
     }
 
+    /// Loudness of a playing sound, 0..=255. Nothing happens if it has ended.
     pub fn set_volume(&mut self, voice: Voice, volume: u8) {
         if let Some(v) = self.voice(voice) {
             v.volume = volume;
@@ -364,12 +371,14 @@ impl Mixer {
         }
     }
 
+    /// Stops a playing sound at once. Nothing happens if it has ended.
     pub fn stop(&mut self, voice: Voice) {
         if self.voice(voice).is_some() {
             self.voices[voice.slot] = None;
         }
     }
 
+    /// Stops every playing sound at once.
     pub fn stop_all(&mut self) {
         self.voices = [const { None }; VOICES];
     }

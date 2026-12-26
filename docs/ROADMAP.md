@@ -196,18 +196,18 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      over a particle's life, new particles spread along the way of an emitter that
      moves fast, and a packet format with two register writes a particle instead of
      three (the chip's REGLIST form).
-  3. Fog by distance. **Written, not run on a console** (unreleased): the `Fog`
+  3. Fog by distance. **Built, not run on a console** (unreleased): the `Fog`
      resource, `NoFog`, fog in the software model and on the CPU's triangles, and two
-     more vector-unit programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) so that a batch
-     without fog costs what it does now. Still to do, all on a console
-     (`console-todo/fog.md`): measure how the chip steps fog across a triangle and how
-     it rounds the mix, and correct the software model; assemble the two programs and
-     compare them with their references in `vu1test`; then let the console's fogged
-     meshes go to the vector unit (until then the main CPU draws them); measure the
-     frame time with and without fog.
+     more vector-unit programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`), assembled, checked
+     on a model of the vector unit, and loaded by a console game the first frame it has
+     fog (`examples/fog`). Still to do, all on a console (`console-todo/fog.md`): compare
+     the two programs with their references in `vu1test`; measure how the chip steps
+     fog across a triangle and how it rounds the mix, and correct the software model;
+     measure the frame time with and without fog.
   4. Scrolling texture coordinates. **Written, not run on a console** (unreleased):
      `UvScroll`, an offset in the setup block of the same two new programs, added by
-     instructions that used to add zero. The same console steps as for fog.
+     instructions that used to add zero. The same console steps as for fog; on a
+     console it goes to the vector unit only in a game that also has fog.
   5. Bilinear filtering for meshes, if its arithmetic can be measured. **Prepared,
      not measured, not offered:** the measuring program (`examples/bilin`, 51 probes),
      a fitting script (`tools/fit-bilinear.py`) and a candidate in the software model

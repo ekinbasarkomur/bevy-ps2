@@ -35,9 +35,10 @@
 //!
 //! The [`Fog`] resource fades every mesh into one colour with distance ([`NoFog`] on an
 //! entity leaves its mesh out), and a [`UvScroll`] beside a [`Mesh3d`] slides its
-//! texture along, for water and the like. Neither has been run on a console yet: there
-//! such meshes are drawn on the main CPU until the vector unit's two new programs have
-//! been assembled and checked (see `ps2_gs::vu1::fog_ready`).
+//! texture along, for water and the like. On a console both go to the vector unit, with
+//! two programs of their own that the fog's job loads (see `Vu1::load_fog_programs`);
+//! a moving texture in a game without fog is drawn on the main CPU there. Neither has
+//! been run on a console yet.
 use crate::Color;
 use crate::render::{Blend, TextureId};
 use crate::store::{Store, StoreMark};
@@ -174,10 +175,12 @@ impl FrameEffects {
 /// The job of a game with [`Fog`] or a [`UvScroll`]: lists them for the renderer.
 /// (`Effects` is only the name it is listed under.)
 fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
-    let fog = world.get_resource::<Fog>().map(Fog::for_gs);
     let Some(extra) = crate::render::extra(world) else {
         return;
     };
+    // (Left by the fog's own job, which runs first: this job does not name [`Fog`],
+    // so that a game with moving textures only does not carry the fog's code.)
+    let fog = extra.effects.fog;
     let (mut clear, mut scrolls) = (
         core::mem::take(&mut extra.effects.clear),
         core::mem::take(&mut extra.effects.scrolls),
@@ -213,6 +216,26 @@ fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::t
 
 fn enlist_effects(mut world: DeferredWorld, _: HookContext) {
     crate::jobs::enlist_late::<FrameEffects>(&mut world, collect_effects);
+}
+
+/// The first [`Fog`] of a game: as for any effect, and a job of its own. It hands the
+/// renderer the frame's fog (none once the resource is removed), before the effects'
+/// job takes it from there, and has the vector unit load its programs with fog and
+/// moving textures ([`Vu1::load_fog_programs`]). Only this job names them: the scene
+/// loader names [`UvScroll`], so naming them for moving textures would put them into
+/// every game with scenes. (On a console, a moving texture in a game without fog is
+/// drawn by the CPU.)
+fn enlist_fog(mut world: DeferredWorld, context: HookContext) {
+    crate::jobs::enlist_late_first::<Fog>(&mut world, crate::jobs::HAND_ON, |world, _, _| {
+        let fog = world.get_resource::<Fog>().map(Fog::for_gs);
+        if let Some(vu1) = crate::render::vu1(world) {
+            vu1.load_fog_programs();
+        }
+        if let Some(extra) = crate::render::extra(world) {
+            extra.effects.fog = fog;
+        }
+    });
+    enlist_effects(world, context);
 }
 
 /// The job of a game with a [`BlobShadow`]: finds the ground under each for the
@@ -525,6 +548,7 @@ impl Mesh {
         (self.centre, self.radius)
     }
 
+    /// How many triangles the mesh has.
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
     }
@@ -764,6 +788,7 @@ impl Meshes {
         Ok(self.add(Mesh::from_obj(text)?))
     }
 
+    /// Keeps a mesh made in code and gives the number to draw it by.
     pub fn add(&mut self, mesh: Mesh) -> MeshId {
         MeshId(self.0.push(mesh))
     }
@@ -778,6 +803,7 @@ impl Meshes {
         self.0.len()
     }
 
+    /// True when no meshes are loaded.
     pub fn is_empty(&self) -> bool {
         self.0.len() == 0
     }
@@ -810,6 +836,7 @@ impl Meshes {
 #[derive(Component, Clone, Copy)]
 #[require(Transform)]
 pub struct Mesh3d {
+    /// The mesh to draw.
     pub mesh: MeshId,
     /// The mesh's colour; with a texture or face colours, multiplied with them (white = unchanged).
     pub color: Color,
@@ -872,11 +899,13 @@ impl Mesh3d {
         }
     }
 
+    /// The same mesh with this picture wrapped over it. The mesh must have texture coordinates.
     pub fn textured(mut self, texture: TextureId) -> Self {
         self.texture = Some(texture);
         self
     }
 
+    /// The same mesh shaded smoothly across faces, for round things.
     pub fn smooth(mut self) -> Self {
         self.smooth = true;
         self
@@ -894,6 +923,7 @@ pub struct Camera3d {
     pub fov_degrees: f32,
     /// Nearest and farthest distance drawn. Keep `far / near` small: depth has only 16 bits.
     pub near: f32,
+    /// The farthest distance drawn, in metres. 100 by default.
     pub far: f32,
 }
 
@@ -959,11 +989,14 @@ impl Sun {
 #[derive(Resource, Clone, Copy, Debug, PartialEq, Eq)]
 #[component(on_add = enlist_coloured)]
 pub struct Ambient {
+    /// The colour of the light from above.
     pub sky: Color,
+    /// The colour of the light from below.
     pub ground: Color,
 }
 
 impl Ambient {
+    /// This colour from above and this one from below.
     pub fn new(sky: Color, ground: Color) -> Self {
         Ambient { sky, ground }
     }
@@ -1050,6 +1083,7 @@ pub struct Sky {
 }
 
 impl Sky {
+    /// A sky of these three colours: overhead, at the horizon, and below it.
     pub fn new(top: Color, horizon: Color, below: Color) -> Self {
         Sky {
             top,
@@ -1072,17 +1106,24 @@ impl Sky {
 /// sight, as on most consoles of the time: turning the camera on the spot can change
 /// the fog at the edges of the picture a little.
 ///
+/// Any colour, start and end, changed at any time (insert the resource again). On a
+/// console fogged meshes are drawn by the vector unit, whose two programs with fog the
+/// first frame with fog loads (1.8 KB, only in a game that names `Fog`).
+///
 /// Written from the open documentation of the graphics chip; not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_effects)]
+#[component(on_add = enlist_fog)]
 pub struct Fog {
+    /// The colour things fade to with distance.
     pub color: Color,
     /// Where the fog begins and where nothing else is left, in metres from the camera.
     pub start: f32,
+    /// Where nothing but the fog's colour is left, in metres from the camera.
     pub end: f32,
 }
 
 impl Fog {
+    /// Fog of this colour from `start` to `end` metres from the camera.
     pub fn new(color: Color, start: f32, end: f32) -> Self {
         Fog { color, start, end }
     }
@@ -1607,10 +1648,11 @@ pub(crate) fn draw_meshes<'a>(
             }
         };
         let moving = scroll != [0.0; 2];
-        // Those two need programs of their own on the vector unit, which a console
-        // does not have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the
-        // whole mesh, as it does for any mesh when the vector unit is missing.
-        let unit_can = !(fog.is_some() || moving) || ps2_gs::vu1::fog_ready();
+        // Those two need programs of their own on the vector unit, loaded the first
+        // time a frame has fog or a moving texture (see `FrameEffects::load_programs`).
+        // Until then (and without the vector unit) the CPU draws the whole mesh.
+        let unit_can =
+            !(fog.is_some() || moving) || vu1.as_ref().is_some_and(|vu1| vu1.fog_ready());
         let on_vu1 = inside && !mirrored && vu1.is_some() && unit_can;
         // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
         // every triangle that is wholly inside and skips the rest, and the CPU then cuts

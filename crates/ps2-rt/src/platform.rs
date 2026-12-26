@@ -51,6 +51,7 @@ mod imp {
         }
     }
 
+    /// Prints text through the console's `printf`: to ps2client.
     pub fn write(text: &str) {
         // printf needs a NUL-terminated string, so copy in chunks.
         for chunk in text.as_bytes().chunks(255) {
@@ -64,6 +65,7 @@ mod imp {
         park()
     }
 
+    /// Stops here for good: the console has nowhere to exit to.
     pub fn park() -> ! {
         loop {
             unsafe { ps2_sys::kernel::SleepThread() };
@@ -92,6 +94,7 @@ mod imp {
         }));
     }
 
+    /// Runs the game, after setting up where a panic is reported.
     pub fn run(f: fn()) {
         start();
         f();
@@ -103,6 +106,7 @@ mod imp {
         crate::heap::set_ram_megabytes(megabytes as usize);
     }
 
+    /// Prints text to the browser's console.
     pub fn write(text: &str) {
         unsafe { ps2_print(text.as_ptr(), text.len()) };
     }
@@ -196,6 +200,7 @@ mod imp {
         }
     }
 
+    /// Prints text to the terminal.
     pub fn write(text: &str) {
         let mut out = std::io::stdout();
         let _ = out.write_all(text.as_bytes());
@@ -219,6 +224,7 @@ mod imp {
         std::process::exit(status as i32)
     }
 
+    /// Ends the program with status 0, like `exit`.
     pub fn park() -> ! {
         exit(0)
     }

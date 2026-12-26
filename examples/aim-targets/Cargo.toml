@@ -1,0 +1,17 @@
+[package]
+name = "aim-targets"
+description = "Aim assist by property: a range from Blender whose objects with the AimTarget property are targets; priority wins over closeness, stickiness keeps one of two equal targets, removing the component stops the help; properties with values become the game's own components."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

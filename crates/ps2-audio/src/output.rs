@@ -32,6 +32,7 @@ mod imp {
         fn printf(format: *const c_char, ...) -> c_int;
     }
 
+    /// Where mixed samples go: the console's sound driver.
     pub struct Output {
         /// The driver's format: how many of its samples last as long as one of ours (1, or
         /// 2 at twice our rate), and whether it takes one channel or two.
@@ -117,6 +118,7 @@ mod imp {
             (nominal * 3).saturating_sub(queued).min(nominal * 2)
         }
 
+        /// A frame of samples for one speaker, at [`SAMPLE_RATE`](crate::SAMPLE_RATE).
         pub fn queue(&mut self, samples: &[i16]) {
             // Mono at our rate becomes the driver's format by repeating each sample.
             self.converted.clear();
@@ -199,12 +201,14 @@ mod imp {
         PAIRS.load(Relaxed)
     }
 
+    /// Where mixed samples go: the web page, which plays them.
     pub struct Output {
         /// A frame for two speakers, mixed down for a page that plays one.
         mean: Vec<i16>,
     }
 
     impl Output {
+        /// Always there: the page plays what it is handed.
         pub fn open() -> Option<Output> {
             Some(Output { mean: Vec::new() })
         }
@@ -214,6 +218,7 @@ mod imp {
             nominal
         }
 
+        /// A frame of samples for one speaker, at [`SAMPLE_RATE`](crate::SAMPLE_RATE).
         pub fn queue(&mut self, samples: &[i16]) {
             unsafe { ps2_audio(samples.as_ptr(), samples.len(), crate::SAMPLE_RATE) };
         }
@@ -264,6 +269,8 @@ mod imp {
         let _ = DEVICE.set(device);
     }
 
+    /// Where mixed samples go: a sound device if one was set, and the file named by
+    /// `PS2_AUDIO_DUMP` if that is set.
     pub struct Output {
         file: Option<std::fs::File>,
         /// Bytes of samples in the file, and how many channels it has (1 or 2).
@@ -272,6 +279,7 @@ mod imp {
     }
 
     impl Output {
+        /// Always there. Starts the file named by `PS2_AUDIO_DUMP`, if that is set.
         pub fn open() -> Option<Output> {
             // Read as well as written: going over to two channels reads it back.
             let file = std::env::var_os("PS2_AUDIO_DUMP").and_then(|path| {
@@ -295,6 +303,7 @@ mod imp {
             }
         }
 
+        /// A frame of samples for one speaker, at [`SAMPLE_RATE`](crate::SAMPLE_RATE).
         pub fn queue(&mut self, samples: &[i16]) {
             if let Some(device) = DEVICE.get() {
                 (device.queue)(samples);

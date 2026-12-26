@@ -155,7 +155,7 @@ mesh, collision, list of objects and bounding ball.
   world of square tiles, each an ordinary level (`LVL_`, `COL_`) exported around its
   middle, and answers collision and ledges across them as one level
   (`crates/bevy_ps2/src/tiles.rs`). Each tile still has one collision grid of at most
-  64 cells a side; a level wider than that keeps its far end in the last cells. The
+  64 cells a side, whose cells grow to cover a wider one (a 512 m tile: 8 m cells). The
   converter does not cut a level into tiles: they are made in Blender
   ([From Blender](../BLENDER.md#a-world-in-tiles)). Example `fields`.
 - **Used in:** no sourced example of fixed tiles (Jak and Daxter's world is in levels,

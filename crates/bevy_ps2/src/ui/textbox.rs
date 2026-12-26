@@ -19,6 +19,7 @@ use bevy_transform::components::Transform;
 /// page until the game despawns it or gives it more to say.
 #[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TextBoxFinished {
+    /// The text box's entity.
     pub entity: Entity,
 }
 

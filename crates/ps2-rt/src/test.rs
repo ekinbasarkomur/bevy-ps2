@@ -12,7 +12,9 @@ pub fn finish(status: u32) -> ! {
 
 /// Counts checks, so one program can run many and report once.
 pub struct Checks {
+    /// How many checks passed so far.
     pub passed: u32,
+    /// How many checks failed so far.
     pub failed: u32,
 }
 
@@ -23,6 +25,7 @@ impl Default for Checks {
 }
 
 impl Checks {
+    /// No checks yet.
     pub const fn new() -> Self {
         Self {
             passed: 0,

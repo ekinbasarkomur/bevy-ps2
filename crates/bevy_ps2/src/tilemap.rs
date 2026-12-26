@@ -59,9 +59,17 @@ pub enum TileMapError {
     /// The text has no numbers in it.
     Empty,
     /// This row (counted from 0) is not as long as the first one.
-    Ragged { row: u32 },
+    Ragged {
+        /// The row that is too short or too long, counted from 0.
+        row: u32,
+    },
     /// What stands at this place is not a number from 0 to [`MAX_TILE`].
-    BadNumber { row: u32, column: u32 },
+    BadNumber {
+        /// The row it stands in, counted from 0.
+        row: u32,
+        /// Its place in that row, counted from 0.
+        column: u32,
+    },
     /// More than [`MAX_CELLS`] cells.
     TooLarge,
 }
@@ -154,10 +162,12 @@ impl TileMap {
         tile <= MAX_TILE && self.solid[tile as usize / 32] >> (tile % 32) & 1 == 1
     }
 
+    /// How many cells the map is wide.
     pub fn columns(&self) -> u32 {
         self.columns
     }
 
+    /// How many cells the map is high.
     pub fn rows(&self) -> u32 {
         self.rows
     }

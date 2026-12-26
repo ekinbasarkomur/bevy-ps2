@@ -55,7 +55,9 @@
 //! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
-//! the game's own systems to read.
+//! the game's own systems to read, and a game can have any property become a component
+//! of its choosing: `app.property::<AimTarget>("AimTarget")` (see
+//! [`PropertyApp`](crate::PropertyApp)).
 //!
 //! # File format (`.scn`, version 3)
 //!
@@ -142,8 +144,8 @@ struct Material {
 }
 
 pub(crate) struct Object {
-    name: String,
-    parent: Option<usize>,
+    pub(crate) name: String,
+    pub(crate) parent: Option<usize>,
     meshes: core::ops::Range<usize>,
     kind: u8,
     pub(crate) transform: Transform,
@@ -156,11 +158,58 @@ pub(crate) struct Object {
     bounds: Option<(Vec3, Vec3)>,
 }
 
-/// The value of a custom property.
+#[cfg(test)]
+impl Object {
+    /// An object with only a name and a parent, standing at the origin.
+    pub(crate) fn for_test(name: String, parent: Option<usize>) -> Object {
+        Object {
+            name,
+            parent,
+            meshes: 0..0,
+            kind: 0,
+            transform: Transform::IDENTITY,
+            extra: [0.0; 4],
+            properties: Vec::new(),
+            armature: None,
+            bounds: None,
+        }
+    }
+}
+
+/// The value of a custom property: a number (an on/off switch arrives as 1 or 0) or text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
+    /// A number.
     Number(f32),
+    /// Text.
     Text(String),
+}
+
+impl Value {
+    /// The number, if it is one.
+    pub fn number(&self) -> Option<f32> {
+        match self {
+            Value::Number(value) => Some(*value),
+            Value::Text(_) => None,
+        }
+    }
+
+    /// The text, if it is text.
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Value::Text(value) => Some(value),
+            Value::Number(_) => None,
+        }
+    }
+
+    /// Whether it is switched on: a number other than 0, or any text but "" and
+    /// "false" (an on/off switch in Blender arrives as 1 or 0).
+    pub fn is_on(&self) -> bool {
+        match self {
+            Value::Number(value) => *value != 0.0,
+            Value::Text(value) => !value.is_empty() && !value.eq_ignore_ascii_case("false"),
+        }
+    }
 }
 
 /// An object's custom properties from Blender, by name.
@@ -170,6 +219,11 @@ pub struct Properties(pub Vec<(String, Value)>);
 impl Properties {
     fn find(&self, name: &str) -> Option<&Value> {
         self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+    }
+
+    /// The property's value, whatever kind it is.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.find(name)
     }
 
     /// Whether the object has a property by that name.
@@ -216,6 +270,7 @@ pub struct ColliderMarker;
 /// (custom property `PropSpawn`).
 #[derive(Component, Clone, Debug)]
 pub struct PropSpawn {
+    /// The prop's name: the collection `PROP_<prop>` is what appears.
     pub prop: String,
 }
 
@@ -1738,6 +1793,7 @@ impl Scenes {
         self.scenes.len()
     }
 
+    /// True when no scenes are loaded.
     pub fn is_empty(&self) -> bool {
         self.scenes.len() == 0
     }
@@ -2103,7 +2159,7 @@ impl Scenes {
             repeat: true,
             fresh: false,
             span: Span::default(),
-            driven: false,
+            driven: FREE,
         });
         made
     }
@@ -2327,10 +2383,13 @@ impl Collision {
     /// [`Collision::from_triangles`] with lookup cells of `cell` metres a side instead of
     /// 4 (kept between 0.5 and 32). Cells about the size of the level's triangles make
     /// rays and sweeps look at fewer triangles; [`Collision::suggested_cell`] picks one
-    /// the way the asset converter does. A grid still has at most 64 cells a side.
+    /// the way the asset converter does. A grid still has at most 64 cells a side: for a
+    /// level wider than 64 cells the cells are made as large as it takes to cover it
+    /// (a level 1536 m across gets cells of 24 m whatever is asked), so every question
+    /// still finds its triangles, only more slowly. Cut such a level into tiles.
     pub fn from_triangles_with_cell(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
         // (Also catches a cell that is not a number.)
-        let cell_size = if cell >= 0.5 { cell.min(32.0) } else { CELL };
+        let asked = if cell >= 0.5 { cell.min(32.0) } else { CELL };
         triangles.truncate(u16::MAX as usize);
         let (mut low, mut high) = (Vec2::splat(f32::MAX), Vec2::splat(f32::MIN));
         for corner in triangles.iter().flatten() {
@@ -2340,7 +2399,12 @@ impl Collision {
         if triangles.is_empty() {
             (low, high) = (Vec2::ZERO, Vec2::ZERO);
         }
-        // At most 64 cells a side, however large the level is.
+        // At most 64 cells a side, however large the level is: the cells grow to cover
+        // it. (They used to stay as asked, with the far end of the level put in the last
+        // cells, but the lookups took a place past the 64th cell for outside the level:
+        // a character there fell through the ground.)
+        let widest = (high.x - low.x).max(high.y - low.y);
+        let cell_size = asked.max(widest / 64.0);
         let cell = |v: f32| ((v / cell_size) as usize).min(63);
         let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
         let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
@@ -2405,6 +2469,7 @@ impl Collision {
         self.triangles.len()
     }
 
+    /// True when there are no collision triangles.
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
@@ -2415,11 +2480,11 @@ impl Collision {
             (x - self.origin.x) / self.cell,
             (z - self.origin.y) / self.cell,
         );
-        // A level wider than the grid (64 cells) keeps everything further out in its last
-        // cells, as the rays and sweeps know.
+        // The cells cover the whole level (they grow for a wide one); a point on its far
+        // edge itself, exactly `count` cells out, counts in the last cell.
         let at = |c: f32, count: usize| {
             let c = c as usize;
-            if count == 64 { c.min(63) } else { c }
+            if c == count { c - 1 } else { c }
         };
         let (cx, cz) = if cx >= 0.0 && cz >= 0.0 {
             (at(cx, self.size.0), at(cz, self.size.1))
@@ -2605,10 +2670,16 @@ pub struct AnimationPlayer {
     pub(crate) fresh: bool,
     /// What the last frame played, for [`AnimationEvents`](crate::AnimationEvents).
     pub(crate) span: Span,
-    /// An [`AnimationBlend`](crate::AnimationBlend) on the same entity moves and poses
-    /// this player: [`animate`] leaves it alone.
-    pub(crate) driven: bool,
+    /// Who moves and poses this player: [`FREE`] for [`animate`], [`BLEND`] for an
+    /// [`AnimationBlend`](crate::AnimationBlend) on the same entity, [`LAYERS`] for
+    /// [`AnimationLayers`](crate::AnimationLayers) (which then moves the blend too).
+    pub(crate) driven: u8,
 }
+
+/// Values of [`AnimationPlayer::driven`].
+pub(crate) const FREE: u8 = 0;
+pub(crate) const BLEND: u8 = 1;
+pub(crate) const LAYERS: u8 = 2;
 
 impl AnimationPlayer {
     /// Starts an animation from its beginning; its number comes from [`Scenes::animation`].
@@ -2651,7 +2722,7 @@ impl AnimationPlayer {
             repeat: true,
             fresh: false,
             span: Span::default(),
-            driven: false,
+            driven: FREE,
         }
     }
 
@@ -2708,7 +2779,7 @@ pub(crate) fn animate(
         let Some(data) = scenes.scenes.get(player.scene.0) else {
             continue;
         };
-        if player.driven {
+        if player.driven != FREE {
             continue;
         }
         let Some(clip) = player.animation.and_then(|index| data.clips.get(index)) else {
@@ -3104,5 +3175,48 @@ mod tests {
         assert_eq!(keys_around(&times, 2.0, true), Some((1, 2, 0.0)));
         assert_eq!(keys_around(&times, 9.0, false), Some((2, 2, 0.0)));
         assert_eq!(keys_around(&[], 0.0, false), None);
+    }
+    #[test]
+    fn a_level_wider_than_the_grid_is_covered_to_its_far_end() {
+        // 1536 m across in squares of 8 m asked: 192 cells, three times what the grid
+        // holds. The floor is found at the far corner and in the middle alike.
+        let mut triangles = Vec::new();
+        let step = 48.0;
+        for z in 0..32 {
+            for x in 0..32 {
+                let (x0, z0) = (x as f32 * step, z as f32 * step);
+                let (x1, z1) = (x0 + step, z0 + step);
+                let y = 2.0;
+                triangles.push([
+                    Vec3::new(x0, y, z0),
+                    Vec3::new(x0, y, z1),
+                    Vec3::new(x1, y, z0),
+                ]);
+                triangles.push([
+                    Vec3::new(x1, y, z0),
+                    Vec3::new(x0, y, z1),
+                    Vec3::new(x1, y, z1),
+                ]);
+            }
+        }
+        let level = Collision::from_triangles_with_cell(triangles, 8.0);
+        assert_eq!(level.cell_size(), 24.0);
+        for (x, z) in [
+            (1.0, 1.0),
+            (700.0, 900.0),
+            (1535.0, 1535.0),
+            (1535.0, 3.0),
+            (520.0, 520.0),
+        ] {
+            assert_eq!(
+                level.ground(Vec3::new(x, 5.0, z), 0.5),
+                Some(2.0),
+                "at {x}, {z}"
+            );
+            let hit = level.ray(Vec3::new(x, 10.0, z), Vec3::NEG_Y, 20.0);
+            assert!(hit.is_some(), "a ray down at {x}, {z}");
+        }
+        // And outside it there is still nothing.
+        assert_eq!(level.ground(Vec3::new(1600.0, 5.0, 10.0), 0.5), None);
     }
 }

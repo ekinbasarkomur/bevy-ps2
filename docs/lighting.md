@@ -297,5 +297,7 @@ Additive and subtractive blending, particles as an engine feature, fog, scrollin
 textures (water, lava), smooth (bilinear) textures on meshes, point lights worked out
 per corner and spot lights, point lights from Blender. See the [roadmap](ROADMAP.md).
 
-(Fog and scrolling textures are written and work on a PC and on the web, but have not
-been run on a console: see [Effects](effects.md).)
+(Fog and scrolling textures work on a PC and on the web, and on a console go to the
+vector unit with two programs of their own, but have not been run on a console: see
+[Effects](effects.md#fog) and `examples/fog`. Fog has a colour, a start and an end,
+in metres from the camera; it fades every lit and baked mesh, not the sky.)

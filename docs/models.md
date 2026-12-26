@@ -19,6 +19,7 @@ is worked out, not measured.
 | A picture that faces the camera: a far tree, a pickup, smoke | `Billboard` | one sprite each: five register writes, no vector-unit work |
 | Fewer triangles far away | `Lod`, or `_LOD1` names in Blender | one distance per entity per frame; saves 70 cycles per triangle dropped |
 | Walk that becomes run without a jump | `AnimationBlend` | both animations sampled while they are mixed, then one again |
+| Aim with the arms whatever the legs do | `AnimationLayers` with a `BoneMask` | one more animation sampled a layer, mixed into the masked bones only |
 | A footstep sound on the right frame | `AnimationEvents` | a comparison per event per frame |
 | A sword in a hand | `BoneAttachment` | nothing after the first frame: it becomes a child of the bone |
 | Hundreds of the same thing | `Instances`, or `Mesh::repeated` | see [step 6](#6-many-copies) |
@@ -192,6 +193,71 @@ Good to know:
   keep four, and the bending loop, which runs on the main CPU for every corner every
   frame, would do up to twice the matrix work per corner or take a branch per corner to
   avoid it. If a game needs it, that is the list.
+
+### Layers: another animation on part of the body
+
+A blend mixes whole poses. To aim while walking, crouching or running without an
+animation for each pair, put the aim on the upper body only, over whatever the legs
+play. `AnimationLayers` goes on the same entity as the player (beside an
+`AnimationBlend` if there is one: the blend's mix is then what the layers go over):
+
+```rust
+const UPPER: usize = 0;                                     // the game numbers its layers
+const UPPER_BODY: BoneMask = BoneMask::from_bone("spine_02"); // that bone and all under it
+
+let hero = commands
+    .spawn((Hero, AnimationLayers::new(), Transform::default()))
+    .id();
+scenes.spawn_under(character, hero, &mut commands);
+
+// Every frame, if you like: the aim on the upper body at the weight you give.
+layers.layer(UPPER, aim, aim_weight, UPPER_BODY);
+// Or start it once and let it ease in:
+layers.layer(UPPER, aim, 0.0, UPPER_BODY).fade_to(1.0, 0.2);
+```
+
+A layer has its own animation, `time`, `speed` and `repeat`, and a `weight` from 0
+(nothing: the pose under it, exactly) to 1. `fade_to(weight, seconds)` and
+`speed_to(speed, seconds)` ease them along `ease` (`Ease::SmoothStep` unless you set
+another); `hold(weight)` sets the weight at once; `in_step` keeps the layer as far
+through its animation as the player is through its own. Up to `MAX_LAYERS` (8) layers,
+in slots the game numbers; each goes over the result of the slots before it.
+
+**Masks.** A `BoneMask` names bones as they are in Blender, any names:
+
+| Mask | Picks |
+|---|---|
+| `BoneMask::from_bone("Torso")` | that bone and everything under it |
+| `BoneMask::bones(&["UpperArm.L", "LowerArm.L"])` | exactly those |
+| `.and_below("Neck")`, `.and_bone("Hips")` | more, with or without what is under it |
+| `.except_below("Head")` | takes a bone and what is under it back out |
+| `BoneMask::all()` | every object of the scene |
+
+A mask is made without allocating, so it can be a constant or made every frame. It is
+matched against the scene once, the first frame the layer plays; `layer.mask_size()`
+then says how many bones it picked (0 means a name is wrong). Names made while the game
+runs must live as long as the game (`String::leak` once).
+
+**Override or additive.** By default a layer puts its pose in place of what is under
+it, on the masked bones; a masked bone its animation does not move stands as in the
+file (as with a blend). `.with_mode(LayerMode::Additive)` instead adds what its
+animation changes from the rest pose (the pose in the file), times the weight: a breath,
+a flinch, a lean that goes on top of whatever plays. Author an additive animation as
+the change from the rest pose.
+
+Good to know:
+
+- Layers send no events; the player's and the blend's still do.
+- Only bones the player, the blend or a layer moves are written, and only when they
+  change, so a still character is not bent again.
+- Each layer at a weight above 0 samples one more animation each frame, and its mask
+  costs a bit test a bone. Nothing is allocated per frame once every layer has played
+  (the lists are kept and reused). **Not run on a console yet**; the cost is inside
+  `late_micros`.
+- A game without `AnimationLayers` has none of its code; players without it are moved
+  as before.
+- `examples/layers` shows it: five copies of one figure walking, aiming, both, and
+  breathing on top, with the bones compared every frame.
 
 ## 4. Animation events
 

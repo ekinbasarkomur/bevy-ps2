@@ -33,7 +33,9 @@ pub struct Texture {
     block: u32,
     /// Where its palette starts, for an 8-bit texture.
     palette: Option<u32>,
+    /// Width in texels.
     pub width: u32,
+    /// Height in texels.
     pub height: u32,
 }
 
