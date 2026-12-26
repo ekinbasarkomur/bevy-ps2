@@ -160,6 +160,7 @@ pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
+    draw_hit_areas,
 };
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,

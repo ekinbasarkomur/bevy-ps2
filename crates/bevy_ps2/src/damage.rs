@@ -274,6 +274,7 @@ pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
 /// job, so that a blade's or a shot's hit this frame lowers the health this frame.
 const AFTER_HITS: u8 = u8::MAX;
 
+#[inline]
 fn enlist_health(mut world: DeferredWorld, _: HookContext) {
     message::<HitLanded>(&mut world);
     message::<Hurt>(&mut world);
@@ -290,6 +291,7 @@ type Taking<'w, 's> = (
 
 /// The job of a game with a [`Health`]: counts the safe times down, then takes each
 /// [`HitLanded`] of the frame.
+#[inline]
 fn take_hits(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Taking>(
         world,

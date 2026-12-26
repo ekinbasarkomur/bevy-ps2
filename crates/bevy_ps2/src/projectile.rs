@@ -207,6 +207,7 @@ pub struct ProjectileStopped {
     pub normal: Vec3,
 }
 
+#[inline]
 fn enlist_projectile(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     damage::message::<ProjectileStopped>(&mut world);
@@ -241,6 +242,7 @@ const REST: f32 = 0.5;
 
 /// The job of a game with a [`Projectile`]: moves each one that flies.
 #[optimize(speed)]
+#[inline]
 fn fly(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Flying>(
         world,
@@ -411,7 +413,8 @@ fn first(
 ///
 /// Without a [`Magazine`] on the entity a new entity is spawned for each shot, with
 /// only a `Transform` and the `Projectile` (despawned when it ends); with one, the
-/// magazine's next round is used and keeps what it has (its mesh).
+/// magazine's next round is used and keeps what it has (its mesh). Either way the
+/// projectile gets the entity's [`InLevel`], if it has one.
 ///
 /// ```ignore
 /// if fire { commands.entity(muzzle).insert(Launch::new(Projectile::new(Vec3::ZERO, Damage::new(5.0)), 40.0)); }
@@ -457,29 +460,42 @@ impl Launch {
 }
 
 /// Rounds made ahead for a [`Launch`] on the same entity: entities the game has
-/// spawned once (each with a `Transform` and whatever shows it), used in turn. When
-/// every round is in flight the oldest is taken again. A round that has ended stays
-/// where it stopped with [`Projectile::flying`] off until its next turn: hide it then
-/// if it should not be seen (on [`ProjectileStopped`]).
+/// spawned once (each with a `Transform` and whatever shows it), used in turn, so that
+/// nothing is spawned in play. When every round is in flight the oldest is taken again.
+///
+/// A round that is not flying is [`Hidden`](crate::Hidden) (before its first shot, and
+/// from the frame after it ends until its next turn), unless `hide` is switched off:
+/// then it stays in sight where it stopped, an arrow in a wall.
 ///
 /// ```ignore
-/// let rounds = (0..8).map(|_| commands.spawn((Mesh3d::new(ball, GOLD), Hidden, Transform::IDENTITY)).id());
+/// let rounds = (0..8).map(|_| commands.spawn((Mesh3d::new(ball, GOLD), Transform::IDENTITY)).id());
 /// commands.entity(muzzle).insert(Magazine::new(rounds));
 /// ```
-#[derive(Component, Clone, Debug, PartialEq, Eq, Default)]
+#[derive(Component, Clone, Debug, PartialEq, Eq)]
+#[component(on_add = enlist_magazine)]
 pub struct Magazine {
+    /// Whether rounds that are not flying are hidden.
+    pub hide: bool,
     rounds: Vec<Entity>,
     next: usize,
 }
 
 impl Magazine {
-    /// A magazine of these rounds.
+    /// A magazine of these rounds, hidden while they wait.
     #[inline]
     pub fn new(rounds: impl IntoIterator<Item = Entity>) -> Magazine {
         Magazine {
+            hide: true,
             rounds: rounds.into_iter().collect(),
             next: 0,
         }
+    }
+
+    /// The same, its rounds left in sight where they stop.
+    #[inline]
+    pub fn in_sight(mut self) -> Magazine {
+        self.hide = false;
+        self
     }
 
     /// Its rounds, in the order they are used.
@@ -489,6 +505,42 @@ impl Magazine {
     }
 }
 
+#[inline]
+fn enlist_magazine(mut world: DeferredWorld, _: HookContext) {
+    jobs::enlist_late::<Magazine>(&mut world, park);
+}
+
+type Parking<'w, 's> = (
+    Query<'w, 's, &'static Magazine>,
+    Query<'w, 's, (Option<&'static Projectile>, Has<crate::Hidden>)>,
+    Commands<'w, 's>,
+);
+
+/// The job of a game with a [`Magazine`]: hides the rounds that wait and shows those
+/// that fly.
+#[inline]
+fn park(world: &mut World, state: &mut State, _: Duration) {
+    jobs::with::<Parking>(world, state, |(magazines, rounds, mut commands)| {
+        for magazine in &magazines {
+            if !magazine.hide {
+                continue;
+            }
+            for &round in &magazine.rounds {
+                let Ok((projectile, hidden)) = rounds.get(round) else {
+                    continue;
+                };
+                let flying = projectile.is_some_and(|projectile| projectile.flying);
+                if flying && hidden {
+                    commands.entity(round).remove::<crate::Hidden>();
+                } else if !flying && !hidden {
+                    commands.entity(round).insert(crate::Hidden);
+                }
+            }
+        }
+    });
+}
+
+#[inline]
 fn enlist_launch(mut world: DeferredWorld, _: HookContext) {
     // (The projectile's own messages and job come with the first `Projectile`.)
     jobs::enlist_late::<Launch>(&mut world, launch);
@@ -503,6 +555,7 @@ type Launching<'w, 's> = (
             &'static Launch,
             &'static GlobalTransform,
             Option<&'static mut Magazine>,
+            Option<&'static InLevel>,
         ),
     >,
     Query<'w, 's, &'static mut Transform>,
@@ -510,9 +563,10 @@ type Launching<'w, 's> = (
 );
 
 /// The job of a game with a [`Launch`]: sends each one's projectile off.
+#[inline]
 fn launch(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Launching>(world, state, |(mut launches, mut places, mut commands)| {
-        for (entity, launch, at, magazine) in &mut launches {
+        for (entity, launch, at, magazine, level) in &mut launches {
             let from = at.transform_point(launch.from);
             let direction = unit(launch.direction.unwrap_or_else(|| at.forward().into()));
             let mut round = launch.round;
@@ -521,7 +575,7 @@ fn launch(world: &mut World, state: &mut State, _: Duration) {
             round.flying = true;
             round.passed = None;
             round.struck = [None; STRUCK];
-            let mut pooled = false;
+            let mut pooled = None;
             if let Some(mut magazine) = magazine
                 && !magazine.rounds.is_empty()
             {
@@ -533,13 +587,17 @@ fn launch(world: &mut World, state: &mut State, _: Duration) {
                     place.look_to(direction, Vec3::Y);
                     round.despawn = false;
                     commands.entity(used).insert(round);
-                    pooled = true;
+                    pooled = Some(used);
                 }
             }
-            if !pooled {
+            let fired = pooled.unwrap_or_else(|| {
                 let mut place = Transform::from_translation(from);
                 place.look_to(direction, Vec3::Y);
-                commands.spawn((round, place));
+                commands.spawn((round, place)).id()
+            });
+            // It meets the walls its shooter does.
+            if let Some(&level) = level {
+                commands.entity(fired).insert(level);
             }
             commands.entity(entity).remove::<Launch>();
         }
@@ -635,6 +693,7 @@ pub struct Shot {
     pub hit: Option<FirstHit>,
 }
 
+#[inline]
 fn enlist_shoot(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     damage::message::<Shot>(&mut world);
@@ -662,6 +721,7 @@ type Shooting<'w, 's> = (
 );
 
 /// The job of a game with a [`Shoot`]: finds what each shot meets.
+#[inline]
 fn shoot(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Shooting>(
         world,

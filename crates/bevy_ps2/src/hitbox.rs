@@ -231,6 +231,7 @@ pub enum PlacedHitbox {
     },
 }
 
+#[inline]
 fn enlist_hitbox(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist_late::<Hitbox>(&mut world, swing);
@@ -247,6 +248,7 @@ type Swinging<'w, 's> = (
 /// The job of a game with a [`Hitbox`]: once every entity's place in the world is
 /// known, tests each active one and sends its hits.
 #[optimize(speed)]
+#[inline]
 fn swing(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Swinging>(
         world,
@@ -594,6 +596,7 @@ impl HitboxWindow {
     }
 }
 
+#[inline]
 fn enlist_window(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<HitboxWindow>(&mut world, open_windows);
 }
@@ -609,6 +612,7 @@ type Opening<'w, 's> = (
 const PARENTS: usize = 16;
 
 /// The job of a game with a [`HitboxWindow`]: switches hitboxes on and off.
+#[inline]
 fn open_windows(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Opening>(
         world,
@@ -727,6 +731,7 @@ impl Aimed {
     }
 }
 
+#[inline]
 fn enlist_probe(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late::<AimProbe>(&mut world, probe);
 }
@@ -748,6 +753,7 @@ type Probing<'w, 's> = (
 );
 
 /// The job of a game with an [`AimProbe`].
+#[inline]
 fn probe(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Probing>(
         world,
