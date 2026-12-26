@@ -415,17 +415,20 @@ that is made.
 Fog by distance: the further a mesh is from the camera, the more of one colour it
 takes, until it is that colour and nothing else. It hides the far end of a level, gives
 depth to a long view, and with the sky's horizon in the same colour it makes the ground
-melt into the sky. `examples/mist` is the place to copy from:
+melt into the sky. `examples/mist` is the place to copy from, and `examples/fog` shows
+a world-sized view (blocks out to 100 metres, the fog changed while it runs):
 
 ```sh
 ./x pc mist --run        # or: ./x web mist --run
+./x pc fog --run
 ```
 
-> **Not run on a console yet.** Fog passes its checks on a PC and on the web and
-> compiles for the console. How the graphics chip mixes the fog's colour in and how it
+> **Not run on a console yet.** Fog passes its checks on a PC and on the web, and the
+> console build links. On a console fogged meshes go to the vector unit, through two
+> programs of their own; those programs were checked on a PC on a model of the vector
+> unit, not on the chip. How the graphics chip mixes the fog's colour in and how it
 > steps fog across a triangle are taken from open documentation, not measured; the
-> picture on a console may differ by a step of colour until they have been. On a console
-> fogged meshes are, for now, drawn by the main CPU instead of the vector unit (see
+> picture on a console may differ by a step of colour until they have been (see
 > [What it costs](#what-fog-costs)).
 
 ### 1. Switch it on
@@ -448,6 +451,13 @@ Every mesh is fogged from then on, lit or baked, textured or not, see-through or
 Remove the resource (`commands.remove_resource::<Fog>()`) to switch it off again, or
 change its fields at any time: a `start` and `end` that close in over a few seconds make
 weather.
+
+The three numbers are all there is to set, and any values work: a thin haze over a big
+world (`Fog::new(grey, 45.0, 95.0)` with the camera's `far` at 100), thick fog in a
+cave (`Fog::new(dark, 3.0, 12.0)`), a coloured one for a poisoned swamp. The fog is a
+straight line over distance between `start` and `end`: that is the one kind the
+graphics chip does in hardware, at no cost per pixel. (A curved fog, thinning out
+slowly, would need more work per corner on the vector unit; it is not offered.)
 
 ### 2. Make the horizon join
 
@@ -507,18 +517,17 @@ light is already fine.
 | | Per fogged triangle | State |
 |---|---|---|
 | PC and web | nothing you would notice | works today |
-| Console, today | **the main CPU draws every fogged mesh**, which is several times slower than the vector unit for the same triangles (not measured) | compiles; not run |
-| Console, once the new vector-unit programs are checked | 73 cycles instead of 70 (one white light or baked), 85 instead of 82 (coloured lights): counted by hand | written, not assembled |
+| Console | the vector unit: 73 cycles a triangle instead of 70 (one white light or baked), 85 instead of 82 (coloured lights), on a model of the vector unit; the frame time is not measured | built; not run |
 
-A game without the `Fog` resource runs exactly the code it ran before: same programs,
-same packets, same speed.
+A game without the `Fog` resource runs the code it ran before: same programs, same
+packets, same speed, and its program does not carry the fog programs.
 
-The vector unit needs two more programs for fog (`mesh_fog.vsm`, `mesh_lit_fog.vsm`).
-Their sources are in the repository, but they were written without an assembler or a
-console at hand, so they are not built into the engine yet. Until someone has assembled
-them and seen them match their Rust references bit for bit on a console, the console
-build keeps fogged meshes away from the vector unit. Plan a fogged console scene with
-that in mind, or wait for the release that says it is done.
+The vector unit runs fogged meshes with two more programs (`mesh_fog.vsm`,
+`mesh_lit_fog.vsm`, 1.8 KB together). The first frame with fog loads them, behind the
+two it always has; until then (one frame) fogged meshes are drawn by the main CPU. They
+are assembled, and on a PC the engine's tests run their bytes on a model of the vector
+unit and find them equal to their Rust references word for word. They have not run on a
+console: `console-todo/fog.md` says what to run there.
 
 ## Water and other moving textures
 
@@ -527,7 +536,8 @@ waterfall. The mesh stays as it is; a number is added to its texture coordinates
 is drawn. The pond in `examples/mist` does it.
 
 > **Not run on a console yet.** It passes its checks on a PC and on the web and
-> compiles for the console, where such a mesh is, for now, drawn by the main CPU (see
+> links for the console, where such a mesh goes to the vector unit in a game with fog
+> and is drawn by the main CPU in one without (see
 > [What it costs](#what-a-moving-texture-costs)).
 
 ### 1. A mesh with a repeating texture
@@ -585,8 +595,8 @@ one more width for the offset, must stay under it. A 64-texel water texture can 
 | | | State |
 |---|---|---|
 | PC and web | nothing you would notice | works today |
-| Console, today | **the main CPU draws the mesh** instead of the vector unit | compiles; not run |
-| Console, once the new vector-unit programs are checked | the offset rides on instructions that are there anyway; the program is the one fog uses, 73 cycles a triangle instead of 70 (85 instead of 82 with coloured lights): counted by hand | written, not assembled |
+| Console, in a game with fog | the offset rides on instructions that are there anyway; the program is the one fog uses, 73 cycles a triangle instead of 70 (85 instead of 82 with coloured lights), on a model of the vector unit | built; not run |
+| Console, in a game without fog | **the main CPU draws the mesh** instead of the vector unit: the programs are loaded by the fog only (the scene loader names `UvScroll`, so loading them for moving textures would put them into every game with scenes) | built; not run |
 
 A game without a `UvScroll` pays nothing: the one system that moves the offsets finds
 none and returns. A `UvScroll` whose offset is zero (at rest) is drawn by the ordinary

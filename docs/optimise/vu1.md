@@ -299,9 +299,11 @@ only what it needs.
   it.
 - **Our status:** **partly built.** Two programs are assembled and run on a console:
   `mesh` (70 cycles a triangle) and `mesh_lit` (82). Two more, `mesh_fog` and
-  `mesh_lit_fog`, are written but not assembled (`crates/ps2-gs/vu/`;
-  `FOG_PROGRAMS = None` in `crates/ps2-gs/src/vu1.rs:923`); their cost is 73 and 85
-  cycles *(hand count)*. No counter for cycles a triangle while a game runs.
+  `mesh_lit_fog`, are assembled and loaded only by a game with fog
+  (`Vu1::load_fog_programs`, `crates/ps2-gs/src/vu1.rs:1304`), not run on a console;
+  their cost is 73 and 85 cycles *(on a model of VU1, `crates/ps2-gs/src/vu1_model.rs`,
+  which gives the first two their console-verified 70 and 82)*. No counter for cycles a
+  triangle while a game runs.
 - **Used in:** Ratchet & Clank has a separate VU1 renderer per kind of object (moby, shrub, sky, tfrag, tie) ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md)); that is per kind of object, not per material feature.
 
 **How it works.** A batch's header names the program that runs it (`Setup::lights` in

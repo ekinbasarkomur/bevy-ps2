@@ -35,9 +35,10 @@
 //!
 //! The [`Fog`] resource fades every mesh into one colour with distance ([`NoFog`] on an
 //! entity leaves its mesh out), and a [`UvScroll`] beside a [`Mesh3d`] slides its
-//! texture along, for water and the like. Neither has been run on a console yet: there
-//! such meshes are drawn on the main CPU until the vector unit's two new programs have
-//! been assembled and checked (see `ps2_gs::vu1::fog_ready`).
+//! texture along, for water and the like. On a console both go to the vector unit, with
+//! two programs of their own that the fog's job loads (see `Vu1::load_fog_programs`);
+//! a moving texture in a game without fog is drawn on the main CPU there. Neither has
+//! been run on a console yet.
 use crate::Color;
 use crate::render::{Blend, TextureId};
 use crate::store::{Store, StoreMark};
@@ -1066,6 +1067,10 @@ impl Sky {
 /// The distance is measured straight ahead of the camera (depth), not along the line of
 /// sight, as on most consoles of the time: turning the camera on the spot can change
 /// the fog at the edges of the picture a little.
+///
+/// Any colour, start and end, changed at any time (insert the resource again). On a
+/// console fogged meshes are drawn by the vector unit, whose two programs with fog the
+/// first frame with fog loads (1.8 KB, only in a game that names `Fog`).
 ///
 /// Written from the open documentation of the graphics chip; not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]

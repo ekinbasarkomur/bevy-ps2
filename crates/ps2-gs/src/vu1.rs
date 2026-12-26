@@ -1504,6 +1504,37 @@ mod programs {
         }
     }
 
+    /// Fog over a world-sized view: depth (w) from about 40 to 170, a fog from 45 to 95
+    /// (a game world's numbers; any work).
+    #[test]
+    fn fog_over_a_long_view_equals_its_reference() {
+        let lights = lights();
+        let near = base();
+        let [g0, g1, g2, g3] = near.matrix;
+        let setup = Setup {
+            matrix: [
+                g0,
+                g1,
+                [0, 1, 2, 3].map(|i| g2[i] + g3[i] * 100.0),
+                g3.map(|v| v * 50.0),
+            ],
+            fog: Some(Fog {
+                color: [170, 180, 190],
+                start: 45.0,
+                end: 95.0,
+            }),
+            ..near
+        };
+        let corners = triangles(MAX_TRIANGLES, 21);
+        let fogged = same(FOG, &setup, &corners);
+        let lit = Setup {
+            lights: Some(&lights),
+            ..setup
+        };
+        let coloured = same(LIT_FOG, &lit, &corners);
+        assert_eq!((fogged.round(), coloured.round()), (73.0, 85.0));
+    }
+
     #[test]
     fn the_programs_with_fog_equal_their_references() {
         let lights = lights();

@@ -880,8 +880,11 @@ that rolls keeps a level sky.
 
 Resource. Fog by distance: every mesh takes more of one colour the further it is from
 the camera. Insert it to switch fog on, remove it to switch it off. Guide:
-[Effects](effects.md#fog). **Not run on a console yet**: the chip's fog arithmetic is
-from documentation, and on a console fogged meshes are drawn by the main CPU for now.
+[Effects](effects.md#fog), example `examples/fog`. Any colour, start and end; change
+them at any time. On a console the first frame with fog loads the vector unit's two
+programs with fog (1.8 KB, only in a game that has a `Fog`), and fogged meshes are drawn
+there. **Not run on a console yet**: the programs are checked on a model of the vector
+unit, and the chip's fog arithmetic is from documentation.
 
 | Field | |
 |---|---|

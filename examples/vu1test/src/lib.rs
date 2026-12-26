@@ -4,11 +4,11 @@
 //! the Rust reference, and checks the picture. Then the same for the second program,
 //! the one with coloured lights, on five triangles of its own.
 //!
-//! The two programs with fog and moving texture points (`mesh_fog.vsm`,
-//! `mesh_lit_fog.vsm`) have their batches here too, compared with their references on a
-//! console once the programs are assembled and loaded there; until then that step says
-//! that it is skipped. On PC and web the reference is the program, and the step checks
-//! nothing.
+//! Then the two programs with fog and moving texture points (`mesh_fog.vsm`,
+//! `mesh_lit_fog.vsm`): loaded on request (as a game with fog does), and compared with
+//! their references on a console. On PC and web the reference is the program, and the
+//! step checks only that they are there (`ps2-gs`'s tests run the assembled programs on
+//! a model of VU1 instead).
 //!
 //! Each step prints before it starts, so a problem shows where it happened.
 #![no_std]

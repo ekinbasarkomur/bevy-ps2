@@ -240,11 +240,13 @@ full.
 - **Runs on:** VU1 (a fog value per corner) and the graphics chip (the mix per pixel, a
   fixed step: free).
 - **For:** far distance that is both dear and ugly (things popping up at the horizon).
-- **Our status:** **partly built.** `Fog`, `NoFog` (`crates/bevy_ps2/src/render3d.rs:1044`)
-  work on a PC and the web. On a console fogged meshes are drawn by the main CPU, because
-  the two fog programs are not assembled (`crates/ps2-gs/src/vu1.rs:923`;
-  `console-todo/fog.md`). The chip's fog arithmetic is not measured. Guide:
-  [Effects](../effects.md#fog).
+- **Our status:** **built, not run on a console.** `Fog`, `NoFog`
+  (`crates/bevy_ps2/src/render3d.rs:1073`) work on a PC and the web. On a console the
+  first frame with fog loads the two fog programs (`Vu1::load_fog_programs`,
+  `crates/ps2-gs/src/vu1.rs:1304`) and fogged meshes go to the vector unit; the programs
+  are checked on a model of the vector unit, not on a console (`console-todo/fog.md`).
+  The chip's fog arithmetic is not measured. Guide: [Effects](../effects.md#fog),
+  example `examples/fog`.
 - **Used in:** the first Silent Hill (on the first PlayStation): "Konami used the
   draw-distance deficiency to chilling effect by enveloping the environment in
   atmospheric fog" (Edge Awards 2000, as quoted by
@@ -267,13 +269,14 @@ full, and nothing beyond is drawn. Hide level-of-detail switches and impostors i
 the fog. Make the sky's colour at the horizon the fog's colour and the ground joins the
 sky without a seam ([Effects](../effects.md#2-make-the-horizon-join)).
 
-**Costs.** Once the programs are assembled: 73 cycles a triangle instead of 70, 85
-instead of 82 *(hand count)*.
+**Costs.** 73 cycles a triangle instead of 70, 85 instead of 82 *(on the model of the
+vector unit; the frame time on a console is not measured)*. 1.8 KB of program, only in
+a game with fog.
 
 **How the repository differs.** The catalog places fog on a branch; it is merged. And on
-a console, fogged and scrolled meshes on the CPU are counted under `cpu_reasons[1]`
-together with mirrored ones (`crates/bevy_ps2/src/render3d.rs:1530-1538`), so the
-counters cannot tell fog apart.
+a console, fogged meshes on the CPU (the first frame, before the programs are loaded)
+and scrolled meshes in a game without fog are counted under `cpu_reasons[1]` together
+with mirrored ones, so the counters cannot tell fog apart.
 
 ## Blob shadow
 

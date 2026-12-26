@@ -54,7 +54,7 @@ from Blender.
 | Particles: emitters of a fixed size in 2D and 3D (a rate, bursts, one-shots), one run of rectangles each, no entity per particle | 🔶 | ✅ | ✅ | `examples/embers`, [docs/effects.md](docs/effects.md#particles); compiles for the console, **not run on one yet**, so its times there are not known |
 | Baked light: a level's vertex colours from Blender shown as painted, texture multiplied in | ✅ | ✅ | ✅ | an Emission shader in Blender; [docs/BLENDER.md](docs/BLENDER.md#baked-light) |
 | Coloured lights for what moves: three suns, sky and ground ambient; blob shadows; a sky backdrop | ✅ | ✅ | ✅ | `examples/dusk`; untextured surfaces identical pixel for pixel on console and PC |
-| Fog by distance (`Fog`, `NoFog`); textures that move, for water and the like (`UvScroll`) | ❌ | ✅ | ✅ | `examples/mist`, [docs/effects.md](docs/effects.md); written and compiled for the console, **not run on one yet**: the chip's fog arithmetic is from documentation, not measured, and a console draws these meshes on the main CPU until two new vector-unit programs are assembled and checked |
+| Fog by distance (`Fog`, `NoFog`); textures that move, for water and the like (`UvScroll`) | ❌ | ✅ | ✅ | `examples/mist`, `examples/fog`, [docs/effects.md](docs/effects.md); built for the console, **not run on one yet**: there fogged meshes go to the vector unit with two programs of their own (checked on a model of it, loaded only by a game with fog); the chip's fog arithmetic is from documentation, not measured |
 | A picture as the sky; a blob shadow that follows stairs and stops at a ledge; point lights for what moves (one amount of light per mesh) | 🔶 | ✅ | ✅ | `examples/lantern`, [docs/lighting.md](docs/lighting.md); compiles for the console, **not run on one yet** |
 | Scenes from Blender (glTF): objects, parents, materials, textures, camera, sun | ✅ | ✅ | ✅ | [docs/BLENDER.md](docs/BLENDER.md) |
 | Animations and bones (armatures) from Blender | ✅ | ✅ | ✅ | |
@@ -292,6 +292,7 @@ yet.*
 | `extras` | More for models: a field of crates that is one entity, pictures that face a camera going round them, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, a box riding on its fin | 19 | not yet |
 | `dusk` | A yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, a sky that follows the horizon | 23 | ✅ |
 | `mist` | Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, a pond whose texture slides; the checksum it prints is the software model's | 17 | not yet |
+| `fog` | Fog over a world-sized view on the vector unit: blocks out to 100 metres in a fog from 45 to 95 metres, then a thick one from 10 to 40 in another colour, then none, then under coloured lights; each block's colour checked against the chip's mix; the checksum it prints is the software model's | 11 | not yet |
 | `lantern` | A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, a lantern that lights the crate beside it | 24 | not yet |
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
@@ -317,7 +318,7 @@ yet.*
 | `ecs-bench` | Bevy's `App` and ECS: cost in time and memory | 3 | ✅ |
 | `stress` | A 3D load test: grids of 16 to 256 turning meshes, with `FrameStats::profile` on screen and on the output | 5 | ✅ |
 | `bigvram` | More video memory than a PS2 has, on a PC and in a browser: seventeen textures, over 4 MB of them, with 8 MB; three with a PS2's 4 MB. Not run on a console yet (there it is the 4 MB case) | 9 | |
-| `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 18 (22 on a console) | ✅ |
+| `vu1test` | The vector unit step by step: both of its programs (one white light; coloured lights), their output compared with the Rust reference | 20 (28 on a console) | ✅ |
 | `shades` | Shaded triangles dumped from a console, from which the graphics chip's colour stepping was worked out | — | ✅ |
 | `texels` | Textured triangles over a texture that says where each of its points is, dumped from a console to work out which point each pixel takes | — | ✅ |
 | `blends` | Grids of blended pixels read back and compared with the blend formula of the software chip: the measurement that formula still needs. Not run on a console yet | 3 | not yet |
