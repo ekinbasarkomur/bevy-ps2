@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="724" viewBox="0 0 760 724" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1a1a1a">
+  <title>One frame of a game, from start to end</title>
+  <desc>Only in the first frame, before anything else: OnEnter of the first state, then PreStartup, Startup and PostStartup. Then every frame, in this order: First (the engine moves the clock and reads the controller), PreUpdate (the engine loads a part of a level and works out the action map; the game reads input that must change a state in this frame), the state changes (OnExit, OnTransition, OnEnter, only after a state was asked for), FixedUpdate (none, one or several times), Update (the game's systems), PostUpdate (the engine's jobs move things, transforms are passed down to children, then overlaps and the lists for drawing are made), Last (the engine draws, plays sound and waits for the TV). Then the next frame begins.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1a1a1a"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="724" fill="#ffffff"/>
+  <text x="380" y="26" text-anchor="middle" font-size="18" font-weight="bold">One frame of a game: 20 ms at 50 Hz, 16.7 ms at 60 Hz</text>
+  <rect x="20" y="42" width="720" height="64" rx="8" fill="#f6f6f6" stroke="#777777" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="34" y="64" font-weight="bold" fill="#555555">Only in the first frame, before everything else</text>
+  <rect x="34" y="72" width="200" height="26" rx="5" fill="#ffffff" stroke="#777777" stroke-width="1.2"/>
+  <text x="134" y="90" text-anchor="middle" font-size="13">OnEnter of the first state</text>
+  <line x1="234" y1="85" x2="260" y2="85" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="262" y="72" width="130" height="26" rx="5" fill="#ffffff" stroke="#777777" stroke-width="1.2"/>
+  <text x="327" y="90" text-anchor="middle" font-size="13">PreStartup</text>
+  <line x1="392" y1="85" x2="418" y2="85" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="420" y="72" width="130" height="26" rx="5" fill="#ffffff" stroke="#777777" stroke-width="1.2"/>
+  <text x="485" y="90" text-anchor="middle" font-size="13">Startup</text>
+  <line x1="550" y1="85" x2="576" y2="85" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="578" y="72" width="130" height="26" rx="5" fill="#ffffff" stroke="#777777" stroke-width="1.2"/>
+  <text x="643" y="90" text-anchor="middle" font-size="13">PostStartup</text>
+  <text x="96" y="134" text-anchor="middle" font-weight="bold">Schedule</text>
+  <text x="318" y="134" text-anchor="middle" font-weight="bold" fill="#3a6ea5">What the engine does in it</text>
+  <text x="602" y="134" text-anchor="middle" font-weight="bold" fill="#a8641a">What your game puts in it</text>
+  <rect x="20" y="146" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="182" text-anchor="middle" font-weight="bold">First</text>
+  <rect x="186" y="146" width="264" height="62" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
+  <rect x="464" y="146" width="276" height="62" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
+  <text x="318" y="173" text-anchor="middle" font-size="12.5">The clock moves on. The controller is</text>
+  <text x="318" y="191" text-anchor="middle" font-size="12.5">read.</text>
+  <text x="602" y="182" text-anchor="middle" font-size="12.5">Nothing, as a rule.</text>
+  <line x1="96" y1="208" x2="96" y2="220" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="222" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="258" text-anchor="middle" font-weight="bold">PreUpdate</text>
+  <rect x="186" y="222" width="264" height="62" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
+  <rect x="464" y="222" width="276" height="62" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
+  <text x="318" y="249" text-anchor="middle" font-size="12.5">Levels load a part; the action map is</text>
+  <text x="318" y="267" text-anchor="middle" font-size="12.5">worked out.</text>
+  <text x="602" y="249" text-anchor="middle" font-size="12.5">Input that must change a state in this</text>
+  <text x="602" y="267" text-anchor="middle" font-size="12.5">frame.</text>
+  <line x1="96" y1="284" x2="96" y2="296" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="298" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="334" text-anchor="middle" font-weight="bold">State changes</text>
+  <rect x="186" y="298" width="554" height="62" rx="6" fill="#f6f6f6" stroke="#777777" stroke-width="1.2"/>
+  <text x="463" y="324" text-anchor="middle" font-size="13">OnExit, then OnTransition, then OnEnter:</text>
+  <text x="463" y="344" text-anchor="middle" font-size="13">only in a frame after a state was asked for.</text>
+  <line x1="96" y1="360" x2="96" y2="372" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="374" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="410" text-anchor="middle" font-weight="bold">FixedUpdate</text>
+  <rect x="186" y="374" width="554" height="62" rx="6" fill="#f6f6f6" stroke="#777777" stroke-width="1.2"/>
+  <text x="463" y="400" text-anchor="middle" font-size="13">Runs for each step of the fixed clock:</text>
+  <text x="463" y="420" text-anchor="middle" font-size="13">none, one or several times a frame.</text>
+  <line x1="96" y1="436" x2="96" y2="448" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="450" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="486" text-anchor="middle" font-weight="bold">Update</text>
+  <rect x="186" y="450" width="264" height="62" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
+  <rect x="464" y="450" width="276" height="62" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
+  <text x="318" y="486" text-anchor="middle" font-size="12.5">(nothing of the engine's)</text>
+  <text x="602" y="486" text-anchor="middle" font-size="12.5">Your game's systems: nearly all of them.</text>
+  <line x1="96" y1="512" x2="96" y2="524" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="526" width="152" height="84" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="573" text-anchor="middle" font-weight="bold">PostUpdate</text>
+  <rect x="186" y="526" width="264" height="84" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
+  <rect x="464" y="526" width="276" height="84" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
+  <text x="196" y="546" font-size="12.5">1. Jobs move things: animations, Rotate,</text>
+  <text x="196" y="563" font-size="12.5">    characters, tweens, timers, cameras.</text>
+  <text x="196" y="580" font-size="12.5">2. Transforms go down to children.</text>
+  <text x="196" y="597" font-size="12.5">3. Overlaps, bones, lists for drawing.</text>
+  <text x="602" y="560" text-anchor="middle" font-size="12.5">Only what must see this frame's places:</text>
+  <text x="602" y="578" text-anchor="middle" font-size="12.5">after TransformSystems::Propagate.</text>
+  <line x1="96" y1="610" x2="96" y2="622" stroke="#1a1a1a" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="20" y="624" width="152" height="62" rx="6" fill="#ffffff" stroke="#1a1a1a" stroke-width="1.5"/>
+  <text x="96" y="660" text-anchor="middle" font-weight="bold">Last</text>
+  <rect x="186" y="624" width="264" height="62" rx="6" fill="#f4f8fc" stroke="#3a6ea5" stroke-width="1.2"/>
+  <rect x="464" y="624" width="276" height="62" rx="6" fill="#fdf5e8" stroke="#a8641a" stroke-width="1.2"/>
+  <text x="318" y="651" text-anchor="middle" font-size="12.5">Draws the frame, plays the sound, waits</text>
+  <text x="318" y="669" text-anchor="middle" font-size="12.5">for the TV.</text>
+  <text x="602" y="660" text-anchor="middle" font-size="12.5">Nothing.</text>
+  <path d="M20,655 L8,655 L8,177 L18,177" fill="none" stroke="#1a1a1a" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+  <text x="380" y="708" text-anchor="middle" font-size="13">The dashed arrow: the TV has shown the picture, and the next frame begins at First.</text>
+</svg>
