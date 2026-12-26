@@ -407,6 +407,29 @@ compiles them in parallel, which is faster but stops it from seeing the whole cr
 once. With one piece, it finds more to share and drop: about 100 KiB more off `rally`,
 for a slower build.
 
+#### One piece a crate, in every release build
+
+Since 0.13 the workspace's `[profile.release]` has `codegen-units = 1` too (the numbers
+above were measured before that, with sixteen pieces). The reason was not the size but
+the size guard. With sixteen pieces, a new module moves the places where a crate is cut,
+and code that has nothing to do with the module is compiled differently: a game that
+does not use the module came out up to 10 KB larger or smaller. Measured when the level
+flow module was added (bytes; neither game uses it):
+
+| | sixteen pieces, before → after | one piece, before → after |
+|---|---|---|
+| web `quads` | 1,698,760 → 1,706,598 | 1,619,215 → 1,619,215 |
+| web `rally` | 2,209,403 → 2,219,350 | 2,109,226 → 2,109,226 |
+| console `quads` | 1,677,373 → 1,676,733 | 1,558,461 → 1,558,461 |
+| console `rally` | 2,163,653 → 2,163,653 | 2,004,677 → 2,004,677 |
+
+With one piece the two builds are the same to the byte, so what the guard sees is what a
+change really adds, and the `#[inline]` marks some modules carry only to calm the
+pieces are no longer needed for that. The programs are 5 to 7 % smaller as well. The
+pictures did not change (the reference checksums are the same). **Not measured on a
+console:** the frame's time with one piece and `opt-level = 2`; with `"z"` it made no
+difference (above).
+
 **Size everywhere, speed where the frame goes** (`exp/size-opt-z-hot`). The console
 build reads a file of its own, `tools/ps2-profile.toml`, with `"z"` for everything but
 the small crates whose code runs every frame:
