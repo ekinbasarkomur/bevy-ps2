@@ -199,6 +199,11 @@ MANIFOLD, BORDER, SEAM, LOCKED = 0, 1, 2, 3
 BORDER_WEIGHT = 10.0
 # A triangle may turn by at most this much (the cosine of the angle) in one collapse.
 FLIP_COSINE = 0.25
+# When no collapse is left before a target is reached (the strict rules can leave a
+# coarse mesh of long slivers that cannot go further), the rules are relaxed step by
+# step: (how far a triangle may turn, whether open edges and seams may move off their
+# line). A corner whose texture coordinates would be lost is never collapsed.
+STAGES = ((FLIP_COSINE, False), (0.0, False), (0.0, True))
 
 
 def _plane_quadric(n, d, weight):
@@ -342,12 +347,16 @@ def simplify(positions, indices, targets, bones=None):
                 share[j1] = share.get(j1, 0.0) + (255 - w0) / 255.0
                 pull[p] = share
 
+    stage = [FLIP_COSINE, False]
+
     def allowed(v, u):
         k = kind[v]
         if k == MANIFOLD:
             return True
         if k == LOCKED:
             return False
+        if stage[1]:
+            return True
         key = (v, u) if v < u else (u, v)
         return key in border if k == BORDER else key in seam
 
@@ -373,12 +382,18 @@ def simplify(positions, indices, targets, bones=None):
 
     stamp = [0] * points
     heap = []
-    for a, b in sorted(edges):
-        if allowed(a, b):
-            heap.append((cost(a, b), a, b, 0, 0))
-        if allowed(b, a):
-            heap.append((cost(b, a), b, a, 0, 0))
-    heapq.heapify(heap)
+
+    def seed():
+        """Every edge left, both ways, into the queue."""
+        found = set()
+        for p in range(points):
+            for n in neighbours(p) if tris_of[p] else ():
+                found.add((p, n))
+        heap[:] = [(cost(a, b), a, b, stamp[a], stamp[b]) for a, b in sorted(found) if allowed(a, b)]
+        heapq.heapify(heap)
+        waiting.clear()
+
+    waiting = {}
 
     def collapse_map(v, u):
         """The corner of `u` that takes the place of each corner of `v`, or None if the
@@ -419,11 +434,10 @@ def simplify(positions, indices, targets, bones=None):
             n0 = _cross(_sub(before[1], before[0]), _sub(before[2], before[0]))
             n1 = _cross(_sub(after[1], after[0]), _sub(after[2], after[0]))
             l1 = _dot(n1, n1)
-            if l1 < 1e-24 or _dot(n0, n1) < FLIP_COSINE * math.sqrt(_dot(n0, n0) * l1):
+            if l1 < 1e-24 or _dot(n0, n1) < stage[0] * math.sqrt(_dot(n0, n0) * l1):
                 return None, None
         return mapping, shared
 
-    waiting = {}
     live = len(tris)
     alive = [True] * len(tris)
     results = []
@@ -432,8 +446,15 @@ def simplify(positions, indices, targets, bones=None):
     def snapshot():
         return [w for t in range(len(tris)) if alive[t] for w in tris[t]]
 
+    stages = list(STAGES)
+    stage[:] = stages.pop(0)
+    seed()
     for goal in goals:
-        while live > goal and heap:
+        while live > goal and (heap or stages):
+            if not heap:
+                stage[:] = stages.pop(0)
+                seed()
+                continue
             _, v, u, sv, su = heapq.heappop(heap)
             if sv != stamp[v] or su != stamp[u] or not tris_of[v] or not tris_of[u]:
                 continue
@@ -529,7 +550,7 @@ def shrink_picture(picture, size, colours):
 
     if picture.size != size:
         picture = picture.resize(size, Image.LANCZOS)
-    if len(set(picture.getdata())) > colours:
+    if picture.getcolors(colours) is None:
         picture = picture.quantize(colours, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert("RGBA")
     return picture
 

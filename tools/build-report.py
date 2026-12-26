@@ -125,6 +125,76 @@ def scene_meshes(path):
     return list(zip(names, triangles))
 
 
+def scene_lods(path):
+    """The levels of detail in a .scn file: objects `X` with objects `X_LOD1`, `X_LOD2`
+    ... beside them (made by hand or by the converter, tools/lod.py). For each: [(version
+    name, triangles, mesh bytes, texture sizes, distance)], finest first."""
+    data = open(path, "rb").read()
+    _magic, _version, textures, materials, meshes, objects = struct.unpack_from("<4s5H", data, 0)
+    at, names = 18, []
+    for _ in range(textures):
+        name, at = text_at(data, at)
+        names.append(name)
+        at += 1
+    material_texture = [struct.unpack_from("<h", data, at + 8 * m + 4)[0] for m in range(materials)]
+    at += materials * 8
+    parts = []
+    for _ in range(meshes):
+        material, corners, count, has = struct.unpack_from("<HHHB", data, at)
+        per_corner = 12 + (12 if has & 1 else 0) + (8 if has & 2 else 0) + (4 if has & 4 else 0) + (4 if has & 8 else 0)
+        size = 12 + corners * per_corner + count * 6
+        parts.append((material, count, size))
+        at += size
+    found = {}
+    for _ in range(objects):
+        name, at = text_at(data, at)
+        _parent, first, count = struct.unpack_from("<hHH", data, at)
+        at += 8 + 14 * 4
+        properties = {}
+        number = data[at]
+        at += 1
+        for _ in range(number):
+            key, at = text_at(data, at)
+            kind = data[at]
+            at += 1
+            if kind == 0:
+                properties[key] = struct.unpack_from("<f", data, at)[0]
+                at += 4
+            else:
+                properties[key], at = text_at(data, at)
+        found[name] = (parts[first : first + count], properties)
+    folder = os.path.dirname(path)
+    root = folder
+    for _ in range(names[0].count("/") if names else 0):
+        root = os.path.dirname(root)
+
+    def picture_size(texture):
+        if texture < 0 or texture >= len(names):
+            return None
+        file = os.path.join(root, names[texture])
+        if not os.path.isfile(file):
+            return None
+        width, height, _ = qoi.colours(open(file, "rb").read())
+        return f"{width}x{height}"
+
+    out = {}
+    for name in sorted(found):
+        level = 1
+        while f"{name}_LOD{level}" in found:
+            level += 1
+        if level == 1:
+            continue
+        versions = []
+        for k in range(level):
+            label = name if k == 0 else f"{name}_LOD{k}"
+            meshes_of, properties = found[label]
+            sizes = sorted({s for s in (picture_size(material_texture[m]) for m, _, _ in meshes_of if m < len(material_texture)) if s})
+            distance = 0.0 if k == 0 else properties.get("LodDistance", 20.0 * k)
+            versions.append((label, sum(c for _, c, _ in meshes_of), sum(b for _, _, b in meshes_of), sizes, distance))
+        out[name] = versions
+    return out
+
+
 def collision_cell(path):
     """The lookup-cell figures at the end of a converted COL_ file (tools/gltf2scene.py,
     collision_grid), or None: (cell, middle triangle size, (across, deep, most, mean) with
@@ -169,7 +239,7 @@ def main():
         sys.exit(__doc__)
     folder, full = folders[0], "full" in options
 
-    meshes, textures, notes, warnings, cells = [], [], [], [], []
+    meshes, textures, notes, warnings, cells, lods = [], [], [], [], [], []
     sound = sounds = total = files = 0
     for root, inside, names in os.walk(folder) if os.path.isdir(folder) else []:
         inside.sort()
@@ -182,6 +252,7 @@ def main():
             try:
                 if extension == ".scn":
                     meshes += [(relative, mesh, count) for mesh, count in scene_meshes(path)]
+                    lods += [(relative, name, versions) for name, versions in scene_lods(path).items()]
                     if name.startswith("COL_") and collision_cell(path):
                         cells.append((relative, collision_cell(path)))
                 elif extension == ".obj":
@@ -212,6 +283,12 @@ def main():
         warnings.append(f"the assets are {size(total)}: more than the {size(HEAP)} heap of a PS2's {size(RAM)}, so they cannot all be in memory at once")
     elif total > HEAP * CLOSE:
         warnings.append(f"the assets are {size(total)}, close to the {size(HEAP)} heap of a PS2's {size(RAM)}")
+    for file, name, versions in lods:
+        for (finer, before, _, _, nearer), (label, count, _, _, distance) in zip(versions, versions[1:]):
+            if count >= before:
+                warnings.append(f"{file}: {label} has {count:,} triangles, no fewer than {finer} ({before:,}): it saves nothing")
+            if distance <= nearer:
+                warnings.append(f"{file}: {label} is shown from {distance:g} m, no farther than {finer} ({nearer:g} m)")
     program = None
     if options.get("elf") and os.path.isfile(options["elf"]):
         spec = importlib.util.spec_from_file_location("elf_size", os.path.join(HERE, "elf-size.py"))
@@ -262,6 +339,13 @@ def main():
             if rest:
                 print(f"    {f'and {len(rest)} smaller':<{wide}}  {'':<{sizes}}  {'':<7}  {kb(sum(t[3] for t in rest)):>9}")
             print(f"    {'total, ' + str(len(textures)) + (' textures' if len(textures) > 1 else ' texture'):<{wide}}  {'':<{sizes}}  {'':<7}  {kb(video):>9}")
+        if lods:
+            print("  levels of detail (the triangles, bytes and textures of each version, and from how far it is shown):")
+            for file, name, versions in lods:
+                print(f"    {file}  {name}")
+                for label, count, length, sizes, distance in versions:
+                    where = "up close" if distance == 0 else f"from {distance:g} m"
+                    print(f"      {label:<28} {count:>7,} triangles  {length:>9,} bytes  texture {', '.join(sizes) or '-':<9}  {where}")
         for name, (cell, median, chosen, usual, ledges) in cells:
             print(
                 f"  collision {name}: lookup cell {cell:g} m if the game asks for it (Scenes::use_converter_cells), "
