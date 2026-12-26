@@ -815,12 +815,14 @@ impl Meshes {
 
     /// For streaming (see [`crate::Tiles`]): from now on meshes can be given back one at
     /// a time, and while `reuse` is on a new one takes a freed number.
+    #[inline]
     pub(crate) fn stream(&mut self, reuse: bool) {
         self.0.begin_later();
-        self.0.reuse = reuse;
+        self.0.set_reuse(reuse);
     }
 
     /// Gives back one mesh loaded while streaming; its id is stale from now on.
+    #[inline]
     pub(crate) fn free(&mut self, mesh: MeshId) {
         self.0.free(mesh.0, Mesh::new(Vec::new(), Vec::new()));
     }

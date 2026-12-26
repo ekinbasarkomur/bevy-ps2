@@ -23,7 +23,7 @@
 //! One thing more, for what streams in and out in any order (the tiles of a large
 //! world, see [`crate::Tiles`]): [`Store::free`] gives back one thing of `later` from the
 //! middle. Its place is marked with unload number 0, which no id carries, and the next
-//! [`Store::push`] made while [`Store::reuse`] is on takes it again under a new number.
+//! [`Store::push`] made while reuse is on ([`Store::set_reuse`]) takes it again under a new number.
 //! A game that never frees has an empty list of free places and nothing else.
 use alloc::vec::Vec;
 
@@ -44,8 +44,10 @@ pub(crate) struct Store<T> {
     /// Places in `later` given back by [`Store::free`], for [`Store::push`] to take again
     /// while `reuse` is on.
     free: Vec<u16>,
-    /// Whether a push takes a freed place first (on while a tile is being loaded).
-    pub reuse: bool,
+    /// While on (a tile is being loaded), what a push does with a freed place: set by
+    /// [`Store::set_reuse`]. A function kept here rather than a flag, so that a game
+    /// that never streams links none of it.
+    reuse: Option<fn(&mut Store<T>, T) -> u32>,
 }
 
 /// What a [`Store`] held at some moment.
@@ -62,7 +64,7 @@ impl<T> Default for Store<T> {
             later: Vec::new(),
             round: 0,
             free: Vec::new(),
-            reuse: false,
+            reuse: None,
         }
     }
 }
@@ -74,11 +76,10 @@ impl<T> Store<T> {
             self.first.push(value);
             return self.first.len() as u32 - 1;
         }
-        if self.reuse
-            && let Some(place) = self.free.pop()
+        if let Some(push_into_free) = self.reuse
+            && !self.free.is_empty()
         {
-            self.later[place as usize] = (self.round, value);
-            return LATER | (self.round as u32) << 16 | place as u32;
+            return push_into_free(self, value);
         }
         assert!(
             self.later.len() <= PLACE as usize,
@@ -140,6 +141,20 @@ impl<T> Store<T> {
         self.next_round();
     }
 
+    /// [`Store::push`] into a place [`Store::free`] gave back. Out of line, so that a
+    /// push in a game that never frees does not carry what replacing a value costs
+    /// (dropping the empty one: for a scene, a good deal of code).
+    fn push_into_free(&mut self, value: T) -> u32 {
+        let place = self.free.pop().unwrap_or_default();
+        self.later[place as usize] = (self.round, value);
+        LATER | (self.round as u32) << 16 | place as u32
+    }
+
+    /// Whether a push takes a freed place first.
+    pub fn set_reuse(&mut self, on: bool) {
+        self.reuse = on.then_some(Self::push_into_free as fn(&mut Store<T>, T) -> u32);
+    }
+
     fn next_round(&mut self) {
         self.round = if self.round as u32 == ROUNDS {
             1
@@ -152,6 +167,7 @@ impl<T> Store<T> {
     /// (so that what it held is dropped now). Its id, and every copy of it, is stale
     /// from now on. Returns false, and does nothing, for an id that is stale already or
     /// was loaded before the first unload (those go only with [`Store::unload_since`]).
+    #[inline]
     pub fn free(&mut self, id: u32, empty: T) -> bool {
         if self.get_later(id).is_none() {
             return false;
@@ -166,6 +182,7 @@ impl<T> Store<T> {
 
     /// Starts the second list if nothing has been unloaded yet, so that what is pushed
     /// from now on can be freed one by one ([`Store::free`]).
+    #[inline]
     pub fn begin_later(&mut self) {
         if self.round == 0 {
             self.round = 1;
@@ -173,6 +190,7 @@ impl<T> Store<T> {
     }
 
     /// Whether the thing with this id can be given back by [`Store::free`].
+    #[inline]
     pub fn can_free(&self, id: u32) -> bool {
         self.get_later(id).is_some()
     }
@@ -274,7 +292,7 @@ mod tests {
         // Without reuse a push goes to the end; with it, into the freed place.
         let d = store.push('d');
         assert_ne!(d & PLACE, b & PLACE);
-        store.reuse = true;
+        store.set_reuse(true);
         let e = store.push('e');
         assert_eq!(e & PLACE, b & PLACE);
         assert_ne!(e, b);

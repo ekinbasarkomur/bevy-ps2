@@ -1081,6 +1081,7 @@ impl Loading {
 
     /// A level without the props of its `PropSpawn` objects: a tile's, whose props are
     /// loaded by distance.
+    #[inline]
     pub(crate) fn level_alone(name: &str) -> Loading {
         let mut loading = Loading::level(name);
         loading.jobs[0].with_props = false;
@@ -1088,6 +1089,7 @@ impl Loading {
     }
 
     /// A prop without the props its own `PropSpawn` objects ask for (streamed props).
+    #[inline]
     pub(crate) fn prop_alone(name: &str) -> Loading {
         let mut loading = Loading::prop(name);
         loading.jobs[0].with_props = false;
@@ -1836,9 +1838,10 @@ impl Scenes {
     /// From now on, what is loaded can be given back one scene at a time
     /// ([`Scenes::release`]) and what is pushed while `reuse` is on takes freed places:
     /// for streaming (see [`crate::Tiles`]).
+    #[inline]
     pub(crate) fn stream(&mut self, display: &mut Display, meshes: &mut Meshes, reuse: bool) {
         self.scenes.begin_later();
-        self.scenes.reuse = reuse;
+        self.scenes.set_reuse(reuse);
         // What streams in is built with the converter's cell: a tile is often wider
         // than 64 cells of 4 m. (The game's own setting is kept for its own levels.)
         if reuse {
@@ -1855,11 +1858,13 @@ impl Scenes {
     }
 
     /// Whether this scene was loaded while streaming, and so can be released.
+    #[inline]
     pub(crate) fn can_release(&self, scene: SceneId) -> bool {
         self.scenes.can_free(scene.0)
     }
 
     /// The scene loaded from `path`, if it is loaded.
+    #[inline]
     pub(crate) fn loaded_path(&self, path: &str) -> Option<SceneId> {
         self.by_path
             .iter()
@@ -1872,6 +1877,7 @@ impl Scenes {
     /// before the frame is drawn, as after [`Scenes::unload_since`]. The video memory of
     /// its textures is the caller's to empty (a slot's stretch, see [`crate::Tiles`]).
     /// False if the scene cannot be released (loaded before streaming began, or gone).
+    #[inline]
     pub(crate) fn release(
         &mut self,
         scene: SceneId,
@@ -1900,11 +1906,13 @@ impl Scenes {
     }
 
     /// A level's collision, to change in place.
+    #[inline]
     pub(crate) fn collision_mut(&mut self, level: SceneId) -> Option<&mut Collision> {
         self.scenes.get_mut(level.0)?.collision.as_mut()
     }
 
     /// The grab-point block of a level's `COL_` file (empty if it has none).
+    #[inline]
     pub(crate) fn ledge_bytes(&self, level: SceneId) -> &[u8] {
         self.scenes
             .get(level.0)
@@ -1913,6 +1921,7 @@ impl Scenes {
 
     /// Takes a level's collision out of it (for a tile's, which goes into the
     /// collision of every tile: see [`crate::Tiles::collision`]).
+    #[inline]
     pub(crate) fn take_collision(&mut self, level: SceneId) -> Option<Collision> {
         self.scenes.get_mut(level.0)?.collision.take()
     }
@@ -2170,6 +2179,7 @@ impl Scenes {
     /// included) with a `PropSpawn` property: their numbers, places in the scene and
     /// props. For streaming (see [`crate::Tiles`]).
     #[allow(clippy::type_complexity)]
+    #[inline]
     pub(crate) fn top_objects(
         &self,
         scene: SceneId,

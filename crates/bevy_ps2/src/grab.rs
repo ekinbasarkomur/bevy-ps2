@@ -202,11 +202,13 @@ impl Ledges {
     /// [`Levels`](crate::Levels)), from its `COL_` file: the loader keeps that part of
     /// the file beside the level's collision, unread until this is called, so nothing
     /// is read twice. Allocates: once, when the level starts.
+    #[inline]
     pub fn of_level(scenes: &Scenes, level: SceneId) -> Ledges {
         Ledges::from_file(scenes.ledge_bytes(level))
     }
 
     /// Moves every ledge by `by` (for a level placed away from where it was exported).
+    #[inline]
     pub fn translate(&mut self, by: Vec3) {
         let by = Vec3A::from(by);
         for ledge in &mut self.ledges {
@@ -222,6 +224,7 @@ impl Ledges {
     /// Leaves out every ledge that lies along the edge of the square from `low` to `high`
     /// (seen from above, within `margin` metres of it, and along it): where a tile meets
     /// the next one, an edge of the ground is no ledge. Returns how many were left out.
+    #[inline]
     pub fn drop_along_square(&mut self, low: Vec2, high: Vec2, margin: f32) -> usize {
         let on_edge = |a: Vec3A, b: Vec3A| {
             let near = |v: f32, line: f32| (v - line).abs() <= margin;
@@ -376,6 +379,7 @@ impl Ledges {
     }
 
     /// [`Ledges::near`] among this level's own ledges.
+    #[inline]
     fn near_own(&self, point: Vec3, reach: f32) -> impl Iterator<Item = LedgePoint> + '_ {
         let p = Vec3A::from(point);
         let reach = reach.max(0.0);
@@ -418,6 +422,7 @@ impl Ledges {
 impl Scenes {
     /// The grab points of a level, from its `COL_` file: the same as
     /// [`Ledges::of_level`]. Allocates: once, when the level starts.
+    #[inline]
     pub fn ledges(&self, level: SceneId) -> Ledges {
         Ledges::of_level(self, level)
     }
