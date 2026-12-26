@@ -890,6 +890,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
 
 [[package]]
+name = "draw-distance"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "dusk"
 version = "0.12.0"
 dependencies = [
@@ -1006,6 +1018,19 @@ dependencies = [
  "bevy_time",
  "bevy_transform",
  "ps2-gs",
+ "ps2-rt",
+]
+
+[[package]]
+name = "fields"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
  "ps2-rt",
 ]
 
@@ -1530,6 +1555,19 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "lod"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
 
 [[package]]
 name = "log"
@@ -2436,6 +2474,19 @@ dependencies = [
  "bevy_math",
  "bevy_ps2",
  "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
+name = "streaming"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
 ]
