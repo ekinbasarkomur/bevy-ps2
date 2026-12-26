@@ -34,13 +34,14 @@
 use crate::camera::{CameraPriority, View};
 use crate::jobs::{self, State};
 use crate::render::Display;
-use crate::render3d::{Camera3d, Mesh3d, Meshes, Object};
+use crate::render3d::{Camera3d, Mesh3d, Meshes};
 use crate::scene::{Properties, Value};
 use crate::skin::Skin;
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
-use bevy_ecs::system::SystemParamItem;
+use bevy_ecs::system::{SystemParamItem, SystemState};
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Vec3, Vec3A};
 use bevy_transform::components::GlobalTransform;
@@ -267,6 +268,8 @@ pub struct DrawDistanceStats {
     list: Vec<Entity>,
     /// What rests skinned meshes, once a game has asked for it, and what it keeps.
     rest: Option<Rest>,
+    /// The markers to change this frame (kept to reuse its memory).
+    marks: Vec<(Entity, bool)>,
     rest_state: State,
     moving: Vec<Entity>,
 }
@@ -386,23 +389,26 @@ fn limit_of(
 /// hold for it, and its mesh's ball.
 type Known = (Entity, Option<(f32, f32)>, (Vec3, f32));
 
-/// What [`limit`] reads and changes.
-type Limiting<'w, 's> = (
-    Commands<'w, 's>,
+/// What [`limit`] reads. Nothing here is changed through it: the job takes what it
+/// changes out of the world first (see [`limit`]), so that it can read the game's
+/// meshes beside these.
+type Reading<'w, 's> = (
     Option<Res<'w, DrawDistance>>,
-    ResMut<'w, DrawDistanceStats>,
-    ResMut<'w, Display>,
-    Res<'w, Meshes>,
-    Res<'w, View>,
+    Option<Res<'w, View>>,
+    // (Not the renderer's own query for its cameras, nor anybody's plain query for
+    // places, nor `Res<Meshes>`: a parameter type used in two places is compiled as one
+    // function they share, where it was part of its one user before, and `rally`, which
+    // has no draw distance, came out 128 bytes larger for each. See
+    // docs/inside/program-size.md, "One piece a crate".)
     Query<
         'w,
         's,
         (
             Entity,
-            &'static Camera3d,
             &'static GlobalTransform,
             Option<&'static CameraPriority>,
         ),
+        With<Camera3d>,
     >,
     Query<
         'w,
@@ -428,8 +434,18 @@ type Limiting<'w, 's> = (
         Without<Mesh3d>,
     >,
     Lookup<'w, 's>,
-    Query<'w, 's, &'static GlobalTransform>,
+    Query<'w, 's, (&'static GlobalTransform, Has<OutOfDrawRange>)>,
 );
+
+/// What the job thins: the lists the other late jobs have left for the renderer, taken
+/// out of the [`Display`] for the while.
+struct Lists {
+    objects: Vec<(Mesh3d, GlobalTransform, Entity)>,
+    billboards: Vec<crate::billboard::Item>,
+    shadows: Vec<crate::render3d::Shadow>,
+    batches: Vec<crate::particles::Batch>,
+    hidden: Vec<Entity>,
+}
 
 /// The job: measures what there is to draw, marks what is too far with
 /// [`OutOfDrawRange`], and takes it out of what the renderer is handed this frame.
@@ -440,8 +456,56 @@ fn limit(world: &mut World, state: &mut State, _: Duration) {
     if !world.contains_resource::<DrawDistanceStats>() {
         world.insert_resource(DrawDistanceStats::default());
     }
-    let mut rest = None;
-    jobs::with::<Limiting>(world, state, |params| rest = limit_with(params));
+    // What is changed, out of the world: the renderer's lists and the counts.
+    let Some(mut display) = world.get_resource_mut::<Display>() else {
+        return;
+    };
+    let display = display.bypass_change_detection();
+    let mut lists = Lists {
+        objects: core::mem::take(&mut display.extra.objects),
+        billboards: core::mem::take(&mut display.extra.billboards),
+        shadows: core::mem::take(&mut display.extra.shadows),
+        batches: core::mem::take(&mut display.particles.batches),
+        hidden: core::mem::take(&mut display.extra.hidden),
+    };
+    display.extra.drop_hidden = Some(crate::render3d::drop_hidden);
+    let mut stats = match world.get_resource_mut::<DrawDistanceStats>() {
+        Some(mut stats) => core::mem::take(stats.bypass_change_detection()),
+        None => DrawDistanceStats::default(),
+    };
+    // The rest is only read, the game's meshes beside it.
+    let reading = state.get_or_insert_with(|| Box::new(SystemState::<Reading>::new(world)));
+    if let Some(reading) = reading.downcast_mut::<SystemState<Reading>>()
+        && let Some(meshes) = world.get_resource::<Meshes>()
+        && let Ok(params) = reading.get(world)
+    {
+        limit_with(params, meshes, &mut stats, &mut lists);
+    }
+    // The markers that changed. (An entity despawned this frame: nothing.)
+    let mut marks = core::mem::take(&mut stats.marks);
+    for (entity, out) in marks.drain(..) {
+        if let Ok(mut entity) = world.get_entity_mut(entity) {
+            if out {
+                entity.insert(OutOfDrawRange);
+            } else {
+                entity.remove::<OutOfDrawRange>();
+            }
+        }
+    }
+    stats.marks = marks;
+    // And everything back where it was taken from.
+    if let Some(mut display) = world.get_resource_mut::<Display>() {
+        let display = display.bypass_change_detection();
+        display.extra.objects = lists.objects;
+        display.extra.billboards = lists.billboards;
+        display.extra.shadows = lists.shadows;
+        display.particles.batches = lists.batches;
+        display.extra.hidden = lists.hidden;
+    }
+    let rest = stats.rest;
+    if let Some(mut kept) = world.get_resource_mut::<DrawDistanceStats>() {
+        *kept.bypass_change_detection() = stats;
+    }
     if let Some(rest) = rest {
         rest(world);
     }
@@ -449,36 +513,32 @@ fn limit(world: &mut World, state: &mut State, _: Duration) {
 
 #[inline]
 fn limit_with(
-    (
-        mut commands,
-        game,
-        mut stats,
-        mut display,
-        meshes,
-        view,
-        cameras,
-        parts,
-        holders,
-        lookup,
-        places,
-    ): SystemParamItem<Limiting>,
-) -> Option<Rest> {
-    let stats = stats.bypass_change_detection();
+    (game, view, cameras, parts, holders, lookup, places): SystemParamItem<Reading>,
+    meshes: &Meshes,
+    stats: &mut DrawDistanceStats,
+    lists: &mut Lists,
+) {
+    let Some(view) = view else {
+        return;
+    };
     stats.rest = game.as_ref().and_then(|game| game.rest).or(stats.rest);
     // The camera this frame is drawn from: what the cameras' job has left, or else the
     // one the renderer will pick.
     let eye = view.next.map(|(_, eye)| eye.translation).or_else(|| {
-        crate::camera::pick(cameras.iter().map(|(entity, _, at, priority)| {
+        crate::camera::pick(cameras.iter().map(|(entity, at, priority)| {
             (
                 priority.map_or(0, |priority| priority.0),
                 entity,
                 at.translation(),
             )
         }))
-    })?;
+    });
+    let Some(eye) = eye else {
+        return;
+    };
     let from = match game.as_ref().map_or(DrawFrom::Camera, |game| game.from) {
         DrawFrom::Camera => eye,
-        DrawFrom::Entity(entity) => places.get(entity).map_or(eye, |at| at.translation()),
+        DrawFrom::Entity(entity) => places.get(entity).map_or(eye, |(at, _)| at.translation()),
         DrawFrom::Point(point) => point,
     };
     let from = Vec3A::from(from);
@@ -495,7 +555,7 @@ fn limit_with(
     let all = every == 1 || game.as_ref().is_some_and(|game| game.is_changed());
     let frame = stats.frame;
     stats.frame = frame.wrapping_add(1);
-    let turn_of = |entity: Entity| entity.index_u32().wrapping_add(frame) % every == 0;
+    let turn_of = |entity: Entity| entity.index_u32().wrapping_add(frame).is_multiple_of(every);
     let mut list = core::mem::take(&mut stats.list);
     list.clear();
     let mut measured = 0;
@@ -519,7 +579,7 @@ fn limit_with(
             was_out
         };
         if out != was_out {
-            mark(&mut commands, entity, out);
+            stats.marks.push((entity, out));
         }
         if out {
             list.push(entity);
@@ -538,7 +598,7 @@ fn limit_with(
             was_out
         };
         if out != was_out {
-            mark(&mut commands, entity, out);
+            stats.marks.push((entity, out));
         }
         if out {
             list.push(entity);
@@ -546,15 +606,14 @@ fn limit_with(
     }
     jobs::in_entity_order(&mut list, |entity| *entity);
 
-    let display = display.bypass_change_detection();
-    let extra = &mut display.extra;
+    let mut marks = core::mem::take(&mut stats.marks);
     // The copies of `Instances`, each by its own ball, with the distance that holds
     // for their entity. (No memory of the frame before: a copy is left out a little
     // past the distance, like everything else, and comes back at the same place.)
-    let before = extra.objects.len();
+    let before = lists.objects.len();
     if before > 0 {
         let mut known: Option<Known> = None;
-        extra.objects.retain(|(part, at, entity)| {
+        lists.objects.retain(|(part, at, entity)| {
             let (_, limit, ball) = match known {
                 Some(known) if known.0 == *entity => known,
                 _ => {
@@ -584,11 +643,11 @@ fn limit_with(
             })
         });
     }
-    stats.copies = (before - extra.objects.len()) as u32;
+    stats.copies = (before - lists.objects.len()) as u32;
     // Billboards. One with a `DrawWithin` of its own (or a mesh) has been measured
     // above; any other is measured here, every frame, by its place.
-    let before = extra.billboards.len();
-    extra.billboards.retain(|item| {
+    let before = lists.billboards.len();
+    lists.billboards.retain(|item| {
         let Ok((own, parent, was_out, has_mesh)) = lookup.get(item.entity) else {
             return true;
         };
@@ -600,22 +659,22 @@ fn limit_with(
             out_of_range(gap, limit, hysteresis, was_out)
         });
         if out != was_out {
-            mark(&mut commands, item.entity, out);
+            marks.push((item.entity, out));
         }
         !out
     });
-    stats.billboards = (before - extra.billboards.len()) as u32;
+    stats.billboards = (before - lists.billboards.len()) as u32;
     // Shadows and 3D particles have no entity in the renderer's lists: by where they
     // are, against the game's distance alone.
     (stats.shadows, stats.emitters) = (0, 0);
     if let Some(limit) = wide.filter(|limit| limit.is_finite()) {
-        let before = extra.shadows.len();
-        extra.shadows.retain(|shadow| {
+        let before = lists.shadows.len();
+        lists.shadows.retain(|shadow| {
             let gap = gap(from, flat, Vec3A::from(shadow.centre), shadow.radius);
             !out_of_range(gap, limit, hysteresis, false)
         });
-        stats.shadows = (before - extra.shadows.len()) as u32;
-        let batches = &mut display.particles.batches;
+        stats.shadows = (before - lists.shadows.len()) as u32;
+        let batches = &mut lists.batches;
         let before = batches.len();
         batches.retain(|batch| {
             !batch.three_d
@@ -630,37 +689,14 @@ fn limit_with(
     }
     // Onto the list of what is not drawn, beside what the game has hidden.
     if !list.is_empty() {
-        extra.hidden.extend_from_slice(&list);
-        jobs::in_entity_order(&mut extra.hidden, |entity| *entity);
-        extra.hidden.dedup();
+        lists.hidden.extend_from_slice(&list);
+        jobs::in_entity_order(&mut lists.hidden, |entity| *entity);
+        lists.hidden.dedup();
     }
-    extra.drop_hidden = Some(drop_undrawn);
+    stats.marks = marks;
     stats.entities = list.len() as u32;
     stats.measured = measured;
     stats.list = list;
-    stats.rest
-}
-
-/// Puts [`OutOfDrawRange`] on an entity or takes it off. (An entity despawned this
-/// frame: nothing.)
-#[inline]
-fn mark(commands: &mut Commands, entity: Entity, out: bool) {
-    if let Ok(mut entity) = commands.get_entity(entity) {
-        if out {
-            entity.try_insert(OutOfDrawRange);
-        } else {
-            entity.try_remove::<OutOfDrawRange>();
-        }
-    }
-}
-
-/// Leaves the listed entities' meshes out of the frame's list (what
-/// [`Hidden`](crate::Hidden)'s own job hands the renderer, for a game without one).
-#[inline]
-fn drop_undrawn(objects: &mut Vec<Object>, hidden: &[Entity]) {
-    if !hidden.is_empty() {
-        objects.retain(|object| hidden.binary_search(&object.2).is_err());
-    }
 }
 
 /// A [`Skin`] kept aside while its mesh is not drawn: without it the mesh is not bent.

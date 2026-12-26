@@ -108,7 +108,6 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
-mod draw_distance;
 mod grab;
 mod hands;
 mod hits;
@@ -167,7 +166,6 @@ pub use collide::{
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
 };
-pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
@@ -388,6 +386,11 @@ impl Plugin for Ps2Plugin {
         }
     }
 }
+
+// The draw distance, down here for the same reason as what follows: adding it moved no
+// line above.
+mod draw_distance;
+pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 
 // Last in the file, so that turning it off leaves every line number above (which panic
 // messages carry) as it was: a build without it is byte for byte the same.
