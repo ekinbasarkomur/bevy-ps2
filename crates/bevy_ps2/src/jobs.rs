@@ -83,7 +83,7 @@ pub enum Step {
 pub type Request = Option<Job>;
 
 /// The rank of most jobs: they run in the order their components first appeared.
-const LAST: u8 = u8::MAX - 1;
+const LAST: u8 = u8::MAX - 2;
 /// Ranks of the jobs that others build on, which run first whenever they were listed:
 /// animations pose the objects of scenes, then `Rotate` turns them, and only then do
 /// tweens, attachments and cameras move things (the order these had as systems).
@@ -95,8 +95,11 @@ pub const ROTATE: u8 = 1;
 ///
 /// The whole order of the update list, then: [`ANIMATE`], [`ROTATE`], [`MOVE`], the
 /// jobs without a rank of their own (in the order their components first appeared),
-/// [`POSE`].
+/// [`SIMULATE`], [`POSE`].
 pub const MOVE: u8 = 2;
+/// The rank of a job that moves bones by simulation (a ragdoll): after the animations
+/// and blends, before feet and hands are placed on what it made.
+pub const SIMULATE: u8 = u8::MAX - 1;
 /// The rank of a job that changes the pose the others have made (feet placed on the
 /// ground): it runs after every other job of the list, blends included.
 pub const POSE: u8 = u8::MAX;
@@ -118,7 +121,7 @@ pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
 }
 
 /// [`enlist`] for a job with a rank of its own: [`ANIMATE`], [`ROTATE`] or [`MOVE`]
-/// (before the others), or [`POSE`] (after them all).
+/// (before the others), [`SIMULATE`] (after the others) or [`POSE`] (after them all).
 pub fn enlist_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
     enlist_at(world, When::Update, TypeId::of::<T>(), rank, run);
 }

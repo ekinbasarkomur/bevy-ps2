@@ -100,6 +100,7 @@ Then the rest, in any order:
 | File | What |
 |---|---|
 | [collision.md](collision.md) | Shapes, triggers, sweeps |
+| [ragdoll.md](ragdoll.md) | Ragdolls, ropes and chains: the cost of a step |
 | [camera.md](camera.md) | Camera rigs |
 | [2d.md](2d.md) | Tile maps, sprite sheets, the 2D camera |
 | [ui.md](ui.md) | The UI kit, and `menu` on it |

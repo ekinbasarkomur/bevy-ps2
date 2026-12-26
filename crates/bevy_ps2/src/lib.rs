@@ -132,6 +132,7 @@ mod options;
 mod particles;
 mod projectile;
 mod properties;
+mod ragdoll;
 mod random;
 mod reactions;
 mod record;
@@ -209,6 +210,7 @@ pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes}
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
+pub use ragdoll::{Ragdoll, RagdollBody, RagdollBone, RagdollFrame, RagdollHinge};
 pub use random::Rng;
 pub use reactions::{
     BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,

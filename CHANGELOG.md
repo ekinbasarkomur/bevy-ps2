@@ -306,6 +306,39 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   not in the README's tables and the examples' index, when a custom property the
   loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
   an environment variable is not in `docs/settings.md`. No behaviour changed.
+- **Ragdolls, ropes and chains: `Ragdoll`, a body of points and sticks.** Moved by
+  Verlet's method a fixed step at a time (0.02 s, at most two a frame) and stopped by a
+  loaded level's collision; on a character, the points turn the bones of its scene after
+  the animations and blends and before `FootIk` and `HandIk` (a new job rank,
+  `jobs::SIMULATE`). The body is the game's data, a `RagdollBody`: points with their
+  sizes, sticks held exactly or only at a least share of their length, an optional trunk
+  held in its rest shape (`RagdollFrame` gives the body's up and across), hinges that bend
+  one way (`RagdollHinge`: knees, elbows, any number or none) and the bones the points
+  turn (`RagdollBone`: name, the two points, its parent in the table, the line that gives
+  its turn, its length). Fixed limits (48 points, 96 sticks, 8 hinges, 16 trunk points,
+  24 bones); the body is copied into the component, so it can be constants or made in
+  code; no allocation in a step. A game goes limp from the animated pose with a speed
+  (`Ragdoll::limp`, `go_limp`; the `AnimationPlayer` is stopped), reads and moves points
+  (`points`, `point_mut`, `set_point`, `move_by`), pins them (`pin`: the top of a rope),
+  takes the point nearest a line and drags it (`nearest_to_line`, `drag`, `let_go`),
+  pulls the body into a pose to get up (`pull_to`) and gives the bones back (`stop`). It
+  sleeps once still (`settled`): no cost until woken. Gravity, the shares of speed kept,
+  grip, rounds, step, sleep and the drag and pull shares are fields. Measured on a PC
+  (Apple M-series, release): 20 to 40 µs a step for a 17-point person; thrown down steps
+  forty ways it comes to rest in 250 steps (median, 531 the worst), every rigid stick
+  within 1 % at rest (0.71 % the worst) and about 5 % off (up to 15 %) while it tumbles.
+  **Not run on a console**; expected near a millisecond a step there. Based on the
+  ragdoll of the game FFNano, made general, with three additions that let a body come to
+  rest on steps: touching points held outside their surface in every round, a grip, and
+  a smoothed stillness with extra damping once nearly still. Guide:
+  [Ragdolls, ropes and chains](docs/collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks).
+- **`examples/ragdoll`**: a figure of boxes (made by `examples/ragdoll/make-assets.py`,
+  which also writes its rest points) goes limp at the top of four steps, tumbles down,
+  comes to rest, is dragged up by its head with R2 and the right stick, let go, and
+  pulled back to its feet with △, where its animation takes over; beside it a chain of
+  thirteen points made in code swings down from a pin and hangs, its end on the ground.
+  Scripted, 10 checks, passing on the PC and the web; compiles for the console, not run
+  on one.
 
 ## [0.12.0] - 2026-12-20
 
