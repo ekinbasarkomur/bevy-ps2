@@ -7,7 +7,11 @@
 //! Underneath is the plain [`Assist::help_scored`] (and [`Assist::help`]), for tests and
 //! for a game that keeps its own list. A game that never makes an [`AimAssist`] has none
 //! of this code: the job is enlisted from the component's `on_add` (see
-//! [`crate::jobs`]).
+//! [`crate::jobs`]). (Measured on the console build, 26 December 2026: with
+//! `#[require(AimHelp)]` on `AimAssist`, `quads`, which uses none of this, came out
+//! 1.5 KB larger, so the hook adds the `AimHelp` instead. Marking these functions
+//! `#[inline]` as in `hits.rs` made the web build of `quads` 7 KB larger, so they are
+//! not.)
 //!
 //! `docs/collision.md`, "Aim assist by property", is the guide.
 use crate::hits::{Assist, AssistHelp};
@@ -88,11 +92,11 @@ pub enum AimFrom {
 /// ```
 ///
 /// The help is worked out once a frame after the game's `Update`, when every entity's
-/// place is known, so the game reads in its `Update` what the last frame left. Removing
-/// the component sets the [`AimHelp`] back to [`AimHelp::NONE`].
+/// place is known, so the game reads in its `Update` what the last frame left. An
+/// [`AimHelp`] is added with it (when its commands are applied); removing the component
+/// sets that back to [`AimHelp::NONE`].
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_aim, on_remove = forget_aim)]
-#[require(AimHelp)]
 pub struct AimAssist {
     /// The cone, pull, slow-down, reach and preference ([`Assist`]).
     pub assist: Assist,
@@ -150,14 +154,19 @@ impl Default for AimHelp {
 }
 
 /// The eye, yaw and pitch of a view that looks along `forward` from `eye`.
-#[inline]
 fn angles_of(eye: Vec3, forward: Vec3) -> (Vec3, f32, f32) {
     let flat = sqrt(forward.x * forward.x + forward.z * forward.z);
     (eye, atan2(-forward.x, -forward.z), atan2(forward.y, flat))
 }
 
-/// The first [`AimAssist`] puts [`aim`] on the late list.
-fn enlist_aim(mut world: DeferredWorld, _: HookContext) {
+/// Each [`AimAssist`] gets an [`AimHelp`] beside it (unless it has one), and the first
+/// puts [`aim`] on the late list. (Not `#[require(AimHelp)]`: that put code into every
+/// game, `quads` 1.5 KB larger on the console.)
+fn enlist_aim(mut world: DeferredWorld, context: HookContext) {
+    world
+        .commands()
+        .entity(context.entity)
+        .insert_if_new(AimHelp::NONE);
     jobs::enlist_late::<AimAssist>(&mut world, |world, state, _| {
         jobs::with::<Aiming>(world, state, |(time, scenes, cameras, targets)| {
             aim(time, scenes, cameras, targets)
@@ -226,7 +235,6 @@ fn aim(
 }
 
 /// An [`AssistHelp`] with the target's index turned into its entity.
-#[inline]
 fn to_aim_help(found: AssistHelp, entity: impl FnOnce(usize) -> Option<Entity>) -> AimHelp {
     AimHelp {
         turn: found.turn,
