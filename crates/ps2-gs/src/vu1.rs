@@ -75,7 +75,7 @@ pub struct Setup<'a> {
     /// then not used). Such a batch is run by a second, slightly slower VU1 program.
     pub lights: Option<&'a Lights>,
     /// Fog by distance. A batch with fog, or with `scroll`, is run by one of two more
-    /// programs (see [`fog_ready`]).
+    /// programs, which a game loads only if it uses them (see [`Vu1::load_fog_programs`]).
     pub fog: Option<Fog>,
     /// Added to every corner's texture point, across and down, for textures that move
     /// (water, lava). Keep it within 0..1: with a repeating texture a whole turn changes
@@ -96,9 +96,13 @@ impl Setup<'_> {
 /// program has anyway, not the length of the line from the eye: a wall seen at an angle
 /// is fogged evenly across the screen.
 ///
+/// Any colour, start and end: the value is a straight line over depth, F = 255 nearer
+/// than `start` and 0 from `end` on (see [`Fog::line`]). That is all the graphics chip
+/// does for fog, and the vector unit works it out for three cycles a triangle more.
+///
 /// From the open documentation of the graphics chip (ps2tek's GS notes, PCSX2's GS
 /// sources): a triangle drawn with PRIM's FGE bit takes a fog value F per corner from
-/// the top byte of XYZF2, steps it across the triangle and shows
+/// XYZF2, steps it across the triangle and shows
 /// `(colour * F + FOGCOL * (0x100 - F)) >> 8`. NOT RUN ON A CONSOLE YET: neither the
 /// stepping nor the rounding of the mix has been measured.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -124,14 +128,6 @@ impl Fog {
         let (offset, scale) = self.line();
         (offset + w * scale).clamp(0.0, 255.0) as u8
     }
-}
-
-/// Whether batches with fog or moving texture points can go to the vector unit. Always
-/// on PC and web, where the Rust reference is the program. On a console: only once the
-/// two programs have been assembled and compared with their references there (see
-/// `FOG_PROGRAMS` in this file); until then such meshes must be drawn on the CPU.
-pub fn fog_ready() -> bool {
-    imp::FOG_READY
 }
 
 /// Coloured lighting for a batch: up to three lights that shine from a direction, and
@@ -836,9 +832,6 @@ pub fn settle(corners: &[u128]) {
 mod imp {
     use super::Batch;
 
-    /// The reference does fog and moving texture points like everything else.
-    pub const FOG_READY: bool = true;
-
     pub struct Vu1 {
         /// What the batches queued so far would send to the GS.
         queued: alloc::vec::Vec<alloc::vec::Vec<u128>>,
@@ -895,6 +888,15 @@ mod imp {
         pub fn status(&self) -> (u32, u32) {
             (0, 0)
         }
+
+        /// Nothing to load here: the reference does fog and moving texture points
+        /// like everything else.
+        pub fn load_fog_programs(&mut self) {}
+
+        /// Always: see [`Vu1::load_fog_programs`].
+        pub fn fog_ready(&self) -> bool {
+            true
+        }
     }
 }
 
@@ -912,26 +914,29 @@ mod imp {
     static LIT_PROGRAM: &[u8] = include_bytes!("../vu/mesh_lit.bin");
     /// Where it starts in VU1's program memory, in instructions.
     const LIT_AT: u32 = (PROGRAM.len() / 8) as u32;
-    /// The two programs with fog and moving texture points: `mesh_fog.bin`, then
-    /// `mesh_lit_fog.bin`. THE SWITCH: `None` until both have been assembled
-    /// (tools/build-vu.sh) and `vu1test` has found them equal to their references on a
-    /// console. Then this becomes
-    /// `Some([include_bytes!("../vu/mesh_fog.bin"), include_bytes!("../vu/mesh_lit_fog.bin")])`
-    /// and nothing else changes: the programs are loaded behind the other two, `vu1test`
-    /// compares them, and the renderer sends fogged and scrolling meshes here instead of
-    /// drawing them on the CPU.
-    static FOG_PROGRAMS: Option<[&[u8]; 2]> = None;
-    pub const FOG_READY: bool = FOG_PROGRAMS.is_some();
+    /// The two programs with fog and moving texture points. Named only by
+    /// [`Vu1::load_fog_programs`], so that they are in a game's program only if it has
+    /// fog or a moving texture (the renderer reaches that function through a pointer
+    /// left by the fog's own job).
+    static FOG_PROGRAM: &[u8] = include_bytes!("../vu/mesh_fog.bin");
+    static LIT_FOG_PROGRAM: &[u8] = include_bytes!("../vu/mesh_lit_fog.bin");
+    // Their lengths, without naming their bytes.
+    const LIT_LENGTH: u32 = (include_bytes!("../vu/mesh_lit.bin").len() / 8) as u32;
+    const FOG_LENGTH: u32 = (include_bytes!("../vu/mesh_fog.bin").len() / 8) as u32;
+    const _: () = assert!(
+        include_bytes!("../vu/mesh_fog.bin").len() % 16 == 0
+            && include_bytes!("../vu/mesh_lit_fog.bin").len() % 16 == 0,
+        "the fog programs travel as whole quadwords"
+    );
+    /// [`Vu1::draw_shared_extended`], through a pointer.
+    type DrawExtended = fn(&mut Vu1, &crate::Screen, &super::Setup, &[u128], bool) -> bool;
     /// Where a batch's program starts: after the two above come the two with fog.
     fn program_at(lit: bool, extended: bool) -> u32 {
-        match (extended, lit, FOG_PROGRAMS) {
-            (false, false, _) => 0,
-            (false, true, _) => LIT_AT,
-            (true, false, _) => LIT_AT + (LIT_PROGRAM.len() / 8) as u32,
-            (true, true, Some([fog, _])) => {
-                LIT_AT + (LIT_PROGRAM.len() / 8) as u32 + (fog.len() / 8) as u32
-            }
-            (true, true, None) => 0,
+        match (extended, lit) {
+            (false, false) => 0,
+            (false, true) => LIT_AT,
+            (true, false) => LIT_AT + LIT_LENGTH,
+            (true, true) => LIT_AT + LIT_LENGTH + FOG_LENGTH,
         }
     }
 
@@ -993,6 +998,9 @@ mod imp {
         packet: Vec<u128>,
         /// A chain of tags, commands and data queued by `draw`, sent together by `flush`.
         queued: Vec<u128>,
+        /// Once the programs with fog and moving texture points have been queued for
+        /// loading (see [`Vu1::load_fog_programs`]): what queues a batch for them.
+        fog: Option<DrawExtended>,
     }
 
     /// Waits until `idle` says so. False if it never does: VU1 is stuck.
@@ -1019,6 +1027,7 @@ mod imp {
             let mut vu1 = Vu1 {
                 packet: Vec::new(),
                 queued: Vec::new(),
+                fog: None,
             };
             // MPG's data must start on an 8-byte boundary: a NOP in front puts it there.
             let mut words = Vec::new();
@@ -1029,19 +1038,6 @@ mod imp {
                         .chunks_exact(4)
                         .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
                 );
-            }
-            if let Some([fog, lit_fog]) = FOG_PROGRAMS {
-                for (program, at) in [
-                    (fog, program_at(false, true)),
-                    (lit_fog, program_at(true, true)),
-                ] {
-                    words.extend([NOP, MPG | ((program.len() / 8) as u32) << 16 | at]);
-                    words.extend(
-                        program
-                            .chunks_exact(4)
-                            .map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]])),
-                    );
-                }
             }
             // How unpacked data is spread over memory, and where the program finds a
             // batch: set once, they stay.
@@ -1078,9 +1074,9 @@ mod imp {
             if batch.is_empty() {
                 return true;
             }
-            // Fog and moving texture points need programs that may not be there yet
-            // (see `FOG_PROGRAMS`); the caller asks `fog_ready` first. Not drawn.
-            if batch.extended() && !FOG_READY {
+            // Fog and moving texture points need programs that may not be loaded
+            // (see `load_fog_programs`); the caller asks `fog_ready` first. Not drawn.
+            if batch.extended() && self.fog.is_none() {
                 return true;
             }
             batch.finish();
@@ -1134,7 +1130,12 @@ mod imp {
                 return self.draw(&mut batch);
             }
             if setup.extended() {
-                return self.draw_shared_extended(screen, setup, corners, changed);
+                // Through the pointer `load_fog_programs` leaves, so that a game without
+                // fog does not carry this path. Until then, not drawn (as in `draw`).
+                return match self.fog {
+                    Some(extended) => extended(self, screen, setup, corners, changed),
+                    None => true,
+                };
             }
             if let Some(lights) = setup.lights {
                 return self.draw_shared_lit(screen, setup, lights, corners, changed);
@@ -1215,9 +1216,6 @@ mod imp {
             corners: &[u128],
             changed: bool,
         ) -> bool {
-            if !FOG_READY {
-                return true; // as in `draw`
-            }
             let triangles = corners.len() / (3 * super::CORNER);
             let unpack = |count: usize, at: usize| UNPACK_V4_32 | (count as u32) << 16 | at as u32;
             let header = match setup.lights {
@@ -1298,6 +1296,42 @@ mod imp {
             (VIF1_STAT.read(), GIF_STAT.read())
         }
 
+        /// Loads the two programs with fog and moving texture points into VU1, behind
+        /// the other two: queued in front of the next batches, sent with them by
+        /// [`Vu1::flush`] (VIF1 waits for a running program to end before it takes a
+        /// new one). Once is enough; later calls do nothing. Their 1.8 KB are in the
+        /// game's program only if something names this function.
+        pub fn load_fog_programs(&mut self) {
+            if self.fog.is_some() {
+                return;
+            }
+            for (program, at) in [
+                (FOG_PROGRAM, program_at(false, true)),
+                (LIT_FOG_PROGRAM, program_at(true, true)),
+            ] {
+                let instructions = (program.len() / 8) as u32;
+                self.queued.push(tag(
+                    CNT,
+                    program.len() / 16,
+                    0,
+                    [FLUSH, MPG | instructions << 16 | at],
+                ));
+                self.queued.extend(program.chunks_exact(16).map(|q| {
+                    let mut bytes = [0; 16];
+                    bytes.copy_from_slice(q);
+                    u128::from_le_bytes(bytes)
+                }));
+            }
+            self.fog = Some(Vu1::draw_shared_extended);
+        }
+
+        /// Whether batches with fog or moving texture points can go to VU1: once
+        /// [`Vu1::load_fog_programs`] has been called. Until then the caller draws such
+        /// meshes on the CPU.
+        pub fn fog_ready(&self) -> bool {
+            self.fog.is_some()
+        }
+
         /// For diagnostics: `count` quadwords of VU1's data memory from address `at`.
         /// VU1's memory is visible to the CPU at 0x1100C000 while VU1 is not running.
         pub fn memory(&self, at: usize, count: usize) -> Vec<u128> {
@@ -1310,3 +1344,230 @@ mod imp {
 }
 
 pub use imp::Vu1;
+
+/// A model of VU1 that runs the assembled programs on a PC (tests only).
+#[cfg(all(test, not(target_arch = "mips64")))]
+#[path = "vu1_model.rs"]
+mod model;
+
+/// The assembled programs, run by the model, against their references: the bytes a
+/// console loads, checked step for step on a PC.
+#[cfg(all(test, not(target_arch = "mips64")))]
+mod programs {
+    use super::*;
+    use crate::{Region, Screen};
+
+    const PLAIN: &[u8] = include_bytes!("../vu/mesh.bin");
+    const LIT: &[u8] = include_bytes!("../vu/mesh_lit.bin");
+    const FOG: &[u8] = include_bytes!("../vu/mesh_fog.bin");
+    const LIT_FOG: &[u8] = include_bytes!("../vu/mesh_lit_fog.bin");
+
+    fn lights() -> Lights {
+        Lights {
+            towards: [[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]],
+            colors: [[0.5, 0.0, 0.0], [0.0, 0.25, 0.0], [4.0, 4.0, 4.0]],
+            up: [0.0, 1.0, 0.0],
+            sky: [0.25, 0.25, 0.5],
+            ground: [0.125, 0.0, 0.0],
+        }
+    }
+
+    /// A small number generator, so that the triangles are the same in every run.
+    struct Numbers(u32);
+    impl Numbers {
+        fn next(&mut self) -> f32 {
+            self.0 = self.0.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (self.0 >> 8) as f32 / (1 << 24) as f32
+        }
+        fn between(&mut self, low: f32, high: f32) -> f32 {
+            low + (high - low) * self.next()
+        }
+    }
+
+    /// Triangles all over the view and beyond it, near and far, both ways round.
+    fn triangles(count: usize, seed: u32) -> Vec<u128> {
+        let mut n = Numbers(seed);
+        let mut data = Vec::new();
+        for _ in 0..count {
+            let centre = [
+                n.between(-1.3, 1.3),
+                n.between(-1.3, 1.3),
+                n.between(-0.1, 1.2),
+            ];
+            let normal = {
+                let v = [
+                    n.between(-1.0, 1.0),
+                    n.between(-1.0, 1.0),
+                    n.between(-1.0, 1.0),
+                ];
+                let length = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-3);
+                v.map(|x| x / length)
+            };
+            let color = [n.next(), n.next(), n.next(), n.next()];
+            for _ in 0..3 {
+                let position = [
+                    centre[0] + n.between(-0.3, 0.3),
+                    centre[1] + n.between(-0.3, 0.3),
+                    centre[2] + n.between(-0.1, 0.1),
+                ];
+                data.extend(corner(position, normal, [n.next(), n.next()], color));
+            }
+        }
+        data
+    }
+
+    /// Runs one batch through the model and its reference; the model's output must be
+    /// the reference's, word for word. Returns cycles per triangle.
+    fn same(program: &[u8], setup: &Setup, corners: &[u128]) -> f64 {
+        let screen = Screen::init_in(Region::Ntsc);
+        let mut batch = Batch::new(&screen, setup);
+        batch.triangles(corners);
+        batch.finish();
+        let expected = batch.expected();
+        let output = match (batch.lit(), batch.extended()) {
+            (false, false) => OUTPUT,
+            (true, false) => LIT_OUTPUT,
+            (false, true) => FOG_OUTPUT,
+            (true, true) => LIT_FOG_OUTPUT,
+        };
+        let run = model::run(program, batch.memory(), batch.len() as u16);
+        assert_eq!(run.kicked, Some(output), "xgkick names the output");
+        let got = &run.memory[output..output + expected.len()];
+        let mut differ = 0;
+        for (i, (got, want)) in got.iter().zip(&expected).enumerate() {
+            if got != want {
+                differ += 1;
+                std::println!("  output[{i}] = {got:#034x}, reference {want:#034x}");
+            }
+        }
+        assert_eq!(differ, 0, "the program's output differs from its reference");
+        assert!(
+            run.stalls.is_empty(),
+            "the program waits for a result: {:?}",
+            run.stalls
+        );
+        run.cycles as f64 / batch.len() as f64
+    }
+
+    fn base() -> Setup<'static> {
+        let screen = Screen::init_in(Region::Ntsc);
+        // A perspective: w = z + 0.5, so that depth (and fog) differ between corners.
+        let [g0, g1, g2, g3] = guard(&screen);
+        Setup {
+            matrix: [
+                g0,
+                g1,
+                [0, 1, 2, 3].map(|i| g2[i] + g3[i]),
+                g3.map(|v| v * 0.5),
+            ],
+            to_light: [0.0, 0.6, 0.8],
+            ambient: 0.25,
+            double_sided: false,
+            base: [255.0, 200.0, 100.0, 128.0],
+            texture: None,
+            cutout: None,
+            see_through: false,
+            skip_outside: true,
+            lights: None,
+            fog: None,
+            scroll: [0.0; 2],
+        }
+    }
+
+    fn fog() -> Option<Fog> {
+        Some(Fog {
+            color: [200, 190, 180],
+            start: 0.6,
+            end: 1.4,
+        })
+    }
+
+    #[test]
+    fn the_plain_programs_equal_their_references() {
+        let lights = lights();
+        for skip_outside in [true, false] {
+            for double_sided in [false, true] {
+                let setup = Setup {
+                    skip_outside,
+                    double_sided,
+                    ..base()
+                };
+                let corners = triangles(MAX_TRIANGLES, 7);
+                let plain = same(PLAIN, &setup, &corners);
+                let lit = Setup {
+                    lights: Some(&lights),
+                    ..setup
+                };
+                let coloured = same(LIT, &lit, &corners);
+                std::println!("cycles a triangle: plain {plain:.1}, coloured lights {coloured:.1}");
+            }
+        }
+    }
+
+    /// Fog over a world-sized view: depth (w) from about 40 to 170, a fog from 45 to 95
+    /// (a game world's numbers; any work).
+    #[test]
+    fn fog_over_a_long_view_equals_its_reference() {
+        let lights = lights();
+        let near = base();
+        let [g0, g1, g2, g3] = near.matrix;
+        let setup = Setup {
+            matrix: [
+                g0,
+                g1,
+                [0, 1, 2, 3].map(|i| g2[i] + g3[i] * 100.0),
+                g3.map(|v| v * 50.0),
+            ],
+            fog: Some(Fog {
+                color: [170, 180, 190],
+                start: 45.0,
+                end: 95.0,
+            }),
+            ..near
+        };
+        let corners = triangles(MAX_TRIANGLES, 21);
+        let fogged = same(FOG, &setup, &corners);
+        let lit = Setup {
+            lights: Some(&lights),
+            ..setup
+        };
+        let coloured = same(LIT_FOG, &lit, &corners);
+        assert_eq!((fogged.round(), coloured.round()), (73.0, 85.0));
+    }
+
+    #[test]
+    fn the_programs_with_fog_equal_their_references() {
+        let lights = lights();
+        for (fog, scroll) in [
+            (fog(), [0.0; 2]),
+            (fog(), [0.25, 0.5]),
+            (None, [0.75, 0.125]),
+        ] {
+            for skip_outside in [true, false] {
+                for double_sided in [false, true] {
+                    let setup = Setup {
+                        skip_outside,
+                        double_sided,
+                        fog,
+                        scroll,
+                        ..base()
+                    };
+                    for (seed, count) in [(3, MAX_TRIANGLES), (11, 1), (12, 2), (13, 37)] {
+                        let corners = triangles(count, seed);
+                        let fogged = same(FOG, &setup, &corners);
+                        let lit = Setup {
+                            lights: Some(&lights),
+                            ..setup
+                        };
+                        let coloured = same(LIT_FOG, &lit, &corners);
+                        if count == MAX_TRIANGLES {
+                            std::println!(
+                                "cycles a triangle: fog {fogged:.1}, coloured lights and fog {coloured:.1}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

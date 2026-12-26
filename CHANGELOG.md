@@ -86,6 +86,37 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
   and an additive breath turns the torso about its x axis only. 8 checks, passing on the
   PC and the web; compiles for the console, not run on one.
+- **Fog on the vector unit.** The two vector-unit programs with fog and moving texture
+  points (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) are assembled, and on a console a game
+  with a `Fog` now draws its fogged meshes there instead of on the main CPU: the first
+  frame with fog loads them (`Vu1::load_fog_programs`, 1.8 KB), behind the two programs
+  VU1 always has. Only the `Fog` resource's own job names them, so a game without fog
+  does not carry them (`hello` and `rally` did not grow; `quads` grew 512 bytes, see
+  below). The fog's colour, start and end are the game's to choose and change at any
+  time. A moving texture (`UvScroll`) uses the same programs in a game with fog; in a
+  game without fog a console still draws it on the main CPU. **Not run on a console**:
+  `console-todo/fog.md` lists what to run there.
+- **A model of VU1 for tests** (`ps2-gs`, `src/vu1_model.rs`, tests only): runs the
+  assembled bytes of all four vector-unit programs on a PC and compares what they write
+  with their Rust references, word for word, with no waits. It gives `mesh` and
+  `mesh_lit` the 70 and 82 cycles a triangle a console measured, and the two fog
+  programs 73 and 85. `cargo test -p ps2-gs` runs it, now also on CI.
+- **`examples/fog`**: nine blocks from 5 to 99.5 metres, the camera's far end at 100; a
+  fog from 45 to 95 metres, then one from 10 to 40 in another colour, then none, then
+  the thick one under coloured lights. 11 checks (each block against the graphics
+  chip's mix for its distance), passing on the PC and the web; links for the console,
+  not run on one.
+
+### Changed
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
+- `examples/vu1test` loads the fog programs and compares them on a console (two checks
+  more on a PC, six more on a console).
+- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
+- A console game with fog grows by the two programs and the code that sends batches to
+  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
+  (the renderer now decides at run time whether a fogged mesh can go to the vector
+  unit).
 
 ## [0.12.0] - 2026-12-20
 

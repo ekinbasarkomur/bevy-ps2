@@ -95,6 +95,8 @@ pub const POSE: u8 = u8::MAX;
 /// And of the late jobs: meshes are bent to their bones before anything else looks at
 /// where things are.
 pub const BEND: u8 = 0;
+/// A late job that hands on what a later one takes (the fog, for the effects' job).
+pub const HAND_ON: u8 = 1;
 
 /// Puts the job for components of type `T` on the list, unless it is there. Called from
 /// `T`'s `on_add` hook.
@@ -113,7 +115,8 @@ pub fn enlist_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
     enlist_at(world, When::Update, TypeId::of::<T>(), rank, run);
 }
 
-/// [`enlist_late`] for a job that runs before the others: `rank` is [`BEND`].
+/// [`enlist_late`] for a job that runs before the others: `rank` is [`BEND`] or
+/// [`HAND_ON`].
 pub fn enlist_late_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: Job) {
     enlist_at(world, When::Late, TypeId::of::<T>(), rank, run);
 }

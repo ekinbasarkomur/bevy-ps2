@@ -1,42 +1,103 @@
-# Console run: fog and moving textures (branch `feat/fog`)
+# Console run: fog on the vector unit (branch `feat/console-fog`)
 
-Nothing of this branch has run on a console, and its two vector-unit programs have
-never been through the assembler. Delete this file once the run is done and the docs
+Nothing of fog has run on a console. Delete this file once the run is done and the docs
 say what was seen.
 
-What the console build does today: a mesh under `Fog`, or with a `UvScroll` that has
-moved, is drawn by the main CPU (`unit_can` in `crates/bevy_ps2/src/render3d.rs`), with
-`Screen::triangle_3d_fogged` (PRIM with FGE, XYZF2, FOGCOL). The vector unit runs only
-its two old programs. `mesh.vsm`, `mesh_lit.vsm` and their `.bin` are untouched.
+What the console build does now: the two vector-unit programs with fog and moving
+texture points (`crates/ps2-gs/vu/mesh_fog.bin`, `mesh_lit_fog.bin`) are assembled
+(`tools/build-vu.sh`, dvp-as) and committed. A game with a `Fog` loads them the first
+frame it has fog (`Vu1::load_fog_programs`, called by the `Fog` resource's job in
+`crates/bevy_ps2/src/render3d.rs`, `enlist_fog`): two MPG commands, each behind a
+FLUSH, queued in front of that frame's batches. From the next frame on, fogged meshes
+go to the vector unit; the frame before, the main CPU draws them as it did before this
+branch. A `UvScroll` in a game without fog is still drawn on the CPU.
 
-## 1. First run, as it is (CPU path)
+What was checked on the Mac: the assembled bytes of all four programs run on a model of
+VU1 (`crates/ps2-gs/src/vu1_model.rs`; `cargo test -p ps2-gs`) and equal their Rust
+references word for word, on 110-, 37-, 2- and 1-triangle batches with and without fog,
+scroll, the outside test and double-sided; no waits; 70.3, 82.3, 73.3 and 85.3 cycles a
+triangle (the model counts 70 and 82 for the two programs the console has run, as it
+measured). The model is written from PCSX2's sources and ps2tek; its float maths is the
+PC's, and its timing rules (results and flags after four cycles, Q after seven) are what
+the console must confirm.
+
+## 1. What must not have changed
 
 ```sh
-./x ps2 mist --release --test     # 17 checks
-./x ps2 mist --test               # debug build
-./x ps2 vu1test --release --test  # 22 checks as before on a console (18 on a PC), plus two lines "skipped: mesh_fog.vsm ..."
 ./x ps2 quads --release --test    # 0x3d83e41d
 ./x ps2 cubes --release --test    # 0x97fc3c44
-./x ps2 rally --release --test    # 7
-./x ps2 scene --release --test    # 18
-./x ps2 dusk --release --test     # 23
+./x ps2 rally --release --test    # 7, and its frame time as before (6.6 ms)
+./x ps2 dusk --release --test     # 23, 4.5 ms (no fog: must cost what it did)
 ```
 
-`mist` prints `posts without fog [...]` and `posts in the fog [...]` (eight colours
-each) and `framebuffer crc32` (PC: `0xcc39bd58`, the software model's). Keep the whole
-output and `mist.raw` (written beside the program). Expected to differ from the PC if
-the chip's fog is not what the model assumes; the checks allow 3 per channel for the mix
-and are exact only for "beyond the end = the fog's colour" and for `NoFog`.
+## 2. The programs against their references
 
-On the TV: a green ground running into grey mist, eight red posts on the right, each
-paler than the one before, the last one gone; a yellow beacon on the left that is not
-pale; blue sky above, joined to the mist without a line; a pond on the left whose
-pattern (red and green squares) slides sideways, then jumps about during the checks,
-then flows slowly.
+```sh
+./x ps2 vu1test --release --test  # 28 checks (22 as before, and six new)
+```
 
-## 2. Measure the chip's fog (before calling any of it exact)
+New: `VU1 takes the programs with fog` (twice), `VU1 ran the batch with fog`,
+`the program with fog equals its reference`, and the same two `with coloured lights and
+fog`. A difference prints the quadwords (`mesh_fog output[i] = ..., reference ...`):
 
-The model (`crates/ps2-softgs/src/lib.rs`: `fogged`, and the fog `Shading` in
+- every quadword wrong, or VU1 stuck: the MPG load (in `load_fog_programs`: a CNT tag
+  with `[FLUSH, MPG | instructions << 16 | address]` and the program as quadwords;
+  addresses 224 and 332, behind `mesh` (104) and `mesh_lit` (120));
+- the fourth word of an XYZF quadword (fog x 16; corner c: plus 0x8000): `mtir`/`ior`/
+  `isw.w` near the end of the loop;
+- a triangle drawn or skipped wrongly: the `fmand` five instructions after the area's
+  `opmsub` (the model says four is the least; the program has one to spare);
+- the first two words of an STQ quadword: the scroll offset added in `addw.x`/`addw.y`.
+
+If the program is right and the reference wrong, change both, run `cargo test -p ps2-gs`
+and `./x pc fog --release --test` again (the checksums will move).
+
+## 3. The picture
+
+```sh
+./x ps2 fog --release --test      # 11 checks
+./x ps2 mist --release --test     # 17 checks
+```
+
+`fog` prints, at each look, the nine blocks' colours (`blocks [...]`), the frame's
+`work N us (3D N us)` and `vu1 true`, and at the end `framebuffer crc32` (PC and web:
+`0x6f0844ce`). Keep the whole output and `fog.raw` (written beside the program; the PC
+writes the same file) and compare the two pictures pixel by pixel. `mist` prints
+`framebuffer crc32` (PC: `0xcc39bd58`); keep `mist.raw`.
+
+On the TV (`fog`): nine orange blocks fanned from left to right, the far ones
+smaller-looking only by distance; a green ground. After a moment the far ones turn grey
+one by one (the last one wholly grey); then a thick purple fog in which only the first
+block stays orange; then all orange again; then the purple fog under brighter, coloured
+light.
+
+The checks allow 3 per channel for the mix and are exact only for "beyond the end = the
+fog's colour". A fail on the mix means the chip's fog arithmetic is not what the model
+assumes: go on with step 5.
+
+## 4. What fog costs
+
+Note the `work` and `3D` microseconds of `fog`'s look at step 10 (no fog), step 20 (the
+fog from 45 to 95 metres), step 30 (10 to 40) and step 40 (fog removed again). Step 20
+minus step 10 is what fog costs a frame of 187 triangles on the vector unit; step 40
+must equal step 10. The model says 3 cycles a triangle more (about 4 %).
+
+For a number that means something, `dusk` with fog: add one line to `examples/dusk`'s
+`main` (`.insert_resource(Fog::new(GLOW, 6.0, 30.0))`, any colour), run
+`./x ps2 dusk --release --test` (1108 triangles, 4.5 ms without) and note frame 21's
+`work` and `3D`. Do not commit that line.
+
+Before this branch a console drew every fogged mesh on the main CPU: for the old cost,
+check out `develop` and run `fog`'s steps 10 and 20 there (the example is new; copy
+`examples/fog` over).
+
+Program size: `ls -l target/ps2/release/fog.elf`, and `python3 tools/size-guard.py ps2`
+(hello, quads, rally: what a game without fog pays; the Mac measured hello +0, quads
++512 bytes, rally -384 against `develop`).
+
+## 5. The chip's fog arithmetic (before calling any of it exact)
+
+The software model (`crates/ps2-softgs/src/lib.rs`: `fogged`, and the fog `Shading` in
 `triangle`) assumes two things. Both need dumps, in the manner of `examples/shades`
 (52 triangles for the colour stepping) and `examples/texels`:
 
@@ -45,107 +106,23 @@ The model (`crates/ps2-softgs/src/lib.rs`: `fogged`, and the fog `Shading` in
   254, 255 against fog colours 0, 128, 255. Tells `(C*F + FC*(256-F)) >> 8` from a mix
   by F/255, from rounding instead of cutting, and whether F = 255 leaves C untouched.
   Then the same with a texture (MODULATE; is fog applied after the texture, per
-  channel, alpha left alone?) and with blending on (is the fogged colour what is
-  blended; does the alpha test see the unfogged alpha?).
+  channel, alpha left alone?) and with blending on.
 - **The stepping.** F different at the corners: the 52 shapes of `shades` with F in
-  place of a colour channel and a flat colour, dumped whole. First question: is F
-  stepped exactly as a Gouraud channel (the model's assumption: anchor, 8-bit
-  reciprocal of the area, blocks of 8 x 2)? Compare each dump with the model's picture;
-  where they differ, fit as for colours. Also one triangle with fog and Gouraud colours
-  together, and one drawn flat-shaded (PRIM without IIP) with differing F: is F still
-  stepped?
-- Send the corners both ways: XYZF2 as "address + data" (what the CPU path sends) and
-  packed XYZF2 in a GIF tag with REGS 0x412 (what the new programs send: F in bits
-  4..11 of the fourth word, Z in bits 4..27 of the third, the "do not draw" bit 15 of
-  the fourth word beside F). Check that a corner with that bit and a nonzero F is
-  skipped, and that depth comes out the same as through XYZ2.
+  place of a colour channel, dumped whole. Is F stepped exactly as a Gouraud channel?
+  Also one triangle drawn flat-shaded (PRIM without IIP) with differing F.
+- Corners sent both ways: XYZF2 as "address + data" (the CPU path) and packed in a GIF
+  tag with REGS 0x412 (the programs: F in bits 4..11 of the fourth word, Z in bits
+  4..27 of the third, "do not draw" bit 15 of the fourth word). Check that a corner with
+  that bit and a nonzero F is skipped, and that depth comes out as through XYZ2.
 
 Put what is found into the model, then into `docs/PLATFORMS.md`, and only then drop
 "from documentation" from the comments and docs.
 
-## 3. Assemble the two programs
-
-```sh
-tools/build-vu.sh
-git status crates/ps2-gs/vu      # mesh.bin and mesh_lit.bin must be unchanged
-```
-
-It assembles every `.vsm` in the folder and prints each program's length: expect
-`mesh_fog.bin: 107 instructions`, `mesh_lit_fog.bin: 123 instructions`. The sources
-were never assembled: expect to fix spelling first. Places to look at: `maxx.zw`,
-`miniw.w`, `ftoi4` without a field list, `mtir vi11, vf31w` / `vf24w`, `ior`.
-
-## 4. The switch
-
-`crates/ps2-gs/src/vu1.rs`, in the console's `mod imp`:
-
-```rust
-static FOG_PROGRAMS: Option<[&[u8]; 2]> = None;
-// becomes
-static FOG_PROGRAMS: Option<[&[u8]; 2]> = Some([
-    include_bytes!("../vu/mesh_fog.bin"),
-    include_bytes!("../vu/mesh_lit_fog.bin"),
-]);
-```
-
-Nothing else changes: the programs are loaded behind the other two, `fog_ready()`
-becomes true, `vu1test` compares them, and the renderer sends fogged and scrolling
-meshes to the vector unit.
-
-## 5. vu1test with the programs
-
-```sh
-./x ps2 vu1test --release --test   # 26 checks: the 22 from before and four new ones
-```
-
-The new ones: `VU1 ran the batch with fog`, `the program with fog equals its reference`,
-and the same two `with coloured lights and fog`. Each batch has three triangles: one
-with fog values 255 (held), about 127 and 0 (held), one facing away (fog value and "do
-not draw" bit in one word), one skipped for reaching outside. A difference prints the
-quadwords. Things that would show there:
-
-- the fourth word of an XYZF quadword (fog x 16; corner c: plus 0x8000): `mtir`/`ior`/
-  `isw.w` timing in lines 61-63 (mesh_fog) and 75-77 (mesh_lit_fog);
-- the third word (depth x 16): the settings give these programs sixteen times the
-  depth scale (`extended_scale_offset`);
-- the first two words of an STQ quadword: the offset added in `addw.x`/`addw.y`;
-- a triangle drawn or skipped wrongly: the `fmand` four lines after the area's
-  `opmsub` must still see that result (lines 50/55 and 63/69: only `mini`, `max` and
-  `ftoi` in between, as in the old programs).
-
-The reference is what PC and web draw: if the program is right and the reference
-wrong, change both and run `mist` on a PC again (its checksum will move).
-
-The pictures of the fog batches land left of the middle, above the lit white triangle;
-no pixel check looks there.
-
-## 6. Then: mist again, and the frame times
-
-```sh
-./x ps2 mist --release --test
-./x ps2 dusk --release --test     # no fog: must cost what it did (4.5 ms)
-./x ps2 rally --release --test    # the same (6.6 ms)
-```
-
-Note `frame 21: ... work N us (3D N us)` of `mist` in three states: with
-`FOG_PROGRAMS = None` (CPU path), with the programs, and with the programs but the
-`Fog` resource taken out of `examples/mist` (insert it never: comment the line in
-`script`). The second minus the third is what fog costs on the vector unit: by the
-count in the sources 3 cycles in 70 (and 3 in 82 with coloured lights), about 4 %.
-For a number that means something, do the same in `dusk` with one line added
-(`.insert_resource(Fog::new(GLOW, 6.0, 30.0))`): 1108 triangles, 4.5 ms without.
-Program size: `ls -l target/ps2/release/mist.elf`, and `quads.elf` against
-`integration` (what a game that uses none of this pays).
-
 ## Could not be checked here
 
-- Everything in 2 to 6. The console build was only compiled
-  (`cargo rustc --target ps2-ee.json`), not linked.
-- Whether the CPU path's fogged triangles (XYZF2 as "address + data") show at all on
-  the chip: the register numbers and bit positions are from ps2tek and from memory of
-  PCSX2's sources.
-- `UvScroll` moved by its speed uses the real frame time on a console; `mist` checks
-  only that the offset stays within 0..1, starts over at least twice in 40 frames and
-  moves in at least 30 of them.
+- Everything above. The console build was linked (`./x ps2 fog --release`: no
+  forbidden instructions), not run.
+- Whether VIF1 takes MPG inside a chain in front of the batches as assumed (FLUSH, then
+  MPG with the program behind the tag, 8-byte aligned).
 - Fog on a see-through mesh, on a cut-out and on a bent (boned) mesh: no example does
   it. The code path is the same as for the others.
