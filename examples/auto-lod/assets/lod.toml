@@ -1,0 +1,17 @@
+# How this game's models are made ready for the console (tools/lod.py, docs/lod.md).
+# The converter reads this file; it is not copied into the game's files.
+
+# Every model.
+[default]
+# The top version: at most 2,000 triangles an object, textures at most 256 a side.
+LodTopTriangles = 2000
+LodTopTexture = 256
+# Three coarser versions after it.
+LodLevels = 3
+# A quarter, a twelfth and a fiftieth of the top version's triangles.
+LodTriangles = [0.25, 0.08, 0.02]
+# Their textures' longest sides, and how many colours each keeps.
+LodTextures = [128, 64, 32]
+LodColours = [255, 128, 32]
+# From how far away (metres) each is shown.
+LodDistances = [8, 16, 30]

@@ -442,6 +442,12 @@ this draws all of them. A game asks with one line,
   good step.
 - Not for boned meshes.
 
+You need not make them at all: the converter makes them from a high-detail model, and
+cuts that model down to the console's budget first, by settings you choose for the
+game, a kind of model or one object (custom properties `LodLevels`, `LodTriangles`,
+`LodTextures`, `LodDistances`, `NoAutoLod` and others). Versions made by hand always
+win over automatic ones. See [Automatic levels of detail](lod.md).
+
 ## Bones
 
 A mesh with an armature arrives with it: the bones become entities (named as in
@@ -517,6 +523,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | `gltf2scene: object 'X' uses a raw matrix; export from Blender with TRS transforms` | Stops the build. The file did not come from Blender's exporter with default settings |
 | `gltf2scene: armature 'X': a bone is outside the exported scene` | Stops the build. The armature is not in the exported collection: move it there |
 | `gltf2scene: mesh 'X': more than 256 bones in one armature` | Stops the build |
+| `level of detail 'X': ...` and its lines, `warning: X_LOD2: ... over its target` | The automatic levels of detail: see [What the build prints](lod.md#what-the-build-prints) |
 | `gltf2scene: Pillow is not installed (pip install -r requirements.txt); it is needed to convert textures` | Stops the build. Install Pillow: see [Getting started](getting-started.md#python-packages) |
 
 In the game, a scene that cannot be loaded is a `SceneError` (see the

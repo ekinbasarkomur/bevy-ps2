@@ -38,6 +38,35 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
+- **Automatic levels of detail in the asset converter.** Give it a high-detail model
+  and it makes the console's versions: the top version cut down to a triangle budget
+  (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
+  texture at most 256 a side, and any number of coarser versions (`LodLevels`), each
+  with its own triangles (a share of the top version or a count), texture side,
+  palette colours and distance. They are written exactly as versions made by hand:
+  objects `<name>_LOD1`, `_LOD2`, ... with a `LodDistance`, so `lods_from_names` uses
+  them as it is; versions made by hand always win, and only the levels missing are
+  made. Settings in three places, each over the one before: the engine's defaults, the
+  game's `assets/lod.toml` (`[default]`, a table per folder, a table per file), and an
+  object's custom properties in Blender (`LodTopTriangles`, `LodTopTexture`,
+  `LodLevels`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`,
+  `NoAutoLod`). The simplifier (`tools/lod.py`) is Garland and Heckbert's quadric error
+  metric with half-edge collapses, in pure Python: seams, open edges and material
+  borders kept, bone weights never mixed, deterministic, and remembered between builds
+  in `target/assets/.lod-cache/` (20,000 triangles in about 1.5 s, 200,000 in about
+  20 s; then a fraction of a second). The build prints each version's triangles,
+  texture, bytes and distance, and warns when one is over its target; `--report` lists
+  every object's versions. A model under its budget with no `LodLevels` is converted
+  byte for byte as before (checked against every example's files). The engine's `Lod`
+  still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
+  as objects of their own and the smaller textures are not shown yet. Guide:
+  [Automatic levels of detail](docs/lod.md).
+- **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
+  a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
+  128, 64, 32), and a column whose version made by hand is kept beside one made
+  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
+  Compiles for the console, **not run on one**.
 
 ## [0.12.0] - 2026-12-20
 

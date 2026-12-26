@@ -375,7 +375,9 @@ the version drawn.
 - **For:** far objects that cost as many triangles as near ones.
 - **Our status:** **built, not run on a console.** `Lod` (`crates/bevy_ps2/src/lod.rs:40`),
   from `_LOD1` names in Blender, with a `LodDistance` and hysteresis; only for objects of
-  one material, not for boned meshes. Counter: `FrameStats::lod_reduced`. Guide:
+  one material, not for boned meshes. The versions can be made by the converter
+  (`tools/lod.py`: quadric error simplification, smaller textures, by settings;
+  [Automatic levels of detail](../lod.md), `examples/auto-lod`). Counter: `FrameStats::lod_reduced`. Guide:
   [More for models](../models.md#2-level-of-detail).
 - **Used in:** [Jak and Daxter](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-) ("several complex level-of-detail (LOD) schemes"); [Shadow of the Colossus](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-2/) ("The further away from the player a model is, the less polygons it has"); Grand Theft Auto: Vice City loaded the detailed versions of buildings only when the player was not flying, by its technical director's account ([80.lv](https://80.lv/articles/gta-3-developer-explained-why-he-had-to-slow-players-down/)).
 
@@ -383,12 +385,15 @@ the version drawn.
 covers one pixel or a thousand, and the graphics chip has a set-up cost per triangle.
 Halving the triangles of a far object halves its VU1 time, with no visible change.
 
-**How to do it.** Make the coarser versions in Blender (Decimate) and name them by the
+**How to do it.** Let the converter make the coarser versions from the high-detail
+model ([Automatic levels of detail](../lod.md): any number, each with its triangles,
+texture size and distance), or make them in Blender (Decimate) and name them by the
 rule. Put the switching distance near where the fog thickens, so the jump is hidden.
 Use a nearer distance coming in than going out (hysteresis), so an object at the border
 does not flicker between versions.
 
-**Costs.** Memory for each version, and the artist's time.
+**Costs.** Memory for each version (about a third of the top version's again, with
+quarter steps); with the converter making them, no artist's time.
 
 **How the repository differs.** The catalog says the engine does not have it; it does,
 in the catalog's design (names, hysteresis).
