@@ -176,6 +176,40 @@ impl Object {
     }
 }
 
+#[cfg(test)]
+impl Scenes {
+    /// A scene made by hand for a test: each object's name, parent and properties,
+    /// and which of its objects are markers of which prop scenes.
+    pub(crate) fn scene_for_test(
+        &mut self,
+        objects: &[(&str, Option<usize>, &[(&str, Value)])],
+        props: &[(usize, SceneId)],
+    ) -> SceneId {
+        let objects: Vec<Object> = objects
+            .iter()
+            .map(|(name, parent, properties)| Object {
+                properties: properties
+                    .iter()
+                    .map(|(name, value)| (String::from(*name), value.clone()))
+                    .collect(),
+                ..Object::for_test(String::from(*name), *parent)
+            })
+            .collect();
+        let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
+        SceneId(self.scenes.push(SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects,
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: None,
+            props: props.to_vec(),
+            by_name,
+        }))
+    }
+}
+
 /// The value of a custom property: a number (an on/off switch arrives as 1 or 0) or text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
