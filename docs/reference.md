@@ -27,11 +27,11 @@ bevy_math = { version = "0.20", default-features = false }
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
-| [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
+| [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) · [`SpringFollow`](#springfollow) · [`spring_toward`](#spring_toward) · [`Follow2d`](#follow2d) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`PlayerInput`](#playerinput) · [`ActionState`](#actionstate) · [`MoveFromAction`](#movefromaction) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -1283,7 +1283,9 @@ Guide: [Light, shadows and sky](lighting.md).
 ## Cameras
 
 Components that place a [`Camera3d`](#camera3d), shake it and choose between several,
-and the resource that says where a point of the world is on screen. The guide is
+the resource that says where a point of the world is on screen, and two components
+that follow ([`SpringFollow`](#springfollow) for any entity, [`Follow2d`](#follow2d)
+for the 2D camera). The guide is
 [Cameras](camera.md); `examples/cameras` uses every type here. Cameras are moved once a
 frame, after `Update` and before transforms are passed down to children. **None of this
 has been run on a console yet.**
@@ -1494,6 +1496,70 @@ fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,
         tag.translation = at.extend(tag.translation.z);
     }
 }
+```
+
+### `SpringFollow`
+
+Component: the entity follows another on a spring. Each frame, after `Update` and after
+characters have walked, its `Transform` moves towards the target's place plus `offset`.
+Only the place is followed. The entity should have no parent; when the target is gone
+it stays where it is. Guide: [Following on a spring](camera.md#8b-following-on-a-spring);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | Whom to follow |
+| `offset` | `Vec3::ZERO` | Where to be, from the target's place: along the world's axes, or the target's own with `relative` |
+| `relative` | false | `offset` turns with the target |
+| `stiffness` | 8.0 | How hard the spring pulls, per second (the ω of [`Spring`](#spring)): 99 % of the way in 6.6 / stiffness seconds at a damping of 1 |
+| `damping` | 1.0 | 1: as fast as it can without swinging past. Below 1 it swings about the place, above 1 it is slower |
+| `velocity` | `Vec3::ZERO` | How fast it is moving, kept by the engine; set it to give a push |
+
+`SpringFollow::new(target)` with the builders `.offset(vec3)`, `.relative()`,
+`.stiffness(per_second)`, `.damping(ratio)` and `.settling(seconds)` (the stiffness
+that gets it 99 % of the way in that time).
+
+```rust
+commands.spawn((Drone, SpringFollow::new(player).offset(Vec3::Y * 3.5)));
+commands.spawn((Lantern, SpringFollow::new(hand).stiffness(12.0).damping(0.4)));
+```
+
+### `spring_toward`
+
+`spring_toward(&mut value, &mut velocity, target, stiffness, damping, seconds)`: one
+step of a spring with a damping of choice, on a `Vec3`. The arithmetic of
+[`SpringFollow`](#springfollow) for a value of your own. A damping of 1 is
+[`Spring::step`](#spring) exactly; any other is the exact solution of the same
+equation, so one long step comes to the same place as many short ones. A stiffness of
+zero or less lets the value drift on at its velocity.
+
+```rust
+// A needle that quivers when the value jumps.
+spring_toward(&mut needle.at, &mut needle.speed, Vec3::X * fuel, 20.0, 0.3, time.delta_secs());
+```
+
+### `Follow2d`
+
+Component: the [`Camera2d`](#camera2d) follows an entity. Put it on any entity; that
+entity is not moved, the `Camera2d` resource is, after `Update`. Remove it to move the
+camera yourself again. Guide: [A 2D camera that follows](camera.md#8c-a-2d-camera-that-follows);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | Whom to keep in view: its place in the 2D world, in pixels |
+| `offset` | `Vec2::ZERO` | Where on the screen the target is kept, from the middle |
+| `dead_zone` | `Vec2::ZERO` | Half the size of the box the target may move in without the camera moving |
+| `speed` | `f32::INFINITY` | The fastest the camera scrolls, in pixels a second |
+| `limits` | `None` | `Some((low, high))`: the lowest and highest place of the camera |
+
+`Follow2d::new(target)` with the builders `.offset(x, y)`, `.dead_zone(half_width,
+half_height)`, `.speed(pixels_a_second)` and `.limits(low, high)`.
+`step(camera, target, seconds) -> Vec2` is where the camera goes in one frame, for a
+camera kept somewhere else.
+
+```rust
+commands.spawn(Follow2d::new(hero).dead_zone(48.0, 32.0).speed(240.0));
 ```
 
 ## Scenes from Blender
@@ -3800,6 +3866,152 @@ struct Bell;
 
 fn known(mut world: DeferredWorld, _: HookContext) {
     bevy_ps2::register_message::<Rang>(&mut world);
+}
+```
+
+### `LineOfSight`
+
+Component: the entity looks for a target. Every `every` frames, after `Update`, the
+engine asks whether the target is within `range` of the entity's eye, within
+`half_angle` of the way it faces (its −z) and not behind the level's collision; the
+answer is written into the entity's [`Seen`](#seen), which is added with this
+component, and a [`SightChanged`](#sightchanged) is sent when it changes. The entity
+needs a `Transform` and should have no parent. The level is the one
+[`collision_for`](#collision_for) finds. Guide: [Seeing and sensing](sight.md);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | A [`SightTarget`](#sighttarget): one entity, or collider layers |
+| `range` | 20.0 | How far it sees, in metres, from the eye to the point looked at |
+| `half_angle` | π / 3 | Half the cone, in radians from straight ahead; π or more sees all round |
+| `eye_height` | 1.6 | How high the eye is over the entity's place |
+| `target_height` | 1.0 | For one entity: how high over its place the point looked at is |
+| `every` | 1 | Looks once in this many frames; viewers take turns |
+| `memory` | 0.0 | Seconds a lost target is still remembered |
+| `blockers` | 0 | Layers of the [`Collider`](#collider)s that block the view as walls do; the viewer's own and the target's never do |
+
+`LineOfSight::of(entity)` and `LineOfSight::of_layers(mask)`, with the builders
+`.range(metres)`, `.cone(half_angle)`, `.all_round()`, `.heights(eye, target)`,
+`.every(frames)`, `.memory(seconds)` and `.blocked_by(layers)`.
+
+```rust
+commands.spawn((
+    Guard::Patrol,
+    LineOfSight::of(player).range(12.0).cone(1.0).memory(2.0).every(4),
+));
+```
+
+A game without a `LineOfSight` has none of this code.
+
+### `SightTarget`
+
+Whom a [`LineOfSight`](#lineofsight) looks for.
+
+| | |
+|---|---|
+| `Entity(entity)` | This one entity, at its place plus `target_height`. It needs no collider |
+| `Layers(mask)` | Anything with a [`Collider`](#collider) that has one of these bits in its `layers` (triggers too), at the middle of its shape: the nearest that can be seen, and then that one for as long as it can be. At most four candidates are tried a look |
+
+### `Seen`
+
+Component, written by the engine on every entity with a [`LineOfSight`](#lineofsight),
+and only when it is different.
+
+| Field | |
+|---|---|
+| `target: Option<Entity>` | Who is seen, or still remembered |
+| `point: Vec3` | The point last seen, in the world. It stays when the target is lost and when it is forgotten |
+| `distance: f32` | Metres from the eye to `point`, at that look |
+| `seconds_since: f32` | Seconds since the target was last seen; 0 while it is in sight |
+
+`in_sight()` is true when the target was seen at the last look (and is not merely
+remembered).
+
+```rust
+fn chase(mut guards: Query<(&Seen, &Transform, &mut MoveIntent), With<Chasing>>) {
+    for (seen, at, mut intent) in &mut guards {
+        intent.head_for(at.translation, seen.point);
+    }
+}
+```
+
+### `SightChanged`
+
+Message: `SightChanged { viewer, target, visible }`, sent when a viewer's
+[`Seen::target`](#seen) changes and at no other time. `visible` is true when `viewer`
+first sees `target`, and false when it has lost it and its `memory` has run out (the
+entity named may be gone by then). A viewer that goes from one target straight to
+another sends both, the false first. Written after `Update`; a system in `Update`
+reads it the frame after. It is made known when the first
+[`LineOfSight`](#lineofsight) is added; a game whose reader can run before that adds
+it too (`app.add_message::<SightChanged>()`).
+
+```rust
+fn notice(mut changes: MessageReader<SightChanged>, mut guards: Query<&mut Guard>) {
+    for change in changes.read() {
+        if let Ok(mut guard) = guards.get_mut(change.viewer) {
+            *guard = if change.visible { Guard::Chase } else { Guard::Search };
+        }
+    }
+}
+```
+
+### `sees`
+
+`sees(level, eye, facing, point, range, half_angle) -> Option<f32>`: whether an eye at
+`eye` looking along `facing` (of length 1) sees `point`: no further than `range`, no
+more than `half_angle` from straight ahead, and with nothing of `level` (an
+`Option<&Collision>`) between them. Gives the distance when it does. What the line
+meets in its last 5 cm does not count, so the point may lie on a floor. The question
+of [`LineOfSight`](#lineofsight), to ask in your own time.
+
+```rust
+let seen = sees(Some(collision), eye, forwards, pickup, 40.0, 0.6).is_some();
+```
+
+### `GroundProbe`
+
+Component: the entity asks what ground is under it. Each frame, after `Update`, a line
+goes straight down into the level's collision from `lift` above the entity's place to
+`reach` below it, and what it meets is written into the entity's [`Ground`](#ground),
+which is added with this component. For what is not a [`Character`](#character): a
+crate, a shadow, something that hovers. Colliders are not ground. The entity needs a
+`Transform`; the level is the one [`collision_for`](#collision_for) finds. Guide:
+[The ground under a thing](sight.md#8-the-ground-under-a-thing-groundprobe);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `reach` | 10.0 | How far below the entity's place ground is looked for, in metres |
+| `lift` | 0.5 | The line starts this far above the entity's place |
+
+`GroundProbe::new(reach)`, with the builder `.lift(metres)`.
+
+```rust
+commands.spawn((Crate, GroundProbe::new(5.0), Transform::from_xyz(3.0, 4.0, 0.0)));
+```
+
+### `Ground`
+
+Component, written by the engine on every entity with a [`GroundProbe`](#groundprobe),
+and only when it is different.
+
+| Field | |
+|---|---|
+| `found: bool` | Whether there is ground within reach. When there is not, the other three keep what they last were |
+| `height: f32` | The ground's height there: its y in the world |
+| `normal: Vec3` | The way the ground faces, length 1: +y on the flat |
+| `distance: f32` | How far the entity's place is above the ground (below zero: in it) |
+
+```rust
+fn settle(mut crates: Query<(&Ground, &mut Transform), (With<Crate>, Changed<Ground>)>) {
+    for (ground, mut at) in &mut crates {
+        if ground.found {
+            at.translation.y = ground.height;
+            at.rotation = Quat::from_rotation_arc(Vec3::Y, ground.normal);
+        }
+    }
 }
 ```
 

@@ -185,6 +185,20 @@ radians a second) turns it the way it goes; and `Player` = 1 or 2 puts a
 property yet: [`MoveFromAction`](reference.md#movefromaction) (it names the game's own
 actions, which stay in code), `MoveRelativeTo` (it names a camera) and `WalkOn`.
 
+**Planned, not read yet: `LineOfSight`, `GroundProbe` and `Follow`.** With the same
+mapping, three more properties will set behaviour that today is spawned in code:
+
+| Property | Value | Becomes | Other properties on the same object |
+|---|---|---|---|
+| `LineOfSight` | text: the name of the object to look for (`"Player"`), or a number: a collider layer mask | [`LineOfSight`](reference.md#lineofsight): the object sees ([Seeing and sensing](sight.md)) | `Range` (metres), `Cone` (degrees to each side of straight ahead; 180 is all round), `EyeHeight`, `Memory` (seconds), `Every` (frames), `Blockers` (a layer mask) |
+| `GroundProbe` | number: how far down to look, in metres | [`GroundProbe`](reference.md#groundprobe): the ground under the object is kept in its `Ground` | `Lift` (metres) |
+| `Follow` | text: the name of the object to follow | on any other object, [`SpringFollow`](reference.md#springfollow): it trails the named one, keeping the offset it has from it in Blender ([Cameras](camera.md#8b-following-on-a-spring)); on a camera, a [`FollowCamera`](reference.md#followcamera) | `Stiffness` (per second), `Damping` (1 unless set) |
+
+A name is looked up when the whole scene has been spawned, so the object named may
+come later in the file. The model's front is its −Y in Blender (−z in the game): that
+is the way a `LineOfSight` looks. Today the engine reads none of these: a game can
+read the values itself from `Properties` and spawn the components.
+
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives

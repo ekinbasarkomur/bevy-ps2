@@ -69,6 +69,45 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   ten frames' time, the buffered jump is made and the unbuffered one lost, a character
   whose `PlayerInput` is removed stands though its stick is pushed and then walks with
   the other player's controller. **Not run on a console yet.**
+- **Line of sight by component: `LineOfSight`, `Seen`, `SightChanged`.** An entity
+  with a `LineOfSight` looks for a target: one entity (`LineOfSight::of(player)`) or
+  anything whose collider is on some layers (`of_layers(ENEMY)`, the nearest it can
+  see, kept for as long as it sees it). The fields are the question: `range`,
+  `half_angle` (a cone about the entity's −z; π is all round), `eye_height` and
+  `target_height`, `every` (looks once in so many frames, the viewers taking turns so
+  that the lines are spread over the frames), `memory` (seconds a lost target is still
+  remembered) and `blockers` (collider layers that block as the level's walls do). The
+  answer is in the entity's `Seen { target, point, distance, seconds_since }`, written
+  only when it is different; `SightChanged { viewer, target, visible }` is sent only
+  when `Seen::target` changes, so a memory holds the message back. `sees(level, eye,
+  facing, point, range, half_angle)` is the question alone. The message is made known
+  by the first `LineOfSight`; a game without one has none of the code (`hello`,
+  `quads` and `rally` are the same size as before on the console, and on the web but
+  for 5 bytes in `rally`). New file `sight.rs`; guide: docs/sight.md. **Not run on a
+  console yet.**
+- **`GroundProbe` and `Ground`.** The ground under an entity that is not a
+  `Character`: a line straight down into the level each frame, and
+  `Ground { found, height, normal, distance }` on the entity, written only when it is
+  different. For a crate laid along a slope, a shadow or a marker put on the ground, a
+  hovering car. **Not run on a console yet.**
+- **`SpringFollow` and `spring_toward`.** An entity's `Transform` follows another's
+  place plus an `offset` (in the world's axes, or the target's with `relative`) on a
+  spring: `stiffness`, and a `damping` where 1 is the engine's critically damped
+  `Spring`, less swings and more creeps, each by the exact solution so that it is the
+  same at any frame rate. For a drone, a pet, a floating marker, a camera of the
+  game's own. `spring_toward` is the arithmetic on a `Vec3`. New file `follow.rs`;
+  guide: docs/camera.md, "Following on a spring". **Not run on a console yet.**
+- **`Follow2d`.** The `Camera2d` follows an entity: a dead zone (a box the target moves
+  in without the picture moving), a top speed, limits and an offset on the screen.
+  Guide: docs/camera.md, "A 2D camera that follows", and docs/2d.md. **Not run on a
+  console yet.**
+- **`examples/guards`.** A state machine made of one component, the pattern for
+  per-entity behaviour: `enum Guard { Patrol, Chase, Search, Return }`, changed in one
+  system by `SightChanged`, a `Delay` and arriving; entered through `Changed<Guard>`;
+  acted out through `MoveIntent`. Round it a sentry that looks for a layer and is
+  blinded by a wall, eight cameras that take turns to look, a drone on a spring with
+  its shadow from a `GroundProbe`, a crate laid along a slope and a radar scrolled by
+  `Follow2d`. 21 checks, played by a `Recording`. **Not run on a console yet.**
 - **Characters moved by components: `MoveIntent`.** The game writes what a character
   wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
   fields) and the engine crouches and walks it on the level, after `Update` and before
