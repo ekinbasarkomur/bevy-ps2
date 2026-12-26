@@ -35,8 +35,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{EulerRot, Quat, Vec2, Vec3};
 use bevy_ps2::{
-    Assist, AssistHelp, Camera3d, ClearColor, Collider, Collision, Color, Display, FirstHit, FrameStats, HitFilter,
-    HitOnce, HitStats, Mesh, Mesh3d, Meshes, Overlaps, Ps2Plugin, Quad, Text, View,
+    Assist, AssistHelp, Camera3d, ClearColor, Collider, Collision, Color, Display, FirstHit,
+    FrameStats, HitFilter, HitOnce, HitStats, Mesh, Mesh3d, Meshes, Overlaps, Ps2Plugin, Quad,
+    Text, View,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
@@ -762,7 +763,9 @@ fn checks(
         "aim assist draws the aim onto a target inside its cone, without going past",
         near.len() > 10
             && near.first().is_some_and(|&off| off < 0.07)
-            && near.windows(2).all(|pair| pair[1] <= pair[0] && pair[1] >= 0.0)
+            && near
+                .windows(2)
+                .all(|pair| pair[1] <= pair[0] && pair[1] >= 0.0)
             && near.last().is_some_and(|&off| off < 0.02),
     );
     t.check("something was drawn", stats.triangles > 20);

@@ -681,7 +681,10 @@ impl FollowCamera {
         }
         let looking = (focus - wanted).try_normalize().unwrap_or(-back);
         let yaw = atan2(-looking.x, -looking.z);
-        let pitch = atan2(looking.y, sqrt(looking.x * looking.x + looking.z * looking.z));
+        let pitch = atan2(
+            looking.y,
+            sqrt(looking.x * looking.x + looking.z * looking.z),
+        );
         let help = assist.help(wanted, yaw, pitch, targets, level, seconds);
         // More `pitch` raises the camera, so the view looks further down.
         AssistHelp {
@@ -1142,16 +1145,32 @@ mod tests {
         let assist = Assist::default();
         // 0.2 radians off to the side.
         let aside = Vec3::new(-sin(0.2) * 10.0, 0.0, -cos(0.2) * 10.0);
-        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [aside], None, 0.02), AssistHelp::NONE);
+        assert_eq!(
+            assist.help(Vec3::ZERO, 0.0, 0.0, [aside], None, 0.02),
+            AssistHelp::NONE
+        );
         let far = Vec3::new(0.0, 0.0, -60.0);
-        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [far], None, 0.02), AssistHelp::NONE);
+        assert_eq!(
+            assist.help(Vec3::ZERO, 0.0, 0.0, [far], None, 0.02),
+            AssistHelp::NONE
+        );
         // Behind a wall.
-        let wall = Collision::from_triangles(alloc::vec![
-            [Vec3::new(-5.0, -5.0, -5.0), Vec3::new(5.0, -5.0, -5.0), Vec3::new(0.0, 5.0, -5.0)],
-        ]);
+        let wall = Collision::from_triangles(alloc::vec![[
+            Vec3::new(-5.0, -5.0, -5.0),
+            Vec3::new(5.0, -5.0, -5.0),
+            Vec3::new(0.0, 5.0, -5.0)
+        ],]);
         let behind = Vec3::new(0.0, 0.0, -10.0);
-        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [behind], Some(&wall), 0.02), AssistHelp::NONE);
-        assert!(assist.help(Vec3::ZERO, 0.0, 0.0, [behind], None, 0.02).target.is_some());
+        assert_eq!(
+            assist.help(Vec3::ZERO, 0.0, 0.0, [behind], Some(&wall), 0.02),
+            AssistHelp::NONE
+        );
+        assert!(
+            assist
+                .help(Vec3::ZERO, 0.0, 0.0, [behind], None, 0.02)
+                .target
+                .is_some()
+        );
     }
 
     #[test]
@@ -1160,12 +1179,22 @@ mod tests {
         let far_but_centred = Vec3::new(-0.1, 0.0, -20.0);
         let targets = [near_but_aside, far_but_centred];
         let centre = Assist::default();
-        assert_eq!(centre.help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02).target, Some(1));
+        assert_eq!(
+            centre
+                .help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02)
+                .target,
+            Some(1)
+        );
         let nearest = Assist {
             prefer: AssistPrefer::Nearest,
             ..Assist::default()
         };
-        assert_eq!(nearest.help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02).target, Some(0));
+        assert_eq!(
+            nearest
+                .help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02)
+                .target,
+            Some(0)
+        );
     }
 
     #[test]
@@ -1180,7 +1209,14 @@ mod tests {
         let help = assist.help(Vec3::ZERO, 0.0, 0.0, [target], None, 1.0);
         assert!((help.turn.x - yaw).abs() < 1e-4 && (help.turn.y - pitch).abs() < 1e-4);
         // Yaw many turns round: still the short way.
-        let help = assist.help(Vec3::ZERO, core::f32::consts::TAU * 3.0, 0.0, [target], None, 0.02);
+        let help = assist.help(
+            Vec3::ZERO,
+            core::f32::consts::TAU * 3.0,
+            0.0,
+            [target],
+            None,
+            0.02,
+        );
         assert!(help.turn.x > 0.0 && help.turn.x < yaw);
     }
 
@@ -1202,7 +1238,10 @@ mod tests {
             drawn_yaw += (yaw - drawn_yaw) * 0.16;
             drawn_pitch += (pitch - drawn_pitch) * 0.16;
             let now = goal_yaw - yaw;
-            assert!(now >= -1e-5 && now <= gap + 1e-6, "swung: {now} after {gap}");
+            assert!(
+                now >= -1e-5 && now <= gap + 1e-6,
+                "swung: {now} after {gap}"
+            );
             let drawn_now = goal_yaw - drawn_yaw;
             assert!(drawn_now >= -1e-5 && drawn_now <= drawn_gap + 1e-6);
             (gap, drawn_gap) = (now, drawn_now);
@@ -1236,6 +1275,9 @@ mod tests {
         assert!(camera.yaw > 0.0 && camera.pitch > 0.0 && yaw_gap < 1e-5);
         // A free camera that is not aiming is left alone.
         let free = FollowCamera::new(Entity::PLACEHOLDER);
-        assert_eq!(free.assist(player, [target], None, &assist, 0.02), AssistHelp::NONE);
+        assert_eq!(
+            free.assist(player, [target], None, &assist, 0.02),
+            AssistHelp::NONE
+        );
     }
 }

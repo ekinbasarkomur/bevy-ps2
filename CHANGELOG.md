@@ -6,6 +6,32 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
+  near the middle of the screen draws the aim onto itself, a share of the angle each
+  frame (never past it), and the stick turns more slowly over it. Every number is a
+  setting with a default: `cone` (0.12 radians), `pull` (6 a second), `slow` (0.6),
+  `reach` (50 m) and `prefer` (`AssistPrefer::Centre`, the target nearest the middle,
+  or `Nearest`, the nearest in metres). A plain function on the angles a camera is
+  *told* to have, so it works with any camera, keeps nothing and allocates nothing;
+  with a level, a target behind a wall does not pull. It answers an `AssistHelp` (a
+  turn, the stick's slow-down, which target). `FollowCamera::assist` does the same from
+  where a `FollowCamera` is told to be, in its own `yaw` and `pitch`. Measured from an
+  eased view instead, the pull overshoots and swings: a unit test runs 300 frames of an
+  eased camera and the gap only shrinks. `examples/targets` uses it while aiming, with
+  two new checks. A game that does not call it has none of its code. **Not run on a
+  console yet.**
+- **The web test's frame limit is a setting.** `tools/web-test.mjs` still gives a game
+  3000 frames by default; `test_frames = N` under `[package.metadata.ps2]` in the game's
+  `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a
+  self-test that plays longer. When it gives up it says after how many frames.
+  ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
+
+### Documentation
+- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
+  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
+  assist.
+
 ## [0.12.0] - 2026-12-20
 
 The parkour core: collision queries, a character and camera, feet and hands placed by
