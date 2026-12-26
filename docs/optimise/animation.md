@@ -162,8 +162,8 @@ pose made by code can join an animation.
 | | |
 |---|---|
 | Runs on | main CPU |
-| Our status | **partly built**: a cross-fade and a held blend of two animations |
-| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); [More for models: mixing two animations](../models.md#3-mixing-two-animations); 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)) |
+| Our status | **partly built**: a cross-fade and a held blend of two animations; layers on masks of bones, override or additive (not run on a console) |
+| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [More for models: mixing two animations](../models.md#3-mixing-two-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
 | Reach for it | a pose that jumps in one frame when the animation changes; a pose made by code (climbing) that cannot be mixed with an animation; the cost is inside `late_micros` |
 
 **How it works.** Two poses are mixed bone by bone: positions along a straight line,
@@ -175,8 +175,11 @@ while the arms go to another pose.
 
 **What exists and what is missing.** `AnimationBlend` does the cross-fade and the held
 blend, positions along a line and rotations the shorter way, and can keep the two in
-step (`in_step`). Missing: weights per bone (the upper body on another pose), mixing a
-pose given by code with an animation, and more than two animations at once.
+step (`in_step`). `AnimationLayers` puts up to eight more animations over that, each on
+a `BoneMask` (a bone and what is under it, or a list), in place of the pose under it or
+added to it, with its own time, speed and eased weight: the upper body on another pose.
+Missing: mixing a pose given by code with an animation (the IK components write after
+the animation instead), and weights between 0 and 1 for single bones of a mask.
 
 ### Updating far characters less often; fewer animation keys
 

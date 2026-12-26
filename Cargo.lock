@@ -1335,6 +1335,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "layers"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "lazy_static"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

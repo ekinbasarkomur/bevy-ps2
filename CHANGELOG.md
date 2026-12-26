@@ -6,6 +6,27 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+### Added
+- **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
+  the entity with the `AnimationPlayer` (beside an `AnimationBlend` or not) and holds up
+  to `MAX_LAYERS` (8) layers, in slots the game numbers. Each `Layer` plays its own
+  animation with its own `time`, `speed`, `repeat` and `in_step`, on the bones of a
+  `BoneMask` (`from_bone`: a bone and all under it; `bones`: a list; `and_below`,
+  `and_bone`, `except_below`, `all`; any names, matched against the scene once), with a
+  `weight` held (`hold`) or eased (`fade_to`, and `speed_to` for the speed, along an
+  `Ease`, `SmoothStep` by default). `LayerMode::Override` (default) puts the layer's
+  pose in place of what is under it, `LayerMode::Additive` adds its change from the rest
+  pose. A layer at weight 0 leaves the pose exactly as it was; only bones something
+  moves are written, and only when they change; nothing is allocated per frame once
+  every layer has played. A job: a game without `AnimationLayers` has none of its code,
+  and players without it are moved as before. **Not run on a console yet.** Guide:
+  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
+- **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
+  ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
+  "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
+  and an additive breath turns the torso about its x axis only. 8 checks, passing on the
+  PC and the web; compiles for the console, not run on one.
+
 ## [0.12.0] - 2026-12-20
 
 The parkour core: collision queries, a character and camera, feet and hands placed by
