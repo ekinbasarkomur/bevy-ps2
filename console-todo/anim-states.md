@@ -28,5 +28,7 @@ the docs say what was seen.
 
 ## Sizes
 
-See the hand-back of the branch: hello, quads and rally are the size they were on
-`develop`, for the console and the web.
+Built on a Mac for the console and the web (linked for the console: "no forbidden
+instructions"). Against `develop` (1b57d4c), byte for byte the same: ps2 hello 210,249,
+quads 1,678,525, rally 2,165,189; web hello 28,501, quads 1,704,438, rally 2,211,191.
+`states` itself uses 2,151 KiB of RAM on the console.

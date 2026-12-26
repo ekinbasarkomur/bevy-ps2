@@ -405,8 +405,8 @@ can have a table for each state type it has.
 Good to know:
 
 - The table acts in the frame the state changes: your `Update` system writes the
-  state, and the first mixed pose is on screen that frame. (Without an
-  `AnimationBlend`, the switch shows a frame later.)
+  state, and the first mixed pose is on screen that frame. (On an entity with neither
+  an `AnimationBlend` nor `AnimationLayers`, the switch shows a frame later.)
 - A state that is not in the table changes nothing: what plays goes on.
 - A blend mixes two animations. If the state changes while a cross-fade is under way,
   the new fade starts from whichever of the two is nearer to the pose on screen (the
@@ -414,6 +414,12 @@ Good to know:
   keep that rare.
 - On a layer, going from one animation to another while the layer shows (aim to
   reload) switches at once; only the layer's weight is eased.
+- When a layer goes out, a bone that only the layer's animation moved (one the body's
+  animation does not move at all) keeps the pose of the layer's last step. With an
+  eased fade that is a few ten-thousandths from rest and cannot be seen; with a blend
+  of 0 seconds the bone stays where the layer held it until an animation moves it. So
+  give a table on a layer a fade (the default 0.2 s will do), or move those bones in
+  the body's animations.
 - A name the scene does not have plays nothing. `by_state.animation(&state)` gives the
   number a state's name was matched to (after the first frame), `None` if it was not.
 - Nothing is allocated after the table is made. The work each frame is one comparison
