@@ -1048,6 +1048,10 @@ fn control(gamepads: Query<&Gamepad>, mut players: Query<&mut MoveIntent, With<P
 }
 ```
 
+(Even this system can go: with an [action map](input.md#an-action-map), a
+[`MoveFromAction`](input.md#a-character-that-walks-by-its-actions-movefromaction) on
+the entity writes the intent from the player's actions, or from a guard's.)
+
 `MoveIntent` brings a `Character` with the usual sizes, a
 [`CharacterState`](reference.md#characterstate) and a `Transform` with it, unless the
 entity has them. After the game's `Update` systems, and before the cameras move, each

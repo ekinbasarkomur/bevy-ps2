@@ -174,6 +174,12 @@ its turning. Today the engine does not read these: spawn the components in code
 ([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
 the numbers itself from `Properties`.
 
+**Planned, not read yet: `Player`.** By the same mapping, `Player = 1` (or 2) on that
+empty will put a [`PlayerInput`](reference.md#playerinput) for that controller port on
+it, and `MoveFromAction` a [`MoveFromAction`](reference.md#movefromaction), so that a
+player on foot is placed in Blender. The actions themselves are the game's and stay in
+code ([Input as a component](input.md#input-as-a-component-actionstate)).
+
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives

@@ -114,6 +114,7 @@ Then the rest, in any order:
 | [vram.md](vram.md) | More video memory on PC and web only: the console must be unchanged |
 | [showcase.md](showcase.md) | Gleamway, the whole small game: its frame budget was only ever checked here. Needs no controller in port 1 for its self-play |
 | [motor.md](motor.md) | Characters moved by `MoveIntent`: the checks, the job's cost for a crowd |
+| [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
 | [reactions.md](reactions.md) | Reactions as components (sounds, bursts, flash, push, clean-up): the example's checks, voices on the sound chip, the cost of each job |

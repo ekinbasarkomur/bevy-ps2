@@ -34,7 +34,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
-| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
+| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`PlayerInput`](#playerinput) · [`ActionState`](#actionstate) · [`MoveFromAction`](#movefromaction) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
 | [Debugging](#debugging) | [`DebugPlugin`](#debugplugin) · [`DebugDraw`](#debugdraw) · [`DebugOverlay`](#debugoverlay) · [`OverlayReadout`](#overlayreadout) · [`FlyCamera`](#flycamera) · [`DebugTime`](#debugtime) · [`DebugKeys`](#debugkeys) |
@@ -4205,6 +4205,109 @@ Guide: [Input](input.md).
 | `Axis(GamepadAxis)` | pushed at least half way, either way | −1 to 1 | (value, 0) |
 | `Positive(GamepadAxis)`, `Negative(GamepadAxis)` | pushed at least half way that way | 0 to 1 | (value, 0) |
 | `LeftStick`, `RightStick`, `Dpad` | pushed at least half way | how far, 0 to 1 | the direction |
+
+### `PlayerInput`
+
+Component: `PlayerInput(port)`, the controller port that drives this entity. It brings
+an [`ActionState`](#actionstate) with it, which the engine fills every frame, before
+`Update`, from that port's part of the action map ([`Actions::player`](#actions)),
+with that player's own bindings. Guide:
+[Input as a component](input.md#input-as-a-component-actionstate); `examples/actors`.
+
+```rust
+commands.spawn((Hero, PlayerInput(Port::ONE)));
+commands.entity(hero).remove::<PlayerInput>();          // every action is let go
+commands.entity(hero).insert(PlayerInput(Port::TWO));   // handed to the other player
+```
+
+It can be added, changed and removed while the game runs, and several entities may
+have the same port. When it is removed every action is let go from the next frame
+(what was held is `just_released` once); the `ActionState` stays, for the game to
+write.
+
+### `ActionState`
+
+Component: an entity's actions this frame. With a [`PlayerInput`](#playerinput) beside
+it the engine fills it from the port; without one the game writes it (a guard, a
+demo). Worked out at the start of every frame, in `PreUpdate`, after the action map.
+
+| Read | |
+|---|---|
+| `pressed(action)`, `just_pressed(action)`, `just_released(action)` | Held; went down this frame; came up this frame |
+| `value(action) -> f32` | The action as one number, as on [`ActionMap`](#actionmap) |
+| `axis(action) -> Vec2` | The action as a direction, length up to 1, up and right positive |
+| `held(action) -> f32` | Seconds it has been down: 0 in the frame it goes down, growing by each frame's time. In the frame it comes up it is how long it was held in all; then 0 |
+| `pressed_within(action, seconds) -> bool` | It went down in this frame or within the `seconds` before, held since or not, and the press has not been consumed: a buffered press. With 0.0 it is `just_pressed` |
+| `consume(action)` | Uses the last press up: `pressed_within` is false until the action goes down again |
+
+| Write (for an entity without a `PlayerInput`) | |
+|---|---|
+| `press(action)`, `release(action)`, `set_pressed(action, down)` | Down with the value 1, until released |
+| `tap(action)` | Down for one frame, then up by itself: one `just_pressed`, one `just_released` |
+| `set_axis(action, Vec2)` | A direction, as a stick: longer than 1 counts as 1; pressed from half way |
+| `set_value(action, f32)` | One number, kept between −1 and 1; pressed from half way either way |
+| `release_all()` | Every action up |
+| `read(&ActionMap)` | Asks for every action as a map has it: what the engine does for a `PlayerInput` |
+| `step(seconds)` | A frame begins: what was written becomes what is, and the times move on. The engine calls it once a frame for every `ActionState`; for a state that is not a component |
+
+What is written counts from the start of the next frame and stays until written
+again. On an entity with a `PlayerInput` the port's reading replaces it.
+
+```rust
+fn act(mut everyone: Query<(&mut ActionState, &mut Fighter)>) {
+    for (mut actions, mut fighter) in &mut everyone {
+        if fighter.can_attack() && actions.pressed_within(ATTACK, 0.2) {
+            actions.consume(ATTACK);
+            fighter.swing();
+        }
+        if actions.just_released(FIRE) {
+            fighter.shoot((actions.held(FIRE) / 1.5).min(1.0));
+        }
+    }
+}
+
+fn guard(mut guards: Query<&mut ActionState, With<Guard>>) {
+    for mut actions in &mut guards {
+        actions.set_axis(MOVE, Vec2::X);
+        actions.tap(JUMP);
+    }
+}
+```
+
+`ActionState::default()` has everything up and no press remembered. It holds
+`Actions::MAX_ACTIONS` (16) actions in about half a kilobyte and allocates nothing. It
+is rewritten every frame, so `Changed<ActionState>` says nothing. A game without the
+component has none of this code.
+
+### `MoveFromAction`
+
+Component: writes the entity's [`MoveIntent`](#moveintent) from its
+[`ActionState`](#actionstate) every frame, after `Update` and before the engine walks
+the characters. It brings both with it (and the intent a
+[`Character`](#character)): a character that walks by its actions with no system of
+the game's.
+
+| Field | Set with | |
+|---|---|---|
+| `stick: Action` | `MoveFromAction::new(stick)` | Its `axis` becomes the intent's `wish` |
+| `run: Option<Action>` | `.run(action)` | Held: `run`. `None`: never |
+| `jump: Option<Action>` | `.jump(action)` | Pressed with the feet on the ground: `jump` |
+| `crouch: Option<Action>` | `.crouch(action)` | Held: `crouch`. `None`: never |
+| `jump_buffer: f32` | `.buffer(seconds)` | A jump pressed in the air up to this long before landing is made on landing. 0.0 unless set |
+
+```rust
+commands.spawn((
+    PlayerInput(Port::ONE),
+    MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH).buffer(0.15),
+    MoveIntent::default().speeds(3.5, 6.0, 2.0),   // optional: your own speeds
+    FaceMovement::default(),
+));
+```
+
+One press makes one jump (the press is consumed). `wish`, `run` and `crouch` are set
+every frame and `jump` when one is due, so a game system that writes them too is
+overruled; the speeds are never touched. The intent is written only when it is
+different, so `Changed<MoveIntent>` still means something.
 
 ### `Recording`
 

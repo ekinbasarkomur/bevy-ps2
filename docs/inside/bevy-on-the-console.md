@@ -223,7 +223,7 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 | Schedule | System | What it does |
 |---|---|---|
 | `First` | `input::read_controller` | Reads both controller ports and tells Bevy what changed |
-| `PreUpdate` | `jobs::run_early` | Jobs of features in use that must run before the game: level switches, the action map |
+| `PreUpdate` | `jobs::run_early` | Jobs of features in use that must run before the game: level switches, the action map, then each entity's `ActionState` from it |
 | `Update` | the game's own systems | |
 | `PostUpdate` | `jobs::run` | Jobs that move things: animations, tweens, timers ([chapter 5](program-size.md#2-the-fix-features-become-jobs)) |
 | `PostUpdate` | Bevy's transform propagation (the engine's version) | Works out each entity's place in the world from its parents |

@@ -35,6 +35,34 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   priority wins over closeness, stickiness keeps one of two equal targets while the
   view shakes (an entity without it flips every frame), removing either component stops
   the help. **Not run on a console yet.**
+- **Input as a component: `PlayerInput`, `ActionState`.** `PlayerInput(port)` on an
+  entity says which controller drives it; its `ActionState` is filled before `Update`
+  from that port's part of the action map and answers `pressed`, `just_pressed`,
+  `just_released`, `value` and `axis` for the entity, plus `held(action)` (seconds
+  down, still there in the frame it comes up) and `pressed_within(action, seconds)`
+  with `consume` (a buffered press, for jumps and attacks). An entity without a
+  `PlayerInput` is written by the game (`press`, `release`, `tap`, `set_axis`,
+  `set_value`, `release_all`), from the next frame on, so guards and demos go through
+  the same component and the same systems; a `Recording` played on a port reaches
+  whatever has that port. Removing `PlayerInput` lets every action go; inserting it
+  with another port hands the entity over. `Actions`, `ActionMap` and the fixed
+  keyboard layout are unchanged. New file `action_state.rs`; a game without the
+  components has none of the code (`hello`, `quads` and `rally` pass the size guard).
+  Guide: docs/input.md, "Input as a component: ActionState". **Not run on a console
+  yet.**
+- **`MoveFromAction`.** `MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH)
+  .buffer(0.15)` writes the entity's `MoveIntent` from its `ActionState` after
+  `Update` and before the characters are walked: a player on foot with no system of
+  the game's, and the same for anything whose `ActionState` the game writes. With a
+  buffer, a jump pressed in the air shortly before landing is made on landing; one
+  press is one jump. **Not run on a console yet.**
+- **`examples/actors`.** Two characters on ports 1 and 2 and a robot the game steers,
+  all three by `ActionState` and `MoveFromAction`: no system reads a controller or
+  writes a `MoveIntent`. 16 checks, played by two `Recording`s: each port moves only
+  its own character, a press held ten frames is `just_pressed` once and `held` says
+  ten frames' time, the buffered jump is made and the unbuffered one lost, a character
+  whose `PlayerInput` is removed stands though its stick is pushed and then walks with
+  the other player's controller. **Not run on a console yet.**
 - **Characters moved by components: `MoveIntent`.** The game writes what a character
   wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
   fields) and the engine crouches and walks it on the level, after `Update` and before

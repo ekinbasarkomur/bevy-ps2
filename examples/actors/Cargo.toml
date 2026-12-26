@@ -1,0 +1,17 @@
+[package]
+name = "actors"
+description = "Input as a component: two characters, each driven by its own controller port through PlayerInput and ActionState, and a robot whose ActionState the game writes; all three walked by MoveFromAction with no system that reads a controller or writes a MoveIntent. A buffered jump, held time, a character handed from one player to the other."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

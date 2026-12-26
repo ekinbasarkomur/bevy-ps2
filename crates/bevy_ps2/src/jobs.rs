@@ -132,6 +132,14 @@ pub fn enlist_late_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: J
     enlist_at(world, When::Late, TypeId::of::<T>(), rank, run);
 }
 
+/// For an early job that reads what the other early jobs have worked out: it runs in
+/// `PreUpdate` after every one of them, whichever was listed first. (The actions of the
+/// frame are worked out by an early job; [`ActionState`](crate::ActionState) copies
+/// them to entities with this.)
+pub fn enlist_early_last<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Early, TypeId::of::<T>(), u8::MAX, run);
+}
+
 fn enlist_at(world: &mut DeferredWorld, when: When, kind: TypeId, rank: u8, run: Job) {
     match world.get_resource_mut::<Jobs>() {
         Some(mut jobs) => add(&mut jobs.0[when as usize], kind, rank, run),

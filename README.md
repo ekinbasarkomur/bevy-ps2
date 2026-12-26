@@ -43,6 +43,7 @@ from Blender.
 |---|:-:|:-:|:-:|---|
 | Bevy `App`, ECS, `Time`, parents and `GlobalTransform` | ✅ | ✅ | ✅ | 5000 entities updated in 1.1 ms on the console |
 | Controller as a Bevy `Gamepad` (buttons, both sticks) | ✅ | 🔶 | ✅ | keyboard and mouse (both sticks, every button) or gamepad in a browser; the keyboard and mouse in the PC build's window |
+| Input as a component: `PlayerInput(port)` and an `ActionState` on each entity (pressed, edges, held seconds, a buffered press), filled from the action map or written by the game for guards and demos; `MoveFromAction` walks a character by its actions with no game system; nothing in a game without one | 🔶 | ✅ | ✅ | `examples/actors`, [docs/input.md](docs/input.md#input-as-a-component-actionstate); compiles for the console, **not run on one yet** |
 | A second controller, rumble, pressure-sensitive buttons, a dead zone, an action map, recorded input for tests | ❌ | ✅ | ✅ | written, not run on a console yet; on PC the controllers are recordings, in a browser a second gamepad and its vibration |
 | 2D: quads, sprites with transparency, tint and regions, text in a built-in font | ✅ | ✅ | ✅ | pictures identical pixel for pixel on all three |
 | 2D for whole games: mirrored sprites, sprite sheets and animation, tile maps with collision, a scrolling camera with parallax, laid-out text, fonts from a picture | 🔶 | ✅ | ✅ | `examples/tiles`, [docs/2d.md](docs/2d.md); the console build compiles but has not been run on a console yet |
@@ -326,6 +327,7 @@ yet.*
 | `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, an autosave with its notice | 21 | not yet |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
 | `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | ❌ |
+| `actors` | Input as a component: two characters on two controller ports through `PlayerInput` and `ActionState`, and a robot whose `ActionState` the game writes, all walked by `MoveFromAction` with no system that reads a controller; a press seen for one frame, held time, a jump pressed just before landing made with a buffer and lost without; a character taken from its player and handed to the other; played by two recordings | 16 | not yet |
 | `players` | Two controllers and an action map: two squares, rumble, a button swapped while playing, all driven by recorded input | 15 | ❌ |
 | `files` | Writes a file on the development machine and reads it back | 6 | ✅ |
 

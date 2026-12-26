@@ -97,6 +97,7 @@
 #![no_std]
 extern crate alloc;
 
+mod action_state;
 mod actions;
 mod aim;
 mod anim_states;
@@ -159,6 +160,7 @@ mod transform;
 pub mod tween;
 mod ui;
 
+pub use action_state::{ActionState, MoveFromAction, PlayerInput};
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use aim::{AimAssist, AimFrom, AimHelp, AimTarget};
 pub use anim_states::{
