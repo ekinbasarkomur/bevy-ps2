@@ -1,0 +1,17 @@
+[package]
+name = "aim"
+description = "Aim assist alone: a view turned with the right stick, five targets near and far, one of them behind a wall; assist on and off, the target nearest the middle or nearest in metres; which target helps, the turn and the slow-down on screen."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

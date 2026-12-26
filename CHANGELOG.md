@@ -21,6 +21,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   eased camera and the gap only shrinks. `examples/targets` uses it while aiming, with
   two new checks. A game that does not call it has none of its code. **Not run on a
   console yet.**
+- **`examples/aim`: aim assist on its own.** A view turned with the right stick (the
+  mouse on a PC), five targets near and far, one of them behind a wall; ✕ switches the assist
+  on and off, □ switches `prefer` between `Centre` and `Nearest`; which target helps,
+  the turn and the stick's slow-down on screen. Ten checks, played by a `Recording`:
+  outside the cone nothing moves, inside the view closes every frame and never passes,
+  the walled target never pulls, `Centre` and `Nearest` pick different targets from
+  the same place, with the assist off nothing moves. **Not run on a console yet.**
 - **The web test's frame limit is a setting.** `tools/web-test.mjs` still gives a game
   3000 frames by default; `test_frames = N` under `[package.metadata.ps2]` in the game's
   `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a

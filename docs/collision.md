@@ -580,7 +580,17 @@ gets no help before that.
 With a level, a target behind a wall does not pull (one ray to the best candidate, not
 one to every target). `examples/targets` uses it while aiming, with checks: a target
 outside the cone leaves the aim where it is, one inside draws it on, closer each frame
-and never past. Not run on a console yet.
+and never past.
+
+`examples/aim` shows the assist alone: a view turned with the right stick (the mouse on
+a PC), five targets near and far, one of them behind a wall. ✕ switches the assist on and
+off, □ switches `prefer` between `Centre` and `Nearest`, and the screen says which
+target helps, the turn and the stick's slow-down. Its checks, played by a
+[`Recording`](reference.md#recording): outside the cone nothing moves; inside, the view
+closes on the target every frame and never passes it; the target behind the wall never
+pulls (without the level it would); from one place between two targets `Centre` takes
+the far one nearer the middle and `Nearest` the near one; with the assist off nothing
+moves. Not run on a console yet.
 
 Things to know:
 
