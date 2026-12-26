@@ -9,7 +9,9 @@
 //! - [`Overlaps::hits_in_ball`] and [`Overlaps::hits_in_capsule`]: every collider in a
 //!   ball or along a capsule (a punch, a blade), with [`HitOnce`] to count each target
 //!   once a swing;
-//! - [`View::aimed_at`]: what is under the middle of the screen.
+//! - [`View::aimed_at`]: what is under the middle of the screen;
+//! - [`Assist::help`] and [`FollowCamera::assist`]: aim assist, a view drawn onto a
+//!   target near the middle of the screen.
 //!
 //! The colliders are where the once-a-frame overlap pass last put them (at the end of
 //! the last frame, the same places their `GlobalTransform`s hold during `Update`). The
@@ -24,14 +26,14 @@
 //! `docs/collision.md` is the guide.
 //!
 //! [`Collider`]: crate::Collider
-use crate::camera::View;
+use crate::camera::{FollowCamera, Swing, View};
 use crate::collide::{Hit, Overlaps, Solid};
 use crate::scene::Collision;
 use alloc::vec::Vec;
 use bevy_ecs::prelude::*;
-use bevy_math::{Vec2, Vec3, Vec3A};
+use bevy_math::{Quat, Vec2, Vec3, Vec3A};
 use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
-use ps2_rt::float::sqrt;
+use ps2_rt::float::{atan2, cos, sin, sqrt};
 
 /// Which colliders a hit query sees: those with a bit of `mask` in their `layers`, not
 /// the entity `skip` (the shooter's own collider), and triggers only when `triggers`
@@ -482,6 +484,213 @@ impl View {
     }
 }
 
+/// Which target an [`Assist`] takes when more than one is in its cone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum AssistPrefer {
+    /// The one nearest the middle of the screen (the smallest angle from the view).
+    #[default]
+    Centre,
+    /// The one nearest in metres.
+    Nearest,
+}
+
+/// Aim assist: a target near the middle of the screen draws the view onto itself, and
+/// the stick turns the view more slowly over it. Not a lock: the target is chosen
+/// anew each frame, and turned further away than `cone`, the view is let go.
+///
+/// Every number is a setting; [`Assist::default`] is a middle ground (0.12 radians,
+/// 6 a second, 0.6, 50 metres, the target nearest the middle). A game that does not
+/// call it has none of its code.
+///
+/// It works on any camera that keeps the way it is *told* to look as two angles, a yaw
+/// and a pitch (a first-person camera, an orbit camera, [`FollowCamera`] through
+/// [`FollowCamera::assist`]). Give it those, not the way the drawn view looks: a camera
+/// that eases towards its angles lags behind them, and a pull measured from the lagging
+/// view keeps pulling after the angles are already on the target, goes past and swings
+/// back.
+///
+/// ```ignore
+/// let assist = Assist { cone: 0.12, pull: 6.0, slow: 0.6, ..Assist::default() };
+/// let help = assist.help(eye, yaw, pitch, targets.iter().map(|t| t.translation), Some(&level), dt);
+/// yaw += help.turn.x;
+/// pitch += help.turn.y;
+/// stick *= help.slow;
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Assist {
+    /// How far from the middle of the screen a target pulls, as the angle between the
+    /// view and the line to it (radians).
+    pub cone: f32,
+    /// How quickly the view is drawn on: this many times the frame's length of the
+    /// angle that is left, each frame (6: most of the way in a third of a second). It
+    /// never goes past the target.
+    pub pull: f32,
+    /// The stick's speed over a target, as a share of its usual speed (1: not slowed).
+    pub slow: f32,
+    /// The furthest a target pulls, in metres.
+    pub reach: f32,
+    /// Which target, when more than one is in the cone.
+    pub prefer: AssistPrefer,
+}
+
+impl Default for Assist {
+    fn default() -> Self {
+        Assist {
+            cone: 0.12,
+            pull: 6.0,
+            slow: 0.6,
+            reach: 50.0,
+            prefer: AssistPrefer::Centre,
+        }
+    }
+}
+
+/// What an [`Assist`] does this frame: add `turn` to the camera's yaw (`x`) and pitch
+/// (`y`), and multiply the stick's turn by `slow`. `target` is the index, in the list
+/// given, of the target that pulls (for a crosshair that changes over it).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AssistHelp {
+    pub turn: Vec2,
+    pub slow: f32,
+    pub target: Option<usize>,
+}
+
+impl AssistHelp {
+    /// No target: no turn, the stick at its usual speed.
+    pub const NONE: AssistHelp = AssistHelp {
+        turn: Vec2::ZERO,
+        slow: 1.0,
+        target: None,
+    };
+}
+
+impl Assist {
+    /// One frame of aim assist for a view from `eye` told to look the way `yaw` and
+    /// `pitch` say, among the points `targets` (where on each target to aim):
+    ///
+    /// - `yaw`: radians about the upright axis; 0 looks along −z, and more turns the
+    ///   view to the left (towards −x). [`FollowCamera::yaw`] counts the same way.
+    /// - `pitch`: radians above level; more looks up.
+    ///
+    /// With `level`, a target behind a wall does not pull. `seconds` is the frame's
+    /// length (a frame longer than a twentieth of a second counts as one). Nothing is
+    /// kept between frames and nothing is allocated.
+    #[inline]
+    pub fn help(
+        &self,
+        eye: Vec3,
+        yaw: f32,
+        pitch: f32,
+        targets: impl IntoIterator<Item = Vec3>,
+        level: Option<&Collision>,
+        seconds: f32,
+    ) -> AssistHelp {
+        let level_cos = cos(pitch);
+        let looking = Vec3::new(-sin(yaw) * level_cos, sin(pitch), -cos(yaw) * level_cos);
+        let least = cos(self.cone);
+        // The best so far: how good (more is better), its index, the way to it.
+        let mut best: Option<(f32, usize, Vec3)> = None;
+        for (index, point) in targets.into_iter().enumerate() {
+            let to = point - eye;
+            let square = to.length_squared();
+            if square > self.reach * self.reach || square < 1e-6 {
+                continue;
+            }
+            let distance = sqrt(square);
+            let way = to / distance;
+            let near = way.dot(looking);
+            if near < least {
+                continue;
+            }
+            let score = match self.prefer {
+                AssistPrefer::Centre => near,
+                AssistPrefer::Nearest => -distance,
+            };
+            if best.is_some_and(|(known, ..)| known >= score) {
+                continue;
+            }
+            // A hair short of the point, which may be on the target's own surface.
+            if level.is_some_and(|level| level.ray(eye, way, distance - 0.05).is_some()) {
+                continue;
+            }
+            best = Some((score, index, way));
+        }
+        let Some((_, index, way)) = best else {
+            return AssistHelp::NONE;
+        };
+        let across = atan2(-way.x, -way.z) - yaw;
+        // The short way round, whatever turns the yaw has made.
+        let across = atan2(sin(across), cos(across));
+        let up = atan2(way.y, sqrt(way.x * way.x + way.z * way.z)) - pitch;
+        let share = (self.pull * seconds.clamp(0.0, 0.05)).min(1.0);
+        AssistHelp {
+            turn: Vec2::new(across, up) * share,
+            slow: self.slow,
+            target: Some(index),
+        }
+    }
+}
+
+impl FollowCamera {
+    /// [`Assist::help`] for this camera, from where it is told to be (its `yaw`,
+    /// `pitch` and aiming place round the target at `target` turned by `facing`), not
+    /// from where its easing has the camera yet. The turn is in the camera's own terms:
+    ///
+    /// ```ignore
+    /// let help = camera.assist((player.translation, player.rotation), aim_points, Some(&level), &assist, dt);
+    /// camera.yaw += help.turn.x;
+    /// camera.pitch += help.turn.y;
+    /// camera.turn_speed = TURN * help.slow;
+    /// camera.tilt_speed = TILT * help.slow;
+    /// ```
+    ///
+    /// A [`Swing::Free`] camera keeps its yaw only while it aims (`aim` or `aiming`
+    /// above 0); before that this gives [`AssistHelp::NONE`].
+    #[inline]
+    pub fn assist(
+        &self,
+        (target, facing): (Vec3, Quat),
+        targets: impl IntoIterator<Item = Vec3>,
+        level: Option<&Collision>,
+        assist: &Assist,
+        seconds: f32,
+    ) -> AssistHelp {
+        let flat = |v: Vec3| v.with_y(0.0).try_normalize();
+        let around = |angle: f32| Vec3::new(sin(angle), 0.0, cos(angle));
+        // The side it stands on, as its step works it out (without the stick's turn).
+        let direction = match self.swing {
+            Swing::Free if self.aim == 0.0 && self.aiming == 0.0 => return AssistHelp::NONE,
+            Swing::Free | Swing::Fixed => around(self.yaw),
+            Swing::Behind => {
+                let back = flat(facing * Vec3::Z).unwrap_or(Vec3::Z);
+                let side = atan2(back.x, back.z) + self.yaw;
+                around(side)
+            }
+        };
+        let rise = self.height - self.look_height;
+        let angle = atan2(rise, self.distance) + self.pitch;
+        let arm = sqrt(self.distance * self.distance + rise * rise);
+        let reach = arm + (self.aim_distance - arm) * self.aiming;
+        let right = Vec3::new(direction.z, 0.0, -direction.x);
+        let pivot = target + Vec3::Y * self.look_height + right * (self.shoulder * self.aiming);
+        let back = direction * cos(angle) + Vec3::Y * sin(angle);
+        let wanted = pivot + back * reach;
+        let mut focus = pivot;
+        if self.look_ahead != 0.0 {
+            focus += flat(facing * Vec3::NEG_Z).unwrap_or(Vec3::NEG_Z) * self.look_ahead;
+        }
+        let looking = (focus - wanted).try_normalize().unwrap_or(-back);
+        let yaw = atan2(-looking.x, -looking.z);
+        let pitch = atan2(looking.y, sqrt(looking.x * looking.x + looking.z * looking.z));
+        let help = assist.help(wanted, yaw, pitch, targets, level, seconds);
+        // More `pitch` raises the camera, so the view looks further down.
+        AssistHelp {
+            turn: Vec2::new(help.turn.x, -help.turn.y),
+            ..help
+        }
+    }
+}
+
 /// Where a ball of `radius` (0: a point) moving from `from` by `along` first touches
 /// `solid`: how far along (0..=1), and the direction from the solid to the ball's middle
 /// then (of any length; nothing when the middle is on the surface). 0 when it overlaps
@@ -903,5 +1112,130 @@ mod tests {
                 shapes: 1
             }
         );
+    }
+
+    /// The yaw and pitch that look from `eye` at `point`.
+    fn angles_to(eye: Vec3, point: Vec3) -> (f32, f32) {
+        let way = (point - eye).normalize();
+        (
+            atan2(-way.x, -way.z),
+            atan2(way.y, sqrt(way.x * way.x + way.z * way.z)),
+        )
+    }
+
+    #[test]
+    fn a_target_in_the_cone_pulls_the_view() {
+        let assist = Assist::default();
+        let target = Vec3::new(-1.0, 0.5, -10.0);
+        let (yaw, pitch) = angles_to(Vec3::ZERO, target);
+        let help = assist.help(Vec3::ZERO, 0.0, 0.0, [target], None, 0.02);
+        assert_eq!(help.target, Some(0));
+        assert_eq!(help.slow, 0.6);
+        // Turned towards it (left and up), a share of the way.
+        assert!(help.turn.x > 0.0 && help.turn.x < yaw);
+        assert!(help.turn.y > 0.0 && help.turn.y < pitch);
+        assert!((help.turn.x - yaw * 0.12).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_target_outside_the_cone_or_reach_does_not_pull() {
+        let assist = Assist::default();
+        // 0.2 radians off to the side.
+        let aside = Vec3::new(-sin(0.2) * 10.0, 0.0, -cos(0.2) * 10.0);
+        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [aside], None, 0.02), AssistHelp::NONE);
+        let far = Vec3::new(0.0, 0.0, -60.0);
+        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [far], None, 0.02), AssistHelp::NONE);
+        // Behind a wall.
+        let wall = Collision::from_triangles(alloc::vec![
+            [Vec3::new(-5.0, -5.0, -5.0), Vec3::new(5.0, -5.0, -5.0), Vec3::new(0.0, 5.0, -5.0)],
+        ]);
+        let behind = Vec3::new(0.0, 0.0, -10.0);
+        assert_eq!(assist.help(Vec3::ZERO, 0.0, 0.0, [behind], Some(&wall), 0.02), AssistHelp::NONE);
+        assert!(assist.help(Vec3::ZERO, 0.0, 0.0, [behind], None, 0.02).target.is_some());
+    }
+
+    #[test]
+    fn the_preferred_target_is_taken() {
+        let near_but_aside = Vec3::new(-0.5, 0.0, -5.0);
+        let far_but_centred = Vec3::new(-0.1, 0.0, -20.0);
+        let targets = [near_but_aside, far_but_centred];
+        let centre = Assist::default();
+        assert_eq!(centre.help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02).target, Some(1));
+        let nearest = Assist {
+            prefer: AssistPrefer::Nearest,
+            ..Assist::default()
+        };
+        assert_eq!(nearest.help(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02).target, Some(0));
+    }
+
+    #[test]
+    fn the_pull_never_goes_past_the_target() {
+        // A long frame and a strong pull: at most all the way, never further.
+        let assist = Assist {
+            pull: 100.0,
+            ..Assist::default()
+        };
+        let target = Vec3::new(-1.0, -0.3, -10.0);
+        let (yaw, pitch) = angles_to(Vec3::ZERO, target);
+        let help = assist.help(Vec3::ZERO, 0.0, 0.0, [target], None, 1.0);
+        assert!((help.turn.x - yaw).abs() < 1e-4 && (help.turn.y - pitch).abs() < 1e-4);
+        // Yaw many turns round: still the short way.
+        let help = assist.help(Vec3::ZERO, core::f32::consts::TAU * 3.0, 0.0, [target], None, 0.02);
+        assert!(help.turn.x > 0.0 && help.turn.x < yaw);
+    }
+
+    #[test]
+    fn an_eased_camera_settles_on_the_target_without_swinging() {
+        // The commanded angles are pulled; the drawn view eases towards them at 8 a
+        // second. Measured from the commanded angles, the gap only ever shrinks.
+        let assist = Assist::default();
+        let target = Vec3::new(-1.0, 0.6, -10.0);
+        let (goal_yaw, goal_pitch) = angles_to(Vec3::ZERO, target);
+        let (mut yaw, mut pitch) = (0.0f32, 0.0f32);
+        let (mut drawn_yaw, mut drawn_pitch) = (0.0f32, 0.0f32);
+        let mut gap = goal_yaw - yaw;
+        let mut drawn_gap = goal_yaw - drawn_yaw;
+        for _ in 0..300 {
+            let help = assist.help(Vec3::ZERO, yaw, pitch, [target], None, 0.02);
+            yaw += help.turn.x;
+            pitch += help.turn.y;
+            drawn_yaw += (yaw - drawn_yaw) * 0.16;
+            drawn_pitch += (pitch - drawn_pitch) * 0.16;
+            let now = goal_yaw - yaw;
+            assert!(now >= -1e-5 && now <= gap + 1e-6, "swung: {now} after {gap}");
+            let drawn_now = goal_yaw - drawn_yaw;
+            assert!(drawn_now >= -1e-5 && drawn_now <= drawn_gap + 1e-6);
+            (gap, drawn_gap) = (now, drawn_now);
+        }
+        assert!(gap.abs() < 1e-4 && (goal_pitch - pitch).abs() < 1e-4);
+        assert!((goal_pitch - drawn_pitch).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_follow_camera_is_pulled_in_its_own_terms() {
+        // Level with the point it looks at, so that its view is level too.
+        let mut camera = FollowCamera::new(Entity::PLACEHOLDER)
+            .swing(Swing::Fixed)
+            .at(7.0, 1.0);
+        camera.aim = 1.0;
+        camera.aiming = 1.0;
+        let player = (Vec3::ZERO, Quat::IDENTITY);
+        let assist = Assist::default();
+        // Find where it looks, then put a target a little left of and below that.
+        let head = Vec3::Y * camera.look_height + Vec3::X * camera.shoulder;
+        let target = head + Vec3::new(-0.6, -0.4, -10.0);
+        let mut yaw_gap = f32::MAX;
+        for _ in 0..300 {
+            let help = camera.assist(player, [target], None, &assist, 0.02);
+            assert!(help.target.is_some());
+            camera.yaw += help.turn.x;
+            camera.pitch += help.turn.y;
+            yaw_gap = help.turn.x.abs();
+        }
+        // Turned left (more yaw) and raised (more pitch: the view looks down).
+        assert!(camera.yaw > 0.0 && camera.pitch > 0.0 && yaw_gap < 1e-5);
+        // A free camera that is not aiming is left alone.
+        let free = FollowCamera::new(Entity::PLACEHOLDER);
+        assert_eq!(free.assist(player, [target], None, &assist, 0.02), AssistHelp::NONE);
     }
 }
