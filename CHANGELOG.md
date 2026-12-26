@@ -34,15 +34,47 @@ yet**, nor been built for one.
   Not run on a console.
 - **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
   `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
-  `prop_lods`, or the object's `LodDistances` property), with a margin so a version does
+  `prop_lods`, or the object's `PropLodDistances` property), with a margin so a version does
   not flicker, and only the versions near their distance are in memory; beyond
   `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
   for by the nearest one that is. Example `lod`. Not run on a console.
 - `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
-  beyond the last one; `Rock_LOD4` and later and a `LodHide` property work from Blender.
+  beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
+  it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
+  texture (the converter's smaller ones), and a `LodHide` property work.
 - `Scenes::ledges(level)` and `Ledges::of_level`: a loaded level's grab points, read
   with the level instead of reading its `COL_` file again (`Ledges::load` still works).
   `Ledges::translate` and `Ledges::drop_along_square`.
+
+- **Automatic levels of detail in the asset converter.** Give it a high-detail model
+  and it makes the console's versions: the top version cut down to a triangle budget
+  (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
+  texture at most 256 a side, and any number of coarser versions (`LodLevels`), each
+  with its own triangles (a share of the top version or a count), texture side,
+  palette colours and distance. They are written exactly as versions made by hand:
+  objects `<name>_LOD1`, `_LOD2`, ... with a `LodDistance`, so `lods_from_names` uses
+  them as it is; versions made by hand always win, and only the levels missing are
+  made. Settings in three places, each over the one before: the engine's defaults, the
+  game's `assets/lod.toml` (`[default]`, a table per folder, a table per file), and an
+  object's custom properties in Blender (`LodTopTriangles`, `LodTopTexture`,
+  `LodLevels`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`,
+  `NoAutoLod`). The simplifier (`tools/lod.py`) is Garland and Heckbert's quadric error
+  metric with half-edge collapses, in pure Python: seams, open edges and material
+  borders kept, bone weights never mixed, deterministic, and remembered between builds
+  in `target/assets/.lod-cache/` (20,000 triangles in about 1.5 s, 200,000 in about
+  20 s; then a fraction of a second). The build prints each version's triangles,
+  texture, bytes and distance, and warns when one is over its target; `--report` lists
+  every object's versions. A model under its budget with no `LodLevels` is converted
+  byte for byte as before (checked against every example's files). The engine's `Lod`
+  takes them all (up to `_LOD31` from names) and shows each version's own smaller
+  texture. Guide:
+  [Automatic levels of detail](docs/lod.md).
+- **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
+  a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
+  128, 64, 32), and a column whose version made by hand is kept beside one made
+  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
+  Compiles for the console, **not run on one**.
 
 ### Changed
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still

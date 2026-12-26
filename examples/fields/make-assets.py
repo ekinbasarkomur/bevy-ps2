@@ -19,7 +19,7 @@ stays.
 
 What each tile holds (its top-level objects, which the game spawns by distance):
 the ground; a few rocks (boxes); in tile (0, 0) a post (`PropSpawn = "Post"`) near the
-start; in tile (2, 0) a beacon (`PropSpawn = "Beacon"`, `LodDistances = "30,70"`):
+start; in tile (2, 0) a beacon (`PropSpawn = "Beacon"`, `PropLodDistances = "30,70"`):
 `PROP_Beacon` up to 30 m away, `PROP_Beacon_LOD1` up to 70 m, `PROP_Beacon_LOD2`
 beyond.
 
@@ -232,7 +232,7 @@ def tile_files(tile):
         y = height(mx + ox, mz + oz)
         positions, triangles = box((x0 - ox, y - 1.0, z0 - oz), (x1 - ox, y + rise, z1 - oz))
         glb.node("Block", glb.mesh("Block", positions, triangles, stone))
-    for (place, prop, extras) in ((POST, "Post", {}), (BEACON, "Beacon", {"LodDistances": "30,70"})):
+    for (place, prop, extras) in ((POST, "Post", {}), (BEACON, "Beacon", {"PropLodDistances": "30,70"})):
         x, z = place[0] - ox, place[1] - oz
         if abs(x) <= TILE / 2 and abs(z) <= TILE / 2:
             glb.node(prop, None, (x, height(place[0], place[1]), z), dict(extras, PropSpawn=prop))

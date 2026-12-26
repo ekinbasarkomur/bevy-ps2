@@ -11,6 +11,8 @@ Blender exports go by kind into assets/levels/, collision/, props/ and character
     are stored as palette textures. A name ending in `.full.png` keeps all its colours.
   - `.mp3`, `.ogg`, `.flac`, `.m4a` (music): converted with ffmpeg to a `.wav` with 16-bit
     mono samples at 24,000 a second, the format `Audio::play_music` plays from a file
+  - `lod.toml` at the top of the folder: the game's settings for the automatic levels of
+    detail, read by the converter and not copied (tools/lod.py, docs/lod.md)
   - `.blend`, `.blend1`, `.bin` next to a .gltf, and files starting with "." are left out
   - everything else (`.qoi`, `.wav`, `.obj`, ...) is copied as it is
 
@@ -29,6 +31,12 @@ if not os.path.isdir(source):
     sys.exit(0)
 
 PICTURES = (".png", ".jpg", ".jpeg", ".bmp")
+# The game's level-of-detail settings, if it has any, and where simplified meshes are
+# remembered between builds (beside the converted files, which are made anew each time).
+lod_options = {
+    "lod-settings": os.path.join(source, "lod.toml"),
+    "lod-cache": os.path.join(os.path.dirname(os.path.abspath(out)), ".lod-cache"),
+}
 # Where each kind of Blender collection is exported to, by the prefix of its name.
 FOLDERS = {"LVL_": "levels", "COL_": "collision", "PROP_": "props", "CH_": "characters"}
 
@@ -49,6 +57,9 @@ for relative in files_in(source):
     extension = extension.lower()
     if name.startswith(".") or extension in (".blend", ".blend1", ".py"):
         continue
+    # The level-of-detail settings are for the converter, not the game (docs/lod.md).
+    if relative == "lod.toml":
+        continue
     target_folder = os.path.join(out, folder)
     os.makedirs(target_folder, exist_ok=True)
     prefix = folder + "/" if folder else ""
@@ -59,7 +70,7 @@ for relative in files_in(source):
         for mark, home in FOLDERS.items():
             if stem.startswith(mark) and folder != home:
                 print(f"assets: note: {relative} is a {mark} collection; it belongs in {home}/")
-        gltf2scene.convert(path, target_folder, prefix=prefix)
+        gltf2scene.convert(path, target_folder, prefix=prefix, options=lod_options)
     elif extension in PICTURES:
         import qoi
         from PIL import Image

@@ -30,6 +30,10 @@ What is carried over:
     objects behaviour. The engine itself knows a few (docs/BLENDER.md): among them
     `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
+  - levels of detail (tools/lod.py, docs/lod.md): a mesh over its triangle budget is
+    simplified, and coarser versions `<name>_LOD1`, ... are added as asked, by the
+    game's settings (`--lod-settings=<assets>/lod.toml`, which tools/assets.py passes)
+    and the objects' custom properties; `--lod-cache=<folder>` remembers the results
 Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
@@ -38,7 +42,7 @@ The file format is described in crates/bevy_ps2/src/scene.rs, which reads it.
 import io, json, math, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import qoi
+import lod, qoi
 
 VERSION = 3
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
@@ -146,6 +150,9 @@ def properties_of(node, notes):
         # `Event.<animation>.<name>` is an animation event, not a property of the object.
         if key.startswith("Event.") and key.count(".") >= 2:
             continue
+        # The level-of-detail settings are for the converter (tools/lod.py), not the game.
+        if key in lod.KEYS:
+            continue
         # A property written as a small table with one entry ({"speed": 2}) counts as
         # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
         if isinstance(value, dict) and len(value) == 1:
@@ -195,8 +202,8 @@ def object_events(nodes):
     return found
 
 
-def convert_texture(gltf, image_index, max_size, out_folder, name):
-    """Writes one picture as QOI: sides rounded to powers of two, at most 256 colours."""
+def load_picture(gltf, image_index):
+    """One of the file's pictures, as a Pillow picture in RGBA."""
     try:
         from PIL import Image
     except ImportError:
@@ -206,7 +213,14 @@ def convert_texture(gltf, image_index, max_size, out_folder, name):
         raw = gltf.view(image["bufferView"])[0]
     else:
         raw = gltf.external(image["uri"])
-    picture = Image.open(io.BytesIO(raw)).convert("RGBA")
+    return Image.open(io.BytesIO(raw)).convert("RGBA")
+
+
+def convert_texture(gltf, image_index, max_size, out_folder, name):
+    """Writes one picture as QOI: sides rounded to powers of two, at most 256 colours."""
+    from PIL import Image
+
+    picture = load_picture(gltf, image_index)
 
     def side(n):
         power = 1 << max(2, round(math.log2(max(n, 1))))
@@ -222,6 +236,126 @@ def convert_texture(gltf, image_index, max_size, out_folder, name):
     return picture.size
 
 
+def coarser_name(name):
+    """For `Tree_LOD2`: ("Tree", 2), as the engine reads it (crates/bevy_ps2/src/lod.rs),
+    without its limit on how many; None for any other name."""
+    base, mark, level = name.rpartition("_LOD")
+    if mark and base and level.isdigit() and int(level) >= 1 and level == str(int(level)):
+        return base, int(level)
+    return None
+
+
+def automatic_lods(nodes, parent_of, roots, read, variant, material_info, texture_files, stem, prefix, max_size, options, notes):
+    """The automatic levels of detail (tools/lod.py, docs/lod.md): simplifies the meshes
+    in `read` that are over their budget, and adds an object `<name>_LOD<k>` with its
+    mesh for each coarser version asked for, exactly as one made by hand would be: beside
+    the object (the same parent, place, turn and size), with a custom property
+    `LodDistance`. `nodes`, `roots` and `read` are changed in place. Versions made by hand
+    win: an object with any `_LOD` object of its own is not simplified, and only the
+    levels it lacks are made. Returns the lines for the report, one table per object."""
+    if stem.startswith("COL_"):
+        return []
+    settings_path = options.get("lod-settings")
+    settings = lod.Settings(stem, prefix, settings_path, notes)
+    cache = options.get("lod-cache")
+    names = {}
+    for index, node in enumerate(nodes):
+        names.setdefault(node.get("name", ""), index)
+    made_by_hand = {}
+    for name in names:
+        found = coarser_name(name)
+        if found and found[0] in names:
+            made_by_hand.setdefault(found[0], set()).add(found[1])
+    report, done, original = [], {}, len(nodes)
+    for index in range(original):
+        node = nodes[index]
+        name = node.get("name", "")
+        if "mesh" not in node or not name or not read[node["mesh"]]:
+            continue
+        found = coarser_name(name)
+        if found and found[0] in names:
+            continue  # a version made by hand: kept as it is
+        own = settings.of(node.get("extras"), name, notes)
+        if own["NoAutoLod"]:
+            continue
+        hand = made_by_hand.get(name, set())
+        mesh = node["mesh"]
+        if mesh in done:
+            levels = done[mesh]
+        else:
+            levels = simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_files, max_size, cache, notes, report)
+            done[mesh] = levels
+        # The objects of the coarser versions, after the object among its parent's children.
+        siblings = nodes[parent_of[index]]["children"] if index in parent_of else roots
+        if index not in siblings:
+            continue  # not in the exported scene: not written at all
+        at = siblings.index(index) + 1
+        for level, coarser, distance in levels:
+            entry = {"name": f"{name}_LOD{level}", "mesh": coarser, "extras": {"LodDistance": distance}}
+            for key in ("translation", "rotation", "scale", "skin"):
+                if key in node:
+                    entry[key] = node[key]
+            nodes.append(entry)
+            if index in parent_of:
+                parent_of[len(nodes) - 1] = parent_of[index]
+            siblings.insert(at, len(nodes) - 1)
+            at += 1
+        if any(level > 31 for level, _, _ in levels):
+            notes.append(f"object '{name}': the engine's Lod reads up to _LOD31 from names; the versions after it are drawn as objects of their own")
+    return report
+
+
+def simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_files, max_size, cache, notes, report):
+    """Makes the top version and the coarser versions of one glTF mesh (see
+    automatic_lods). Returns [(level, mesh number, distance)] of the versions added."""
+    parts = read[mesh]
+    source = sum(len(part["indices"]) // 3 for part in parts)
+    # Hand-made versions win: then the object itself is not simplified either.
+    top = source if hand else lod.target(own["LodTopTriangles"], source)
+    top_side = int(own["LodTopTexture"]) or max_size
+    top_materials = [variant(part["material"], top_side, 255) for part in parts]
+    sides = [max(texture_files[material_info[m][1]][1]) for m in top_materials if material_info[m][1] >= 0]
+    ladder = lod.expand(own, max(sides) if sides else top_side)
+    wanted = [(k + 1, rung) for k, rung in enumerate(ladder) if k + 1 not in hand]
+    if top == source and not wanted and top_materials == [part["material"] for part in parts]:
+        return []
+    goals = [lod.target(rung[0], top) for _, rung in wanted]
+    # Each part (a material of the object) gets its share of every target.
+    results = []
+    for part in parts:
+        count = len(part["indices"]) // 3
+        share = lambda total: max(min(lod.FEWEST, count), int(round(total * count / source))) if source else 0
+        targets = [min(count, share(top))] + [min(count, share(goal)) for goal in goals]
+        if all(t >= count for t in targets):
+            results.append([part["indices"]] * len(targets))
+            continue
+        positions, _, _, _, weights = part["columns"]
+        results.append(lod.cached_simplify(positions, part["indices"], targets, weights or None, cache))
+
+    def made(kept, part, material):
+        columns, indices = lod.compact(kept, part["columns"])
+        return {"name": part["name"], "columns": columns, "indices": indices, "material": material}
+
+    read[mesh] = [made(r[0], part, m) for r, part, m in zip(results, parts, top_materials)]
+    added, before = [], sum(len(part["indices"]) // 3 for part in read[mesh])
+    for step, (level, (_, side, colours, distance)) in enumerate(wanted):
+        version = [made(r[step + 1], part, variant(m, side, colours) if side else m) for r, part, m in zip(results, parts, top_materials)]
+        count = sum(len(part["indices"]) // 3 for part in version)
+        if count >= before:
+            # A version no smaller than the one before costs memory and saves nothing.
+            notes.append(
+                f"object '{name}': _LOD{level} and after not made: it cannot go below {before} triangles "
+                "without tearing a seam or an edge (a flat-shaded model's every sharp edge is a seam)"
+            )
+            break
+        before = count
+        read.append(version)
+        added.append((level, len(read) - 1, distance))
+    budget = lod.target(own["LodTopTriangles"], source)
+    report.append((name, source, parts, top, budget, mesh, [(level, number, goals[i], distance) for i, (level, number, distance) in enumerate(added)], sorted(hand)))
+    return added
+
+
 def text(s):
     raw = s.encode("utf-8")[:255]
     return struct.pack("<B", len(raw)) + raw
@@ -232,10 +366,14 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     doc = gltf.doc
     stem = os.path.splitext(os.path.basename(path))[0]
     notes = []
+    options = options or {}
 
     # Textures: only the ones a material uses as its base colour.
     texture_files, texture_of_image, texture_wrap = [], {}, []
     materials_out = []
+    # For the smaller textures of the automatic levels of detail: each material's
+    # (colour, texture, flags, cutoff), and each texture's picture and repeat.
+    material_info, texture_source = [], []
     for material in doc.get("materials", []):
         pbr = material.get("pbrMetallicRoughness", {})
         color = pbr.get("baseColorFactor", [1, 1, 1, 1])
@@ -267,6 +405,7 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
                     texture_of_image[key] = len(texture_files)
                     texture_files.append((prefix + name, size))
                     texture_wrap.append(repeat)
+                    texture_source.append(key)
                 texture = texture_of_image[key]
         for unused in ("normalTexture", "occlusionTexture", "emissiveTexture"):
             if unused in material and not (unlit and unused == "emissiveTexture"):
@@ -281,25 +420,22 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
         # Colour as the screen needs it; opacity is not a colour and stays as it is.
         rgba = [screen_value(c) for c in color[:3]] + [min(255, max(0, int(color[3] * 255 + 0.5)))]
         materials_out.append(struct.pack("<4BhBB", *rgba, texture, flags, cutoff))
+        material_info.append((rgba, texture, flags, cutoff))
     # Primitives without a material get plain white.
     default_material = None
 
-    # Meshes: each glTF primitive becomes one mesh; a glTF mesh is a run of them.
-    meshes_out, mesh_runs = [], []
-    # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
-    geometry = []
-    triangles_total = 0
+    # Meshes, read first: the automatic levels of detail may simplify them and add
+    # coarser versions before they are written. Each glTF primitive becomes one mesh; a
+    # glTF mesh is a run of them.
+    read = []
     for mesh in doc.get("meshes", []):
-        first = len(meshes_out)
-        geometry.append([])
+        parts = []
         for primitive in mesh["primitives"]:
             if primitive.get("mode", 4) != 4:
                 notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
                 continue
             attributes = primitive["attributes"]
             positions = gltf.accessor(attributes["POSITION"])
-            if len(positions) > 65535:
-                fail(f"mesh '{mesh.get('name')}' has {len(positions)} corners; 65535 at most. Split it in Blender.")
             normals = gltf.accessor(attributes["NORMAL"]) if "NORMAL" in attributes else []
             uvs = gltf.accessor(attributes["TEXCOORD_0"]) if "TEXCOORD_0" in attributes else []
             colors = gltf.accessor(attributes["COLOR_0"]) if "COLOR_0" in attributes else []
@@ -325,7 +461,77 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
                 if default_material is None:
                     default_material = len(materials_out)
                     materials_out.append(struct.pack("<4BhBB", 255, 255, 255, 255, -1, 0, 128))
+                    material_info.append(((255, 255, 255, 255), -1, 0, 128))
                 material = default_material
+            parts.append(
+                {
+                    "name": mesh.get("name"),
+                    "columns": [positions, normals, uvs, colors, weights],
+                    "indices": indices,
+                    "material": material,
+                }
+            )
+        read.append(parts)
+
+    # Nodes, in an order where every parent comes before its children. (A copy: the
+    # automatic levels of detail add objects.)
+    nodes = [dict(node, children=list(node["children"])) if "children" in node else dict(node) for node in doc.get("nodes", [])]
+    parent_of = {}
+    for index, node in enumerate(nodes):
+        for child in node.get("children", []):
+            parent_of[child] = index
+    scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+    roots = list(scene.get("nodes", [i for i in range(len(nodes)) if i not in parent_of]))
+
+    def variant(material, longest, colours):
+        """`material` with its texture made no larger than `longest` on its longer side and
+        no more than `colours` colours (the material itself if that changes nothing)."""
+        rgba, texture, flags, cutoff = material_info[material]
+        if texture < 0:
+            return material
+        width, height = texture_files[texture][1]
+        size = lod.scaled_side(width, height, longest if longest > 0 else max(width, height))
+        if size == (width, height) and colours >= 255:
+            return material
+        key = (material, size, colours)
+        if key not in variants:
+            source, repeat = texture_source[texture]
+            picture_key = (source, repeat, size, colours)
+            if picture_key not in variant_textures:
+                if source not in pictures:
+                    pictures[source] = load_picture(gltf, source)
+                small = lod.shrink_picture(pictures[source], size, colours)
+                name = f"{stem}.{len(texture_files)}.qoi"
+                pixels = small.tobytes()
+                rows = [tuple(pixels[i : i + 4]) for i in range(0, len(pixels), 4)]
+                open(os.path.join(out_folder, name), "wb").write(qoi.encode(small.width, small.height, rows))
+                variant_textures[picture_key] = len(texture_files)
+                texture_files.append((prefix + name, size))
+                texture_wrap.append(repeat)
+                texture_source.append((source, repeat))
+            number = variant_textures[picture_key]
+            variants[key] = len(materials_out)
+            materials_out.append(struct.pack("<4BhBB", *rgba, number, flags, cutoff))
+            material_info.append((rgba, number, flags, cutoff))
+        return variants[key]
+
+    variants, variant_textures, pictures = {}, {}, {}
+    lod_report = automatic_lods(
+        nodes, parent_of, roots, read, variant, material_info, texture_files, stem, prefix, max_size, options, notes
+    )
+
+    meshes_out, mesh_runs = [], []
+    # Each glTF mesh's corners and triangles, for the collision grid of a COL_ file.
+    geometry = []
+    triangles_total = 0
+    for parts in read:
+        first = len(meshes_out)
+        geometry.append([])
+        for part in parts:
+            positions, normals, uvs, colors, weights = part["columns"]
+            indices, material = part["indices"], part["material"]
+            if len(positions) > 65535:
+                fail(f"mesh '{part['name']}' has {len(positions)} corners; 65535 at most. Split it in Blender.")
             radius = max((math.sqrt(x * x + y * y + z * z) for x, y, z in positions), default=0.0)
             has = (1 if normals else 0) | (2 if uvs else 0) | (4 if colors else 0) | (8 if weights else 0)
             out = struct.pack("<HHHBBf", material, len(positions), len(indices) // 3, has, 0, radius)
@@ -342,13 +548,6 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
             triangles_total += len(indices) // 3
         mesh_runs.append((first, len(meshes_out) - first))
 
-    # Nodes, in an order where every parent comes before its children.
-    nodes = doc.get("nodes", [])
-    parent_of = {}
-    for index, node in enumerate(nodes):
-        for child in node.get("children", []):
-            parent_of[child] = index
-    scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
     order, new_index = [], {}
 
     def visit(index):
@@ -357,7 +556,7 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
         for child in nodes[index].get("children", []):
             visit(child)
 
-    for root in scene.get("nodes", [i for i in range(len(nodes)) if i not in parent_of]):
+    for root in roots:
         visit(root)
 
     lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights", [])
@@ -512,9 +711,40 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
             f"the middle size); {describe_grid(grid['chosen'], grid['cell'])}; at the usual 4 m, "
             f"{describe_grid(grid['fixed'], 4.0)}"
         )
+    for line in describe_lods(lod_report, read, mesh_runs, meshes_out, material_info, texture_files, texture_source, gltf):
+        print(f"gltf2scene:   {line}")
     for note in sorted(set(notes)):
         print(f"gltf2scene:   note: {note}")
     return target
+
+
+def describe_lods(report, read, mesh_runs, meshes_out, material_info, texture_files, texture_source, gltf):
+    """The report of the automatic levels of detail: for each object, its source and each
+    version's triangles, texture, bytes and distance; a warning for a version over its
+    target (more than a tenth over: the simplifier stops where going on would break a
+    seam, an open edge or turn a triangle over)."""
+    lines = []
+    for name, source, parts, top, budget, mesh, levels, hand in report:
+        sources = sorted({texture_source[material_info[p["material"]][1]] for p in parts if material_info[p["material"]][1] >= 0})
+        pictures = ", ".join("x".join(map(str, load_picture(gltf, s).size)) for s, _ in sources) or "no texture"
+        lines.append(f"level of detail '{name}': source {source:,} triangles, {pictures}" + (f"; made by hand: {', '.join(f'_LOD{k}' for k in hand)}" if hand else ""))
+
+        def row(label, number, goal, where):
+            first, count = mesh_runs[number]
+            triangles = sum(len(part["indices"]) // 3 for part in read[number])
+            size = sum(len(meshes_out[i]) for i in range(first, first + count))
+            textures = sorted({texture_files[material_info[p["material"]][1]][1] for p in read[number] if material_info[p["material"]][1] >= 0})
+            texture = ", ".join(f"{w}x{h}" for w, h in textures) or "-"
+            lines.append(f"  {label:<6} {triangles:>7,} triangles (target {goal:,})  texture {texture:<9}  {size:>9,} bytes  {where}")
+            if triangles > goal * 1.1 + 2:
+                lines.append(f"  warning: {name}{'' if label == 'top' else label}: {triangles:,} triangles, over its target of {goal:,}")
+
+        row("top", mesh, top, "up close")
+        if hand and source > budget:
+            lines.append(f"  warning: {name}: {source:,} triangles, over the budget of {budget:,}; not simplified, as it has versions made by hand")
+        for level, number, goal, distance in levels:
+            row(f"_LOD{level}", number, goal, f"from {distance:g} m")
+    return lines
 
 
 def trs_matrix(node):

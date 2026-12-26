@@ -10,7 +10,7 @@
 //!   again beyond it ([`PieceSpawned`], [`PieceDespawned`]);
 //! - **props by distance**: the post and the beacon (`PropSpawn`) are loaded within
 //!   320 m and given back beyond it; the beacon in three versions, the one drawn and
-//!   the ones in memory chosen by its distance (`LodDistances = "30,70"`), and the
+//!   the ones in memory chosen by its distance (`PropLodDistances = "30,70"`), and the
 //!   runner stops for a while right at 70 m without its version flickering.
 //!
 //! The left stick runs (WASD on a PC and the web). On the console and in the tests, for

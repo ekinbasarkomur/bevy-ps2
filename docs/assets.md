@@ -24,6 +24,7 @@ development machine.
 | `hero.png`, `.jpg`, `.jpeg`, `.bmp` | `hero.qoi`, reduced to 255 colours so that it is stored as a palette texture (a quarter of the video memory) | `"hero.qoi"` |
 | `hero.full.png` | `hero.qoi` with every colour kept (four times the video memory) | `"hero.qoi"` |
 | `theme.mp3`, `.ogg`, `.flac`, `.m4a` | `theme.wav`: 16-bit mono at 24,000 samples a second, by `ffmpeg` | `"theme.wav"` |
+| `lod.toml` (at the top of `assets/`) | read by the converter: the game's settings for the [automatic levels of detail](lod.md); not copied | |
 | `.qoi`, `.wav`, `.obj`, and anything else | copied as it is | the same name |
 | `.blend`, `.blend1`, `.py`, names starting with `.`, a `.bin` beside a `.gltf` | left out | |
 

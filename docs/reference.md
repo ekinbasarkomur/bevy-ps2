@@ -1826,7 +1826,7 @@ fn follow(mut tiles: ResMut<Tiles>, player: Single<&Transform, With<Player>>) {
 ```
 
 Object properties override the numbers for one object: `SpawnRadius`, and on a
-`PropSpawn` object `LoadRadius`, `LodDistances` (text, `"30,70"`) and `LodHide`.
+`PropSpawn` object `LoadRadius`, `PropLodDistances` (text, `"30,70"`) and `LodHide`.
 
 ### `TileCoord`
 

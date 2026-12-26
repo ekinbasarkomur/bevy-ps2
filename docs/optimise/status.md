@@ -138,7 +138,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Program variants per material | [vu1](vu1.md#program-variants-per-material) | VU1 | partly built | `mesh`, `mesh_lit` on a console; two fog programs not assembled (`vu1.rs:923`) | — | none at run time |
 | Instancing | [vu1](vu1.md#instancing) | EE, VU1 | partly built | level 1: `spawn_prop`, `Instances`, `Mesh::repeated`; level 2 not built | **differs**: `Instances` | `instances` |
 | Smaller vertex data | [vu1](vu1.md#smaller-vertex-data) | converter, data path, VU1 | not built | only `UNPACK_V4_32` (`vu1.rs:986`) | — | heap totals, build report |
-| Levels of detail | [vu1](vu1.md#levels-of-detail) | EE, art | built, not run on a console | `Lod` (`crates/bevy_ps2/src/lod.rs:40`) | **differs**: exists (the catalog says not) | `lod_reduced` |
+| Levels of detail | [vu1](vu1.md#levels-of-detail) | EE, art | built, not run on a console | `Lod` (`crates/bevy_ps2/src/lod.rs:40`); versions made by the converter (`tools/lod.py`, [guide](../lod.md)) | **differs**: exists (the catalog says not) | `lod_reduced`, build report |
 | Impostors and billboards | [vu1](vu1.md#impostors-and-billboards) | GS, converter | partly built | `Billboard` (`billboard.rs:51`); pictures from angles: not built | **differs**: a GS sprite, not a VU1 quad | `billboards` |
 | Grass | [vu1](vu1.md#grass) | VU1, converter | not built | searched "grass" | **differs**: the route here is copies of a mesh | — |
 | Particles and camera-facing quads | [vu1](vu1.md#particles-and-camera-facing-quads) | EE, GS | built, not run on a console | `Emitter` (`particles.rs:100`); on VU0: decided against ([VU0](../vu0.md#where-the-engine-uses-vu0)) | **differs**: CPU and GS sprites, not a VU1 program | `particles`, `particle_step_micros`, `particle_draw_micros` |
@@ -188,7 +188,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Streaming the world | [memory](memory-and-loading.md#streaming-the-world) | EE, IOP | built, not run on a console | `Tiles`: load and spawn radii, fixed slots, versions by distance; 103 KB heap and 2 KB video a 128 m tile, at most 1.3 to 4.4 ms loading a frame *(PC)*; no reader thread | — | `TileStats` |
 | Fixed pools | [memory](memory-and-loading.md#fixed-pools) | EE | partly built | fixed capacities inside features; no general pool | — | `Overlaps::dropped()` |
 | A budget per level, modules as features | [memory](memory-and-loading.md#a-budget-per-level-and-modules-as-features) | build, EE | partly built | cargo features and jobs; no per-level capacities | — | — |
-| Heavy work in the converter | [memory](memory-and-loading.md#doing-the-heavy-work-in-the-converter) | converter | partly built | palettes, VU1 layout, LOD names, report; the collision grid is built on the console | — | build report |
+| Heavy work in the converter | [memory](memory-and-loading.md#doing-the-heavy-work-in-the-converter) | converter | partly built | palettes, VU1 layout, LOD names, automatic LOD versions, report; the collision grid is built on the console | — | build report |
 | Sound memory and music (ADPCM) | [memory](memory-and-loading.md#sound-memory-and-music-adpcm) | SPU2, EE | not built | [Roadmap](../ROADMAP.md#0110--a-complete-game): "Not started" | — | none per sound |
 
 ## Program size

@@ -136,7 +136,7 @@ for that object alone:
 |---|---|---|
 | `SpawnRadius` | any top-level object | its own spawn radius, in metres |
 | `LoadRadius` | a `PropSpawn` object | its own load radius for the prop's file |
-| `LodDistances` | a `PropSpawn` object | its prop's version distances, as text: `"30,70"` |
+| `PropLodDistances` | a `PropSpawn` object | its prop's version distances, as text: `"30,70"` |
 | `LodHide` | a `PropSpawn` object | not drawn beyond this many metres |
 
 **Choosing the radii.** The spawn radius is about what is seen: a little beyond the
@@ -167,7 +167,7 @@ Tiles::level("Lookout")
     .lod_hide(200.0)                          // nothing drawn beyond 200 m
 ```
 
-An object's `LodDistances` property comes first, then `prop_lods`, then
+An object's `PropLodDistances` property comes first, then `prop_lods`, then
 `lod_distances`. With none, a prop has one version.
 
 - **No flicker.** A version changes only `hysteresis` metres past its distance, both

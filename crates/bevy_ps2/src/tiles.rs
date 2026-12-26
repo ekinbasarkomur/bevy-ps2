@@ -567,7 +567,7 @@ impl Tiles {
     /// Where each coarser version of every prop takes over, in metres from the prop:
     /// `[30.0, 80.0]` draws `PROP_<name>` up to 30 m, `PROP_<name>_LOD1` up to 80 m and
     /// `PROP_<name>_LOD2` beyond. Empty (the default): one version. A prop's own
-    /// ([`Tiles::prop_lods`]) or its object's `LodDistances` property comes first.
+    /// ([`Tiles::prop_lods`]) or its object's `PropLodDistances` property comes first.
     pub fn lod_distances(mut self, metres: &[f32]) -> Self {
         self.lod_distances = metres.to_vec();
         self
@@ -1620,7 +1620,7 @@ fn tile_in(
             props: Vec::new(),
         });
         for (number, at, prop) in props {
-            let starts = properties_lods(properties.text("LodDistances"));
+            let starts = properties_lods(properties.text("PropLodDistances"));
             let hide = properties.number("LodHide");
             let load = properties.number("LoadRadius").unwrap_or(load_radius);
             wanted_props.push((
@@ -1674,7 +1674,7 @@ fn tile_in(
     tiles.pieces.append(&mut found);
 }
 
-/// The distances in a `LodDistances` property: numbers between commas.
+/// The distances in a `PropLodDistances` property: numbers between commas.
 fn properties_lods(text: Option<&str>) -> Vec<f32> {
     text.map(|text| {
         text.split(',')

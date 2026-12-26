@@ -123,9 +123,11 @@ Good to know:
 - **No flicker at the edge.** A switch to a coarser mesh happens 10% beyond the
   distance and the switch back 10% inside it (`Lod::hysteresis`): with 20 m, coarser
   from 22 m on, finer again inside 18 m.
-- Only the mesh is swapped. Colour, texture and material stay the fine object's, so
-  unwrap the coarser meshes onto the same texture. By name it works for objects with
-  one material each; others are left as they are (three meshes, all drawn).
+- The mesh is swapped, and by name the texture too when a coarser object's material
+  has a texture of its own (as the converter's smaller ones are); colour and the rest
+  stay the fine object's. In code, `Lod::textures(&[..])` gives each mesh its texture.
+  By name it works for objects with one material each; others are left as they are
+  (all their meshes drawn). Up to `Rock_LOD31` by name.
 - The distance is from the camera of the frame before to the entity's origin.
 - `FrameStats::lod_reduced` counts the entities showing a coarser mesh.
 - It does not combine with `Instances`.
@@ -133,6 +135,9 @@ Good to know:
   disc only when near their distance, see [Large worlds](tiles.md#3-versions-by-distance).
 - The coarsest step can be a `Billboard` instead of a mesh, but that swap is yours to
   write: there is no automatic one.
+- The coarser objects can be made for you: give the converter the high-detail model
+  and it writes `Rock_LOD1`, `Rock_LOD2`, ... itself, by settings
+  ([Automatic levels of detail](lod.md), `examples/auto-lod`).
 
 ## 3. Mixing two animations
 

@@ -436,12 +436,18 @@ this draws all of them. A game asks with one line,
 [More for models](models.md#2-level-of-detail).
 
 - Put the coarser objects at the same place as the fine one, with the same parent.
-- One material per object, and the same one on all of them: the coarser meshes are
-  drawn with the fine object's material and texture.
+- One material per object. A coarser one may use a material with a smaller texture
+  of its own; colour and the other settings are the fine object's.
 - A Decimate modifier on a copy is a quick way to make one (the exporter applies
   modifiers). Halving the triangles each step is too little to matter: a quarter is a
   good step.
 - Not for boned meshes.
+
+You need not make them at all: the converter makes them from a high-detail model, and
+cuts that model down to the console's budget first, by settings you choose for the
+game, a kind of model or one object (custom properties `LodLevels`, `LodTriangles`,
+`LodTextures`, `LodDistances`, `NoAutoLod` and others). Versions made by hand always
+win over automatic ones. See [Automatic levels of detail](lod.md).
 
 ## A world in tiles
 
@@ -465,7 +471,7 @@ A world streamed in tiles ([Large worlds](tiles.md)) is many levels, one per squ
   pieces, and put each house or tree group under one empty.
 - **Props in versions** are collections of their own exported to `props/`:
   `PROP_Tower` (finest), `PROP_Tower_LOD1`, `PROP_Tower_LOD2` ... Place them with an
-  empty that has `PropSpawn` = `Tower`; on that empty, `LodDistances` = `"20,45,90"`,
+  empty that has `PropSpawn` = `Tower`; on that empty, `PropLodDistances` = `"20,45,90"`,
   `LodHide`, `LoadRadius` and `SpawnRadius` set its own numbers.
 - **Missing tiles are the sea**: export only the tiles that have something in them.
 
@@ -544,6 +550,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | `gltf2scene: object 'X' uses a raw matrix; export from Blender with TRS transforms` | Stops the build. The file did not come from Blender's exporter with default settings |
 | `gltf2scene: armature 'X': a bone is outside the exported scene` | Stops the build. The armature is not in the exported collection: move it there |
 | `gltf2scene: mesh 'X': more than 256 bones in one armature` | Stops the build |
+| `level of detail 'X': ...` and its lines, `warning: X_LOD2: ... over its target` | The automatic levels of detail: see [What the build prints](lod.md#what-the-build-prints) |
 | `gltf2scene: Pillow is not installed (pip install -r requirements.txt); it is needed to convert textures` | Stops the build. Install Pillow: see [Getting started](getting-started.md#python-packages) |
 
 In the game, a scene that cannot be loaded is a `SceneError` (see the
