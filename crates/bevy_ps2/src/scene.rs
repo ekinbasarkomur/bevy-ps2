@@ -1548,9 +1548,11 @@ impl Scenes {
     /// sets them up: for an object `Tree`, an object `Tree_LOD1` (and `Tree_LOD2`,
     /// `Tree_LOD3`) is the same thing with fewer triangles, shown instead from some
     /// distance on. `Tree`'s entity gets a [`Lod`](crate::Lod) with those meshes, and
-    /// the `_LOD` objects are no longer drawn themselves. The distance at which each
+    /// the `_LOD` objects are no longer drawn themselves. There may be as many as the
+    /// artist made (`_LOD1`, `_LOD2`, ... with no gap). The distance at which each
     /// takes over is its custom property `LodDistance` in metres; without one, 20 m
-    /// for `_LOD1`, 40 m for `_LOD2`, 60 m for `_LOD3`.
+    /// for `_LOD1`, 40 m for `_LOD2`, and 20 m more for each after. A `LodHide`
+    /// property (metres) on the finest object hides it beyond that distance.
     ///
     /// `player` is the [`AnimationPlayer`] of the root the scene was spawned under.
     /// Returns how many objects got a `Lod`. Both objects must have one material (the
@@ -1571,7 +1573,7 @@ impl Scenes {
                 continue;
             };
             let mut lod = crate::Lod::new(data.meshes[object.meshes.start].0);
-            for level in 1..crate::Lod::LEVELS {
+            for level in 1.. {
                 let name = format!("{}_LOD{level}", object.name);
                 let Some(coarser) = self.object_named(player.scene, &name) else {
                     break;
@@ -1593,7 +1595,18 @@ impl Scenes {
                     commands.entity(coarser).remove::<Mesh3d>();
                 }
             }
-            if lod.levels().len() > 1 {
+            // `LodHide` on the finest: beyond that distance, nothing is drawn.
+            let hide = object
+                .properties
+                .iter()
+                .find_map(|(name, value)| match value {
+                    Value::Number(metres) if name == "LodHide" => Some(*metres),
+                    _ => None,
+                });
+            if let Some(hide) = hide {
+                lod = lod.hide_beyond(hide);
+            }
+            if lod.levels().len() > 1 || hide.is_some() {
                 commands.entity(entity).insert(lod);
                 made += 1;
             }
@@ -2861,6 +2874,7 @@ mod tests {
             collision: None,
             props: Vec::new(),
             by_name,
+            ledges: Vec::new(),
         }
     }
 

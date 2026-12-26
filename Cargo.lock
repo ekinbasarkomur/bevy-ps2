@@ -941,6 +941,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fields"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "files"
 version = "0.12.0"
 dependencies = [

@@ -340,6 +340,7 @@ pub struct Tiles {
     around: Option<(i32, i32)>,
     limits: Option<(TileCoord, TileCoord)>,
     load_radius: f32,
+    prop_radius: Option<f32>,
     spawn_radius: f32,
     hysteresis: f32,
     preload: f32,
@@ -358,6 +359,8 @@ pub struct Tiles {
 
     centre: Option<Vec3>,
     started: bool,
+    /// Tiles the naming rule said do not exist.
+    absent: Vec<TileCoord>,
     collision_scene: Option<SceneId>,
     ledges: Ledges,
     slots: Vec<Slot>,
@@ -409,6 +412,7 @@ impl Tiles {
             around: None,
             limits: None,
             load_radius: size,
+            prop_radius: None,
             spawn_radius: 100.0,
             hysteresis: 8.0,
             preload: 10.0,
@@ -426,6 +430,7 @@ impl Tiles {
             seam_margin: 0.05,
             centre: None,
             started: false,
+            absent: Vec::new(),
             collision_scene: None,
             ledges: Ledges::default(),
             slots: Vec::new(),
@@ -486,10 +491,19 @@ impl Tiles {
         self
     }
 
-    /// Metres from the player within which tiles (unless [`Tiles::around`] is used) and
-    /// props are loaded. The tile size unless set.
+    /// Metres from the player within which tiles are loaded (unless [`Tiles::around`]
+    /// is used), and props too unless [`Tiles::prop_radius`] says otherwise. The tile
+    /// size unless set.
     pub fn load_radius(mut self, metres: f32) -> Self {
         self.load_radius = metres.max(0.0);
+        self
+    }
+
+    /// Metres from the player within which props are loaded, if not the load radius (a
+    /// `LoadRadius` property on a `PropSpawn` object is its own). A prop is only known
+    /// once its tile is loaded: a radius beyond the tiles' sees no further.
+    pub fn prop_radius(mut self, metres: f32) -> Self {
+        self.prop_radius = Some(metres.max(0.0));
         self
     }
 
@@ -607,6 +621,27 @@ impl Tiles {
         self.names.name(tile)
     }
 
+    /// Whether the tile exists: within the limits, and named (by a rule that may say
+    /// `None`). A tile that exists and has no file is the sea.
+    fn exists(&self, tile: TileCoord) -> bool {
+        if let Some((low, high)) = self.limits
+            && (tile.x < low.x || tile.y < low.y || tile.x > high.x || tile.y > high.y)
+        {
+            return false;
+        }
+        // (A rule is asked once: what it said no to is remembered, so that nothing is
+        // made every frame for the tiles round the edge of the world.)
+        !self.absent.contains(&tile)
+    }
+
+    /// The scene of a loaded tile (`None` too for the sea).
+    pub fn scene_of(&self, tile: TileCoord) -> Option<SceneId> {
+        self.tiles
+            .iter()
+            .find(|t| t.coord == tile && !t.loading)
+            .and_then(|t| t.scene)
+    }
+
     /// The side of a tile, in metres.
     pub fn size(&self) -> f32 {
         self.size
@@ -702,8 +737,14 @@ impl Tiles {
                 (across, across)
             }
         };
-        let count = wide * deep + wide.max(deep);
-        if self.size >= 1.0e6 { 1 } else { count }
+        let mut count = wide * deep + wide.max(deep);
+        // No more than there are tiles within the limits.
+        if let Some((low, high)) = self.limits {
+            let across = (high.x - low.x + 1).max(0) as usize;
+            let deep = (high.y - low.y + 1).max(0) as usize;
+            count = count.min(across * deep);
+        }
+        if self.size >= 1.0e6 { 1 } else { count.max(1) }
     }
 
     /// Whether the tile should be loaded with the player at `centre`: `keep` for one
@@ -1293,7 +1334,7 @@ fn load(
 ) {
     let begin = ps2_rt::time::cycles();
     loop {
-        if tiles.pending.is_none() && !start_next(tiles, centre, scenes, display, meshes, loaded) {
+        if tiles.pending.is_none() && !start_next(tiles, centre, scenes, display, meshes) {
             break;
         }
         step(tiles, scenes, display, meshes, loaded);
@@ -1313,7 +1354,6 @@ fn start_next(
     scenes: &mut Scenes,
     display: &mut Display,
     meshes: &mut Meshes,
-    loaded: &mut Messages<TileLoaded>,
 ) -> bool {
     // Tiles first: what is in them cannot be known before.
     let here = tiles.tile_at(centre);
@@ -1330,6 +1370,7 @@ fn start_next(
             let coord = TileCoord::new(x, y);
             if tiles.tiles.iter().any(|tile| tile.coord == coord)
                 || !tiles.wants(centre, coord, false)
+                || !tiles.exists(coord)
             {
                 continue;
             }
@@ -1341,17 +1382,10 @@ fn start_next(
     }
     if let Some((_, coord)) = best {
         let Some(name) = tiles.name_of(coord) else {
-            // No such tile: the sea, at once.
-            tiles.tiles.push(Tile {
-                coord,
-                slot: None,
-                scene: None,
-                loading: false,
-            });
-            loaded.write(TileLoaded {
-                tile: coord,
-                scene: None,
-            });
+            if tiles.absent.len() >= 64 {
+                tiles.absent.clear();
+            }
+            tiles.absent.push(coord);
             return true;
         };
         let Some(slot) = tiles.slots.iter().position(|slot| !slot.used) else {
@@ -1490,11 +1524,15 @@ fn step(
             }
             match pending {
                 Pending::Tile { coord, slot, .. } => {
-                    // A tile without a file is the sea; a damaged one is counted too.
-                    // (What it had loaded stays in its slot until the tile leaves.)
+                    // A tile without a file is the sea: its slot is free again. A damaged
+                    // one is counted too, and what it had loaded stays in its slot until
+                    // the tile leaves.
                     if let Some(tile) = tiles.tiles.iter_mut().find(|tile| tile.coord == coord) {
                         tile.loading = false;
-                        tile.slot = Some(slot);
+                        tile.slot = (!missing).then_some(slot);
+                    }
+                    if missing {
+                        tiles.slots[slot].used = false;
                     }
                     loaded.write(TileLoaded {
                         tile: coord,
@@ -1558,7 +1596,7 @@ fn tile_in(
     // Its top-level objects, to spawn by distance.
     let mut found: Vec<Piece> = Vec::new();
     let spawn_radius = tiles.spawn_radius;
-    let load_radius = tiles.load_radius;
+    let load_radius = tiles.prop_radius.unwrap_or(tiles.load_radius);
     let mut wanted_props: Vec<(usize, Vec3, String, Vec<f32>, Option<f32>, f32, usize)> =
         Vec::new();
     scenes.top_objects(scene, meshes, |object, place, properties, ball, props| {

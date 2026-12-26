@@ -738,6 +738,16 @@ pub enum ObjError {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct MeshId(u32);
 
+impl MeshId {
+    /// A mesh that is never loaded: a [`Mesh3d`] with it is not drawn.
+    pub(crate) const NONE: MeshId = MeshId(u32::MAX);
+
+    #[cfg(test)]
+    pub(crate) fn for_test(number: u32) -> MeshId {
+        MeshId(number)
+    }
+}
+
 /// All meshes of the game.
 #[derive(Resource, Default)]
 pub struct Meshes(Store<Mesh>);

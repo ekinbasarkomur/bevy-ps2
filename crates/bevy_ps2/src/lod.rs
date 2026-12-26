@@ -1,9 +1,14 @@
 //! Level of detail: a mesh that is swapped for a coarser one from some distance on.
 //!
 //! A thing far from the camera covers few pixels, and nobody sees how many triangles it
-//! is made of. A [`Lod`] on an entity with a [`Mesh3d`] names up to three coarser
-//! versions of its mesh and the distance at which each takes over; every frame the
-//! entity's `Mesh3d::mesh` is set to the one for its distance from the camera.
+//! is made of. A [`Lod`] on an entity with a [`Mesh3d`] names any number of coarser
+//! versions of its mesh and the distance at which each takes over, and if asked a
+//! distance beyond which it is not drawn at all; every frame the entity's
+//! `Mesh3d::mesh` is set to the one for its distance from the camera.
+//!
+//! These versions are all in memory together. For props in a streamed world, whose
+//! versions are files of their own loaded only near the distance they are drawn at,
+//! see [`crate::Tiles`].
 //!
 //! The coarser meshes can come from Blender by name: an object `Tree_LOD1` beside an
 //! object `Tree` (see [`lods_from_names`] and `docs/BLENDER.md`).
@@ -11,6 +16,7 @@ use crate::jobs::{self, State};
 use crate::render::FrameStats;
 use crate::render3d::{Mesh3d, MeshId};
 use crate::scene::{AnimationPlayer, Scenes};
+use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
@@ -35,63 +41,92 @@ use core::time::Duration;
 ///
 /// Only the mesh is swapped: colour, texture and the other settings of the `Mesh3d`
 /// stay, so the coarser meshes use the same texture layout.
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[derive(Component, Clone, Debug, PartialEq)]
 #[component(on_add = enlist)]
 pub struct Lod {
     /// The meshes from the finest to the coarsest, each with the distance in metres
     /// from which it is shown (0 for the first).
-    levels: [(MeshId, f32); Self::LEVELS],
-    count: u8,
-    /// The one showing now.
-    current: u8,
+    levels: Vec<(MeshId, f32)>,
+    /// Beyond this distance nothing is drawn, if set.
+    hide: Option<f32>,
+    /// The one showing now (`levels.len()`: none, hidden).
+    current: usize,
     /// How far past a distance the switch happens, as a share of that distance: with
     /// 0.1 and a distance of 20 m, coarser from 22 m on and finer again inside 18 m.
     pub hysteresis: f32,
 }
 
 impl Lod {
-    /// Most meshes a `Lod` holds: the finest and three coarser ones.
+    /// How many meshes a `Lod` held before version 0.13 (the finest and three coarser
+    /// ones). There is no limit now; kept for code that names it, and the versions
+    /// Blender names `_LOD1` to `_LOD3` get the default distances 20, 40 and 60 m (and
+    /// 20 m more for each one after).
     pub const LEVELS: usize = 4;
 
     /// Starts with the finest mesh: the one shown up close.
     pub fn new(finest: MeshId) -> Self {
         Lod {
-            levels: [(finest, 0.0); Self::LEVELS],
-            count: 1,
+            levels: alloc::vec![(finest, 0.0)],
+            hide: None,
             current: 0,
             hysteresis: 0.1,
         }
     }
 
     /// Adds the next coarser mesh, shown from `distance` metres on. Add them in the
-    /// order of their distances. (Past [`Lod::LEVELS`] meshes nothing is added.)
+    /// order of their distances; there may be as many as the artist made.
     pub fn then(mut self, mesh: MeshId, distance: f32) -> Self {
-        if (self.count as usize) < Self::LEVELS {
-            self.levels[self.count as usize] = (mesh, distance);
-            self.count += 1;
-        }
+        self.levels.push((mesh, distance));
         self
+    }
+
+    /// Beyond `distance` metres the entity is not drawn at all (with the same margin as
+    /// a switch, [`Lod::hysteresis`]).
+    pub fn hide_beyond(mut self, distance: f32) -> Self {
+        self.hide = Some(distance);
+        self
+    }
+
+    /// The distance beyond which nothing is drawn, if one is set.
+    pub fn hidden_beyond(&self) -> Option<f32> {
+        self.hide
     }
 
     /// The meshes with their distances, finest first.
     pub fn levels(&self) -> &[(MeshId, f32)] {
-        &self.levels[..self.count as usize]
+        &self.levels
     }
 
-    /// Which of the meshes is showing: 0 is the finest.
+    /// Which of the meshes is showing: 0 is the finest; [`Lod::levels`]`().len()` when
+    /// none is (beyond [`Lod::hide_beyond`]).
     pub fn level(&self) -> usize {
-        self.current as usize
+        self.current
     }
 
-    /// Which mesh to show at `distance` metres, given the one showing now.
+    /// Which mesh to show at `distance` metres, given the one showing now (one past the
+    /// last: none).
     fn pick(&self, distance: f32) -> usize {
-        let starts = self.levels.map(|(_, from)| from);
-        level_at(
-            &starts[..self.count as usize],
-            self.current as usize,
-            distance,
-            self.hysteresis,
-        )
+        let count = self.levels.len();
+        if let Some(hide) = self.hide {
+            let hidden = self.current >= count;
+            let margin = if hidden {
+                1.0 - self.hysteresis
+            } else {
+                1.0 + self.hysteresis
+            };
+            if distance >= hide * margin {
+                return count;
+            }
+        }
+        let mut starts = [0.0f32; 16];
+        if count <= starts.len() {
+            for (start, (_, from)) in starts.iter_mut().zip(&self.levels) {
+                *start = *from;
+            }
+            return level_at(&starts[..count], self.current, distance, self.hysteresis);
+        }
+        let starts: Vec<f32> = self.levels.iter().map(|(_, from)| *from).collect();
+        level_at(&starts, self.current, distance, self.hysteresis)
     }
 }
 
@@ -114,7 +149,7 @@ pub(crate) fn level_at(starts: &[f32], current: usize, distance: f32, hysteresis
 pub(crate) fn coarser_name(name: &str) -> Option<(&str, usize)> {
     let (base, level) = name.rsplit_once("_LOD")?;
     let level: usize = level.parse().ok()?;
-    (!base.is_empty() && (1..Lod::LEVELS).contains(&level)).then_some((base, level))
+    (!base.is_empty() && level >= 1).then_some((base, level))
 }
 
 fn enlist(mut world: DeferredWorld, _: HookContext) {
@@ -138,10 +173,11 @@ fn choose(world: &mut World, state: &mut State, _: Duration) {
             let now = lod.pick(distance);
             // (Written only when something changes: nothing downstream is woken for
             // nothing.)
-            if now != lod.current as usize {
-                lod.current = now as u8;
+            if now != lod.current {
+                lod.current = now;
             }
-            let mesh = lod.levels[now].0;
+            // Beyond the last distance: a mesh that is never there, which is not drawn.
+            let mesh = lod.levels.get(now).map_or(MeshId::NONE, |level| level.0);
             if part.mesh != mesh {
                 part.mesh = mesh;
             }
@@ -209,13 +245,33 @@ mod tests {
     }
 
     #[test]
+    fn any_number_of_meshes_and_none_beyond_the_last_distance() {
+        let mesh = |n| crate::render3d::MeshId::for_test(n);
+        let mut lod = Lod::new(mesh(0));
+        for n in 1..7 {
+            lod = lod.then(mesh(n), 10.0 * n as f32);
+        }
+        let lod = lod.hide_beyond(100.0);
+        assert_eq!(lod.levels().len(), 7);
+        assert_eq!(lod.pick(65.0), 5);
+        // Hidden only a margin past 100 m, and shown again only a margin inside it.
+        assert_eq!(lod.pick(105.0), 6);
+        assert_eq!(lod.pick(111.0), 7);
+        let mut hidden = lod.clone();
+        hidden.current = 7;
+        assert_eq!(hidden.pick(95.0), 7);
+        assert_eq!(hidden.pick(89.0), 6);
+    }
+
+    #[test]
     fn coarser_objects_are_known_by_their_names() {
         assert_eq!(coarser_name("Tree_LOD1"), Some(("Tree", 1)));
         assert_eq!(coarser_name("Tree.001_LOD3"), Some(("Tree.001", 3)));
         assert_eq!(coarser_name("Old_LOD_Tree_LOD2"), Some(("Old_LOD_Tree", 2)));
         assert_eq!(coarser_name("Tree"), None);
         assert_eq!(coarser_name("Tree_LOD0"), None);
-        assert_eq!(coarser_name("Tree_LOD4"), None);
+        assert_eq!(coarser_name("Tree_LOD4"), Some(("Tree", 4)));
+        assert_eq!(coarser_name("Tree_LOD12"), Some(("Tree", 12)));
         assert_eq!(coarser_name("Tree_LODx"), None);
         assert_eq!(coarser_name("_LOD1"), None);
         assert_eq!(coarser_name("Tree_lod1"), None);
