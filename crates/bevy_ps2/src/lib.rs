@@ -111,6 +111,7 @@ mod ik;
 mod input;
 mod instances;
 mod jobs;
+mod layers;
 mod levels;
 mod lod;
 mod options;
@@ -166,6 +167,7 @@ pub use hits::{
 pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
+pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use options::{Aspect, Clock, DisplaySettings};

@@ -28,7 +28,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
-| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
@@ -1544,6 +1544,87 @@ fn run(scenes: Res<Scenes>, mut heroes: Query<(&AnimationPlayer, &mut AnimationB
 ```
 
 Positions and scales are mixed along a straight line, rotations the shorter way round.
+
+### `AnimationLayers`
+
+Component, on the entity with the [`AnimationPlayer`](#animationplayer) (beside an
+[`AnimationBlend`](#animationblend) or not). Up to `MAX_LAYERS` (8) more animations over
+what the player (and the blend) play, each on the bones of a [`BoneMask`](#bonemask). The
+guide is [More for models](models.md#layers-another-animation-on-part-of-the-body).
+
+| Member | |
+|---|---|
+| `AnimationLayers::new()` | No layers yet; the player plays as without it |
+| `layer(slot, animation, weight, mask) -> &mut Layer` | The layer in `slot` (`0..MAX_LAYERS`, made if needed) plays `animation` on `mask`, held at `weight`. Each part changes only if it differs: can be called every frame. Panics past `MAX_LAYERS` |
+| `slot(slot) -> &mut Layer` | The layer in `slot`, made empty (no animation, weight 0) if needed |
+| `get(slot)`, `get_mut(slot)` | The layer, if made |
+| `stop_all()` | Stops every layer |
+
+```rust
+const UPPER: usize = 0;
+layers.layer(UPPER, aim, 0.0, BoneMask::from_bone("spine_02")).fade_to(1.0, 0.2);
+layers.layer(1, breathe, 1.0, BoneMask::all()).with_mode(LayerMode::Additive);
+```
+
+Layers apply in slot order. A layer at weight 0 (or without an animation) leaves the
+pose under it exactly. Layers send no animation events. Not run on a console yet.
+
+### `Layer`
+
+One layer of an [`AnimationLayers`](#animationlayers).
+
+| Member | |
+|---|---|
+| `play(animation)`, `stop()`, `animation()` | Plays an animation from its beginning (the same one again changes nothing); stops; what plays |
+| `mask(BoneMask)`, `mask_size()`, `masks(object)` | Sets the bones it moves; how many the mask picked (after its first frame); whether it picked object number `object` |
+| `hold(weight)`, `fade_to(weight, seconds)`, `fading()` | Sets the weight at once, or eases it there along `ease` |
+| `speed_to(speed, seconds)` | Eases the speed there |
+| `with_mode(LayerMode)` | Override or additive |
+| `time`, `speed: f32`, `repeat: bool` | As the player's own (1, true by default) |
+| `in_step: bool` | Keep as far through its animation as the player is through its own (false) |
+| `weight: f32` | 0 (the pose under it, exactly) to 1 |
+| `mode: LayerMode` | `Override` by default |
+| `ease: Ease` | The curve of the fades: `Ease::SmoothStep` by default |
+
+### `BoneMask`
+
+Which bones a layer moves, by their names in Blender. `Copy`, made without allocating
+(can be a `const`); matched against the scene once. Up to `MASK_NAMES` (8) names besides
+a `bones` list.
+
+| Member | |
+|---|---|
+| `BoneMask::from_bone(name)` | That bone and everything under it |
+| `BoneMask::bones(&[names])` | Exactly those bones |
+| `BoneMask::all()`, `BoneMask::none()` | Every object of the scene; nothing |
+| `.and_below(name)`, `.and_bone(name)`, `.except_below(name)` | Adds a bone with what is under it, a bone alone; takes a bone and what is under it out |
+| `.with(name, Pick)` | The same with a [`Pick`](#pick): `Below`, `Only`, `NotBelow` |
+
+Names are applied in order: the list, then the names as added. A name the scene does
+not have picks nothing.
+
+### `LayerMode`
+
+How a [`Layer`](#layer)'s pose goes over what is under it. `Override` (default): in
+place of it on the masked bones, mixed by the weight; a masked bone the layer's
+animation does not move stands as in the file. `Additive`: what the layer's animation
+changes from the rest pose (the file's) is added, times the weight; bones it does not
+move are left alone.
+
+### `Pick`
+
+How a name of a [`BoneMask`](#bonemask) picks bones: `Below` (the bone and all under
+it), `Only` (the bone alone), `NotBelow` (takes the bone and all under it out).
+
+### `MAX_LAYERS`
+
+Constant, 8: how many layers one [`AnimationLayers`](#animationlayers) holds (slots
+`0..MAX_LAYERS`).
+
+### `MASK_NAMES`
+
+Constant, 8: how many names one [`BoneMask`](#bonemask) holds besides its `bones` list;
+more are left out.
 
 ### `AnimationEvents`
 
