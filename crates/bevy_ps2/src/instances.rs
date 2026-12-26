@@ -107,10 +107,12 @@ impl Instances {
         self.places.len()
     }
 
+    /// True when there are no copies.
     pub fn is_empty(&self) -> bool {
         self.places.is_empty()
     }
 
+    /// How many copies there is room for.
     pub fn capacity(&self) -> usize {
         self.places.capacity()
     }

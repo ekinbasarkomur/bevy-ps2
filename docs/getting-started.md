@@ -387,6 +387,9 @@ Where things end up:
 
 ## Environment variables
 
+The ones used most. Every variable, with its values and its default, and every other
+switch of the build is in [Settings and environment variables](settings.md).
+
 | Variable | Where | What it does |
 |---|---|---|
 | `PS2HOSTNAME` | `./x ps2 … --test/--run` | The console's address |

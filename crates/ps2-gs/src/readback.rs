@@ -8,8 +8,11 @@ use alloc::vec::Vec;
 
 /// A copy of the framebuffer: `width * height` pixels, 32-bit, row by row from the top.
 pub struct Snapshot {
+    /// Width of the picture, in pixels.
     pub width: u32,
+    /// Height of the picture, in pixels.
     pub height: u32,
+    /// The pixels, 32 bits each, row by row from the top.
     pub pixels: Vec<u32>,
 }
 
@@ -39,6 +42,9 @@ impl Snapshot {
         }
     }
 
+    /// The pixel `x` from the left and `y` from the top. `x` must be below the width:
+    /// it is not checked, and a larger one reads from the next row. Panics past the
+    /// last row.
     pub fn pixel(&self, x: u32, y: u32) -> u32 {
         self.pixels[(y * self.width + x) as usize]
     }

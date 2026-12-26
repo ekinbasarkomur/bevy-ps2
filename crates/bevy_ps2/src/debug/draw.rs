@@ -105,7 +105,9 @@ pub struct DebugDraw {
     pub level: bool,
     /// The colours those are drawn in: colliders, triggers, level collision.
     pub collider_color: Color,
+    /// The colour triggers are drawn in.
     pub trigger_color: Color,
+    /// The colour level collision is drawn in.
     pub level_color: Color,
     lines: Vec<Line>,
     labels: Vec<Label>,

@@ -27,9 +27,11 @@ use ps2_rt::float::{atan2, sqrt};
 /// `Time<Real>`. In a game without a 3D camera it does nothing.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 pub struct FlyCamera {
+    /// Whether the camera flies now. Set it, or press the combination of `DebugKeys`.
     pub active: bool,
     /// Metres a second at full stick, and how many times faster with the boost button.
     pub speed: f32,
+    /// How many times faster it flies with the boost button held. 4 by default.
     pub boost: f32,
     /// Radians a second at full stick.
     pub turn_speed: f32,
@@ -44,7 +46,9 @@ pub struct FlyCamera {
     /// (0 looks along −z, more turns left) and above the horizon. Set when it takes
     /// over; yours to change while it flies.
     pub position: Vec3,
+    /// Radians about the upright axis: 0 looks along −z, more turns left.
     pub yaw: f32,
+    /// Radians above the horizon.
     pub pitch: f32,
     /// The camera's entity while it flies.
     eye: Option<Entity>,

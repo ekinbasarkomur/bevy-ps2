@@ -177,7 +177,9 @@ impl Object {
 /// The value of a custom property.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
+    /// A number.
     Number(f32),
+    /// Text.
     Text(String),
 }
 
@@ -234,6 +236,7 @@ pub struct ColliderMarker;
 /// (custom property `PropSpawn`).
 #[derive(Component, Clone, Debug)]
 pub struct PropSpawn {
+    /// The prop's name: the collection `PROP_<prop>` is what appears.
     pub prop: String,
 }
 
@@ -1668,6 +1671,7 @@ impl Scenes {
         self.scenes.len()
     }
 
+    /// True when no scenes are loaded.
     pub fn is_empty(&self) -> bool {
         self.scenes.len() == 0
     }
@@ -2093,6 +2097,7 @@ impl Collision {
         self.triangles.len()
     }
 
+    /// True when there are no collision triangles.
     pub fn is_empty(&self) -> bool {
         self.triangles.is_empty()
     }

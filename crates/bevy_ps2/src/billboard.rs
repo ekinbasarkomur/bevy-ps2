@@ -49,6 +49,7 @@ use ps2_gs::{Packet, Screen, Texture};
 #[component(on_add = enlist)]
 #[require(Transform)]
 pub struct Billboard {
+    /// The picture it shows.
     pub texture: TextureId,
     /// Width and height in the world, in metres (times the entity's scale).
     pub size: Vec2,

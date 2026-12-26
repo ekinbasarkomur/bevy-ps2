@@ -86,6 +86,23 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
   and an additive breath turns the torso about its x axis only. 8 checks, passing on the
   PC and the web; compiles for the console, not run on one.
+- **Everything documented, and a check that keeps it so.** New pages:
+  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
+  its controls, its checks, whether it has run on a console) and
+  [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
+  `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
+  feature and tool option, each in one table with its default). `docs/BLENDER.md` has
+  one table of every name and custom property the converter and the loader read, with
+  where it goes, its value, its default and the component it becomes, and pictures of
+  Blender for the collections, custom properties, exporter and animation tracks
+  (made again with `tools/doc-shots/run.sh`). `docs/reference.md` has an "At a glance"
+  section (every message, the cargo features, the order the engine's work runs in a
+  frame), a `Guide:` link in every entry, and the members that were missing. Every
+  public item of `bevy_ps2`, `ps2-rt`, `ps2-gs`, `ps2-pad` and `ps2-audio` has a doc
+  comment (about 250 were missing). `tools/check-docs.py` now also fails when an example is
+  not in the README's tables and the examples' index, when a custom property the
+  loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
+  an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ## [0.12.0] - 2026-12-20
 

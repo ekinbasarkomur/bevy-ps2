@@ -54,6 +54,7 @@ pub struct Pad {
 }
 
 impl Pad {
+    /// Opens controller port `port` (0 or 1). Never fails on the stand-in.
     pub fn open(port: i32) -> Result<Pad, Error> {
         Ok(Pad {
             port: port as usize,
@@ -65,14 +66,17 @@ impl Pad {
         if self.connected() { 6 } else { 0 }
     }
 
+    /// True if the driver reports a fault on this port: never, on the stand-in.
     pub fn failed(&self) -> bool {
         false
     }
 
+    /// True while the stand-in has a controller on this port.
     pub fn connected(&self) -> bool {
         self.read().is_some()
     }
 
+    /// The current buttons and sticks, or `None` if no controller is there.
     pub fn read(&self) -> Option<Input> {
         if self.port < 2 {
             unsafe { STATE[self.port] }

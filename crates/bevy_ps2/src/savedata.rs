@@ -77,30 +77,36 @@ impl SaveWriter {
         SaveWriter { bytes }
     }
 
+    /// Adds a whole number from 0 to 255: 1 byte.
     pub fn u8(&mut self, value: u8) -> &mut Self {
         self.bytes.push(value);
         self
     }
 
+    /// Adds a whole number from 0 to 65535: 2 bytes.
     pub fn u16(&mut self, value: u16) -> &mut Self {
         self.bytes.extend_from_slice(&value.to_le_bytes());
         self
     }
 
+    /// Adds a whole number without a sign: 4 bytes.
     pub fn u32(&mut self, value: u32) -> &mut Self {
         self.bytes.extend_from_slice(&value.to_le_bytes());
         self
     }
 
+    /// Adds a whole number with a sign: 4 bytes.
     pub fn i32(&mut self, value: i32) -> &mut Self {
         self.bytes.extend_from_slice(&value.to_le_bytes());
         self
     }
 
+    /// Adds a number with a fraction, bit for bit: 4 bytes.
     pub fn f32(&mut self, value: f32) -> &mut Self {
         self.u32(value.to_bits())
     }
 
+    /// Adds true or false: 1 byte.
     pub fn bool(&mut self, value: bool) -> &mut Self {
         self.u8(value as u8)
     }
@@ -191,28 +197,35 @@ impl<'a> SaveReader<'a> {
         Ok(taken)
     }
 
+    /// Reads what [`SaveWriter::u8`] wrote. `SaveError::Damaged` if the save ends first.
     pub fn u8(&mut self) -> Result<u8, SaveError> {
         Ok(self.take(1)?[0])
     }
 
+    /// Reads what [`SaveWriter::u16`] wrote. `SaveError::Damaged` if the save ends first.
     pub fn u16(&mut self) -> Result<u16, SaveError> {
         let b = self.take(2)?;
         Ok(u16::from_le_bytes([b[0], b[1]]))
     }
 
+    /// Reads what [`SaveWriter::u32`] wrote. `SaveError::Damaged` if the save ends first.
     pub fn u32(&mut self) -> Result<u32, SaveError> {
         let b = self.take(4)?;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
 
+    /// Reads what [`SaveWriter::i32`] wrote. `SaveError::Damaged` if the save ends first.
     pub fn i32(&mut self) -> Result<i32, SaveError> {
         Ok(self.u32()? as i32)
     }
 
+    /// Reads what [`SaveWriter::f32`] wrote. `SaveError::Damaged` if the save ends first.
     pub fn f32(&mut self) -> Result<f32, SaveError> {
         Ok(f32::from_bits(self.u32()?))
     }
 
+    /// Reads what [`SaveWriter::bool`] wrote. `SaveError::Damaged` if the save ends first
+    /// or the byte is neither 0 nor 1.
     pub fn bool(&mut self) -> Result<bool, SaveError> {
         match self.u8()? {
             0 => Ok(false),

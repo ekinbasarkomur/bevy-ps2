@@ -1,0 +1,939 @@
+# Every example
+
+An example is one folder in `examples/`: a small program that shows one thing and checks
+itself. Run any of them by name: `./x pc <name> --run` opens it in a window,
+`./x pc <name> --test` runs its checks on this machine, `./x web <name> --run` serves it
+to a browser, and `./x ps2 <name> --release --test` runs its checks on a console. With
+`--test` the program ends with a line `PS2TEST status=N`, where N is the number of
+checks that failed
+([Testing a game](testing.md)). `./x gallery --run` builds one web site with every
+example running in it ([The examples' gallery](gallery.md)).
+
+On this page "Checks" is the number of checks in the example's run on a PC, and
+"Console" says whether those checks have passed on a real PlayStation 2. Controls are
+named by the controller: Cross, Circle, Square and Triangle are the ✕, ○, □ and △
+buttons. The keys and the mouse that stand in for them on a PC and in a browser are the
+same for every example: see [Input](input.md#buttons). Many examples play by
+themselves at first in a test and on a console; in the window and on the web page F1
+starts that ([Games that play by themselves](input.md#games-that-play-by-themselves)).
+
+## All of them at a glance
+
+| Example | Group | What it shows | Guide |
+|---|---|---|---|
+| [`aim`](#aim) | One feature | Aim assist alone, with five targets near and far | [Aim assist](collision.md#aim-assist) |
+| [`assets`](#assets) | One feature | A model, a picture and a sound loaded by name | [Assets and file names](assets.md) |
+| [`auto-lod`](#auto-lod) | One feature | A 20,160-triangle statue cut down by the converter | [Automatic levels of detail](lod.md) |
+| [`beep`](#beep) | One feature | A test tone, then notes and noises on the buttons | [Sounds made in code](audio.md#sounds-made-in-code) |
+| [`bigvram`](#bigvram) | Measuring | More video memory than a PS2 has, for experiments | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
+| [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
+| [`bumps`](#bumps) | One feature | Every kind of collision: a character, triggers, overlaps, rays | [Collision and movement](collision.md) |
+| [`cameras`](#cameras) | One feature | Every kind of camera round one character and one wall | [Cameras](camera.md) |
+| [`climb`](#climb) | One feature | Climbing along a ledge, up and over a wall | [Climbing: the body on a spring](collision.md#2e-climbing-the-body-on-a-spring) |
+| [`cubes`](#cubes) | One feature | 3D: lit cubes, a camera, a depth buffer | [Performance: 3D](performance.md#3d) |
+| [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
+| [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
+| [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
+| [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
+| [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
+| [`embers`](#embers) | One feature | Particles from the engine's `Emitter`, in 2D and 3D | [Particles](effects.md#particles) |
+| [`extras`](#extras) | One feature | Billboards, level of detail, mixed animations, many copies | [More for models](models.md) |
+| [`feet`](#feet) | One feature | Feet put on stairs and a slope by two-bone IK | [Feet on the ground](models.md#7-feet-on-the-ground) |
+| [`files`](#files) | One feature | Writes a file on the development machine, reads it back | [Reading and writing files directly](assets.md#reading-and-writing-files-directly) |
+| [`forage`](#forage) | Game | A top-down collecting game with animated sprites | [Play an animation](2d.md#3-play-an-animation) |
+| [`gallery`](#gallery) | One feature | Five props from Blender on a turning stand | [Materials](BLENDER.md#materials) |
+| [`gamepad`](#gamepad) | One feature | The controller without Bevy: a square to move | [Without Bevy](input.md#without-bevy) |
+| [`gleamway`](#gleamway) | Game | A whole game in two levels, using the newer parts | [A whole small game](showcase.md) |
+| [`hello`](#hello) | One feature | The smallest program: print a line and report success | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`hopper`](#hopper) | Game | A 3D platform game: jumping across a pond | [The character controller](collision.md#5-the-character-controller) |
+| [`jukebox`](#jukebox) | One feature | Tones, a sequenced tune, music from a file, a meter | [Sound and music](audio.md) |
+| [`lantern`](#lantern) | One feature | A picture as the sky, a fitted shadow, a point light | [A picture as the sky](lighting.md#a-picture-as-the-sky) |
+| [`launches`](#launches) | One feature | A save that counts how often the program started | [When the save changes: versions](saves.md#when-the-save-changes-versions) |
+| [`layers`](#layers) | One feature | Animation layers: legs walk while the body aims | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
+| [`ledges`](#ledges) | One feature | Grab points and vaulting on a row of blocks | [Grab points and vaulting](collision.md#2d-grab-points-and-vaulting) |
+| [`levels`](#levels) | One feature | Two levels switched behind a loading screen | [Levels and loading](levels.md) |
+| [`menu`](#menu) | One feature | Screens as Bevy states: title, options, game, pause | [A menu](ui.md#1-a-menu) |
+| [`mist`](#mist) | One feature | Fog by distance and a texture that moves | [Fog](effects.md#fog) |
+| [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
+| [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
+| [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
+| [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
+| [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
+| [`players`](#players) | One feature | Two controllers, an action map, rumble, recorded input | [A second controller](input.md#a-second-controller) |
+| [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
+| [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
+| [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
+| [`scene`](#scene) | Game | A walk round a Blender level; the starter for `./x new` | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
+| [`screens`](#screens) | One feature | The menu and HUD kit in one small program | [Menus, HUDs and screens](ui.md) |
+| [`selftest`](#selftest) | Measuring | Checks of the basics: integers, floats, heap, formatting | [Writing checks](testing.md#writing-checks) |
+| [`shades`](#shades) | Measuring | Shaded triangles dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| [`slots`](#slots) | One feature | Save slots, settings, damaged saves, free space, autosave | [Save slots](saves.md#step-2-save-slots) |
+| [`sparks`](#sparks) | One feature | A particle fountain of a few hundred small quads | [Particles](effects.md#particles) |
+| [`spin`](#spin) | Measuring | A program that hangs on purpose | [The protocol](testing.md#the-protocol) |
+| [`sprites`](#sprites) | One feature | Textures, tints, transparency and text | [The rules of 2D](2d.md#the-rules-of-2d-in-one-place) |
+| [`stress`](#stress) | Measuring | A 3D load test: grids of 16 to 256 meshes | [Measure first](performance.md#measure-first) |
+| [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
+| [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
+| [`texels`](#texels) | Measuring | Textured triangles dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| [`threads`](#threads) | Measuring | Lists the console's threads and their priorities | [Running tests](testing.md#running-tests) |
+| [`tiles`](#tiles) | Game | A side-scrolling scene: tile map, parallax, laid-out text | [2D games](2d.md) |
+| [`trial-bullet`](#trial-bullet) | Measuring | The physics trial on `bullet-physics`, a Rust port of Bullet | [The physics trial](physics-trial.md) |
+| [`trial-own`](#trial-own) | Measuring | The physics trial on the project's own prototype engine | [The physics trial](physics-trial.md) |
+| [`triangle`](#triangle) | Measuring | A shaded triangle and a rectangle, read back | [Checking the picture](testing.md#checking-the-picture) |
+| [`tweens`](#tweens) | One feature | Easing curves, delays, cooldowns, fixed steps, seeded random numbers | [Time, tweens and random numbers](time.md) |
+| [`vu1test`](#vu1test) | Measuring | The vector unit's programs compared with the Rust reference | [Architecture](ARCHITECTURE.md) |
+| [`walker`](#walker) | One feature | A capsule character and a third-person camera | [A capsule, crouching and a ledge guard](collision.md#a-capsule-crouching-and-a-ledge-guard), [Keeping it out of walls](camera.md#2-keeping-it-out-of-walls) |
+
+## Small complete games
+
+### `rally`
+
+**Pebble Rally**: three laps of a circuit against three computer drivers. The level, its collision, the props and the cars come from Blender.
+
+| | |
+|---|---|
+| Run | `./x pc rally --run` (a window), `./x web rally --run` (a browser), `./x ps2 rally --release --run` (a console) |
+| Controls | Cross or d-pad up: accelerate. Square, Circle or d-pad down: brake and reverse. Left stick or d-pad: steer. START: start the race again |
+| Checks | 7 on a PC (`./x pc rally --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [From Blender to the PS2](BLENDER.md#the-layout) |
+| Files | `examples/rally/src/lib.rs` (the scene, the race rules, the camera, the display, the sounds), `track.rs` and `car.rs` beside it; `assets/` holds the circuit, its collision, the car and four props; `art/Circuit.blend` is the source |
+
+### `scene`
+
+**Hamlet**: a small place to walk around in, laid out the way a Blender game is: a level, an animated character, a flag on bones, collision and custom properties. It is the starter that `./x new` copies.
+
+| | |
+|---|---|
+| Run | `./x pc scene --run` (a window), `./x web scene --run` (a browser), `./x ps2 scene --release --run` (a console) |
+| Controls | Left stick or d-pad: walk |
+| Checks | 18 on a PC (`./x pc scene --test`). They run once, 40 frames in, and then the program ends |
+| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character` |
+| Guide | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
+| Files | `examples/scene/src/lib.rs`; `assets/` holds the level, its collision, the character and two props; `art/Hamlet.blend` is the source |
+
+### `bricks`
+
+**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine.
+
+| | |
+|---|---|
+| Run | `./x pc bricks --run` (a window), `./x web bricks --run` (a browser), `./x ps2 bricks --release --run` (a console) |
+| Controls | Left stick or d-pad: move the bat. Cross: serve the ball. START: play again. In a test and on a console a script plays the first seconds. |
+| Checks | 7 on a PC (`./x pc bricks --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Sounds made in code](audio.md#sounds-made-in-code) |
+| Files | `examples/bricks/src/lib.rs` |
+
+### `forage`
+
+**Dew Run**: a beetle gathers dewdrops from a lawn before the morning is over. It shows animated sprites from a sprite sheet drawn in code, a score and a clock.
+
+| | |
+|---|---|
+| Run | `./x pc forage --run` (a window), `./x web forage --run` (a browser), `./x ps2 forage --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. START: play again once the clock has run out. In a test and on a console a script plays the first seconds. |
+| Checks | 10 on a PC (`./x pc forage --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Play an animation](2d.md#3-play-an-animation) |
+| Files | `examples/forage/src/lib.rs` |
+
+### `tiles`
+
+**Tile Trot**: a chick walks along a meadow that is wider than the screen. It shows a tile map with collision, an animated and mirrored sprite, parallax, and a HUD with wrapped, aligned and shadowed text in a font from a picture.
+
+| | |
+|---|---|
+| Run | `./x pc tiles --run` (a window), `./x web tiles --run` (a browser), `./x ps2 tiles --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: jump. In a test and on a console a script plays the first seconds. |
+| Checks | 29 on a PC (`./x pc tiles --test`) |
+| Console | Not run on a console yet |
+| Guide | [2D games](2d.md) |
+| Files | `examples/tiles/src/lib.rs`, and `level.csv` beside it: the tile map |
+
+### `hopper`
+
+**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again.
+
+| | |
+|---|---|
+| Run | `./x pc hopper --run` (a window), `./x web hopper --run` (a browser), `./x ps2 hopper --release --run` (a console) |
+| Controls | Left stick or d-pad: move. Cross: jump. START: start again. In a test and on a console a script plays the first seconds. |
+| Checks | 12 on a PC (`./x pc hopper --test`) |
+| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character` |
+| Guide | [The character controller](collision.md#5-the-character-controller) |
+| Files | `examples/hopper/src/lib.rs`; `assets/` holds the pond, its collision, the hopper and the gem; `art/Pond.blend` is the source |
+
+### `gleamway`
+
+**Gleamway**: a whole small game in two levels. A title menu, options kept as settings, a save slot with an autosave, a character on a follow camera, glints to collect, a gate, a level change behind a fade and a loading screen, a pause menu, sound and music.
+
+| | |
+|---|---|
+| Run | `./x pc gleamway --run` (a window), `./x web gleamway --run` (a browser), `./x ps2 gleamway --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: jump. Right stick, or L1 and R1: swing the camera. START: pause. In menus: d-pad to move, Cross to choose, Triangle or Circle to go back. Without a controller it plays itself |
+| Checks | 33 on a PC (`./x pc gleamway --test`) |
+| Console | Not run on a console yet |
+| Guide | [A whole small game](showcase.md) |
+| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
+
+## One feature each
+
+### `hello`
+
+The smallest program: it prints one line and reports success.
+
+| | |
+|---|---|
+| Run | `./x pc hello --test`, `./x web hello --test`, `./x ps2 hello --release --test` (a console). There is no picture |
+| Controls | None: it prints its lines and ends |
+| Checks | 1 on a PC (`./x pc hello --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [First run: a PC](getting-started.md#first-run-a-pc) |
+| Files | `examples/hello/src/lib.rs` |
+
+### `quads`
+
+A Bevy game loop: 500 bouncing quads and a square that the player steers. After 150 frames it checks timing, input and the picture, and keeps running.
+
+| | |
+|---|---|
+| Run | `./x pc quads --run` (a window), `./x web quads --run` (a browser), `./x ps2 quads --release --run` (a console) |
+| Controls | Left stick or d-pad: move the square. Cross: make it flash |
+| Checks | 7 on a PC (`./x pc quads --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [First run: a PC](getting-started.md#first-run-a-pc) |
+| Files | `examples/quads/src/lib.rs` |
+
+### `sprites`
+
+Textures and text: sprites at several sizes, tints and opacities, and the built-in font. The art is made in code, so the example needs no files.
+
+| | |
+|---|---|
+| Run | `./x pc sprites --run` (a window), `./x web sprites --run` (a browser), `./x ps2 sprites --release --run` (a console) |
+| Controls | Left stick or d-pad: move the big gem, after the checks |
+| Checks | 12 on a PC (`./x pc sprites --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [The rules of 2D](2d.md#the-rules-of-2d-in-one-place) |
+| Files | `examples/sprites/src/lib.rs` |
+
+### `pictures`
+
+Pictures loaded from QOI files while the program runs, and one picture built into the program, which needs no file access at all.
+
+| | |
+|---|---|
+| Run | `./x pc pictures --run` (a window), `./x web pictures --run` (a browser), `./x ps2 pictures --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 11 on a PC (`./x pc pictures --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
+| Files | `examples/pictures/src/lib.rs`; `assets/` holds three pictures, drawn by `make-assets.py` |
+
+### `menu`
+
+Which screen the game is on is a Bevy state: a title screen, an options screen, a game and a pause screen, with the menus of `UiPlugin`.
+
+| | |
+|---|---|
+| Run | `./x pc menu --run` (a window), `./x web menu --run` (a browser), `./x ps2 menu --release --run` (a console) |
+| Controls | D-pad or left stick: move and change values. Cross: choose. Triangle or Circle: back. START: pause. In a test and on a console a recording plays the first seconds. |
+| Checks | 6 on a PC (`./x pc menu --test`) |
+| Console | Not run on a console since its menus moved to `UiPlugin` |
+| Guide | [A menu](ui.md#1-a-menu) |
+| Files | `examples/menu/src/lib.rs` |
+
+### `screens`
+
+The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause, a text box that types, and fades between screens.
+
+| | |
+|---|---|
+| Run | `./x pc screens --run` (a window), `./x web screens --run` (a browser), `./x ps2 screens --release --run` (a console) |
+| Controls | D-pad or left stick: move and change values. Cross: confirm, and in the game open the text box. Triangle or Circle: back. START: pause. In a test and on a console a recording plays the first seconds. |
+| Checks | 19 on a PC (`./x pc screens --test`) |
+| Console | Not run on a console yet |
+| Guide | [Menus, HUDs and screens](ui.md) |
+| Files | `examples/screens/src/lib.rs` |
+
+### `sparks`
+
+A fountain of sparks made of small quads, one entity for each spark, with the frame's work time on screen. The engine's own particle system is in [`embers`](#embers).
+
+| | |
+|---|---|
+| Run | `./x pc sparks --run` (a window), `./x web sparks --run` (a browser), `./x ps2 sparks --release --run` (a console) |
+| Controls | Left stick or d-pad left and right: move the nozzle. Cross: a burst. D-pad up and down: more or fewer sparks (40 to 400). In a test and on a console a script plays the first seconds. |
+| Checks | 6 on a PC (`./x pc sparks --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Particles](effects.md#particles) |
+| Files | `examples/sparks/src/lib.rs` |
+
+### `tweens`
+
+Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator.
+
+| | |
+|---|---|
+| Run | `./x pc tweens --run` (a window), `./x web tweens --run` (a browser), `./x ps2 tweens --release --run` (a console) |
+| Controls | Cross, held: fire, twice a second at most. In a test and on a console Cross counts as held for the first seconds |
+| Checks | 21 on a PC (`./x pc tweens --test`) |
+| Console | Not run on a console yet |
+| Guide | [Time, tweens and random numbers](time.md) |
+| Files | `examples/tweens/src/lib.rs` |
+
+### `mixes`
+
+The three ways something can be mixed with what is behind it: over it, added to it, taken away from it. Rectangles, sprites and meshes in each mode, every one checked against the graphics chip's blend formula.
+
+| | |
+|---|---|
+| Run | `./x pc mixes --run` (a window), `./x web mixes --run` (a browser), `./x ps2 mixes --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 41 on a PC (`./x pc mixes --test`) |
+| Console | Not run on a console yet |
+| Guide | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
+| Files | `examples/mixes/src/lib.rs` |
+
+### `display`
+
+Display options: a clock that steps one TV frame per update, so a bar is at the same place in every run, and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV.
+
+| | |
+|---|---|
+| Run | `./x pc display --run` (a window), `./x web display --run` (a browser), `./x ps2 display --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 16 on a PC (`./x pc display --test`). `PS2_REGION=ntsc ./x pc display --test` runs the same checks at 60 Hz |
+| Console | Not run on a console yet |
+| Guide | [Display options](display.md) |
+| Files | `examples/display/src/lib.rs` |
+
+### `embers`
+
+Particles from the engine's `Emitter`: a fountain, a burst on demand and a one-shot, with and without a picture, in 2D and in 3D behind and in front of a wall and a pane of glass. In a test it also prints what 200, 500 and 1000 particles cost.
+
+| | |
+|---|---|
+| Run | `./x pc embers --run` (a window), `./x web embers --run` (a browser), `./x ps2 embers --release --run` (a console) |
+| Controls | Left stick or d-pad: move the fountain. Cross: a burst. In a test and on a console a script plays the first seconds. |
+| Checks | 34 on a PC (`./x pc embers --test`) |
+| Console | Not run on a console yet |
+| Guide | [Particles](effects.md#particles) |
+| Files | `examples/embers/src/lib.rs` |
+
+### `cubes`
+
+3D: lit cubes, a camera and a depth buffer, with text on top. A red cube stands in front of a larger blue one that is drawn after it; the checks make sure the blue one does not cover it.
+
+| | |
+|---|---|
+| Run | `./x pc cubes --run` (a window), `./x web cubes --run` (a browser), `./x ps2 cubes --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 10 on a PC (`./x pc cubes --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Performance: 3D](performance.md#3d) |
+| Files | `examples/cubes/src/lib.rs` |
+
+### `models`
+
+Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from differently coloured parts. The texture is made in code.
+
+| | |
+|---|---|
+| Run | `./x pc models --run` (a window), `./x web models --run` (a browser), `./x ps2 models --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 7 on a PC (`./x pc models --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Performance: 3D](performance.md#3d) |
+| Files | `examples/models/src/lib.rs` |
+
+### `bumps`
+
+What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays.
+
+| | |
+|---|---|
+| Run | `./x pc bumps --run` (a window), `./x web bumps --run` (a browser), `./x ps2 bumps --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: jump. In a test and on a console a script plays the first seconds. |
+| Checks | 19 on a PC (`./x pc bumps --test`) |
+| Console | Not run on a console yet |
+| Guide | [Collision and movement](collision.md) |
+| Files | `examples/bumps/src/lib.rs`; `assets/levels/` holds one scene file, written by hand, with the two triggers |
+
+### `sweeps`
+
+Collision for things that move: a ball bounced round a small level and a capsule that walks into a step and slides along a beam, each swept so that it never passes through. The work the questions were is on screen.
+
+| | |
+|---|---|
+| Run | `./x pc sweeps --run` (a window), `./x web sweeps --run` (a browser), `./x ps2 sweeps --release --run` (a console) |
+| Controls | Left stick or d-pad: walk the capsule. In a test and on a console a script plays the first seconds. |
+| Checks | 12 on a PC (`./x pc sweeps --test`) |
+| Console | Not run on a console yet |
+| Guide | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
+| Files | `examples/sweeps/src/lib.rs` |
+
+### `walker`
+
+A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head.
+
+| | |
+|---|---|
+| Run | `./x pc walker --run` (a window), `./x web walker --run` (a browser), `./x ps2 walker --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. Right stick: look round and up and down. Cross: jump. Circle held: crouch. L2 held: aim. In a test and on a console a recording plays the first seconds. |
+| Checks | 15 on a PC (`./x pc walker --test`) |
+| Console | Not run on a console yet |
+| Guide | [A capsule, crouching and a ledge guard](collision.md#a-capsule-crouching-and-a-ledge-guard), [Keeping it out of walls](camera.md#2-keeping-it-out-of-walls) |
+| Files | `examples/walker/src/lib.rs` |
+
+### `targets`
+
+Hit queries: a crosshair that finds the first thing under it; shots that skip the shooter, pass through a trigger and a friend and stop at a wall; a swing that hits the two crates in front once each; aim assist.
+
+| | |
+|---|---|
+| Run | `./x pc targets --run` (a window), `./x web targets --run` (a browser), `./x ps2 targets --release --run` (a console) |
+| Controls | Right stick: aim. L2 held: aim closer. R2 while aiming: fire. R2 otherwise: swing. In a test and on a console a script plays the first seconds. |
+| Checks | 16 on a PC (`./x pc targets --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
+| Files | `examples/targets/src/lib.rs` |
+
+### `aim`
+
+Aim assist and nothing else: a view turned with the right stick and five targets round it, one of them behind a wall. The target that helps turns orange, and the turn and the stick's slow-down are on screen.
+
+| | |
+|---|---|
+| Run | `./x pc aim --run` (a window), `./x web aim --run` (a browser), `./x ps2 aim --release --run` (a console) |
+| Controls | Right stick: turn the view. Cross: assist on or off. Square: the target nearest the middle, or the nearest in metres. In a test and on a console a recording plays the first seconds. |
+| Checks | 10 on a PC (`./x pc aim --test`) |
+| Console | Not run on a console yet |
+| Guide | [Aim assist](collision.md#aim-assist) |
+| Files | `examples/aim/src/lib.rs` |
+
+### `ledges`
+
+Grab points and vaulting: a character walks along a row of blocks, vaults a fence and a low block, grabs a high one, hangs and pulls itself up. The ledges found in the level are drawn.
+
+| | |
+|---|---|
+| Run | `./x pc ledges --run` (a window), `./x web ledges --run` (a browser), `./x ps2 ledges --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: vault, grab, pull up. Square or Circle: let go. In a test and on a console a script plays the first seconds. |
+| Checks | 11 on a PC (`./x pc ledges --test`) |
+| Console | Not run on a console yet |
+| Guide | [Grab points and vaulting](collision.md#2d-grab-points-and-vaulting) |
+| Files | `examples/ledges/src/lib.rs` |
+
+### `climb`
+
+Climbing: a figure grabs a shelf, lets go, grabs it again, moves along it hand over hand, reaches up to the top of the wall and pulls itself up. The body hangs on a spring and the hands are held to the ledge.
+
+| | |
+|---|---|
+| Run | `./x pc climb --run` (a window), `./x web climb --run` (a browser), `./x ps2 climb --release --run` (a console) |
+| Controls | Left stick or d-pad: walk; while hanging, move along the ledge. Cross: grab; while hanging, pull up; with the stick up, reach for the ledge above. Square: let go. In a test and on a console a script plays the first seconds. |
+| Checks | 9 on a PC (`./x pc climb --test`) |
+| Console | Not run on a console yet |
+| Guide | [Climbing: the body on a spring](collision.md#2e-climbing-the-body-on-a-spring) |
+| Files | `examples/climb/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
+
+### `cameras`
+
+Every kind of camera the engine has: one that follows a character and stays out of a wall, one that watches from a corner, one on a rail, first person; a glide from one to another, a shake, a marker over the character's head and a ray from the screen onto the ground.
+
+| | |
+|---|---|
+| Run | `./x pc cameras --run` (a window), `./x web cameras --run` (a browser), `./x ps2 cameras --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Right stick: look round. Triangle: the next camera. Cross: shake. In a test and on a console a script plays the first seconds. |
+| Checks | 20 on a PC (`./x pc cameras --test`) |
+| Console | Not run on a console yet |
+| Guide | [Cameras](camera.md) |
+| Files | `examples/cameras/src/lib.rs` |
+
+### `levels`
+
+Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers.
+
+| | |
+|---|---|
+| Run | `./x pc levels --run` (a window), `./x web levels --run` (a browser), `./x ps2 levels --release --run` (a console) |
+| Controls | Cross: the other level. In a test and on a console a script switches twelve times first |
+| Checks | 20 on a PC (`./x pc levels --test`) |
+| Console | Not run on a console yet |
+| Guide | [Levels and loading](levels.md) |
+| Files | `examples/levels/src/lib.rs`; `assets/` holds the levels and props of `scene` and `hopper` |
+
+### `debugs`
+
+The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion.
+
+| | |
+|---|---|
+| Run | `./x pc debugs --run` (a window), `./x web debugs --run` (a browser), `./x ps2 debugs --release --run` (a console) |
+| Controls | SELECT + L1 + R1: the overlay. SELECT + L1 + Square: colliders. SELECT + L2 + R2: the fly camera (left stick moves, right stick looks, L1 and R1 down and up, R2 faster). SELECT + START: pause. SELECT + d-pad right: one frame. SELECT + d-pad down: slow motion. In a test and on a console a recording plays the first seconds. |
+| Checks | 41 on a PC (`./x pc debugs --test`) |
+| Console | Not run on a console yet |
+| Guide | [Debugging a running game](debugging.md) |
+| Files | `examples/debugs/src/lib.rs`, and `script.rs` beside it: the recording and the checks |
+
+### `extras`
+
+More for models: a field of crates that is one entity, pictures that face the camera, a rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades its animations with its tail's beats counted, and a box riding on its fin.
+
+| | |
+|---|---|
+| Run | `./x pc extras --run` (a window), `./x web extras --run` (a browser), `./x ps2 extras --release --run` (a console) |
+| Controls | None: it runs by itself: a script of nine seconds |
+| Checks | 19 on a PC (`./x pc extras --test`) |
+| Console | Not run on a console yet |
+| Guide | [More for models](models.md) |
+| Files | `examples/extras/src/lib.rs`; `assets/` holds the fish, the rock and the crate; `art/Extras.blend` is the source |
+
+### `auto-lod`
+
+Automatic levels of detail: a statue of 20,160 triangles, cut by the converter to 2,000 triangles and three coarser versions with smaller textures, and a column whose version made by hand is kept. Both slide away from the camera and back, switching at their distances.
+
+| | |
+|---|---|
+| Run | `./x pc auto-lod --run` (a window), `./x web auto-lod --run` (a browser), `./x ps2 auto-lod --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 8 on a PC (`./x pc auto-lod --test`) |
+| Console | Not run on a console yet |
+| Guide | [Automatic levels of detail](lod.md) |
+| Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `dusk`
+
+A walled yard at dusk from Blender: light baked into the level's vertex colours, two coloured suns and a sky-and-ground ambient on what moves, blob shadows on the floor under it, and a sky.
+
+| | |
+|---|---|
+| Run | `./x pc dusk --run` (a window), `./x web dusk --run` (a browser), `./x ps2 dusk --release --run` (a console) |
+| Controls | None: it runs by itself: the ball circles the yard on its own |
+| Checks | 23 on a PC (`./x pc dusk --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Light, shadows and sky](lighting.md) |
+| Files | `examples/dusk/src/lib.rs`; `assets/` holds the yard and its collision; `art/Yard.blend` is the source |
+
+### `mist`
+
+Fog by distance and a moving texture: posts receding into mist that joins the sky's horizon, a beacon the fog leaves alone, and a pond whose texture slides.
+
+| | |
+|---|---|
+| Run | `./x pc mist --run` (a window), `./x web mist --run` (a browser), `./x ps2 mist --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 17 on a PC (`./x pc mist --test`) |
+| Console | Not run on a console yet |
+| Guide | [Fog](effects.md#fog) |
+| Files | `examples/mist/src/lib.rs` |
+
+### `lantern`
+
+A night walk made in code: a picture as the sky that slides as the camera turns, a shadow that is cut off at a ledge and goes down stairs in pieces, and a lantern that lights the crate beside it.
+
+| | |
+|---|---|
+| Run | `./x pc lantern --run` (a window), `./x web lantern --run` (a browser), `./x ps2 lantern --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 24 on a PC (`./x pc lantern --test`) |
+| Console | Not run on a console yet |
+| Guide | [A picture as the sky](lighting.md#a-picture-as-the-sky) |
+| Files | `examples/lantern/src/lib.rs` |
+
+### `gallery`
+
+Five props made in Blender, shown one at a time on a turning stand: vertex colours, a texture, several materials, see-through glass and a cut-out.
+
+| | |
+|---|---|
+| Run | `./x pc gallery --run` (a window), `./x web gallery --run` (a browser), `./x ps2 gallery --release --run` (a console) |
+| Controls | D-pad left and right, or L1 and R1: the previous and the next prop. Cross: stop and start the turning. Left stick: turn it by hand. In a test and on a console a script plays the first seconds. |
+| Checks | 12 on a PC (`./x pc gallery --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Materials](BLENDER.md#materials) |
+| Files | `examples/gallery/src/lib.rs`; `assets/` holds the five props and the level with the stand; `art/Gallery.blend` is the source |
+
+### `puppet`
+
+A character on bones: a lantern fish bent by a five-bone armature from Blender, with three animations to switch between, faster, slower, backwards and paused.
+
+| | |
+|---|---|
+| Run | `./x pc puppet --run` (a window), `./x web puppet --run` (a browser), `./x ps2 puppet --release --run` (a console) |
+| Controls | D-pad left and right: the previous and the next animation. D-pad up and down: faster and slower; down past zero plays backwards. Cross: pause and resume. Left stick: turn the fish. In a test and on a console a script plays the first seconds. |
+| Checks | 10 on a PC (`./x pc puppet --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Bones](BLENDER.md#bones) |
+| Files | `examples/puppet/src/lib.rs`; `assets/` holds the fish and its tank; `art/Lumen.blend` is the source |
+
+### `feet`
+
+Feet on the ground: a character on stairs and a slope, each foot put on the floor under it, the hips lowered and the knees bending forwards.
+
+| | |
+|---|---|
+| Run | `./x pc feet --run` (a window), `./x web feet --run` (a browser), `./x ps2 feet --release --run` (a console) |
+| Controls | Left stick: walk. Cross: march on the spot, or stand. Triangle: feet on the ground on and off. In a test and on a console a script plays the first seconds. |
+| Checks | 11 on a PC (`./x pc feet --test`) |
+| Console | Not run on a console yet |
+| Guide | [Feet on the ground](models.md#7-feet-on-the-ground) |
+| Files | `examples/feet/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
+
+### `layers`
+
+Animation layers: five copies of one figure. The legs walk while a layer holds an aim on the upper body; beside it walking alone, a layer at weight 0, the aim alone, and a breath added on top.
+
+| | |
+|---|---|
+| Run | `./x pc layers --run` (a window), `./x web layers --run` (a browser), `./x ps2 layers --release --run` (a console) |
+| Controls | Cross: ease the first copy's aim layer out, or in again. Square: the fifth copy's breathing off or on |
+| Checks | 8 on a PC (`./x pc layers --test`) |
+| Console | Not run on a console yet |
+| Guide | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
+| Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
+
+### `assets`
+
+A game's files: a model, a picture and a sound loaded by name while the program runs. The same three calls work on every platform.
+
+| | |
+|---|---|
+| Run | `./x pc assets --run` (a window), `./x web assets --run` (a browser), `./x ps2 assets --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 8 on a PC (`./x pc assets --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Assets and file names](assets.md) |
+| Files | `examples/assets/src/lib.rs`; `assets/` holds a tree as a model, its picture and a chime, made by `make-assets.py` |
+
+### `beep`
+
+Sound: three seconds of a 1000 Hz test tone, then notes and noises on the controller's buttons.
+
+| | |
+|---|---|
+| Run | `./x pc beep --run` (a window), `./x web beep --run` (a browser), `./x ps2 beep --release --run` (a console) |
+| Controls | Cross, Circle, Square, Triangle: four notes. D-pad: a thud. Left stick up and down: the pitch of a quiet hum |
+| Checks | 2 on a PC (`./x pc beep --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Sounds made in code](audio.md#sounds-made-in-code) |
+| Files | `examples/beep/src/lib.rs` |
+
+### `music`
+
+Music played from a file as it goes: a short tune loops and a sound effect plays over it. The file is never loaded whole.
+
+| | |
+|---|---|
+| Run | `./x pc music --run` (a window), `./x web music --run` (a browser), `./x ps2 music --release --run` (a console) |
+| Controls | Cross: the sound effect |
+| Checks | 6 on a PC (`./x pc music --test`). The program ends when they are done |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Music from a file](audio.md#music-from-a-file) |
+| Files | `examples/music/src/lib.rs`; `assets/` holds `tune.wav`, made by `make-tune.py`, and `stereo.wav` |
+
+### `jukebox`
+
+A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in code and music from a file, with a level meter.
+
+| | |
+|---|---|
+| Run | `./x pc jukebox --run` (a window), `./x web jukebox --run` (a browser), `./x ps2 jukebox --release --run` (a console) |
+| Controls | Cross: the sequenced tune on and off. Triangle: the music file on and off. Circle: a thud. Square: a chirp. R1 held: the siren, its pitch on the left stick. D-pad up and down: the music's volume. In a test and on a console a script plays the first seconds. |
+| Checks | 11 on a PC (`./x pc jukebox --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Sound and music](audio.md) |
+| Files | `examples/jukebox/src/lib.rs`; `assets/` holds one tune, made by `make-music.py` |
+
+### `saves`
+
+Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report. On a console the save goes to the memory card in slot 1.
+
+| | |
+|---|---|
+| Run | `./x pc saves --run` (a window), `./x web saves --run` (a browser), `./x ps2 saves --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 7 on a PC (`./x pc saves --test`). The program ends when they are done |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Saves](saves.md) |
+| Files | `examples/saves/src/lib.rs` |
+
+### `launches`
+
+A save that counts: how many times the program has been started, and how many times Cross has been pressed in all those runs together. It is a typed save that still reads the older layout, written by the autosave.
+
+| | |
+|---|---|
+| Run | `./x pc launches --run` (a window), `./x web launches --run` (a browser), `./x ps2 launches --release --run` (a console) |
+| Controls | Cross: count a press and save. Triangle: start counting from nothing again |
+| Checks | 6 on a PC (`./x pc launches --test`) |
+| Console | Passed on a real PlayStation 2 before its latest change; not run there since |
+| Guide | [When the save changes: versions](saves.md#when-the-save-changes-versions) |
+| Files | `examples/launches/src/lib.rs` |
+
+### `slots`
+
+Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice.
+
+| | |
+|---|---|
+| Run | `./x pc slots --run` (a window), `./x web slots --run` (a browser), `./x ps2 slots --release --run` (a console) |
+| Controls | None: it runs by itself: the whole run is a script |
+| Checks | 21 on a PC (`./x pc slots --test`) |
+| Console | Not run on a console yet |
+| Guide | [Save slots](saves.md#step-2-save-slots) |
+| Files | `examples/slots/src/lib.rs` |
+
+### `gamepad`
+
+The controller without Bevy: a square moved with the d-pad or the left stick. Its checks work with or without a controller plugged in.
+
+| | |
+|---|---|
+| Run | `./x pc gamepad --run` (a window), `./x ps2 gamepad --release --run` (a console). Not in a browser: it has a frame loop of its own, which a web page cannot run |
+| Controls | D-pad or left stick: move the square. Cross, Circle, Triangle, Square: change its colour |
+| Checks | 3 on a PC (`./x pc gamepad --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Without Bevy](input.md#without-bevy) |
+| Files | `examples/gamepad/src/lib.rs` |
+
+### `echoes`
+
+Sound with controls: volume groups set from a menu, a sound and music that fade, a crossfade between two tunes, and a sound that circles the listener.
+
+| | |
+|---|---|
+| Run | `./x pc echoes --run` (a window), `./x web echoes --run` (a browser), `./x ps2 echoes --release --run` (a console) |
+| Controls | D-pad up and down: pick a volume control. D-pad left and right: change it. Cross: the other tune. Square: the hum on and off. In a test and on a console a script plays the first seconds. |
+| Checks | 18 on a PC (`./x pc echoes --test`) |
+| Console | Not run on a console yet |
+| Guide | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
+| Files | `examples/echoes/src/lib.rs`; `assets/` holds two tunes, made by `make-tunes.py` |
+
+### `players`
+
+Two players, two controllers: each moves a square of their own. It is the example to read for a second controller, an action map, rumble, pressure, a dead zone and input played back from a recording.
+
+| | |
+|---|---|
+| Run | `./x pc players --run` (a window), `./x web players --run` (a browser), `./x ps2 players --release --run` (a console) |
+| Controls | Left stick or d-pad: move. Cross: hop. Circle: rumble. START: swap Cross and Triangle. A second controller is player 2. In a test and on a console a recording plays the first seconds. |
+| Checks | 15 on a PC (`./x pc players --test`) |
+| Console | Not run on a console yet |
+| Guide | [A second controller](input.md#a-second-controller) |
+| Files | `examples/players/src/lib.rs` |
+
+### `files`
+
+File access: it writes a file on the development machine, reads it back and compares.
+
+| | |
+|---|---|
+| Run | `./x pc files --test`, `./x web files --test`, `./x ps2 files --release --test` (a console). There is no picture |
+| Controls | None: it prints its lines and ends |
+| Checks | 6 on a PC (`./x pc files --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Reading and writing files directly](assets.md#reading-and-writing-files-directly) |
+| Files | `examples/files/src/lib.rs` |
+
+## Measuring and diagnosing
+
+### `selftest`
+
+Checks that the basics behave on the real console: 64-bit and 128-bit integers, hardware floats, the heap, formatting and atomics.
+
+| | |
+|---|---|
+| Run | `./x pc selftest --test`, `./x web selftest --test`, `./x ps2 selftest --release --test` (a console). There is no picture |
+| Controls | None: it prints its lines and ends |
+| Checks | 25 on a PC (`./x pc selftest --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Writing checks](testing.md#writing-checks) |
+| Files | `examples/selftest/src/lib.rs` |
+
+### `triangle`
+
+The first picture: a shaded triangle and a flat rectangle on a dark blue background. Then it reads the framebuffer back and checks pixels exactly.
+
+| | |
+|---|---|
+| Run | `./x pc triangle --test`, `./x web triangle --test`, `./x ps2 triangle --release --test` (a console). With `--run` the window closes when the checks are done |
+| Controls | None: it draws, checks and ends |
+| Checks | 5 on a PC (`./x pc triangle --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Checking the picture](testing.md#checking-the-picture) |
+| Files | `examples/triangle/src/lib.rs` |
+
+### `ecs-bench`
+
+How much Bevy costs on the PS2: the frame time and memory of Bevy's `App` and ECS, empty and then with 1000 and 5000 moving entities.
+
+| | |
+|---|---|
+| Run | `./x pc ecs-bench --test`, `./x web ecs-bench --test`, `./x ps2 ecs-bench --release --test` (a console). There is no picture |
+| Controls | None: it prints its lines and ends |
+| Checks | 3 on a PC (`./x pc ecs-bench --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [What things cost](performance.md#what-things-cost) |
+| Files | `examples/ecs-bench/src/lib.rs` |
+
+### `stress`
+
+A 3D load test: a grid of turning cubes or balls, and where each frame's time went, on screen and once a second on the output.
+
+| | |
+|---|---|
+| Run | `./x pc stress --run` (a window), `./x web stress --run` (a browser), `./x ps2 stress --release --run` (a console) |
+| Controls | D-pad up and down: more or fewer meshes (16 to 256). Cross: cubes or balls. Triangle: move the camera in, so that part of the grid leaves the view. In a test and on a console a script plays the first seconds. |
+| Checks | 5 on a PC (`./x pc stress --test`) |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Measure first](performance.md#measure-first) |
+| Files | `examples/stress/src/lib.rs` |
+
+### `bigvram`
+
+More video memory than a PS2 has, on a PC and in a browser. With 8 MB it loads seventeen textures, over 4 MB of them; with a PS2's 4 MB it loads three. Every texture is shown as a tile and read back.
+
+| | |
+|---|---|
+| Run | `./x pc bigvram --test` and `./x web bigvram --test` run it with 8 MB, which its `Cargo.toml` asks for; `PS2_VRAM_MB=4 ./x pc bigvram --test` runs it as a PS2 would. `./x pc bigvram --run` and `./x web bigvram --run` show it |
+| Controls | None: it runs by itself |
+| Checks | 9 on a PC (`./x pc bigvram --test`) |
+| Console | Not run on a console yet. There it is the 4 MB case |
+| Guide | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| Files | `examples/bigvram/src/lib.rs` |
+
+### `vu1test`
+
+The vector unit step by step: it runs both of the unit's programs (one white light; coloured lights) on a few triangles, compares what they wrote with the Rust reference, and checks the picture.
+
+| | |
+|---|---|
+| Run | `./x pc vu1test --test`, `./x web vu1test --test`, `./x ps2 vu1test --release --test` (a console). On a PC and the web the reference is the program, so only the console run compares the two |
+| Controls | None: it runs its steps and ends |
+| Checks | 18 on a PC (`./x pc vu1test --test`), 22 on a console |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Architecture](ARCHITECTURE.md) |
+| Files | `examples/vu1test/src/lib.rs` |
+
+### `shades`
+
+A measuring program: it draws one shaded triangle after another and writes each picture to the development machine, so that the way a real console steps colours across a triangle could be built into the software model of the graphics chip.
+
+| | |
+|---|---|
+| Run | `./x ps2 shades --release --test` (a console): it writes `shade_00.raw`, `shade_01.raw` and so on, and `shades.txt`, to the development machine. On a PC the same program writes what the software model draws, into the folder it was run from |
+| Controls | None: it runs by itself |
+| Checks | 1, counted in the code: that every picture was written. It is a measuring program, and the sweeps of every example on a PC and on the web leave it out |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| Files | `examples/shades/src/lib.rs` |
+
+### `texels`
+
+A measuring program: it draws textured triangles over a texture whose every point says where it is, and writes each picture to the development machine, to work out which point of a texture each pixel takes.
+
+| | |
+|---|---|
+| Run | `./x ps2 texels --release --test` (a console): it writes `texel_00.raw`, `texel_01.raw` and so on, and `texels.txt`, to the development machine. On a PC the same program writes what the software model draws, into the folder it was run from |
+| Controls | None: it runs by itself |
+| Checks | 2, counted in the code: that every picture was written. It is a measuring program, and the sweeps of every example on a PC and on the web leave it out |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| Files | `examples/texels/src/lib.rs` |
+
+### `blends`
+
+A measuring program for blending: it draws grids of blended pixels, reads them back and compares every one with the blend formula of the software model. Run on a console, it is the measurement that formula still needs.
+
+| | |
+|---|---|
+| Run | `./x ps2 blends --release --test` (a console): it writes `blends.txt` and a `blend_<n>.raw` for each grid to the development machine. `./x pc blends --test` compares the model with itself. Not in a browser: a web page cannot write its files |
+| Controls | None: it runs by itself |
+| Checks | 3 on a PC (`./x pc blends --test`) |
+| Console | Not run on a console yet |
+| Guide | [What is not confirmed](effects.md#what-is-not-confirmed) |
+| Files | `examples/blends/src/lib.rs` |
+
+### `bilin`
+
+A measuring program for smoothed (bilinear) textures, which the engine does not offer yet: it draws each probe smoothed and again with its texture coordinates, to be dumped from a console and fitted with `tools/fit-bilinear.py`.
+
+| | |
+|---|---|
+| Run | `./x ps2 bilin --release --test` (a console): it writes `bilin.txt` and `bilin_00.raw` to `bilin_50.raw` to the development machine. `./x pc bilin --release --test` shows that the program and the model agree. Not in a browser: a web page cannot write its files |
+| Controls | None: it runs by itself |
+| Checks | 3 on a PC (`./x pc bilin --test`) |
+| Console | Not run on a console yet |
+| Guide | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| Files | `examples/bilin/src/lib.rs` |
+
+### `threads`
+
+A diagnostic: it lists the threads alive on the console and their priorities, which decides the priority a program must run at.
+
+| | |
+|---|---|
+| Run | `./x ps2 threads --release --test` (a console). On a PC and the web there are no console threads to list. There is no picture |
+| Controls | None: it prints its lines and ends |
+| Checks | None: it lists the threads and reports success |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Running tests](testing.md#running-tests) |
+| Files | `examples/threads/src/lib.rs` |
+
+### `spin`
+
+A program that hangs on purpose: after reporting, it loops for ever. It proves that a stuck program cannot lock up the console: any other console test run after it must still work.
+
+| | |
+|---|---|
+| Run | `./x ps2 spin --test` (a console), followed by any other console test. On a PC and the web it just ends |
+| Controls | None |
+| Checks | None: it reports success, then hangs |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [The protocol](testing.md#the-protocol) |
+| Files | `examples/spin/src/lib.rs` |
+
+### `oops`
+
+A program that fails on purpose, to show what each kind of failure looks like on the TV: a panic, a CPU fault, a stack overflow or running out of memory.
+
+| | |
+|---|---|
+| Run | `./x ps2 oops --release --test` (a console), `./x pc oops --run` (a window), `./x web oops --run` (a browser). It draws a green rectangle and then fails |
+| Controls | None |
+| Checks | None: it fails on purpose, with status 101 or 102. The sweeps of every example leave it out on a PC and on the web |
+| Console | Passed on a real PlayStation 2 |
+| Guide | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
+| Files | `examples/oops/src/lib.rs`; `assets/oops.txt` names the way it fails: `panic`, `fault`, `stack` or `memory` |
+
+### `trial-own`
+
+The physics trial on the project's own prototype engine: a walled yard of boxes and balls, a larger ball to roll through them, and what a physics step costs.
+
+| | |
+|---|---|
+| Run | `./x pc trial-own --run` (a window), `./x web trial-own --run` (a browser), `./x ps2 trial-own --release --run` (a console) |
+| Controls | Left stick or d-pad: roll the ball. Cross: jump. L1 and R1: fewer or more bodies (10, 25, 50, 100). START: build the scene again. Left alone it tests itself, then plays by itself; touching the controller takes over |
+| Checks | 12, counted in the code of `crates/physics-trial`: four at each of 10, 25 and 50 bodies (`./x pc trial-own --test`) |
+| Console | Passed on a real PlayStation 2 (see the guide) |
+| Guide | [The physics trial](physics-trial.md) |
+| Files | `examples/trial-own/src/lib.rs` only says which engine; the game is `crates/physics-trial` |
+
+### `trial-bullet`
+
+The physics trial on `bullet-physics` 0.3.0, a Rust port of Bullet: the same yard of boxes and balls as [`trial-own`](#trial-own), with this engine behind it.
+
+| | |
+|---|---|
+| Run | `./x pc trial-bullet --run` (a window), `./x web trial-bullet --run` (a browser), `./x ps2 trial-bullet --release --run` (a console) |
+| Controls | The same as [`trial-own`](#trial-own) |
+| Checks | 12, counted in the code of `crates/physics-trial`: four at each of 10, 25 and 50 bodies (`./x pc trial-bullet --test`) |
+| Console | Passed on a real PlayStation 2 (see the guide) |
+| Guide | [The physics trial](physics-trial.md) |
+| Files | `examples/trial-bullet/src/lib.rs` is the engine behind the game; the game is `crates/physics-trial` |

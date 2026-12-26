@@ -39,6 +39,14 @@ it is and where it goes:
 A level is the pair with the same name: `LVL_Island` and `COL_Island`. The collision
 collection is optional (`examples/gallery` has none).
 
+![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
+
+*Blender's Outliner for a small level. `LVL_Yard` is what you see and `COL_Yard` what you
+collide with; `PROP_Lantern` and `CH_Walker` are exported on their own (the arrow beside
+`PROP_Lantern` says it has an exporter); `DEV_Notes` stays in the `.blend`. `Rock_LOD1`
+and `Rock_LOD2` are the coarser versions of `Rock` (see
+[Level of detail](#level-of-detail)).*
+
 Both the `.blend` files and the exported `.glb` files are committed. People without
 Blender can then build the game, and a pull request shows which exports changed.
 
@@ -67,6 +75,10 @@ writes every file. Do this once per collection (the names are Blender 4.3's):
    Leave the rest at its defaults.
 5. **File → Export → Export All Collections** writes every collection that has an
    exporter. (The **Export** button in the panel writes just that one.)
+
+![The Collection tab of Blender's Properties editor: the Exporters panel with one glTF 2.0 exporter, its File Path, Format glTF Binary, and Custom Properties, Cameras and Punctual Lights ticked](images/blender/exporter.png)
+
+*The Exporters panel of the collection `PROP_Lantern`, set up as in the table above.*
 
 In Python the same settings are `export_format='GLB'`, `export_extras=True`,
 `export_cameras=True`, `export_lights=True`, `export_animation_mode='NLA_TRACKS'` and
@@ -133,6 +145,14 @@ arrives with it. These are understood by the engine and become components:
 | `NoGrab` | anything (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
 | `Ledge` | anything (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
 
+![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
+![The Custom Properties panel of an empty named Start, with SpawnPoint set to the text north gate](images/blender/properties-spawn-point.png)
+
+*Where custom properties are: the Object tab of the Properties editor (the orange
+square), panel **Custom Properties**, button **New**. Left, a trigger: `Trigger`,
+`Layers` and `Mask` are the engine's, `Opens` is the game's own. Right, a spawn point
+with a name.*
+
 Two more are read when the game asks for them: `LodDistance` on an object named
 `<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
 (see [Animation events](#animation-events)), which becomes an event and is not kept as a
@@ -168,6 +188,12 @@ Two custom properties change it for one object of the `COL_` collection:
   a fence that is too thin to stand on). It still blocks the room above others.
 - `Ledge`: the open edges of its floors count too, edges with no other face on them:
   a plank or a beam modelled as a single face.
+
+![The Custom Properties panel of an object named Plank, with Ledge ticked](images/blender/properties-ledge.png)
+![The Custom Properties panel of an object named Roof, with NoGrab ticked](images/blender/properties-no-grab.png)
+
+*`Ledge` on a plank and `NoGrab` on a roof, as tick boxes (a property of type Boolean).
+Both objects are in the `COL_` collection.*
 
 The build prints the count (`ledges: 128 pieces, ...`), and `--report` lists it per file.
 
@@ -225,6 +251,71 @@ trigger's size.
 Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
 spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*
 is not carried over: put it on the object.
+
+## Every property and name, in one table
+
+Everything the build and the engine read from a Blender file, in one place. The
+sections above and the guides they link to explain each one; this is the list to check
+a level against. Names are spelt exactly, capitals included.
+
+**Names.** These are plain names in Blender, not properties.
+
+| Name | Where it goes | What it does | Becomes | Example |
+|---|---|---|---|---|
+| `LVL_<Name>` | a collection, exported to `assets/levels/` | The part of a level you see | The scene `Scenes::load_level("<Name>", ..)` loads | `LVL_Yard` |
+| `COL_<Name>` | a collection, exported to `assets/collision/` | What you collide with in the level of the same name; never drawn. Optional | The level's [`Collision`](reference.md#collision), and its grab points ([`Ledges`](reference.md#ledges)) | `COL_Yard` |
+| `PROP_<Name>` | a collection, exported to `assets/props/` | A thing used on its own, any number of times | What `Scenes::load_prop`, `spawn_prop` and a `PropSpawn` property place | `PROP_Lantern` |
+| `CH_<Name>` | a collection, exported to `assets/characters/` | A character, with its bones and animations | What `Scenes::load("characters/CH_<Name>.scn", ..)` loads | `CH_Walker` |
+| `DEV_<Name>`, or no prefix | a collection | Not exported: notes, references | Nothing | `DEV_Notes` |
+| `<name>_LOD1`, `_LOD2`, `_LOD3` | an object beside the object `<name>`, same parent, same place | A coarser version of `<name>`, shown from further away | A level of the [`Lod`](reference.md#lod) on `<name>`, when the game runs `lods_from_names` | `Rock_LOD1` |
+| `<name>`, `<name>.001`, `<name>.002` | objects, usually empties | A family of markers: places the game asks for by name | `scenes.marker(level, "<name>")`, `scenes.markers(level, "<name>")` | `Bat.001` |
+| an NLA track's name | a track in the Nonlinear Animation editor, on every object that takes part | One animation; tracks of the same name on several objects play together | `scenes.animation(scene, "<name>")` | `Walk` |
+| a bone's name | a bone of an armature | The bone is an entity with that name | A `Name`, to find for a [`BoneAttachment`](reference.md#boneattachment) or a [`BoneMask`](reference.md#bonemask) | `Hand.R` |
+| `<picture>.full.png` | a picture file in `assets/` | The picture keeps all its colours, instead of being reduced to 255 | A `.qoi` file with full colour | `title.full.png` |
+
+**Custom properties of an object** (Object tab → Custom Properties → New). A property
+on a collection, a mesh or a material is not carried over.
+
+| Property | Where it goes | Value | Default | What it does | Becomes | Example |
+|---|---|---|---|---|---|---|
+| `SpawnPoint` | any object of a level, usually an empty | anything; a text names the place | the object's own name is the place's name | Marks where the player starts, or one of several named places | [`SpawnPoint`](reference.md#spawnpoint); found with `scenes.spawn_point(level, "<name>")` | `SpawnPoint` = `north gate` |
+| `Rotate` | any object | a number: radians a second | (no turning) | The object turns about its own up axis | [`Rotate`](reference.md#rotate) | `Rotate` = `1.5` |
+| `ColliderMarker` | an object of a level | anything | (drawn, not collided with) | The object is part of the level's collision and is not drawn | [`ColliderMarker`](reference.md#collidermarker) | `ColliderMarker` = `1` |
+| `PropSpawn` | any object of a level, usually an empty | text: a prop's name without `PROP_` | (nothing appears) | That prop appears there as the object's child | [`PropSpawn`](reference.md#propspawn) | `PropSpawn` = `Lantern` |
+| `Trigger` | an empty or a mesh object | anything for a box; the text `sphere` for a ball | (no trigger) | A place that tells the game when something enters or leaves it, as large as the object; not drawn | A [`Collider`](reference.md#collider) with `trigger: true` | `Trigger` = `sphere` |
+| `Layers` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger is | `Collider::layers` | `Layers` = `2` |
+| `Mask` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger notices | `Collider::mask` | `Mask` = `1` |
+| `Blend` | a mesh object | the text `add` or `subtract` (capitals do not matter) | (drawn as usual) | The object is added to what is behind it (a glow) or taken away from it (shade) | [`Blend`](reference.md#blend) on its meshes | `Blend` = `add` |
+| `ScrollU` | a mesh object with a texture that repeats | a number: widths of the texture a second | 0 | The texture slides across | [`UvScroll`](reference.md#uvscroll) | `ScrollU` = `0.25` |
+| `ScrollV` | the same | a number: heights of the texture a second | 0 | The texture slides down | [`UvScroll`](reference.md#uvscroll) | `ScrollV` = `0.1` |
+| `NoFog` | a mesh object | anything | (fogged like the rest) | The game's `Fog` leaves the object alone | [`NoFog`](reference.md#nofog) | `NoFog` = on |
+| `LodDistance` | an object named `<name>_LOD1` to `_LOD3` | a number: metres | 20, 40 and 60 for the three | From how far away this version is shown | A distance of the [`Lod`](reference.md#lod) | `LodDistance` = `12.0` |
+| `Event.<animation>.<name>` | any object of the collection; the armature is the natural place | a number or a Float Array: seconds into the animation | (no events) | The game is told when the animation passes each time | An [`AnimationEvent`](reference.md#animationevent) message; not kept as a property | `Event.Walk.Step` = `[0.25, 0.75]` |
+| `NoGrab` | an object of a `COL_` collection | on (any value but 0 or off) | off | None of its edges are grab points | Fewer [`Ledges`](reference.md#ledges) | `NoGrab` = on |
+| `Ledge` | an object of a `COL_` collection | on (any value but 0 or off) | off | The open edges of its floors are grab points too | More [`Ledges`](reference.md#ledges) | `Ledge` = on |
+| `LodLevels` | a mesh object | a whole number | 0 | How many coarser versions the converter makes | Objects `<name>_LOD1`, ... in the scene file | `LodLevels` = `3` |
+| `LodTopTriangles` | a mesh object | a number: a count above 1, a share up to 1.0, 0 for no limit | 2,000 (characters 1,000, levels 4,000) | The triangle budget the object itself is cut to | A simpler mesh | `LodTopTriangles` = `1500` |
+| `LodTopTexture` | a mesh object | a whole number: pixels, a power of two; 0 for the converter's largest | 0 | The longest side its texture may keep | A smaller texture | `LodTopTexture` = `128` |
+| `LodTriangles` | a mesh object | a number or a Float Array: shares or counts | `[0.25]`, then a quarter of the one before | Each coarser version's triangles | Simpler meshes | `LodTriangles` = `[0.25, 0.08]` |
+| `LodTextures` | a mesh object | a number or a Float Array: pixels | half the one before | Each coarser version's texture side | Smaller textures | `LodTextures` = `[128, 64]` |
+| `LodColours` | a mesh object | a number or a Float Array: at most 255 | `[255]`, then the same | Each coarser version's number of texture colours | Smaller palettes | `LodColours` = `[255, 64]` |
+| `LodDistances` | a mesh object | a number or a Float Array: metres | `[15]`, then twice the one before | From how far each coarser version is shown | The versions' `LodDistance` | `LodDistances` = `[10, 20]` |
+| `NoAutoLod` | a mesh object | on or off | off | Nothing automatic for this object | The object as it was exported | `NoAutoLod` = on |
+| any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
+
+Rules for all of them:
+
+- A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list
+  arrives only for `Event.…` and the `Lod…` settings; any other list is left out with
+  a note in the build's output.
+- "Anything" means the engine only looks at whether the property is there: `SpawnPoint`
+  = 0 is still a spawn point. Remove the property to switch it off. (`NoGrab` and
+  `Ledge` are the exception: 0 or off counts as not there.)
+- An object keeps at most 255 properties, and a name is at most 255 bytes.
+- The eight `Lod…` settings and `NoAutoLod` are for the converter and are not in the
+  game's `Properties`. They can also be set for a whole game or a kind of model in
+  `assets/lod.toml`: see [Automatic levels of detail](lod.md#where-settings-go).
+- The exporter must have **Include → Custom Properties** on, or none of this arrives.
 
 ## What carries over
 
@@ -369,6 +460,12 @@ To make one:
 3. In the **Nonlinear Animation** editor, double-click the track's name and give it the
    animation's name (`Walk`). Do the same for every object that takes part.
 
+![Blender's Nonlinear Animation editor: the objects Body, Leg.L and Leg.R each have two tracks, named Walk and Idle, with one strip each](images/blender/nla-tracks.png)
+
+*A character of three parts in the Nonlinear Animation editor. Each part has a track
+called `Walk` and one called `Idle`: the game gets two animations, each moving all
+three parts.*
+
 In the game the entity a scene was spawned on (or under) has an `AnimationPlayer`:
 
 ```rust
@@ -405,6 +502,10 @@ collection; the armature is the natural place:
 | `Event.Walk.Step` | a list of floats: `[0.25, 0.75]` | "Step" 0.25 s and 0.75 s into the animation "Walk" |
 | `Event.Attack.Hit` | a float: `0.4` | "Hit" 0.4 s into "Attack" |
 
+![The Custom Properties panel of an object named Body, with Event.Walk.Step holding the two numbers 0.250 and 0.750](images/blender/properties-event.png)
+
+*Two "Step" events in the animation "Walk", as a property of type Float Array.*
+
 The name is `Event.`, the animation's name (the NLA track's), a dot, the event's name.
 Times are in seconds: the frame divided by the scene's frame rate. For a list, make the
 property a float array (in the property's settings, Type **Float Array**). The build
@@ -427,6 +528,10 @@ name and `_LOD1`, `_LOD2` or `_LOD3` after it:
 | `Rock` | | up close |
 | `Rock_LOD1` | `LodDistance` = 12.0 | from 12 m |
 | `Rock_LOD2` | `LodDistance` = 24.0 | from 24 m |
+
+![The Custom Properties panel of an object named Rock_LOD1, with LodDistance 12.000](images/blender/properties-lod.png)
+
+*The first coarser version of `Rock`, with the distance it is shown from.*
 
 Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
 unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for

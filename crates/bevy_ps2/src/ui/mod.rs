@@ -83,7 +83,9 @@ impl Plugin for UiPlugin {
 pub struct UiInput {
     /// Whose controller works the menus.
     pub port: Port,
+    /// The button that confirms. `GamepadButton::South` (✕) by default.
     pub confirm: GamepadButton,
+    /// The button that goes back. `GamepadButton::North` (△) by default.
     pub back: GamepadButton,
     /// A second button that goes back.
     pub also_back: Option<GamepadButton>,
@@ -100,7 +102,9 @@ pub struct UiInput {
 pub struct UiActions {
     /// A direction: bind it to `Binding::Dpad` and `Binding::LeftStick`.
     pub navigate: Action,
+    /// Chooses the item the focus is on, and turns a text box's page.
     pub confirm: Action,
+    /// Goes back.
     pub back: Action,
 }
 

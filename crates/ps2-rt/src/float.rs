@@ -20,6 +20,7 @@ mod hardware {
 
     macro_rules! fpu_op {
         ($name:ident, $symbol:ident, $ins:literal) => {
+            /// Two numbers through one instruction of the console's FPU.
             #[inline(always)]
             pub fn $name(a: f32, b: f32) -> f32 {
                 let r: f32;

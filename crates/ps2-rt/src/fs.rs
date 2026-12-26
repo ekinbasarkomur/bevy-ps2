@@ -137,6 +137,7 @@ mod imp {
     pub struct File(std::fs::File);
 
     impl File {
+        /// Opens a file for reading piece by piece.
         pub fn open(path: &str) -> Result<File, Error> {
             std::fs::File::open(local(path)?)
                 .map(File)
@@ -342,6 +343,8 @@ mod imp {
     }
 
     impl File {
+        /// Opens a file for reading piece by piece: one the page preloaded, or one the game
+        /// wrote earlier.
         #[allow(static_mut_refs)]
         pub fn open(path: &str) -> Result<File, Error> {
             let name = path
@@ -399,6 +402,7 @@ mod imp {
     pub struct File(c_int);
 
     impl File {
+        /// Opens a file for reading piece by piece.
         pub fn open(path: &str) -> Result<File, Error> {
             open(path, libc::O_RDONLY).map(File)
         }

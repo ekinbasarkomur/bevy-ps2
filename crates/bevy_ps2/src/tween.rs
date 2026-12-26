@@ -72,6 +72,7 @@ pub enum Repeat {
 /// The kinds that come with the plugin are [`Translation`], [`Rotation`], [`Scale`],
 /// [`Tint`], [`Opacity`] and `f32`.
 pub trait Tweened: Sized + Send + Sync + 'static {
+    /// What is tweened: a number, a place, a rotation, a colour.
     type Value: Copy + Send + Sync + 'static;
     /// The value `t` of the way from `from` to `to`. `t` is 0 at the start and 1 at the
     /// end, and goes a little outside that range with the curves that overshoot.
