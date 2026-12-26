@@ -192,3 +192,154 @@ which is why every milestone is still tested there.
 The keys and buttons in full are in [Input](input.md); how tests are run on each platform
 is in [Testing a game](testing.md); the budgets in practice are in
 [Performance](performance.md). Back to the [index](README.md).
+
+## The features of this chapter, one by one
+
+### A window on the PC build
+
+#### What it is
+
+`./x pc <game> --run` opens a window that stands in for the TV and the controller: the
+picture at a TV's shape, the game's sound from the speakers, and the keyboard and mouse
+as the controller in port 1. The game in it is the same one the tests run, frame for
+frame and pixel for pixel.
+
+#### Turn it on
+
+Run with `--run`: it builds the game with the `window` cargo feature of `bevy_ps2`, which
+`--test` and a plain build leave out. Only games built on `Ps2Plugin` get a window by
+themselves; a program without the plugin calls `bevy_ps2::desktop::install()` from its PC
+`main`.
+
+#### Smallest example
+
+```sh
+./x pc rally --run
+PS2_DUMP=frame.ppm ./x pc quads --run      # without a display: the picture to a file
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| W A S D, the mouse | | The left stick, the right stick (click in the window first) |
+| Arrow keys, Space, Enter | | The d-pad, ✕, START; the full table is printed when the window opens |
+| Escape | | Gives the mouse back; again, closes the window |
+| F1 | | The game starts again playing by itself, as its test does |
+| `PS2_WINDOW_FRAMES` | not set | Closes the window after that many frames |
+| `PS2_DUMP`, `PS2_DUMP_FRAME` | not set | Writes each frame's picture, or one frame's, to a `.ppm` file |
+| `PS2_AUDIO_DUMP` | not set | Writes the game's sound to a `.wav` file |
+| `PS2_ASPECT=wide` | the game's | A 16:9 window |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`rally`](examples/rally.md): the game the guide opens in a window first.
+- [`gamepad`](input.md#the-gamepad-example): a program without the plugin that calls
+  `bevy_ps2::desktop::install()` itself.
+
+Every example built on the plugin opens in a window with `--run`.
+
+#### Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
+#### Cost and limits
+
+- Console status: not for the console. The `window` feature's code is for PC builds
+  only; it costs nothing on a console or the web.
+- On macOS and Linux; on Linux it needs a few system packages. Tests run without it.
+- It is as fast as the PC, not the console: it says nothing about speed.
+- A gamepad is not read in the window yet. The window cannot hold the pointer, so the
+  mouse stops turning the stick at the screen's edge.
+- There is no memory card: saves go to a folder.
+- Without a display the game runs on, with one line saying that there is no window.
+
+#### Guide and reference
+
+- Guide: [Getting started: First run: a PC](getting-started.md#first-run-a-pc),
+  [Three platforms: Seeing the picture](#seeing-the-picture),
+  [Input: Keyboard and mouse](input.md#keyboard-and-mouse)
+- Reference: [`Ps2Plugin`](reference.md#ps2plugin),
+  [Settings: environment variables](settings.md#3-environment-variables)
+- Related features: [Keyboard and mouse as the controller](input.md#keyboard-and-mouse-as-the-controller),
+  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves),
+  [More memory than a PS2 has](#more-memory-than-a-ps2-has)
+
+### More memory than a PS2 has
+
+#### What it is
+
+A PC or web build keeps a PlayStation 2's limits: 32 MB of memory and 4 MB of video
+memory. For experiments while developing (a level before its textures have been cut
+down, say) both can be raised on purpose. It is not a console, and what fits then says
+nothing about one.
+
+#### Turn it on
+
+Set an environment variable on a PC, an option in the page's address on the web, or a key
+in the game's `Cargo.toml`. It is off by default, and the console build ignores all of it.
+
+#### Smallest example
+
+```sh
+PS2_RAM_MB=64 PS2_VRAM_MB=8 ./x pc game --run     # or ?ram=64&vram=8 in the page's address
+```
+
+```toml
+[package.metadata.ps2]
+ram_mb = 64     # a PS2 has 32
+vram_mb = 8     # a PS2 has 4
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `PS2_RAM_MB` (PC), `?ram=` (web) | 32, or the game's `ram_mb` | The pretended machine's whole memory in megabytes, 32 to 1024 |
+| `PS2_VRAM_MB` (PC), `?vram=` (web) | 4, or the game's `vram_mb` | All of video memory in whole megabytes, 4 to 64 |
+| `ram_mb`, `vram_mb` in `Cargo.toml` | 32, 4 | The game's own sizes; a variable or an address option wins |
+| `Display::video_memory_kb()` | 4096 | The size in force |
+| `Display::free_texture_kb()` | | Reports the larger space |
+
+A run with anything but a PS2's sizes prints a line saying so, for example
+`Video memory set to 8 MB (a PS2 has 4): what fits now may not fit on the console`.
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`bigvram`](measuring.md#the-bigvram-example): seventeen textures, over 4 MB of them, with 8 MB;
+  three with a PS2's 4 MB. It runs both ways and says which.
+
+#### Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
+#### Cost and limits
+
+- Console status: not for the console, by its nature: there it is always 32 MB and
+  4 MB, and `./x ps2` says so in one line. What was checked on a PC and the web is that
+  a build with nothing set is unchanged.
+- A game that sets `ram_mb` or `vram_mb` no longer proves that it fits a console.
+- 4 MB is the most a real graphics chip's registers can address; past that the software
+  model reads the rest of a texture's address from bits a console ignores.
+- A value outside the range, or not a number, is refused with a line that says so.
+- The extra video memory is not taken from the game's heap.
+
+#### Guide and reference
+
+- Guide: [Three platforms: More video memory than a PS2 has](#more-video-memory-than-a-ps2-has-for-experiments),
+  [a game's own sizes](#a-games-own-sizes)
+- Reference: [`Display`](reference.md#display),
+  [Settings: keys in a game's `Cargo.toml`](settings.md#2-keys-in-a-games-cargotoml),
+  [environment variables](settings.md#3-environment-variables)
+- Related features: [A window on the PC build](#a-window-on-the-pc-build),
+  [Crash screens](troubleshooting.md#crash-screens)

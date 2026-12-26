@@ -81,253 +81,6 @@ What follows from that choice:
 
 `FrameStats::billboards` counts the ones drawn.
 
-## 2. Level of detail
-
-A thing far away covers few pixels. A `Lod` beside a `Mesh3d` names up to three coarser
-meshes and the distance from which each is shown:
-
-```rust
-commands.spawn((
-    Mesh3d::new(tree, Color(255, 255, 255)),
-    // From 15 m on the 60-triangle tree, from 40 m on the 12-triangle one.
-    Lod::new(tree).then(tree_coarse, 15.0).then(tree_coarsest, 40.0),
-    Transform::from_xyz(4.0, 0.0, -30.0),
-));
-```
-
-From Blender it needs no code beyond one line. Name the coarser objects after the fine
-one, in the same collection:
-
-| Object | Is |
-|---|---|
-| `Rock` | the mesh seen up close |
-| `Rock_LOD1` | shown from its custom property `LodDistance` on (metres); without one, from 20 m |
-| `Rock_LOD2`, `Rock_LOD3` | the same, defaults 40 m and 60 m |
-
-```rust
-App::new()
-    .add_plugins(Ps2Plugin)
-    // Every scene that is spawned gets its Lods from its objects' names.
-    .add_systems(Update, bevy_ps2::lods_from_names)
-```
-
-`Rock`'s entity gets the `Lod`; the `_LOD` objects' entities stay (they have a name and
-a `Transform`) but are no longer drawn. Without the system the three objects are simply
-three meshes drawn on top of each other, so add it, or call `Scenes::apply_lods`
-yourself after spawning.
-
-Good to know:
-
-- **No flicker at the edge.** A switch to a coarser mesh happens 10% beyond the
-  distance and the switch back 10% inside it (`Lod::hysteresis`): with 20 m, coarser
-  from 22 m on, finer again inside 18 m.
-- Only the mesh is swapped. Colour, texture and material stay the fine object's, so
-  unwrap the coarser meshes onto the same texture. By name it works for objects with
-  one material each; others are left as they are (three meshes, all drawn).
-- The distance is from the camera of the frame before to the entity's origin.
-- `FrameStats::lod_reduced` counts the entities showing a coarser mesh.
-- It does not combine with `Instances`.
-- The coarsest step can be a `Billboard` instead of a mesh, but that swap is yours to
-  write: there is no automatic one.
-- The coarser objects can be made for you: give the converter the high-detail model
-  and it writes `Rock_LOD1`, `Rock_LOD2`, ... itself, by settings
-  ([Automatic levels of detail](lod.md), `examples/auto-lod`).
-
-## 3. Mixing two animations
-
-An `AnimationPlayer` plays one animation. Put an `AnimationBlend` on the same entity:
-the entity the character was spawned under.
-
-```rust
-let hero = commands
-    .spawn((Hero, AnimationBlend::new(), Transform::default()))
-    .id();
-scenes.spawn_under(character, hero, &mut commands);
-```
-
-**A cross-fade** goes from what plays to another animation over a time. When it is
-done, the player plays the new animation alone:
-
-```rust
-fn start_running(scenes: Res<Scenes>, mut heroes: Query<(&AnimationPlayer, &mut AnimationBlend)>) {
-    for (player, mut blend) in &mut heroes {
-        if let Some(run) = scenes.animation(player.scene(), "Run") {
-            blend.cross_fade(run, 0.25);    // a quarter of a second
-        }
-    }
-}
-```
-
-**A held blend** keeps two animations mixed by a weight you set, every frame if you
-like: half walk and half run at half speed.
-
-```rust
-// 0 = all "Walk" (the player's animation), 1 = all "Run".
-blend.in_step = true;
-blend.hold(run, speed_share);
-```
-
-`in_step` keeps the second animation as far through its length as the first is through
-its own, whatever their lengths, so that both put the same foot down at the same moment.
-Author the two so that they start on the same foot. `blend.clear()` stops mixing at once.
-
-Good to know:
-
-- Positions and scales are mixed along a straight line, rotations the shorter way round.
-- An object that only one of the two animations moves is mixed with its rest pose.
-- Two animations, not more: a fade started during a fade starts from the player's
-  animation, not from the mix on screen, so let a fade end (`blend.fading()`) or accept
-  the small jump.
-- While two are mixed, both are sampled: twice the animation work of one, for that
-  character, for that time.
-- **Two bones per corner still.** Four were looked at and left out, because they cannot
-  be had without slowing down every boned mesh: the file would need a new version with
-  four bone numbers and three shares per corner (now two and one), the converter would
-  keep four, and the bending loop, which runs on the main CPU for every corner every
-  frame, would do up to twice the matrix work per corner or take a branch per corner to
-  avoid it. If a game needs it, that is the list.
-
-### Layers: another animation on part of the body
-
-A blend mixes whole poses. To aim while walking, crouching or running without an
-animation for each pair, put the aim on the upper body only, over whatever the legs
-play. `AnimationLayers` goes on the same entity as the player (beside an
-`AnimationBlend` if there is one: the blend's mix is then what the layers go over):
-
-```rust
-const UPPER: usize = 0;                                     // the game numbers its layers
-const UPPER_BODY: BoneMask = BoneMask::from_bone("spine_02"); // that bone and all under it
-
-let hero = commands
-    .spawn((Hero, AnimationLayers::new(), Transform::default()))
-    .id();
-scenes.spawn_under(character, hero, &mut commands);
-
-// Every frame, if you like: the aim on the upper body at the weight you give.
-layers.layer(UPPER, aim, aim_weight, UPPER_BODY);
-// Or start it once and let it ease in:
-layers.layer(UPPER, aim, 0.0, UPPER_BODY).fade_to(1.0, 0.2);
-```
-
-A layer has its own animation, `time`, `speed` and `repeat`, and a `weight` from 0
-(nothing: the pose under it, exactly) to 1. `fade_to(weight, seconds)` and
-`speed_to(speed, seconds)` ease them along `ease` (`Ease::SmoothStep` unless you set
-another); `hold(weight)` sets the weight at once; `in_step` keeps the layer as far
-through its animation as the player is through its own. Up to `MAX_LAYERS` (8) layers,
-in slots the game numbers; each goes over the result of the slots before it.
-
-**Masks.** A `BoneMask` names bones as they are in Blender, any names:
-
-| Mask | Picks |
-|---|---|
-| `BoneMask::from_bone("Torso")` | that bone and everything under it |
-| `BoneMask::bones(&["UpperArm.L", "LowerArm.L"])` | exactly those |
-| `.and_below("Neck")`, `.and_bone("Hips")` | more, with or without what is under it |
-| `.except_below("Head")` | takes a bone and what is under it back out |
-| `BoneMask::all()` | every object of the scene |
-
-A mask is made without allocating, so it can be a constant or made every frame. It is
-matched against the scene once, the first frame the layer plays; `layer.mask_size()`
-then says how many bones it picked (0 means a name is wrong). Names made while the game
-runs must live as long as the game (`String::leak` once).
-
-**Override or additive.** By default a layer puts its pose in place of what is under
-it, on the masked bones; a masked bone its animation does not move stands as in the
-file (as with a blend). `.with_mode(LayerMode::Additive)` instead adds what its
-animation changes from the rest pose (the pose in the file), times the weight: a breath,
-a flinch, a lean that goes on top of whatever plays. Author an additive animation as
-the change from the rest pose.
-
-Good to know:
-
-- Layers send no events; the player's and the blend's still do.
-- Only bones the player, the blend or a layer moves are written, and only when they
-  change, so a still character is not bent again.
-- Each layer at a weight above 0 samples one more animation each frame, and its mask
-  costs a bit test a bone. Nothing is allocated per frame once every layer has played
-  (the lists are kept and reused). **Not run on a console yet**; the cost is inside
-  `late_micros`.
-- A game without `AnimationLayers` has none of its code; players without it are moved
-  as before.
-- `examples/layers` shows it: five copies of one figure walking, aiming, both, and
-  breathing on top, with the bones compared every frame.
-
-## 4. Animation events
-
-An event is a named moment in an animation: the frame a foot lands. Put
-`AnimationEvents` on the player's entity and read the messages:
-
-```rust
-commands.entity(hero).insert(AnimationEvents::default());
-
-fn footsteps(scenes: Res<Scenes>, mut audio: ResMut<Audio>, sounds: Res<Sounds>,
-             mut events: MessageReader<AnimationEvent>) {
-    for event in events.read() {
-        if scenes.event_name(event) == "Step" {
-            audio.play(sounds.step, 200);
-        }
-    }
-}
-```
-
-**From Blender**: a custom property on any object of the collection (the armature is
-the natural place), named `Event.<animation>.<name>`, whose value is the time in
-seconds, or a list of times:
-
-| Property (on the armature) | Value | Means |
-|---|---|---|
-| `Event.Walk.Step` | `[0.25, 0.75]` | "Step" a quarter and three quarters of a second into "Walk" |
-| `Event.Attack.Hit` | `0.4` | "Hit" 0.4 s into "Attack" |
-
-Seconds are frames divided by the scene's frame rate. Why not Blender's pose markers:
-its glTF exporter does not write them. See
-[From Blender to the PS2](BLENDER.md#animation-events).
-
-**From code**, for files you cannot change or events that depend on the game:
-
-```rust
-let walk = scenes.animation(character, "Walk").unwrap();
-scenes.add_animation_event(character, walk, 0.25, "Step");
-```
-
-Good to know:
-
-- An event is sent each time the animation's time passes it, backwards too, and every
-  time round a repeating animation. One at time 0 is sent when the animation starts.
-- They arrive at most a frame after the pose that passed them was shown.
-- With an `AnimationBlend`, the events are those of whichever animation has more than
-  half the weight: a walk fading into a run does not step twice.
-- `event.entity` says whose event it is; `scenes.animation_events(scene, animation)`
-  lists an animation's events.
-
-## 5. Attaching to a bone
-
-Every bone is an entity that the animations move. A `BoneAttachment` makes its entity a
-child of one, found by its Blender name:
-
-```rust
-commands.spawn((
-    Mesh3d::new(sword, Color(200, 200, 210)),
-    // `hero` is the entity the character was spawned under.
-    BoneAttachment::new(hero, "Hand.R"),
-    // Where the sword is in the hand: relative to the bone.
-    Transform::from_xyz(0.0, 0.1, 0.0),
-));
-```
-
-- The `Transform` is relative to the bone. A bone's own y axis runs along it, from its
-  head to its tail.
-- It can be spawned before the character: it attaches in the first frame the bone is
-  there. If the scene has no object of that name, a line is printed once and the entity
-  stays where it is.
-- `.in_metres()` keeps the `Transform` in metres when the armature is scaled in
-  Blender; without it, what hangs on a scaled armature is scaled too.
-- To let go, remove the `ChildOf` (and the `BoneAttachment`); to move it to the other
-  hand, insert a new `BoneAttachment`.
-- It works for any named object of a scene, not only bones.
-- It costs nothing per frame beyond being a child. The world position is ready in
-  `GlobalTransform` after `PostUpdate`, like any child's.
-
 ## 6. Many copies
 
 First, what copies cost today. A thousand entities with the same `Mesh3d` already share
@@ -390,98 +143,747 @@ transform pass) and the one mesh to save most of the queueing.
 `FrameStats::instances` counts the copies handed to the renderer (before the view
 check).
 
-## 7. Feet on the ground
-
-An animation is made on flat ground. On a step, one foot of a standing character hangs
-in the air and the other sinks into the stair. A `FootIk` mends that every frame, after
-the animation (and any `AnimationBlend`) has posed the bones and before the mesh is bent
-to them. Put it on the entity the character was spawned under, the one whose
-`Transform` is where its feet are:
-
-```rust
-let hero = commands.spawn(Transform::from_translation(start)).id();
-scenes.spawn_under(strider, hero, &mut commands);
-commands.entity(hero).insert(
-    FootIk::new(
-        "Hips",                                      // the bone that carries both legs
-        [
-            Leg::new("Thigh.L", "Shin.L", "Foot.L"), // thigh, shin, foot: Blender names
-            Leg::new("Thigh.R", "Shin.R", "Foot.R"),
-        ],
-    )
-    .reach(0.35, 0.35),                              // a foot moves at most 35 cm up or down
-);
-```
-
-Each frame, for each leg:
-
-1. the floor under the ankle is looked up in every loaded level's collision (a level
-   from Blender, or one handed over with `Scenes::add_collision`);
-2. the foot is to go up or down by how far that floor is above or below the character's
-   own (its `Transform`), within the reach; where there is no floor it stays as the
-   animation has it;
-3. if a foot has to go down, the hips go down by as much, so that leg can reach;
-4. the thigh and shin are turned (`two_bone_ik`, below) so the ankle comes to its new
-   place. The knee bends the way the animation bends it; where the animation holds the
-   leg straight, towards `pole` (forwards, +z, by default). The foot keeps the turn the
-   animation gives it, so it stays level.
-
-The animation's own steps are kept: a marching foot rises from the step it is on, not
-from the floor the character stands on. Changes of the floor under a foot are followed
-smoothly (`follow`, 15 a second by default), and `weight` mixes the whole with the
-animation's own pose: set it towards 0 in a jump and back to 1 on landing. Nothing is
-piled up from frame to frame: what the animation does not pose again is put back first.
-
-An armature without foot bones (FFNano's skeleton ends at the shins) names the end of
-the leg as a point along the shin: `Leg::without_foot("UpperLeg.L", "LowerLeg.L", 0.38)`.
-
-`solved()` says how many feet were placed last frame, `rise()` how far each was moved.
-
-**Two bones, any bones.** `two_bone_ik(root, mid, end, target, pole)` is the arithmetic
-on its own: three joints in the world (shoulder, elbow, wrist), the point to reach, and a
-direction for the elbow. It gives two turns in the world's axes: the first turns the
-whole limb about `root`, the second the lower bone about the middle joint's new place.
-`turn_in_parent(turn, parent_rotation)` makes a turn in the world into what to put
-before a bone's own `Transform::rotation`. Out of reach the limb points straight at the
-target; too close, it folds as far as it can. It uses no `acos` or `asin` (on the
-console each would be a long call to a software routine): the law of cosines on squared
-lengths, and the turns built from directions. It matches the textbook `acos` answer to
-within a tenth of a millimetre (a unit test of 20 000 random limbs against it, worked out
-in double precision).
-
-**Cost.** For a character: two floor lookups, about a dozen places worked out from the
-bones' parents, two solves (each a few square roots and two 3×3 frames made into
-rotations), and the bones' rotations changed, which also makes Bevy pass their
-transforms down again. A few hundred float operations a character; **not measured on a
-console yet**. A game without a `FootIk` has none of its code.
-
-## 8. Hands on points
-
-[`HandIk`](reference.md#handik) does for the arms what `FootIk` does for the legs, with
-the points given by the game: a ledge held while climbing, the top of a wall vaulted
-over, a door handle. Put it on the same entity, naming the arms' bones; set its
-`targets` every frame (`None` for an arm the animation alone should pose):
-
-```rust
-commands.entity(hero).insert(HandIk::new([
-    // No hand bones: each hand is 0.25 m along its forearm.
-    Leg::without_foot("UpperArm.L", "LowerArm.L", 0.25),
-    Leg::without_foot("UpperArm.R", "LowerArm.R", 0.25),
-]));
-
-// Each frame, climbing ([`Climb`](collision.md#2e-climbing-the-body-on-a-spring)):
-hand_ik.targets = climb.hands().map(Some);
-foot_ik.weight = 0.0; // no floor under the feet while hanging
-```
-
-Each elbow bends towards `pole` (backwards, by default) and out to its own side. A hand
-out of reach is put as near as the arm goes. It runs after the animations, the blends
-and `FootIk`; `examples/climb` holds a figure's hands (it has no climbing animation) to
-a ledge it hangs from, and checks they are within 3 cm of it.
-
 ## The example
 
 `examples/extras` shows all six in one scene, runs a nine-second script and then checks
 what was on screen: the cards' pixels on the camera's way round, the rock's mesh at each
 distance, the fish's events counted, the box on its fin. Its Blender file is
 `examples/extras/art/Extras.blend`.
+
+## The features of this chapter, one by one
+
+### 3D meshes, a camera and a light
+
+#### What it is
+
+A `Mesh` is triangles in space; a `Mesh3d` draws one at its entity's place, seen through
+a `Camera3d` and shaded by one white `Light`. Meshes are made in code (a box, a ball,
+your own corners), read from an OBJ file, or come with a
+[scene from Blender](BLENDER.md#scenes-from-blender).
+
+#### Turn it on
+
+Spawn a [`Camera3d`](reference.md#camera3d): that turns 3D on, and with it the depth
+buffer. Add meshes to the [`Meshes`](reference.md#meshes) resource and spawn a
+[`Mesh3d`](reference.md#mesh3d) for each thing to draw. The
+[`Light`](reference.md#light) resource is there without asking.
+
+#### Smallest example
+
+```rust
+fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>) {
+    let cube = meshes.add(Mesh::cube(2.0));
+    commands.spawn((Mesh3d::new(cube, Color(220, 60, 60)), Transform::default()));
+    commands.spawn((
+        Camera3d::default(),
+        Transform::from_xyz(0.0, 3.0, 8.0).looking_at(Vec3::ZERO, Vec3::Y),
+    ));
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Camera3d::fov_degrees` | 60 | Vertical field of view; the picture is 4:3 |
+| `Camera3d::near`, `far` | 1, 100 | Nearest and farthest distance drawn. Keep `far / near` under about 200 |
+| `Light::direction` | (−0.4, −1, −0.6) | The direction the white light travels in |
+| `Light::ambient` | 0.3 | Brightness of surfaces the light does not reach: 0 black, 1 no shading |
+| `Mesh::cube(size)`, `Mesh::cuboid(Vec3)`, `Mesh::sphere(radius, rings, segments)` | | Shapes made in code |
+| `Mesh::new(positions, triangles)`, `Mesh::from_obj(text)`, `meshes.load_obj(name)` | | Your own corners, or an OBJ file |
+| `Mesh::merged(&[(mesh, offset, color)])` | | Several meshes as one, each part in its own colour |
+| `Mesh3d::new(mesh, color)` | flat shading | `.smooth()` shades across faces; `.textured(texture)` wraps a picture over it |
+
+Conventions are Bevy's: +y up, a camera looks along its −z axis, a triangle faces you
+when its corners run counter-clockwise. One unit is one metre in the examples.
+
+#### Blender properties
+
+None: this is set in code. A Blender level brings its own meshes, camera and sun: see
+[Scenes from Blender](BLENDER.md#scenes-from-blender).
+
+#### Example program
+
+- [`cubes`](#the-cubes-example): lit cubes, a camera and a depth buffer, text on top.
+- [`models`](#the-models-example): flat and smooth shading, a textured ball, a mesh
+  merged from coloured parts.
+- [`assets`](assets.md#the-assets-example): a model loaded from an OBJ file by name.
+
+#### Used in
+
+Every example in which `Mesh3d`, `Camera3d` or `Light` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](aim.md#the-aim-example) | `Mesh3d` at `examples/aim/src/lib.rs` line 217; `Camera3d` at line 243 |  |
+| [`aim-targets`](aim.md#the-aim-targets-example) | `Mesh3d` at `examples/aim-targets/src/lib.rs` line 355; `Camera3d` at line 184 |  |
+| [`assets`](assets.md#the-assets-example) | `Mesh3d` at `examples/assets/src/lib.rs` line 83; `Camera3d` at line 70 |  |
+| [`auto-lod`](lod.md#the-auto-lod-example) | `Mesh3d` at `examples/auto-lod/src/lib.rs` line 116; `Camera3d` at line 107 |  |
+| [`bigvram`](measuring.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 |  |
+| [`bumps`](collision.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 278; `Camera3d` at line 352 |  |
+| [`cameras`](camera.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 196; `Camera3d` at line 228 |  |
+| [`climb`](climbing.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 |  |
+| [`cubes`](#the-cubes-example) | `Mesh3d` at `examples/cubes/src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `Mesh3d` at `examples/debugs/src/lib.rs` line 138; `Camera3d` at line 163 |  |
+| [`display`](display.md#the-display-example) | `Mesh3d` at `examples/display/src/lib.rs` line 107; `Camera3d` at line 103; `Light` at line 88 |  |
+| [`dusk`](lighting.md#the-dusk-example) | `Mesh3d` at `examples/dusk/src/lib.rs` line 124; `Camera3d` at line 188 |  |
+| [`embers`](particles.md#the-embers-example) | `Mesh3d` at `examples/embers/src/lib.rs` line 202; `Camera3d` at line 227 |  |
+| [`extras`](#the-extras-example) | `Mesh3d` at `examples/extras/src/lib.rs` line 109; `Camera3d` at line 215 |  |
+| [`feet`](ik.md#the-feet-example) | `Mesh3d` at `examples/feet/src/lib.rs` line 169; `Camera3d` at line 226 |  |
+| [`fog`](effects.md#the-fog-example) | `Mesh3d` at `examples/fog/src/lib.rs` line 115; `Camera3d` at line 95 |  |
+| [`gallery`](examples/gallery.md) | `Mesh3d` at `examples/gallery/src/lib.rs` line 253 |  |
+| [`gleamway`](examples/gleamway.md) | `Mesh3d` at `examples/gleamway/src/world.rs` line 405; `Camera3d` at line 351 |  |
+| `grabs` | `Mesh3d` at `examples/grabs/src/lib.rs` line 188; `Camera3d` at line 217 |  |
+| [`hopper`](examples/hopper.md) | `Camera3d` at `examples/hopper/src/lib.rs` line 183 |  |
+| [`lantern`](lighting.md#the-lantern-example) | `Mesh3d` at `examples/lantern/src/lib.rs` line 197; `Camera3d` at line 312 |  |
+| [`layers`](animation.md#the-layers-example) | `Mesh3d` at `examples/layers/src/lib.rs` line 117; `Camera3d` at line 136 |  |
+| [`ledges`](climbing.md#the-ledges-example) | `Mesh3d` at `examples/ledges/src/lib.rs` line 213; `Camera3d` at line 253 |  |
+| [`levels`](levels.md#the-levels-example) | `Mesh3d` at `examples/levels/src/lib.rs` line 230 |  |
+| `lod-props` | `Mesh3d` at `examples/lod-props/src/lib.rs` line 232; `Camera3d` at line 223 |  |
+| [`mist`](effects.md#the-mist-example) | `Mesh3d` at `examples/mist/src/lib.rs` line 143; `Camera3d` at line 124 |  |
+| [`mixes`](effects.md#the-mixes-example) | `Mesh3d` at `examples/mixes/src/lib.rs` line 110; `Camera3d` at line 215 |  |
+| [`models`](#the-models-example) | `Mesh3d` at `examples/models/src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 |  |
+| [`motor`](characters.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 |  |
+| [`rally`](examples/rally.md) | `Mesh3d` at `examples/rally/src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 |  |
+| [`scene`](examples/scene.md) | `Mesh3d` at `examples/scene/src/lib.rs` line 250; `Camera3d` at line 106 |  |
+| [`stress`](measuring.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 |  |
+| `surfaces` | `Mesh3d` at `examples/surfaces/src/lib.rs` line 203; `Camera3d` at line 157 |  |
+| [`sweeps`](collision.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 |  |
+| [`targets`](aim.md#the-targets-example) | `Mesh3d` at `examples/targets/src/lib.rs` line 242; `Camera3d` at line 300 |  |
+| [`tweens`](time.md#the-tweens-example) | `Mesh3d` at `examples/tweens/src/lib.rs` line 290; `Camera3d` at line 285 |  |
+| [`walker`](characters.md#the-walker-example) | `Mesh3d` at `examples/walker/src/lib.rs` line 250; `Camera3d` at line 293 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2**. Vertex work runs on the vector unit
+  at 70 cycles a triangle; `models` (900 lit triangles) takes 2.5 ms a frame there.
+- Each mesh has a fixed cost (16 quadwords per batch of up to 110 triangles), so 100
+  small meshes cost more than one mesh with the same triangles. A mesh out of view is
+  skipped before any per-triangle work.
+- A mesh that reaches the near distance or the edge of what the graphics chip can draw
+  is also gone through on the main CPU: cut a large ground into tiles of 10 to 20 metres.
+
+#### Guide and reference
+
+- Guide: [Performance: 3D](performance.md#3d),
+  [Reference: 3D](reference.md#3d)
+- Reference: [`Camera3d`](reference.md#camera3d), [`Light`](reference.md#light),
+  [`Mesh`](reference.md#mesh), [`Meshes`](reference.md#meshes),
+  [`Mesh3d`](reference.md#mesh3d), [`ObjError`](reference.md#objerror)
+- Related features: [Materials](#materials),
+  [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves),
+  [Many copies of one mesh](#many-copies-of-one-mesh)
+
+### Materials
+
+#### What it is
+
+How a mesh looks is set by the fields of its `Mesh3d`: a colour, a texture that repeats
+or stops at its edge, smooth or flat shading, cut-out or see-through alpha, both sides
+drawn, colours per corner, or no lighting at all. There is no separate material type. A
+material made in Blender arrives as these same fields.
+
+#### Turn it on
+
+Set the fields of a [`Mesh3d`](reference.md#mesh3d) in code, or set up the material
+in Blender and export the scene. Nothing is switched on.
+
+#### Smallest example
+
+```rust
+// A pane of glass: see-through, seen from both sides.
+let mut pane = Mesh3d::new(quad, Color(170, 220, 255));
+pane.alpha_mode = AlphaMode::Blend;
+pane.opacity = 110;
+pane.double_sided = true;
+commands.spawn((pane, Transform::from_xyz(0.0, 1.0, 0.0)));
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `color` | | Multiplied with the texture and the mesh's face or corner colours; white leaves them unchanged |
+| `texture` | `None` | A picture wrapped over the mesh, which needs texture coordinates |
+| `smooth` | `false` | Shade smoothly across faces instead of each face flat |
+| `alpha_mode` | `Opaque` | [`AlphaMode`](reference.md#alphamode): `Opaque`, `Cutout(u8)` (leaves, fences) or `Blend` (glass, water) |
+| `opacity` | 255 | How solid the mesh is, with `AlphaMode::Blend` or a [`Blend`](reference.md#blend) beside it |
+| `repeat` | `true` | Texture coordinates outside 0..1 tile the texture, or stop at its edge |
+| `double_sided` | `false` | Draw triangles seen from behind too |
+| `unlit` | `false` | Ignore every light and show the colours exactly as they are: [baked light](lighting.md#baked-light) |
+| `Mesh::with_corner_colors`, `with_face_colors` | | Vertex painting: a colour per corner or per triangle |
+
+#### Blender properties
+
+Materials themselves are set up with Blender's shader nodes, not with properties. Three
+object properties change how a mesh is drawn:
+
+- [`Blend`](effects.md#the-blend-property): added to, or taken away from, what is behind it.
+- [`ScrollU`](effects.md#the-scrollu-property), [`ScrollV`](effects.md#the-scrollv-property): the
+  texture slides.
+- [`NoFog`](effects.md#the-nofog-property): the fog leaves it alone.
+
+#### Example program
+
+- [`gallery`](examples/gallery.md): five Blender props: vertex colours, a texture,
+  several materials on one mesh, see-through glass, a cut-out seen from both sides.
+- [`scene`](examples/scene.md): a repeating texture, a cut-out fence, a see-through
+  pond and vertex colours in one level.
+- [`models`](#the-models-example): smooth shading and a texture, set in code.
+
+#### Used in
+
+Every example in which `AlphaMode`, `.textured`, `.double_sided` or `.unlit` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`assets`](assets.md#the-assets-example) | `.textured` at `examples/assets/src/lib.rs` line 83 |  |
+| [`bigvram`](measuring.md#the-bigvram-example) | `.textured` at `examples/bigvram/src/lib.rs` line 149 |  |
+| [`bumps`](collision.md#the-bumps-example) | `.double_sided` at `examples/bumps/src/lib.rs` line 285 |  |
+| [`cameras`](camera.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 207 |  |
+| [`embers`](particles.md#the-embers-example) | `AlphaMode` at `examples/embers/src/lib.rs` line 238; `.unlit` at line 204 |  |
+| [`fog`](effects.md#the-fog-example) | `.unlit` at `examples/fog/src/lib.rs` line 116 |  |
+| [`gallery`](examples/gallery.md) | `AlphaMode` at `examples/gallery/src/lib.rs` line 262; `.double_sided` at line 265 |  |
+| [`gleamway`](examples/gleamway.md) | `.textured` at `examples/gleamway/src/world.rs` line 405 |  |
+| [`lantern`](lighting.md#the-lantern-example) | `.unlit` at `examples/lantern/src/lib.rs` line 198 |  |
+| [`levels`](levels.md#the-levels-example) | `.textured` at `examples/levels/src/lib.rs` line 230 |  |
+| [`mist`](effects.md#the-mist-example) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 |  |
+| [`mixes`](effects.md#the-mixes-example) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 |  |
+| [`models`](#the-models-example) | `.textured` at `examples/models/src/lib.rs` line 103 |  |
+| `surfaces` | `.unlit` at `examples/surfaces/src/lib.rs` line 452 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2** (cut-out and see-through alpha,
+  repeating textures, double-sided, unlit, vertex colours).
+- See-through meshes are sorted and drawn last, farthest first: keep them few and small
+  on screen. Cut-outs cost almost nothing extra.
+- A texture has sides that are powers of two; the converter resizes others, to at most
+  256 a side by default, and reduces them to 256 colours.
+- Roughness, metal and normal maps are not carried over: the console lights each corner
+  of a triangle once. Textures on meshes are not smoothed.
+- Several materials on one Blender mesh become one `Mesh3d` each.
+
+#### Guide and reference
+
+- Guide: [From Blender to the PS2: Materials](BLENDER.md#materials),
+  [What carries over](BLENDER.md#what-carries-over)
+- Reference: [`Mesh3d`](reference.md#mesh3d),
+  [`AlphaMode`](reference.md#alphamode), [`Mesh`](reference.md#mesh)
+- Related features: [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light),
+  [Baked light](lighting.md#baked-light), [Blend modes: glow and shade](effects.md#blend-modes-glow-and-shade),
+  [Textures that move](effects.md#textures-that-move)
+
+### Billboards
+
+#### What it is
+
+A `Billboard` is a picture with a place in the 3D world that always faces the camera: a
+far tree, a pickup, a puff of smoke. Its size is in metres, it shrinks with distance,
+and what stands in front of it hides it.
+
+#### Turn it on
+
+Spawn a [`Billboard`](reference.md#billboard) with a `Transform`. Its work is a job
+enlisted when the first `Billboard` appears: a game without one has no code for it.
+
+#### Smallest example
+
+```rust
+fn setup(mut commands: Commands, mut display: ResMut<Display>) {
+    let tree = display.load_image_asset("tree.qoi").unwrap();
+    commands.spawn((
+        // Two metres wide, three high, standing on its entity's place.
+        Billboard::new(tree, Vec2::new(2.0, 3.0)).standing(),
+        Transform::from_xyz(4.0, 0.0, -12.0),
+    ));
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default (`Billboard::new(texture, size)`) | What it is |
+|---|---|---|
+| `texture`, `size` | | The picture, and its width and height in metres (times the entity's scale) |
+| `region` (`.region((left, top, right, bottom))`) | `None` | Only this part of the texture, in texels |
+| `tint`, `opacity` | white, 255 | Multiplies the texture's colour; how opaque it is |
+| `offset` | (0, 0) | Where the picture is relative to the entity, in widths and heights: (0, 0.5) stands on it |
+| `upright` | `false` | Turn only about the vertical axis, or face the camera fully |
+| `cutout` | `Some(128)` | Pixels with alpha below this are left out. `None`: soft, mixed over what is behind |
+| `.standing()` | | Sets `upright` and stands the picture on the entity's place: a tree |
+| `.soft()` | | Sets `cutout` to `None`: smoke, a glow |
+
+With a [`SpriteAnimation`](reference.md#spriteanimation) on the same entity and no
+`Sprite`, the billboard shows that animation's frames.
+
+#### Blender properties
+
+None: this is set in code. To place billboards from a level, spawn them at
+[markers](BLENDER.md#marker-names-name-name001-name002).
+
+#### Example program
+
+- [`extras`](#the-extras-example): three upright cards, one that faces the camera
+  fully, one hidden inside a box, a soft see-through one, and one that shows a
+  `SpriteAnimation`.
+
+#### Used in
+
+Every example in which `Billboard` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](#the-extras-example) | `Billboard` at `examples/extras/src/lib.rs` line 241 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. It passes its checks on
+  a PC and in a browser.
+- One sprite of the graphics chip each: five register writes and no vector-unit work
+  (worked out, not measured). `FrameStats::billboards` counts the ones drawn.
+- Billboards are drawn after all the meshes, see-through ones included: a billboard
+  behind a window is drawn over the glass's tint.
+- A billboard has one depth all over: sloping ground cuts a large one along a straight
+  line. It stays upright on the screen when the camera rolls.
+- No light falls on billboards: use `tint`.
+
+#### Guide and reference
+
+- Guide: [More for models: 1. Billboards](#1-billboards)
+- Reference: [`Billboard`](reference.md#billboard),
+  [`FrameStats`](reference.md#framestats)
+- Related features: [Sprite sheets and animation](2d.md#sprite-sheets-and-animation),
+  [Particles](particles.md#particles-2), [Level of detail by distance](lod.md#level-of-detail-by-distance-1)
+
+### Many copies of one mesh
+
+#### What it is
+
+Two ways to draw hundreds of the same thing for less than hundreds of entities.
+`Instances` is one entity that holds the places of all its copies, for copies that move,
+come and go. `Mesh::repeated` makes one mesh out of a copy at each place, for scenery
+that never moves.
+
+#### Turn it on
+
+Spawn an [`Instances`](reference.md#instances) component with a `Transform`; its work
+is a job enlisted when the first one appears, so it costs nothing unless used. Or call
+`mesh.repeated(&places)` on a [`Mesh`](reference.md#mesh) and draw the result with an
+ordinary `Mesh3d`.
+
+#### Smallest example
+
+```rust
+let mut posts = Instances::new(Mesh3d::new(post, Color(120, 90, 60)), 64);   // room for 64
+for n in 0..40 {
+    posts.push(Transform::from_xyz(n as f32 * 1.5, 0.0, 0.0));
+}
+commands.spawn((posts, Transform::default()));
+
+// Scenery that never moves: one mesh with a copy at each place.
+let patch = meshes.get(tuft).unwrap().repeated(&places);
+let patch = meshes.add(patch);
+commands.spawn((Mesh3d::new(patch, Color(255, 255, 255)), Transform::default()));
+```
+
+#### Settings and defaults
+
+| Setting | What it is |
+|---|---|
+| `Instances::new(mesh: Mesh3d, capacity)` | Room for `capacity` copies; it never grows |
+| `Instances::at(mesh, &[Transform])` | Exactly these copies |
+| `push(place)` | One more copy: its number, or `None` when full |
+| `set(index, place)`, `swap_remove(index)`, `clear()` | Moves a copy; takes one out (the last one takes its number); takes all out |
+| `places()`, `len()`, `capacity()` | What it holds |
+| `scenes.mesh_named(scene, name)` | The `Mesh3d` of a Blender object, to make copies of |
+| `mesh.repeated(&[Transform])` | A new `Mesh` with a copy of this one at each place |
+
+Each copy's place is relative to the entity's `Transform`.
+
+#### Blender properties
+
+None: this is set in code. The places can come from a level's
+[markers](BLENDER.md#marker-names-name-name001-name002).
+
+#### Example program
+
+- [`extras`](#the-extras-example): a field of 120 crates that is one entity.
+
+#### Used in
+
+Every example in which `Instances` or `.repeated` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`extras`](#the-extras-example) | `Instances` at `examples/extras/src/lib.rs` line 228; `.repeated` at line 493 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. None of the three ways
+  (entities, `Instances`, one mesh) has been measured on a console.
+- `Instances` saves the entities (about 170 ns a frame each on a console, and a
+  `Transform` passed down). It does **not** save the hand-off to the vector unit, which
+  stays one per copy in view.
+- `Mesh::repeated` pays the fixed cost per 110 triangles instead of per copy. It costs
+  memory (144 bytes a triangle for every copy), and its copies are in view or out of it
+  together: make one per patch of ground, not one for the level.
+- On a PC, 500 crates took 417 µs to queue as entities, 397 µs as one `Instances` and
+  105 µs as one mesh. A PC is not a console: read it for where the cost is.
+- `Instances` does not combine with a `Lod` or a `Skin`.
+
+#### Guide and reference
+
+- Guide: [More for models: 6. Many copies](#6-many-copies)
+- Reference: [`Instances`](reference.md#instances), [`Mesh`](reference.md#mesh),
+  [`Scenes`](reference.md#scenes), [`FrameStats`](reference.md#framestats)
+- Related features: [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light),
+  [Level of detail by distance](lod.md#level-of-detail-by-distance-1), [Billboards](#billboards)
+
+### Hiding an entity and all under it
+
+#### What it is
+
+`Hidden` on an entity leaves its meshes out of the picture, and those of its children,
+their children and so on, until the component is removed. The entities go on moving,
+animating and colliding. It is for a player the camera has come too close to, a thing
+that blinks, or a model kept for later.
+
+#### Turn it on
+
+Insert the [`Hidden`](reference.md#hidden) component; remove it to show the entity
+again. Its work is a job enlisted the first time it is used: a game that never uses it
+has none of its code.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::Hidden;
+
+commands.entity(player).insert(Hidden);
+// ... and to show it again:
+commands.entity(player).remove::<Hidden>();
+```
+
+Hiding the player when the camera is inside its head, from the camera guide:
+
+```rust
+let near = eye.translation.distance(at.translation + Vec3::Y * 0.9) < 0.8;
+if near && !hidden {
+    commands.entity(player).insert(Hidden);
+} else if !near && hidden {
+    commands.entity(player).remove::<Hidden>();
+}
+```
+
+#### Settings and defaults
+
+`Hidden` has no fields: it is there or it is not.
+
+| Setting | What it is |
+|---|---|
+| `Hidden` on an entity | Its [`Mesh3d`](reference.md#mesh3d) and every `Mesh3d` under it are not drawn |
+| `Has<Hidden>` in a query | Whether an entity is hidden now |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`walker`](characters.md#the-walker-example): the character and everything under it are hidden
+  when a wall brings the camera into its head; a box that starts hidden shows that what
+  is under a hidden entity is left out too.
+
+#### Used in
+
+Every example in which `Hidden` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`walker`](characters.md#the-walker-example) | `Hidden` at `examples/walker/src/lib.rs` line 307 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. `walker` checks it on a
+  PC and on the web.
+- It hides meshes. A [`BlobShadow`](reference.md#blobshadow) on a hidden entity
+  stays.
+- Nothing else stops: a hidden entity goes on moving, animating and colliding.
+
+#### Guide and reference
+
+- Guide: [Cameras: 2. Keeping it out of walls](camera.md#2-keeping-it-out-of-walls)
+- Reference: [`Hidden`](reference.md#hidden), [`Mesh3d`](reference.md#mesh3d)
+- Related features: [A camera that follows](camera.md#a-camera-that-follows),
+  [A first-person camera](camera.md#a-first-person-camera), [Blob shadows](lighting.md#blob-shadows)
+
+## The examples of this chapter
+
+### The `cubes` example
+
+#### What it shows
+
+3D: lit cubes, a camera and a depth buffer, with text on top. A red cube stands in front
+of a larger blue one that is drawn after it; the checks make sure the blue one does not
+cover it.
+
+#### Picture
+
+![The example cubes on screen](images/examples/cubes.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc cubes --run` |
+| In a browser | `./x web cubes --run` |
+| On a console | `./x ps2 cubes --release --run` |
+| Its checks | `./x pc cubes --test`, `./x web cubes --test`, `./x ps2 cubes --release --test` |
+
+#### Controls
+
+None: it runs by itself.
+
+#### What it checks
+
+10 checks (`./x pc cubes --test`); the program prints each with `ok` or `FAIL`:
+
+- every box goes to the vector unit; the CPU adds only what crosses the edge
+- a depth buffer was set up
+- vertex work runs on the vector unit
+- near cube: front face has its full colour
+- near cube hides the cube drawn after it
+- far cube shows beside the near one
+- background beyond the cubes
+- near cube has the expected size
+- text is drawn over the 3D scene
+- picture is identical to the reference
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 85 |
+| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 159 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 36 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 90 |
+| [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 104 |
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Text`](reference.md#text). Crates under
+  them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/cubes/src/lib.rs`.
+
+#### See also
+
+- Guide: [Performance: 3D](performance.md#3d)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `extras` example
+
+#### What it shows
+
+More for models: a field of crates that is one entity, pictures that face the camera, a
+rock that changes to coarser meshes at 12 and 24 metres, a fish that mixes and cross-fades
+its animations with its tail's beats counted, and a box riding on its fin.
+
+#### Picture
+
+![The example extras on screen](images/examples/extras.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc extras --run` |
+| In a browser | `./x web extras --run` |
+| On a console | `./x ps2 extras --release --run` |
+| Its checks | `./x pc extras --test`, `./x web extras --test`, `./x ps2 extras --release --test` |
+
+#### Controls
+
+None: it runs by itself: a script of nine seconds.
+
+#### What it checks
+
+19 checks (`./x pc extras --test`); the program prints each with `ok` or `FAIL`:
+
+- 500 copies were drawn from one entity, and as one mesh
+- every card faces the camera all the way round
+- a billboard behind a mesh is hidden by it
+- a soft billboard is mixed with what is behind it
+- an upright billboard is as much shorter seen from above as the camera's slope
+- a billboard shows a sprite animation's frames
+- seven billboards are drawn
+- 120 crates are drawn from one entity
+- the rock's coarser meshes come from its objects' names
+- the mesh is swapped at the distances from Blender
+- each way once, without flicker
+- a coarser mesh is fewer triangles drawn
+- half and half bends less than swimming and more than idling
+- the two animations are kept in step
+- a cross-fade ends with the new animation playing alone
+- events from Blender and from code are sent once each time
+- the events from Blender are in the file
+- the box follows the fin
+- the scene is in the picture
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Sprites](2d.md#sprites) | `TextureId` at `src/lib.rs` line 197 |
+| [Sprite sheets and animation](2d.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 272; `SpriteAnimation` at line 275 |
+| [Tile maps](2d.md#tile-maps) | `SpriteSheet` at `src/lib.rs` line 272 |
+| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 210; `SceneId` at line 108 |
+| [`PROP_<Name>` collections](BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Crate.glb` |
+| [`CH_<Name>` collections](BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
+| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
+| [Bones and skins](animation.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
+| [Mixing and cross-fading animations](animation.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |
+| [Animation events](animation.md#animation-events-1) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
+| [Things attached to bones](animation.md#things-attached-to-bones) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 295 |
+| [Bone names](animation.md#bone-names) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [The `Event.<animation>.<name>` property](animation.md#the-eventanimationname-property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 186 |
+| [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 397; `View` at line 396 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 409 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 182 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 183 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 357 |
+| [Markers and templates](levels.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 286 |
+| [Level of detail by distance](lod.md#level-of-detail-by-distance-1) | `Lod` at `src/lib.rs` line 422; `lods_from_names` at line 191 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 776; `lods_from_names` at line 191 |
+| [The `LodDistance` property](lod.md#the-loddistance-property) | `"LodDistance"` in `assets/props/PROP_Rock.glb` |
+| [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 109; `Camera3d` at line 215 |
+| [Billboards](#billboards) | `Billboard` at `src/lib.rs` line 241 |
+| [Many copies of one mesh](#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 228; `.repeated` at line 493 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 173 |
+- **Engine types:** [`AnimationBlend`](reference.md#animationblend),
+  [`AnimationEvent`](reference.md#animationevent),
+  [`AnimationEvents`](reference.md#animationevents),
+  [`AnimationPlayer`](reference.md#animationplayer),
+  [`Billboard`](reference.md#billboard),
+  [`BoneAttachment`](reference.md#boneattachment),
+  [`Camera3d`](reference.md#camera3d), [`ClearColor`](reference.md#clearcolor),
+  [`Clock`](reference.md#clock), [`Color`](reference.md#color),
+  [`Display`](reference.md#display),
+  [`DisplaySettings`](reference.md#displaysettings),
+  [`FrameStats`](reference.md#framestats), [`Instances`](reference.md#instances),
+  [`Lod`](reference.md#lod), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`SceneId`](reference.md#sceneid),
+  [`Scenes`](reference.md#scenes), [`Skin`](reference.md#skin),
+  [`SpriteAnimation`](reference.md#spriteanimation),
+  [`SpriteSheet`](reference.md#spritesheet), [`TextureId`](reference.md#textureid),
+  [`View`](reference.md#view). Crates under them: `ps2-rt`, `ps2-gs`.
+- **Assets:** 3 files in `examples/extras/assets/`, exported from `art/Extras.blend`
+  ([From Blender to the PS2](BLENDER.md)). The build converts them ([Assets and file
+  names](assets.md)).
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/extras/src/lib.rs`; `assets/` holds the fish, the rock and the crate;
+`art/Extras.blend` is the source.
+
+#### See also
+
+- Guide: [More for models](models.md)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `models` example
+
+#### What it shows
+
+Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built from
+differently coloured parts. The texture is made in code.
+
+#### Picture
+
+![The example models on screen](images/examples/models.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc models --run` |
+| In a browser | `./x web models --run` |
+| On a console | `./x ps2 models --release --run` |
+| Its checks | `./x pc models --test`, `./x web models --test`, `./x ps2 models --release --test` |
+
+#### Controls
+
+None: it runs by itself.
+
+#### What it checks
+
+7 checks (`./x pc models --test`); the program prints each with `ok` or `FAIL`:
+
+- triangles are drawn
+- flat ball is drawn in its colour
+- smooth ball is drawn in its colour
+- smooth shading blends between faces
+- textured ball shows the picture's bands
+- merged mesh keeps each part's colour
+- background between the models
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 112 |
+| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 191 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 31 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 117 |
+| [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 |
+| [Materials](#materials) | `.textured` at `src/lib.rs` line 103 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 130 |
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Text`](reference.md#text). Crates under
+  them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/models/src/lib.rs`.
+
+#### See also
+
+- Guide: [Performance: 3D](performance.md#3d)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

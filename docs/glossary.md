@@ -45,7 +45,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Guard band | The wide margin around the screen inside which no cutting is needed | [Vector unit 1](optimise/vu1.md#clipping-and-the-guard-band) |
 | Near plane, far plane | The distances where the camera starts and stops drawing | [Cameras](camera.md) |
 | Triangle strip | A run where each new corner makes a triangle with the two before it | [Vector unit 1](optimise/vu1.md#triangle-strips) |
-| Level of detail (LOD) | A version with fewer triangles for a far object | [More for models](models.md#2-level-of-detail) |
+| Level of detail (LOD) | A version with fewer triangles for a far object | [More for models](lod.md#level-of-detail-by-distance) |
 | Impostor, billboard | A picture on a rectangle facing the camera, in place of an object | [More for models](models.md#1-billboards) |
 | Instancing | Drawing one mesh in many places without copying its data | [Vector unit 1](optimise/vu1.md#instancing) |
 | Double buffering (in a vector unit) | Splitting its memory in two, filling one half while the other is worked on | [Vector unit 1](optimise/vu1.md#double-buffering-in-vu1-memory) |
@@ -65,7 +65,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Bloom | A halo spilling from bright parts of the picture | [The graphics chip](optimise/gs.md#bloom) |
 | Light shaft (god ray) | A visible ray of sun | [The graphics chip](optimise/gs.md#light-shafts) |
 | Noise | Values that are random but change smoothly | [The graphics chip](optimise/gs.md#noise) |
-| Particle | A small rectangle of an effect such as smoke or sparks | [Effects](effects.md#particles) |
+| Particle | A small rectangle of an effect such as smoke or sparks | [Effects](particles.md#particles-1) |
 
 ## Collision and physics
 
@@ -79,7 +79,7 @@ pages it links to. A word missing here is likely explained where it is first use
 | Quantise | Keep a number in fewer bits | [Vector unit 1](optimise/vu1.md#smaller-vertex-data) |
 | Height field | Ground kept as a grid of heights | [Collision and queries](optimise/collision.md#height-map) |
 | Internal edge | The shared edge of two triangles on a flat surface; can make things catch | [Collision and queries](optimise/collision.md#internal-edge-fix) |
-| Character controller | Code that moves the player by hand, outside physics | [Collision and movement](collision.md#5-the-character-controller) |
+| Character controller | Code that moves the player by hand, outside physics | [Collision and movement](characters.md#the-character-controller) |
 | Trigger volume | A space that stops nothing and reports what enters | [Collision and movement](collision.md#4-triggers-from-blender) |
 | Layer, mask | Bits that choose what collides with what | [Collision and movement](collision.md#3-colliders-and-layers) |
 | Contact | A point where two bodies touch | [The physics trial](physics-trial.md) |
@@ -99,11 +99,11 @@ pages it links to. A word missing here is likely explained where it is first use
 
 | Term | Meaning | Explained in |
 |---|---|---|
-| Bone | One piece of a character's skeleton | [From Blender to the PS2](BLENDER.md#bones) |
+| Bone | One piece of a character's skeleton | [From Blender to the PS2](animation.md#bones-the-blender-side) |
 | Skinning | Moving a mesh's corners with its bones | [Animation and characters](optimise/animation.md#skinning-and-moving-it-off-the-cpu) |
 | Inverse kinematics (IK) | Finding where the elbow or knee must be from where the hand or foot must go | [Animation and characters](optimise/animation.md#two-bone-inverse-kinematics) |
-| Animation blending | Joining two poses by a weight | [More for models](models.md#3-mixing-two-animations) |
-| Keyframe | A moment where an animation's pose is stored | [From Blender to the PS2](BLENDER.md#animations) |
+| Animation blending | Joining two poses by a weight | [More for models](animation.md#mixing-two-animations) |
+| Keyframe | A moment where an animation's pose is stored | [From Blender to the PS2](animation.md#animations-the-blender-side) |
 
 ## Memory and loading
 

@@ -848,7 +848,7 @@ def doc_book(keys):
     [(category, [(key, title, description)])]. A page in a folder whose row follows another
     page's is a chapter of that page (see `nested`).
 
-    `folders`: a folder of short pages (docs/examples/, docs/features/, docs/properties/)
+    `folders`: a folder with an index of its own (docs/examples/: the small games' pages)
     is listed in docs/README.md by its index alone (examples/README.md), and the index
     says what is in it the same way: each `##` heading with a table is a sub-category, each
     row a page of the folder. {the index's key: [(sub-category, [(key, title, description)])]}.
@@ -1110,6 +1110,21 @@ def make_docs(site, examples):
             found["c"] = category
             index.append(found)
 
+    # A page that was folded into a chapter (tools/doc-moves.tsv: old page, where it went)
+    # leaves a page at its old address that leads there, so that old links do not die.
+    moves = os.path.join(ROOT, "tools", "doc-moves.tsv")
+    for line in open(moves, encoding="utf-8").read().splitlines() if os.path.isfile(moves) else []:
+        old, _, new = line.partition("\t")
+        if not old.startswith("docs/") or old[5:-3] in sources:
+            continue
+        file, _, anchor = new.partition("#")
+        there = os.path.relpath(os.path.join(out, doc_file(file[5:-3])), os.path.dirname(os.path.join(out, doc_file(old[5:-3]))))
+        there = html.escape(there.replace(os.sep, "/") + ("#" + anchor if anchor else ""))
+        os.makedirs(os.path.dirname(os.path.join(out, doc_file(old[5:-3]))), exist_ok=True)
+        open(os.path.join(out, doc_file(old[5:-3])), "w", encoding="utf-8").write(
+            f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>This page has moved · bevy-ps2</title>\n'
+            f'<meta http-equiv="refresh" content="0; url={there}"><link rel="canonical" href="{there}"></head>\n'
+            f'<body><p>This page is now part of a chapter: <a href="{there}">{html.escape(titles.get(file[5:-3], file))}</a>.</p></body></html>\n')
     # The search index, as a script and not as JSON: a script loads from a file: address too.
     with open(os.path.join(out, "search.js"), "w", encoding="utf-8") as f:
         f.write("// The book's search index, written by tools/gallery.py: one entry per heading.\n")
@@ -1319,6 +1334,15 @@ def self_test(build=True):
     return 0 if not problems else 1
 
 
+def load_doc_page():
+    """tools/doc-page.py as a module: it knows where every example's section is."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("doc_page", os.path.join(ROOT, "tools", "doc-page.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def check_book(site, check):
     """The checks of the book's pages (the self-test's, and `--docs --self-test`'s)."""
     folder = os.path.join(site, "docs")
@@ -1333,12 +1357,20 @@ def check_book(site, check):
     listed = sum(len(pages) for _, pages in contents)
     check("the home page has the ways in, the listed pages as cards, and a way to the examples",
           'class="ways"' in home and home.count('class="card') >= listed - 1 and 'href="../index.html"' in home)
-    # The folders of short pages: an index each, sub-categories, and a page under one of them.
+    # The examples' folder: its index, and under it the pages of the small games.
     inside = {index: [key for _, pages in groups for key, _, _ in pages] for index, groups in folders.items()}
-    check(f"the folders of short pages are nested: examples, features and properties, each with sub-categories ({', '.join(f'{index[:-7]} {len(groups)}/{len(inside[index])}' for index, groups in folders.items())})",
-          {"examples/README", "features/README", "properties/README"} <= set(folders) and all(len(groups) >= 3 for groups in folders.values()))
+    check(f"the examples' index nests the pages of the small games ({', '.join(f'{index[:-7]} {len(groups)}/{len(inside[index])}' for index, groups in folders.items())})",
+          set(folders) == {"examples/README"} and len(inside["examples/README"]) >= 8)
     examples = {name for name in os.listdir(os.path.join(ROOT, "examples")) if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml"))}
-    check(f"every example has a page of its own in the book ({len(examples)})", examples <= {key.split("/")[1] for key in inside.get("examples/README", [])})
+    doc_page = load_doc_page()
+    placed = doc_page.places("examples")
+    ids_of = lambda path: set(re.findall(r'\bid="([^"]+)"', texts.get(os.path.join(folder, doc_file(path[5:-3])), "")))
+    lost = sorted(name for name in examples if name not in placed or (placed[name].level > 1 and placed[name].anchor not in ids_of(placed[name].path))
+                  or not ids_of(placed[name].path))
+    check(f"every example has its section in a chapter, or a page of its own ({len(examples)}; {len(lost)} do not{': ' + ', '.join(lost[:5]) if lost else ''})", not lost)
+    moves = [line.split("\t") for line in open(os.path.join(ROOT, "tools", "doc-moves.tsv"), encoding="utf-8").read().splitlines() if line.strip()]
+    stubs = [old for old, _ in moves if 'http-equiv="refresh"' not in texts.get(os.path.join(folder, doc_file(old[5:-3])), "")]
+    check(f"every page that was folded into a chapter leaves a page that leads to where it went ({len(moves)}; {len(stubs)} do not)", moves and not stubs)
     wrong = []
     for index, keys in inside.items():
         for at, key in enumerate(keys):
@@ -1354,11 +1386,11 @@ def check_book(site, check):
                 wrong.append(key)
     check(f"a short page has its trail (folder › sub-category), its sub-category open in the sidebar, and previous and next inside its folder ({len(wrong)} do not{': ' + ', '.join(wrong[:5]) if wrong else ''})",
           not wrong)
-    aim = texts.get(os.path.join(folder, "examples", "aim.html"), "")
+    aim = texts.get(os.path.join(folder, "examples", "rally.html"), "")
     check("a short page's picture comes from the folder above it, and the index shows it small",
-          'src="../../docs/images/examples/aim.png"' in aim and os.path.isfile(os.path.join(folder, "images", "examples", "aim.png"))
+          'src="../../docs/images/examples/rally.png"' in aim and os.path.isfile(os.path.join(folder, "images", "examples", "aim.png"))
           and 'class="thumb" src="../../docs/images/examples/aim.png"' in texts.get(os.path.join(folder, "examples", "README.html"), ""))
-    marked = [page for page, text in texts.items() if text.count('aria-current="page"') != 1 and "<!doctype" in text]
+    marked = [page for page, text in texts.items() if text.count('aria-current="page"') != 1 and 'http-equiv="refresh"' not in text]
     check("each page marks itself, once, in the sidebar", not marked)
     ids = {page: set(re.findall(r'\bid="([^"]+)"', text)) for page, text in texts.items()}
     dead = []
@@ -1381,7 +1413,8 @@ def check_book(site, check):
     entries = json.loads(index[index.index("=") + 1:].strip().rstrip(";")) if "=" in index else []
     check(f"the search index has every page's headings ({len(entries)} entries, {len(index) // 1024} KB)",
           {entry["p"] for entry in entries} >= {doc_file(key) for key in sources} and any(entry["h"] == "What you need" for entry in entries)
-          and any(entry["p"] == "examples/aim.html" and "›" in entry["c"] for entry in entries))
+          and any(entry["p"] == "examples/rally.html" and "›" in entry["c"] for entry in entries)
+          and any(entry["h"] == "The mist example" for entry in entries))
 
 
 def main():

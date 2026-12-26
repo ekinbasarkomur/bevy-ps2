@@ -175,7 +175,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      `mixes` and `glow`; compare it with this one there before deleting it.)
   2. ~~Particles as an engine feature: an emitter of fixed size, no allocation per
      frame, drawn in one batch.~~ Written (unreleased): the `Emitter` component, in
-     2D and 3D, `examples/embers`, [Effects](effects.md#particles). **Not run on a
+     2D and 3D, `examples/embers`, [Effects](particles.md#particles-1). **Not run on a
      console**: its times there are not known (the cost table has an empty column),
      and its particles are added to the picture with the arithmetic of point 1. Left
      for later: particles that turn, a picture that changes through a sheet's frames

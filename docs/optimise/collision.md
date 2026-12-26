@@ -276,7 +276,7 @@ step: step up, move and slide, step down.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../collision.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
+| Evidence | [`Character`](../characters.md#the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../characters.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
 | Reach for it | a character that slides, tips over or creeps down slopes as a physics body; target 0.5 ms a frame (no counter for the controller: it is inside `update_micros`) |
 
 **How it works**, in the three stages of Bullet's controller:
@@ -301,7 +301,7 @@ is pushed out of walls by one ball at the waist, jumps, falls and lands on the f
 under its feet. Its known limits: it does not feel a wall lower than its waist; it
 walks under a low beam whatever its height; it does not stand on colliders, moving
 platforms or other characters; it does not stop at a ledge; and it steps by real time,
-not a fixed step ([Collision: the character controller](../collision.md#5-the-character-controller)).
+not a fixed step ([Collision: the character controller](../characters.md#the-character-controller)).
 Both ways are built; which one feels and costs better is for a console measurement and
 playing to decide.
 
@@ -476,7 +476,7 @@ of.
 |---|---|
 | Runs on | main CPU; the converter for the surface type |
 | Our status | **partly built**: the colliders, not the surface type (0.12.0 work, not run on a console) |
-| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../collision.md#3b-hit-queries-shots-aiming-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
+| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../aim.md#hit-queries-shots-aiming-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
 | Reach for it | the surface type: a game that needs to know if it hit stone, grass or something climbable; `HitStats` counts the collider questions and the shapes they test |
 
 **How it works.** For colliders, use the same sorted list as the

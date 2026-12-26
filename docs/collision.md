@@ -22,13 +22,13 @@ out from PC measurements, not measured.
 | Line of sight, shots, a camera that stays out of walls | `Collision::ray`, `Collision::segment` | the triangles in the lookup cells the line crosses |
 | Something that moves and must not pass through walls: a ball, a body, a camera | `Collision::sweep_ball`, `Collision::sweep_capsule` ([section 2b](#2b-sweeps-things-that-move)) | the triangles under the move |
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
-| Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
-| Hanging from a ledge, along it, up to the next, over the top | [`Climb`](reference.md#climb), with the body on a [`Spring`](reference.md#spring) ([section 2e](#2e-climbing-the-body-on-a-spring)) | a sweep a frame; a few tests when the hands move |
+| Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](climbing.md#grab-points-and-vaulting)) | the ledges in the squares near the point |
+| Hanging from a ledge, along it, up to the next, over the top | [`Climb`](reference.md#climb), with the body on a [`Spring`](reference.md#spring) ([section 2e](climbing.md#climbing-the-body-on-a-spring)) | a sweep a frame; a few tests when the hands move |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
-| A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
+| A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](aim.md#hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
-| Characters walked by the engine from what they want (a player, guards, a crowd), with a state and messages to read | [`MoveIntent`](reference.md#moveintent) ([Moving by intent](#moving-by-intent-components)) | the walks, and nothing in a game without one |
+| Characters walked by the engine from what they want (a player, guards, a crowd), with a state and messages to read | [`MoveIntent`](reference.md#moveintent) ([Moving by intent](characters.md#moving-by-intent-components)) | the walks, and nothing in a game without one |
 
 ## 1. Level collision from Blender
 
@@ -102,7 +102,7 @@ if let Some(hit) = collision.segment(head, camera_at) {
 for you when it is given the level.)
 
 These rays see the level only. For "did the shot hit an enemy, and which one", ask
-[`Overlaps::first_hit`](#3b-hit-queries-shots-aiming-and-swings): the same ray against
+[`Overlaps::first_hit`](aim.md#hit-queries-shots-aiming-and-swings): the same ray against
 the level and the colliders together.
 
 ## 2b. Sweeps: things that move
@@ -186,168 +186,6 @@ list)` gives the numbers of the triangles a ball overlaps (`collision.triangle(n
 has their corners), into a list you keep, so nothing is allocated once it is large
 enough. Touching is not overlapping.
 
-## 2d. Grab points and vaulting
-
-A **ledge** (a grab point) is an edge a character can take hold of: where a floor that
-can be stood on meets a wall below it. The asset converter finds them in a level's
-`COL_` collection while it converts it, by this rule:
-
-- the floor on top faces up (within about 37° of level) and the wall below is
-  upright (within about 20°), and they share the edge;
-- the ground in front of the wall is at least 0.5 m below the edge (lower is a step,
-  which a character walks up);
-- there is 1.8 m of room above the floor, 0.3 m in from the edge (a ledge under a low
-  roof is none: there is nowhere to climb to);
-- what is left is at least 0.3 m long.
-
-It writes them at the end of the file, square by square of the ground (4 m squares),
-after the collision cell, where the scene loader stops reading, and prints how many it
-found:
-
-```text
-gltf2scene:   ledges: 128 pieces, 200.2 m in all, in 10x13 squares of 4 m (4384 bytes)
-```
-
-`./x pc <game> --report` lists the count for each `COL_` file. In Blender, `NoGrab` on
-an object of the `COL_` collection keeps its edges from ever being ledges, and `Ledge`
-makes the open edges of its floors count too (a plank with no sides of its own); see
-[From Blender to the PS2](BLENDER.md#grab-points). The converter's options
-`--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom` and
-`--ledge-cell` change the rule (numbers as in [`LedgeRules`](reference.md#ledgerules)).
-
-In the game, read them once when the level has loaded, and ask about them as the
-character moves:
-
-```rust
-#[derive(Resource)]
-struct Grabs(Ledges);
-
-// Once, when the level has loaded: its COL_ file is read again for them (a level made
-// in code: Ledges::find(&collision, &LedgeRules::default()), by the same rule).
-commands.insert_resource(Grabs(Ledges::load("Island")));
-
-// The ✕ button: vault, grab, or an ordinary jump.
-if pad.just_pressed(GamepadButton::South) {
-    match vault_check(collision, &grabs.0, feet, facing, &Climber::default()) {
-        // Waist to chest high, with room to land: a short arc to vault.over_to (on top,
-        // or beyond a fence: vault.onto says which).
-        Some(LedgeMove::Vault(vault)) => {}
-        // Higher, up to 2.3 m above the feet: hang with the feet at grab.hang, the hands
-        // at grab.hands; grab.up_to is where to stand after climbing up, if there is room.
-        Some(LedgeMove::Grab(grab)) => {}
-        None => {}
-    }
-}
-
-// While hanging or climbing: the ledges within an arm's reach of the hands.
-for near in grabs.0.near(hands, 0.6) { /* near.point, near.normal, near.along */ }
-```
-
-`vault_check` takes the nearest ledge the character faces (within 60°) and can reach
-(its radius plus half a metre along the ground). A [`Climber`](reference.md#climber)
-says how big the character is and what it can reach; the default is 1.8 m tall and
-vaults ledges 0.5 to 1.3 m above its feet. It is a pure function: it moves nothing,
-and the move itself (an arc, hanging, pulling up) is the game's.
-
-`Ledges::near` looks only at the squares within its reach and allocates nothing. A
-game that never asks pays nothing: the scene loader does not read them, so they are
-not in memory and none of this code is in the program; only its `COL_` files are a
-little larger on the disc (under 2 KB in each example's level). With the `debug` feature,
-`DebugDraw::ledges(&ledges, centre, reach, colour)` draws the ledges near a point, each
-with a tick out of its wall.
-
-`examples/ledges` walks a character along a row of blocks made in code: it vaults a
-fence and a low block, grabs a high one, hangs and pulls itself up, and finds no ledge
-on a block under a low roof.
-
-```sh
-./x pc ledges --test     # or: ./x web ledges --run
-```
-
-**Not yet:** ledges on things that move.
-
-## 2e. Climbing: the body on a spring
-
-Once a character hangs from a ledge (a [`Grab`](reference.md#grab) from
-`vault_check`), a [`Climb`](reference.md#climb) moves it: along the ledge hand over
-hand, up to a ledge above, over the top onto the floor, or off it. The game keeps the
-`Climb` in its own component, hands it the controls once a frame, and puts the
-character where it says:
-
-```rust
-// ✕ pressed while walking, with a ledge to grab in front:
-if let Some(LedgeMove::Grab(grab)) = vault_check(collision, &ledges, feet, facing, &rules.body)
-    && let Some(climb) = Climb::start(&grab, collision, &ledges, feet, &rules)
-{
-    player.climb = Some(climb);
-}
-
-// Every frame while climbing:
-let input = ClimbInput {
-    side: stick.x,             // along the ledge: + is the character's right
-    up: stick.y,               // with ✕: reach for a ledge above (and to the side)
-    jump: pad.just_pressed(GamepadButton::South), // ✕: pull up, or reach
-    let_go: pad.just_pressed(GamepadButton::West), // □: let go
-};
-match climb.update(collision, &ledges, input, &rules, STEP) {
-    ClimbState::ClimbedUp => { /* walking again, standing at climb.feet() */ }
-    ClimbState::Dropped => { /* falling from climb.feet(), at climb.velocity() */ }
-    _ => {} // Hanging, Shuffling, ReachingUp, PullingUp: pick the animation by it
-}
-transform.translation = climb.feet();
-hand_ik.targets = climb.hands().map(Some); // the arms, with HandIk
-```
-
-**The body on a spring.** The hands hold a point of the ledge. From it the place the
-feet should hang is worked out: `hands_up` below the hands and a radius out from the
-wall (pushed further out, up to half a metre, if something sticks out of the wall
-below; standing on a floor between, if the ledge is low). The body is pulled there by
-a [`Spring`](reference.md#spring), a critically damped one: it gets there as fast as
-it can without ever swinging past, and the same however long the frames are (the
-spring's exact solution is used, not a step-by-step sum, so a stiff spring or a long
-frame cannot make it blow up). So when the hands move, along the ledge or up to the
-next one, the body follows smoothly and a little behind. Each move of the body is swept
-through the level as a capsule and slides along what it touches. Pulling up is the same
-spring in two parts: up beside the wall until the feet are above the edge, then in onto
-the floor (`Grab::up_to`).
-
-**Along the ledge.** The converter cuts long ledges into pieces where its 4 m squares
-meet; at the end of a piece the hands go on to one that carries on from it (within
-`join`, facing the same way, at the same height). At the real end of a ledge, or where
-there is no room for the body further on, the hands stop. Each hand holds the ledge
-`grip` to its side of the middle, no further than the ledge's end.
-
-**Up to the next ledge.** With the stick up and ✕, the nearest ledge above within
-`reach_up` (and to the side within `reach_side`, set back into the wall by up to
-`reach_in`) facing the same way, with room to hang from it, is taken: the hands move
-to it on their own (faster) spring, the body follows on its spring, and the state is
-`ReachingUp` until it has arrived. The stick to one side aims the reach that way. By
-the converter's rule a ledge needs 1.8 m of room above it, so two ledges straight above
-one another within an arm's reach do not happen; a ledge above is beside the one held,
-or set back.
-
-**What it costs.** No allocation. A frame of hanging still is two spring steps and one
-capsule sweep; moving along a ledge adds a lookup of ledges and up to seven capsule
-tests (room to hang), and reaching up a lookup and a few tests for each ledge near.
-On the PC `examples/climb` measured at most 8 µs a frame in a release build; on a
-console it is expected to be well under 0.1 ms, not measured. A game without a `Climb`
-has none of its code: it is plain data and a method, no system.
-
-`examples/climb` has a figure grab a shelf on a wall, let go, grab it again, move along
-it across the cut between two pieces, reach up and across to the top of the wall, and
-pull itself up, with its hands held to the ledge by [`HandIk`](reference.md#handik).
-Its checks: the body never passes where its spring pulls it (within 1 mm), the hands
-are on the ledge while hanging (1 cm), the figure's hands where the climb put them
-(3 cm), and it ends standing on top.
-
-```sh
-./x pc climb --test     # or: ./x web climb --run
-```
-
-**Not yet:** climbing down from a floor onto a ledge below; round corners (the hands
-stop where a ledge turns); jumping from ledge to ledge across a gap; freeing one arm to
-act. The body hangs straight down from the hold: it does not swing.
-
 ## 3. Colliders and layers
 
 A [`Collider`](reference.md#collider) is a ball or a box on an entity with a
@@ -417,283 +255,6 @@ Things to know:
 - Colliders do not stop anything. To keep the player out of a crate, make the crate
   part of the level's collision; to take a hit, read the message.
 
-## 3b. Hit queries: shots, aiming and swings
-
-The overlap pass knows where every collider is. Ask it what a line, a moving ball, a
-ball or a capsule meets among them, and whose they are. `examples/targets` aims, shoots
-and swings with all of it:
-
-```sh
-./x pc targets --test    # or: ./x web targets --run, ./x ps2 targets --release --run
-```
-
-| Question | Method on [`Overlaps`](reference.md#overlaps) | Answer |
-|---|---|---|
-| The first collider along a ray | `ray_colliders(from, direction, reach, filter)` | [`ColliderHit`](reference.md#hit-queries): entity, distance, point, normal |
-| The first collider a moving ball meets | `sweep_ball_colliders(from, to, radius, filter)` | `ColliderHit` |
-| The first thing at all, the level or a collider | `first_hit(Some(&collision), from, direction, reach, filter)`, `first_ball_hit(...)` | [`FirstHit`](reference.md#hit-queries): `Level(Hit)` or `Collider(ColliderHit)` |
-| What is under the crosshair | [`View::aimed_at`](reference.md#hit-queries)`(&overlaps, Some(&collision), reach, filter)` | `FirstHit` |
-| Aim assist: a target near the crosshair draws the aim on | [`Assist::help`](reference.md#hit-queries)`(eye, yaw, pitch, targets, Some(&collision), seconds)` (not on `Overlaps`) | [`AssistHelp`](reference.md#hit-queries): a turn, a stick slow-down, which target |
-| Every collider in a ball (a punch, a blast) | `hits_in_ball(centre, radius, filter, &mut list)` | the entities, in `list` |
-| Every collider along a capsule (a blade, a swing) | `hits_in_capsule(a, b, radius, filter, &mut list)` | the entities, in `list` |
-
-A [`HitFilter`](reference.md#hit-queries) says what the question sees: the layers in its
-`mask`, never the entity it `skip`s (the shooter, whose own collider the shot starts
-inside), and triggers only if asked (`with_triggers`): a shot passes through a trigger.
-
-```rust
-const ENEMY: u16 = 2;
-const CRATE: u16 = 4;
-
-/// L2 held and R2: shoot whatever is under the crosshair.
-fn shoot(view: Res<View>, overlaps: Res<Overlaps>, level: Res<Level>,
-         player: Single<Entity, With<Player>>, mut enemies: Query<&mut Health>) {
-    let filter = HitFilter::mask(ENEMY | CRATE).skipping(*player);
-    match view.aimed_at(&overlaps, Some(&level.0), 60.0, filter) {
-        Some(FirstHit::Collider(hit)) => {
-            if let Ok(mut health) = enemies.get_mut(hit.entity) {
-                health.0 -= 10;
-            }
-        }
-        Some(FirstHit::Level(hit)) => { /* a spark at hit.point, along hit.normal */ }
-        None => {} // the sky
-    }
-}
-
-/// R2 without aiming: a blade from the hilt to the tip, each frame of the swing.
-fn swing(overlaps: Res<Overlaps>, mut blades: Query<(&Blade, &mut HitOnce)>,
-         mut found: Local<Vec<Entity>>) {
-    for (blade, mut struck) in &mut blades {
-        overlaps.hits_in_capsule(blade.hilt, blade.tip, 0.15, HitFilter::mask(ENEMY), &mut found);
-        for &enemy in found.iter() {
-            if struck.first_time(enemy) {
-                // damage it: once this swing, though the blade is in it for several frames
-            }
-        }
-    }
-}
-```
-
-### A swept blade
-
-A blade in a swing is a line from the hilt to the tip that turns a long way between two
-frames: at the tip, often further than the blade is thick. Asking only along the blade
-where it is now misses what the tip passed through between the frames. Ask twice each
-frame, with one `HitOnce` for the whole swing so that a target met by both questions, or
-on several frames, counts once:
-
-1. along the blade now, hilt to tip;
-2. along the path of the tip, from where it was last frame to where it is now.
-
-```rust
-#[derive(Component)]
-struct Sword {
-    /// The frame the swing began; `None` when the sword is not swinging.
-    swinging: Option<u32>,
-    /// The tip last frame, for the second question.
-    last_tip: Vec3,
-    struck: HitOnce,
-}
-
-const EDGE: f32 = 0.1; // half the blade's thickness, metres
-
-fn swing(overlaps: Res<Overlaps>, stats: Res<FrameStats>,
-         mut swords: Query<(&mut Sword, &GlobalTransform)>,
-         mut enemies: Query<&mut Health>, mut found: Local<Vec<Entity>>) {
-    for (mut sword, hand) in &mut swords {
-        let Some(began) = sword.swinging else { continue };
-        let hilt = hand.translation();
-        let tip = hand.transform_point(Vec3::new(0.0, 0.0, -1.2)); // a 1.2 m blade
-        if stats.frame == began {
-            sword.struck.reset();     // a new swing: nobody struck yet
-            sword.last_tip = tip;     // no path on the first frame
-        }
-        let filter = HitFilter::mask(ENEMY);
-        for (a, b) in [(hilt, tip), (sword.last_tip, tip)] {
-            overlaps.hits_in_capsule(a, b, EDGE, filter, &mut found);
-            for &enemy in found.iter() {
-                if sword.struck.first_time(enemy)
-                    && let Ok(mut health) = enemies.get_mut(enemy)
-                {
-                    health.0 -= 25;
-                }
-            }
-        }
-        sword.last_tip = tip;
-    }
-}
-```
-
-The path of the tip is a straight line, while the tip really moves round an arc. For a
-blade that turns more than about a quarter turn in one frame, ask along two or three
-points of the arc instead (the hilt plus the blade's direction turned part of the way).
-The swing in `examples/targets` (`swing`) is this, with its checks: the two crates in
-front are hit once each, the one behind not at all.
-
-### Aim assist
-
-[`Assist`](reference.md#hit-queries) helps a pad aim: a target near the middle of the
-screen draws the aim onto itself, a share of the angle each frame, and the stick turns
-more slowly over it. It is not a lock: the target is chosen anew each frame, and turned
-further away than its cone, the aim is let go. Every number is a setting:
-
-| Field | Default | What it is |
-|---|---|---|
-| `cone` | 0.12 | How far from the middle a target pulls: the angle (radians) between the view and the line to it |
-| `pull` | 6.0 | How quickly: this many times the frame's length of the angle that is left, each frame. Never past the target |
-| `slow` | 0.6 | The stick's speed over a target, as a share of its usual speed |
-| `reach` | 50.0 | The furthest a target pulls, metres |
-| `prefer` | `AssistPrefer::Centre` | With more than one target in the cone: the one nearest the middle, or `AssistPrefer::Nearest`, the nearest in metres |
-
-`Assist::help` is a plain function: it keeps nothing between frames and allocates
-nothing. It works with any camera that keeps the way it is **told** to look as a yaw
-(radians about the upright axis, 0 looking along −z, more turning left) and a pitch
-(radians above level), with the eye those angles put it at:
-
-```rust
-const ASSIST: Assist = Assist { cone: 0.12, pull: 6.0, slow: 0.6, reach: 40.0,
-                                prefer: AssistPrefer::Centre };
-
-fn aim(time: Res<Time>, level: Res<Level>, mut look: ResMut<Look>,
-       enemies: Query<&GlobalTransform, With<Enemy>>) {
-    let points = enemies.iter().map(|enemy| enemy.translation() + Vec3::Y * 1.2); // the chest
-    let help = ASSIST.help(look.eye, look.yaw, look.pitch, points, Some(&level.0), time.delta_secs());
-    look.yaw += help.turn.x;
-    look.pitch += help.turn.y;
-    look.stick_speed = TURN_SPEED * help.slow;
-    look.on_target = help.target.is_some(); // e.g. a crosshair that changes colour
-}
-```
-
-Give it the angles the camera is told to have, not the way the drawn view looks. A
-camera that eases (or springs) towards its angles lags behind them; a pull measured from
-the lagging view keeps pulling after the angles are already on the target, goes past and
-swings back. With the commanded angles the gap only ever shrinks.
-
-A [`FollowCamera`](reference.md#followcamera) does that sum itself:
-`FollowCamera::assist((target, facing), points, Some(&level), &ASSIST, seconds)` works
-out where the camera is told to be (its `yaw`, `pitch` and aiming place round the
-target, not where its easing has it yet) and answers in the camera's own terms: add
-`turn.x` to its `yaw` and `turn.y` to its `pitch`, and multiply its `turn_speed` and
-`tilt_speed` by `slow`. A `Swing::Free` camera keeps its yaw only while it aims, so it
-gets no help before that.
-
-With a level, a target behind a wall does not pull (one ray to the best candidate, not
-one to every target). `examples/targets` uses it while aiming, with checks: a target
-outside the cone leaves the aim where it is, one inside draws it on, closer each frame
-and never past.
-
-`examples/aim` shows the assist alone: a view turned with the right stick (the mouse on
-a PC), five targets near and far, one of them behind a wall. ✕ switches the assist on and
-off, □ switches `prefer` between `Centre` and `Nearest`, and the screen says which
-target helps, the turn and the stick's slow-down. Its checks, played by a
-[`Recording`](reference.md#recording): outside the cone nothing moves; inside, the view
-closes on the target every frame and never passes it; the target behind the wall never
-pulls (without the level it would); from one place between two targets `Centre` takes
-the far one nearer the middle and `Nearest` the near one; with the assist off nothing
-moves. Not run on a console yet.
-
-### Aim assist by property
-
-The usual way, with no list of targets anywhere: put a component on what may be aimed
-at, another on the camera, and read the help off the camera.
-
-| Component | On | What it is |
-|---|---|---|
-| [`AimTarget`](reference.md#aim-assist-by-property) `{ priority, offset }` | anything that may be aimed at | `priority` (0) is added to its score, times the camera's `priority` setting; `offset` (zero) is where on it to aim, in its own space (a figure's chest) |
-| [`AimAssist`](reference.md#aim-assist-by-property) `{ assist, from, priority, stick, level }` | the camera, or any entity that aims | the `Assist` settings; where it looks from; what a step of priority adds (1.0); the lead the last target keeps (0.25); a level whose walls hide targets |
-| [`AimHelp`](reference.md#aim-assist-by-property) `{ turn, slow, target }` | added with `AimAssist` | this frame's help: add `turn` to the yaw and pitch, multiply the stick by `slow`; `target` is the entity |
-
-```rust
-// In Blender: the custom property AimTarget on each enemy, AimHeight = 1.2. Once:
-app.property::<AimTarget>("AimTarget");
-// Or in code: commands.spawn((enemy, AimTarget { offset: Vec3::Y * 1.2, ..default() }));
-
-commands.spawn((Camera3d::default(), Transform::default(), Look::default(),
-                AimAssist { level: Some(level), ..default() }));
-
-fn look(mut cameras: Query<(&AimHelp, &mut Look, &mut Transform)>) {
-    for (help, mut look, mut transform) in &mut cameras {
-        look.yaw += help.turn.x;
-        look.pitch += help.turn.y;
-        look.stick_speed = TURN_SPEED * help.slow;
-        transform.rotation = Quat::from_euler(EulerRot::YXZ, look.yaw, look.pitch, 0.0);
-    }
-}
-```
-
-Every frame, after `Update`, the engine takes each `AimAssist`, looks at every entity
-with an `AimTarget` and a `GlobalTransform`, and writes its `AimHelp`; the game reads
-it in the next `Update`. Taking `AimTarget` off an entity (it died, it became a friend)
-stops its help at once; taking `AimAssist` off a camera sets its `AimHelp` back to
-`AimHelp::NONE`. A game that never makes an `AimAssist` has none of this code.
-
-**Where it looks from** (`from`): `AimFrom::Transform` (the default) is the entity's
-own place and the way its −z axis points: right for a camera whose transform is set
-from its angles each frame. A camera that eases towards its angles should give the
-angles it is told to have instead, each frame: `AimFrom::Angles { eye, yaw, pitch }`
-(why: see above).
-
-**How the target is chosen.** Each target in the cone has a score: its closeness, from 0
-at the edge of the cone to 1 dead centre (with `prefer: Nearest`, from 0 at `reach` to 1
-at the eye), plus its `priority` times the camera's `priority`, plus `stick` if it is
-the one that helped last frame. The highest score helps.
-
-- **Priority.** With the camera's `priority` at 1, a target of priority 1 beats one of
-  priority 0 anywhere in the cone: a boss before its guards, an enemy before a crate
-  (give crates −1). At 0.2, priority only settles targets about equally close.
-- **Stickiness.** Two targets side by side, the view between them: without a lead the
-  help goes to whichever is a hair nearer the middle, and a small shake of the stick
-  flips it every frame (the turn jerks one way, then the other). With `stick` = 0.25 the
-  one that has the help keeps it until another is clearly nearer, a quarter of the cone.
-  0 switches it off.
-
-Underneath is [`Assist::help_scored`](reference.md#hit-queries)`(eye, yaw, pitch,
-targets, level, seconds)`, whose targets are points with a bonus each: `Assist::help`
-with priorities and leads of your own, for a game that keeps its own list.
-
-`examples/aim-targets` loads a small range made by a script, as Blender would export
-it: five objects with the property `AimTarget`, one higher (`Boss`, `AimTarget` = 3),
-one without (`Decoy`). Its checks: only the objects with the property are targets, and
-the property's value is the component's; the object without it is never helped,
-although it is in the cone; `Boss` wins over `Grunt` nearer the middle; while the view
-shakes between two equal targets the camera keeps one, and a second aiming entity
-without stickiness flips every frame; taking `AimTarget` off a target stops its help
-and putting it back restores it; taking `AimAssist` off the camera sets its help to
-none. Not run on a console yet.
-
-Things to know:
-
-- **Where the colliders are.** Where the overlap pass put them at the end of the last
-  frame: the same places their `GlobalTransform`s hold during `Update`. An entity
-  despawned since is still named: ask with `Query::get`, never unwrap. One spawned this
-  frame is not there until the frame ends.
-- **Walls.** `ray_colliders`, `hits_in_ball` and `hits_in_capsule` do not look at the
-  level: a target behind a wall is still met. `first_hit` and `aimed_at` do. For a
-  punch that walls should block, ask `Collision::segment` from the fist to each entity
-  found.
-- **A shot in a game seen from behind.** `aimed_at` starts at the camera. Fire from the
-  gun towards the point it found (or the far end, when it found nothing), so that what
-  is between the gun and the target is not missed.
-- **A fast blade.** The tip can move further in a frame than the blade is thick. Ask
-  twice: once along the blade, once from the tip's place last frame to this frame's
-  ([a swept blade](#a-swept-blade)).
-- **Counting each target once a swing.** [`HitOnce`](reference.md#hit-queries)
-  remembers who was hit; `reset` it when a swing begins.
-- **Shapes.** A box is met by the line exactly; a ball met by a box has round edges and
-  corners, as it should. Hit points on a box are on its axis-aligned box (as in the
-  overlap pass).
-- **Cost.** Colliders are kept sorted from left to right: a question tests only those
-  whose x range it crosses, then those whose box it crosses, then the shape.
-  [`HitStats`](reference.md#hit-queries) counts the questions and the shapes tested
-  (`examples/targets` shows them on screen); the level's part counts in `CollisionStats`.
-  A game that never asks has none of this code.
-- **Not yet: the surface type** (stone, grass, wood) of a level hit. It needs one byte
-  per collision triangle from the converter; it waits for a game that needs it.
-- **Debug drawing** (`debug` feature): `DebugDraw::first_hit(from, to, hit, colour)`
-  draws a shot and where it stopped, `DebugDraw::capsule_between(a, b, radius, colour)`
-  a blade.
-
 ## 4. Triggers from Blender
 
 A trigger is a place: walk in and something happens. In Blender:
@@ -728,310 +289,6 @@ fn plates(
 ```
 
 In code, any collider becomes a trigger with `.as_trigger()`.
-
-## 5. The character controller
-
-[`Character`](reference.md#character) is a component that walks an entity over a
-`Collision`. The entity's `Transform` is where its feet are. Each frame you say where
-it wants to go and whether it jumps:
-
-```rust
-commands.spawn((Player, Character::default(), Transform::from_translation(start)));
-
-fn walk(
-    time: Res<Time>,
-    scenes: Res<Scenes>,
-    level: Res<Level>,
-    gamepads: Query<&Gamepad>,
-    mut players: Query<(&mut Transform, &mut Character), With<Player>>,
-) {
-    let (Ok((mut at, mut character)), Some(collision), Some(gamepad)) =
-        (players.single_mut(), scenes.collision(level.0), gamepads.iter().next())
-    else {
-        return;
-    };
-    let stick = gamepad.left_stick();
-    let velocity = Vec3::new(stick.x, 0.0, -stick.y) * 4.5; // metres a second
-    let jump = gamepad.just_pressed(GamepadButton::South);
-    at.translation = character.walk(collision, at.translation, velocity, jump, time.delta_secs());
-    if at.translation.y < -10.0 {
-        // Over a hole it falls for ever: what a fall means is the game's business.
-        at.translation = start;
-        character.rising = 0.0;
-    }
-}
-```
-
-What it does, in this order: moves sideways and is pushed back out of walls (so it
-slides along them); starts a jump if asked and standing; falls; and lands on the floor
-under its feet. `character.grounded` says whether it stands, `character.rising` how
-fast it is going up.
-
-| Field | Default | |
-|---|---|---|
-| `radius` | 0.35 | Half its width: a ball at waist height is what walls feel |
-| `waist` | 0.65 | How far above the feet that ball's middle is |
-| `height` | 1.7 | A ceiling this far above the feet stops a jump |
-| `step` | 0.3 | A ledge this high is stepped onto, and one this far down is walked off without a hop |
-| `max_slope` | 60 | Degrees from level. Steeper ground is a wall: it cannot be walked up, and a character that lands on it slides off |
-| `gravity` | 20 | Metres a second lost each second |
-| `jump` | 7.5 | Metres a second upwards when a jump starts: `jump² / (2 × gravity)` is how high it goes |
-
-Its limits, so you can build levels around them:
-
-- Walls are felt by the one ball (with the default shape; a
-  [capsule](#a-capsule-crouching-and-a-ledge-guard) feels them from the feet to the
-  head). A wall lower than `waist − radius` is not felt (keep
-  `step` at least that high, or the character walks into a ledge it cannot climb), and
-  neither is a beam above `waist + radius`: it walks under it whatever its `height`.
-- It does not see `Collider`s, moving platforms or other characters.
-- It walks on one `Collision`. A level from a file cannot have triangles added to it,
-  so walls a game makes in code beside such a level are a second `Collision`: after
-  `walk`, push the character's waist out of that one too
-  (`second.push_out(feet + Vec3::Y * character.waist, character.radius)`, and take its
-  `x` and `z`). That gives walls, not floors to stand on, and the follow camera's
-  `walls` minds only the collision it was given. `examples/gleamway` does this for
-  its gate.
-- A frame longer than a twentieth of a second counts as a twentieth, and a slope must
-  not rise more than `step` in one frame's walk: at 4.5 m/s and 50 frames a second
-  that is any slope up to 73°.
-
-`examples/hopper` (jumping across a pond), `examples/scene` and the starter from
-`./x new` all move this way. To have the engine make these calls for you, from a
-component that says what the character wants, see
-[Moving by intent](#moving-by-intent-components) below.
-
-### A capsule, crouching and a ledge guard
-
-Four more fields, each off unless you set it, so a character made as above moves
-exactly as it always did:
-
-```rust
-Character {
-    shape: CharacterShape::Capsule, // feel the level with a capsule from feet to head
-    max_drop: Some(1.0),            // do not walk off a drop of more than a metre
-    crouch_height: 1.0,             // how tall it is crouched
-    ..Character::default()
-}
-```
-
-| Field | Default | |
-|---|---|---|
-| `shape` | `CharacterShape::Ball` | `Ball`: the ball at the waist, as above. `Capsule`: an upright capsule `radius` wide from the feet to `height`, moved by [sweeps](#2b-sweeps-things-that-move) |
-| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a step that would drop the feet more than that, or over nothing |
-| `crouching` | `false` | Set by [`crouch`](reference.md#character): `crouch_height` is then how tall it is |
-| `crouch_height` | 1.0 | How tall it is while crouching |
-| `held_at_ledge` | | Read it: whether the ledge guard held the character back in the last walk |
-
-**The capsule** moves in the three stages of Bullet's character controller: up by
-`step` (a ceiling stops it sooner), forward with up to four sweeps that slide along
-what they touch (up a slope it can walk on, along a wall), then down by what it went up
-plus a step to find the floor. If the raised move is blocked and the move without the
-step goes further (a crouched character under a beam), it takes that one. Unlike the
-ball it feels a low wall and a beam at head height, and a sweep cannot pass through a
-thin wall however fast it goes. Its round bottom rests on the edge of a ledge until its
-middle is well past it, so on an edge its feet are a little below the floor; without a
-ledge guard it then slides off. It costs about five times what the ball costs (measured
-on a PC, below).
-
-**Crouching**: `character.crouch(collision, feet, held)` crouches while `held` is true
-and, when it is let go, stands up only if a capsule a little narrower than the
-character fits from above its steps to its full `height`
-([`overlap_capsule`](#2c-the-nearest-surface-and-overlaps)). Under a low roof it stays
-down. A jump while crouched stands it up first if there is room, and is not made if
-there is not. Read `character.crouching` to choose the speed and the animation;
-`current_height()` is how tall it is now. Both shapes crouch: the ball's ceiling test
-then stops at `crouch_height`, the capsule is that tall.
-
-**The ledge guard** looks at the floor under where the feet would go, from a step above
-where they are. A walk that would put them over a drop deeper than `max_drop`, or over
-nothing, is refused; the part of the move along x, and then along z (the larger first),
-is tried instead, so a character pushed at an edge along one of the level's axes
-slides along it. On an edge at an angle to the axes it stops rather than slides. A jump
-is never held back, nor is a character already in the air.
-
-```rust
-let crouched = character.crouch(collision, at.translation, gamepad.pressed(GamepadButton::East));
-let speed = if crouched { 2.5 } else { 4.0 };
-at.translation = character.walk(collision, at.translation, velocity * speed, jump, seconds);
-if character.held_at_ledge { /* a sound, a wobble */ }
-```
-
-`examples/walker` uses all three.
-
-**What a walk costs**, measured on a PC (Apple M4, release build, `cargo test -p
-bevy_ps2 --release -- --ignored --nocapture what_a_walk_costs`; a level of twelve
-triangles, back and forth over a kerb and against a high step): the ball about 0.1 µs a
-walk, the capsule about 0.5 µs; the ledge guard adds one floor lookup (and, when it
-refuses, one or two more moves). On the console: expected, not measured. A capsule
-walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts them
-([Costs and limits](#6-costs-and-limits)).
-
-### Moving by intent (components)
-
-The block above (read the stick, turn it by the camera, choose a speed, crouch, walk,
-face the way it goes) is the same in every game on foot. With a
-[`MoveIntent`](reference.md#moveintent) on the entity the engine does it: the game
-only says what the character *wants*, and nothing in the game calls `walk`.
-
-```rust
-commands.spawn((Player, MoveIntent::default(), Transform::from_translation(start)));
-
-fn control(gamepads: Query<&Gamepad>, mut players: Query<&mut MoveIntent, With<Player>>) {
-    let (Some(pad), Ok(mut intent)) = (gamepads.iter().next(), players.single_mut()) else {
-        return;
-    };
-    intent.wish = pad.left_stick();                         // x right, y forwards
-    intent.run = pad.pressed(GamepadButton::RightTrigger);
-    intent.jump = pad.just_pressed(GamepadButton::South);
-    intent.crouch = pad.pressed(GamepadButton::East);
-}
-```
-
-`MoveIntent` brings a `Character` with the usual sizes, a
-[`CharacterState`](reference.md#characterstate) and a `Transform` with it, unless the
-entity has them. After the game's `Update` systems, and before the cameras move, each
-character with an intent is crouched and walked by it (`Character::crouch` and
-`Character::walk`, as above) on the level's collision.
-
-| Field | Default | |
-|---|---|---|
-| `wish` | zero | Where it wants to go, as a stick says it: `x` to the right, `y` forwards, length 1 is full speed (more counts as 1). Forwards is the world's −z unless the entity has a `MoveRelativeTo` |
-| `run` | `false` | At `run_speed` |
-| `jump` | `false` | Start a jump if it stands. The engine takes it: it is `false` again after the move |
-| `crouch` | `false` | Crouch; let go, it stands up where there is room |
-| `walk_speed`, `run_speed`, `crouch_speed` | 4.0, 6.5, 2.5 | Metres a second at full stick; `MoveIntent::default().speeds(3.0, 6.0, 1.5)` sets the three |
-
-**Which level.** With one level there is nothing to say: the level in play
-([`Levels`](reference.md#levels)) is used, or else the one loaded scene that has
-collision (a level from `Scenes::load_level`, or one made in code and handed over with
-`Scenes::add_collision`). With several loaded at once, put a
-[`WalkOn(level)`](reference.md#walkon) on the entity. While no level is found (one is
-still loading, or there are two and no `WalkOn`) the character stays where it is.
-
-**A character of your own.** Add the `Character` beside the intent to change its sizes,
-make it a capsule or give it a ledge guard:
-
-```rust
-commands.spawn((
-    MoveIntent::default(),
-    Character { shape: CharacterShape::Capsule, max_drop: Some(1.0), ..Character::default() },
-));
-```
-
-**Anyone can write it.** A guard, a companion or a sheep is the same component,
-written by the game's own logic rather than from a controller. `go(direction)` wants
-a direction in the world, `head_for(from, to)` wants a place and returns how far it
-still is, `stop()` wants nothing:
-
-```rust
-fn chase(player: Single<&Transform, With<Player>>,
-         mut guards: Query<(&Transform, &mut MoveIntent), With<Guard>>) {
-    for (at, mut intent) in &mut guards {
-        let far = intent.head_for(at.translation, player.translation);
-        intent.run = far > 6.0;
-        if far < 1.5 {
-            intent.stop();
-        }
-    }
-}
-```
-
-**Relative to the camera.** [`MoveRelativeTo(camera)`](reference.md#moverelativeto)
-makes "forwards" away from the camera, along the ground. It asks where the camera has
-been *told* to be, not where its eased `Transform` is ([Cameras](camera.md) says why):
-for a `FollowCamera`, from its place to its target (`Swing::Free`), its `yaw`
-(`Swing::Fixed`, and a free camera while it aims) or its target's back
-(`Swing::Behind`); for a `FirstPerson`, its `yaw`; for any other entity, the way its
-`Transform` faces.
-
-```rust
-let player = commands.spawn((Player, MoveIntent::default())).id();
-let camera = commands.spawn((Camera3d::default(), FollowCamera::new(player).stick(Port::ONE))).id();
-commands.entity(player).insert(MoveRelativeTo(camera));
-```
-
-**Facing.** [`FaceMovement { turn_speed }`](reference.md#facemovement) turns the
-entity about the upright axis until its −z (the front of a model from Blender) points
-where it wants to go, at `turn_speed` radians a second (10 unless set). Standing, it
-keeps its facing.
-
-**What it is doing: a state to read.** The engine writes a
-[`CharacterState`](reference.md#characterstate) on the entity: `Idle`, `Walking`,
-`Running`, `Crouching`, `Rising` or `Falling`. It is written only when it is
-different, so `Changed<CharacterState>` is the moment something began, the place to
-start an animation or a sound:
-
-```rust
-fn animate(mut moved: Query<(&CharacterState, &mut AnimationPlayer), Changed<CharacterState>>,
-           clips: Res<Clips>) {
-    for (state, mut player) in &mut moved {
-        player.play(match state {
-            CharacterState::Idle => clips.idle,
-            CharacterState::Walking | CharacterState::Crouching => clips.walk,
-            CharacterState::Running => clips.run,
-            CharacterState::Rising | CharacterState::Falling => clips.jump,
-        });
-    }
-}
-```
-
-`Walking` and `Running` are what it wants, not what it manages: pushed against a wall
-it is `Walking` still. `state.airborne()` and `state.grounded()` ask for either half.
-The numbers are in the `Character`, as before (`grounded`, `rising`, `crouching`,
-`held_at_ledge`).
-
-**Moments: messages.** [`Jumped { entity }`](reference.md#jumped),
-[`Landed { entity, speed }`](reference.md#landed) (how fast it was falling, in metres a
-second: about 7.5 after a jump on level ground, more after a drop) and
-[`HeldAtLedge { entity }`](reference.md#heldatledge) (once, when the ledge guard first
-holds it). They are written after `Update`; a system in `Update` reads them the frame
-after.
-
-```rust
-fn dust(mut landed: MessageReader<Landed>, places: Query<&Transform>, mut commands: Commands) {
-    for landing in landed.read() {
-        if let (true, Ok(at)) = (landing.speed > 9.0, places.get(landing.entity)) {
-            commands.spawn((puff(), Transform::from_translation(at.translation)));
-        }
-    }
-}
-```
-
-The three messages are made known when the first `MoveIntent` is added (so a game
-without one has no code for them). If a system that reads one can run before any
-`MoveIntent` exists (the character arrives later, with a level), add the message in
-the game too: `app.add_message::<Landed>()`. Bevy will not run a system whose message
-is unknown.
-
-**The pure function, or the component?** Both stay, and one game can use both.
-
-| Use `MoveIntent` when | Call `Character::walk` yourself when |
-|---|---|
-| it walks as characters do: a player, guards, a crowd | the move is not a walk on a stick: knocked back, on rails, carried by a platform, replayed from a recording of places |
-| animations and sounds should hang off a state and messages | you need the result in the same system, this frame (the job runs after `Update`) |
-| behaviour should come from data (a property in Blender) | the character walks on something that is not a level known to `Scenes`, or on two collisions in turn |
-| | a test wants one walk with nothing else round it |
-
-To take over for a while (a cutscene, a knock-back), remove the `MoveIntent` and move
-the `Transform` or call `walk` yourself; insert it again to hand back. Setting
-`character.rising` (a spring pad) works with either.
-
-It costs what the walks cost ([below](#a-capsule-crouching-and-a-ledge-guard)) and a
-few comparisons each; nothing is allocated per frame. A game with no `MoveIntent` has
-none of it: `quads`, `rally` and `hello` are the same size as before. The entity must
-not have a parent that is moved or turned (its `Transform` is taken as its place in
-the world), and characters still do not see each other or `Collider`s.
-
-`examples/motor` is three characters moved this way: a player by the controller, a
-patrol and a hopper by a few lines each. **Not run on a console yet.**
-
-**From Blender (not yet).** When custom properties map onto components (`app.property`,
-on its way), a `Character` property on an empty will make an entity with a `Character`
-and a `MoveIntent`; `Radius`, `Height`, `Step` and `Jump` will set the character's
-numbers, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` the intent's, and `FaceMovement`
-(a number: radians a second) its turning. Until then, spawn them in code at a
-[spawn point](levels.md).
 
 ## 6. Costs and limits
 
@@ -1211,3 +468,963 @@ What the counts say:
 
 This engine's cell is fixed at 4 m today, right for a level of 4 m triangles. The ratios
 want one console check (a ray example) before they are trusted.
+
+## The features of this chapter, one by one
+
+### Level collision from Blender
+
+#### What it is
+
+A level is two collections with the same name: `LVL_Yard` is what you see, `COL_Yard`
+what you bump into. The `COL_` collection's triangles become the level's `Collision`,
+which the game asks questions: how high is the floor here, where does this ball end up
+when it is pushed out of the walls. A level made in code builds its own from triangles.
+
+#### Turn it on
+
+Make a `COL_<Name>` collection beside `LVL_<Name>` and load the level with
+`Scenes::load_level`; `scenes.collision(level)` is then its
+[`Collision`](reference.md#collision). It costs nothing until it is asked.
+
+#### Smallest example
+
+```rust
+let level = scenes
+    .load_level("Yard", &mut display, &mut meshes)
+    .unwrap_or_else(|error| panic!("could not load the yard: {error:?}"));
+scenes.spawn(level, &mut commands);
+
+fn somewhere(scenes: Res<Scenes>, level: Res<Level>) {
+    let Some(collision) = scenes.collision(level.0) else { return };
+    let floor = collision.ground(Vec3::new(2.0, 1.0, -3.0), 0.3); // Option<f32>
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `ground(point, step)` | | The height of the floor under a point; `None` over a hole |
+| `push_out(centre, radius)` | | Moves a ball out of any wall it overlaps |
+| `Collision::from_triangles(triangles)` | | Collision for a level made in code; corners anticlockwise seen from the front |
+| `scenes.add_collision(collision)` | | Gives such a level a `SceneId` like a loaded one |
+| `scenes.set_collision(level, collision)` | | Puts new collision in a level's place (a door that opened) |
+| Lookup cell | 4 m | The side of the squares the triangles are kept in |
+| `scenes.use_converter_cells(on)` | off | Use the cell the converter chose for each `COL_` file instead |
+| Floor or wall | 60° | A surface within 60° of level is floor, otherwise wall |
+
+#### Blender properties
+
+- [`COL_<Name>` collections](BLENDER.md#col_name-collections): what to collide with; never drawn.
+- [`ColliderMarker`](#the-collidermarker-property): an object of the level that
+  counts as collision too and is not drawn.
+
+#### Example program
+
+- [`scene`](examples/scene.md): a walk-around on `COL_Hamlet`, with a
+  `ColliderMarker` object.
+- [`hopper`](examples/hopper.md): jumping across a pond on `COL_Pond`.
+- [`bumps`](#the-bumps-example): a yard made in code, built again when a door opens.
+
+#### Used in
+
+Every example in which `Collision`, `.ground` or `.push_out` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](aim.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 |  |
+| [`blends`](measuring.md#the-blends-example) | `.ground` at `examples/blends/src/lib.rs` line 240 |  |
+| [`bumps`](#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 82; `.ground` at line 393 |  |
+| [`cameras`](camera.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 200 |  |
+| [`climb`](climbing.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.ground` at line 504 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 |  |
+| [`dusk`](lighting.md#the-dusk-example) | `.ground` at `examples/dusk/src/lib.rs` line 152 |  |
+| [`feet`](ik.md#the-feet-example) | `Collision` at `examples/feet/src/lib.rs` line 189; `.ground` at line 194 |  |
+| [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 241; `.push_out` at line 640 |  |
+| `grabs` | `.ground` at `examples/grabs/src/lib.rs` line 457 |  |
+| [`hopper`](examples/hopper.md) | `Collision` at `examples/hopper/src/lib.rs` line 409; `.ground` at line 236; `.push_out` at line 423 |  |
+| [`lantern`](lighting.md#the-lantern-example) | `Collision` at `examples/lantern/src/lib.rs` line 270; `.ground` at line 573 |  |
+| [`ledges`](climbing.md#the-ledges-example) | `Collision` at `examples/ledges/src/lib.rs` line 112; `.ground` at line 452 |  |
+| [`motor`](characters.md#the-motor-example) | `Collision` at `examples/motor/src/lib.rs` line 314 |  |
+| [`scene`](examples/scene.md) | `.ground` at `examples/scene/src/lib.rs` line 332; `.push_out` at line 334 |  |
+| [`sweeps`](#the-sweeps-example) | `Collision` at `examples/sweeps/src/lib.rs` line 121 |  |
+| [`targets`](aim.md#the-targets-example) | `Collision` at `examples/targets/src/lib.rs` line 207 |  |
+| [`walker`](characters.md#the-walker-example) | `Collision` at `examples/walker/src/lib.rs` line 254 |  |
+
+#### Cost and limits
+
+- Console status: loading a `COL_` collection, `ground` and `push_out` have **run on a
+  real PlayStation 2**; the other questions are built for the console, not run on one
+  yet.
+- At most 65,535 triangles and 64 squares a side. A wider level still works, with
+  larger squares and more triangles tried: cut a large world into tiles of 512 m or less.
+- Keep `COL_` plain: boxes and ramps, a few hundred triangles.
+- `Collision` is not edited in place: build it again when something changes, not every
+  frame (building allocates).
+- A tall level with many floors above each other has all of them in the same squares.
+
+#### Guide and reference
+
+- Guide: [Collision: 1. Level collision from Blender](#1-level-collision-from-blender),
+  [Costs and limits](#6-costs-and-limits)
+- Reference: [`Collision`](reference.md#collision), [`Scenes`](reference.md#scenes),
+  [`CollisionStats`](reference.md#collisionstats)
+- Related features: [Rays](#rays), [Sweeps: things that move](#sweeps-things-that-move),
+  [The character controller](characters.md#the-character-controller-1), [Grab points and vaulting](climbing.md#grab-points-and-vaulting-1)
+
+### Rays
+
+#### What it is
+
+A ray asks what a straight line hits first in a level: can the guard see the player,
+where does a shot land, is a wall between the player and the camera. The answer is a
+`Hit` with the distance, the point and the direction the surface faces, or `None`.
+
+#### Turn it on
+
+Call `ray` or `segment` on a level's [`Collision`](reference.md#collision). There is
+nothing to add and no system: it costs nothing unless asked.
+
+#### Smallest example
+
+```rust
+// Can the guard see the player? Nothing in the way means yes.
+let sees = collision.segment(guard_eye, player_head).is_none();
+
+// Where does a shot land?
+if let Some(hit) = collision.ray(muzzle, aim, 60.0) {
+    spawn_spark(hit.point, hit.normal);
+}
+```
+
+#### Settings and defaults
+
+There are no defaults: every call takes what it needs.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `segment(from, to)` | | The first surface the line between two points meets; `None` means they see each other |
+| `ray(from, direction, reach)` | | The same from a point along a direction, no further than `reach` metres. The direction can have any length but zero |
+| `hit.distance` | | Metres from the start of the line |
+| `hit.point` | | Where it meets the surface |
+| `hit.normal` | | The direction the surface faces there, length 1, on the side the line came from |
+
+#### Blender properties
+
+None: this is set in code.
+
+What the rays meet is the level's [`COL_<Name>` collection](BLENDER.md#col_name-collections).
+
+#### Example program
+
+- [`bumps`](#the-bumps-example): a watcher's line of sight, and a camera kept out of
+  walls.
+- [`cameras`](camera.md#the-cameras-example): a ray from the screen onto the ground.
+
+#### Used in
+
+Every example in which `.ray` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](aim.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 |  |
+| [`bumps`](#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 754 |  |
+| [`cameras`](camera.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 589 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 |  |
+| [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436 |  |
+| [`ledges`](climbing.md#the-ledges-example) | `.ray` at `examples/ledges/src/lib.rs` line 524 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- A ray looks at the triangles in the lookup squares it crosses and stops at the first
+  hit.
+- Surfaces count from both sides.
+- These rays see the level only. For "which enemy did the shot hit", ask a
+  [hit query](aim.md#hit-queries-shots-and-swings): the same ray against the level and the colliders.
+- [`CollisionStats`](reference.md#collisionstats) counts the questions, squares and
+  triangles.
+
+#### Guide and reference
+
+- Guide: [Collision: 2. Rays](#2-rays)
+- Reference: [`Hit`](reference.md#hit), [`Collision`](reference.md#collision)
+- Related features: [Level collision from Blender](#level-collision-from-blender),
+  [Sweeps: things that move](#sweeps-things-that-move), [Hit queries: shots and swings](aim.md#hit-queries-shots-and-swings),
+  [World to screen and screen to world](camera.md#world-to-screen-and-screen-to-world),
+  [A camera that follows](camera.md#a-camera-that-follows)
+
+### Sweeps: things that move
+
+#### What it is
+
+A ray is a point moving along a line; a sweep is a shape moving along a line. It says
+where a ball or an upright capsule, going from here to there, first touches the level.
+Ask before you move and go no further than the answer: the shape cannot pass through a
+wall, however thin the wall and however fast the shape.
+
+#### Turn it on
+
+Call `sweep_ball` or `sweep_capsule` on a level's
+[`Collision`](reference.md#collision). There is nothing to add and no system: it
+costs nothing unless asked.
+
+#### Smallest example
+
+```rust
+// A ball of 0.4 m, this frame's move.
+let to = at + velocity * seconds;
+match collision.sweep_ball(at, to, 0.4) {
+    None => at = to, // nothing in the way
+    Some(hit) => {
+        // Up to the touch, less a hair, so the next sweep starts outside the wall.
+        at += (to - at).normalize_or_zero() * (hit.distance - 0.002).max(0.0);
+        // A bounce: turn the velocity about the surface's direction.
+        velocity -= hit.normal * (2.0 * velocity.dot(hit.normal));
+    }
+}
+```
+
+#### Settings and defaults
+
+There are no defaults: every call takes what it needs.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `sweep_ball(from, to, radius)` | | Where a moving ball first touches; `None` if it gets there freely |
+| `sweep_capsule(from, to, radius, half_height)` | | The same for an upright capsule; `from` and `to` are its middle |
+| `hit.time`, `hit.distance` | | How far along the move: 0 to 1, and in metres |
+| `hit.centre`, `hit.point` | | The shape's middle at the touch; the point touched |
+| `hit.normal`, `hit.triangle` | | From the surface towards the shape; which triangle |
+| `closest_point(point, max_distance)` | | The nearest surface, no further than that |
+| `overlap_ball`, `overlap_capsule` | | Whether a shape overlaps any surface: "is there room to stand up?" |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`sweeps`](#the-sweeps-example): a ball bounced round a level and a capsule walked
+  into a step and along a beam; neither ever ends a frame inside anything.
+- [`walker`](characters.md#the-walker-example): a capsule character moved by sweeps, and a camera
+  kept out of walls by a swept ball.
+
+#### Used in
+
+Every example in which `.sweep_ball`, `.sweep_capsule`, `.nearest`, `.overlap_ball` or
+`SweepHit` is found (looked for by `tools/doc-page.py index` in every example's code,
+asset scripts and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`cameras`](camera.md#the-cameras-example) | `.nearest` at `examples/cameras/src/lib.rs` line 530 |  |
+| [`climb`](climbing.md#the-climb-example) | `.sweep_capsule` at `examples/climb/src/lib.rs` line 494; `.nearest` at line 460 |  |
+| [`ledges`](climbing.md#the-ledges-example) | `.sweep_capsule` at `examples/ledges/src/lib.rs` line 442 |  |
+| [`rally`](examples/rally.md) | `.nearest` at `examples/rally/src/car.rs` line 131 |  |
+| [`sweeps`](#the-sweeps-example) | `.sweep_ball` at `examples/sweeps/src/lib.rs` line 259; `.sweep_capsule` at line 318; `.overlap_ball` at line 274; `SweepHit` at line 149 |  |
+| [`walker`](characters.md#the-walker-example) | `.overlap_ball` at `examples/walker/src/lib.rs` line 479 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- A sweep looks at every lookup square under the box round the whole move: a step of a
+  body costs little, a move across the whole level as much as the level.
+- A capsule sweep costs about six ball sweeps.
+- The capsule stands upright and stays so. A lying or turning capsule is not there.
+- A shape that already overlaps a surface touches it at time 0 if it moves further in,
+  and passes it by if it moves away or along it.
+- Touching is not overlapping. Surfaces count from both sides.
+
+#### Guide and reference
+
+- Guide: [Collision: 2b. Sweeps](#2b-sweeps-things-that-move),
+  [2c. The nearest surface, and overlaps](#2c-the-nearest-surface-and-overlaps)
+- Reference: [`SweepHit`](reference.md#sweephit), [`Nearest`](reference.md#nearest),
+  [`Collision`](reference.md#collision), [`CollisionStats`](reference.md#collisionstats)
+- Related features: [Rays](#rays), [The character controller](characters.md#the-character-controller-1),
+  [Climbing](climbing.md#climbing), [A camera that follows](camera.md#a-camera-that-follows)
+
+### Colliders and layers
+
+#### What it is
+
+A `Collider` is a ball or a box on an entity. Once a frame the engine finds every pair
+that overlaps: pick-ups, hits, "what is near me". Layers say what a collider is and a
+mask what it notices, so that twenty coins do not all notice each other. Colliders stop
+nothing: the game decides what a touch means.
+
+#### Turn it on
+
+Put a [`Collider`](reference.md#collider) on an entity with a `Transform`, and read
+the [`Overlaps`](reference.md#overlaps) resource or the messages `OverlapStarted`
+and `OverlapEnded`. The overlap pass is a job enlisted when the first `Collider`
+appears.
+
+#### Smallest example
+
+```rust
+const PLAYER: u16 = 1; // one bit per kind of thing: you decide which
+const COIN: u16 = 2;
+
+commands.spawn((
+    Player,
+    Collider::sphere(0.35).with_offset(Vec3::Y * 0.65).with_layers(PLAYER, COIN),
+    Transform::from_xyz(0.0, 0.0, 6.0),
+));
+
+fn pick_up(mut commands: Commands, overlaps: Res<Overlaps>,
+           players: Query<Entity, With<Player>>, coins: Query<(), With<Coin>>) {
+    let Ok(player) = players.single() else { return };
+    for other in overlaps.touching(player) {
+        if coins.contains(other) {
+            commands.entity(other).despawn();
+        }
+    }
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Collider::sphere(radius)`, `Collider::cuboid(half)` | | A ball; a box reaching `half` each way from its middle |
+| `offset` | zero | The shape's middle, from the entity's own place |
+| `layers` | 1 | What this is: one bit per kind of thing |
+| `mask` | 1 | What this notices: two colliders pair when either one's mask has a bit of the other's layers |
+| `trigger` | `false` | A volume to be in, not a thing; `.as_trigger()` sets it |
+| `overlaps.set_capacity(pairs)` | 256 | How many pairs the list holds; set at startup |
+
+#### Blender properties
+
+- [`Trigger`](#the-trigger-property): the object arrives with a trigger `Collider`.
+- [`Layers`](#the-layers-property), [`Mask`](#the-mask-property): its layers and
+  mask.
+
+#### Example program
+
+- [`bumps`](#the-bumps-example): three coins taken by overlap, with layers.
+- [`debugs`](debugging.md#the-debugs-example): colliders and triggers drawn over the picture.
+
+#### Used in
+
+Every example in which `Collider`, `Shape`, `Overlaps`, `OverlapStarted` or `OverlapEnded`
+is found (looked for by `tools/doc-page.py index` in every example's code, asset scripts
+and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bilin`](measuring.md#the-bilin-example) | `Shape` at `examples/bilin/src/lib.rs` line 90 |  |
+| [`bumps`](#the-bumps-example) | `Collider` at `examples/bumps/src/lib.rs` line 323; `Shape` at line 683; `Overlaps` at line 457; `OverlapStarted` at line 458; `OverlapEnded` at line 459 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `Collider` at `examples/debugs/src/lib.rs` line 148 |  |
+| [`gleamway`](examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 325; `Overlaps` at line 677; `OverlapStarted` at line 761 |  |
+| `grabs` | `Shape` at `examples/grabs/src/lib.rs` line 81 |  |
+| [`targets`](aim.md#the-targets-example) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460 |  |
+| [`trial-bullet`](physics-trial.md#the-trial-bullet-example) | `Shape` at `examples/trial-bullet/src/lib.rs` line 50 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. Expected there, not
+  measured: 200 colliders spread over a level cost 0.2 to 0.5 ms a frame.
+- The list is made at the end of a frame: a system in `Update` sees last frame's.
+- The list holds 256 pairs and never grows during play; the rest are left out for that
+  frame and `overlaps.dropped()` says how many.
+- A box stays in line with the world's axes, whatever way the entity is turned.
+
+#### Guide and reference
+
+- Guide: [Collision: 3. Colliders and layers](#3-colliders-and-layers)
+- Reference: [`Collider`](reference.md#collider), [`Shape`](reference.md#shape),
+  [`Overlaps`](reference.md#overlaps), [`OverlapStarted`](reference.md#overlapstarted),
+  [`OverlapEnded`](reference.md#overlapended)
+- Related features: [Trigger zones](#trigger-zones),
+  [Hit queries: shots and swings](aim.md#hit-queries-shots-and-swings), [Debugging tools](debugging.md#debugging-tools)
+
+### Trigger zones
+
+#### What it is
+
+A trigger is a place: walk in and something happens. In Blender it is an empty or a
+mesh with a `Trigger` custom property; in the game it is a `Collider` whose `trigger`
+is set, and the game hears about it through the overlap messages.
+
+#### Turn it on
+
+Give an object of a level the custom property `Trigger`, or call `.as_trigger()` on a
+[`Collider`](reference.md#collider) in code. Then read
+[`OverlapStarted`](reference.md#overlapstarted) and
+[`OverlapEnded`](reference.md#overlapended). It is one more collider: the overlap
+pass is enlisted when the first `Collider` appears.
+
+#### Smallest example
+
+```rust
+fn plates(
+    mut started: MessageReader<OverlapStarted>,
+    triggers: Query<&Properties>,
+    players: Query<(), With<Player>>,
+) {
+    for &OverlapStarted { a: trigger, b: who } in started.read() {
+        let Ok(properties) = triggers.get(trigger) else { continue };
+        if players.contains(who) && properties.text("Opens") == Some("Door") {
+            // open the door
+        }
+    }
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Trigger` (Blender) | a box | Any value makes a box as large as the object; the text `sphere` makes a ball |
+| `Layers` (Blender) | 1 | What the trigger is |
+| `Mask` (Blender) | 1 | What the trigger notices |
+| `.as_trigger()` | | In code: makes any collider a trigger |
+| Size of an empty | one metre each way | Before scaling; exactly what the cube-shaped empty shows |
+| Size of a mesh object | the box around the mesh | The mesh is not drawn in the game |
+
+#### Blender properties
+
+- [`Trigger`](#the-trigger-property): makes the object a trigger.
+- [`Layers`](#the-layers-property) and [`Mask`](#the-mask-property): what it is
+  and what it notices.
+- [Your own properties](blender-properties.md#your-own-properties): what it does, such as
+  `Opens` = `Door`.
+
+#### Example program
+
+- [`bumps`](#the-bumps-example): a plate and a finish box with `Trigger` in the
+  level's file; walking onto the plate opens a door, walking off shuts it.
+- [`targets`](aim.md#the-targets-example): a trigger made in code that shots pass through.
+- [`debugs`](debugging.md#the-debugs-example): triggers drawn over the picture.
+
+#### Used in
+
+Every example in which `"Trigger"`, `OverlapStarted` or `OverlapEnded` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `examples/bumps/src/lib.rs` line 458; `OverlapEnded` at line 459 |  |
+| [`gleamway`](examples/gleamway.md) | `OverlapStarted` at `examples/gleamway/src/world.rs` line 761 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- Two triggers never make a pair.
+- In a message about a pair with one trigger, the trigger is always `a`.
+- Messages are written at the end of a frame; a system in `Update` reads them the
+  frame after.
+- `OverlapEnded` also comes when one of the two is despawned, so an entity it names
+  may be gone.
+- A box trigger stays in line with the world's axes.
+
+#### Guide and reference
+
+- Guide: [Collision: 4. Triggers from Blender](#4-triggers-from-blender)
+- Reference: [`Collider`](reference.md#collider),
+  [`OverlapStarted`](reference.md#overlapstarted),
+  [`OverlapEnded`](reference.md#overlapended), [`Properties`](reference.md#properties)
+- Related features: [Colliders and layers](#colliders-and-layers),
+  [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties)
+
+## The Blender properties and names of this chapter
+
+### The `ColliderMarker` property
+
+#### What it does
+
+Makes an object of a level part of the level's collision, and stops it being drawn.
+For blocking something without a shape in the `COL_` collection: an unseen block that
+keeps the player out of a pond.
+
+#### Where to put it in Blender
+
+On a **mesh object** of a `LVL_` collection: Object tab → Custom Properties → New.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | Anything: the engine only looks at whether the property is there (`ColliderMarker` = 0 is still on) |
+| Default | Not there: the object is drawn, and not collided with |
+
+#### What it becomes in the game
+
+Its triangles are added to the level's [`Collision`](reference.md#collision) when
+the level is loaded with `Scenes::load_level`, and its entity gets the component
+[`ColliderMarker`](reference.md#collidermarker) and no mesh to draw. See
+[Level collision from Blender](#level-collision-from-blender).
+
+#### Example
+
+In Blender, on the object `PondEdge`:
+
+```text
+ColliderMarker = 1
+```
+
+In Rust, the check `examples/scene` makes: the blocker is there, and not drawn.
+
+```rust
+blockers: Query<Has<Mesh3d>, With<ColliderMarker>>,
+```
+
+#### Shown by
+
+- [`scene`](examples/scene.md): the unseen block `PondEdge` keeps the walker out of
+  the pond.
+- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): the same
+  `PondEdge` in their hamlet level.
+
+#### Used in
+
+Every example in which `"ColliderMarker"` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| [`levels`](levels.md#the-levels-example) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`scene`](examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
+
+#### Limits and messages
+
+- Console status: `examples/scene` has passed its checks on a real PlayStation 2.
+- It counts only in a level loaded by `load_level` (a `LVL_` file): a prop or a
+  character has no collision of its own.
+- Its edges are not grab points: the converter looks for those in the `COL_` file only.
+- It is not the component [`Collider`](reference.md#collider), which is a ball or a
+  box that notices overlaps; for a place that reports who walks in, use
+  [`Trigger`](#the-trigger-property).
+- The converter prints nothing for it.
+- The guide: [Behaviour: custom properties](blender-properties.md#behaviour-custom-properties)
+  and [Level collision from Blender](#1-level-collision-from-blender).
+
+### The `Trigger` property
+
+#### What it does
+
+Makes the object a place that tells the game when something enters or leaves it: a
+pressure plate, a door zone, a finish line. The object's size is the trigger's size,
+and the object is not drawn.
+
+#### Where to put it in Blender
+
+On an **empty** (Add → Empty → Cube, scaled to size) or a **mesh object** of a level:
+Object tab → Custom Properties → New. One object per trigger.
+
+![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | Anything for a box; the text `sphere` for a ball, whose radius is the largest of the box's three half sizes |
+| Default | Not there: no trigger. Any value switches it on, 0 too |
+
+#### What it becomes in the game
+
+A [`Collider`](reference.md#collider) with `trigger: true` on the object's entity.
+An empty is a box reaching one metre each way from its middle; a mesh object is the box
+around its mesh; the object's scale stretches either. The game hears of it through the
+messages [`OverlapStarted`](reference.md#overlapstarted) and
+[`OverlapEnded`](reference.md#overlapended). See
+[Trigger zones](#trigger-zones) and
+[Colliders and layers](#colliders-and-layers).
+
+#### Example
+
+In Blender, on the empty `DoorZone`:
+
+```text
+Trigger = box
+Opens = Door
+```
+
+In Rust:
+
+```rust
+for &OverlapStarted { a: trigger, b: who } in started.read() {
+    let Ok(properties) = triggers.get(trigger) else { continue };
+    if players.contains(who) && properties.text("Opens") == Some("Door") {
+        // open the door
+    }
+}
+```
+
+#### Shown by
+
+- [`bumps`](#the-bumps-example): the empty `Plate` (`Trigger` on, the game's own
+  `Opens` = `Door`) opens a door while the player stands on it, and the box `Finish`
+  (`Trigger` = `sphere`) ends the walk. Its level file was written by hand as Blender
+  would export it.
+
+#### Used in
+
+Every example in which `"Trigger"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet.
+- The box does not turn: a rotated object gives the upright box around the turned one.
+  Keep triggers square to the world.
+- Two triggers never make a pair, and in a message about a trigger the trigger is
+  always `a`.
+- What it is and what it notices are set with [`Layers`](#the-layers-property) and
+  [`Mask`](#the-mask-property), both 1 if left out.
+- What the trigger does is the game's: give it properties of your own
+  ([your own properties](blender-properties.md#your-own-properties)).
+- The converter prints nothing for it.
+- The guide: [Triggers from Blender](#4-triggers-from-blender).
+
+### The `Layers` property
+
+#### What it does
+
+Says what a trigger **is**, one bit per kind of thing. Other colliders notice the
+trigger only if their mask has one of these bits. The game decides what each bit means.
+
+#### Where to put it in Blender
+
+On the **object that has a [`Trigger`](#the-trigger-property) property**, beside it: Object tab →
+Custom Properties → New, type Integer. On an object without `Trigger` it does nothing.
+
+![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | A whole number, 0 to 65535, read as sixteen bits: 1, 2, 4, 8, ... are single kinds; 6 is kinds 2 and 4 together |
+| Default | 1 |
+
+#### What it becomes in the game
+
+The `layers` field of the trigger's [`Collider`](reference.md#collider). Two
+colliders make a pair when either one's `mask` has a bit of the other's `layers`. See
+[Colliders and layers](#colliders-and-layers) and
+[Trigger zones](#trigger-zones).
+
+#### Example
+
+In Blender, on the empty `Plate`:
+
+```text
+Trigger = 1
+Layers = 4
+Mask = 0
+```
+
+In Rust, a player that notices that kind (the constants are `examples/bumps`'s):
+
+```rust
+const PLAYER: u16 = 1;
+const COIN: u16 = 2;
+/// The two triggers in the scene file say `Layers` = 4 themselves.
+const ZONE: u16 = 4;
+
+Collider::sphere(0.35).with_layers(PLAYER, COIN | ZONE)
+```
+
+#### Shown by
+
+- [`bumps`](#the-bumps-example): both triggers of its level, `Plate` and `Finish`, have
+  `Layers` = 4, a kind of their own that only the player's collider notices.
+
+#### Used in
+
+Every example in which `"Layers"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](#the-bumps-example) | `"Layers"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet.
+- The number is cut to sixteen bits: nothing above 65535, nothing below 0.
+- It is a number, not text: `Layers` = `4`, not `"zone"`.
+- Left alone, everything is 1 and everything notices everything. That is fine for a
+  handful; give things layers as soon as there are many.
+- The converter prints nothing for it.
+- The guide: [Colliders and layers](#3-colliders-and-layers).
+
+### The `Mask` property
+
+#### What it does
+
+Says what a trigger **notices**: the kinds of thing, one bit each, that it makes pairs
+with. It is the other half of [`Layers`](#the-layers-property), which says what the trigger is.
+
+#### Where to put it in Blender
+
+On the **object that has a [`Trigger`](#the-trigger-property) property**, beside it: Object tab →
+Custom Properties → New, type Integer. On an object without `Trigger` it does nothing.
+
+![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | A whole number, 0 to 65535, read as sixteen bits. 0: the trigger notices nothing itself |
+| Default | 1 |
+
+#### What it becomes in the game
+
+The `mask` field of the trigger's [`Collider`](reference.md#collider). Two
+colliders make a pair when **either** one's `mask` has a bit of the other's `layers`,
+so a trigger with `Mask` = 0 still reports a player whose own mask has the trigger's
+layer. See [Colliders and layers](#colliders-and-layers) and
+[Trigger zones](#trigger-zones).
+
+#### Example
+
+In Blender, on the empty `Plate`:
+
+```text
+Trigger = 1
+Layers = 4
+Mask = 0
+```
+
+In Rust, the same collider made in code:
+
+```rust
+Collider::cuboid(Vec3::ONE).with_layers(4, 0).as_trigger()
+```
+
+#### Shown by
+
+- [`bumps`](#the-bumps-example): `Plate` and `Finish` have `Mask` = 0. They notice
+  nothing themselves; the player's collider, whose mask has their layer 4, makes the
+  pair.
+
+#### Used in
+
+Every example in which `"Mask"` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bumps`](#the-bumps-example) | `"Mask"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet.
+- The number is cut to sixteen bits: nothing above 65535, nothing below 0.
+- Two triggers never make a pair, whatever their masks.
+- Fewer bits mean fewer pairs to look at each frame: a zone that only the player
+  matters to should not notice coins.
+- The converter prints nothing for it.
+- The guide: [Colliders and layers](#3-colliders-and-layers).
+
+## The examples of this chapter
+
+### The `bumps` example
+
+#### What it shows
+
+What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a
+trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of
+sight; a camera kept out of walls by rays.
+
+#### Picture
+
+![The example bumps on screen](images/examples/bumps.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc bumps --run` |
+| In a browser | `./x web bumps --run` |
+| On a console | `./x ps2 bumps --release --run` |
+| Its checks | `./x pc bumps --test`, `./x web bumps --test`, `./x ps2 bumps --release --test` |
+
+#### Controls
+
+Left stick or d-pad: walk. Cross: jump. In a test and on a console a script plays the
+first seconds.
+
+#### What it checks
+
+19 checks (`./x pc bumps --test`); the program prints each with `ok` or `FAIL`:
+
+- the Trigger property on an empty makes a box that is a trigger
+- a Trigger with a mesh takes the mesh's size and is not drawn
+- Layers and Mask properties set the trigger's layers
+- walking onto the plate and off it sends one message each
+- a message about a trigger names the trigger first
+- the plate opened the door as the player reached it, and it is shut again
+- the finish trigger was reached
+- the three coins were taken by touching them
+- the crowd touches itself but not the player
+- the list of pairs holds the player in the finish, trigger first
+- the watcher saw the player only once the door was open
+- a ray finds the shut door: distance, point and direction
+- with the door open the same ray goes through to the post
+- a ray that is too short, or over the wall, meets nothing
+- the camera came forward for the wall and never looked through one
+- the kerb was climbed and left without a hop
+- the ramp was walked up and the gap jumped
+- a wall stops a walker and lets it slide along
+- something was drawn
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 361 |
+| [Scenes from Blender](BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
+| [`LVL_<Name>` collections](BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
+| [Aim assist](aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 116 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/levels/LVL_Bumps.gltf` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
+| [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 464; `Rotate` at line 340 |
+| [Your own properties](blender-properties.md#your-own-properties) | `Properties` at `src/lib.rs` line 464 |
+| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 116 |
+| [The character controller](characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 317; `.walk` at line 392 |
+| [Characters moved by intent](characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 317 |
+| [Level collision from Blender](#level-collision-from-blender) | `Collision` at `src/lib.rs` line 82; `.ground` at line 393 |
+| [Rays](#rays) | `.ray` at `src/lib.rs` line 754 |
+| [Colliders and layers](#colliders-and-layers) | `Collider` at `src/lib.rs` line 323; `Shape` at line 683; `Overlaps` at line 457; `OverlapStarted` at line 458; `OverlapEnded` at line 459 |
+| [Trigger zones](#trigger-zones) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `src/lib.rs` line 458; `OverlapEnded` at line 459 |
+| [The `Trigger` property](#the-trigger-property) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf` |
+| [The `Layers` property](#the-layers-property) | `"Layers"` in `assets/levels/LVL_Bumps.gltf` |
+| [The `Mask` property](#the-mask-property) | `"Mask"` in `assets/levels/LVL_Bumps.gltf` |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 368 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 370; `GamepadButton` at line 407 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 376 |
+| [Spawn points](levels.md#spawn-points-1) | `SpawnPoint` at `src/lib.rs` line 311 |
+| [The `SpawnPoint` property](levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Bumps.gltf` |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 278; `Camera3d` at line 352 |
+| [Materials](models.md#materials) | `.double_sided` at `src/lib.rs` line 285 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 646 |
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`Character`](reference.md#character), [`ClearColor`](reference.md#clearcolor),
+  [`Collider`](reference.md#collider), [`Collision`](reference.md#collision),
+  [`Color`](reference.md#color), [`Display`](reference.md#display),
+  [`FrameStats`](reference.md#framestats), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`OverlapEnded`](reference.md#overlapended),
+  [`OverlapStarted`](reference.md#overlapstarted),
+  [`Overlaps`](reference.md#overlaps), [`Properties`](reference.md#properties),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Rotate`](reference.md#rotate),
+  [`Scenes`](reference.md#scenes), [`Shape`](reference.md#shape),
+  [`SpawnPoint`](reference.md#spawnpoint), [`Text`](reference.md#text). Crates under
+  them: `ps2-rt`, `ps2-gs`.
+- **Assets:** 1 file in `examples/bumps/assets/`. The build converts them ([Assets and
+  file names](assets.md)).
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/bumps/src/lib.rs`; `assets/levels/` holds one scene file, written by hand, with
+the two triggers.
+
+#### See also
+
+- Guide: [Collision and movement](collision.md)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `sweeps` example
+
+#### What it shows
+
+Collision for things that move: a ball bounced round a small level and a capsule that
+walks into a step and slides along a beam, each swept so that it never passes through. The
+work the questions were is on screen.
+
+#### Picture
+
+![The example sweeps on screen](images/examples/sweeps.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc sweeps --run` |
+| In a browser | `./x web sweeps --run` |
+| On a console | `./x ps2 sweeps --release --run` |
+| Its checks | `./x pc sweeps --test`, `./x web sweeps --test`, `./x ps2 sweeps --release --test` |
+
+#### Controls
+
+Left stick or d-pad: walk the capsule. In a test and on a console a script plays the first
+seconds.
+
+#### What it checks
+
+12 checks (`./x pc sweeps --test`); the program prints each with `ok` or `FAIL`:
+
+- the ball bounced round the level and never went into it
+- the walker was held by the step and by the beam, and never went into anything
+- the walker slid along the beam and ended against it, its feet where they were
+- the questions were counted
+- a ball sent at the wall stops a radius short of it, facing back
+- a ball 100 m in one move does not pass through the walls
+- a capsule meets the step with its bottom; a ball at its middle passes over
+- a crouched capsule standing up under the beam meets its underside
+- under the beam there is room to crouch but not to stand
+- the nearest surface to a point beside the pillar is the pillar's face
+- with another cell size the answers are the same
+- something was drawn
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 240 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 156 |
+| [Level collision from Blender](#level-collision-from-blender) | `Collision` at `src/lib.rs` line 121 |
+| [Sweeps: things that move](#sweeps-things-that-move) | `.sweep_ball` at `src/lib.rs` line 259; `.sweep_capsule` at line 318; `.overlap_ball` at line 274; `SweepHit` at line 149 |
+| [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 164; `DebugDraw` at line 370 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 281 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 283 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 291 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 206; `Camera3d` at line 231 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 407 |
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Collision`](reference.md#collision),
+  [`CollisionStats`](reference.md#collisionstats), [`Color`](reference.md#color),
+  [`DebugDraw`](reference.md#debugdraw), [`DebugPlugin`](reference.md#debugplugin),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
+  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`SweepHit`](reference.md#sweephit), [`Text`](reference.md#text). Crates under
+  them: `ps2-rt`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/sweeps/src/lib.rs`.
+
+#### See also
+
+- Guide: [Sweeps: things that move](#2b-sweeps-things-that-move)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

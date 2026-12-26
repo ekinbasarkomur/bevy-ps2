@@ -9,25 +9,31 @@ only listed with `--web`.
 Reference: every type the `bevy_ps2` crate exports (the `pub use` lines and `pub struct`
 in its lib.rs) must have a heading of its own in docs/reference.md.
 
-Short pages: the three folders docs/examples/, docs/features/ and docs/properties/ hold
-one short page per example, feature and property (tools/doc-page.py starts one).
-- Every folder in examples/ must have docs/examples/<name>.md and be in a table of
+Chapters: the book explains every example, Blender property and feature in a section of
+a chapter by topic (tools/doc-page.py starts one, and says how each is known).
+- Every folder in examples/ must have a section "The `<name>` example" in one chapter
+  (or, a whole small game, a page docs/examples/<name>.md) and be in a table of
   README.md's "Examples" section.
 - Every custom property the loader (crates/bevy_ps2/src/scene.rs), a component made from
   a property (`impl FromProperty`) or the converter (tools/gltf2scene.py, tools/lod.py)
-  reads by name must have docs/properties/<Name>.md and be named in docs/BLENDER.md.
-- Every row of the table in README.md's "Features" section must link to a page in
-  docs/features/.
-- Every such page must have its kind's fixed sub-sections, in order (the lists are in
-  tools/doc-page.py), a `Category:` line, and no `TODO` left by the scaffold. A property's
-  "Shown by" and a feature's "Example program" must link to an example's page or say that
-  there is none yet ("No example shows this yet." / "None yet.").
-- Code these pages quote from the repository (a line "From `path`:" or "From `path`,
+  reads by name must have a section "The `<Name>` property" and be named in
+  docs/BLENDER.md; every name Blender must use has its section too.
+- Every row of the table in README.md's "Features" section must link to a feature's
+  section: a section of a chapter with a "Used in" under it.
+- Each such section must have its sub-sections (the lists are in tools/doc-page.py), in
+  order; an example's must say how to run it and show its picture; no `TODO` may be left
+  anywhere in the book.
+- Code the book quotes from the repository (a line "From `path`:" or "From `path`,
   lines 10-24:" above a code block, in any page of docs/) must still be in that file,
   line for line in order, and at those lines: `tools/doc-page.py quotes` writes moved
-  line numbers again. A page with a "How it works" must quote some.
-- The three indexes (docs/<folder>/README.md) and the examples' "Uses" lines must be in
-  step with the pages: `tools/doc-page.py index` writes them.
+  line numbers again. A section with a "How it works" or "A tour of the source" must
+  quote some.
+- Every "Used in", every example's "Uses" and the three tables at the end of the book
+  (docs/examples/README.md, docs/features.md, docs/properties.md) must be in step with
+  the examples' code: `tools/doc-page.py index` writes them. No row may be left under
+  "Not sorted yet".
+- Every page that was folded into a chapter (tools/doc-moves.tsv) must lead to a page
+  and heading that exist: the site keeps the old address alive from that list.
 
 Settings: every cargo feature of a crate in crates/, and every environment variable the
 build, the tools or a running game reads, must be named in docs/settings.md.
@@ -139,64 +145,55 @@ examples = sorted(name for name in os.listdir(os.path.join(ROOT, "examples"))
                   if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")))
 section = re.search(r"^## Examples\n(.*?)^## ", read("README.md"), re.M | re.S)
 in_tables = named("\n".join(line for line in (section.group(1) if section else "").splitlines() if line.startswith("|")))
+places = {kind: doc_page.places(kind) for kind in ("examples", "properties", "features")}
 for name in examples:
     if name not in in_tables:
         undocumented.append(f"README.md: the example `{name}` is in no table of the Examples section")
-    if name not in doc_page.pages("examples"):
-        undocumented.append(f"the example `{name}` has no page docs/examples/{name}.md (tools/doc-page.py example {name})")
-for name in doc_page.pages("examples"):
-    if name not in examples:
-        undocumented.append(f"docs/examples/{name}.md is the page of an example that is not in examples/")
-# Every custom property the loader, a component or the converter reads has a page, and is in the Blender guide.
+    if name not in places["examples"]:
+        undocumented.append(f"the example `{name}` has no section in a chapter of docs/ (a heading \"The `{name}` example\": "
+                            f"tools/doc-page.py example {name} --chapter=docs/<chapter>.md) and no page docs/examples/{name}.md")
+for name, part in places["examples"].items():
+    if name.split(" ")[0] not in examples:
+        undocumented.append(f"{part.path}: \"{part.title}\" is about an example that is not in examples/")
+# Every custom property the loader, a component or the converter reads has a section, and is in the Blender guide.
 properties = doc_page.properties_read()
 blender = read("docs/BLENDER.md")
 for name in sorted(properties):
-    if name not in doc_page.pages("properties"):
-        undocumented.append(f"the custom property `{name}` has no page docs/properties/{name}.md (tools/doc-page.py property {name})")
+    if name not in places["properties"]:
+        undocumented.append(f"the custom property `{name}` has no section in a chapter of docs/ (a heading \"The `{name}` property\": "
+                            f"tools/doc-page.py property {name} --chapter=docs/<chapter>.md)")
     if f"`{name}" not in blender:
         undocumented.append(f"docs/BLENDER.md does not name the custom property `{name}`")
-# Every row of README's feature table links to a feature's page.
+for name in doc_page.CONVENTIONS:
+    if name not in places["properties"]:
+        undocumented.append(f"the name Blender must use, \"{doc_page.CONVENTIONS[name]}\", has no section with that heading in a chapter of docs/")
+# Every row of README's feature table links to a feature's section: one with a "Used in" under it.
 section = re.search(r"^## Features\n(.*?)^## ", read("README.md"), re.M | re.S)
 rows = [line for line in (section.group(1) if section else "").splitlines() if line.startswith("|")][2:]
 for line in rows:
-    if not re.search(r"\]\(docs/features/[\w-]+\.md\)", line):
-        undocumented.append(f"README.md: the row \"{line[2:60].strip()}...\" of the Features table links to no page of docs/features/ "
-                            "(tools/doc-page.py feature <name>)")
-# Each short page has its fixed sub-sections and says which example shows it.
-unshown = {"features": [], "properties": []}
-for kind, wanted in doc_page.SECTIONS.items():
-    for name in doc_page.pages(kind):
-        where, text = f"docs/{kind}/{name}.md", read("docs", kind, name + ".md")
-        outside = "\n".join(line for line in text.split("```")[0::2])
-        found = [heading for heading in re.findall(r"^## (.*?)\s*$", outside, re.M)]
-        optional = doc_page.OPTIONAL[kind]
-        if found != [heading for heading in wanted if heading in found] or any(h not in found for h in wanted if h not in optional):
-            undocumented.append(f"{where}: its sub-sections must be, in this order: {' · '.join(wanted)} "
-                                f"(missing: {', '.join(h for h in wanted if h not in found and h not in optional) or 'none'}; "
-                                f"not expected or out of order: {', '.join(h for h in found if h not in wanted) or 'see the order'})")
-        for heading in ("Try changing", "Ideas to change"):
-            if heading in found and not re.search(r"^\|", doc_page.section(text, heading), re.M):
-                undocumented.append(f"{where}: its \"{heading}\" has no table of changes and what each does")
-        if "How it works" in found and not doc_page.quotes(text):
-            undocumented.append(f"{where}: it quotes no code from the repository (a line \"From `examples/<name>/src/lib.rs`:\" above a code block)")
-        if not doc_page.category(text):
-            undocumented.append(f"{where}: no line `Category: [{doc_page.KINDS[kind][0]}](README.md) › <category>` under its title")
-        if "TODO" in text:
-            undocumented.append(f"{where}: {text.count('TODO')} TODO left to fill in")
-        if kind in doc_page.NO_EXAMPLE:
-            part = doc_page.section(text, "Shown by" if kind == "properties" else "Example program")
-            if part.startswith(doc_page.NO_EXAMPLE[kind]):
-                unshown[kind].append(name)
-            elif not doc_page.linked(part, "examples"):
-                undocumented.append(f"{where}: its \"{'Shown by' if kind == 'properties' else 'Example program'}\" links to no page of "
-                                    f"docs/examples/ and does not begin \"{doc_page.NO_EXAMPLE[kind]}\"")
+    if not any(f"{target.partition('#')[0]}#{target.partition('#')[2].lower()}" in places["features"]
+               for target in re.findall(r"\]\((docs/[\w./-]+\.md#[\w-]+)\)", line)):
+        undocumented.append(f"README.md: the row \"{line[2:60].strip()}...\" of the Features table links to no section of a feature "
+                            "(a section of a chapter with a \"Used in\" under it: tools/doc-page.py feature \"<title>\" --chapter=docs/<chapter>.md)")
+# Each of those sections has its sub-sections; no TODO is left; the indexes have no row left unsorted.
+undocumented.extend(doc_page.structure())
+for kind, path in doc_page.INDEXES.items():
+    if f"## {doc_page.UNSORTED}" in read(path):
+        undocumented.append(f"{path}: rows are still under \"{doc_page.UNSORTED}\": move each to its category's table")
+unshown = {kind: doc_page.unshown(kind) for kind in ("features", "properties")}
+# The pages that were folded into chapters still lead somewhere.
+for line in read("tools/doc-moves.tsv").splitlines():
+    old, _, new = line.partition("\t")
+    file, _, anchor = new.partition("#")
+    if not os.path.isfile(os.path.join(ROOT, file)) or (anchor and anchor not in anchors(os.path.join(ROOT, file))):
+        undocumented.append(f"tools/doc-moves.tsv: {old} leads to {new}, which is not there (a heading was renamed? write where it is now)")
 # Code quoted from the repository is still in the file it is quoted from.
 quoted = 0
 for path in sorted(doc_page.book_pages()):
     quoted += len(doc_page.quotes(read(path)))
     undocumented.extend(doc_page.check_quotes(path))
 for path in doc_page.reindex(check=True):
-    undocumented.append(f"{path} is not in step with the short pages: run tools/doc-page.py index")
+    undocumented.append(f"{path} is not in step with the examples (its \"Used in\", its \"Uses\" or its index rows): run tools/doc-page.py index")
 # Every cargo feature and every environment variable is on the settings page.
 settings = named(read("docs/settings.md"))
 features = set()
@@ -235,7 +232,7 @@ if "--list" in sys.argv:
     print("environment variables:", " ".join(sorted(variables)))
 print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
       f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference; "
-      f"{len(examples)} examples, {len(properties)} Blender properties and {len(doc_page.pages('features'))} features with a page each, "
+      f"{len(examples)} examples, {len(properties)} Blender properties and {len(places['features'])} features with a section each, "
       f"{quoted} blocks of code quoted from the repository, {len(features)} cargo features and "
       f"{len(variables)} environment variables, {len(undocumented)} not documented")
 sys.exit(1 if dead or missing or undocumented else 0)

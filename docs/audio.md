@@ -371,3 +371,657 @@ panning (`examples/echoes`).
 
 On a console the examples' output was also recorded from the audio jack and measured
 (the 1000 Hz test tone of `examples/beep` came out at 999 Hz).
+
+## The features of this chapter, one by one
+
+### Sound effects
+
+#### What it is
+
+Short sounds played through a software mixer with 8 voices. A sound is a recording in
+memory, made in code as a tone or a burst of noise, or loaded from a WAV file. The
+mixer and the samples are the same on the console, the PC and the web.
+
+#### Turn it on
+
+Use the [`Audio`](reference.md#audio) resource, which every game has: sound is part
+of what the plugin always does. On a console the driver `audsrv.irx` must be next to
+the program; `./x` puts it there.
+
+#### Smallest example
+
+```rust
+fn setup(mut commands: Commands, mut audio: ResMut<Audio>) {
+    let ping = audio.add(Sound::tone(880, 120, 200));   // 880 Hz, 120 ms, volume 200 of 255
+    let thud = audio.add(Sound::noise(180, 220));       // 180 ms of noise that dies away
+    commands.insert_resource(Effects { ping, thud });
+}
+
+fn on_hit(mut audio: ResMut<Audio>, effects: Res<Effects>) {
+    audio.play(effects.ping, 255);                       // once, at full volume
+}
+```
+
+#### Settings and defaults
+
+| Call | Default | What it is |
+|---|---|---|
+| `add(Sound)`, `load_wav(name)` | | Stores a sound made in code, or one of the game's `.wav` files |
+| `play(sound, volume)` | | Plays it once; `volume` is 0 to 255. Gives a [`Voice`](reference.md#voice) |
+| `play_looped(sound, volume)` | | Plays it over and over until stopped |
+| `set_volume(voice, volume)`, `stop(voice)` | | Change or stop one playback |
+| `set_pitch(voice, per_mille)` | 1000 | 2000 is an octave higher, 500 one lower (50 to 8000) |
+| `is_playing(voice)`, `playing()` | | Whether that sound still plays; how many voices are busy |
+| `stop_all()` | | Stops every voice, not the music |
+| `peak()` | | The loudest sample of the last frame's mix, 0 to 32767 |
+| `available()` | | False if the console's sound driver could not be loaded |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`beep`](#the-beep-example): a test tone, then notes and noises on the controller.
+- [`jukebox`](#the-jukebox-example): tones, a looped voice with its pitch bent, a
+  tune sequenced in code.
+- [`assets`](assets.md#the-assets-example): a sound loaded from a WAV file by name.
+- [`bricks`](examples/bricks.md): a bat-and-ball game with generated sounds.
+
+#### Used in
+
+Every example in which `Audio`, `Sound`, `SoundId` or `Voice` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`assets`](assets.md#the-assets-example) | `Audio` at `examples/assets/src/lib.rs` line 50 |  |
+| [`beep`](#the-beep-example) | `Audio` at `examples/beep/src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |  |
+| [`bricks`](examples/bricks.md) | `Audio` at `examples/bricks/src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 |  |
+| [`echoes`](#the-echoes-example) | `Audio` at `examples/echoes/src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 |  |
+| [`forage`](examples/forage.md) | `Audio` at `examples/forage/src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |  |
+| [`gleamway`](examples/gleamway.md) | `Audio` at `examples/gleamway/src/demo.rs` line 533; `Sound` at `examples/gleamway/src/lib.rs` line 406; `SoundId` at line 265; `Voice` at line 298 |  |
+| [`hopper`](examples/hopper.md) | `Audio` at `examples/hopper/src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 |  |
+| [`jukebox`](#the-jukebox-example) | `Audio` at `examples/jukebox/src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |  |
+| [`music`](#the-music-example) | `Audio` at `examples/music/src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |  |
+| [`rally`](examples/rally.md) | `Audio` at `examples/rally/src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2**. The output of `beep` was recorded
+  from the audio jack: its 1000 Hz test tone came out at 999 Hz.
+- Eight sounds at once. With all busy, the one that started earliest and is not looping
+  gives way; if all eight loop, the new sound is not played and `play` returns `None`.
+- A sound is 16-bit mono at 24,000 samples a second: 48 KB a second in memory.
+- WAV files must be uncompressed: 8 or 16 bits, mono or stereo, any rate.
+- Compressed sounds (the chip's ADPCM) are not built. Sounds are not unloaded.
+- There is no message when a sound ends: ask `is_playing`.
+
+#### Guide and reference
+
+- Guide: [Sound and music: Sounds made in code](#sounds-made-in-code),
+  [Sounds from files](#sounds-from-files),
+  [Voices](#voices-changing-a-sound-while-it-plays)
+- Reference: [`Audio`](reference.md#audio), [`Sound`](reference.md#sound),
+  [`SoundId`](reference.md#soundid), [`Voice`](reference.md#voice)
+- Related features: [Music from a file](#music-from-a-file-1),
+  [Volume groups, fades and crossfades](#volume-groups-fades-and-crossfades),
+  [Sounds placed in the world](#sounds-placed-in-the-world), [Assets by name](assets.md#assets-by-name)
+
+### Music from a file
+
+#### What it is
+
+Music is not loaded: each frame the next frame's worth of samples is read from the
+file and added to the mix, so its length costs no memory. Three minutes of music would
+otherwise take 8 MB of the console's 32.
+
+#### Turn it on
+
+Call `play_music` on the [`Audio`](reference.md#audio) resource with the name of a
+file in the game's `assets/`. Put an `.mp3`, `.ogg`, `.flac` or `.m4a` there and the
+build converts it with `ffmpeg` to a `.wav` of the same name, which is what the game
+asks for.
+
+#### Smallest example
+
+```rust
+audio.play_music("theme.wav", true)?;       // true: start over at the end
+audio.set_music_volume(180);
+// audio.music_seconds() -> Some(12.4): how far it has played
+// audio.stop_music();
+```
+
+#### Settings and defaults
+
+| Call | Default | What it is |
+|---|---|---|
+| `play_music(name, repeat)` | | Starts music from a file, replacing any already playing |
+| `set_music_volume(volume)` | | 0 to 255 |
+| `music_seconds()` | `None` | How far it has played |
+| `stop_music()` | | Stops it at once |
+| `crossfade_music(name, repeat, millis)` | | Starts music fading in while the old fades out: see [volume groups](#volume-groups-fades-and-crossfades) |
+| `fade_out_music(millis)` | | Lets the music die away |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`music`](#the-music-example): music played from a file as it goes, with a sound
+  effect over it.
+- [`jukebox`](#the-jukebox-example): music from a file beside a tune sequenced in
+  code.
+- [`echoes`](#the-echoes-example): two tunes that change places with a crossfade.
+
+#### Used in
+
+Every example in which `.play_music`, `.crossfade_music`, `.stop_music` or `MusicError` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](#the-echoes-example) | `.crossfade_music` at `examples/echoes/src/lib.rs` line 253; `MusicError` at line 75 |  |
+| [`gleamway`](examples/gleamway.md) | `.crossfade_music` at `examples/gleamway/src/lib.rs` line 444 |  |
+| [`jukebox`](#the-jukebox-example) | `.play_music` at `examples/jukebox/src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |  |
+| [`music`](#the-music-example) | `.play_music` at `examples/music/src/lib.rs` line 39; `MusicError` at line 21 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2**. `music`, with its file read over
+  the network link, takes 3.9 ms of work a frame there. Crossfades and fading the music
+  out are not run on a console yet.
+- The file must be a WAV with 16-bit mono samples at 24,000 a second (48 KB per second
+  of music); anything else is refused with `MusicError::Format`.
+- One piece of music plays at a time. A file that cannot be opened is
+  `MusicError::File`, and the music already playing carries on.
+- The file is read on the game's own thread, so a slow disc costs frame time. A reader
+  thread is on the roadmap.
+- Music does not have to be a file: a tune can be sequenced in code from short sounds.
+
+#### Guide and reference
+
+- Guide: [Sound and music: Music from a file](#music-from-a-file),
+  [A tune sequenced in code](#a-tune-sequenced-in-code)
+- Reference: [`Audio`](reference.md#audio), [`MusicError`](reference.md#musicerror)
+- Related features: [Sound effects](#sound-effects),
+  [Volume groups, fades and crossfades](#volume-groups-fades-and-crossfades), [Assets by name](assets.md#assets-by-name)
+
+### Volume groups, fades and crossfades
+
+#### What it is
+
+Every sound belongs to a group (effects, music or voice), and each group has a volume
+control, with a master over all of them: what an options menu shows. A sound can also
+fade in and out instead of starting and stopping dead, and music can crossfade from
+one file to the next.
+
+#### Turn it on
+
+It is part of the [`Audio`](reference.md#audio) resource. Do nothing, and every
+sound is an effect and the music stream is in the music group. With all four controls
+at full, which is how a game starts, every sample is exactly what it was without them.
+
+#### Smallest example
+
+```rust
+let mut volumes = audio.volumes();          // Volumes { master, music, effects, voice }
+volumes.music = 128;                        // half
+audio.set_volumes(volumes);                 // heard at once, by what is playing too
+
+// A line of speech: the voice control applies to it.
+audio.play_with(sounds.hello, Playback { group: Group::Voice, ..Default::default() });
+
+audio.fade_out(engine, 300);                // silent after 300 ms, then its voice is free
+audio.crossfade_music("battle.wav", true, 1500)?;    // over 1.5 seconds
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Volumes { master, music, effects, voice }` | 255 each (`Volumes::FULL`) | The controls, 0 (silent) to 255 (full) |
+| `Playback::volume` | 255 | 0 to 255 |
+| `Playback::looped` | `false` | Repeats until stopped |
+| `Playback::group` | `Group::Effects` | The volume control it obeys |
+| `Playback::pan` | 0 | −127 (left speaker only) to 127 (right only) |
+| `Playback::priority` | 0 | With all voices busy, a new sound only replaces one whose priority is not higher |
+| `Playback::fade_in` | 0 | Milliseconds to rise from silence |
+| `fade_out(voice, millis)`, `fade_in(voice, millis)` | | Dies away and frees its voice; rises from silence |
+| `crossfade_music(name, repeat, millis)`, `fade_out_music(millis)` | | The same for music; `music_fading()` is true meanwhile |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`echoes`](#the-echoes-example): volume controls set from a menu, a hum that fades
+  in and out, a crossfade between two tunes.
+- [`gleamway`](examples/gleamway.md): sound groups set from an options menu and
+  kept as settings, music that crossfades.
+
+#### Used in
+
+Every example in which `Volumes`, `Group` or `Playback` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](#the-echoes-example) | `Volumes` at `examples/echoes/src/lib.rs` line 377; `Group` at line 303; `Playback` at line 268 |  |
+| [`gleamway`](examples/gleamway.md) | `Volumes` at `examples/gleamway/src/lib.rs` line 154; `Group` at line 632; `Playback` at line 645 |  |
+| [`slots`](saves.md#the-slots-example) | `Volumes` at `examples/slots/src/lib.rs` line 101 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- The controls cost nothing while a sound plays: they are folded into each voice's
+  volume once per frame.
+- A fade costs one more multiplication per sample, for the fading voice only.
+- During a crossfade two files are read every frame instead of one. Expect about twice
+  the reading; that has not been measured on a console.
+- At most two pieces of music play: a crossfade started during another ends the one
+  that was on its way out.
+- The engine does not save the controls: write the four numbers into the game's save.
+
+#### Guide and reference
+
+- Guide: [Sound and music: Volume controls](#volume-controls-master-music-effects-voice),
+  [Fading a sound in and out](#fading-a-sound-in-and-out),
+  [Crossfading music](#crossfading-music)
+- Reference: [`Volumes`](reference.md#volumes), [`Group`](reference.md#group),
+  [`Playback`](reference.md#playback), [`Audio`](reference.md#audio)
+- Related features: [Sound effects](#sound-effects), [Music from a file](#music-from-a-file-1),
+  [Settings that are kept](saves.md#settings-that-are-kept), [Menus](ui.md#menus)
+
+### Sounds placed in the world
+
+#### What it is
+
+A sound can belong to a place. Put a `SoundEmitter` on an entity that has a
+`Transform`, and it is heard louder the nearer it is to the listener, and from the
+speaker on the side it is on.
+
+#### Turn it on
+
+Add the [`SoundEmitter`](reference.md#soundemitter) component. Its work is a job
+enlisted when the first emitter appears: it costs nothing unless used. A game that
+pans nothing is still mixed for one speaker, as before.
+
+#### Smallest example
+
+```rust
+// A waterfall: heard within 30 units of it, loudest right at it.
+commands.spawn((
+    SoundEmitter::looped(sounds.waterfall, 30.0),
+    Transform::from_xyz(4.0, 0.0, -12.0),
+));
+
+// To listen from somewhere other than the camera:
+commands.spawn((Player, SoundListener, Transform::default()));
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `SoundEmitter::new(sound, range)` | | Plays once from when it is added |
+| `SoundEmitter::looped(sound, range)` | | Repeats while the entity has it and is in range |
+| `range` | | The distance at which it is no longer heard; loudness falls in a straight line to there |
+| `.with_volume(v)` | 255 | How loud right at the listener, 0 to 255 |
+| `.with_group(g)` | `Group::Effects` | Its [`Group`](reference.md#group) |
+| `voice()`, `finished()` | | The voice it plays on now; whether a sound that is not looped has played |
+| [`SoundListener`](reference.md#soundlistener) | the first `Camera3d` | Who hears; in a game with neither, the middle of the screen |
+| `Audio::set_pan(voice, pan)` | 0 | By hand: −127 left speaker only, 127 right only |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`echoes`](#the-echoes-example): a sound that circles the listener, with the left
+  and the right speaker's levels as two bars.
+- [`gleamway`](examples/gleamway.md): a humming thing in the world.
+
+#### Used in
+
+Every example in which `SoundEmitter` or `SoundListener` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`echoes`](#the-echoes-example) | `SoundEmitter` at `examples/echoes/src/lib.rs` line 282; `SoundListener` at line 142 |  |
+| [`gleamway`](examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 442; `SoundListener` at line 323 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. There the driver is
+  asked for two channels at the first frame mixed for two speakers; whether that is
+  heard as a blip is not known.
+- A looped emitter holds one of the eight voices while in range: more than eight in
+  earshot at once will not all play.
+- Only left and right: ahead, behind, above and below sound alike, in the middle.
+- A frame with a panned sound costs between a third more and twice the mixing of a
+  frame for one speaker. Not timed on a console.
+- The entity of a sound that has played once is not despawned for you.
+
+#### Guide and reference
+
+- Guide: [Sound and music: Sounds in the world](#sounds-in-the-world),
+  [One speaker or two](#one-speaker-or-two)
+- Reference: [`SoundEmitter`](reference.md#soundemitter),
+  [`SoundListener`](reference.md#soundlistener), [`Audio`](reference.md#audio)
+- Related features: [Sound effects](#sound-effects),
+  [Volume groups, fades and crossfades](#volume-groups-fades-and-crossfades)
+
+## The examples of this chapter
+
+### The `beep` example
+
+#### What it shows
+
+Sound: three seconds of a 1000 Hz test tone, then notes and noises on the controller's
+buttons.
+
+#### Picture
+
+![The example beep on screen](images/examples/beep.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc beep --run` |
+| In a browser | `./x web beep --run` |
+| On a console | `./x ps2 beep --release --run` |
+| Its checks | `./x pc beep --test`, `./x web beep --test`, `./x ps2 beep --release --test` |
+
+#### Controls
+
+Cross, Circle, Square, Triangle: four notes. D-pad: a thud. Left stick up and down: the
+pitch of a quiet hum.
+
+#### What it checks
+
+2 checks (`./x pc beep --test`); the program prints each with `ok` or `FAIL`:
+
+- the sound output opened
+- the test tone is playing
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 54 |
+| [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 32 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 72 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 87; `GamepadButton` at line 101 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 76 |
+- **Engine types:** [`Audio`](reference.md#audio),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`FrameStats`](reference.md#framestats), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Sound`](reference.md#sound), [`SoundId`](reference.md#soundid),
+  [`Text`](reference.md#text), [`Voice`](reference.md#voice). Crates under them:
+  `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/beep/src/lib.rs`.
+
+#### See also
+
+- Guide: [Sounds made in code](#sounds-made-in-code)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `music` example
+
+#### What it shows
+
+Music played from a file as it goes: a short tune loops and a sound effect plays over it.
+The file is never loaded whole.
+
+#### Picture
+
+![The example music on screen](images/examples/music.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc music --run` |
+| In a browser | `./x web music --run` |
+| On a console | `./x ps2 music --release --run` |
+| Its checks | `./x pc music --test`, `./x web music --test`, `./x ps2 music --release --test` |
+
+#### Controls
+
+Cross: the sound effect.
+
+#### What it checks
+
+6 checks (`./x pc music --test`); the program prints each with `ok` or `FAIL`:
+
+- the music starts
+- a missing file is reported
+- a file in another format is refused
+- the mix is not silent
+- the music moves on and repeats
+- a frame with music fits the frame
+
+The program ends when they are done.
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 51 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/stereo.wav` |
+| [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |
+| [Music from a file](#music-from-a-file-1) | `.play_music` at `src/lib.rs` line 39; `MusicError` at line 21 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 29 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 69 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 60; `GamepadButton` at line 63 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 75 |
+- **Engine types:** [`Audio`](reference.md#audio),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`FrameStats`](reference.md#framestats), [`MusicError`](reference.md#musicerror),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Sound`](reference.md#sound),
+  [`SoundId`](reference.md#soundid), [`Text`](reference.md#text). Crates under them:
+  `ps2-rt`, `ps2-gs`.
+- **Assets:** 2 files in `examples/music/assets/`, made by `make-tune.py` (run it again to
+  change them). The build converts them ([Assets and file names](assets.md)).
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/music/src/lib.rs`; `assets/` holds `tune.wav`, made by `make-tune.py`, and
+`stereo.wav`.
+
+#### See also
+
+- Guide: [Music from a file](#music-from-a-file)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `jukebox` example
+
+#### What it shows
+
+A sound playground: single sounds, a looped voice with its pitch bent, a tune sequenced in
+code and music from a file, with a level meter.
+
+#### Picture
+
+![The example jukebox on screen](images/examples/jukebox.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc jukebox --run` |
+| In a browser | `./x web jukebox --run` |
+| On a console | `./x ps2 jukebox --release --run` |
+| Its checks | `./x pc jukebox --test`, `./x web jukebox --test`, `./x ps2 jukebox --release --test` |
+
+#### Controls
+
+Cross: the sequenced tune on and off. Triangle: the music file on and off. Circle: a thud.
+Square: a chirp. R1 held: the siren, its pitch on the left stick. D-pad up and down: the
+music's volume. In a test and on a console a script plays the first seconds.
+
+#### What it checks
+
+11 checks (`./x pc jukebox --test`); the program prints each with `ok` or `FAIL`:
+
+- the sound output opened
+- the sequencer steps eight times a second
+- the tune in code is heard
+- the single sounds are heard
+- a looped voice plays until it is stopped
+- with everything stopped the mix is silent
+- the music file starts
+- the music is heard
+- the music moves on
+- the meter shows the level
+- a missing music file is reported
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 152 |
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 142 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/drift.wav` |
+| [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |
+| [Music from a file](#music-from-a-file-1) | `.play_music` at `src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 115 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 181 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 181; `GamepadButton` at line 201 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 183 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 376 |
+- **Engine types:** [`Audio`](reference.md#audio),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`FrameStats`](reference.md#framestats), [`MusicError`](reference.md#musicerror),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Quad`](reference.md#quad),
+  [`Sound`](reference.md#sound), [`SoundId`](reference.md#soundid),
+  [`Text`](reference.md#text), [`Voice`](reference.md#voice). Crates under them:
+  `ps2-rt`.
+- **Assets:** 1 file in `examples/jukebox/assets/`, made by `make-music.py` (run it again
+  to change them). The build converts them ([Assets and file names](assets.md)).
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/jukebox/src/lib.rs`; `assets/` holds one tune, made by `make-music.py`.
+
+#### See also
+
+- Guide: [Sound and music](audio.md)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `echoes` example
+
+#### What it shows
+
+Sound with controls: volume groups set from a menu, a sound and music that fade, a
+crossfade between two tunes, and a sound that circles the listener.
+
+#### Picture
+
+![The example echoes on screen](images/examples/echoes.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc echoes --run` |
+| In a browser | `./x web echoes --run` |
+| On a console | `./x ps2 echoes --release --run` |
+| Its checks | `./x pc echoes --test`, `./x web echoes --test`, `./x ps2 echoes --release --test` |
+
+#### Controls
+
+D-pad up and down: pick a volume control. D-pad left and right: change it. Cross: the
+other tune. Square: the hum on and off. In a test and on a console a script plays the
+first seconds.
+
+#### What it checks
+
+18 checks (`./x pc echoes --test`); the program prints each with `ok` or `FAIL`:
+
+- the sound output opened
+- both tunes start
+- music fades in
+- the music control at half halves the music
+- a crossfade plays both tunes and is never silent
+- after the crossfade only the new tune plays
+- music fades out to silence and is gone
+- a sound fades in
+- the effects control at zero silences it while it plays on
+- the controls are back at full
+- a looped sound fades out and frees its voice
+- a sound to the right is in the right speaker only
+- a sound to the left is in the left speaker only
+- a sound straight ahead is in both alike
+- in between, the far speaker is quieter
+- out of range a looped emitter gives its voice back, and takes one again
+- despawning the entity stops its sound
+- an emitter that is not looped plays once
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 143 |
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 129 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/day.wav` |
+| [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 122; `Sound` at line 124; `SoundId` at line 58; `Voice` at line 70 |
+| [Music from a file](#music-from-a-file-1) | `.crossfade_music` at `src/lib.rs` line 253; `MusicError` at line 75 |
+| [Volume groups, fades and crossfades](#volume-groups-fades-and-crossfades) | `Volumes` at `src/lib.rs` line 377; `Group` at line 303; `Playback` at line 268 |
+| [Sounds placed in the world](#sounds-placed-in-the-world) | `SoundEmitter` at `src/lib.rs` line 282; `SoundListener` at line 142 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 178 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 178; `GamepadButton` at line 220 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 181 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 483 |
+- **Engine types:** [`Audio`](reference.md#audio),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`FrameStats`](reference.md#framestats), [`Group`](reference.md#group),
+  [`MusicError`](reference.md#musicerror), [`Playback`](reference.md#playback),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Quad`](reference.md#quad),
+  [`Sound`](reference.md#sound), [`SoundEmitter`](reference.md#soundemitter),
+  [`SoundId`](reference.md#soundid), [`SoundListener`](reference.md#soundlistener),
+  [`Text`](reference.md#text), [`Voice`](reference.md#voice),
+  [`Volumes`](reference.md#volumes). Crates under them: `ps2-rt`.
+- **Assets:** 2 files in `examples/echoes/assets/`, made by `make-tunes.py` (run it again
+  to change them). The build converts them ([Assets and file names](assets.md)).
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/echoes/src/lib.rs`; `assets/` holds two tunes, made by `make-tunes.py`.
+
+#### See also
+
+- Guide: [Volume controls](#volume-controls-master-music-effects-voice)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

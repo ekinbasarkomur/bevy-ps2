@@ -380,7 +380,7 @@ the version drawn.
   one material, not for boned meshes. The versions can be made by the converter
   (`tools/lod.py`: quadric error simplification, smaller textures, by settings;
   [Automatic levels of detail](../lod.md), `examples/auto-lod`). Counter: `FrameStats::lod_reduced`. Guide:
-  [More for models](../models.md#2-level-of-detail).
+  [More for models](../lod.md#level-of-detail-by-distance).
 - **Used in:** [Jak and Daxter](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-) ("several complex level-of-detail (LOD) schemes"); [Shadow of the Colossus](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-2/) ("The further away from the player a model is, the less polygons it has"); Grand Theft Auto: Vice City loaded the detailed versions of buildings only when the player was not flying, by its technical director's account ([80.lv](https://80.lv/articles/gta-3-developer-explained-why-he-had-to-slow-players-down/)).
 
 **Why it works on this console.** VU1 spends the same 70 cycles on a triangle whether it
@@ -471,7 +471,7 @@ camera.
   (`crates/bevy_ps2/src/particles.rs:100`): the CPU moves each particle and sends a run of
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
-  [Effects](../effects.md#particles).
+  [Effects](../particles.md#particles-1).
 - **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/sprite/sprite.gc`).
 
 **How it works (the catalog's way).** A particle is a position, a size and a colour.

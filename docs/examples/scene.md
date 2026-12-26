@@ -54,32 +54,32 @@ They run once, 40 frames in, and then the program ends.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 144 |
-| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 156; `.animation` at line 163 |
-| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Walker.glb` |
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 68 |
-| [Bones and skins](../features/bones.md) | `Skin` at `src/lib.rs` line 255 |
-| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 124; `.walk` at line 222 |
-| [Behaviour from custom properties](../features/custom-properties.md) | `Rotate` at `src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 |
-| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 144 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 246 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 175; `GamepadButton` at line 196 |
-| [Level collision from Blender](../features/level-collision.md) | `.ground` at `src/lib.rs` line 332; `.push_out` at line 334 |
-| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |
-| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 124 |
-| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 266 |
-| [Spawn points](../features/spawn-points.md) | `SpawnPoint` at `src/lib.rs` line 105 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 93 |
-| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Walker.glb` |
-| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Hamlet.glb` |
-| [`ColliderMarker`](../properties/ColliderMarker.md) (property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
-| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Hamlet.glb` |
-| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Flag.glb` |
-| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
-| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
-| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
-| [Animation names: the names of NLA tracks](../properties/animation-names.md) (property) | `.animation` at `src/lib.rs` line 163 |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 93 |
+| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 78; `SceneId` at line 53 |
+| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
+| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
+| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
+| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
+| [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 144 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 156; `.animation` at line 163 |
+| [Bones and skins](../animation.md#bones-and-skins) | `Skin` at `src/lib.rs` line 255 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 163 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 68 |
+| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Rotate` at `src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 |
+| [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 144 |
+| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 124; `.walk` at line 222 |
+| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 124 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 332; `.push_out` at line 334 |
+| [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 246 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 175; `GamepadButton` at line 196 |
+| [Spawn points](../levels.md#spawn-points-1) | `SpawnPoint` at `src/lib.rs` line 105 |
+| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
+| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 266 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`Camera3d`](../reference.md#camera3d), [`Character`](../reference.md#character),
   [`ClearColor`](../reference.md#clearcolor),
@@ -108,5 +108,5 @@ two props; `art/Hamlet.blend` is the source.
 ## See also
 
 - Guide: [Your first game](../first-game.md), [Behaviour: custom
-  properties](../BLENDER.md#behaviour-custom-properties)
+  properties](../blender-properties.md#behaviour-custom-properties)
 - [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

@@ -44,23 +44,23 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Car.glb` |
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 99 |
-| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 92 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 531 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 267; `GamepadButton` at line 275 |
-| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 |
-| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 544 |
-| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
-| [Sweeps: things that move](../features/sweeps.md) | `.nearest` at `src/car.rs` line 131 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 223 |
-| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Car.glb` |
-| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Circuit.glb` |
-| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Circuit.glb` |
-| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_PostRed.glb` |
-| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Circuit.glb` |
-| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Circuit.glb` |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 223 |
+| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 141; `SceneId` at line 134 |
+| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Circuit.glb` |
+| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Circuit.glb` |
+| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_PostRed.glb` |
+| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Car.glb` |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Car.glb` |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 99 |
+| [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Circuit.glb` |
+| [Sweeps: things that move](../collision.md#sweeps-things-that-move) | `.nearest` at `src/car.rs` line 131 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 531 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 92 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 267; `GamepadButton` at line 275 |
+| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Circuit.glb` |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 544 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

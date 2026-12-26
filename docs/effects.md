@@ -8,7 +8,7 @@ others: what to add to a game, step by step, and what it costs on a console.
 |---|---|---|
 | [A glow, fire, sparks, a beam](#glow-additive-and-subtractive-blending) | `Blend::Add` (component) beside a `Quad`, `Sprite` or `Mesh3d` | one register write where the mode changes; for meshes, a wait where it changes |
 | [Dark smoke, shade, ink](#glow-additive-and-subtractive-blending) | `Blend::Subtract` | the same |
-| [Sparks, fire, dust, a burst](#particles) | an `Emitter` (component) | 3 register writes a particle, 5 with a picture; not timed on a console yet |
+| [Sparks, fire, dust, a burst](particles.md#particles-1) | an `Emitter` (component) | 3 register writes a particle, 5 with a picture; not timed on a console yet |
 | [Fog by distance](#fog) | the `Fog` resource | not measured; see the section |
 | [Water, lava, a conveyor belt](#water-and-other-moving-textures) | `UvScroll` (component) beside a `Mesh3d` | not measured; see the section |
 
@@ -112,7 +112,7 @@ Give the **object** a custom property named `Blend` with the text `add` (or
 `subtract`): Object Properties → Custom Properties → New, then the gear to set the
 name and the type "String". The object's meshes arrive with the `Blend` component.
 Give its material an Emission shader as well, so that it is unlit. More in
-[From Blender to the PS2](BLENDER.md#glows).
+[From Blender to the PS2](#glows-the-blender-side).
 
 ### What it costs
 
@@ -162,254 +162,6 @@ itself and passes. Run on a console it lists every pixel that differs. Until the
   as such;
 - a game that uses neither is not affected in any way.
 
-## Particles
-
-> **Not run on a console yet.** Everything here passes on a PC and in a browser
-> (`examples/embers`, 34 checks) and compiles for the console. Its times on a console
-> are not known: the [cost table](#what-particles-cost) has an empty column for them.
-> Particles are added to the picture by default, so the note about `Blend::Add`
-> [above](#what-is-not-confirmed) holds for them too.
-
-A particle effect is many small squares that are born, fly for a moment and die:
-sparks, fire, smoke, dust, the pop when something is picked up. An
-[`Emitter`](reference.md#emitter) is one component that holds all of its particles in
-an array of a fixed size, made once. A particle is not an entity. Nothing is spawned,
-despawned or allocated while an emitter runs, and each emitter is sent to the graphics
-chip as one run of rectangles.
-
-There are two kinds, with the same settings:
-
-| | Made with | Units | Drawn |
-|---|---|---|---|
-| 2D | `Emitter::new_2d(capacity)` | pixels, +y up, like a `Quad` | among quads and sprites, by its `translation.z`; follows `Camera2d` and `Parallax` |
-| 3D | `Emitter::new_3d(capacity)` | metres | through the `Camera3d`: smaller with distance, hidden by solid things in front of it |
-
-`examples/embers` shows both, checks them and measures them:
-
-```sh
-./x pc embers --run        # or: ./x web embers --run
-```
-
-### 1. A fire
-
-Make an emitter, set what differs from the defaults, and spawn it where the fire is.
-The `Transform` of the entity is where particles start.
-
-```rust
-use bevy_ps2::{Color, Emitter, Spread};
-
-// At most 96 particles alive at once: 60 a second that live up to 0.9 seconds need 54.
-let mut fire = Emitter::new_3d(96);
-fire.rate = 60.0;                           // new particles a second
-fire.lifetime = (0.5, 0.9);                 // each lives between these, in seconds
-fire.velocity = Vec3::new(0.0, 1.8, 0.0);   // they start upwards, 1.8 m a second,
-fire.spread = Spread::Cone(18.0);           // up to 18 degrees off that,
-fire.area = Vec3::new(0.25, 0.0, 0.25);     // from anywhere on a patch of the floor
-fire.size = (0.5, 0.1);                     // half a metre wide at first, 10 cm at the end
-fire.colors = [                             // from pale yellow to almost nothing
-    Color(120, 110, 90),
-    Color(120, 70, 20),
-    Color(90, 20, 10),
-    Color(20, 4, 4),
-];
-commands.spawn((fire, Transform::from_xyz(0.0, 0.0, -3.0)));
-```
-
-- **How many it holds.** `capacity` is the most particles alive at once: about `rate`
-  times the longest lifetime, plus the largest burst. When an emitter is full, new
-  particles are simply not started.
-- **Colours are light.** Particles are added to the picture
-  ([`Blend::Add`](#glow-additive-and-subtractive-blending)): where they overlap they
-  get brighter, black adds nothing, and a particle fades out by its colour going to
-  black. Keep colours dark where many overlap, or the middle burns out to white.
-- In a 2D game the same fire is `Emitter::new_2d(96)` with pixels for metres:
-  `velocity` 150, `size` (24, 6), and a `translation.z` above what it should light.
-
-### 2. A burst when a pickup is taken
-
-`Emitter::burst_once` makes an emitter that throws out so many particles at once and
-despawns its own entity when the last one has died. Spawn it where the thing was:
-
-```rust
-fn pick_up(mut commands: Commands, taken: Query<&Transform, Added<Taken>>) {
-    for at in &taken {
-        let mut pop = Emitter::new_2d(24);
-        pop.lifetime = (0.3, 0.5);
-        pop.velocity = Vec3::new(0.0, 160.0, 0.0);
-        pop.spread = Spread::Cone(180.0);    // every direction
-        pop.speed = (0.5, 1.0);              // some faster, some slower
-        pop.drag = 2.0;                      // they slow down as they go
-        pop.size = (6.0, 1.0);
-        pop.color(Color(255, 240, 120), Color(80, 30, 0));
-        commands.spawn((Emitter::burst_once(pop, 24), Transform::from_translation(at.translation)));
-```
-
-An emitter that stays can burst too, as often as wanted: `emitter.burst(40)` starts 40
-particles at its next step, with the settings it has then. Set `rate` to 0 for an
-emitter that only bursts.
-
-### 3. Dust behind something that moves
-
-Make the emitter a child of the thing. Particles live in the world once they have
-started, so they stay behind as the thing moves on: a trail. Dust is not light, so mix
-it the ordinary way with a [`Blend`](reference.md#blend) beside the emitter:
-
-```rust
-let mut dust = Emitter::new_3d(64);
-dust.rate = 40.0;
-dust.lifetime = (0.4, 0.8);
-dust.velocity = Vec3::new(0.0, 0.6, 0.0);
-dust.spread = Spread::Box(Vec3::new(0.4, 0.2, 0.4));
-dust.drag = 1.5;
-dust.size = (0.15, 0.6);                    // a puff grows
-dust.color(Color(150, 140, 120), Color(150, 140, 120));
-dust.opacity = (140, 0);                    // and fades away
-let puffs = commands.spawn((dust, Blend::Over, Transform::from_xyz(0.0, 0.1, 0.8))).id();
-commands.entity(car).add_child(puffs);
-```
-
-Switch it on and off with `emitter.emitting` (only while the car skids, say). The
-opposite is `emitter.local = true`: the particles move with the emitter, as the flame
-of a torch that is carried does.
-
-### 4. A picture instead of a square
-
-`texture` is a frame of a [`SpriteSheet`](reference.md#spritesheet): a soft round dot
-makes fire and smoke look far better than squares. The particle's colour multiplies the
-picture, its opacity the picture's alpha.
-
-```rust
-let dot = display.load_image_asset("dot.qoi")?;       // 16x16, white, soft at the rim
-let (width, height) = display.texture_size(dot);
-fire.texture = Some((SpriteSheet::grid(dot, width, height, 1, 1), 0));
-```
-
-All particles of an emitter show the same frame.
-
-### The settings
-
-| Field | Default (2D / 3D) | |
-|---|---|---|
-| `rate` | 30 | New particles a second. 0: only bursts |
-| `emitting` | `true` | Whether the rate runs; bursts work either way |
-| `lifetime` | (1, 1) | Seconds a particle lives: each gets a time between the two |
-| `velocity` | (0, 200, 0) / (0, 2, 0) | What a particle starts with, in units a second |
-| `spread` | `Cone(20.0)` | How start velocities differ: `Spread::None`; `Cone(degrees)`, turned up to that far off `velocity` (180 is every direction; in 2D a fan); `Box(Vec3)`, up to that much more or less on each axis |
-| `speed` | (1, 1) | The start speed is multiplied by a number between the two |
-| `area` | zero | Particles start anywhere in a box this far each way around the emitter |
-| `gravity` | zero | Added to the velocity every second: (0, -500, 0) falls in 2D, (0, -9.8, 0) in 3D |
-| `drag` | 0 | The share of its speed a particle loses a second |
-| `size` | (6, 2) / (0.2, 0.05) | Width and height at the start and at the end of its life, in pixels or metres |
-| `colors` | white | Four colours, evenly through its life. `emitter.color(start, end)` fills them from two |
-| `opacity` | (255, 255) | How strongly it is drawn at the start and at the end |
-| `texture` | `None` | `Some((sheet, frame))`: a picture instead of a square |
-| `local` | `false` | Particles move with the emitter instead of staying behind |
-| `once` | `false` | Despawn the entity when nothing is left (what `burst_once` sets) |
-
-The emitter's turn and scale turn and scale the start velocity and the `area`, so an
-emitter that is the child of a nozzle sprays wherever the nozzle points. Gravity is
-always in the world.
-
-### How particles are drawn
-
-- A particle is a square that faces the screen, drawn as one rectangle of the graphics
-  chip: two corners and one depth. A 3D particle's size on screen is its size in the
-  world seen from its distance; one nearer than the camera's `near` or farther than its
-  `far` is left out.
-- **3D emitters are see-through things.** They are drawn after every solid mesh, among
-  the see-through meshes, the farthest first, by the distance of the *emitter* (not of
-  each particle) from the camera. A particle behind a wall is hidden by it (the depth
-  test is on); particles hide nothing (they do not write depth).
-- **2D emitters** take their place among quads and sprites by `translation.z`.
-- The particles of one emitter are drawn in no particular order. For light
-  (`Blend::Add`) that makes no difference. With `Blend::Over` and strong opacities it
-  can show where particles of one emitter overlap; keep such particles faint.
-- A screen full of large particles costs fill rate like any see-through thing: the
-  chip reads and writes each pixel once for every particle on it.
-
-### The same particles every time
-
-Each emitter has its own random numbers ([`Rng`](reference.md#rng): whole-number
-arithmetic, the same on the console, a PC and the web). Its seed comes from a counter
-of the emitters made so far, so the first emitter of a game always gets the same one;
-`emitter.seed(7)` chooses it instead, and two emitters with the same seed and settings
-make the same particles.
-
-What also decides where particles are is time. An emitter moves by `Time::delta`, like
-the rest of a game, and that is the measured length of the last frame: a little
-different every frame, on a console and on a PC alike. For a test that compares
-pictures, fix the clock, as `examples/embers` and `examples/tiles` do:
-
-```rust
-// Every frame counts as a fiftieth of a second, whatever the clock says.
-app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(20)));
-```
-
-With the clock fixed, `embers` draws the same picture, pixel for pixel, in the PC
-debug build, the PC release build and the browser. (Bevy's clock starts with the first
-frame, which therefore has no time in it: a rate starts counting with the second.) On
-a console the arithmetic is the same but its processor rounds the last bit of a
-multiplication differently, so a particle can land a pixel off; that has not been
-looked at on a console yet.
-
-### What particles cost
-
-An emitter costs twice: its *step* (moving the particles on, starting new ones and
-listing them for the renderer; 32 bytes a particle are read and written) and its
-*drawing* (putting each one on screen and writing its registers).
-`FrameStats::profile` has both, as `particle_step_micros` and `particle_draw_micros`,
-and `FrameStats::particles` says how many were sent to the graphics chip.
-
-What is sent, by count:
-
-| | Register writes (16 bytes each) |
-|---|---|
-| An emitter | 1, or 2 with a picture; 1 more where the blend mode changes |
-| A particle without a picture | 3: colour, corner, corner |
-| A particle with a picture | 5: colour, texture point, corner, texture point, corner |
-
-1000 plain particles are 48 KB for the graphics chip, 1000 with a picture 80 KB. Two
-triangles facing the camera, the other way to draw a particle, would be 12 to 18
-writes and four points put through the camera instead of one.
-
-Times for one emitter holding that many particles, small ones, from `embers`:
-
-| Particles | Step, PC figure | Drawing, PC figure | Step, console | Drawing, console |
-|---|---|---|---|---|
-| 200, 2D | under 1 µs | 1 µs | | |
-| 500, 2D | 1 µs | 3 µs | | |
-| 1000, 2D | 3 µs | 7 µs | | |
-| 200, 3D | under 1 µs | 1 µs | | |
-| 500, 3D | 1 µs | 5 µs | | |
-| 1000, 3D | 3 µs | 10 µs | | |
-
-The PC figures are whole microseconds on a desktop processor (release build; three
-times as much was seen while the machine was busy) and say only that the work grows
-with the number of particles; a console is far slower, and its column is
-empty until `embers` has run on one (`console-todo/particles.md`). Before the first 3D
-emitter of a frame is drawn the engine waits for the vector unit to finish the solid
-meshes, as it does for any see-through thing that the CPU draws.
-
-A game that has no `Emitter` has none of this code in its program and does none of
-this work: the emitters' job and their drawing are put in place by the first emitter
-that is made.
-
-### Limits
-
-- **4096 particles** (`Emitter::MOST`) is the most one emitter can hold and the most
-  that are drawn in a frame from all emitters together; particles past that are still
-  moved but not drawn. The renderer's list of them is one array of that size (80 KB),
-  made when the first emitter is. The packet for the graphics chip has no fixed size:
-  it grows, and is sent and started again whenever it passes 30,000 register writes, so no
-  number of particles can overflow it. Long before 4096 the console's processor is the
-  limit: measure with `embers`.
-- A particle is at most 512 pixels wide on screen.
-- Particles are squares: no rotation, and one picture for all particles of an emitter
-  (no animation through a sheet's frames yet).
-- An emitter that moves fast leaves its new particles in clumps, one clump a frame:
-  they all start where the emitter is at the end of the frame.
-- No collision: particles pass through floors and walls.
-- 3D particles are not lit and take no fog.
 ## Fog
 
 Fog by distance: the further a mesh is from the camera, the more of one colour it
@@ -485,7 +237,7 @@ commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from
 ```
 
 From Blender: a custom property `NoFog` on the object
-([From Blender to the PS2](BLENDER.md#behaviour-custom-properties)).
+([From Blender to the PS2](blender-properties.md#behaviour-custom-properties)).
 
 2D things (quads, sprites, text) are never fogged.
 
@@ -567,7 +319,7 @@ the other way. Change `speed` at any time (a belt that stops, a river that rises
 
 From Blender, two custom properties on the object do the same: `ScrollU` and `ScrollV`,
 each a speed in turns a second
-([From Blender to the PS2](BLENDER.md#behaviour-custom-properties)).
+([From Blender to the PS2](blender-properties.md#behaviour-custom-properties)).
 
 ### 3. Or place the texture yourself
 
@@ -601,3 +353,837 @@ one more width for the offset, must stay under it. A 64-texel water texture can 
 A game without a `UvScroll` pays nothing: the one system that moves the offsets finds
 none and returns. A `UvScroll` whose offset is zero (at rest) is drawn by the ordinary
 program, like any other mesh.
+
+## Glows: the Blender side
+
+A flame, a lamp's halo or a beam of light does not cover what is behind it: its light
+is added to it. Blender has no material setting that says so and survives the export,
+so the rule is one custom property on the **object**:
+
+> **`Blend`** = **`add`** (Object properties → Custom Properties → New; click the gear,
+> name it `Blend`, set its type to **String** and its value to `add`).
+
+Every mesh of that object is then added to what is behind it
+([`Blend::Add`](reference.md#blend)). `subtract` takes it away instead, for dark smoke
+or a patch of shade. Three things go with it:
+
+- Give the object's material an **Emission** shader (see [Baked light](lighting.md#baked-light-the-blender-side)),
+  so that it shows its own colour whatever the game's lights do.
+- Black adds nothing, so a glow needs no alpha: paint or texture it bright in the
+  middle and black at the rim. Its base colour's alpha (or the texture's) still scales
+  how much is added.
+- The object is see-through to the engine whatever the material's render method says:
+  drawn after the solid things, hidden by what is in front of it, and hiding nothing.
+  Several materials on the object all glow; split the object if only a part should.
+
+Blender's viewport shows such an object as an ordinary solid one: what it will look
+like is seen in the game (`./x pc <game> --run`). This rule is checked by a unit test
+of the scene reader, not yet by an exported `.blend`, and blending by adding has not
+been run on a console yet (see
+[Effects](#glow-additive-and-subtractive-blending)).
+
+## The features of this chapter, one by one
+
+### Fog by distance
+
+#### What it is
+
+The further a mesh is from the camera, the more of one colour it takes, until it is that
+colour and nothing else. Fog hides the far end of a level and gives depth to a long view;
+with the sky's horizon in the same colour, the ground melts into the sky.
+
+#### Turn it on
+
+Insert the [`Fog`](reference.md#fog) resource; remove it to switch fog off again. A
+game without a `Fog` has none of this code: it costs nothing unless used.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::{Color, Fog};
+
+const MIST: Color = Color(168, 178, 190);
+
+App::new()
+    .add_plugins(Ps2Plugin)
+    .insert_resource(Fog::new(MIST, 8.0, 30.0))   // colour, start and end in metres
+```
+
+#### Settings and defaults
+
+There are no defaults: `Fog::new` takes all three. Change the fields at any time.
+
+| Setting | What it is |
+|---|---|
+| `color` | What things fade into. Use the [`Sky`](reference.md#sky)'s horizon colour to join the sky |
+| `start` | Metres from the camera where fog begins |
+| `end` | Metres from the camera where nothing but the fog's colour is left |
+| [`NoFog`](reference.md#nofog) (component) | On a mesh: the fog leaves it alone |
+
+#### Blender properties
+
+- [`NoFog`](#the-nofog-property): the object keeps its colour at any distance.
+
+Fog itself is not set in Blender: the game inserts the resource.
+
+#### Example program
+
+- [`fog`](#the-fog-example): blocks out to 100 metres, the fog changed while it runs.
+- [`mist`](#the-mist-example): fog with a sky, a beacon with `NoFog`, and moving water.
+
+#### Used in
+
+Every example in which `Fog` or `NoFog` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`fog`](#the-fog-example) | `Fog` at `examples/fog/src/lib.rs` line 136 |  |
+| [`mist`](#the-mist-example) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 |  |
+| `surfaces` | `Fog` at `examples/surfaces/src/lib.rs` line 176; `NoFog` at line 206 |  |
+| [`vu1test`](measuring.md#the-vu1test-example) | `Fog` at `examples/vu1test/src/lib.rs` line 252 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. There fogged meshes go
+  to the vector unit through two programs of their own (1.8 KB, loaded on the first
+  frame with fog); they were checked on a model of the vector unit, not on the chip.
+- The fog is a straight line over distance between `start` and `end`, worked out at the
+  corners of triangles: cut long floors and walls into pieces of a few metres.
+- The `Sky`, the `ClearColor` and everything 2D are not fogged.
+
+#### Guide and reference
+
+- Guide: [Effects: Fog](#fog)
+- Reference: [`Fog`](reference.md#fog), [`NoFog`](reference.md#nofog)
+- Related features: [A sky](lighting.md#a-sky), [Textures that move](#textures-that-move)
+
+### Textures that move
+
+#### What it is
+
+A texture that slides over its mesh: water, lava, a conveyor belt, clouds on a dome, a
+waterfall. The mesh stays as it is; a number is added to its texture coordinates when it
+is drawn. The game can also place the texture itself, for a dial or a display that
+scrolls in steps.
+
+#### Turn it on
+
+Put a [`UvScroll`](reference.md#uvscroll) beside a textured
+[`Mesh3d`](reference.md#mesh3d) whose texture repeats (which is what `Mesh3d` does
+unless `repeat` is set to false). From Blender, the object properties `ScrollU` and
+`ScrollV` do the same. A game without a `UvScroll` pays nothing: the one system that
+moves the offsets finds none and returns.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::UvScroll;
+
+let water = display.load_image_asset("water.qoi").expect("water.qoi");
+let mut pond = Mesh3d::new(pond_mesh, Color(255, 255, 255)).textured(water);
+pond.unlit = true;
+// A quarter of the texture's width a second across, a tenth of its height down.
+commands.spawn((pond, UvScroll::new(Vec2::new(0.25, 0.1)), Transform::default()));
+```
+
+#### Settings and defaults
+
+| Setting | Default (`UvScroll::new(speed)`) | What it is |
+|---|---|---|
+| `speed` | | Turns of the texture a second, across and down: 1.0 slides the whole picture past once a second. The picture moves towards smaller texture coordinates; a negative speed moves it the other way |
+| `offset` | (0, 0) | What is added to the texture coordinates right now. Moved along by `speed`; with `speed` at zero, written by the game. The engine keeps it within 0..1 (−0.25 becomes 0.75) |
+
+Change `speed` at any time: a belt that stops, a river that rises.
+
+#### Blender properties
+
+- [`ScrollU`](#the-scrollu-property): widths of the texture a second, across.
+- [`ScrollV`](#the-scrollv-property): heights of the texture a second, down.
+
+#### Example program
+
+- [`mist`](#the-mist-example): a pond whose texture slides; the checks move it by
+  hand, a sixteenth of a turn at a time, and read the texel under one pixel.
+
+#### Used in
+
+Every example in which `UvScroll` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`mist`](#the-mist-example) | `UvScroll` at `examples/mist/src/lib.rs` line 200 |  |
+| `surfaces` | `UvScroll` at `examples/surfaces/src/lib.rs` line 205 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. It passes its checks on
+  a PC and on the web.
+- On a console, in a game with [fog](#fog-by-distance), such a mesh goes to the vector unit with
+  the program fog uses: 73 cycles a triangle instead of 70 (85 instead of 82 with
+  coloured lights), counted on a model of the vector unit. In a game **without** fog
+  the main CPU draws the mesh instead: fine for a pond, dear for a whole level.
+- A `UvScroll` whose offset is zero (at rest) is drawn by the ordinary program.
+- The texture should tile: its left edge must continue its right edge (and top continue
+  bottom, if it moves that way).
+- A mesh's own texture coordinates times the texture's width, plus one more width, must
+  stay under about 2047 texels. A 64-texel texture can repeat 30 times across one mesh;
+  a 256-texel one, 7 times.
+
+#### Guide and reference
+
+- Guide: [Effects: Water and other moving textures](#water-and-other-moving-textures),
+  [what a moving texture costs](#what-a-moving-texture-costs)
+- Reference: [`UvScroll`](reference.md#uvscroll), [`Mesh3d`](reference.md#mesh3d)
+- Related features: [Fog by distance](#fog-by-distance), [Materials](models.md#materials),
+  [Blend modes: glow and shade](#blend-modes-glow-and-shade)
+
+### Blend modes: glow and shade
+
+#### What it is
+
+Something see-through is normally mixed *over* what is behind it. That is wrong for
+light: a flame does not cover the wall behind it, it adds its light to it. A `Blend`
+says how a rectangle, a sprite or a mesh is mixed with what is already drawn: over it,
+added to it (glows, fire, beams) or taken away from it (dark smoke, shade).
+
+#### Turn it on
+
+Put a [`Blend`](reference.md#blend) component beside a `Quad`, a `Sprite` or a
+`Mesh3d`. From Blender, the object property `Blend` does it. An entity without the
+component is drawn as always, and a game that uses neither `Add` nor `Subtract` sends
+the graphics chip exactly what it sent before.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::{Blend, Color, Quad};
+
+// A beam of light: its colour is added to whatever it crosses.
+commands.spawn((
+    Quad { size: Vec2::new(300.0, 6.0), color: Color(90, 60, 20) },
+    Blend::Add,
+    Transform::from_xyz(0.0, 40.0, 5.0),
+));
+
+// The light around a lamp, in 3D.
+let mut halo = Mesh3d::new(ball, Color(120, 90, 30));
+halo.unlit = true;
+commands.spawn((halo, Blend::Add, Transform::from_xyz(2.0, 1.5, -3.0)));
+```
+
+#### Settings and defaults
+
+| Setting | What the screen gets | For |
+|---|---|---|
+| `Blend::Over` (the default) | the thing over the background, by its alpha | glass, water, every ordinary sprite |
+| `Blend::Add` | background + thing × alpha, stopping at white | glows, fire, sparks, beams, lamps |
+| `Blend::Subtract` | background − thing × alpha, stopping at black | dark smoke, shade, ink |
+
+The alpha is 1 for a `Quad` (make its colour darker for less), and the texture's alpha
+times `opacity` for a `Sprite` or a `Mesh3d`. With `Add`, black adds nothing, so a
+picture on a black background needs no alpha at all.
+
+#### Blender properties
+
+- [`Blend`](#the-blend-property): the text `add` or `subtract` on a mesh object gives
+  its meshes this component. Give the material an Emission shader too, so it is unlit.
+
+#### Example program
+
+- [`mixes`](#the-mixes-example): all three modes on rectangles, sprites and meshes,
+  each pixel checked against the graphics chip's blend formula.
+- [`blends`](measuring.md#the-blends-example): grids of blended pixels to read back on a console:
+  the measurement the formula still needs.
+- [`embers`](particles.md#the-embers-example): particles, which are added to the picture.
+
+#### Used in
+
+Every example in which `Blend` or `AlphaMode` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`embers`](particles.md#the-embers-example) | `Blend` at `examples/embers/src/lib.rs` line 238; `AlphaMode` at line 238 |  |
+| [`gallery`](examples/gallery.md) | `Blend` at `examples/gallery/src/lib.rs` line 262; `AlphaMode` at line 262 |  |
+| [`mixes`](#the-mixes-example) | `Blend` at `examples/mixes/src/lib.rs` line 166; `AlphaMode` at line 246 |  |
+| `surfaces` | `Blend` at `examples/surfaces/src/lib.rs` line 204 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**. The arithmetic of
+  `Add` and `Subtract` in the software model is from the chip's public documentation,
+  not measured on a console: a glow can come out a step brighter or darker there.
+- The mode is one register of the graphics chip, written only where the mode changes
+  from one thing drawn to the next. For meshes the engine first waits for the vector
+  unit to finish what is queued. None of this has been timed on a console.
+- A mesh with `Add` or `Subtract` is see-through whatever its `alpha_mode`: drawn after
+  the solid meshes, farthest first, hidden by solid things in front, hiding nothing.
+
+#### Guide and reference
+
+- Guide: [Effects: Glow: additive and subtractive blending](#glow-additive-and-subtractive-blending),
+  [what is not confirmed](#what-is-not-confirmed),
+  [From Blender to the PS2: Glows](#glows-the-blender-side)
+- Reference: [`Blend`](reference.md#blend), [`AlphaMode`](reference.md#alphamode)
+- Related features: [Particles](particles.md#particles-2), [Materials](models.md#materials),
+  [Point lights](lighting.md#point-lights)
+
+## The Blender properties and names of this chapter
+
+### The `Blend` property
+
+#### What it does
+
+The object is added to what is behind it (a glow: a flame, a lamp's halo, a beam of
+light) or taken away from it (shade, dark smoke), instead of covering it.
+
+#### Where to put it in Blender
+
+On a **mesh object**: Object tab → Custom Properties → New, then the gear: name it
+`Blend`, set its type to **String**. Give the object's material an **Emission** shader
+as well, so that it shows its own colour whatever the game's lights do.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | The text `add` or `subtract` (capitals do not matter) |
+| Default | Not there, or any other value: the object is drawn as usual |
+
+#### What it becomes in the game
+
+The component [`Blend::Add`](reference.md#blend) or `Blend::Subtract` on every drawn
+part of the object (each of its materials). See
+[Blend modes: glow and shade](#blend-modes-glow-and-shade) and
+[Materials](models.md#materials).
+
+#### Example
+
+In Blender, on the object `Lantern`:
+
+```text
+Blend = add
+```
+
+In Rust, the same thing for a mesh spawned in code:
+
+```rust
+commands.spawn((unlit(strip, FLOOR), Blend::Add, Transform::default()));
+```
+
+#### Shown by
+
+No example shows this yet. [`mixes`](#the-mixes-example) puts `Blend::Add` and
+`Blend::Subtract` on meshes, sprites and rectangles in code and checks the colours that
+come out.
+
+#### Used in
+
+Every example in which `"Blend"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| `surfaces` | `"Blend"` at `examples/surfaces/make-assets.py` line 156 |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet. The rule from Blender is
+  checked by a unit test of the scene reader, not yet by an exported `.blend`.
+- The value must be text: `Blend` = 1 does nothing.
+- Black adds nothing, so a glow needs no alpha: paint it bright in the middle and black
+  at the rim. The colour's alpha still scales how much is added.
+- The object is see-through to the engine whatever its material says: drawn after the
+  solid things, hidden by what is in front of it, and hiding nothing.
+- Several materials on the object all glow: split the object if only a part should.
+- Blender's viewport shows the object as an ordinary solid one.
+- The converter prints nothing for it.
+- The guides: [Glows](#glows-the-blender-side) and
+  [Effects: from Blender](#3-from-blender).
+
+### The `ScrollU` property
+
+#### What it does
+
+The object's texture slides **across** it, all the time: water, lava, a conveyor belt.
+The mesh stays as it is.
+
+#### Where to put it in Blender
+
+On a **mesh object** whose material has a texture that tiles (Image Texture, extension
+**Repeat**, which is Blender's default): Object tab → Custom Properties → New.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | A number: widths of the texture a second. 0.25 slides the picture a quarter of its width a second; negative goes the other way |
+| Default | 0: the texture does not move across |
+
+#### What it becomes in the game
+
+The x of `speed` in a [`UvScroll`](reference.md#uvscroll) on each drawn part of the
+object. [`ScrollV`](#the-scrollv-property) on the same object is the y of the same component. See
+[Textures that move](#textures-that-move).
+
+#### Example
+
+In Blender, on the object `Pond`:
+
+```text
+ScrollU = 0.25
+```
+
+In Rust, the same thing for a mesh spawned in code:
+
+```rust
+commands.spawn((pond, UvScroll::new(Vec2::new(0.25, 0.1)), Transform::default()));
+```
+
+#### Shown by
+
+No example shows this yet. [`mist`](#the-mist-example) puts a `UvScroll` on its pond in
+code and checks that the texture moves.
+
+#### Used in
+
+Every example in which `"ScrollU"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| `surfaces` | `"ScrollU"` at `examples/surfaces/make-assets.py` line 159 |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet. There a mesh with a moving
+  texture is drawn by the main CPU in a game without fog.
+- The value must be a number: text does nothing. With both `ScrollU` and `ScrollV` at
+  0 the object gets no `UvScroll`.
+- The texture's left edge must continue its right edge, or a seam slides across.
+- A mesh's own texture coordinates times the texture's width, plus one more width, must
+  stay under about 2047 texels.
+- The converter prints nothing for it: the property travels as a plain number.
+- The guide:
+  [Water and other moving textures](#water-and-other-moving-textures).
+
+### The `ScrollV` property
+
+#### What it does
+
+The object's texture slides **down** it, all the time: a waterfall, rain on glass, a belt.
+The mesh stays as it is.
+
+#### Where to put it in Blender
+
+On a **mesh object** whose material has a texture that tiles (Image Texture, extension
+**Repeat**, which is Blender's default): Object tab → Custom Properties → New.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | A number: heights of the texture a second. 0.1 slides the picture a tenth of its height a second; negative goes the other way |
+| Default | 0: the texture does not move down |
+
+#### What it becomes in the game
+
+The y of `speed` in a [`UvScroll`](reference.md#uvscroll) on each drawn part of the
+object. [`ScrollU`](#the-scrollu-property) on the same object is the x of the same component. See
+[Textures that move](#textures-that-move).
+
+#### Example
+
+In Blender, on the object `Waterfall`:
+
+```text
+ScrollV = 0.1
+```
+
+In Rust, the same thing for a mesh spawned in code:
+
+```rust
+commands.spawn((waterfall, UvScroll::new(Vec2::new(0.0, 0.1)), Transform::default()));
+```
+
+#### Shown by
+
+No example shows this yet. [`mist`](#the-mist-example) puts a `UvScroll` on its pond in
+code and checks that the texture moves.
+
+#### Used in
+
+Every example in which `"ScrollV"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| `surfaces` | `"ScrollV"` at `examples/surfaces/make-assets.py` line 160 |  |
+
+#### Limits and messages
+
+- Console status: built for the console, not run on one yet. There a mesh with a moving
+  texture is drawn by the main CPU in a game without fog.
+- The value must be a number: text does nothing. With both `ScrollU` and `ScrollV` at
+  0 the object gets no `UvScroll`.
+- The texture's top edge must continue its bottom edge, or a seam slides down.
+- A mesh's own texture coordinates times the texture's width, plus one more width, must
+  stay under about 2047 texels.
+- The converter prints nothing for it: the property travels as a plain number.
+- The guide:
+  [Water and other moving textures](#water-and-other-moving-textures).
+
+### The `NoFog` property
+
+#### What it does
+
+The game's fog leaves the object alone: it keeps its own colour at any distance. For a
+beacon, a far light or a sign that must stay readable.
+
+#### Where to put it in Blender
+
+On a **mesh object** of a level, prop or character collection: Object tab → Custom
+Properties → New. A property on a collection, a mesh or a material is not carried over.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | Anything: the engine only looks at whether the property is there (`NoFog` = 0 is still on; remove the property to switch it off) |
+| Default | Not there: the object is fogged like the rest |
+
+#### What it becomes in the game
+
+The component [`NoFog`](reference.md#nofog) on each drawn part of the object. It does
+something only in a game that has a [`Fog`](reference.md#fog) resource
+([Fog by distance](#fog-by-distance)).
+
+#### Example
+
+In Blender, on the object `Beacon`:
+
+```text
+NoFog = 1
+```
+
+In Rust, the same thing for a mesh spawned in code:
+
+```rust
+commands.spawn((beacon, NoFog, Transform::from_translation(BEACON)));
+```
+
+#### Shown by
+
+No example shows this yet. [`mist`](#the-mist-example) puts the
+`NoFog` component on a mesh in code and checks that it keeps its colour.
+
+#### Used in
+
+Every example in which `"NoFog"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| `surfaces` | `"NoFog"` at `examples/surfaces/make-assets.py` line 161 |  |
+
+#### Limits and messages
+
+- The converter prints nothing for it: the property travels as a plain number or text.
+- The exporter must have **Include → Custom Properties** on, or it does not arrive.
+
+## The examples of this chapter
+
+### The `mixes` example
+
+#### What it shows
+
+The three ways something can be mixed with what is behind it: over it, added to it, taken
+away from it. Rectangles, sprites and meshes in each mode, every one checked against the
+graphics chip's blend formula.
+
+#### Picture
+
+![The example mixes on screen](images/examples/mixes.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc mixes --run` |
+| In a browser | `./x web mixes --run` |
+| On a console | `./x ps2 mixes --release --run` |
+| Its checks | `./x pc mixes --test`, `./x web mixes --test`, `./x ps2 mixes --release --test` |
+
+#### Controls
+
+None: it runs by itself.
+
+#### What it checks
+
+41 checks in a run on a PC (`./x pc mixes --test`); the program prints each with `ok` or
+`FAIL`:
+
+- everything is there
+- a rectangle is added to the strip
+- two rectangles are added one after the other
+- a rectangle is taken away from the strip
+- a rectangle with Blend::Over is solid
+- the strip itself is untouched between them
+- a sprite as always
+- a sprite, added
+- a sprite, taken away
+- a sprite, added at half strength
+- a plain sprite drawn after those is as always
+- a rectangle is added to the strip
+- two rectangles are added one after the other
+- a rectangle is taken away from the strip
+- a rectangle with Blend::Over is solid
+- the strip itself is untouched between them
+- a sprite as always
+- a sprite, added
+- a sprite, taken away
+- a sprite, added at half strength
+- a plain sprite drawn after those is as always
+- the first sprite after the 3D glows is mixed as always
+- adding stops at full brightness
+- taking away stops at black
+- the wall
+- a glow is added to the wall behind it
+- a glow at half strength adds half
+- shade is taken away from the wall
+- a textured glow adds its picture
+- less where the picture is half see-through
+- up to white and no further
+- and nothing where the picture is empty
+- ordinary glass drawn after the glows is mixed as always
+- a solid block in front of a glow hides it
+- a glow behind the wall does not show
+- a glow over the background
+- two glows that cross both show: a glow does not write depth
+- a glow cut at the edge of the view (on the CPU) is added too
+- the strip of floor was cut on the CPU, the rest went to the vector unit
+- the picture is the software model's reference
+- the next frames are the same picture: nothing is left switched over
+
+The source has 10 `.check(` calls: some run more than once, or only on some platforms.
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 152 |
+| [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 191 |
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 209 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 81 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 319 |
+| [Blend modes: glow and shade](#blend-modes-glow-and-shade) | `Blend` at `src/lib.rs` line 166; `AlphaMode` at line 246 |
+| [Baked light](lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 112 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 110; `Camera3d` at line 215 |
+| [Materials](models.md#materials) | `AlphaMode` at `src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 74 |
+- **Engine types:** [`AlphaMode`](reference.md#alphamode),
+  [`Blend`](reference.md#blend), [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
+  [`MeshId`](reference.md#meshid), [`Meshes`](reference.md#meshes),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Quad`](reference.md#quad),
+  [`Sprite`](reference.md#sprite), [`Text`](reference.md#text). Crates under them:
+  `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/mixes/src/lib.rs`.
+
+#### See also
+
+- Guide: [Glow: additive and subtractive
+  blending](#glow-additive-and-subtractive-blending)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `mist` example
+
+#### What it shows
+
+Fog by distance and a moving texture: posts receding into mist that joins the sky's
+horizon, a beacon the fog leaves alone, and a pond whose texture slides.
+
+#### Picture
+
+![The example mist on screen](images/examples/mist.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc mist --run` |
+| In a browser | `./x web mist --run` |
+| On a console | `./x ps2 mist --release --run` |
+| Its checks | `./x pc mist --test`, `./x web mist --test`, `./x ps2 mist --release --test` |
+
+#### Controls
+
+None: it runs by itself.
+
+#### What it checks
+
+17 checks (`./x pc mist --test`); the program prints each with `ok` or `FAIL`:
+
+- without fog every post has the same colour, and it is not the mist's
+- posts nearer than the fog's start look as they do without it
+- each post further into the fog is nearer the fog's colour
+- a post in the fog is its own colour and the fog's, mixed by its distance
+- a post beyond the fog's end is the fog's colour and nothing else
+- the ground beyond the fog's end is the fog's colour too
+- and so is the sky at the horizon: the two join
+- the ground at the camera's feet, cut on the CPU, is as it was
+- a mesh with NoFog keeps its colour at any distance
+- the sky is not fogged
+- a shadow beyond the fog's end has gone with the ground it lay on
+- a texture moved by its speed stays within one turn
+- moved by its speed, the texture started over at least twice and kept moving
+- a sixteenth of a turn across moves the picture one texel, past a whole turn too
+- a quarter turn down moves it four rows, and a whole turn is no move at all
+- an offset written as a quarter turn backwards is kept as three quarters
+- the rest of the pond moved with it
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 206 |
+| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 497 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 110 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 277 |
+| [Fog by distance](#fog-by-distance) | `Fog` at `src/lib.rs` line 233; `NoFog` at line 166 |
+| [Textures that move](#textures-that-move) | `UvScroll` at `src/lib.rs` line 200 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 281 |
+| [Baked light](lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 144 |
+| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 114 |
+| [Blob shadows](lighting.md#blob-shadows) | `BlobShadow` at `src/lib.rs` line 155 |
+| [A sky](lighting.md#a-sky) | `Sky` at `src/lib.rs` line 112 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 143; `Camera3d` at line 124 |
+| [Materials](models.md#materials) | `.textured` at `src/lib.rs` line 193; `.unlit` at line 144 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 85 |
+- **Engine types:** [`Ambient`](reference.md#ambient),
+  [`BlobShadow`](reference.md#blobshadow), [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`Fog`](reference.md#fog),
+  [`FrameStats`](reference.md#framestats), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`NoFog`](reference.md#nofog), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Sky`](reference.md#sky), [`Text`](reference.md#text),
+  [`UvScroll`](reference.md#uvscroll). Crates under them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/mist/src/lib.rs`.
+
+#### See also
+
+- Guide: [Fog](#fog)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `fog` example
+
+#### What it shows
+
+Fog by distance over a world-sized view: nine blocks out to 100 metres in a fog from 45 to
+95 metres, then a thick one from 10 to 40 in another colour, then none, then under
+coloured lights. Each block's colour is checked against the graphics chip's mix.
+
+#### Picture
+
+No picture: it draws nothing a picture could be taken of, or it is a program for the
+console only.
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc fog --run` |
+| In a browser | `./x web fog --run` |
+| On a console | `./x ps2 fog --release --run` |
+| Its checks | `./x pc fog --test`, `./x web fog --test`, `./x ps2 fog --release --test` |
+
+#### Controls
+
+Nothing to steer: the show plays by itself.
+
+#### What it checks
+
+11 checks in a run on a PC (`./x pc fog --test`); the program prints each with `ok` or
+`FAIL`:
+
+- without fog every block's front has the same colour, near or far
+- the fog from 45 to 95 metres: blocks nearer than its start look as without it
+- the fog from 45 to 95 metres: each block further into it is nearer its colour
+- the fog from 45 to 95 metres: a block in it is its own colour and the fog's, mixed by
+  its distance
+- the fog from 45 to 95 metres: a block beyond its end is its colour and nothing else
+- the fog from 10 to 40 metres: blocks nearer than its start look as without it
+- the fog from 10 to 40 metres: each block further into it is nearer its colour
+- the fog from 10 to 40 metres: a block in it is its own colour and the fog's, mixed by
+  its distance
+- the fog from 10 to 40 metres: a block beyond its end is its colour and nothing else
+- with the fog taken out, every block is as it was before
+- under coloured lights: a block before the fog is not its colour, one in it is mixed, one
+  beyond is its colour
+
+The source has 7 `.check(` calls: some run more than once, or only on some platforms.
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 131 |
+| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 329 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 78 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 259 |
+| [Fog by distance](#fog-by-distance) | `Fog` at `src/lib.rs` line 136 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 260 |
+| [Baked light](lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 116 |
+| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 148 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 115; `Camera3d` at line 95 |
+| [Materials](models.md#materials) | `.unlit` at `src/lib.rs` line 116 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 70 |
+- **Engine types:** [`Ambient`](reference.md#ambient),
+  [`Camera3d`](reference.md#camera3d), [`ClearColor`](reference.md#clearcolor),
+  [`Color`](reference.md#color), [`Display`](reference.md#display),
+  [`Fog`](reference.md#fog), [`FrameStats`](reference.md#framestats),
+  [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
+  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Text`](reference.md#text). Crates under them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console yet; the checksum it prints is the software model's.
+
+#### Files
+
+`examples/fog/src/lib.rs`.
+
+#### See also
+
+- Guide: [Fog](effects.md)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

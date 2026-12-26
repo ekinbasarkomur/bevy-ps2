@@ -47,21 +47,21 @@ first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Animations from Blender](../features/animations.md) | `AnimationPlayer` at `src/lib.rs` line 210 |
-| [Assets by name](../features/assets.md) | the file `assets/levels/LVL_Gallery.glb` |
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 93 |
-| [Blend modes: glow and shade](../features/blend-modes.md) | `Blend` at `src/lib.rs` line 262; `AlphaMode` at line 262 |
-| [Behaviour from custom properties](../features/custom-properties.md) | `Rotate` at `src/lib.rs` line 156 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 166 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 170; `GamepadButton` at line 184 |
-| [Materials](../features/materials.md) | `AlphaMode` at `src/lib.rs` line 262; `.double_sided` at line 265 |
-| [3D meshes, a camera and a light](../features/meshes.md) | `Mesh3d` at `src/lib.rs` line 253 |
-| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 177 |
-| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 103; `SceneId` at line 64 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 278 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 141 |
-| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Gallery.glb` |
-| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Buoy.glb` |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 141 |
+| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 103; `SceneId` at line 64 |
+| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Gallery.glb` |
+| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Buoy.glb` |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 210 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/levels/LVL_Gallery.glb` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 93 |
+| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Rotate` at `src/lib.rs` line 156 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 166 |
+| [Blend modes: glow and shade](../effects.md#blend-modes-glow-and-shade) | `Blend` at `src/lib.rs` line 262; `AlphaMode` at line 262 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 170; `GamepadButton` at line 184 |
+| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 177 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 253 |
+| [Materials](../models.md#materials) | `AlphaMode` at `src/lib.rs` line 262; `.double_sided` at line 265 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 278 |
 - **Engine types:** [`AlphaMode`](../reference.md#alphamode),
   [`AnimationPlayer`](../reference.md#animationplayer),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

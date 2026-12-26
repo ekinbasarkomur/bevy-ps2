@@ -332,3 +332,243 @@ An emulator needs the console's BIOS, which is Sony's and cannot be put in a pub
 repository or downloaded by CI, and no emulator is the reference for this project: the
 console is. So CI stops at "it builds for the console and passes under the console's
 limits off it", and the last step is a person with a PlayStation 2.
+
+## The features of this chapter, one by one
+
+### Checks that run the same everywhere
+
+#### What it is
+
+A game can be its own test. It counts checks at a fixed frame and prints one line,
+`PS2TEST status=N`, where N is the number of failed checks. The same checks run on a PC,
+in WebAssembly and on a real PlayStation 2, and a program can read its own picture back
+from video memory to compare pixels or a checksum of the whole frame.
+
+#### Turn it on
+
+Add a system that uses `ps2_rt::test::Checks`, and run the game with `--test`. The
+runners show the program's output, stop at that line and exit with N.
+
+```sh
+./x pc  bricks --test            # on this machine
+./x web bricks --test            # in WebAssembly, under Node
+./x ps2 bricks --release --test  # on the console (needs PS2HOSTNAME)
+```
+
+#### Smallest example
+
+```rust
+use ps2_rt::test::Checks;
+
+fn checks(stats: Res<FrameStats>, players: Query<&Transform, With<Player>>) {
+    if stats.frame != 60 {
+        return;
+    }
+    let mut t = Checks::new();
+    t.check("there is one player", players.iter().count() == 1);
+    t.report();     // prints "PS2TEST status=N" and lets the game carry on
+}
+// in main:  .add_systems(First, checks)
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `t.report()` / `t.finish()` | | Print the verdict and carry on, or end the program |
+| `Snapshot::take(&display.screen)` | | The picture read back (`ps2_gs::readback`): `pixel(x, y)`, `crc32()` |
+| `test_frames` in the game's `Cargo.toml` | 3000 | Frames the web test waits for a result; `PS2_TEST_FRAMES` for one run |
+| `tools/pc-test -t`, `tools/ps2-test -t <seconds>` | 60, 20 | How long the PC runner waits; how long the console may stay silent |
+| `tools/matrix <pc or web or ps2>` | every example | Every example in turn with a table; what CI runs |
+
+Exit status: 0 is a pass, 1 to 100 that many failed checks, 101 a panic, 102 a CPU fault
+on the console, 124 no result.
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`selftest`](#the-selftest-example): checks of the basics, with no picture.
+- [`triangle`](measuring.md#the-triangle-example): reads the framebuffer back.
+- [`quads`](getting-started.md#the-quads-example): a picture compared with a console's checksum.
+- [`players`](input.md#the-players-example): checked through recorded input.
+
+#### Used in
+
+Every example in which `Checks` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim`](aim.md#the-aim-example) | `Checks` at `examples/aim/src/lib.rs` line 438 |  |
+| [`aim-targets`](aim.md#the-aim-targets-example) | `Checks` at `examples/aim-targets/src/lib.rs` line 427 |  |
+| [`assets`](assets.md#the-assets-example) | `Checks` at `examples/assets/src/lib.rs` line 108 |  |
+| [`auto-lod`](lod.md#the-auto-lod-example) | `Checks` at `examples/auto-lod/src/lib.rs` line 241 |  |
+| [`beep`](audio.md#the-beep-example) | `Checks` at `examples/beep/src/lib.rs` line 76 |  |
+| [`bigvram`](measuring.md#the-bigvram-example) | `Checks` at `examples/bigvram/src/lib.rs` line 172 |  |
+| [`bilin`](measuring.md#the-bilin-example) | `Checks` at `examples/bilin/src/lib.rs` line 854 |  |
+| [`blends`](measuring.md#the-blends-example) | `Checks` at `examples/blends/src/lib.rs` line 328 |  |
+| [`bricks`](examples/bricks.md) | `Checks` at `examples/bricks/src/lib.rs` line 413 |  |
+| [`bumps`](collision.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 646 |  |
+| [`cameras`](camera.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 659 |  |
+| [`climb`](climbing.md#the-climb-example) | `Checks` at `examples/climb/src/lib.rs` line 596 |  |
+| [`cubes`](models.md#the-cubes-example) | `Checks` at `examples/cubes/src/lib.rs` line 104 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `Checks` at `examples/debugs/src/lib.rs` line 190 |  |
+| [`display`](display.md#the-display-example) | `Checks` at `examples/display/src/lib.rs` line 74 |  |
+| [`dusk`](lighting.md#the-dusk-example) | `Checks` at `examples/dusk/src/lib.rs` line 80 |  |
+| [`echoes`](audio.md#the-echoes-example) | `Checks` at `examples/echoes/src/lib.rs` line 483 |  |
+| [`ecs-bench`](measuring.md#the-ecs-bench-example) | `Checks` at `examples/ecs-bench/src/lib.rs` line 37 |  |
+| [`embers`](particles.md#the-embers-example) | `Checks` at `examples/embers/src/lib.rs` line 142 |  |
+| [`extras`](models.md#the-extras-example) | `Checks` at `examples/extras/src/lib.rs` line 173 |  |
+| [`feet`](ik.md#the-feet-example) | `Checks` at `examples/feet/src/lib.rs` line 385 |  |
+| [`files`](assets.md#the-files-example) | `Checks` at `examples/files/src/lib.rs` line 11 |  |
+| [`fog`](effects.md#the-fog-example) | `Checks` at `examples/fog/src/lib.rs` line 70 |  |
+| [`forage`](examples/forage.md) | `Checks` at `examples/forage/src/lib.rs` line 459 |  |
+| `fullcolour` | `Checks` at `examples/fullcolour/src/lib.rs` line 174 |  |
+| [`gallery`](examples/gallery.md) | `Checks` at `examples/gallery/src/lib.rs` line 278 |  |
+| [`gamepad`](input.md#the-gamepad-example) | `Checks` at `examples/gamepad/src/lib.rs` line 16 |  |
+| [`gleamway`](examples/gleamway.md) | `Checks` at `examples/gleamway/src/demo.rs` line 738 |  |
+| `grabs` | `Checks` at `examples/grabs/src/lib.rs` line 376 |  |
+| [`hopper`](examples/hopper.md) | `Checks` at `examples/hopper/src/lib.rs` line 388 |  |
+| [`jukebox`](audio.md#the-jukebox-example) | `Checks` at `examples/jukebox/src/lib.rs` line 376 |  |
+| [`lantern`](lighting.md#the-lantern-example) | `Checks` at `examples/lantern/src/lib.rs` line 121 |  |
+| [`launches`](assets.md#the-launches-example) | `Checks` at `examples/launches/src/lib.rs` line 247 |  |
+| [`layers`](animation.md#the-layers-example) | `Checks` at `examples/layers/src/lib.rs` line 337 |  |
+| [`ledges`](climbing.md#the-ledges-example) | `Checks` at `examples/ledges/src/lib.rs` line 542 |  |
+| [`levels`](levels.md#the-levels-example) | `Checks` at `examples/levels/src/lib.rs` line 493 |  |
+| `lod-props` | `Checks` at `examples/lod-props/src/lib.rs` line 414 |  |
+| [`menu`](ui.md#the-menu-example) | `Checks` at `examples/menu/src/lib.rs` line 392 |  |
+| [`mist`](effects.md#the-mist-example) | `Checks` at `examples/mist/src/lib.rs` line 85 |  |
+| [`mixes`](effects.md#the-mixes-example) | `Checks` at `examples/mixes/src/lib.rs` line 74 |  |
+| [`models`](models.md#the-models-example) | `Checks` at `examples/models/src/lib.rs` line 130 |  |
+| [`motor`](characters.md#the-motor-example) | `Checks` at `examples/motor/src/lib.rs` line 658 |  |
+| [`music`](audio.md#the-music-example) | `Checks` at `examples/music/src/lib.rs` line 75 |  |
+| [`pictures`](2d.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 |  |
+| [`players`](input.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 |  |
+| [`puppet`](animation.md#the-puppet-example) | `Checks` at `examples/puppet/src/lib.rs` line 258 |  |
+| [`quads`](getting-started.md#the-quads-example) | `Checks` at `examples/quads/src/lib.rs` line 168 |  |
+| [`rally`](examples/rally.md) | `Checks` at `examples/rally/src/lib.rs` line 544 |  |
+| [`saves`](saves.md#the-saves-example) | `Checks` at `examples/saves/src/lib.rs` line 42 |  |
+| [`scene`](examples/scene.md) | `Checks` at `examples/scene/src/lib.rs` line 266 |  |
+| [`screens`](ui.md#the-screens-example) | `Checks` at `examples/screens/src/lib.rs` line 907 |  |
+| [`selftest`](#the-selftest-example) | `Checks` at `examples/selftest/src/lib.rs` line 28 |  |
+| [`shades`](measuring.md#the-shades-example) | `Checks` at `examples/shades/src/lib.rs` line 280 |  |
+| [`slots`](saves.md#the-slots-example) | `Checks` at `examples/slots/src/lib.rs` line 158 |  |
+| [`sparks`](particles.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 |  |
+| [`sprites`](2d.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 |  |
+| [`stress`](measuring.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 |  |
+| `surfaces` | `Checks` at `examples/surfaces/src/lib.rs` line 102 |  |
+| [`sweeps`](collision.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 |  |
+| [`targets`](aim.md#the-targets-example) | `Checks` at `examples/targets/src/lib.rs` line 618 |  |
+| [`texels`](measuring.md#the-texels-example) | `Checks` at `examples/texels/src/lib.rs` line 293 |  |
+| [`tiles`](examples/tiles.md) | `Checks` at `examples/tiles/src/lib.rs` line 747 |  |
+| [`triangle`](measuring.md#the-triangle-example) | `Checks` at `examples/triangle/src/lib.rs` line 52 |  |
+| [`tweens`](time.md#the-tweens-example) | `Checks` at `examples/tweens/src/lib.rs` line 485 |  |
+| [`vu1test`](measuring.md#the-vu1test-example) | `Checks` at `examples/vu1test/src/lib.rs` line 26 |  |
+| [`walker`](characters.md#the-walker-example) | `Checks` at `examples/walker/src/lib.rs` line 570 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2**, by hand over the network. Tests on
+  the console are not automated in CI and no emulator is used.
+- Rectangles, sprites and colour-shaded triangles compare bit for bit between a console
+  and the software model. Textured meshes do not yet: check a few pixels with a tolerance.
+- A PAL picture is 640x512 and an NTSC one 640x448: measure from the middle.
+- Times mean something only on the console: guard them with `cfg!(target_arch = "mips64")`.
+
+#### Guide and reference
+
+- Guide: [Testing a game](#writing-checks),
+  [the protocol](#the-protocol), [checking the picture](#checking-the-picture)
+- Reference: [`FrameStats`](reference.md#framestats), [`Color`](reference.md#color),
+  [`Recording`](reference.md#recording)
+- Related features: [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame),
+  [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves),
+  [Random numbers that repeat](time.md#random-numbers-that-repeat), [Crash screens](troubleshooting.md#crash-screens)
+
+## The examples of this chapter
+
+### The `selftest` example
+
+#### What it shows
+
+Checks that the basics behave on the real console: 64-bit and 128-bit integers, hardware
+floats, the heap, formatting and atomics.
+
+#### Picture
+
+No picture: it draws nothing a picture could be taken of, or it is a program for the
+console only.
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc selftest --run` |
+| In a browser | `./x web selftest --run` |
+| On a console | `./x ps2 selftest --release --run` |
+| Its checks | `./x pc selftest --test`, `./x web selftest --test`, `./x ps2 selftest --release --test` |
+
+#### Controls
+
+None: it prints its lines and ends.
+
+#### What it checks
+
+28 checks in a run on a PC (`./x pc selftest --test`); the program prints each with `ok`
+or `FAIL`:
+
+- u64 add (fib 50)
+- u64 mul
+- u64 div/rem
+- i64 negative div
+- u128 mul
+- u32 div by variable
+- f32 add
+- f32 sub
+- f32 mul
+- f32 div
+- f32 sqrt
+- f32 compare
+- f32 -> i32
+- i32 -> f32
+- f32 min/max
+- f32 loop sum
+- f64 (software) mul
+- Box
+- Vec 1000 sum
+- String
+- format! int/float
+- 64-byte aligned alloc
+- AtomicU32
+- AtomicU64
+- compare_exchange
+- Transform layout
+- VU0 agrees with the FPU
+- VU0 points into clip space
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Checks that run the same everywhere](#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 28 |
+| [Vector maths on VU0](vu0.md#vector-maths-on-vu0-1) | `vu0` at `src/lib.rs` line 197 |
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
+  `ps2-rt`, `portable-atomic`, `glam`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/selftest/src/lib.rs`.
+
+#### See also
+
+- Guide: [Writing checks](#writing-checks)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

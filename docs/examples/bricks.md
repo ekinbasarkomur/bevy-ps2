@@ -44,14 +44,14 @@ The source has 8 `.check(` calls: some run more than once, or only on some platf
 
 | Feature or property | Where in this example |
 |---|---|
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 128 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 235 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 236; `GamepadButton` at line 261 |
-| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 157 |
-| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 242 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 413 |
-| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 190 |
+| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 157 |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 190 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 137; `Sound` at line 149; `SoundId` at line 119 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 128 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 235 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 236; `GamepadButton` at line 261 |
+| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 242 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 413 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

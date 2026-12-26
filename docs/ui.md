@@ -417,3 +417,706 @@ fn after_talk(mut finished: MessageReader<TextBoxFinished>, mut commands: Comman
 - An `Anchor` on a child entity is not supported.
 - The fade is a plain colour; there are no wipes or cross-fades between two pictures.
 - Not run on a console yet; see the [roadmap](ROADMAP.md).
+
+## The features of this chapter, one by one
+
+### Menus
+
+#### What it is
+
+A menu worked with the d-pad: a list or a grid of buttons, toggles and sliders, with a
+focus that moves, values that change with left and right, and lists that scroll. The
+engine writes the items' text and sends a message when something is chosen, changed or
+backed out of.
+
+#### Turn it on
+
+Add [`UiPlugin`](reference.md#uiplugin) beside `Ps2Plugin`. It is a plugin of its
+own, so that a game without menus does not carry the code. Then spawn a
+[`Menu`](reference.md#menu) with [`MenuItem`](reference.md#menuitem) children.
+
+#### Smallest example
+
+```rust
+App::new().add_plugins((Ps2Plugin, UiPlugin))
+
+commands.spawn((Menu::list(40.0), Anchor::CENTRE)).with_children(|menu| {
+    menu.spawn(MenuItem::button("PLAY"));
+    menu.spawn(MenuItem::toggle("MUSIC", true));
+    menu.spawn(MenuItem::slider("VOLUME", 7, 0, 10));
+});
+
+fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
+    for message in chosen.read() {
+        if let Ok(item) = items.get(message.item) { /* … */ }
+    }
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Menu::list(row_height)`, `Menu::grid(columns, spacing)` | | A list, or items in rows |
+| `.rows(n)` | 0 (all) | Rows shown at once; with more, the menu scrolls |
+| `.no_wrap()` | wraps | Past the last item the focus stops instead of going round |
+| `active` | `true` | Whether the menu listens to the controller |
+| `MenuStyle::scale` | 2 | The text size of an item without a `Text` |
+| `MenuStyle::marks` | `("* ", " *")` | Written before and after the item with the focus |
+| `MenuItem::slider(..).step(n)` | 1 | How far left and right move a slider |
+| `UiInput::confirm` | `South` (✕) | The button that chooses |
+| `UiInput::back`, `also_back` | `North` (△), `Some(East)` (○) | The buttons that go back |
+| `UiInput::repeat_delay`, `repeat_every` | 0.4 s, 0.12 s | How a held direction repeats |
+| `UiInput::actions` | `None` | Three [actions](input.md#an-action-map-1) read instead of the buttons |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): a title menu, options with a toggle, a slider
+  and a list of levels that scrolls.
+- [`menu`](#the-menu-example): title, options, game and pause as Bevy states.
+- [`gleamway`](examples/gleamway.md): title, options that are kept, and pause menus.
+
+#### Used in
+
+Every example in which `Menu`, `MenuItem`, `MenuStyle`, `UiInput`, `MenuChosen`,
+`MenuChanged` or `MenuBack` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `Menu` at `examples/gleamway/src/demo.rs` line 344; `MenuItem` at `examples/gleamway/src/lib.rs` line 499; `MenuChosen` at `examples/gleamway/src/demo.rs` line 342; `MenuChanged` at `examples/gleamway/src/lib.rs` line 612; `MenuBack` at line 614 |  |
+| [`menu`](#the-menu-example) | `Menu` at `examples/menu/src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |  |
+| [`screens`](#the-screens-example) | `Menu` at `examples/screens/src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- One text per item, rewritten only when it changes. A screen has room for about a
+  dozen rows.
+- For a d-pad: no pointer, no touch, no scroll bars, text entry, tabs or nested layout.
+- A list hides rows by emptying their text, so only text items scroll.
+- Every menu with `active: true` listens: set it to false on the one that should wait.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 1. A menu](#1-a-menu)
+- Reference: [`Menu`](reference.md#menu), [`MenuItem`](reference.md#menuitem),
+  [`MenuStyle`](reference.md#menustyle), [`UiInput`](reference.md#uiinput),
+  [`MenuChosen`](reference.md#menuchosen), [`MenuChanged`](reference.md#menuchanged),
+  [`MenuBack`](reference.md#menuback)
+- Related features: [Pause](#pause), [Anchors and the TV's safe area](#anchors-and-the-tvs-safe-area),
+  [An action map](input.md#an-action-map-1), [Text](2d.md#text)
+
+### Panels, bars and icons
+
+#### What it is
+
+The pieces of a HUD. A panel is a small picture stretched to any size without its
+corners being stretched with it. A bar is a meter that fills from the left. An icon is
+a sprite from a sheet, which needs nothing new.
+
+#### Turn it on
+
+Add [`UiPlugin`](reference.md#uiplugin) beside `Ps2Plugin`, then spawn a
+[`NineSlice`](reference.md#nineslice) or a [`Bar`](reference.md#bar). Without
+the plugin the components do nothing.
+
+#### Smallest example
+
+```rust
+let panel = display.load_image_asset("panel.qoi")?;
+commands.spawn((
+    // Corners of 4 texels; the panel is 300 by 120 pixels on screen.
+    NineSlice::new(panel, 4, Vec2::new(300.0, 120.0)),
+    Transform::from_xyz(0.0, -150.0, 5.0),
+));
+
+commands.spawn((
+    Health,
+    Bar::new(Vec2::new(140.0, 12.0), Color(220, 60, 70), Color(60, 20, 40)),   // fill, back
+    Transform::from_xyz(-200.0, 200.0, 5.0),
+));
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `NineSlice::new(texture, border, size)` | | `border`: texels from each side that are corner and edge; `size`: pixels on screen |
+| `.scale(n)` | 1 | Screen pixels a texel of the corners and edges |
+| `.region((left, top, right, bottom))` | `None` (all) | The picture's part of a larger texture |
+| `tint`, `opacity` | | As for a sprite; the panel is redrawn when they change |
+| `Bar::new(size, fill, back)` | | Size in pixels, the filled colour, the empty colour |
+| `Bar::value` | 1.0 | 0 to 1. Write it only when it differs: a write redraws the bar |
+| `Bar::back` | | `None` draws only the filled part |
+| `sheet.sprite(n, size)` | | An icon: an ordinary sprite from a sheet |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): a panel with an icon and a health bar at the top
+  left of a HUD.
+- [`gleamway`](examples/gleamway.md): the HUD of a whole game.
+
+#### Used in
+
+Every example in which `NineSlice` or `Bar` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`display`](display.md#the-display-example) | `Bar` at `examples/display/src/lib.rs` line 55 |  |
+| [`gleamway`](examples/gleamway.md) | `NineSlice` at `examples/gleamway/src/demo.rs` line 350; `Bar` at line 352 |  |
+| [`levels`](levels.md#the-levels-example) | `Bar` at `examples/levels/src/lib.rs` line 104 |  |
+| [`screens`](#the-screens-example) | `NineSlice` at `examples/screens/src/lib.rs` line 177; `Bar` at line 491 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- A panel is nine child sprites and a bar two child quads. They sort by
+  `translation.z` like everything else and count in `FrameStats::sprites` and `quads`.
+- Both are centred on their entity. A panel smaller than two corners gets smaller
+  corners.
+- A bar is horizontal, fills in whole pixels, and has no frame of its own: put it on a
+  panel as the panel's child, a little in front.
+- A `NineSlice` cannot be filled part of the way.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 2. Panels, bars and icons](#2-panels-bars-and-icons)
+- Reference: [`NineSlice`](reference.md#nineslice), [`Bar`](reference.md#bar),
+  [`UiPlugin`](reference.md#uiplugin)
+- Related features: [Anchors and the TV's safe area](#anchors-and-the-tvs-safe-area),
+  [Sprites](2d.md#sprites), [Sprite sheets and animation](2d.md#sprite-sheets-and-animation),
+  [Rectangles](2d.md#rectangles)
+
+### Anchors and the TV's safe area
+
+#### What it is
+
+A TV with a picture tube hides the outermost part of the picture, and a PAL picture is
+taller than an NTSC one. An `Anchor` says where a thing belongs (a corner, an edge, the
+centre) and the engine puts it there every frame, inside the safe area, on both.
+
+#### Turn it on
+
+Add [`UiPlugin`](reference.md#uiplugin) beside `Ps2Plugin`, then put an
+[`Anchor`](reference.md#anchor) on an entity without a parent. The plugin adds the
+[`SafeArea`](reference.md#safearea) resource.
+
+#### Smallest example
+
+```rust
+// The score: its top right corner in the top right corner of the safe area.
+commands.spawn((
+    Text::new("0", 2, WHITE),
+    TextStyle { align: Align::Right, valign: VAlign::Top, ..Default::default() },
+    Anchor::TOP_RIGHT,
+));
+
+fn widen(mut safe: ResMut<SafeArea>) {
+    *safe = SafeArea { x: 48.0, y: 36.0 };
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Anchor::TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTRE`, `RIGHT`, `BOTTOM_LEFT`, `BOTTOM`, `BOTTOM_RIGHT` | | The nine places; or `Anchor::new(Align, VAlign)` |
+| `.offset(x, y)` | (0, 0) | Pixels from there, +x right and +y up |
+| `.edge()` | inside the safe area | Measures from the real edge of the picture: for a background |
+| `SafeArea { x, y }` | 32 and 24 | Pixels kept clear at the left and right, and at the top and bottom |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): a HUD in three corners with no coordinates
+  worked out by hand, on PAL and NTSC alike.
+- [`gleamway`](examples/gleamway.md): the HUD and the menus of a whole game.
+
+#### Used in
+
+Every example in which `Anchor` or `SafeArea` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `Anchor` at `examples/gleamway/src/lib.rs` line 435; `SafeArea` at `examples/gleamway/src/demo.rs` line 340 |  |
+| [`screens`](#the-screens-example) | `Anchor` at `examples/screens/src/lib.rs` line 373; `SafeArea` at line 895 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- A few instructions per anchored entity per frame (an estimate, not measured).
+- The entity's edge is lined up, not its middle, for a quad, sprite, panel, bar or
+  text. Anything else (a `Menu`, an empty parent) is a point.
+- The plugin sets the `Transform`'s x and y and leaves z to the game. An anchored
+  entity ignores the 2D camera.
+- An `Anchor` on a child entity is not supported.
+- Nothing is clipped to the safe area: it only says where anchors are.
+- 64 and 48 is the cautious choice for text that must be read on every set.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 3. Corners, edges and the safe area](#3-corners-edges-and-the-safe-area)
+- Reference: [`Anchor`](reference.md#anchor), [`SafeArea`](reference.md#safearea),
+  [`UiPlugin`](reference.md#uiplugin)
+- Related features: [Panels, bars and icons](#panels-bars-and-icons), [Menus](#menus),
+  [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169), [Text](2d.md#text)
+
+### Fades between screens
+
+#### What it is
+
+The whole screen fades to a colour and back. At the moment it is covered the engine
+sends a message, and the game swaps what is behind: a state, a level. Nobody sees the
+change.
+
+#### Turn it on
+
+Add [`UiPlugin`](reference.md#uiplugin) beside `Ps2Plugin`; it adds the
+[`Fade`](reference.md#fade) resource. The fade's sprite and its small texture exist
+only once a fade has started.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::{Fade, FadeCovered, FadeFinished};
+
+fn leave_title(mut fade: ResMut<Fade>) {
+    fade.start(Color(0, 0, 0), 0.5);      // half a second to black, half a second back
+}
+
+fn swap(mut covered: MessageReader<FadeCovered>, mut next: ResMut<NextState<Screen>>) {
+    if covered.read().next().is_some() {
+        next.set(Screen::Game);           // nobody sees the change
+    }
+}
+```
+
+#### Settings and defaults
+
+There are no defaults: every call takes its colour and its time.
+
+| Call | Default | What it is |
+|---|---|---|
+| `start(color, seconds)` | | Out in `seconds`, [`FadeCovered`](reference.md#fadecovered), back in `seconds`, [`FadeFinished`](reference.md#fadefinished) |
+| `cover(color, seconds)` | | Fades out and stays covered |
+| `uncover(seconds)` | | Clears the screen after `cover`, when the game is ready |
+| `active()`, `covered()` | `false` | From the start of a fade to its end; while nothing of the game can be seen |
+| `opacity()` | 0 | 0 to 255 |
+| `Fade::Z` | 1000 | The fade's `translation.z`: what must show over it needs a higher one |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): going into the game and back to the title screen
+  fades to a colour and back.
+- [`gleamway`](examples/gleamway.md): a level change behind a fade, with a loading
+  screen in front of it.
+
+#### Used in
+
+Every example in which `Fade`, `FadeCovered` or `FadeFinished` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `Fade` at `examples/gleamway/src/demo.rs` line 533; `FadeCovered` at `examples/gleamway/src/lib.rs` line 670 |  |
+| [`screens`](#the-screens-example) | `Fade` at `examples/screens/src/lib.rs` line 620; `FadeCovered` at line 700; `FadeFinished` at line 701 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- While it runs: one blended sprite the size of the screen, showing an 8 by 8 white
+  texture taken from video memory the first time a fade starts.
+- It runs on real time, so it works while the game's clock is paused. The time the
+  covered frames took is not counted.
+- A plain colour only: no wipes, no cross-fade between two pictures.
+- The engine does not stop the controller during a fade: a game usually ignores it
+  while `active()`.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 4. A fade between screens](#4-a-fade-between-screens)
+- Reference: [`Fade`](reference.md#fade), [`FadeCovered`](reference.md#fadecovered),
+  [`FadeFinished`](reference.md#fadefinished)
+- Related features: [A loading screen](levels.md#a-loading-screen),
+  [Switching and unloading levels](levels.md#switching-and-unloading-levels), [Pause](#pause)
+
+### Pause
+
+#### What it is
+
+Pausing is Bevy's own: a state that the game's systems are tied to, and the game's
+clock. While the clock stands still, everything the engine moves by itself stops, and
+the menus, the fade and text boxes carry on.
+
+#### Turn it on
+
+Call `pause()` on Bevy's `Time<Virtual>`. For screens as states, a game adds
+`bevy_state` to its own `Cargo.toml`: it is not part of the engine's dependencies.
+
+```toml
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }
+```
+
+#### Smallest example
+
+```rust
+fn play(gamepads: Query<&Gamepad>, mut next: ResMut<NextState<Screen>>) {
+    if gamepads.iter().any(|pad| pad.just_pressed(GamepadButton::Start)) {
+        next.set(Screen::Paused);
+    }
+}
+
+fn open_pause_menu(mut commands: Commands, mut clock: ResMut<Time<Virtual>>) {
+    clock.pause();
+    commands
+        .spawn((DespawnOnExit(Screen::Paused), Menu::list(40.0), Anchor::CENTRE))
+        .with_children(|menu| {
+            menu.spawn(MenuItem::button("RESUME"));
+        });
+}
+
+fn resume_clock(mut clock: ResMut<Time<Virtual>>) {
+    clock.unpause();
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Time<Virtual>::pause()`, `unpause()` | running | Stops the game's clock: tweens, delays, cooldowns, sprite and scene animations, `FixedUpdate` |
+| `run_if(in_state(Screen::Game))` | | Stops the game's own systems; its entities stay and are still drawn |
+| `DespawnOnExit(Screen::Paused)` | | Removes the pause menu when the state is left |
+| A resource of the game's own | | `struct Paused(bool)` does the same without `bevy_state` |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): START pauses; the game's systems do not run and
+  its clock stands still while the pause menu works.
+- [`menu`](#the-menu-example): a pause screen as a Bevy state.
+- [`gleamway`](examples/gleamway.md): a pause menu in a whole game.
+
+#### Used in
+
+Every example in which `Paused` or `.pause` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `Paused` at `examples/gleamway/src/demo.rs` line 322; `.pause` at `examples/gleamway/src/lib.rs` line 826 |  |
+| [`menu`](#the-menu-example) | `Paused` at `examples/menu/src/lib.rs` line 66 |  |
+| [`screens`](#the-screens-example) | `Paused` at `examples/screens/src/lib.rs` line 142; `.pause` at line 540 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet** with the menus of
+  `UiPlugin`. `menu` ran on a console when it still drew its menus by hand.
+- `bevy_state` has a size: `menu` with it took 2490 KiB of the 4096 KiB a console
+  program may have, where a 2D game of similar size without it took 2228 KiB.
+- `Time::delta_secs()` is 0 while the clock is paused.
+- The engine has no pause button of its own: which button pauses is the game's.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 5. Pause](#5-pause)
+- Reference: [`UiPlugin`](reference.md#uiplugin), [`Menu`](reference.md#menu)
+- Related features: [Menus](#menus), [Timers, delays and cooldowns](time.md#timers-delays-and-cooldowns),
+  [Tweens](time.md#tweens), [Fades between screens](#fades-between-screens)
+
+### A text box that types
+
+#### What it is
+
+Text that is typed out letter by letter, a page at a time, as in a conversation. The
+confirm button shows the rest of a page, turns to the next, and after the last page
+the engine sends a message.
+
+#### Turn it on
+
+Add [`UiPlugin`](reference.md#uiplugin) beside `Ps2Plugin`, then spawn a
+[`TextBox`](reference.md#textbox) beside a `Text` and a `TextStyle` whose `wrap` is
+the box's width.
+
+#### Smallest example
+
+```rust
+use bevy_ps2::{TextBox, TextBoxFinished};
+
+commands.spawn((
+    // 30 letters a second, three lines to a page.
+    TextBox::new("Welcome, traveller. The road north is closed…", 30.0, 3).prompt("PRESS X"),
+    Text::new("", 2, WHITE),                    // size and colour; the words come from the box
+    TextStyle { align: Align::Left, valign: VAlign::Top, wrap: 528, ..Default::default() },
+    Transform::from_xyz(-264.0, -140.0, 6.0),   // the box's top left corner
+));
+
+fn after_talk(mut finished: MessageReader<TextBoxFinished>, mut commands: Commands) {
+    for message in finished.read() {
+        commands.entity(message.entity).despawn();
+    }
+}
+```
+
+#### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `TextBox::new(text, letters_per_second, lines_per_page)` | | All three are given |
+| `speed` | | Letters a second; 0 shows each page at once |
+| `lines` | | Lines to a page |
+| `.prompt("PRESS X")` | none | Blinks under the bottom right corner while a page waits |
+| `active` | `true` | Whether confirm is listened to |
+| `say(text)` | | Gives it more to say, and starts again |
+| `page()`, `pages()`, `waiting()`, `finished()` | | Where it is |
+| `UiInput::confirm` | `South` (✕) | The button that turns the page |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`screens`](#the-screens-example): ✕ in the game opens a box on a panel that types
+  two pages of text.
+- [`gleamway`](examples/gleamway.md): a text box in a whole game.
+
+#### Used in
+
+Every example in which `TextBox`, `TextBoxFinished` or `UiInput` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `TextBox` at `examples/gleamway/src/demo.rs` line 345; `TextBoxFinished` at `examples/gleamway/src/lib.rs` line 796 |  |
+| [`screens`](#the-screens-example) | `TextBox` at `examples/screens/src/lib.rs` line 587; `TextBoxFinished` at line 734 |  |
+
+#### Cost and limits
+
+- Console status: **built for the console, not run on one yet**.
+- One text, rewritten once per new letter.
+- The text is broken into lines between words. A word is typed on the line it will end
+  on, so nothing jumps.
+- The box keeps showing its last page until the game despawns it.
+- A text box and a menu both listen to confirm: set the menu's `active` to false while
+  a box is open over it.
+- No text entry, and no picture of who is speaking: that is the game's to draw.
+
+#### Guide and reference
+
+- Guide: [Menus, HUDs and screens: 6. A text box](#6-a-text-box)
+- Reference: [`TextBox`](reference.md#textbox),
+  [`TextBoxFinished`](reference.md#textboxfinished), [`UiInput`](reference.md#uiinput)
+- Related features: [Text](2d.md#text), [Fonts from a picture](2d.md#fonts-from-a-picture),
+  [Panels, bars and icons](#panels-bars-and-icons), [Menus](#menus)
+
+## The examples of this chapter
+
+### The `menu` example
+
+#### What it shows
+
+Which screen the game is on is a Bevy state: a title screen, an options screen, a game and
+a pause screen, with the menus of `UiPlugin`.
+
+#### Picture
+
+![The example menu on screen](images/examples/menu.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc menu --run` |
+| In a browser | `./x web menu --run` |
+| On a console | `./x ps2 menu --release --run` |
+| Its checks | `./x pc menu --test`, `./x web menu --test`, `./x ps2 menu --release --test` |
+
+#### Controls
+
+D-pad or left stick: move and change values. Cross: choose. Triangle or Circle: back.
+START: pause. In a test and on a console a recording plays the first seconds.
+
+#### What it checks
+
+6 checks (`./x pc menu --test`); the program prints each with `ok` or `FAIL`:
+
+- the script passed through every screen in order
+- it ends on the title screen
+- left and right changed the options
+- a closed screen leaves nothing behind
+- the cursor's line is marked
+- quitting to the title screen ended the game
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 263 |
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 183 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 381 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 103 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 349; `GamepadButton` at line 358 |
+| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 169 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 392 |
+| [Menus](#menus) | `Menu` at `src/lib.rs` line 196; `MenuItem` at line 178; `MenuStyle` at line 187; `MenuChosen` at line 313; `MenuChanged` at line 314; `MenuBack` at line 315 |
+| [Pause](#pause) | `Paused` at `src/lib.rs` line 66 |
+- **Engine types:** [`ClearColor`](reference.md#clearcolor),
+  [`Color`](reference.md#color), [`Controllers`](reference.md#controllers),
+  [`FrameStats`](reference.md#framestats), [`Menu`](reference.md#menu),
+  [`MenuBack`](reference.md#menuback), [`MenuChanged`](reference.md#menuchanged),
+  [`MenuChosen`](reference.md#menuchosen), [`MenuItem`](reference.md#menuitem),
+  [`MenuStyle`](reference.md#menustyle), [`Port`](reference.md#port),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Quad`](reference.md#quad),
+  [`Recording`](reference.md#recording), [`Text`](reference.md#text),
+  [`UiPlugin`](reference.md#uiplugin). Crates under them: `ps2-rt`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console since its menus moved to `UiPlugin`.
+
+#### Files
+
+`examples/menu/src/lib.rs`.
+
+#### See also
+
+- Guide: [A menu](#1-a-menu)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `screens` example
+
+#### What it shows
+
+The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a
+scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause,
+a text box that types, and fades between screens.
+
+#### Picture
+
+![The example screens on screen](images/examples/screens.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc screens --run` |
+| In a browser | `./x web screens --run` |
+| On a console | `./x ps2 screens --release --run` |
+| Its checks | `./x pc screens --test`, `./x web screens --test`, `./x ps2 screens --release --test` |
+
+#### Controls
+
+D-pad or left stick: move and change values. Cross: confirm, and in the game open the text
+box. Triangle or Circle: back. START: pause. In a test and on a console a recording plays
+the first seconds.
+
+#### What it checks
+
+19 checks in a run on a PC (`./x pc screens --test`); the program prints each with `ok` or
+`FAIL`:
+
+- the script passed through every screen in order
+- every choice, change and step back was reported, in order
+- the toggle, the slider and the list set the options
+- a held direction repeated after a delay: three steps in 0.6 s
+- the list scrolled to keep the focus in view: three of eight levels shown
+- it ends on the title screen with the focus on PLAY
+- a closed screen, the game and the fade leave nothing behind
+- the game stood still while it was paused, and its clock too
+- the panel is in the top left corner of the safe area
+- the score ends in the top right corner of the safe area
+- nine-slice: the four corner texels are empty
+- nine-slice: each corner shows its own corner of the picture
+- nine-slice: the edge between two corners is stretched, the middle filled
+- the bar is filled as far as the health says, to the pixel
+- the icon is a frame of the sheet
+- the fade covered the whole screen in its colour, twice
+- the screen was swapped only once it was covered
+- the text box broke the text into two pages of three lines
+- it typed letter by letter, and the prompt blinked while the page waited
+
+The source has 20 `.check(` calls: some run more than once, or only on some platforms.
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 465 |
+| [Text](2d.md#text) | `Text` at `src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 |
+| [Sprite sheets and animation](2d.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 178 |
+| [Tile maps](2d.md#tile-maps) | `SpriteSheet` at `src/lib.rs` line 178 |
+| [A scrolling 2D camera and parallax](2d.md#a-scrolling-2d-camera-and-parallax) | `Parallax` at `src/lib.rs` line 485 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 267 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 816 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 770; `GamepadButton` at line 310 |
+| [A second controller](input.md#a-second-controller-1) | `Port` at `src/lib.rs` line 365 |
+| [Recorded input and games that play by themselves](input.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 907 |
+| [Menus](#menus) | `Menu` at `src/lib.rs` line 390; `MenuItem` at line 392; `MenuChosen` at line 611; `MenuChanged` at line 612; `MenuBack` at line 613 |
+| [Panels, bars and icons](#panels-bars-and-icons) | `NineSlice` at `src/lib.rs` line 177; `Bar` at line 491 |
+| [Anchors and the TV's safe area](#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 373; `SafeArea` at line 895 |
+| [Fades between screens](#fades-between-screens) | `Fade` at `src/lib.rs` line 620; `FadeCovered` at line 700; `FadeFinished` at line 701 |
+| [Pause](#pause) | `Paused` at `src/lib.rs` line 142; `.pause` at line 540 |
+| [A text box that types](#a-text-box-that-types) | `TextBox` at `src/lib.rs` line 587; `TextBoxFinished` at line 734 |
+- **Engine types:** [`Align`](reference.md#align), [`Anchor`](reference.md#anchor),
+  [`Bar`](reference.md#bar), [`ClearColor`](reference.md#clearcolor),
+  [`Color`](reference.md#color), [`Controllers`](reference.md#controllers),
+  [`Display`](reference.md#display), [`Fade`](reference.md#fade),
+  [`FadeCovered`](reference.md#fadecovered),
+  [`FadeFinished`](reference.md#fadefinished),
+  [`FrameStats`](reference.md#framestats), [`Menu`](reference.md#menu),
+  [`MenuBack`](reference.md#menuback), [`MenuChanged`](reference.md#menuchanged),
+  [`MenuChosen`](reference.md#menuchosen), [`MenuItem`](reference.md#menuitem),
+  [`NineSlice`](reference.md#nineslice), [`Parallax`](reference.md#parallax),
+  [`Port`](reference.md#port), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Quad`](reference.md#quad), [`Recording`](reference.md#recording),
+  [`SafeArea`](reference.md#safearea), [`SpriteSheet`](reference.md#spritesheet),
+  [`Text`](reference.md#text), [`TextBox`](reference.md#textbox),
+  [`TextBoxFinished`](reference.md#textboxfinished),
+  [`TextStyle`](reference.md#textstyle), [`UiPlugin`](reference.md#uiplugin),
+  [`VAlign`](reference.md#valign). Crates under them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Not run on a console yet.
+
+#### Files
+
+`examples/screens/src/lib.rs`.
+
+#### See also
+
+- Guide: [Menus, HUDs and screens](ui.md)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

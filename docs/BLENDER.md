@@ -11,9 +11,9 @@ how the game uses it. Every example with 3D art is built exactly this way:
 cut-out fence, a see-through pond, vertex colours, parents and two animations.*
 
 Contents: [layout](#the-layout) · [exporters](#setting-up-the-exporters-step-by-step) ·
-[in the game](#in-the-game) · [custom properties](#behaviour-custom-properties) ·
+[in the game](#in-the-game) · [custom properties](blender-properties.md#behaviour-custom-properties) ·
 [what carries over](#what-carries-over) · [materials](#materials) ·
-[animations](#animations) · [bones](#bones) · [budgets](#budgets-what-a-ps2-can-take) ·
+[animations](animation.md#animations-the-blender-side) · [bones](animation.md#bones-the-blender-side) · [budgets](#budgets-what-a-ps2-can-take) ·
 [what the tools print](#what-the-tools-print) · [common mistakes](#common-mistakes)
 
 ## The layout
@@ -45,7 +45,7 @@ collection is optional (`examples/gallery` has none).
 collide with; `PROP_Lantern` and `CH_Walker` are exported on their own (the arrow beside
 `PROP_Lantern` says it has an exporter); `DEV_Notes` stays in the `.blend`. `Rock_LOD1`
 and `Rock_LOD2` are the coarser versions of `Rock` (see
-[Level of detail](#level-of-detail)).*
+[Level of detail](lod.md#levels-of-detail-made-by-hand-the-blender-side)).*
 
 ![Blender's 3D viewport: a flat yard with a wall along one side, a plank, a rock, a pond, a small lantern and three empties](images/blender/scene.png)
 
@@ -75,7 +75,7 @@ writes every file. Do this once per collection (the names are Blender 4.3's):
    | **Include → Data → Punctual Lights** | on | a level's sun |
    | **Transform → +Y Up** | on (the default) | the engine's up is +y |
    | **Data → Mesh → Vertex Color → Use Vertex Color** | Active | exports the active colour attribute |
-   | **Animation → Animation → Animation mode** | NLA Tracks | one animation per track name (see [Animations](#animations)) |
+   | **Animation → Animation → Animation mode** | NLA Tracks | one animation per track name (see [Animations](animation.md#animations-the-blender-side)) |
 
    Leave the rest at its defaults.
 5. **File → Export → Export All Collections** writes every collection that has an
@@ -132,203 +132,11 @@ is Z and the engine's is Y: a point at Blender (x, y, z) is at (x, z, −y) in t
 The examples' characters are modelled facing Blender's **+Y** (which is −z in the game,
 the way a Bevy camera looks), and their code turns them from there.
 
-## Behaviour: custom properties
-
-A custom property on an **object** (Object properties tab → Custom Properties → New)
-arrives with it. These are understood by the engine and become components:
-
-| Property | Value | What happens |
-|---|---|---|
-| `SpawnPoint` | anything; text names it | `SpawnPoint` component: where the player starts. A level with several names each (`SpawnPoint` = `north gate`) |
-| `Rotate` | speed in radians a second | `Rotate`: the object turns about its own up axis |
-| `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
-| `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
-| `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
-| `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
-| `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
-| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
-| `NoGrab` | anything (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
-| `Ledge` | anything (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
-
-![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
-![The Custom Properties panel of an empty named Start, with SpawnPoint set to the text north gate](images/blender/properties-spawn-point.png)
-
-*Where custom properties are: the Object tab of the Properties editor (the orange
-square), panel **Custom Properties**, button **New**. Left, a trigger: `Trigger`,
-`Layers` and `Mask` are the engine's, `Opens` is the game's own. Right, a spawn point
-with a name.*
-
-Two more are read when the game asks for them: `LodDistance` on an object named
-`<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
-(see [Animation events](#animation-events)), which becomes an event and is not kept as a
-property.
-
-**Planned, not read yet: `Character`.** Once properties map onto components by name
-(`app.property`, being built), a `Character` property on an empty will make a character
-the engine walks: a [`Character`](reference.md#character) and a
-[`MoveIntent`](reference.md#moveintent) at that place. The numbers `Radius`, `Height`,
-`Step` and `Jump` on the same object will set the character's sizes, `WalkSpeed`,
-`RunSpeed` and `CrouchSpeed` the intent's speeds, and `FaceMovement` (radians a second)
-its turning. Today the engine does not read these: spawn the components in code
-([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
-the numbers itself from `Properties`.
-
-Every property, these and your own, is also in the entity's `Properties` component
-(`properties.number("Health")`, `properties.text("Leads To")`), and
-`scenes.objects(level)` lists them without spawning anything. That is how a game gives
-its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
-`examples/hopper`, `Stand` in `examples/gallery`.
-
-### Your own properties as components
-
-Better than reading `Properties` in every system: say once which property becomes
-which component, and let the engine put it on every object that has the property.
-Systems then find those objects with an ordinary query (`Query<.., With<Points>>`),
-and what an object does is decided in Blender:
-
-```rust
-App::new()
-    .add_plugins(Ps2Plugin)
-    .property::<AimTarget>("AimTarget")   // an engine component
-    .property::<Points>("Points")         // your own, made with FromProperty
-    .property_with("Team", |value, _| Some(Team(value.text()?.into())))
-```
-
-A component made from a property implements `FromProperty`: it gets the property's
-value and all the object's other properties, and says what the component is (`None`
-to give none, for a value of the wrong kind):
-
-```rust
-#[derive(Component)]
-struct Points(u32);
-
-impl FromProperty for Points {
-    fn from_property(value: &Value, _all: &Properties) -> Option<Self> {
-        Some(Points(value.number()? as u32))
-    }
-}
-```
-
-`Value` has `number()`, `text()` and `is_on()` (a switch, a number other than 0, or
-text other than "" and "false"). A marker with nothing in it returns `Some(Marker)`
-whatever the value. `property_with` takes a function instead of the trait: for a
-component from another crate, or one made two ways from two properties.
-
-| In Blender, on the object | Registered with | The entity gets |
-|---|---|---|
-| `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
-| `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
-| `Team` = `red` | `.property_with("Team", ..)` | `Team("red")` |
-
-How it works and what it costs:
-
-- The converter keeps **every** custom property of an object in the scene file, known
-  or not (names and values: numbers, switches as 1 or 0, text; at most 255 an object).
-  Nothing to switch on.
-- The rule acts whenever an entity is given its `Properties`: when a scene is spawned
-  (each copy of a prop too), or when you insert `Properties` yourself.
-- A game that registers nothing has none of this code: the first registration adds the
-  one observer that does it. Each object pays a look along the list of rules when it
-  is spawned, nothing per frame.
-- The engine's own properties (the table above) work without registering, as before.
-  Register a name of theirs only to add a component of your own beside theirs.
-
-`examples/aim-targets` makes its level in a script with these properties on its objects
-and checks what they became.
-
-**A texture that moves.** For water, give the object a material with a texture that
-tiles (Image Texture, extension **Repeat**, which is Blender's default) and add the
-custom property `ScrollU` or `ScrollV` (or both) with a speed: `ScrollU` = 0.25 slides
-the picture a quarter of its width a second. The two travel as plain numbers, like any
-other property, and each drawn part of the object gets a `UvScroll`. Fog is not a
-property of anything in Blender: the game switches it on with the `Fog` resource, and
-`NoFog` on an object keeps it clear. Neither has been run on a console yet.
-
-### Grab points
-
-The converter finds the edges a character can take hold of (ledges) in a `COL_`
-collection by itself: where a floor meets a wall below it, with the ground at least
-0.5 m down in front and room for a character above (the rule is in
-[Collision](collision.md#2d-grab-points-and-vaulting)). For the edges to be found,
-the floor and the wall must share the edge: the same two corners, as they are in one
-mesh (boxes, extruded shapes). A floor that only rests against a separate wall object
-has no shared edge, and no ledge.
-
-Two custom properties change it for one object of the `COL_` collection:
-
-- `NoGrab`: none of its edges are ledges (a roof's rim the player should not reach,
-  a fence that is too thin to stand on). It still blocks the room above others.
-- `Ledge`: the open edges of its floors count too, edges with no other face on them:
-  a plank or a beam modelled as a single face.
-
-![The Custom Properties panel of an object named Plank, with Ledge ticked](images/blender/properties-ledge.png)
-![The Custom Properties panel of an object named Roof, with NoGrab ticked](images/blender/properties-no-grab.png)
-
-*`Ledge` on a plank and `NoGrab` on a roof, as tick boxes (a property of type Boolean).
-Both objects are in the `COL_` collection.*
-
-The build prints the count (`ledges: 128 pieces, ...`), and `--report` lists it per file.
-
-### Markers and templates
-
-A **marker** is an object that says "something goes here" and nothing else: an empty
-(Add > Empty > Plain Axes) with a name. The game asks for it by that name, so the name
-is the contract between the level and the code:
-
-| In Blender | In the game |
-|---|---|
-| An empty named `Exit` | `scenes.marker(level, "Exit")`: where it is |
-| Empties named `Bat`, `Bat.001`, `Bat.002` (Blender numbers copies this way: duplicate with Shift+D) | `scenes.markers(level, "Bat")`: all of them, in the order of their names |
-| An empty with a `SpawnPoint` property whose value is the text `north gate` | `scenes.spawn_point(level, "north gate")` |
-| An empty with a `SpawnPoint` property of any other value, named `Start` | `scenes.spawn_point(level, "Start")` |
-
-Rules that keep this working:
-
-- Names are compared exactly, capitals included. `markers` matches the **start** of a
-  name: `markers(level, "Bat")` also finds an object called `Battery`. End a family's
-  name with a dot (`"Bat."`) if that can happen, and name the first one `Bat.000`.
-- A name is at most 255 bytes, and unique in its file (Blender sees to that).
-- Any object can be a marker, not only an empty: `examples/levels` puts a lantern on
-  every `Stone.` of its pond. A marker's rotation and scale arrive too.
-- A marker inside another object is given where it ends up in the level, after its
-  parents.
-
-A **template** is something made once and used many times from code: an enemy, a
-pickup. It is a prop: put it in a collection `PROP_Bat`, at the collection's origin,
-and export it like any other prop (`assets/props/PROP_Bat.glb`). The level does not
-mention it; the game calls `scenes.spawn_prop("Bat", place, ..)` for each marker.
-All copies share the prop's meshes and textures. (When the level itself should say
-which prop appears where, with no code, use `PropSpawn` on the empty instead.)
-[Levels and loading](levels.md#5-markers-and-templates-from-blender) has the code.
-
-**Triggers.** A trigger is a place that does something when it is walked into. The
-rule: one object per trigger, with a `Trigger` property, and the object's size is the
-trigger's size.
-
-- An **empty** (Add → Empty → Cube, the display size left at 1 m) is a box reaching
-  one metre each way from its middle. Scale the empty to the size you want: what the
-  cube-shaped empty shows in the viewport is the trigger.
-- A **mesh** object is the box around its mesh, times the object's scale. The mesh is
-  not drawn in the game.
-- The box does not turn: a rotated object gives the upright box around the turned one.
-  Keep triggers square to the world.
-- `Trigger` = `sphere` (text) makes a ball instead: its radius is the largest of the
-  box's three half sizes.
-- `Layers` and `Mask` (whole numbers, 1 if left out) say what it is and what it
-  notices; see [Collision and movement](collision.md#3-colliders-and-layers).
-- What the trigger *does* is your game's: give it properties of your own (`Opens` =
-  `Door`) and read them when the message arrives
-  ([Triggers from Blender](collision.md#4-triggers-from-blender)).
-
-Values can be numbers, on/off switches (which arrive as 1 or 0) or text. Names are
-spelt exactly, capitals included. A property on a *collection*, *mesh* or *material*
-is not carried over: put it on the object.
-
 ## Every property and name, in one table
 
 Everything the build and the engine read from a Blender file, in one place, to check a
 level against. Each has a short page of its own in
-[Properties and names](properties/README.md): where to put it, its values and default,
+[Properties and names](properties.md): where to put it, its values and default,
 what it becomes in the game, an example, **which example program shows it** and what the
 converter prints. Names are spelt exactly, capitals included.
 
@@ -336,48 +144,48 @@ converter prints. Names are spelt exactly, capitals included.
 
 | Name | In one line | Example |
 |---|---|---|
-| [`LVL_<Name>`](properties/LVL.md) | A collection: the part of a level you see | `LVL_Yard` |
-| [`COL_<Name>`](properties/COL.md) | A collection: what you collide with in the level of the same name | `COL_Yard` |
-| [`PROP_<Name>`](properties/PROP.md) | A collection: a thing used on its own, any number of times | `PROP_Lantern` |
-| [`CH_<Name>`](properties/CH.md) | A collection: a character, with its bones and animations | `CH_Walker` |
-| [`DEV_<Name>`, or no prefix](properties/DEV.md) | A collection that is not exported | `DEV_Notes` |
-| [`<name>_LOD1`, `_LOD2`, `_LOD3`](properties/LOD-names.md) | An object: a coarser version of `<name>`, shown from further away | `Rock_LOD1` |
-| [`<name>`, `<name>.001`, ...](properties/marker-names.md) | Objects, usually empties: places the game asks for by name | `Bat.001` |
-| [an NLA track's name](properties/animation-names.md) | One animation | `Walk` |
-| [a bone's name](properties/bone-names.md) | The bone is an entity with that name | `Hand.R` |
-| [`<picture>.full.png`](properties/full-png.md) | A picture file that keeps all its colours | `title.full.png` |
+| [`LVL_<Name>`](#lvl_name-collections) | A collection: the part of a level you see | `LVL_Yard` |
+| [`COL_<Name>`](#col_name-collections) | A collection: what you collide with in the level of the same name | `COL_Yard` |
+| [`PROP_<Name>`](#prop_name-collections) | A collection: a thing used on its own, any number of times | `PROP_Lantern` |
+| [`CH_<Name>`](#ch_name-collections) | A collection: a character, with its bones and animations | `CH_Walker` |
+| [`DEV_<Name>`, or no prefix](#dev_name-collections) | A collection that is not exported | `DEV_Notes` |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3`](lod.md#name_lod1-_lod2-_lod3-object-names) | An object: a coarser version of `<name>`, shown from further away | `Rock_LOD1` |
+| [`<name>`, `<name>.001`, ...](#marker-names-name-name001-name002) | Objects, usually empties: places the game asks for by name | `Bat.001` |
+| [an NLA track's name](animation.md#animation-names-the-names-of-nla-tracks) | One animation | `Walk` |
+| [a bone's name](animation.md#bone-names) | The bone is an entity with that name | `Hand.R` |
+| [`<picture>.full.png`](2d.md#picturefullpng-file-names) | A picture file that keeps all its colours | `title.full.png` |
 
 **Custom properties of an object** (Object tab → Custom Properties → New). A property
 on a collection, a mesh or a material is not carried over.
 
 | Property | In one line | Example |
 |---|---|---|
-| [`SpawnPoint`](properties/SpawnPoint.md) | Where the player starts, or one of several named places | `SpawnPoint` = `north gate` |
-| [`PropSpawn`](properties/PropSpawn.md) | That prop appears there | `PropSpawn` = `Lantern` |
-| [`Rotate`](properties/Rotate.md) | The object turns about its own up axis | `Rotate` = `1.5` |
-| [`ColliderMarker`](properties/ColliderMarker.md) | Part of the level's collision, not drawn | `ColliderMarker` = `1` |
-| [`Trigger`](properties/Trigger.md) | A place that tells the game when something enters or leaves it | `Trigger` = `sphere` |
-| [`Layers`](properties/Layers.md) | What a trigger is | `Layers` = `2` |
-| [`Mask`](properties/Mask.md) | What a trigger notices | `Mask` = `1` |
-| [`NoGrab`](properties/NoGrab.md) | In a `COL_` collection: none of its edges are grab points | `NoGrab` = on |
-| [`Ledge`](properties/Ledge.md) | In a `COL_` collection: the open edges of its floors are grab points too | `Ledge` = on |
-| [`Blend`](properties/Blend.md) | Added to what is behind it (a glow) or taken away from it (shade) | `Blend` = `add` |
-| [`ScrollU`](properties/ScrollU.md) | The texture slides across | `ScrollU` = `0.25` |
-| [`ScrollV`](properties/ScrollV.md) | The texture slides down | `ScrollV` = `0.1` |
-| [`NoFog`](properties/NoFog.md) | The game's fog leaves the object alone | `NoFog` = on |
-| [`Event.<animation>.<name>`](properties/Event.md) | The game is told when the animation passes each time | `Event.Walk.Step` = `[0.25, 0.75]` |
-| [`LodDistance`](properties/LodDistance.md) | On `<name>_LOD1` to `_LOD3`: from how far away this version is shown | `LodDistance` = `12.0` |
-| [`LodLevels`](properties/LodLevels.md) | How many coarser versions the converter makes | `LodLevels` = `3` |
-| [`LodTopTriangles`](properties/LodTopTriangles.md) | The triangle budget the object itself is cut to | `LodTopTriangles` = `1500` |
-| [`LodTopTexture`](properties/LodTopTexture.md) | The longest side its texture may keep | `LodTopTexture` = `128` |
-| [`LodTriangles`](properties/LodTriangles.md) | Each coarser version's triangles | `LodTriangles` = `[0.25, 0.08]` |
-| [`LodTextures`](properties/LodTextures.md) | Each coarser version's texture side | `LodTextures` = `[128, 64]` |
-| [`LodColours`](properties/LodColours.md) | Each coarser version's number of texture colours | `LodColours` = `[255, 64]` |
-| [`LodDistances`](properties/LodDistances.md) | From how far each coarser version is shown | `LodDistances` = `[10, 20]` |
-| [`NoAutoLod`](properties/NoAutoLod.md) | Nothing automatic for this object | `NoAutoLod` = on |
-| [`AimTarget`](properties/AimTarget.md) | Aim assist helps onto the object, once the game registers the property | `AimTarget` = on |
-| [`AimHeight`](properties/AimHeight.md) | Beside `AimTarget`: metres above the object's origin to aim at | `AimHeight` = `1.6` |
-| [any other name](properties/your-own.md) | Your game's own meaning | `Opens` = `Door` |
+| [`SpawnPoint`](levels.md#the-spawnpoint-property) | Where the player starts, or one of several named places | `SpawnPoint` = `north gate` |
+| [`PropSpawn`](levels.md#the-propspawn-property) | That prop appears there | `PropSpawn` = `Lantern` |
+| [`Rotate`](blender-properties.md#the-rotate-property) | The object turns about its own up axis | `Rotate` = `1.5` |
+| [`ColliderMarker`](collision.md#the-collidermarker-property) | Part of the level's collision, not drawn | `ColliderMarker` = `1` |
+| [`Trigger`](collision.md#the-trigger-property) | A place that tells the game when something enters or leaves it | `Trigger` = `sphere` |
+| [`Layers`](collision.md#the-layers-property) | What a trigger is | `Layers` = `2` |
+| [`Mask`](collision.md#the-mask-property) | What a trigger notices | `Mask` = `1` |
+| [`NoGrab`](climbing.md#the-nograb-property) | In a `COL_` collection: none of its edges are grab points | `NoGrab` = on |
+| [`Ledge`](climbing.md#the-ledge-property) | In a `COL_` collection: the open edges of its floors are grab points too | `Ledge` = on |
+| [`Blend`](effects.md#the-blend-property) | Added to what is behind it (a glow) or taken away from it (shade) | `Blend` = `add` |
+| [`ScrollU`](effects.md#the-scrollu-property) | The texture slides across | `ScrollU` = `0.25` |
+| [`ScrollV`](effects.md#the-scrollv-property) | The texture slides down | `ScrollV` = `0.1` |
+| [`NoFog`](effects.md#the-nofog-property) | The game's fog leaves the object alone | `NoFog` = on |
+| [`Event.<animation>.<name>`](animation.md#the-eventanimationname-property) | The game is told when the animation passes each time | `Event.Walk.Step` = `[0.25, 0.75]` |
+| [`LodDistance`](lod.md#the-loddistance-property) | On `<name>_LOD1` to `_LOD3`: from how far away this version is shown | `LodDistance` = `12.0` |
+| [`LodLevels`](lod.md#the-lodlevels-property) | How many coarser versions the converter makes | `LodLevels` = `3` |
+| [`LodTopTriangles`](lod.md#the-lodtoptriangles-property) | The triangle budget the object itself is cut to | `LodTopTriangles` = `1500` |
+| [`LodTopTexture`](lod.md#the-lodtoptexture-property) | The longest side its texture may keep | `LodTopTexture` = `128` |
+| [`LodTriangles`](lod.md#the-lodtriangles-property) | Each coarser version's triangles | `LodTriangles` = `[0.25, 0.08]` |
+| [`LodTextures`](lod.md#the-lodtextures-property) | Each coarser version's texture side | `LodTextures` = `[128, 64]` |
+| [`LodColours`](lod.md#the-lodcolours-property) | Each coarser version's number of texture colours | `LodColours` = `[255, 64]` |
+| [`LodDistances`](lod.md#the-loddistances-property) | From how far each coarser version is shown | `LodDistances` = `[10, 20]` |
+| [`NoAutoLod`](lod.md#the-noautolod-property) | Nothing automatic for this object | `NoAutoLod` = on |
+| [`AimTarget`](aim.md#the-aimtarget-property) | Aim assist helps onto the object, once the game registers the property | `AimTarget` = on |
+| [`AimHeight`](aim.md#the-aimheight-property) | Beside `AimTarget`: metres above the object's origin to aim at | `AimHeight` = `1.6` |
+| [any other name](blender-properties.md#your-own-properties) | Your game's own meaning | `Opens` = `Door` |
 
 Rules for all of them:
 
@@ -402,12 +210,12 @@ Rules for all of them:
 | Several materials on one mesh | One `Mesh3d` per material (the extra ones as children) |
 | Principled BSDF base colour, image texture | `Mesh3d::color`, `Mesh3d::texture` (repeating as in Blender) |
 | Vertex colours (colour attribute) | Multiplied into the colour |
-| A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](#baked-light) |
+| A material made with an Emission shader | Baked: shown exactly as painted, no light on it (`Mesh3d::unlit`); see [Baked light](lighting.md#baked-light-the-blender-side) |
 | Alpha clipped by nodes / render method "Blended" | `AlphaMode::Cutout` / `AlphaMode::Blend` |
-| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](#glows) |
+| Custom property `Blend` = `add` or `subtract` on the object | `Blend::Add` / `Blend::Subtract` on its meshes; see [Glows](effects.md#glows-the-blender-side) |
 | Backface culling off | `Mesh3d::double_sided` |
 | Camera (perspective) | `Camera3d` |
-| Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](#coloured-lights) |
+| Sun lights, with colour and strength | A `Sun` each (used once the game has an `Ambient`); the first also sets the white `Light`'s direction. See [Coloured lights](lighting.md#coloured-lights-the-blender-side) |
 | Object animation (location, rotation, scale keys) | Animations played by `AnimationPlayer` |
 | Armature (bones), with its actions | A `Skin` on the mesh; bones are entities the animation moves |
 | Custom properties on objects | `Properties`, and the components above |
@@ -438,225 +246,6 @@ colours look best; the examples use 32x32 and 64x64.
 Roughness, metallic and normal maps have nothing to act on: the console lights each
 corner of a triangle once.
 
-## Baked light
-
-The best-looking light on a PS2 is the light that was worked out before the game runs.
-Paint it, or bake it, into the level's **vertex colours** in Blender, and the console
-shows it as it is: soft shadows, pools of lamp light, dark corners, in any colours, at
-no cost per frame. This is how the console's own games lit their worlds.
-
-The rule is one node: **give the material an Emission shader instead of the Principled
-BSDF.**
-
-| For | Set up the material like this |
-|---|---|
-| Painted or baked colours | **Color Attribute** → **Emission** (Color) → Material Output |
-| The same over a texture | **Image Texture** and **Color Attribute** into a **Mix** node (Color, Multiply, Factor 1) → **Emission** → Material Output |
-| A thing that glows in one colour (a lamp, a sign) | **Emission** with that colour |
-
-An Emission material looks the same in Blender's viewport as it will on the TV, whatever
-lights the scene has: what you see is what is exported. (Leave the Emission's Strength
-at 1.) Plugging the colour straight into the Material Output's Surface, with no shader
-at all, does the same.
-
-To get colours onto the corners: paint them (Vertex Paint mode), or light the scene
-with any lights you like and bake: Render Properties → Cycles → Bake, Bake Type
-**Diffuse** or **Combined**, Output → Target **Active Color Attribute**. Light is stored
-per corner and blended across each triangle, so it is as fine as the mesh: cut a floor
-into tiles of a metre or two where a shadow or a pool of light should show.
-
-Without the Emission shader (Color Attribute → Principled BSDF Base Color) the colours
-are still used, but the game's lights shine on top of them. That is right for a painted
-character or prop, and wrong for a level whose colours already are its light.
-
-`examples/dusk` is a level made this way (`art/Yard.blend`).
-
-## Glows
-
-A flame, a lamp's halo or a beam of light does not cover what is behind it: its light
-is added to it. Blender has no material setting that says so and survives the export,
-so the rule is one custom property on the **object**:
-
-> **`Blend`** = **`add`** (Object properties → Custom Properties → New; click the gear,
-> name it `Blend`, set its type to **String** and its value to `add`).
-
-Every mesh of that object is then added to what is behind it
-([`Blend::Add`](reference.md#blend)). `subtract` takes it away instead, for dark smoke
-or a patch of shade. Three things go with it:
-
-- Give the object's material an **Emission** shader (see [Baked light](#baked-light)),
-  so that it shows its own colour whatever the game's lights do.
-- Black adds nothing, so a glow needs no alpha: paint or texture it bright in the
-  middle and black at the rim. Its base colour's alpha (or the texture's) still scales
-  how much is added.
-- The object is see-through to the engine whatever the material's render method says:
-  drawn after the solid things, hidden by what is in front of it, and hiding nothing.
-  Several materials on the object all glow; split the object if only a part should.
-
-Blender's viewport shows such an object as an ordinary solid one: what it will look
-like is seen in the game (`./x pc <game> --run`). This rule is checked by a unit test
-of the scene reader, not yet by an exported `.blend`, and blending by adding has not
-been run on a console yet (see
-[Effects](effects.md#glow-additive-and-subtractive-blending)).
-
-## Coloured lights
-
-What moves through a baked level (the player, a ball, a door) cannot be baked: it is lit
-while the game runs. Place up to three **Sun** lights in the level, give each a colour
-and a strength (1.0 is full brightness), and switch coloured lighting on in the game
-with one line that also says what light comes from all around, from the sky above and
-back from the ground below:
-
-```rust
-app.insert_resource(Ambient::new(Color(50, 60, 110), Color(45, 32, 24)));
-```
-
-Pick the suns to match the baked light: a strong one where the level's main light comes
-from, a weaker one of another colour from the other side, and things will look as if
-they belong. Without that line the game keeps its one white light, which takes only its
-direction from the first sun. (The exporter's Data → Lighting → Lighting Mode can be
-Standard or Unitless: the converter reads either.)
-
-A `BlobShadow` on the moving things (see the [reference](reference.md#blobshadow))
-finishes the picture: it lies on the level's `COL_` floor. Blender's world background is
-not exported; give the game a [`Sky`](reference.md#sky) in the colours of yours.
-
-## Animations
-
-With **Animation mode: NLA Tracks**, every NLA track name becomes one animation, and
-tracks with the same name on several objects are played together as that one animation.
-That is how a character made of separate parts walks: each part has its own action, all
-pushed onto tracks called `Walk`.
-
-To make one:
-
-1. Animate the object (or the armature) as usual: this creates an action.
-2. In the **Dope Sheet → Action Editor** press **Push Down**: the action becomes a strip
-   on a new NLA track.
-3. In the **Nonlinear Animation** editor, double-click the track's name and give it the
-   animation's name (`Walk`). Do the same for every object that takes part.
-
-![Blender's Nonlinear Animation editor: the objects Body, Leg.L and Leg.R each have two tracks, named Walk and Idle, with one strip each](images/blender/nla-tracks.png)
-
-*A character of three parts in the Nonlinear Animation editor. Each part has a track
-called `Walk` and one called `Idle`: the game gets two animations, each moving all
-three parts.*
-
-In the game the entity a scene was spawned on (or under) has an `AnimationPlayer`:
-
-```rust
-fn start(scenes: Res<Scenes>, mut players: Query<&mut AnimationPlayer, With<Player>>) {
-    for mut player in &mut players {
-        if let Some(walk) = scenes.animation(player.scene(), "Walk") {
-            player.play(walk);     // from the start, repeating
-        }
-    }
-}
-```
-
-Good to know:
-
-- Time is in seconds: frames divided by the scene's frame rate (24 in the examples).
-- Location, rotation and scale keys are carried over, sampled by the exporter; Bézier
-  curves arrive as straight pieces between samples.
-- Starting an animation returns the objects it does not move to their rest pose.
-  Blender leaves channels that never change out of an export, so an "Idle" need not key
-  the arms for them to come down after a "Walk".
-- One player plays one animation at a time. For two at once on different objects see
-  `AnimationPlayer::clone_for_another_animation` in the [Reference](reference.md#animationplayer);
-  for two mixed on the same objects (a cross-fade from walk to run) see
-  [`AnimationBlend`](reference.md#animationblend).
-
-### Animation events
-
-An event is a named moment in an animation that the game is told about: the frame a
-foot lands, for the footstep sound. Write it as a custom property on an object of the
-collection; the armature is the natural place:
-
-| Property | Value | Means |
-|---|---|---|
-| `Event.Walk.Step` | a list of floats: `[0.25, 0.75]` | "Step" 0.25 s and 0.75 s into the animation "Walk" |
-| `Event.Attack.Hit` | a float: `0.4` | "Hit" 0.4 s into "Attack" |
-
-![The Custom Properties panel of an object named Body, with Event.Walk.Step holding the two numbers 0.250 and 0.750](images/blender/properties-event.png)
-
-*Two "Step" events in the animation "Walk", as a property of type Float Array.*
-
-The name is `Event.`, the animation's name (the NLA track's), a dot, the event's name.
-Times are in seconds: the frame divided by the scene's frame rate. For a list, make the
-property a float array (in the property's settings, Type **Float Array**). The build
-says how many events a file has, and warns about one that names an animation the file
-does not have. In the game: [`AnimationEvents`](reference.md#animationevents).
-
-Why not pose markers, which is what Blender has for this: its glTF exporter does not
-write them (tried with Blender 5.1). Custom properties on an *action* are written only
-in the exporter's "Actions" mode, not in the "NLA Tracks" mode this page uses; where
-they are written (a file from another tool with `extras` on an animation), each
-number or list of numbers there is an event of that name.
-
-## Level of detail
-
-A coarser version of an object is another object in the same collection with the same
-name and `_LOD1`, `_LOD2` or `_LOD3` after it:
-
-| Object | Custom property | Shown |
-|---|---|---|
-| `Rock` | | up close |
-| `Rock_LOD1` | `LodDistance` = 12.0 | from 12 m |
-| `Rock_LOD2` | `LodDistance` = 24.0 | from 24 m |
-
-![The Custom Properties panel of an object named Rock_LOD1, with LodDistance 12.000](images/blender/properties-lod.png)
-
-*The first coarser version of `Rock`, with the distance it is shown from.*
-
-Without a `LodDistance` the distances are 20, 40 and 60 metres. The file format is
-unchanged: the `_LOD` objects are ordinary objects, and a game that does not ask for
-this draws all of them. A game asks with one line,
-`app.add_systems(Update, bevy_ps2::lods_from_names)`; see
-[More for models](models.md#2-level-of-detail).
-
-- Put the coarser objects at the same place as the fine one, with the same parent.
-- One material per object, and the same one on all of them: the coarser meshes are
-  drawn with the fine object's material and texture.
-- A Decimate modifier on a copy is a quick way to make one (the exporter applies
-  modifiers). Halving the triangles each step is too little to matter: a quarter is a
-  good step.
-- Not for boned meshes.
-
-You need not make them at all: the converter makes them from a high-detail model, and
-cuts that model down to the console's budget first, by settings you choose for the
-game, a kind of model or one object (custom properties `LodLevels`, `LodTriangles`,
-`LodTextures`, `LodDistances`, `NoAutoLod` and others). Versions made by hand always
-win over automatic ones. See [Automatic levels of detail](lod.md).
-
-## Bones
-
-A mesh with an armature arrives with it: the bones become entities (named as in
-Blender) that animations move, and the mesh gets a `Skin`, which bends it once a frame.
-Set it up the ordinary way:
-
-1. Add an **Armature** and edit its bones.
-2. Parent the mesh to the armature (**Ctrl+P → With Automatic Weights**, or with empty
-   groups and paint them yourself): the mesh gets an **Armature** modifier and one
-   vertex group per bone.
-3. Animate the bones in Pose Mode and push each action down to an NLA track on the
-   **armature** object, named as the animation.
-
-What to keep in mind:
-
-- **Two bones per corner.** Blender allows four; the converter keeps the two strongest
-  and scales them to add up to one. Paint weights so that no corner needs more. (What
-  four would take is in [More for models](models.md#3-mixing-two-animations).)
-- **Hanging something on a bone** (a sword in a hand) is done in the game by the bone's
-  name: [`BoneAttachment`](reference.md#boneattachment).
-- **Bending costs CPU time**, once per position of the mesh per frame, so keep a boned
-  mesh to a few hundred triangles. `CH_Lumen` in `examples/puppet` is 200 triangles on
-  5 bones; the flag in `examples/scene` 24 triangles on 4.
-- A bent mesh is always shaded smoothly.
-- A character made of **separate rigid parts**, each animated as an object, costs no
-  bending at all: `CH_Walker` in `examples/scene` is built that way.
-- At most 256 bones in an armature and 255 armatures in a file.
-
 ## Budgets: what a PS2 can take
 
 The PC and web builds enforce the memory limits below, so a scene that loads there
@@ -685,7 +274,7 @@ gltf2scene: target/assets/hopper/levels/LVL_Pond.scn: 19 objects, 16 meshes, 336
 ```
 
 A `COL_` collection gets two more lines: how many grab points it has (see
-[Grab points](#grab-points)), and the lookup cell for its triangles.
+[Grab points](blender-properties.md#grab-points)), and the lookup cell for its triangles.
 
 Notes follow it when something was left out, and a few problems stop the build:
 
@@ -716,9 +305,9 @@ appears on the TV.
 - **The camera or the sun is missing in the game.** Include → Data → Cameras and
   Punctual Lights are off by default in the exporter.
 - **The suns' colours do nothing.** The game has no `Ambient` resource: see
-  [Coloured lights](#coloured-lights).
+  [Coloured lights](lighting.md#coloured-lights-the-blender-side).
 - **A baked level is lit twice, or too dark.** Its material still has a Principled BSDF:
-  see [Baked light](#baked-light).
+  see [Baked light](lighting.md#baked-light-the-blender-side).
 - **Properties do nothing.** "Custom Properties" is off in the exporter, the property is
   on the mesh or the collection instead of the object, or its name is spelt differently
   (`Propspawn` is not `PropSpawn`).
@@ -746,3 +335,623 @@ appears on the TV.
 **Check quickly on the PC or the web** (`./x pc mygame --run`, `./x web mygame --run`):
 the picture comes from a software model of the PS2's graphics chip under the same
 limits.
+
+## The features of this chapter, one by one
+
+### Scenes from Blender
+
+#### What it is
+
+A level, a prop or a character is made in Blender, exported as a glTF file (`.glb`) per
+collection, and converted by the build into a `.scn` file the console reads without
+parsing. Loading it gives its meshes and textures; spawning it makes one entity per
+object, with Blender's name, parent and transform.
+
+#### Turn it on
+
+Name the collection by what it is (`LVL_`, `COL_`, `PROP_`, `CH_`), give it a glTF
+exporter that writes into the game's `assets/` folder, and build with `./x`. In the
+game, use the [`Scenes`](reference.md#scenes) resource.
+
+#### Smallest example
+
+```rust
+fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
+         mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
+    // LVL_Island and COL_Island, and the props its objects ask for.
+    let island = scenes.load_level("Island", &mut display, &mut meshes).unwrap();
+    scenes.spawn(island, &mut commands);
+}
+```
+
+#### Settings and defaults
+
+| Setting | What it is |
+|---|---|
+| `scenes.load_level(name, ..)` | `levels/LVL_<name>` with `collision/COL_<name>` if there is one, and the props it asks for |
+| `scenes.load(path, ..)` | Any scene file by its place in `assets/`, with `.scn` for `.glb` |
+| `scenes.load_prop(name, ..)`, `spawn_prop(name, transform, ..)` | `props/PROP_<name>`, once; then one more copy at a place |
+| `scenes.spawn(scene, &mut commands)` | Makes the entities; returns the root, which carries the scene's `AnimationPlayer` |
+| `scenes.spawn_under(scene, root, &mut commands)` | The same under an entity of your own |
+| `scenes.collision(level)` | What to collide with in a level |
+| `scenes.objects(scene)`, `marker(scene, name)` | What the file says, without spawning it |
+| Exporter: Custom Properties, Cameras, Punctual Lights on; +Y Up; Vertex Color "Active"; Animation mode "NLA Tracks" | The settings the exporter needs; the rest stays at its defaults |
+
+#### Blender properties
+
+- Names: [`LVL_<Name>`](#lvl_name-collections), [`COL_<Name>`](#col_name-collections),
+  [`PROP_<Name>`](#prop_name-collections), [`CH_<Name>`](#ch_name-collections),
+  [`DEV_<Name>`](#dev_name-collections) collections.
+- [`PropSpawn`](levels.md#the-propspawn-property): a prop appears at the object.
+- [`SpawnPoint`](levels.md#the-spawnpoint-property), [`Rotate`](blender-properties.md#the-rotate-property),
+  [`ColliderMarker`](collision.md#the-collidermarker-property): behaviour for a level's objects.
+- [Your own properties](blender-properties.md#your-own-properties): anything else arrives as an entry of
+  the entity's `Properties`.
+
+#### Example program
+
+- [`scene`](examples/scene.md): a level, its collision, two props and a character,
+  laid out the way a Blender game is.
+- [`gallery`](examples/gallery.md): props loaded and swapped by hand.
+- [`rally`](examples/rally.md), [`hopper`](examples/hopper.md): whole games on
+  Blender levels.
+
+#### Used in
+
+Every example in which `Scenes`, `SceneId` or `SceneError` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](aim.md#the-aim-targets-example) | `Scenes` at `examples/aim-targets/src/lib.rs` line 171; `SceneId` at line 136 |  |
+| [`auto-lod`](lod.md#the-auto-lod-example) | `Scenes` at `examples/auto-lod/src/lib.rs` line 102 |  |
+| [`bumps`](collision.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 |  |
+| [`cameras`](camera.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 |  |
+| [`climb`](climbing.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 |  |
+| [`debugs`](debugging.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 |  |
+| [`dusk`](lighting.md#the-dusk-example) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 |  |
+| [`extras`](models.md#the-extras-example) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 |  |
+| [`feet`](ik.md#the-feet-example) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 |  |
+| [`gallery`](examples/gallery.md) | `Scenes` at `examples/gallery/src/lib.rs` line 103; `SceneId` at line 64 |  |
+| [`gleamway`](examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 334; `SceneId` at `examples/gleamway/src/lib.rs` line 222 |  |
+| `grabs` | `Scenes` at `examples/grabs/src/lib.rs` line 165; `SceneId` at line 119 |  |
+| [`hopper`](examples/hopper.md) | `Scenes` at `examples/hopper/src/lib.rs` line 139; `SceneId` at line 76 |  |
+| [`lantern`](lighting.md#the-lantern-example) | `Scenes` at `examples/lantern/src/lib.rs` line 218; `SceneId` at line 113 |  |
+| [`layers`](animation.md#the-layers-example) | `Scenes` at `examples/layers/src/lib.rs` line 111; `SceneId` at line 74 |  |
+| [`levels`](levels.md#the-levels-example) | `Scenes` at `examples/levels/src/lib.rs` line 197; `SceneId` at line 98 |  |
+| `lod-props` | `Scenes` at `examples/lod-props/src/lib.rs` line 184; `SceneId` at line 184 |  |
+| [`motor`](characters.md#the-motor-example) | `Scenes` at `examples/motor/src/lib.rs` line 292 |  |
+| [`puppet`](animation.md#the-puppet-example) | `Scenes` at `examples/puppet/src/lib.rs` line 98; `SceneId` at line 55 |  |
+| [`rally`](examples/rally.md) | `Scenes` at `examples/rally/src/lib.rs` line 141; `SceneId` at line 134 |  |
+| [`scene`](examples/scene.md) | `Scenes` at `examples/scene/src/lib.rs` line 78; `SceneId` at line 53 |  |
+| `surfaces` | `Scenes` at `examples/surfaces/src/lib.rs` line 131 |  |
+| [`walker`](characters.md#the-walker-example) | `Scenes` at `examples/walker/src/lib.rs` line 237; `SceneId` at line 141 |  |
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2** (objects, parents, materials,
+  textures, camera, sun). `scene` takes 3.3 ms a frame there.
+- Not carried over: shape keys, modifiers other than Armature unless applied,
+  roughness, metal, normal maps, point and spot lights, orthographic cameras, the world
+  background.
+- Textures are at most 256x256 by default, with 256 colours; about 0.9 MB of video
+  memory is left for all textures of a 3D game.
+
+#### Guide and reference
+
+- Guide: [From Blender to the PS2](#the-layout),
+  [setting up the exporters](#setting-up-the-exporters-step-by-step),
+  [what carries over](#what-carries-over)
+- Reference: [`Scenes`](reference.md#scenes), [`SceneId`](reference.md#sceneid),
+  [`SceneError`](reference.md#sceneerror)
+- Related features: [Materials](models.md#materials), [Animations from Blender](animation.md#animations-from-blender),
+  [Level collision from Blender](collision.md#level-collision-from-blender),
+  [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties)
+
+## The Blender properties and names of this chapter
+
+### `LVL_<Name>` collections
+
+#### What it does
+
+A collection whose name starts with `LVL_` is the part of a level you see: the ground,
+the walls, the camera, the sun, and the empties that say where things go. With the
+[`COL_`](#col_name-collections) collection of the same name it makes one level.
+
+#### Where to put it in Blender
+
+It is the name of a **collection** in the Outliner, not a custom property. Give the
+collection a glTF exporter that writes to `assets/levels/LVL_<Name>.glb`.
+
+![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | The rest of the name is the level's name: `LVL_Island` is the level `Island`. Spelt exactly, capitals included |
+| Default | A collection with no prefix is not exported at all |
+
+#### What it becomes in the game
+
+The scene that [`Scenes::load_level("<Name>", ..)`](reference.md#scenes) loads, from
+`levels/LVL_<Name>.scn`, together with `collision/COL_<Name>.scn` if there is one and the
+props its [`PropSpawn`](levels.md#the-propspawn-property) objects ask for. See
+[Scenes from Blender](#scenes-from-blender) and
+[Switching and unloading levels](levels.md#switching-and-unloading-levels).
+
+#### Example
+
+In Blender, a collection named:
+
+```text
+LVL_Island        exported to //../assets/levels/LVL_Island.glb
+```
+
+In Rust:
+
+```rust
+let island = scenes.load_level("Island", &mut display, &mut meshes).unwrap();
+scenes.spawn(island, &mut commands);
+```
+
+#### Shown by
+
+- [`scene`](examples/scene.md): `LVL_Hamlet`, the starter level, with `COL_Hamlet`.
+- [`hopper`](examples/hopper.md): `LVL_Pond`, a platform level with its gems.
+- [`rally`](examples/rally.md): `LVL_Circuit`, a race track.
+- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `LVL_Hamlet`
+  and `LVL_Pond`, switched between while the game runs.
+- [`dusk`](lighting.md#the-dusk-example): `LVL_Yard`, a level with baked light.
+- [`gallery`](examples/gallery.md) and [`puppet`](animation.md#the-puppet-example): `LVL_Gallery`
+  and `LVL_Tank`, levels with no `COL_` collection.
+- [`aim-targets`](aim.md#the-aim-targets-example): `LVL_Range`, written by a script as Blender
+  would export it.
+- [`bumps`](collision.md#the-bumps-example): `LVL_Bumps`, a `.gltf` written by hand and loaded with
+  `Scenes::load("levels/LVL_Bumps.scn", ..)`.
+
+#### Used in
+
+Every example in which `file:assets/levels/LVL_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](aim.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` |  |
+| [`bumps`](collision.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` |  |
+| [`dusk`](lighting.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` |  |
+| [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` |  |
+| [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` |  |
+| `grabs` | the file `examples/grabs/assets/levels/LVL_Grabs.glb` |  |
+| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` |  |
+| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` |  |
+| [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/levels/LVL_Tank.glb` |  |
+| [`rally`](examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` |  |
+| [`scene`](examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` |  |
+| `surfaces` | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |
+
+#### Limits and messages
+
+- A file in the wrong folder gets this line from the build, and `load_level` will not
+  find it: `assets: note: props/LVL_X.glb is a LVL_ collection; it belongs in levels/`
+- For each file the converter prints one line, for example
+  `gltf2scene: target/assets/hopper/levels/LVL_Pond.scn: 19 objects, 16 meshes, 336
+  triangles, ...`
+- Objects in `levels/` get a triangle budget of 4,000 each from the
+  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+- The guide: [From Blender to the PS2: the layout](#the-layout).
+
+### `COL_<Name>` collections
+
+#### What it does
+
+A collection whose name starts with `COL_` holds the surfaces of a level that things
+collide with: floors, walls, ramps. It is never drawn. It belongs to the
+[`LVL_`](#lvl_name-collections) collection of the same name, and it is optional.
+
+#### Where to put it in Blender
+
+It is the name of a **collection** in the Outliner, not a custom property. Give the
+collection a glTF exporter that writes to `assets/collision/COL_<Name>.glb`. Keep its
+meshes simple: plain boxes and slopes, far fewer triangles than what you see.
+
+![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | The rest of the name must be the level's name: `COL_Island` goes with `LVL_Island` |
+| Default | No `COL_` collection: the level has collision only from its [`ColliderMarker`](collision.md#the-collidermarker-property) objects |
+
+#### What it becomes in the game
+
+The level's [`Collision`](reference.md#collision), which `scenes.collision(level)`
+gives ([Level collision from Blender](collision.md#level-collision-from-blender)), and its grab
+points, the [`Ledges`](reference.md#ledges) the converter finds in it
+([Grab points and vaulting](climbing.md#grab-points-and-vaulting-1)).
+
+#### Example
+
+In Blender, a collection named:
+
+```text
+COL_Island        exported to //../assets/collision/COL_Island.glb
+```
+
+In Rust, it comes with its level:
+
+```rust
+let island = scenes.load_level("Island", &mut display, &mut meshes).unwrap();
+let floor = scenes.collision(island).and_then(|collision| collision.ground(point, 0.5));
+```
+
+#### Shown by
+
+- [`scene`](examples/scene.md): `COL_Hamlet`, which the walker stands on.
+- [`hopper`](examples/hopper.md): `COL_Pond`, the stones a character jumps between.
+- [`rally`](examples/rally.md): `COL_Circuit`, the track's ground.
+- [`dusk`](lighting.md#the-dusk-example): `COL_Yard`, the floor the blob shadows lie on.
+- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `COL_Hamlet`
+  and `COL_Pond`, loaded and unloaded with their levels.
+
+#### Used in
+
+Every example in which `file:assets/collision/COL_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`dusk`](lighting.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` |  |
+| [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/collision/COL_Hamlet.glb` |  |
+| `grabs` | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
+| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/collision/COL_Pond.glb` |  |
+| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/collision/COL_Hamlet.glb` |  |
+| [`rally`](examples/rally.md) | the file `examples/rally/assets/collision/COL_Circuit.glb` |  |
+| [`scene`](examples/scene.md) | the file `examples/scene/assets/collision/COL_Hamlet.glb` |  |
+
+#### Limits and messages
+
+- The build prints two more lines for a `COL_` file, for example
+  `gltf2scene:   ledges: 128 pieces, 200.2 m in all, in 10x13 squares of 4 m (4384 bytes)`
+  and a line starting `gltf2scene:   collision: lookup cell`.
+- Too many triangles stops the build: `gltf2scene: the collision has N triangles; a level
+  holds 65535 at most. Cut the level into tiles (one COL_ collection each), or make the
+  collision coarser.`
+- A level wider than 512 m gets a line starting `gltf2scene:   WARNING: the collision is`.
+- A `COL_` file never gets automatic levels of detail.
+- [`NoGrab`](climbing.md#the-nograb-property) and [`Ledge`](climbing.md#the-ledge-property) are read only on objects of this
+  collection.
+- The guide: [Level collision from Blender](collision.md#1-level-collision-from-blender).
+
+### `PROP_<Name>` collections
+
+#### What it does
+
+A collection whose name starts with `PROP_` is a thing used on its own, any number of
+times: a lantern, a gem, a crate, an enemy. It is made once, at the collection's origin,
+and every copy in the game shares its meshes and textures.
+
+#### Where to put it in Blender
+
+It is the name of a **collection** in the Outliner, not a custom property. Model the
+prop around the world's origin and give the collection a glTF exporter that writes to
+`assets/props/PROP_<Name>.glb`.
+
+![The Collection tab of Blender's Properties editor: the Exporters panel with one glTF 2.0 exporter, its File Path, Format glTF Binary, and Custom Properties, Cameras and Punctual Lights ticked](images/blender/exporter.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | The rest of the name is the prop's name: `PROP_Lantern` is the prop `Lantern` |
+| Default | A collection with no prefix is not exported at all |
+
+#### What it becomes in the game
+
+A scene loaded from `props/PROP_<Name>.scn`. Three things place it:
+a [`PropSpawn`](levels.md#the-propspawn-property) property in a level (no code), and
+`Scenes::load_prop` and `Scenes::spawn_prop` from code
+([`Scenes`](reference.md#scenes)). See
+[Markers and templates](levels.md#markers-and-templates) and
+[Scenes from Blender](#scenes-from-blender).
+
+#### Example
+
+In Blender, a collection named:
+
+```text
+PROP_Bat          exported to //../assets/props/PROP_Bat.glb
+```
+
+In Rust, one copy at each marker:
+
+```rust
+let bat = scenes
+    .spawn_prop("Bat", at, &mut commands, &mut display, &mut meshes)
+    .unwrap();
+```
+
+#### Shown by
+
+- [`scene`](examples/scene.md): `PROP_Lantern` and `PROP_Flag`, placed by `PropSpawn`.
+- [`hopper`](examples/hopper.md): `PROP_Gem`, five copies placed by `PropSpawn`.
+- [`rally`](examples/rally.md): `PROP_PostRed`, `PROP_PostWhite`, `PROP_Tree` and
+  `PROP_Sign`, 89 copies around the track.
+- [`levels`](levels.md#the-levels-example): `PROP_Lantern` and `PROP_Gem`, copied onto markers
+  with `spawn_prop`.
+- [`gallery`](examples/gallery.md): five props shown one at a time, loaded from code.
+- [`extras`](models.md#the-extras-example): `PROP_Rock` and `PROP_Crate`, with `load_prop` and
+  `spawn_prop`.
+- [`auto-lod`](lod.md#the-auto-lod-example): `PROP_Statue`, a high-detail model the converter
+  cuts down.
+- [`gleamway`](examples/gleamway.md): the lanterns, the flag and the gems of its levels.
+
+#### Used in
+
+Every example in which `file:assets/props/PROP_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`auto-lod`](lod.md#the-auto-lod-example) | the file `examples/auto-lod/assets/props/PROP_Statue.glb` |  |
+| [`extras`](models.md#the-extras-example) | the file `examples/extras/assets/props/PROP_Crate.glb` |  |
+| [`gallery`](examples/gallery.md) | the file `examples/gallery/assets/props/PROP_Buoy.glb` |  |
+| [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/props/PROP_Flag.glb` |  |
+| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/props/PROP_Gem.glb` |  |
+| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` |  |
+| `lod-props` | the file `examples/lod-props/assets/props/PROP_Urns.glb` |  |
+| [`rally`](examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` |  |
+| [`scene`](examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` |  |
+
+#### Limits and messages
+
+- The first `spawn_prop` of a prop reads its file, which stops the game for a moment:
+  load it with the level (`levels.switch_to("Cave").with_prop("Bat")`) or with
+  `load_prop`.
+- A file in the wrong folder: `assets: note: levels/PROP_X.glb is a PROP_ collection; it
+  belongs in props/`
+- Objects in `props/` get a triangle budget of 2,000 each from the
+  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+- The guide: [Templates](levels.md#templates) and
+  [the layout](#the-layout).
+
+### `CH_<Name>` collections
+
+#### What it does
+
+A collection whose name starts with `CH_` is a character: its meshes, its armature if
+it has one, and its animations. The game loads it by its file's name and puts it on an
+entity of its own.
+
+#### Where to put it in Blender
+
+It is the name of a **collection** in the Outliner, not a custom property. Put the
+armature in the collection too. Give the collection a glTF exporter that writes to
+`assets/characters/CH_<Name>.glb`, with **Animation mode: NLA Tracks**.
+
+![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | The rest of the name is the character's name: `CH_Hero` |
+| Default | A collection with no prefix is not exported at all |
+
+#### What it becomes in the game
+
+A scene loaded with
+[`Scenes::load("characters/CH_<Name>.scn", ..)`](reference.md#scenes).
+Spawned, its root has an [`AnimationPlayer`](reference.md#animationplayer), and a
+boned mesh has a [`Skin`](reference.md#skin). See
+[Scenes from Blender](#scenes-from-blender),
+[Animations from Blender](animation.md#animations-from-blender) and
+[Bones and skins](animation.md#bones-and-skins).
+
+#### Example
+
+In Blender, a collection named:
+
+```text
+CH_Hero           exported to //../assets/characters/CH_Hero.glb
+```
+
+In Rust:
+
+```rust
+let hero = scenes.load("characters/CH_Hero.scn", &mut display, &mut meshes).unwrap();
+let player = commands.spawn(Transform::IDENTITY).id();
+scenes.spawn_under(hero, player, &mut commands);
+```
+
+#### Shown by
+
+- [`scene`](examples/scene.md): `CH_Walker`, made of separate rigid parts.
+- [`puppet`](animation.md#the-puppet-example) and [`extras`](models.md#the-extras-example): `CH_Lumen`, a
+  fish of 200 triangles on 5 bones.
+- [`hopper`](examples/hopper.md): `CH_Hopper`. [`rally`](examples/rally.md): `CH_Car`.
+- [`levels`](levels.md#the-levels-example) and [`gleamway`](examples/gleamway.md): `CH_Walker`.
+- [`climb`](climbing.md#the-climb-example), [`feet`](ik.md#the-feet-example) and
+  [`layers`](animation.md#the-layers-example): `CH_Climber`, `CH_Strider` and `CH_Layered`, boned
+  figures written by scripts as Blender would export them.
+
+#### Used in
+
+Every example in which `file:assets/characters/CH_*` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`climb`](climbing.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` |  |
+| [`extras`](models.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` |  |
+| [`feet`](ik.md#the-feet-example) | the file `examples/feet/assets/characters/CH_Strider.glb` |  |
+| [`gleamway`](examples/gleamway.md) | the file `examples/gleamway/assets/characters/CH_Walker.glb` |  |
+| [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
+| [`layers`](animation.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
+| [`levels`](levels.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
+| [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |  |
+| [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |  |
+| [`scene`](examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |  |
+
+#### Limits and messages
+
+- The examples' characters are modelled facing Blender's **+Y**, and their code turns
+  them from there.
+- A boned mesh is bent on the main CPU every frame: keep it to a few hundred triangles.
+  Objects in `characters/` get a triangle budget of 1,000 each from the
+  [automatic levels of detail](lod.md#the-lodtoptriangles-property).
+- `gltf2scene: armature 'X': a bone is outside the exported scene` stops the build: the
+  armature is not in the collection.
+- A file in the wrong folder: `assets: note: props/CH_X.glb is a CH_ collection; it
+  belongs in characters/`
+- The guide: [From Blender to the PS2: in the game](#in-the-game).
+
+### `DEV_<Name>` collections
+
+#### What it does
+
+A collection whose name starts with `DEV_`, or has none of the four prefixes, stays in
+the `.blend` file. It is the place for notes, reference pictures, size guides and
+things not finished yet.
+
+#### Where to put it in Blender
+
+It is the name of a **collection** in the Outliner, not a custom property. Do not give
+it an exporter: **File → Export → Export All Collections** writes only the collections
+that have one.
+
+![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | Any name: `DEV_Notes`, `DEV_Reference` |
+| Default | A collection without `LVL_`, `COL_`, `PROP_` or `CH_` is treated the same way |
+
+#### What it becomes in the game
+
+Nothing. No file is written for it, so the build and the game never see it. The other
+four prefixes are [`LVL_`](#lvl_name-collections), [`COL_`](#col_name-collections), [`PROP_`](#prop_name-collections) and
+[`CH_`](#ch_name-collections); see [Scenes from Blender](#scenes-from-blender).
+
+#### Example
+
+In Blender, a collection named:
+
+```text
+DEV_Notes         no exporter, no file
+```
+
+In Rust there is nothing to write: the game cannot ask for it.
+
+#### Shown by
+
+No example shows this yet. The small scene of the Blender screenshots
+(`tools/doc-shots/blender_shots.py`) has a `DEV_Notes` collection with one object,
+`Reference`, which is what the picture above shows.
+
+#### Used in
+
+Every example in which `"DEV_` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
+
+**None.** No example's code or assets have it.
+
+#### Limits and messages
+
+- The prefix itself is a habit, not a rule the tools check: what keeps a collection out
+  of the game is that it has no exporter. A `DEV_` collection that is given an exporter
+  into `assets/` is converted like any other file.
+- The build prints nothing about it.
+- The guide: [From Blender to the PS2: the layout](#the-layout).
+
+### Marker names: `<name>`, `<name>.001`, `<name>.002`
+
+#### What it does
+
+A marker is an object that says "something goes here" and nothing else. The game asks
+for it by its name, so the name is the contract between the level and the code. Copies
+that share the start of a name are a family: every bat, every crate.
+
+#### Where to put it in Blender
+
+It is the name of an **object**, usually an empty (Add → Empty → Plain Axes) in a
+`LVL_` collection. Duplicate it with Shift+D: Blender numbers the copies `Bat.001`,
+`Bat.002` by itself.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | Any name, spelt exactly, capitals included; at most 255 bytes |
+| Default | Every object already has a name, so every object can be asked for |
+
+#### What it becomes in the game
+
+A place the game reads from the file, with no entity needed:
+`scenes.marker(level, "<name>")` for one and `scenes.markers(level, "<name>")` for all
+whose names start so, in the order of their names
+([`Scenes`](reference.md#scenes)). `scenes.entity_named` gives the entity spawned
+for one. See [Markers and templates](levels.md#markers-and-templates).
+
+#### Example
+
+In Blender, three empties:
+
+```text
+Bat
+Bat.001
+Bat.002
+```
+
+In Rust:
+
+```rust
+let door: Option<Transform> = scenes.marker(level, "Door");
+for (name, at) in scenes.markers(level, "Bat") { /* a bat at each */ }
+```
+
+#### Shown by
+
+- [`levels`](levels.md#the-levels-example): `markers(level, "Lantern.")` in the hamlet and
+  `markers(level, "Stone.")` in the pond; a prop is copied onto each with `spawn_prop`.
+- [`gleamway`](examples/gleamway.md): `scenes.marker(level, "Goal")` is where the pond
+  level ends.
+- [`layers`](animation.md#the-layers-example), [`climb`](climbing.md#the-climb-example) and
+  [`feet`](ik.md#the-feet-example): `scenes.entity_named(player, name)` finds a bone's
+  entity by its name.
+
+#### Used in
+
+Every example in which `.marker` or `.markers` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 |  |
+| [`levels`](levels.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 |  |
+| `surfaces` | `.marker` at `examples/surfaces/src/lib.rs` line 142 |  |
+
+#### Limits and messages
+
+- `markers` matches the **start** of a name: `markers(level, "Bat")` also finds an
+  object called `Battery`. End a family's name with a dot (`"Bat."`) if that can happen,
+  and name the first one `Bat.000`.
+- A marker's rotation and scale arrive too. A marker inside another object is given
+  where it ends up in the level, after its parents.
+- Any object can be a marker, not only an empty.
+- A level that should say which prop appears where, with no code, uses
+  [`PropSpawn`](levels.md#the-propspawn-property) instead. A named place for the player is a
+  [`SpawnPoint`](levels.md#the-spawnpoint-property).
+- The tools print nothing about markers.
+- The guides: [Markers and templates](blender-properties.md#markers-and-templates) and
+  [Finding things by name](levels.md#finding-things-by-name).

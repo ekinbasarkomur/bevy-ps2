@@ -461,7 +461,7 @@ console**: see [what is not confirmed](effects.md#what-is-not-confirmed).
 Component: a source of particles (sparks, fire, dust), in 2D or in 3D. It holds all of
 its particles itself, in an array made once; a particle is not an entity. The entity's
 `Transform` is where particles start. The guide, with every setting, is
-[Effects](effects.md#particles).
+[Effects](particles.md#particles-1).
 
 | | |
 |---|---|
@@ -515,7 +515,7 @@ sprite. A game without an `Emitter` has none of its code and does none of its wo
 
 How the start velocities of an [`Emitter`](#emitter)'s particles differ.
 
-Guide: [Effects: The settings](effects.md#the-settings).
+Guide: [Effects: The settings](particles.md#the-settings).
 
 | Variant | |
 |---|---|
@@ -828,7 +828,7 @@ With several cameras, the one with the highest [`CameraPriority`](#camerapriorit
 used, and among equals the one that was made first. The components under
 [Cameras](#cameras) move a camera for you.
 
-Guide: [Effects: Particles](effects.md#particles).
+Guide: [Effects: Particles](particles.md#particles-1).
 
 | Field | Default | |
 |---|---|---|
@@ -863,7 +863,7 @@ This is the lighting a game gets without asking: one white light, worked out on 
 vector unit in 70 cycles a triangle. Two things go beyond it. A level looks best, and
 costs least, with its light **baked**: painted or baked into vertex colours in Blender
 and shown as it is ([`Mesh3d::unlit`](#mesh3d); see
-[Baked light](BLENDER.md#baked-light)). And what moves through such a level can be lit
+[Baked light](lighting.md#baked-light-the-blender-side)). And what moves through such a level can be lit
 in colour, by [`Sun`](#sun)s and an [`Ambient`](#ambient). `examples/dusk` does both.
 A [`PointLight`](#pointlight) adds a lantern's light to the lit meshes near it.
 
@@ -1559,7 +1559,7 @@ Component, given by `Scenes::spawn` to every mesh that has an armature in Blende
 makes the mesh follow its bones, which are ordinary entities that animations move.
 Nothing is set up by hand. `bone_count()` and `bounds()` (the box around the bent mesh
 this frame, in the mesh's own space; `None` before the first frame) are there for
-checks and for curiosity. See [Bones](BLENDER.md#bones) for the modelling rules.
+checks and for curiosity. See [Bones](animation.md#bones-the-blender-side) for the modelling rules.
 
 ### `Collision`
 
@@ -1650,7 +1650,7 @@ rolls, and no light falls on it.
 Component, beside a [`Mesh3d`](#mesh3d). Swaps `Mesh3d::mesh` by the entity's distance
 from the camera (the camera of the frame before, to the entity's origin).
 
-Guide: [More for models: 2. Level of detail](models.md#2-level-of-detail).
+Guide: [More for models: 2. Level of detail](lod.md#level-of-detail-by-distance).
 
 | Member | |
 |---|---|
@@ -1674,7 +1674,7 @@ Only the mesh changes: colour, texture and the rest of the `Mesh3d` stay.
 
 A system, not added by the plugin. In `Update` it gives every scene that is spawned its
 [`Lod`](#lod)s from the names of its objects (`Rock_LOD1` beside `Rock`; see
-[Level of detail from names](BLENDER.md#level-of-detail)), in the frame after the spawn.
+[Level of detail from names](lod.md#levels-of-detail-made-by-hand-the-blender-side)), in the frame after the spawn.
 It calls `Scenes::apply_lods`.
 
 ```rust
@@ -1713,7 +1713,7 @@ Does not combine with [`Lod`](#lod) or [`Skin`](#skin).
 Component, on the entity with the [`AnimationPlayer`](#animationplayer). Mixes a second
 animation into the one the player plays.
 
-Guide: [More for models: 3. Mixing two animations](models.md#3-mixing-two-animations).
+Guide: [More for models: 3. Mixing two animations](animation.md#mixing-two-animations).
 
 | Member | |
 |---|---|
@@ -1744,7 +1744,7 @@ Positions and scales are mixed along a straight line, rotations the shorter way 
 Component, on the entity with the [`AnimationPlayer`](#animationplayer) (beside an
 [`AnimationBlend`](#animationblend) or not). Up to `MAX_LAYERS` (8) more animations over
 what the player (and the blend) play, each on the bones of a [`BoneMask`](#bonemask). The
-guide is [More for models](models.md#layers-another-animation-on-part-of-the-body).
+guide is [More for models](animation.md#layers-another-animation-on-part-of-the-body).
 
 | Member | |
 |---|---|
@@ -1788,7 +1788,7 @@ Which bones a layer moves, by their names in Blender. `Copy`, made without alloc
 (can be a `const`); matched against the scene once. Up to `MASK_NAMES` (8) names besides
 a `bones` list.
 
-Guide: [More for models: Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body).
+Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 | Member | |
 |---|---|
@@ -1809,7 +1809,7 @@ animation does not move stands as in the file. `Additive`: what the layer's anim
 changes from the rest pose (the file's) is added, times the weight; bones it does not
 move are left alone.
 
-Guide: [More for models: Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body).
+Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 ### `Pick`
 
@@ -1823,7 +1823,7 @@ Guide: [More for models](models.md).
 Constant, 8: how many layers one [`AnimationLayers`](#animationlayers) holds (slots
 `0..MAX_LAYERS`).
 
-Guide: [More for models: Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body).
+Guide: [More for models: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
 
 ### `MASK_NAMES`
 
@@ -1840,12 +1840,12 @@ each time the animation plays through one of its events. With an
 [`AnimationBlend`](#animationblend) too, the events are those of whichever animation
 has more than half the weight.
 
-Guide: [More for models: 4. Animation events](models.md#4-animation-events).
+Guide: [More for models: 4. Animation events](animation.md#events-at-a-frame-of-an-animation).
 
 ### `AnimationEvent`
 
 Message. An animation has played through one of its events (from
-[Blender](BLENDER.md#animation-events) or `Scenes::add_animation_event`).
+[Blender](animation.md#animation-events) or `Scenes::add_animation_event`).
 
 | Field | |
 |---|---|
@@ -1871,7 +1871,7 @@ Component. Makes its entity a child of a bone (or any named object) of a spawned
 the first frame that object can be found; the entity's `Transform` is then relative to
 the bone, whose own y axis runs along it.
 
-Guide: [More for models: 5. Attaching to a bone](models.md#5-attaching-to-a-bone).
+Guide: [More for models: 5. Attaching to a bone](animation.md#attaching-to-a-bone).
 
 | Member | |
 |---|---|
@@ -1895,7 +1895,7 @@ Component, on the entity a character was spawned under (the one with its
 ground. Every frame, after the animations and blends, it puts each foot on the floor
 under it (in every loaded level's collision), lowers the hips when a foot must reach
 lower, and turns each thigh and shin with [`two_bone_ik`](#two_bone_ik). The guide is
-[More for models](models.md#7-feet-on-the-ground); `examples/feet` shows it. Not run on
+[More for models](ik.md#feet-on-the-ground); `examples/feet` shows it. Not run on
 a console yet.
 
 | Member | |
@@ -1916,7 +1916,7 @@ a console yet.
 
 The bones of one leg of a [`FootIk`](#footik), by their Blender names.
 
-Guide: [More for models: 7. Feet on the ground](models.md#7-feet-on-the-ground).
+Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
 
 | Member | |
 |---|---|
@@ -1944,7 +1944,7 @@ When a character has both, set `FootIk`'s weight to 0 while the hands hold somet
 (hanging, there is no floor under the feet, and it may move the hips). A job: a game
 without one has none of its code. `examples/climb` shows it. Not run on a console yet.
 
-Guide: [More for models: 8. Hands on points](models.md#8-hands-on-points).
+Guide: [More for models: 8. Hands on points](ik.md#hands-on-points).
 
 | Member | |
 |---|---|
@@ -1973,7 +1973,7 @@ turns the whole limb about `root`, the second then turns the lower bone about th
 joint's new place. Out of reach, the limb points straight at the target; too close, it
 folds as far as it can; the bones keep their lengths. No `acos` or `asin`.
 
-Guide: [More for models: 7. Feet on the ground](models.md#7-feet-on-the-ground).
+Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
 
 ```rust
 let (first, second) = two_bone_ik(shoulder, elbow, wrist, door_handle, Vec3A::NEG_Z);
@@ -1987,7 +1987,7 @@ Function. `turn_in_parent(turn, parent) -> Quat`: a turn in the world's axes as 
 whose parent is turned `parent` in the world must take it: put it before the bone's own
 `Transform::rotation`.
 
-Guide: [More for models: 7. Feet on the ground](models.md#7-feet-on-the-ground).
+Guide: [More for models: 7. Feet on the ground](ik.md#feet-on-the-ground).
 
 ## Levels and loading
 
@@ -2145,7 +2145,7 @@ way.
 
 The nearest point of a level to a point, from `Collision::closest_point`.
 
-Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2161,7 +2161,7 @@ every `Collision` together. Every question counts (`ground`, `push_out`, rays, s
 `closest_point`, the overlaps), also those a [`Character`](#character) or a follow
 camera asks.
 
-Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
 
 | Field | |
 |---|---|
@@ -2191,7 +2191,7 @@ A level's grab points: the edges a character can take hold of, where a floor tha
 be stood on meets a wall below it, with the ground at least 0.5 m down in front of the
 wall and 1.8 m of room above the floor. Kept in squares of 4 m seen from above, so a
 question looks only at the squares near the point it asks about. The guide is
-[Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+[Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 | Method | |
 |---|---|
@@ -2221,7 +2221,7 @@ Blender can be several pieces. Nothing here runs unless the game calls it.
 
 One straight piece of grab edge.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 | Field / method | |
 |---|---|
@@ -2249,7 +2249,7 @@ Guide: [Collision and movement](collision.md).
 
 What [`Ledges::find`](#ledges) counts as a ledge. The defaults are the converter's,
 whose `--ledge-...` options change them for a file (see
-[From Blender to the PS2](BLENDER.md#grab-points)).
+[From Blender to the PS2](blender-properties.md#grab-points)).
 
 | Field | Default | |
 |---|---|---|
@@ -2270,7 +2270,7 @@ them. Up to `vault_high` the answer is a [`Vault`](#vault), if there is room to 
 top or beyond a wall no thicker than `over`; higher, a [`Grab`](#grab), if there is room
 to hang. A pure function: ask it when the jump button is pressed.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 ```rust
 if pad.just_pressed(GamepadButton::South) {
@@ -2310,13 +2310,13 @@ Guide: [Collision and movement](collision.md).
 | `normal`, `along` | Out of the wall; along the ledge |
 | `up_to` | Where the feet stand after climbing up, if there is room on top (or beyond a thin wall) |
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 ### `Climber`
 
 A character's size and reach, for `vault_check`.
 
-Guide: [Collision and movement: 2d. Grab points and vaulting](collision.md#2d-grab-points-and-vaulting).
+Guide: [Collision and movement: 2d. Grab points and vaulting](climbing.md#grab-points-and-vaulting).
 
 | Field | Default | |
 |---|---|---|
@@ -2331,7 +2331,7 @@ Guide: [Collision and movement: 2d. Grab points and vaulting](collision.md#2d-gr
 
 A character hanging from a ledge: what it holds, where its body is, what it is doing.
 Plain data the game keeps (it is also a `Component`) and moves once a frame; no system
-runs. The guide is [Climbing](collision.md#2e-climbing-the-body-on-a-spring);
+runs. The guide is [Climbing](climbing.md#climbing-the-body-on-a-spring);
 `examples/climb` shows it. Not run on a console yet.
 
 | Member | |
@@ -2395,7 +2395,7 @@ a number), and rotations. The value and its velocity are the game's, in its own
 component. Used by [`Climb`](#climb) for the body hanging from the hands; also for a
 camera that eases after its target, the height of the hips, soft movement in menus.
 
-Guide: [Collision and movement: 2e. Climbing: the body on a spring](collision.md#2e-climbing-the-body-on-a-spring).
+Guide: [Collision and movement: 2e. Climbing: the body on a spring](climbing.md#climbing-the-body-on-a-spring).
 
 | Member | |
 |---|---|
@@ -2506,7 +2506,7 @@ What a shot, a moving ball, a punch or a blade meets among the [`Collider`](#col
 and whose they are. Methods on the [`Overlaps`](#overlaps) resource, which knows where
 every collider was at the end of the last frame (an entity despawned since is still
 named: ask with `Query::get`). A game that never asks has none of their code. The guide
-is [Collision: hit queries](collision.md#3b-hit-queries-shots-aiming-and-swings);
+is [Collision: hit queries](aim.md#hit-queries-shots-aiming-and-swings);
 `examples/targets` uses all of them.
 
 | Method | |
@@ -2532,7 +2532,7 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
 
 Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
 the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
-[Collision: aim assist](collision.md#aim-assist). A game that never calls it has none of
+[Collision: aim assist](aim.md#aim-assist). A game that never calls it has none of
 its code. `examples/aim` shows it alone. Not run on a console yet.
 
 | Field | Default | |
@@ -2561,13 +2561,13 @@ stick *= help.slow;
 Which target an [`Assist`](#assist) takes when several are in its cone: `Centre` (the
 default), the one nearest the middle of the screen; `Nearest`, the one nearest in metres.
 
-Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
 
 #### `AssistHelp`
 
 What an [`Assist`](#assist) does this frame.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings).
+Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | Field | |
 |---|---|
@@ -2582,7 +2582,7 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](colli
 Aim assist with no list of targets: [`AimTarget`](#aimtarget) on what may be aimed at,
 [`AimAssist`](#aimassist) on the camera, and the help read off its
 [`AimHelp`](#aimhelp). Guide: [Collision: aim assist by
-property](collision.md#aim-assist-by-property). The job is enlisted by the first
+property](aim.md#aim-assist-by-property). The job is enlisted by the first
 `AimAssist`: a game without one has none of its code. `examples/aim-targets` checks it.
 Not run on a console yet.
 
@@ -2645,7 +2645,7 @@ Component, added with [`AimAssist`](#aimassist): this frame's help.
 Which colliders a hit query sees. `HitFilter::ALL` (the default): every layer, no
 triggers.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings).
+Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | | |
 |---|---|
@@ -2658,7 +2658,7 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](colli
 
 Where a ray or a moving ball first meets a collider.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings).
+Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 | Field | |
 |---|---|
@@ -2673,14 +2673,14 @@ Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](colli
 methods `distance()`, `point()`, `normal()` and `entity()` (`None` for the level) work
 for both.
 
-Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings).
+Guide: [Collision and movement: 3b. Hit queries: shots, aiming and swings](aim.md#hit-queries-shots-aiming-and-swings).
 
 #### `HitOnce`
 
 Component (or keep it anywhere): remembers which entities a swing has hit, so a blade
 that stays in a target for several frames counts it once.
 
-Guide: [Collision and movement: A swept blade](collision.md#a-swept-blade).
+Guide: [Collision and movement: A swept blade](aim.md#a-swept-blade).
 
 | Method | |
 |---|---|
@@ -2695,7 +2695,7 @@ How much work the hit queries have been: running totals, as
 there). Fields `queries` (questions asked) and `shapes` (colliders tested exactly);
 `HitStats::total()` and `since(earlier)`.
 
-Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+Guide: [Collision and movement: Aim assist](aim.md#aim-assist).
 
 ### `OverlapStarted`
 
@@ -2752,7 +2752,7 @@ second (x and z; up and down belong to gravity); `jump` starts a jump if it stan
 stands up if there is room; it returns whether it is crouching. `room_to_stand(&collision,
 feet) -> bool` asks only. `current_height() -> f32` is `crouch_height` while crouching,
 `height` otherwise. With `shape`, `max_drop` and `crouching` left as they are, `walk`
-moves exactly as it always did. Guide: [Collision](collision.md#a-capsule-crouching-and-a-ledge-guard).
+moves exactly as it always did. Guide: [Collision](characters.md#a-capsule-crouching-and-a-ledge-guard).
 
 ```rust
 fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
@@ -2772,7 +2772,7 @@ means. It does not see `Collider`s or other characters.
 
 How a [`Character`](#character) feels the level.
 
-Guide: [Collision and movement: A capsule, crouching and a ledge guard](collision.md#a-capsule-crouching-and-a-ledge-guard).
+Guide: [Collision and movement: A capsule, crouching and a ledge guard](characters.md#a-capsule-crouching-and-a-ledge-guard).
 
 | | |
 |---|---|
@@ -2786,7 +2786,7 @@ the engine crouches and walks the entity's [`Character`](#character) by it on th
 level's collision and moves its `Transform` (where the feet are). Adding it gives the
 entity a `Character::default()`, a [`CharacterState`](#characterstate) and a
 `Transform` unless it has them. Guide:
-[Moving by intent](collision.md#moving-by-intent-components); `examples/motor`.
+[Moving by intent](characters.md#moving-by-intent-components); `examples/motor`.
 
 | Field | Default | |
 |---|---|---|
@@ -2954,7 +2954,7 @@ Custom properties set on objects in Blender arrive on their entities.
 Component: `Properties(pub Vec<(String, Value)>)`. All of an object's custom
 properties, the five the engine understands and any of your own.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](BLENDER.md#behaviour-custom-properties).
+Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 | Method | |
 |---|---|
@@ -2978,7 +2978,7 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 A custom property's value, as it arrived from Blender: `Value::Number(f32)` (a number;
 an on/off switch arrives as 1 or 0) or `Value::Text(String)`. Most games never name
 it: [`Properties::number`](#properties) and `Properties::text` give the value in the
-kind asked for. Guide: [From Blender to the PS2](BLENDER.md#behaviour-custom-properties).
+kind asked for. Guide: [From Blender to the PS2](blender-properties.md#behaviour-custom-properties).
 
 ```rust
 for (name, value) in &properties.0 {
@@ -2998,7 +2998,7 @@ Methods on Bevy's `App`: say once which custom property becomes which component,
 every entity later given [`Properties`](#properties) with it (each object of a spawned
 scene, or by hand) gets the component. A game that registers none has none of this code;
 the engine's own properties need no registering. Guide:
-[Blender: your own properties as components](BLENDER.md#your-own-properties-as-components).
+[Blender: your own properties as components](blender-properties.md#your-own-properties-as-components).
 
 | Method | |
 |---|---|
@@ -3040,7 +3040,7 @@ with several gives each a name, the property's text (`SpawnPoint` = `north gate`
 the game asks for one: `scenes.spawn_point(level, "north gate")`, without waiting for
 the entities.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](BLENDER.md#behaviour-custom-properties).
+Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 ```rust
 fn place(spawn_points: Query<&GlobalTransform, With<SpawnPoint>>) {
@@ -3054,7 +3054,7 @@ Component, from the property `Rotate` (a number): `Rotate { speed }` turns the e
 about its own up axis by `speed` radians a second; negative turns the other way. A game
 can add it to any entity of its own as well.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](BLENDER.md#behaviour-custom-properties).
+Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 The properties `ScrollU`, `ScrollV` and `NoFog` become [`UvScroll`](#uvscroll) and
 [`NoFog`](#nofog) on every drawn part of the object.
@@ -3065,7 +3065,7 @@ Component, from the property `ColliderMarker` (any value): the object is part of
 level's [`Collision`](#collision) and is not drawn. For blocking something without a
 `COL_` shape of its own, like the pond in `examples/scene`.
 
-Guide: [From Blender to the PS2: Behaviour: custom properties](BLENDER.md#behaviour-custom-properties).
+Guide: [From Blender to the PS2: Behaviour: custom properties](blender-properties.md#behaviour-custom-properties).
 
 ### `PropSpawn`
 

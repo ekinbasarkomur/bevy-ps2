@@ -42,7 +42,6 @@ version.workspace = true
 license.workspace = true
 publish = false
 
-
 [dependencies]
 ps2-rt.workspace = true
 ps2-gs.workspace = true

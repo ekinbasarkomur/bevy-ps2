@@ -247,7 +247,7 @@ other.
 **What the repository does differently.** For the character, the engine avoids the same
 problem by other means: `Character` cuts its move into up to four pieces no longer than
 its radius, and counts a long frame as a twentieth of a second
-([Collision: the character controller](../collision.md#5-the-character-controller)). The
+([Collision: the character controller](../characters.md#the-character-controller)). The
 guard needs a [ball sweep](collision.md#sphere-and-capsule-sweep), which is now built.
 
 **Used in:** Bullet's `m_ccdMotionThreshold` ("Don't do continuous collision detection

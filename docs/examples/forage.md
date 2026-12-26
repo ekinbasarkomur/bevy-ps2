@@ -44,21 +44,21 @@ a console a script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 214 |
-| [The character controller](../features/character-controller.md) | `.walk` at `src/lib.rs` line 317 |
-| [A clock that steps one TV frame](../features/frame-clock.md) | `Clock` at `src/lib.rs` line 177 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 302 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 303; `GamepadButton` at line 328 |
-| [Particles](../features/particles.md) | `Rng` at `src/lib.rs` line 193 |
-| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 241 |
-| [Random numbers that repeat](../features/random-numbers.md) | `Rng` at `src/lib.rs` line 193 |
-| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 309 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 459 |
-| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |
-| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 264; `SpriteAnimation` at line 264 |
-| [Sprites](../features/sprites.md) | `Sprite` at `src/lib.rs` line 252; `TextureId` at line 296 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 278 |
-| [Tile maps](../features/tile-maps.md) | `SpriteSheet` at `src/lib.rs` line 264 |
+| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 241 |
+| [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 252; `TextureId` at line 296 |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 278 |
+| [Sprite sheets and animation](../2d.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 264; `SpriteAnimation` at line 264 |
+| [Tile maps](../2d.md#tile-maps) | `SpriteSheet` at `src/lib.rs` line 264 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 214 |
+| [The character controller](../characters.md#the-character-controller-1) | `.walk` at `src/lib.rs` line 317 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 302 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 177 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 303; `GamepadButton` at line 328 |
+| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 309 |
+| [Particles](../particles.md#particles-2) | `Rng` at `src/lib.rs` line 193 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 459 |
+| [Random numbers that repeat](../time.md#random-numbers-that-repeat) | `Rng` at `src/lib.rs` line 193 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),
   [`Display`](../reference.md#display), [`FrameStats`](../reference.md#framestats),

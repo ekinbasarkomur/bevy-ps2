@@ -206,3 +206,135 @@ curl -sI -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.oci.image
     -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json" \
     https://registry-1.docker.io/v2/ps2dev/ps2dev/manifests/latest | grep -i docker-content-digest
 ```
+
+## The features of this chapter, one by one
+
+### Crash screens
+
+#### What it is
+
+Every failure says what it is: a Rust panic, a CPU fault, a stack overflow, running out
+of memory. On the console the message is drawn on the TV over whatever was on screen, and
+sent to the development machine if one is listening. A game started from a disc has no
+other way to tell you what went wrong.
+
+#### Turn it on
+
+Nothing to do: the runtime (`ps2-rt`) installs this in every program, with or without
+`Ps2Plugin`. On a PC the message goes to the terminal, on the web to the page's log.
+
+#### Smallest example
+
+```sh
+./x ps2 oops --release --run     # fails on purpose, in the way assets/oops.txt names
+```
+
+```text
+FAULT: read from an address that does not exist
+address 0x00000010
+at 0x0012a4c8 (called from 0x0012a3f0), stack 0x01ffe2a0
+(addr2line -e game.elf turns the two code addresses into lines)
+```
+
+#### Settings and defaults
+
+There is nothing to set. What each failure looks like:
+
+| Failure | Message | Exit status |
+|---|---|---|
+| A Rust panic | `PANIC: …`, with the file and line | 101 |
+| A CPU fault (console only) | `FAULT: …`, with the address and two code addresses | 102 |
+| A stack overflow | `stack overflow: the program used more than its 128 KB of stack …`, as a panic | 101 |
+| Out of memory | `OUT OF MEMORY: … bytes requested with … of 27262976 in use. A PS2 has no more.`, then a panic | 101 |
+| Out of video memory | `out of video memory: …`, as a panic | 101 |
+
+#### Blender properties
+
+None: this is set in code.
+
+#### Example program
+
+- [`oops`](#the-oops-example): panics, faults, overflows its stack or runs out of
+  memory on purpose, to show each message.
+- [`spin`](measuring.md#the-spin-example): hangs on purpose, to show that a stuck program cannot
+  lock up the console.
+
+#### Used in
+
+Nothing to look for in the examples' code: this is a tool or an option of the build, not
+something a program names.
+
+#### Cost and limits
+
+- Console status: **run on a real PlayStation 2**.
+- The program stops after the message; nothing is recovered.
+- The stack is checked once a frame on the console, so an overflow is reported as a
+  panic a little after it happened.
+- The memory limits are the same on every platform (26 MiB of heap, 4 MB of video
+  memory), so these failures show up on a PC first.
+- Turning a fault's code addresses into source lines needs the toolchain's `addr2line`
+  on the debug build's `.elf`.
+
+#### Guide and reference
+
+- Guide: [Troubleshooting: Failures while the game runs](#failures-while-the-game-runs),
+  [Performance: Memory budgets](performance.md#memory-budgets)
+- Reference: the exit statuses are in [Testing: The protocol](testing.md#the-protocol)
+- Related features: [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere),
+  [Debugging tools](debugging.md#debugging-tools), [More memory than a PS2 has](PLATFORMS.md#more-memory-than-a-ps2-has)
+
+## The examples of this chapter
+
+### The `oops` example
+
+#### What it shows
+
+A program that fails on purpose, to show what each kind of failure looks like on the TV: a
+panic, a CPU fault, a stack overflow or running out of memory.
+
+#### Picture
+
+![The example oops on screen](images/examples/oops.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc oops --run` |
+| In a browser | `./x web oops --run` |
+| On a console | `./x ps2 oops --release --run` |
+| Its checks | `./x pc oops --test`, `./x web oops --test`, `./x ps2 oops --release --test` |
+
+#### Controls
+
+None.
+
+#### What it checks
+
+No named checks. None: it fails on purpose, with status 101 or 102. The sweeps of every
+example leave it out on a PC and on the web
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Assets by name](assets.md#assets-by-name) | the file `assets/oops.txt` |
+| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 35 |
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
+  `ps2-rt`, `ps2-gs`.
+- **Assets:** 1 file in `examples/oops/assets/`. The build converts them ([Assets and file
+  names](assets.md)).
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/oops/src/lib.rs`; `assets/oops.txt` names the way it fails: `panic`, `fault`,
+`stack` or `memory`.
+
+#### See also
+
+- Guide: [Failures while the game runs](#failures-while-the-game-runs)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

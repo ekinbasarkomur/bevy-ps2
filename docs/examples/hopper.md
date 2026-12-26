@@ -47,32 +47,32 @@ script plays the first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Aim assist](../features/aim-assist.md) | `FollowCamera` at `src/lib.rs` line 177 |
-| [Assets by name](../features/assets.md) | the file `assets/characters/CH_Hopper.glb` |
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 128 |
-| [The character controller](../features/character-controller.md) | `Character` at `src/lib.rs` line 93; `.walk` at line 235 |
-| [Behaviour from custom properties](../features/custom-properties.md) | `Properties` at `src/lib.rs` line 211; `Rotate` at line 376; `PropSpawn` at line 211 |
-| [Fixed steps](../features/fixed-steps.md) | `Fixed` at `src/lib.rs` line 179 |
-| [A camera that follows](../features/follow-camera.md) | `FollowCamera` at `src/lib.rs` line 177; `Swing` at line 179 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 206 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 209; `GamepadButton` at line 250 |
-| [Level collision from Blender](../features/level-collision.md) | `Collision` at `src/lib.rs` line 409; `.ground` at line 236; `.push_out` at line 423 |
-| [3D meshes, a camera and a light](../features/meshes.md) | `Camera3d` at `src/lib.rs` line 183 |
-| [Characters moved by intent](../features/move-intent.md) | `Character` at `src/lib.rs` line 93 |
-| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 222 |
-| [Scenes from Blender](../features/scenes-from-blender.md) | `Scenes` at `src/lib.rs` line 139; `SceneId` at line 76 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 388 |
-| [Sound effects](../features/sound-effects.md) | `Audio` at `src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 |
-| [Spawn points](../features/spawn-points.md) | `SpawnPoint` at `src/lib.rs` line 157 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 192 |
-| [`CH_<Name>` collections](../properties/CH.md) (property) | the file `assets/characters/CH_Hopper.glb` |
-| [`COL_<Name>` collections](../properties/COL.md) (property) | the file `assets/collision/COL_Pond.glb` |
-| [`LVL_<Name>` collections](../properties/LVL.md) (property) | the file `assets/levels/LVL_Pond.glb` |
-| [`PROP_<Name>` collections](../properties/PROP.md) (property) | the file `assets/props/PROP_Gem.glb` |
-| [`PropSpawn`](../properties/PropSpawn.md) (property) | `"PropSpawn"` in `assets/levels/LVL_Pond.glb` |
-| [`Rotate`](../properties/Rotate.md) (property) | `"Rotate"` in `assets/levels/LVL_Pond.glb` |
-| [`SpawnPoint`](../properties/SpawnPoint.md) (property) | `"SpawnPoint"` in `assets/levels/LVL_Pond.glb` |
-| [Your own properties](../properties/your-own.md) (property) | `Properties` at `src/lib.rs` line 211 |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 192 |
+| [Scenes from Blender](../BLENDER.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 139; `SceneId` at line 76 |
+| [`LVL_<Name>` collections](../BLENDER.md#lvl_name-collections) | the file `assets/levels/LVL_Pond.glb` |
+| [`COL_<Name>` collections](../BLENDER.md#col_name-collections) | the file `assets/collision/COL_Pond.glb` |
+| [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Gem.glb` |
+| [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Hopper.glb` |
+| [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 177 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Hopper.glb` |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 142; `Sound` at line 196; `SoundId` at line 119 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 128 |
+| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 211; `Rotate` at line 376; `PropSpawn` at line 211 |
+| [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Pond.glb` |
+| [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/lib.rs` line 211 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 177; `Swing` at line 179 |
+| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 93; `.walk` at line 235 |
+| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 93 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 409; `.ground` at line 236; `.push_out` at line 423 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 206 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 209; `GamepadButton` at line 250 |
+| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 222 |
+| [Spawn points](../levels.md#spawn-points-1) | `SpawnPoint` at `src/lib.rs` line 157 |
+| [The `SpawnPoint` property](../levels.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Pond.glb` |
+| [The `PropSpawn` property](../levels.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Pond.glb` |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Camera3d` at `src/lib.rs` line 183 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 388 |
+| [Fixed steps](../time.md#fixed-steps) | `Fixed` at `src/lib.rs` line 179 |
 - **Engine types:** [`Audio`](../reference.md#audio),
   [`Camera3d`](../reference.md#camera3d), [`Character`](../reference.md#character),
   [`ClearColor`](../reference.md#clearcolor), [`Collision`](../reference.md#collision),
@@ -101,5 +101,5 @@ gem; `art/Pond.blend` is the source.
 
 ## See also
 
-- Guide: [The character controller](../collision.md#5-the-character-controller)
+- Guide: [The character controller](../characters.md#the-character-controller)
 - [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

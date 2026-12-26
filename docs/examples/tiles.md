@@ -64,20 +64,20 @@ first seconds.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Bevy's App and ECS on the console](../features/bevy-app.md) | `Ps2Plugin` at `src/lib.rs` line 400 |
-| [A scrolling 2D camera and parallax](../features/camera-2d.md) | `Camera2d` at `src/lib.rs` line 700; `Parallax` at line 446 |
-| [The character controller](../features/character-controller.md) | `.walk` at `src/lib.rs` line 589 |
-| [Fonts from a picture](../features/fonts.md) | `FontId` at `src/lib.rs` line 386 |
-| [Frame counters](../features/frame-counters.md) | `FrameStats` at `src/lib.rs` line 580 |
-| [The controller](../features/gamepad.md) | `Gamepad` at `src/lib.rs` line 582; `GamepadButton` at line 603 |
-| [Rectangles](../features/quads.md) | `Quad` at `src/lib.rs` line 511 |
-| [Recorded input and games that play by themselves](../features/recorded-input.md) | `self_play` at `src/lib.rs` line 405 |
-| [Checks that run the same everywhere](../features/self-checks.md) | `Checks` at `src/lib.rs` line 747 |
-| [Sprite sheets and animation](../features/sprite-animation.md) | `SpriteSheet` at `src/lib.rs` line 385; `SpriteAnimation` at line 465; `Repeat` at line 656; `SpriteAnimationFinished` at line 621 |
-| [Sprites](../features/sprites.md) | `Flip` at `src/lib.rs` line 466 |
-| [Text](../features/text.md) | `Text` at `src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 |
-| [Tile maps](../features/tile-maps.md) | `TileMap` at `src/lib.rs` line 425; `SpriteSheet` at line 385 |
-| [Tweens](../features/tweens.md) | `Repeat` at `src/lib.rs` line 656 |
+| [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 511 |
+| [Sprites](../2d.md#sprites) | `Flip` at `src/lib.rs` line 466 |
+| [Text](../2d.md#text) | `Text` at `src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 |
+| [Sprite sheets and animation](../2d.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 385; `SpriteAnimation` at line 465; `Repeat` at line 656; `SpriteAnimationFinished` at line 621 |
+| [Tile maps](../2d.md#tile-maps) | `TileMap` at `src/lib.rs` line 425; `SpriteSheet` at line 385 |
+| [A scrolling 2D camera and parallax](../2d.md#a-scrolling-2d-camera-and-parallax) | `Camera2d` at `src/lib.rs` line 700; `Parallax` at line 446 |
+| [Fonts from a picture](../2d.md#fonts-from-a-picture) | `FontId` at `src/lib.rs` line 386 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 400 |
+| [The character controller](../characters.md#the-character-controller-1) | `.walk` at `src/lib.rs` line 589 |
+| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 580 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 582; `GamepadButton` at line 603 |
+| [Recorded input and games that play by themselves](../input.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 405 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 747 |
+| [Tweens](../time.md#tweens) | `Repeat` at `src/lib.rs` line 656 |
 - **Engine types:** [`Align`](../reference.md#align),
   [`Camera2d`](../reference.md#camera2d), [`ClearColor`](../reference.md#clearcolor),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),

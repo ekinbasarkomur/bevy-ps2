@@ -439,3 +439,121 @@ about each.
 - [Rust in brief](rust-in-brief.md) and [Bevy in brief](bevy-in-brief.md): the language
   and the engine, as much as a game needs.
 - [The book's contents](README.md): every guide.
+
+## The examples of this chapter
+
+### The `hello` example
+
+#### What it shows
+
+The smallest program: it prints one line and reports success.
+
+#### Picture
+
+No picture: it draws nothing a picture could be taken of, or it is a program for the
+console only.
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc hello --run` |
+| In a browser | `./x web hello --run` |
+| On a console | `./x ps2 hello --release --run` |
+| Its checks | `./x pc hello --test`, `./x web hello --test`, `./x ps2 hello --release --test` |
+
+#### Controls
+
+None: it prints its lines and ends.
+
+#### What it checks
+
+No named checks. It prints one line and reports success (`ps2_rt::test::finish(0)`):
+`--test` passes when the program gets that far.
+
+#### Uses
+
+No feature's or property's section finds its names in this example.
+- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
+  `ps2-rt`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/hello/src/lib.rs`.
+
+#### See also
+
+- Guide: [First run: a PC](#first-run-a-pc)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+
+### The `quads` example
+
+#### What it shows
+
+A Bevy game loop: 500 bouncing quads and a square that the player steers. After 150 frames
+it checks timing, input and the picture, and keeps running.
+
+#### Picture
+
+![The example quads on screen](images/examples/quads.png)
+
+#### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc quads --run` |
+| In a browser | `./x web quads --run` |
+| On a console | `./x ps2 quads --release --run` |
+| Its checks | `./x pc quads --test`, `./x web quads --test`, `./x ps2 quads --release --test` |
+
+#### Controls
+
+Left stick or d-pad: move the square. Cross: make it flash.
+
+#### What it checks
+
+7 checks in a run on a PC (`./x pc quads --test`); the program prints each with `ok` or
+`FAIL`:
+
+- all quads are drawn
+- one frame per vertical blank
+- Time matches the frame count
+- Time delta is one frame
+- marker is on top at the top-left corner
+- player square is at the centre
+- picture is identical to the reference
+
+The source has 8 `.check(` calls: some run more than once, or only on some platforms.
+
+#### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 79 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 42 |
+| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 125 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 123; `GamepadButton` at line 141 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 168 |
+- **Engine types:** [`ClearColor`](reference.md#clearcolor),
+  [`Color`](reference.md#color), [`Display`](reference.md#display),
+  [`FrameStats`](reference.md#framestats), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Quad`](reference.md#quad). Crates under them: `ps2-rt`, `ps2-gs`.
+- **Assets:** none: everything is made in code.
+
+#### Console status
+
+Passed on a real PlayStation 2.
+
+#### Files
+
+`examples/quads/src/lib.rs`.
+
+#### See also
+
+- Guide: [First run: a PC](#first-run-a-pc)
+- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.

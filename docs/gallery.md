@@ -152,7 +152,7 @@ top of the sidebar; its sub-categories fold away, and the one the page is in is 
 A short page has a trail above its title (folder › sub-category, both links), and its
 previous and next pages stay inside its folder. The indexes' tables are written by
 `tools/doc-page.py index` from the pages, each of which names its category on a
-`Category:` line ([Contributing](../CONTRIBUTING.md#short-pages-examples-features-properties));
+`Category:` line ([Contributing](../CONTRIBUTING.md#chapters-where-examples-features-and-properties-are-explained));
 the site shows that line as the trail. A picture in a page of a folder is written
 `../images/<file>`, and a small one in a table as
 `<img src="../images/examples/<name>.png" width="128" alt="<name>">`.

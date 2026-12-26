@@ -93,23 +93,23 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
 
 ### Documentation
-- **Short pages in categories: a page for every feature, example and property.** Three
-  new folders of the book, each with an index by category and one short page per thing
-  with fixed sub-sections: `docs/features/` (93 features: what it is, how to switch it
-  on, the smallest example, settings and defaults, Blender properties, its example
-  program, cost and limits, guide and reference), `docs/examples/` (every example: what
-  it shows, a picture, how to run it, controls, the list of its checks, what it uses,
-  console status, files) and `docs/properties/` (36 Blender custom properties and naming
-  conventions: where to put it, value and default, what it becomes, an example, which
-  example program shows it, limits and messages). The pages link all three ways.
-  `docs/examples.md` (one long page) is gone; `docs/BLENDER.md` keeps the workflow and a
-  compact table that links to the property pages; README's feature table links to the
-  feature pages. `tools/doc-page.py example|property|feature <name>` starts a page from
-  what the repository says and `tools/doc-page.py index` keeps the indexes in step;
-  `tools/check-docs.py` fails when a page, a sub-section or a link between the three is
-  missing. The site (`./x gallery --docs`) shows the three folders as groups at the top
-  of the sidebar with sub-categories that fold, a trail above each short page, and
-  previous and next inside a folder.
+- **The book is chapters by topic.** A chapter explains one topic whole, in the same
+  order everywhere: what it is, the smallest code (quoted from an example), the Blender
+  side, each Blender property of the topic, the examples that show it with their checks,
+  what happens when you change something, common mistakes, costs. New chapters:
+  `docs/characters.md`, `docs/climbing.md`, `docs/animation.md`, `docs/ik.md`,
+  `docs/aim.md`, `docs/particles.md`, `docs/blender-properties.md`, `docs/measuring.md`
+  (their text was in `collision.md`, `models.md`, `BLENDER.md` and `effects.md`).
+  `docs/examples.md` (one long page) is gone: every example has a section in its
+  topic's chapter, the small games have a page each in `docs/examples/`, and three
+  tables list everything with a link to its section: [Examples](docs/examples/README.md),
+  [All features](docs/features.md), [All properties](docs/properties.md). Under every
+  feature and property is a table "Used in": every example that uses it, with file and
+  line, found by `tools/doc-page.py index` in the examples' code and assets; every
+  example has the reverse table. Code in the book is quoted from the examples under a
+  line "From `examples/...`", and `tools/check-docs.py` fails when it is no longer in
+  that file. `tools/doc-page.py example|property|feature <name> --chapter=docs/<chapter>.md`
+  starts a section; `tools/check-docs.py` fails when an example or a property has none.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
@@ -155,7 +155,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   moves are written, and only when they change; nothing is allocated per frame once
   every layer has played. A job: a game without `AnimationLayers` has none of its code,
   and players without it are moved as before. **Not run on a console yet.** Guide:
-  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
+  [More for models](docs/animation.md#layers-another-animation-on-part-of-the-body).
 - **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
   ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
@@ -238,7 +238,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   `DebugDraw::first_hit` and `DebugDraw::capsule_between`. The overlap pass now also
   forgets where its colliders were when the last one goes while touching nothing. The
   surface type of a level hit (stone, grass) is not built: it waits for a game that
-  needs it. Guide: [Collision](docs/collision.md#3b-hit-queries-shots-aiming-and-swings).
+  needs it. Guide: [Collision](docs/aim.md#hit-queries-shots-aiming-and-swings).
 - **`examples/targets`**: a crosshair that turns red over a target; shots that skip the
   shooter's own collider (which the camera's line passes through), pass a trigger and a
   friend on a layer the shot does not see, and stop at the wall in front of the third
@@ -261,7 +261,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   crouched stands up first or is not made. Measured on a PC (Apple M4, release, a
   twelve-triangle level, `what_a_walk_costs`): about 0.1 µs a walk for the ball, 0.5 µs
   for the capsule; on the console expected, not measured. Guide:
-  [Collision](docs/collision.md#a-capsule-crouching-and-a-ledge-guard).
+  [Collision](docs/characters.md#a-capsule-crouching-and-a-ledge-guard).
 - **`FollowCamera` tilts, aims over the shoulder, keeps out of walls with a ball, and
   eases with a spring.** New fields, all off by default (the camera's existing tests
   pass unchanged): `tilt_speed` (`.tilt(speed)`) lets the right stick's up and down
@@ -307,7 +307,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   unchanged, `quads` 5,705 and `rally` 6,287 bytes smaller (the compiler's layout
   after the jobs' ranks changed; nothing of the IK is in them). Its cost on a console is expected
   to be a few hundred float operations a character a frame, not measured. Guide:
-  [More for models](docs/models.md#7-feet-on-the-ground).
+  [More for models](docs/ik.md#feet-on-the-ground).
 - **`examples/feet`**: a figure of boxes on nine bones (made by
   `examples/feet/make-assets.py`, with "Stand" and "March") across a slope and on
   stairs made in code. 11 checks, passing on the PC and the web: both soles within 3 cm
@@ -338,7 +338,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   unchanged, `quads` +177 and `rally` −2,031 bytes, none of it grab code (no symbol of
   it is in them: the compiler's layout moved with one more module). The converted
   `COL_` files of the examples grow by 0 to 1.9 KB. Guide:
-  [Grab points and vaulting](docs/collision.md#2d-grab-points-and-vaulting).
+  [Grab points and vaulting](docs/climbing.md#grab-points-and-vaulting).
 - **`examples/ledges`**: a character walks along a row of blocks made in code, vaults a
   fence (0.8 m) and a block (1.1 m), grabs a 2.1 m block, hangs and pulls itself up
   (✕), lets go with □ or ○, and finds no ledge on a block under a low roof. 11 checks,
@@ -370,13 +370,13 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   and stopping at its end, up and over, letting go, the same at 50 and 60 frames a
   second). Measured on a PC (Apple M-series, release, not a console): at most 8 µs a
   frame in `examples/climb`; on a console expected well under 0.1 ms, not measured.
-  Guide: [Climbing](docs/collision.md#2e-climbing-the-body-on-a-spring).
+  Guide: [Climbing](docs/climbing.md#climbing-the-body-on-a-spring).
 - **Hands on points: `HandIk`.** Arms turned at the shoulder and elbow
   (`two_bone_ik`) so each hand reaches a point the game sets each frame (`targets`),
   the elbows bending backwards and out; arms named with `Leg` (an arm without a hand
   bone: `Leg::without_foot(upper, fore, hand_length)`). A job ranked with `FootIk`
   after the animations: a game without one has none of its code. Guide:
-  [More for models](docs/models.md#8-hands-on-points).
+  [More for models](docs/ik.md#hands-on-points).
 - **`examples/climb`**: a figure of boxes on thirteen bones (made by
   `examples/climb/make-assets.py`, arms without hand bones, no climbing animation)
   grabs a shelf on a wall made in code, lets go, grabs it again, moves along it across
@@ -578,7 +578,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,
   `embers` (34 checks on PC and web), and a new section,
-  [Particles](docs/effects.md#particles).
+  [Particles](docs/particles.md#particles-1).
   - `Emitter`, a component that holds a fixed number of particles in an array made
     once: no entity per particle, nothing allocated while it runs. A rate (so many a
     second) and bursts (`emitter.burst(n)`), a lifetime, a start velocity with a
@@ -1201,7 +1201,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   does the same). The converter writes such a material as unlit with the emission's
   colour and texture; before, it came out black. `Mesh3d::unlit` already existed and is
   what it sets; meshes with vertex colours and a Principled BSDF are lit on top of their
-  colours, as before. Guide: [docs/BLENDER.md](docs/BLENDER.md#baked-light).
+  colours, as before. Guide: [docs/BLENDER.md](docs/lighting.md#baked-light-the-blender-side).
 - **Coloured lights for what moves**: `Sun` (a component: colour, brightness, shining
   along its entity's −z; up to three are used) and `Ambient` (a resource: one colour
   from the sky above, one from the ground below). Inserting `Ambient` switches lit

@@ -1,48 +1,49 @@
 #!/usr/bin/env python3
-"""Starts a short page of the book and keeps the three indexes of short pages in step.
+"""Starts the section of an example, a Blender property or a feature in a chapter of the
+book, and keeps what is written from the examples' code in step.
 
-    tools/doc-page.py example <name> [--category="Collision and movement"]
-    tools/doc-page.py property <Name> [--category="Level and spawning"]
-    tools/doc-page.py feature <slug> [--title="Fog by distance"] [--category="Lighting and effects"]
+    tools/doc-page.py example <name> --chapter=docs/effects.md
+    tools/doc-page.py example <name> --page            (a whole small game: docs/examples/<name>.md)
+    tools/doc-page.py property <Name> --chapter=docs/effects.md
+    tools/doc-page.py feature "Fog by distance" --chapter=docs/effects.md
     tools/doc-page.py index [--check]
     tools/doc-page.py quotes
 
-The book has three folders of short pages, each with fixed sub-sections:
+The book is chapters by topic (docs/<topic>.md). A chapter explains its topic whole; in
+it, three kinds of section are known by their headings and checked by tools/check-docs.py:
 
-    docs/examples/<name>.md     one page per example program in examples/<name>
-    docs/properties/<Name>.md   one page per Blender custom property or naming convention
-    docs/features/<slug>.md     one page per feature of the engine
+    The `<name>` example      one for every folder of examples/, in one chapter (or a page
+                              of its own, docs/examples/<name>.md, for a whole small game)
+    The `<Name>` property     one for every Blender custom property the loader or the
+                              converter reads (the names Blender must use have fixed
+                              headings too: CONVENTIONS below)
+    a feature                 any section with a sub-section "Used in" that is not a property's
 
-`example`, `property` and `feature` write the page with everything that can be read from
-the repository filled in (an example's description, its header's controls, its checks,
-the engine's types it uses, its files; where a property is read; which examples name a
-feature) and a line `TODO: ...` wherever a person must write. tools/check-docs.py fails
-while a TODO is left. An existing page is not overwritten (`--force` does).
+`example`, `property` and `feature` write the section at the end of the chapter (or of
+its group of such sections) with everything that can be read from the repository filled
+in, and a line `TODO: ...` wherever a person must write. tools/check-docs.py fails while
+a TODO is left. The sub-sections a section must have are in NEEDED below.
 
-Every page says which category of its folder it is in, on its `Category:` line. `index`
-(which the three commands above run when they are done) reads those lines and rewrites
-the tables of docs/examples/README.md, docs/features/README.md and
-docs/properties/README.md: a page without a row gets one at the end of its category's
-table, a row whose page is gone is taken out, and each row's words are taken from its
-page (the first sentence of its first section). The order of the rows is kept, so move a
-row by hand to put it where it reads best.
+`index` writes what comes from looking through every example's code, asset scripts and
+asset files:
+- under every "Used in": the table of every example that uses the feature or property,
+  with the file and line. The text begins with a sentence that names what is looked for
+  ("Every example in which `Fog` or `NoFog` is found ..."): change the words in that
+  sentence to change the search. A name alone is a whole word of Rust code; `.ray` is a
+  method or field; `"SpawnPoint"` is that text in quotes, also in asset files;
+  `file:assets/levels/LVL_*` is a file of the example. The table's third column, "What
+  it does there", is yours to write and is kept, and so is what is written under the
+  table (the experiments to try).
+- under every example's "Uses": the table of every feature and property found in it,
+  linked, with where in the example it is.
+- the three tables at the end of the book (docs/examples/README.md, docs/features.md,
+  docs/properties.md): a row whose section is gone is taken out, a section without a
+  row gets one under "Not sorted yet" (move it to its category by hand), and an
+  example's row is led to where its section is now.
+`index --check` changes nothing and fails if anything would change: tools/check-docs.py
+runs it.
 
-`index` also writes where things are used, by looking through every example's code,
-asset scripts and asset files:
-- in every feature's and property's page, the table of "Used in": every example that
-  uses it, with the file and line. The section begins with a sentence that names what
-  is looked for ("Every example in which `Fog` or `NoFog` is found ..."): change the
-  words in that sentence to change the search. A name alone is a whole word of Rust
-  code; `.ray` is a method or field; `"SpawnPoint"` is that text in quotes, also in
-  asset files; `file:assets/levels/LVL_*` is a file of the example. The table's third
-  column, "What it does there", is yours to write and is kept, and so is what is
-  written under the table (the experiments to try).
-- in every example's page, the table of "Uses": every feature and property found in
-  it, linked, with where in the example it is.
-`index --check` changes nothing and fails if
-anything would change: tools/check-docs.py runs it.
-
-Code in these pages is quoted from the examples, which are compiled and checked, never
+Code in the book is quoted from the examples, which are compiled and checked, never
 made up. A quoted block has a line right above it that says where it is from:
 
     From `examples/mist/src/lib.rs`, lines 160-166:
@@ -51,9 +52,6 @@ made up. A quoted block has a line right above it that says where it is from:
 longer in that file: every line of it must be a line of the file, in order; indentation
 does not count, and lines may be left out where the block says `// ...`. When the file
 has only moved the code, `quotes` writes the line numbers again.
-
-A new category: write it on the page's `Category:` line (or give `--category=`); the
-index gets a heading for it at its end.
 """
 import os
 import re
@@ -62,7 +60,7 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# The fixed sub-sections of each kind of page, in order. tools/check-docs.py reads these.
+# The sub-sections of each kind of section, in order. tools/check-docs.py reads these.
 SECTIONS = {
     "examples": ["What it shows", "Picture", "Run it", "Controls", "Its assets", "A tour of the source", "What it checks", "Ideas to change", "Uses",
                  "Console status", "Files", "See also"],
@@ -73,9 +71,17 @@ SECTIONS = {
                  "Settings and defaults", "Blender properties", "Example program", "Used in", "Cost and limits",
                  "Guide and reference"],
 }
-# Sub-sections a page may still lack: the pages written before the book asked for a
-# walk through real code on every page. A page that has one must have it in its place.
-# (Empty once every page has been brought up; nothing new may be added here.)
+# What a section inside a chapter must have (an example with a page of its own has all
+# of SECTIONS). Anything else of SECTIONS that it has must stand in that order; a chapter
+# may put other sub-sections between them.
+NEEDED = {
+    "examples": ["Run it", "A tour of the source", "What it checks", "Ideas to change", "Uses"],
+    "properties": ["Value and default", "The same from code", "What the converter and the loader do", "Try changing", "Used in"],
+    "features": ["Try changing", "Used in"],
+}
+# Sub-sections a section may still lack: those written before the book asked for a walk
+# through real code everywhere. One that is there must be in its place.
+# (Empty once every chapter has been brought up; nothing new may be added here.)
 OPTIONAL = {
     "examples": {"Its assets", "A tour of the source", "Ideas to change"},
     "properties": {"The same from code", "What the converter and the loader do", "Try changing", "Common mistakes"},
@@ -160,28 +166,10 @@ def read(*parts):
     return open(os.path.join(ROOT, *parts), encoding="utf-8").read()
 
 
-def pages(kind):
-    """The names of a folder's pages (without .md), its index left out."""
-    folder = os.path.join(ROOT, "docs", kind)
-    return sorted(name[:-3] for name in os.listdir(folder) if name.endswith(".md") and name != "README.md") if os.path.isdir(folder) else []
-
-
 def book_pages():
     """Every Markdown file under docs/, from the top of the repository."""
     return [os.path.relpath(os.path.join(root, name), ROOT) for root, _, names in os.walk(os.path.join(ROOT, "docs"))
             for name in names if name.endswith(".md")]
-
-
-def section(text, heading):
-    """The text under a `## heading` of a page, to the next `## ` (code blocks left whole)."""
-    found = re.search(rf"^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    return found.group(1).strip() if found else ""
-
-
-def category(text):
-    """The category a page says it is in: `Category: [Examples](README.md) › Sound`."""
-    found = re.search(r"^Category: \[[^\]]+\]\(README\.md\) › (.+?)\s*$", text, re.M)
-    return found.group(1) if found else None
 
 
 def title(text):
@@ -204,15 +192,6 @@ def first_sentence(text):
         sentence = paragraph[:end.end()] if end else paragraph
         return sentence.rstrip(".:").replace("|", "\\|")
     return ""
-
-
-def linked(text, folder):
-    """The pages of ../<folder>/ a piece of Markdown links to, in order, each once."""
-    found = []
-    for name in re.findall(rf"\]\(\.\./{folder}/([\w.-]+)\.md(?:#[\w-]*)?\)", text):
-        if name not in found and name != "README":
-            found.append(name)
-    return found
 
 
 # --- What can be read from an example's folder ---------------------------------------------
@@ -366,13 +345,6 @@ def where_named(word, folders=("examples",), endings=(".rs", ".py")):
     return found
 
 
-def shown_by(text):
-    """The examples a property's page says show it (none, if it begins by saying none does:
-    what follows then names examples that use the same thing from code)."""
-    part = section(text, "Shown by")
-    return [] if part.startswith(NO_EXAMPLE["properties"]) else linked(part, "examples")
-
-
 def wrapped(text):
     """A page's long lines folded at 90 characters, as the book's pages are written. Tables,
     headings, pictures, code and the two lines `index` rewrites are left whole."""
@@ -475,39 +447,152 @@ def _in_use_block(content, number):
     return False
 
 
+# --- The book as parts: every heading with what is under it -----------------------------------
+# The titles of the sections of the names Blender must use (the other properties' sections
+# are titled "The `Name` property").
+CONVENTIONS = {
+    "LVL": "`LVL_<Name>` collections", "COL": "`COL_<Name>` collections", "PROP": "`PROP_<Name>` collections",
+    "CH": "`CH_<Name>` collections", "DEV": "`DEV_<Name>` collections",
+    "LOD-names": "`<name>_LOD1`, `_LOD2`, `_LOD3` object names",
+    "marker-names": "Marker names: `<name>`, `<name>.001`, `<name>.002`",
+    "animation-names": "Animation names: the names of NLA tracks", "bone-names": "Bone names",
+    "full-png": "`<picture>.full.png` file names", "your-own": "Your own properties",
+}
+INDEXES = {"examples": "docs/examples/README.md", "properties": "docs/properties.md", "features": "docs/features.md"}
+UNSORTED = "Not sorted yet"
+
+
+class Part:
+    """A heading of a page with what is under it. `body` is where its own text begins,
+    `next` where the next heading of any level is, `end` where the next heading of its
+    level or above is (so text[start:end] is the section with its sub-sections)."""
+
+    def __init__(self, path, level, title, anchor, start, body):
+        self.path, self.level, self.title, self.anchor, self.start, self.body = path, level, title, anchor, start, body
+        self.next = self.end = None
+        self.parent = None
+
+    def link(self, origin):
+        """The link to this part from a page."""
+        file = os.path.relpath(os.path.join(ROOT, self.path), os.path.dirname(os.path.join(ROOT, origin)))
+        if self.level <= 1:
+            return file
+        return ("" if self.path == origin else file) + "#" + self.anchor
+
+
+def parts(path, text):
+    """The parts of a page, in order. The anchors are the ones GitHub and the site give."""
+    found, seen, fenced, at = [], {}, False, 0
+    for line in text.split("\n"):
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        head = None if fenced else re.match(r"(#{1,6}) +(.*?)\s*$", line)
+        if head:
+            shown = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", head.group(2))
+            slug = re.sub(r"[^\w\- ]", "", shown.lower().replace("`", "")).replace(" ", "-")
+            count = seen.get(slug, 0)
+            seen[slug] = count + 1
+            found.append(Part(path, len(head.group(1)), head.group(2), slug if count == 0 else f"{slug}-{count}", at, at + len(line) + 1))
+        at += len(line) + 1
+    for at, part in enumerate(found):
+        part.next = found[at + 1].start if at + 1 < len(found) else len(text)
+        part.end = next((other.start for other in found[at + 1:] if other.level <= part.level), len(text))
+        part.parent = next((other for other in reversed(found[:at]) if other.level < part.level), None)
+    return found
+
+
+_book = {}
+_examples = {}
+
+
+def book():
+    """{path: (text, parts)} for every page of docs/."""
+    if not _book:
+        for path in sorted(book_pages()):
+            text = read(path)
+            _book[path] = (text, parts(path, text))
+    return _book
+
+
+def children(part):
+    return [other for other in book()[part.path][1] if other.parent is part]
+
+
+def text_of(part):
+    return book()[part.path][0][part.start:part.end]
+
+
+def body_of(part):
+    """A part's own text and its sub-sections', without its heading."""
+    return book()[part.path][0][part.body:part.end]
+
+
+def example_of(part):
+    """The example a part is the section or the page of, or None."""
+    found = re.fullmatch(r"The `([\w-]+)` example", part.title)
+    if found:
+        return found.group(1)
+    if part.level == 1 and part.path.startswith("docs/examples/") and not part.path.endswith("README.md"):
+        return os.path.basename(part.path)[:-3]
+    return None
+
+
+def property_of(part):
+    """The property or name a part is the section of, or None."""
+    found = re.fullmatch(r"The `(\w+)[^`]*` property", part.title)
+    if found:
+        return found.group(1)
+    if part.level > 1 and part.path not in INDEXES.values():
+        return next((key for key, title in CONVENTIONS.items() if part.title == title), None)
+    return None
+
+
+def places(kind):
+    """{name: part} for the examples or the properties that have a section or a page;
+    for the features, {path#anchor: part}: every section with a "Used in" under it that
+    is not a property's."""
+    found = {}
+    for path, (_, held) in book().items():
+        for part in held:
+            if kind == "features":
+                if part.title == "Used in" and part.parent is not None and property_of(part.parent) is None:
+                    found[f"{part.parent.path}#{part.parent.anchor}"] = part.parent
+                continue
+            name = example_of(part) if kind == "examples" else property_of(part)
+            if name:
+                if name in found:
+                    found[name + " (twice)"] = part
+                found[name] = found.get(name, part)
+    return found
+
+
+def owner(part):
+    """The example a part is inside (itself, or a section above it), or None."""
+    while part is not None:
+        if example_of(part):
+            return example_of(part)
+        part = part.parent
+    return None
+
+
+# --- "Used in" and "Uses" ----------------------------------------------------------------------
 def looked_for(text):
-    """The words a page's "Used in" says to look for."""
-    found = USED_IN.search(section(text, "Used in") + "\n")
+    """The words a "Used in" says to look for."""
+    found = USED_IN.search(text + "\n")
     return re.findall(r"`([^`]+)`", found.group(2)) if found else []
 
 
-def default_words(kind, name, text):
-    """What to look for when a page does not say yet: a feature's types (the entries of the
-    reference its "Guide and reference" links to), a property's name in quotes."""
+def default_words(name):
+    """What a property's "Used in" looks for when it does not say yet: its name in quotes."""
     special = {"LVL": ["file:assets/levels/LVL_*"], "COL": ["file:assets/collision/COL_*"], "PROP": ["file:assets/props/PROP_*"],
                "CH": ["file:assets/characters/CH_*"], "DEV": ['"DEV_'], "LOD-names": ['"_LOD', "lods_from_names"], "full-png": ["file:.full.png"],
                "marker-names": [".marker", ".markers"], "animation-names": [".animation"], "bone-names": ["BoneAttachment", "BoneMask", ".entity_named"],
                "Event": ['"Event.'], "your-own": [".property", ".property_with", "Properties"]}
-    if kind == "properties":
-        return special.get(name, [f'"{name}"'])
-    # A feature: the entries of the reference its "Guide and reference" links to, the
-    # first of them and those that few other features' pages link to (a name like
-    # `Display` or `Mesh3d`, that every page mentions, says nothing about a feature).
-    names = {heading.lower(): heading for heading in re.findall(r"^###+ `(\w+)`", read("docs", "reference.md"), re.M)}
-
-    def linked_types(page):
-        words = []
-        for anchor in re.findall(r"\]\(\.\./reference\.md#(\w+)\)", section(page, "Guide and reference")):
-            if anchor in names and names[anchor] not in words:
-                words.append(names[anchor])
-        return words
-
-    others = [word for other in pages("features") for word in linked_types(read("docs", "features", other + ".md"))]
-    return [word for at, word in enumerate(linked_types(text)) if at == 0 or others.count(word) < 3]
+    return special.get(name, [f'"{name}"'])
 
 
 def uses(words):
-    """{example: [(word, file, line)]} for the words a page looks for."""
+    """{example: [(word, file, line)]} for the words a section looks for."""
     found = {}
     for word in words:
         for name in example_names():
@@ -528,25 +613,25 @@ def where_words(hits, name=None):
     return "; ".join(out)
 
 
-def used_in(kind, name, text):
-    """A feature's or a property's page with its "Used in" written again: the sentence that
-    says what is looked for (made from the defaults if the page has none) and the table.
-    What a person wrote under the table (the experiments) stays."""
-    part = re.search(r"^## Used in[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    old = part.group(1) if part else ""
-    words = [] if old.strip().startswith("Nothing to look for") else looked_for(text) or default_words(kind, name, text)
-    rest = ""
+def used_in(part, old):
+    """The text under a "Used in" heading, written again: the sentence that says what is
+    looked for and the table. The third column and what is under the table are kept."""
+    name = property_of(part.parent) if part.parent is not None else None
+    words = [] if old.strip().startswith("Nothing to look for") else looked_for(old) or (default_words(name) if name else [])
+    rest, examples = "", _examples or places("examples")
     if not words:
         body = NOT_USED
         rest = old.strip()[len(body.strip()):].strip() if old.strip().startswith(body.strip()) else old.strip()
     else:
         listed = ", ".join(f"`{word}`" for word in words[:-1]) + (" or " if len(words) > 1 else "") + f"`{words[-1]}`"
         found = uses(words)
-        # The third column is a person's: what the example does with it. It is kept.
         said = dict(re.findall(r"^\| \[`([\w-]+)`\]\([^)]*\) \|[^|]*\|([^|\n]*)\|[ \t]*$", old, re.M))
+
+        def linked(example):
+            return f"[`{example}`]({examples[example].link(part.path)})" if example in examples else f"`{example}`"
+
         rows = (["| Example | Where | What it does there |", "|---|---|---|"]
-                + [f"| [`{example}`](../examples/{example}.md) | {where_words(hits, example)} | {said.get(example, '').strip()} |"
-                   for example, hits in sorted(found.items())]
+                + [f"| {linked(example)} | {where_words(hits, example)} | {said.get(example, '').strip()} |" for example, hits in sorted(found.items())]
                 if found else ["**None.** No example's code or assets have it."])
         body = wrapped(f"Every example in which {listed} is found {USED_IN_NOTE}:") + "\n\n" + "\n".join(rows) + "\n"
         sentence = USED_IN.search(old + "\n")
@@ -556,37 +641,33 @@ def used_in(kind, name, text):
             rest = re.sub(r"\A\*\*None\.\*\*[^\n]*\n?", "", rest).strip()
         elif not old.strip().startswith("Nothing to look for"):
             rest = old.strip()
-    new = "## Used in\n\n" + body + ("\n" + rest + "\n" if rest else "") + "\n"
-    if part:
-        return text[:part.start()] + new + text[part.end():]
-    # A page without the section yet: before the section that follows it in the fixed order.
-    following = SECTIONS[kind][SECTIONS[kind].index("Used in") + 1]
-    at = re.search(rf"^## {re.escape(following)}[ \t]*$", text, re.M)
-    return text[:at.start()] + new + text[at.start():] if at else text.rstrip("\n") + "\n\n" + new
+    return "\n" + body + ("\n" + rest + "\n" if rest else "") + "\n"
 
 
-def uses_table(name):
+def uses_table(name, origin):
     """The table of an example's "Uses": every feature and every property found in it, each
-    with a link to its page and where in the example it is. Written from the same search
-    as the other pages' "Used in"."""
+    with a link to its section and where in the example it is. Written from the same search
+    as the "Used in" of those sections."""
     rows = []
-    for kind, label in (("features", ""), ("properties", " (property)")):
-        for page in pages(kind):
-            text = read("docs", kind, page + ".md")
-            hits = [(word, *where) for word in looked_for(text) for where in [find_word(word, name)] if where]
+    for path, (text, held) in sorted(book().items()):
+        for part in held:
+            if part.title != "Used in" or part.parent is None:
+                continue
+            hits = [(word, *where) for word in looked_for(text[part.body:part.next]) for where in [find_word(word, name)] if where]
             if hits:
-                rows.append(f"| [{title(text)}](../{kind}/{page}.md){label} | {where_words(hits)} |")
+                rows.append(f"| [{part.parent.title}]({part.parent.link(origin)}) | {where_words(hits)} |")
     if not rows:
-        return "No feature's or property's page finds its names in this example."
-    return "\n".join(["| Feature or property | Where in this example |", "|---|---|"] + rows)
+        return "No feature's or property's section finds its names in this example.\n"
+    return "\n".join(["| Feature or property | Where in this example |", "|---|---|"] + rows) + "\n"
 
 
-USES_TABLE = re.compile(r"(^## Uses[ \t]*\n\n)(?:(?:\|[^\n]*\n)+|No feature's or property's page[^\n]*\n|- \*\*Features:\*\*[^\n]*\n- \*\*Properties:\*\*[^\n]*\n)", re.M)
+USES_TABLE = re.compile(r"\A\n*(?:(?:\|[^\n]*\n)+|No feature's or property's (?:page|section)[^\n]*\n)")
 
 
-def example_page(name, group):
+# --- The pages a new thing starts from ---------------------------------------------------------
+def example_page(name):
+    """An example's page, as it would stand in docs/ (links are from there)."""
     words, top = description(name), header(name)
-    # The header's paragraphs that begin with a control ("Left stick or d-pad: walk").
     controls = [line.strip() for line in re.split(r"\n\s*\n", top)
                 if re.match(r"\W*(Left stick|Right stick|The left stick|D-pad|The d-pad|START|SELECT|L1|R1|L2|R2|Cross|Circle|Square|Triangle|"
                             r"Nothing to steer|[✕○□△])", line.strip())]
@@ -597,9 +678,9 @@ def example_page(name, group):
     console = "TODO: say whether its checks have passed on a real PlayStation 2. Until they have: Not run on a console yet."
     if re.search(r"not (been )?run on a (real )?console", top, re.I):
         console = "Not run on a console yet."
-    out = [f"# `{name}`", "", f"Category: [Examples](README.md) › {group}", "",
+    out = [f"# The `{name}` example", "",
            "## What it shows", "", words or "TODO: one or two sentences on what the example shows.", "",
-           "## Picture", "", f"![The example {name} on screen](../images/examples/{name}.png)" if picture else
+           "## Picture", "", f"![The example {name} on screen](images/examples/{name}.png)" if picture else
            "No picture yet: `./x gallery`, then `python3 tools/doc-shots/examples.py` makes one.", "",
            "## Run it", "", "| Where | Command |", "|---|---|", f"| In a window on a PC | `./x pc {name} --run` |",
            f"| In a browser | `./x web {name} --run` |", f"| On a console | `./x ps2 {name} --release --run` |",
@@ -619,168 +700,209 @@ def example_page(name, group):
     out += ["", "TODO: beside each check, what it proves.", "", "## Ideas to change", "",
             "TODO: three or four small edits and what each does. Only what you have tried, or what follows from code you read.", "",
             "| Change | What happens |", "|---|---|", "| TODO | |"]
-    out += ["", "## Uses", "", uses_table(name), "",
-            "- **Engine types:** " + (", ".join(f"[`{kind}`](../reference.md#{kind.lower()})" for kind in types) or "none of `bevy_ps2`") + "."
+    out += ["", "## Uses", "", "| Feature or property | Where in this example |", "|---|---|", "",
+            "- **Engine types:** " + (", ".join(f"[`{kind}`](reference.md#{kind.lower()})" for kind in types) or "none of `bevy_ps2`") + "."
             + (f" Crates: {', '.join(f'`{crate}`' for crate in crates)}." if crates else ""),
-            "- **Assets:** " + ("see Files below. TODO: say how they are made." if os.path.isdir(os.path.join(ROOT, "examples", name, "assets"))
-                                else "none: everything is made in code."),
             "", "## Console status", "", console, "", "## Files", ""] + files_of(name)
-    out += ["", "## See also", "", "- TODO: the guide of its feature, and examples close to it.",
-            "- [The examples' gallery](../gallery.md) runs it in a web page with its code beside it.", ""]
+    out += ["", "## See also", "", "- TODO: examples close to it.",
+            "- [The examples' gallery](gallery.md) runs it in a web page with its code beside it.", ""]
     return "\n".join(out)
 
 
-def property_page(name, group):
-    shown = where_named(name)
+def property_page(name):
     read_by = [path for path in ("crates/bevy_ps2/src/scene.rs", "crates/bevy_ps2/src/aim.rs", "tools/gltf2scene.py", "tools/lod.py")
                if os.path.isfile(os.path.join(ROOT, path)) and re.search(rf'"{re.escape(name)}\b', read(path))]
-    out = [f"# `{name}`", "", f"Category: [Properties](README.md) › {group}", "",
+    out = [f"# The `{name}` property", "",
            "## What it does", "", "TODO: one or two sentences." + (f" (It is read in {', '.join(f'`{path}`' for path in read_by)}.)" if read_by else ""), "",
            "## Where to put it in Blender", "",
            "TODO: on which kind of object (Object tab → Custom Properties → New), collection, material or file name. A property on a "
            "collection, a mesh or a material is not carried over.", "",
            "## Value and default", "", "| | |", "|---|---|", "| Value | TODO |", "| Default | TODO |", "",
-           "## What it becomes in the game", "", "TODO: the component or resource, linked to its entry in [the reference](../reference.md) "
-           "and to its feature's page in [Features](../features/README.md).", "",
-           "## Example", "", "In Blender, on the object `TODO`:", "", "```text", f"{name} = TODO", "```", "", "In Rust:", "", "```rust", "// TODO", "```", "",
-           "## The same from code", "", "TODO: the component or call that does the same for something spawned in code, quoted from an example.", "",
+           "## What it becomes in the game", "", "TODO: the component or resource, linked to its entry in [the reference](reference.md).", "",
+           "## Example", "", "In Blender, on the object `TODO`:", "", "```text", f"{name} = TODO", "```", "",
+           "## The same from code", "", "TODO: the component or call that does the same for something spawned in code, quoted from an example "
+           "under a line \"From `examples/<name>/src/lib.rs`:\".", "",
            "## What the converter and the loader do", "", "TODO: where the value travels: the converter (`tools/gltf2scene.py`), the scene file, "
            "the loader (`crates/bevy_ps2/src/scene.rs`), and the function that decides.", "",
            "## Try changing", "", "| Change in Blender | What happens |", "|---|---|", "| TODO | |", "",
            "## Common mistakes", "", "- TODO: the mistake, and what you see.", "",
-           "## Shown by", ""]
-    out += [f"- [`{example}`](../examples/{example}.md): TODO: how it uses the property." for example in shown] or [NO_EXAMPLE["properties"]]
-    out += ["", "## Limits and messages", "", "- TODO: limits, and the lines the converter or the loader prints about it.",
-            "- The exporter must have **Include → Custom Properties** on, or it does not arrive.", ""]
+           "## Used in", "", "",
+           "## Limits and messages", "", "- TODO: limits, and the lines the converter or the loader prints about it.",
+           "- The exporter must have **Include → Custom Properties** on, or it does not arrive.", ""]
     return "\n".join(out)
 
 
-def feature_page(slug, group, shown_as):
-    out = [f"# {shown_as}", "", f"Category: [Features](README.md) › {group}", "",
-           "## What it is", "", "TODO: two or three sentences.", "",
-           "## Turn it on", "", "TODO: the component, resource, plugin or cargo feature that switches it on. Say \"it costs nothing unless used\" "
-           "where a game without it has none of its code.", "",
+def feature_page(shown_as):
+    out = [f"# {shown_as}", "",
+           "TODO: what it is and when you would want it, in two or three plain sentences.", "",
            "## Smallest example", "", "From `examples/TODO/src/lib.rs`:", "", "```rust", "// TODO: a few lines quoted from an example, never made up",
-           "```", "",
-           "## How it works", "", "TODO: a walk through the snippet: what each part does, in order, and what runs when.", "",
-           "## A bigger example", "", "TODO: a real use from an example, with the file and lines, and how it works with other features.", "",
+           "```", "", "TODO: a walk through the snippet: what each part does, in order, and what runs when.", "",
            "## Try changing", "", "Only what you have tried, or what follows from code you read (say which function decides it).", "",
            "| Change | What you see | What a check reports |", "|---|---|---|", "| TODO | | |", "",
            "## Common mistakes", "", "- TODO: the mistake, and its symptom (\"nothing appears: you forgot X\").", "",
-           "## Settings and defaults", "", "| Setting | Default | What it is |", "|---|---|---|", "| TODO | | |", "",
-           "## Blender properties", "", "TODO: links to the pages in [Properties](../properties/README.md) that drive it, or \"None: this is set in code.\"", "",
-           "## Example program", ""]
-    named = [name for name in pages("examples") if f"../features/{slug}.md" in read("docs", "examples", name + ".md")]
-    folder = os.path.isfile(os.path.join(ROOT, "examples", slug, "Cargo.toml"))
-    if folder and slug not in named:
-        named.insert(0, slug)
-    out += [f"- [`{name}`](../examples/{name}.md): TODO: what it shows of the feature." for name in named] or [NO_EXAMPLE["features"]]
-    out += ["", "## Cost and limits", "", "- Console status: TODO: \"run on a real PlayStation 2\", or \"built for the console, not run on one yet\".",
-            "- TODO: capacities, what it costs, what is not there.", "",
-            "## Guide and reference", "", "- Guide: TODO: a link to the guide's section.",
-            "- Reference: TODO: links to the entries in [the reference](../reference.md).", "- Related features: TODO", ""]
+           "## Used in", "", "Every example in which `TODO` is found " + USED_IN_NOTE + ":", "", "",
+           "## Cost and limits", "", "- Console status: TODO: \"run on a real PlayStation 2\", or \"built for the console, not run on one yet\".",
+           "- TODO: capacities, what it costs, what is not there.", ""]
     return "\n".join(out)
 
 
+def moved(text, deeper, prefix):
+    """A page's text with its headings `deeper` levels down and its links to files of
+    docs/ led from another folder (`prefix` is the way from that folder to docs/)."""
+    out, fenced = [], False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        if not fenced:
+            if line.startswith("#"):
+                line = "#" * deeper + line
+            if prefix:
+                line = re.sub(r"(\]\()(?![a-z]+:|#)", r"\1" + prefix, line)
+        out.append(line)
+    return "\n".join(out)
+
+
+# --- What the sections must have ---------------------------------------------------------------
+def structure():
+    """What is wrong with the sections of examples, properties and features: a list of lines."""
+    wrong = []
+    for kind in ("examples", "properties", "features"):
+        for name, part in sorted(places(kind).items()):
+            where = f"{part.path}: \"{part.title}\""
+            if name.endswith(" (twice)"):
+                wrong.append(f"{where} is in the book twice: an example or a property has one section, in one chapter")
+                continue
+            found = [child.title for child in children(part)]
+            own_page = kind == "examples" and part.level == 1
+            wanted = SECTIONS[kind]
+            needed = [h for h in (wanted if own_page else NEEDED[kind]) if h not in OPTIONAL[kind]]
+            known = [heading for heading in found if heading in wanted]
+            if known != [heading for heading in wanted if heading in known]:
+                wrong.append(f"{where}: its sub-sections must come in this order: {' · '.join(wanted)}")
+            if own_page and [h for h in found if h not in wanted]:
+                wrong.append(f"{where}: sub-sections that an example's page does not have: {', '.join(h for h in found if h not in wanted)}")
+            lacking = [heading for heading in needed if heading not in found]
+            if lacking:
+                wrong.append(f"{where}: it has no sub-section {', '.join(repr(h) for h in lacking)} (a heading one level under its own)")
+            whole = text_of(part)
+            for child in children(part):
+                if child.title in ("Try changing", "Ideas to change") and not re.search(r"^\|", text_of(child), re.M):
+                    wrong.append(f"{where}: its \"{child.title}\" has no table of changes and what each does")
+            if any(heading in found for heading in ("How it works", "A tour of the source")) and not quotes(whole):
+                wrong.append(f"{where}: it quotes no code from the repository (a line \"From `examples/<name>/src/lib.rs`:\" above a code block)")
+            if kind == "examples" and f"./x pc {name}" not in whole:
+                wrong.append(f"{where}: it does not say how to run it (`./x pc {name} --run`)")
+            if kind == "examples" and os.path.isfile(os.path.join(ROOT, "docs", "images", "examples", name + ".png")) \
+                    and f"images/examples/{name}.png" not in whole:
+                wrong.append(f"{where}: it does not show its picture, docs/images/examples/{name}.png")
+    for path, (text, _) in sorted(book().items()):
+        if "TODO" in text and path not in ("docs/ROADMAP.md",) and not path.startswith("docs/reports/"):
+            outside = "\n".join(text.split("```")[0::2])
+            if re.search(r"\bTODO\b", outside):
+                wrong.append(f"{path}: {len(re.findall(r'TODO', outside))} TODO left to fill in")
+    return wrong
+
+
+def unshown(kind):
+    """The properties (or features) whose "Used in" finds no example."""
+    found = []
+    for name, part in sorted(places(kind).items()):
+        used = next((child for child in children(part) if child.title == "Used in"), None)
+        if used is not None and not re.search(r"^\| \[?`", text_of(used), re.M) and "Nothing to look for" not in text_of(used):
+            found.append(part.title if kind == "features" else name)
+    return found
+
+
 # --- The indexes ----------------------------------------------------------------------------
-def row(kind, name, text):
-    """A page's row in its folder's index, made from the page."""
-    if kind == "examples":
-        picture = os.path.isfile(os.path.join(ROOT, "docs", "images", "examples", name + ".png"))
-        return (f"| [`{name}`]({name}.md) | {first_sentence(section(text, 'What it shows'))} | "
-                + (f'<img src="../images/examples/{name}.png" width="128" alt="{name}">' if picture else "") + " |")
-    examples = shown_by(text) if kind == "properties" else linked(section(text, "Example program"), "examples")
-    shown = ", ".join(f"[`{example}`](../examples/{example}.md)" for example in examples) or "none yet"
-    return f"| [{title(text)}]({name}.md) | {first_sentence(section(text, SECTIONS[kind][0]))} | {shown} |"
-
-
-def index(kind, text, texts):
-    """A folder's index with its tables brought in step with the folder's pages. The
-    index is: an opening, then `## Category` headings each with one table, then anything
-    after a `## ` heading that no page names as its category."""
-    wanted = {name: category(page) or "Not sorted yet" for name, page in texts.items()}
-    lines, out, seen, current, at = text.rstrip("\n").split("\n"), [], set(), None, 0
-    groups = [line[3:].strip() for line in lines if line.startswith("## ")]
-    head = KINDS[kind][1].split("\n")
-
-    def close(group):
-        """The rows of a category whose pages have no row yet, at the end of its table."""
-        missing = [name for name in sorted(wanted, key=str.lower) if wanted[name] == group and name not in seen]
-        if missing and not any(line.startswith("|") for line in out[-1:]):
-            while out and not out[-1].strip():
-                out.pop()
-            out.extend([""] + head)
-        for name in missing:
-            out.append(row(kind, name, texts[name]))
+def index(kind, text):
+    """An index (the table of every example, property or feature) brought in step: a row
+    whose link leads to no such section goes, a section without a row gets one under
+    "Not sorted yet", and an example's row is led to where its section is now."""
+    path, found = INDEXES[kind], places(kind)
+    targets = {}
+    for name, part in found.items():
+        if not name.endswith(" (twice)"):
+            targets[(part.path, part.anchor if part.level > 1 else "")] = name
+    seen, out = set(), []
+    for line in text.rstrip("\n").split("\n"):
+        row = re.match(r"\| \[([^\]]*)\]\(([^)]*)\)", line)
+        if not row:
+            out.append(line)
+            continue
+        file, _, anchor = row.group(2).partition("#")
+        to = (os.path.normpath(os.path.join(os.path.dirname(path), file)) if file else path, anchor)
+        name = targets.get(to)
+        if kind == "examples":
+            # An example's row is known by its name, wherever its link leads.
+            name = row.group(1).strip("`") if row.group(1).strip("`") in found else None
+            if name:
+                line = line[:row.start(2)] + found[name].link(path) + line[row.end(2):]
+        if name and name not in seen:
             seen.add(name)
-
-    while at < len(lines):
-        line = lines[at]
-        if line.startswith("## "):
-            if current in wanted.values():
-                trailing = []
-                while out and not out[-1].strip():
-                    trailing.append(out.pop())
-                close(current)
-                out.extend(trailing or [""])
-            current = line[3:].strip()
             out.append(line)
-        elif line.startswith("|") and current:
-            found = re.match(r"\| \[[^\]]*\]\(([\w.-]+)\.md\) \|", line)
-            if found:
-                name = found.group(1)
-                if wanted.get(name) == current and name not in seen:      # else: gone, moved, or twice
-                    out.append(row(kind, name, texts[name]))
-                    seen.add(name)
-            else:
-                out.append(line)
-        else:
-            out.append(line)
-        at += 1
-    if current in wanted.values():
-        while out and not out[-1].strip():
-            out.pop()
-        close(current)
-    for group in sorted(set(wanted.values()) - set(groups)):
-        out.extend(["", f"## {group}", ""] + head)
-        close(group)
-    # A table left with no rows goes, with its heading's empty table.
-    text = "\n".join(out) + "\n"
-    # A category left with no page goes: its heading with the empty table under it.
-    text = re.sub(r"^## [^\n]*\n\n" + re.escape(KINDS[kind][1]) + r"\n(?!\|)\n*", "", text, flags=re.M)
-    return re.sub(re.escape(KINDS[kind][1]) + r"\n(?!\|)", "", text).rstrip("\n") + "\n"
+    missing = [name for name in sorted(found, key=str.lower) if name not in seen and not name.endswith(" (twice)")]
+    if missing:
+        if f"## {UNSORTED}" not in out:
+            out += ["", f"## {UNSORTED}", "", KINDS[kind][1].split("\n")[0], KINDS[kind][1].split("\n")[1]]
+        for name in missing:
+            part = found[name]
+            label = f"`{name}`" if kind == "examples" else part.title
+            words = description(name) if kind == "examples" and os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")) \
+                else first_sentence(body_of(part))
+            out.append(f"| [{label}]({part.link(path)}) | {words.replace('|', chr(92) + '|')} | |")
+    return "\n".join(out) + "\n"
 
 
 def reindex(check=False):
-    """Brings the three indexes and the examples' "Uses" lines in step. Returns what
-    changed (or, with `check`, what would)."""
+    """Brings every "Used in", every example's "Uses" and the three indexes in step.
+    Returns the pages that changed (or, with `check`, that would)."""
     changed = []
 
     def write(path, new):
-        old = read(path) if os.path.isfile(os.path.join(ROOT, path)) else ""
-        if new != old:
-            changed.append(path)
-            if not check:
+        if new != book()[path][0]:
+            if path not in changed:
+                changed.append(path)
+            if check:
+                _book[path] = (new, parts(path, new))
+            else:
                 open(os.path.join(ROOT, path), "w", encoding="utf-8").write(new)
+                _book[path] = (new, parts(path, new))
 
-    for kind in ("features", "properties"):
-        for name in pages(kind):
-            path = os.path.join("docs", kind, name + ".md")
-            write(path, used_in(kind, name, read(path)))
-    if not check:
-        _files.clear()
-    for name in pages("examples"):
-        path = os.path.join("docs", "examples", name + ".md")
-        text = read(path)
-        if os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")):
-            write(path, USES_TABLE.sub(lambda found: found.group(1) + uses_table(name) + "\n", text, count=1))
-    for kind in KINDS:
-        path = os.path.join("docs", kind, "README.md")
-        if not os.path.isfile(os.path.join(ROOT, path)):
-            continue
-        texts = {name: read("docs", kind, name + ".md") for name in pages(kind)}
-        write(path, index(kind, read(path), texts))
+    _book.clear()
+    _examples.clear()
+    _examples.update(places("examples"))
+    for path in sorted(book()):
+        text, held = book()[path]
+        for part in reversed(held):
+            if part.title == "Used in" and part.parent is not None:
+                text = text[:part.body] + used_in(part, text[part.body:part.next]) + text[part.next:]
+        write(path, text)
+    for path in sorted(book()):
+        text, held = book()[path]
+        for part in reversed(held):
+            name = owner(part)
+            if part.title == "Uses" and name and os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")):
+                body = text[part.body:part.next]
+                if USES_TABLE.match(body):
+                    body = USES_TABLE.sub(lambda _: "\n" + uses_table(name, path), body, count=1)
+                    text = text[:part.body] + body + text[part.next:]
+        write(path, text)
+    for kind, path in INDEXES.items():
+        if path in book():
+            write(path, index(kind, book()[path][0]))
     return changed
+
+
+def insert(chapter, kind, text):
+    """Puts a new section at the end of a chapter's group of such sections (or at its end)."""
+    old = read(chapter)
+    held = parts(chapter, old)
+    groups = {"examples": "The examples of this chapter", "properties": "The Blender properties and names of this chapter",
+              "features": "The features of this chapter, one by one"}
+    group = next((part for part in held if part.level == 2 and part.title == groups[kind]), None)
+    at = group.end if group else len(old)
+    new = old[:at].rstrip("\n") + "\n\n" + wrapped(moved(text, 2 if group else 1, "")).rstrip("\n") + "\n" + ("\n" + old[at:] if old[at:].strip() else "")
+    open(os.path.join(ROOT, chapter), "w", encoding="utf-8").write(new)
 
 
 def main():
@@ -796,7 +918,7 @@ def main():
         changed = reindex(check="check" in options)
         if "check" in options:
             for path in changed:
-                print(f"{path} is not in step with the pages: run tools/doc-page.py index")
+                print(f"{path} is not in step with the examples: run tools/doc-page.py index")
             sys.exit(1 if changed else 0)
         print("index: " + (", ".join(changed) + " rewritten" if changed else "nothing to change"))
         return
@@ -804,33 +926,31 @@ def main():
         sys.exit(__doc__)
     kind = {"example": "examples", "property": "properties", "feature": "features"}[arguments[0]]
     name = arguments[1].rstrip("/").split("/")[-1].removesuffix(".md")
-    group = options.get("category") or "Not sorted yet"
-    path = os.path.join(ROOT, "docs", kind, name + ".md")
-    if os.path.exists(path) and "force" not in options:
-        sys.exit(f"doc-page: docs/{kind}/{name}.md is there already (--force writes it again)")
-    if kind == "examples":
-        if not os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")):
-            sys.exit(f"doc-page: there is no example examples/{name}")
-        text = example_page(name, group)
-    elif kind == "properties":
-        text = property_page(name, group)
+    if kind != "features" and name in places(kind):
+        part = places(kind)[name]
+        sys.exit(f"doc-page: `{name}` has its section already: {part.path}, \"{part.title}\"")
+    if kind == "examples" and not os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")):
+        sys.exit(f"doc-page: there is no example examples/{name}")
+    text = example_page(name) if kind == "examples" else property_page(name) if kind == "properties" else feature_page(arguments[1])
+    if "page" in options:
+        if kind != "examples":
+            sys.exit("doc-page: only an example (a whole small game) has a page of its own; give --chapter=docs/<chapter>.md")
+        path = f"docs/examples/{name}.md"
+        open(os.path.join(ROOT, path), "w", encoding="utf-8").write(wrapped(moved(text, 0, "../")))
     else:
-        text = feature_page(name, group, options.get("title") or name.replace("-", " ").capitalize())
-    text = wrapped(text)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w", encoding="utf-8").write(text)
+        path = options.get("chapter", "")
+        if not os.path.isfile(os.path.join(ROOT, path)) or not path.startswith("docs/"):
+            chapters = sorted(path for path in book() if path.count("/") == 1)
+            sys.exit(f"doc-page: say which chapter it belongs to: --chapter=docs/<chapter>.md (one of: {', '.join(p[5:] for p in chapters)})"
+                     + ("; or --page for a whole small game, which has a page of its own" if kind == "examples" else ""))
+        insert(path, kind, text)
     reindex()
-    left = text.count("TODO")
-    print(f"docs/{kind}/{name}.md written, in the category \"{group}\" of docs/{kind}/README.md; {left} TODO to fill in.")
-    if group == "Not sorted yet":
-        categories = [line[3:].strip() for line in read("docs", kind, "README.md").split("\n") if line.startswith("## ")]
-        print("Put it in a category: change its `Category:` line to one of: " + "; ".join(c for c in categories if c != group)
-              + " (or a new one), then run tools/doc-page.py index.")
+    print(f"{path}: the section for `{name}` is written, with every TODO to fill in; "
+          f"its row is under \"{UNSORTED}\" in {INDEXES[kind]}: move it to its category.")
     if kind == "examples":
-        print(f"Still to do by hand: a row for `{name}` in a table of README.md's Examples section; "
-              "a link to this page from the \"Example program\" of each feature it shows (docs/features/), then tools/doc-page.py index.")
+        print(f"Still to do by hand: a row for `{name}` in a table of README.md's Examples section.")
     elif kind == "features":
-        print("Still to do by hand: a link to this page in the feature's row of README.md's Features table.")
+        print("Still to do by hand: a link to the section in the feature's row of README.md's Features table.")
     else:
         print("Still to do by hand: a row in the compact table of docs/BLENDER.md.")
     print("Then: python3 tools/check-docs.py")
