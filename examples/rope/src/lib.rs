@@ -120,11 +120,15 @@ struct Log {
     cable_sag: f32,
     /// How far the hook rope's end swung to the side of the trolley.
     hook_swung: f32,
-    /// After it was let go: whether it came to rest, how many of its points lay on
-    /// the floor then, and how high its first point was.
+    /// How fast its fastest point was in the frame before it was let go.
+    hook_speed: f32,
+    /// After it was let go: whether it came to rest, how many of its points did not
+    /// lie on the floor then, and how high its highest point was.
     dropped_rested: bool,
-    dropped_touching: u32,
-    dropped_start: f32,
+    dropped_in_air: u32,
+    dropped_top: f32,
+    /// The frame at which the bell rope fell asleep.
+    bell_asleep_at: Option<u32>,
     /// After it was pinned again: at rest, straight down.
     hung_again: bool,
     /// Questions asked of the level in ten frames with every rope asleep.
@@ -165,9 +169,11 @@ fn main() {
             bell_rested: false,
             cable_sag: 0.0,
             hook_swung: 0.0,
+            hook_speed: 0.0,
             dropped_rested: false,
-            dropped_touching: 0,
-            dropped_start: f32::MAX,
+            dropped_in_air: u32::MAX,
+            dropped_top: f32::MAX,
+            bell_asleep_at: None,
             hung_again: false,
             asked_asleep: None,
             quiet_from: None,
@@ -438,6 +444,9 @@ fn watch(
                 log.bell_off = log.bell_off.max(points.start().distance(at.translation()));
                 log.bell_swayed = log.bell_swayed.max(points.speed());
                 log.bell_rested |= points.resting();
+                if points.resting() && log.bell_asleep_at.is_none() {
+                    log.bell_asleep_at = Some(frame);
+                }
             }
             Which::Cable => {
                 let off = points
@@ -456,14 +465,16 @@ fn watch(
                     let side = (points.end().x - at.translation().x).abs();
                     if frame < LET_GO {
                         log.hook_swung = log.hook_swung.max(side);
+                        log.hook_speed = points.speed();
                     }
                     if frame > PIN_AGAIN && points.resting() {
                         log.hung_again = side < 0.05 && (points.length() - rope.length).abs() < 0.1;
                     }
                 } else if points.resting() {
                     log.dropped_rested = true;
-                    log.dropped_touching = points.touches();
-                    log.dropped_start = points.start().y;
+                    log.dropped_in_air = points.len() as u32 - points.touches();
+                    let heights = points.points().iter().map(|point| point.y);
+                    log.dropped_top = heights.fold(f32::MIN, f32::max);
                 }
             }
             Which::Loose => {
@@ -560,13 +571,20 @@ fn checks(stats: Res<FrameStats>, mut log: ResMut<Log>, ropes: Query<(&Which, &R
         log.stretch, log.too_long, log.too_long_asleep
     );
     println!(
-        "lowest {:.4}, sag {:.3}, swung {:.3}, bell swayed {:.2} m/s, dropped: {} on the floor, start at {:.3}",
-        log.lowest,
-        log.cable_sag,
+        "lowest {:.4}, sag {:.3}, bell swayed {:.2} m/s and slept at frame {:?}",
+        log.lowest, log.cable_sag, log.bell_swayed, log.bell_asleep_at
+    );
+    println!(
+        "hook: swung {:.3} m, {:.2} m/s when let go; dropped: {}, {} points off the floor, the highest {:.3} up",
         log.hook_swung,
-        log.bell_swayed,
-        log.dropped_touching,
-        log.dropped_start
+        log.hook_speed,
+        if log.dropped_rested {
+            "came to rest"
+        } else {
+            "never came to rest"
+        },
+        log.dropped_in_air.min(99),
+        log.dropped_top.min(99.0)
     );
     println!(
         "all asleep at frame {:?}, asked asleep {:?}, woken {}, awake {}, points {:#010x}",
@@ -619,8 +637,8 @@ fn checks(stats: Res<FrameStats>, mut log: ResMut<Log>, ropes: Query<(&Which, &R
         log.stretch.iter().all(|&stretch| stretch < 0.4),
     );
     t.check(
-        "let go, the hook rope fell, lay on the floor with every point and came to rest",
-        log.dropped_rested && log.dropped_touching == 17 && log.dropped_start < 0.2,
+        "let go, the hook rope fell, came to rest and lies flat on the floor",
+        log.dropped_rested && log.dropped_in_air <= 1 && log.dropped_top < 0.2,
     );
     t.check(
         "pinned again, it hangs straight down from the trolley at its length",

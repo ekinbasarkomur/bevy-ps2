@@ -42,7 +42,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Affine3A, Quat, Vec3, Vec3A};
 use bevy_transform::components::Transform;
-use ps2_rt::float::sqrt;
+use ps2_rt::float::{cos, sin, sqrt};
 
 /// The most segments a [`Rope`] can have.
 const MAX_SEGMENTS: usize = 31;
@@ -63,6 +63,9 @@ const SLEEP_AFTER: f32 = 1.5;
 /// A point that touches the level and would slide along it slower than this (metres a
 /// second) stays put: what lets a rope lying over a crate come to rest.
 const GRIP_SPEED: f32 = 0.12;
+/// A point that comes straight down onto a surface is sent off along it at this speed
+/// (metres a second), each point another way: see [`aside`].
+const ASIDE_SPEED: f32 = 0.4;
 /// How far off a surface a stopped point is put, metres.
 const SKIN: f32 = 0.001;
 
@@ -566,6 +569,7 @@ impl RopePoints {
         // speed into the surface is lost, and of its speed along it the friction's
         // share. Where it stopped and the surface's direction are kept as a plane the
         // point must stay outside of while the segments are pulled to length.
+        let touched = self.touching;
         self.touching = 0;
         let mut planes = [(Vec3A::ZERO, Vec3A::ZERO); MAX_POINTS];
         let slide_keep = 1.0 - rope.friction.clamp(0.0, 1.0);
@@ -582,6 +586,13 @@ impl RopePoints {
                     let along = moved - normal * moved.dot(normal);
                     self.now[index] = at;
                     self.before[index] = at - along * slide_keep;
+                    // Landing dead straight (a rope let go while it hung still comes
+                    // down as a column): a step to the side along the surface, or it
+                    // would stand on its end like a pole.
+                    if touched & (1 << index) == 0 && along.length_squared() < 1e-10 {
+                        let step = aside(normal, index) * (ASIDE_SPEED * dt);
+                        self.now[index] = slide(collision, at, at + step, rope.radius).0;
+                    }
                     self.touching |= 1 << index;
                     planes[index] = (at, normal);
                 }
@@ -697,6 +708,16 @@ impl RopePoints {
 fn unit(v: Vec3A) -> Option<Vec3A> {
     let squared = v.length_squared();
     (squared > 1e-12).then(|| v / sqrt(squared))
+}
+
+/// A direction along the surface that faces `normal`, another for each `index` (they
+/// go round by a little more than a third of a turn each), length 1.
+fn aside(normal: Vec3A, index: usize) -> Vec3A {
+    let across = unit(normal.cross(Vec3A::X))
+        .or_else(|| unit(normal.cross(Vec3A::Z)))
+        .unwrap_or(Vec3A::Z);
+    let angle = index as f32 * 2.4;
+    across * cos(angle) + normal.cross(across) * sin(angle)
 }
 
 /// The place of a mesh that lies along the line from `from` by `by`: see
@@ -1052,6 +1073,37 @@ mod tests {
             600,
         );
         assert!(points.end().y < -0.9, "{}", points.end());
+    }
+
+    #[test]
+    fn a_rope_let_go_while_it_hangs_still_does_not_stand_on_its_end() {
+        let level = level();
+        let rope = Rope::hanging(3.2).with_segments(16).colliding();
+        let pin = Vec3::new(5.0, 5.0, 0.0);
+        let mut points = RopePoints::NONE;
+        run(
+            &mut points,
+            &rope,
+            [Some(pin), None],
+            Vec3::ZERO,
+            Some(&level),
+            300,
+        );
+        assert!(points.resting() && points.end().y > 1.5);
+        // Let go: it comes down as a straight column, and must fall over.
+        let free = Rope {
+            start: RopePin::Free,
+            ..rope
+        };
+        let mut highest = 0.0f32;
+        for _ in 0..500 {
+            points.step(&free, [None, None], Vec3::ZERO, FRAME, Some(&level));
+            highest = points.points().iter().fold(0.0, |top, p| top.max(p.y));
+        }
+        assert!(points.resting(), "speed {}", points.speed());
+        assert!(highest < 0.3, "its highest point is {highest} up");
+        assert!(points.touches() >= 15, "{} points touch", points.touches());
+        assert!(points.stretch() < 0.1, "stretch {}", points.stretch());
     }
 
     #[test]

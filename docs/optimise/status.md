@@ -27,8 +27,8 @@ is the compiler and linker.
 |---|---|
 | built, run on a console | 17 |
 | built, not run on a console | 16 |
-| partly built | 30 |
-| not built | 42 |
+| partly built | 31 |
+| not built | 41 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
 | **total** | **105** |
 
@@ -38,7 +38,7 @@ By page:
 |---|---|---|---|---|---|
 | [The main CPU](cpu-and-memory.md) (measuring, code and data) | 19 | 5 | 4 | 7 | 3 |
 | [Collision](collision.md) | 13 | 1 | 5 | 1 | 6 |
-| [Physics](physics.md) | 9 | 0 | 0 | 0 | 9 |
+| [Physics](physics.md) | 9 | 0 | 0 | 1 | 8 |
 | [Animation](animation.md) | 5 | 1 | 1 | 2 | 1 |
 | [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
@@ -96,7 +96,7 @@ By page:
 
 ## Physics
 
-The engine has no physics: every row is **not built** in `bevy_ps2`. The
+The engine has no rigid-body physics: every row but the spring and the rope is **not built** in `bevy_ps2`. The
 [physics trial](../physics-trial.md) (`crates/physics-trial`, run on a console, not
 offered to games) has three of them in its prototype; the evidence column says which.
 
@@ -109,7 +109,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Limiting contacts and shrinking the solver's data | [physics](physics.md#limiting-contacts-and-shrinking-the-solvers-data) | EE | not built | the trial's contact record is 120 bytes, no cap | — | contacts (trial only) |
 | Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
 | Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | built, not run on a console | `Spring` (`spring.rs`), used by `Climb` (`examples/climb`, 0.12.0 work); the camera's `.spring()` has its own copy | — | none |
-| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | not built | searched `verlet`, `ragdoll`, `rope`, `cloth` | — | none |
+| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | partly built | the rope: `Rope` (`rope.rs`), `examples/rope`, not run on a console; no ragdoll, no cloth | — | `RopePoints::resting()`, `touches()`, `stretch()` |
 | Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
 
 ## Animation and characters

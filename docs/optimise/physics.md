@@ -31,7 +31,7 @@ are [at the end of the page](#sources).
 | [Limiting contacts](#limiting-contacts-and-shrinking-the-solvers-data) | not built | no |
 | [Swept-sphere guard](#swept-sphere-guard) | not built | no |
 | [Critically damped spring](#critically-damped-spring) | built, not run on a console | no |
-| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | not built | no |
+| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | partly built: the rope, not run on a console | no |
 | [Raycast vehicle](#raycast-vehicle) | not built | no |
 
 ---
@@ -296,8 +296,8 @@ Verlet's method, instead of rigid bodies with joints.
 | | |
 |---|---|
 | Runs on | main CPU first; its regular shape suits VU0 later |
-| Our status | **not built** |
-| Evidence | searched `verlet`, `ragdoll`, `rope`, `cloth`: only a comment on double-sided meshes |
+| Our status | **partly built**: the rope (`Rope`, `rope.rs`), not run on a console; no ragdoll, no cloth |
+| Evidence | `examples/rope` (18 checks on a PC and the web); guide: [Ropes, chains and cables](../rope.md) |
 | Reach for it | a ragdoll from jointed rigid bodies that is too dear or unstable; no counter |
 
 **How it works:**
