@@ -1820,6 +1820,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
+name = "platformer"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "players"
 version = "0.12.0"
 dependencies = [

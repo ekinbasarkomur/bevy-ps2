@@ -7,6 +7,33 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **A body on a tile map: `TileBody` and `Move2d`.** A `TileBody { half_size, velocity,
+  gravity, max_fall, on }` is a box the engine moves against the solid tiles of the
+  tile maps, after `Update`: sideways and then up or down, looking at every cell on
+  the way, so no speed passes through a tile (a body at 800 pixels a frame stops at a
+  wall one tile thick). `Move2d` beside it is what the body wants, written by the game
+  for a player or by its own logic for anyone else: `wish`, `jump` (taken by the
+  engine), `jump_held`, `drop_through`, and as fields `speed`, `jump_speed`, `coyote`
+  (a jump still made just after an edge), `jump_buffer` (a press just before landing),
+  `variable_jump` with `jump_cut` (a tap is a hop), `climb_speed` and `acceleration`.
+  With `gravity` zero it is a body seen from above, moved both ways by `wish`.
+  `TileKinds` on the map's entity says which tile numbers are one-way platforms and
+  which are ladders. `TileContact` (`floor`, `ceiling`, `left`, `right`, `ledge_left`,
+  `ledge_right`, `ladder`, `climbing`) is written only when it is different, for
+  `Changed<TileContact>`; the messages `TileJumped`, `TileLanded { speed }` and
+  `TileBumped { side, tile, map, cell }` tell of the moments. `sweep_tiles` is the
+  move as a plain function (`TileSweep`, `TileHit`, `TileSide`). One job at the rank
+  `MOVE`, enlisted by the first `TileBody`, which also makes the messages known: a
+  game without one has none of the code (`hello`, `quads` and `rally` are byte for
+  byte the size they were). `TileMap::blocked` is unchanged. New file `tile_body.rs`;
+  guide: docs/2d.md, "A body on a tile map". **Not run on a console yet.**
+- **`examples/platformer`.** A level of tiles made in code and no question to the map
+  in the game: a hero by the controller (up through a plank, a tap and a held jump,
+  down through the plank, a jump four frames after the edge of a pit, a press before
+  landing, a ladder and its top, a drop, a post), an enemy that turns at a post and
+  at the pit, a crate, a stone and a dart that are stopped at any speed, and a bug in
+  a second map seen from above. 23 checks, played by a `Recording` on a clock of
+  1/50 s a frame, so the same on PAL and NTSC. **Not run on a console yet.**
 - **Characters moved by components: `MoveIntent`.** The game writes what a character
   wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
   fields) and the engine crouches and walks it on the level, after `Update` and before

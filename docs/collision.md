@@ -803,7 +803,8 @@ walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts
 The block above (read the stick, turn it by the camera, choose a speed, crouch, walk,
 face the way it goes) is the same in every game on foot. With a
 [`MoveIntent`](reference.md#moveintent) on the entity the engine does it: the game
-only says what the character *wants*, and nothing in the game calls `walk`.
+only says what the character *wants*, and nothing in the game calls `walk`. (In a 2D
+game on a tile map the same idea is [`Move2d`](2d.md#8-a-body-on-a-tile-map).)
 
 ```rust
 commands.spawn((Player, MoveIntent::default(), Transform::from_translation(start)));

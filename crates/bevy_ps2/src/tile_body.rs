@@ -71,6 +71,8 @@ const SKIN: f32 = 1.0 / 32.0;
 /// A body alone is a thing that falls and lies there (a crate, a coin that pops out of a
 /// block): set its `velocity` when you throw it. With a [`Move2d`] it is a character.
 ///
+/// Adding it gives the entity a [`TileContact`] and a `Transform`, unless it has them.
+///
 /// Sizes and speeds are in the pixels of the 2D world, y upwards. The entity should
 /// have no parent. While there is no tile map at all, the body stays where it is.
 ///
@@ -78,13 +80,12 @@ const SKIN: f32 = 1.0 / 32.0;
 /// // A crate thrown up and to the right.
 /// commands.spawn((
 ///     TileBody { velocity: Vec2::new(120.0, 300.0), ..TileBody::new(Vec2::splat(8.0)) },
-///     Quad::new(Vec2::splat(16.0), Color(160, 120, 80)),
+///     Quad { size: Vec2::splat(16.0), color: Color(160, 120, 80) },
 ///     Transform::from_xyz(0.0, 0.0, 2.0),
 /// ));
 /// ```
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist)]
-#[require(TileContact, Transform)]
 pub struct TileBody {
     /// Half the box's width and height, in pixels. (8, 8) unless set: one 16-pixel tile.
     pub half_size: Vec2,
@@ -99,7 +100,8 @@ pub struct TileBody {
     /// no limit.
     pub max_fall: f32,
     /// The tile map entity it moves on. `None` (the usual): every tile map there is; a
-    /// map without solid tiles (far-off hills, a foreground) stops nothing.
+    /// map without solid tiles (far-off hills, a foreground) stops nothing. While the
+    /// entity named is not a tile map (it has been despawned), the body stays where it is.
     pub on: Option<Entity>,
 }
 
@@ -195,7 +197,7 @@ impl TileBody {
 /// }
 /// ```
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[require(TileBody)]
+#[component(on_add = embody)]
 pub struct Move2d {
     /// Where it wants to go, as a stick says it: `x` to the right, `y` upwards, and a
     /// length of 1 is full speed (longer counts as 1, shorter is slower). From the side
@@ -443,7 +445,7 @@ pub struct TileContact {
     air: f32,
     /// Seconds a press of the jump button is still remembered.
     buffer: f32,
-    /// It left the floor in a jump (and so has no coyote time).
+    /// It is on the way up of a jump that has not been cut short.
     jumped: bool,
     /// It has been moved at least once: what it touches now is news.
     seen: bool,
@@ -718,8 +720,24 @@ fn sweep_axis(
     (free, None)
 }
 
+/// The hooks do what `#[require(..)]` would: a body gets its [`TileContact`] and a
+/// `Transform`, and a [`Move2d`] its body. (Written out because a `require` on a component of this module
+/// made every game larger, with or without the component: `quads` by 10 KB on the web.
+/// It changed how the compiler laid out code that all games share.)
 #[inline]
-fn enlist(mut world: DeferredWorld, _: HookContext) {
+fn embody(mut world: DeferredWorld, context: HookContext) {
+    world
+        .commands()
+        .entity(context.entity)
+        .insert_if_new(TileBody::default());
+}
+
+#[inline]
+fn enlist(mut world: DeferredWorld, context: HookContext) {
+    world
+        .commands()
+        .entity(context.entity)
+        .insert_if_new((TileContact::default(), Transform::default()));
     jobs::enlist_first::<TileBody>(&mut world, jobs::MOVE, step);
     register_message::<TileJumped>(&mut world);
     register_message::<TileLanded>(&mut world);
@@ -881,9 +899,7 @@ fn step(world: &mut World, state: &mut State, delta: Duration) {
                 if intent.jump {
                     contact.buffer = intent.jump_buffer.max(0.0);
                 }
-                let can = was.floor
-                    || contact.climbing
-                    || (!contact.jumped && contact.air <= intent.coyote);
+                let can = was.floor || contact.climbing || contact.air <= intent.coyote;
                 if (intent.jump || contact.buffer > 0.0) && can && contact.seen {
                     body.velocity.y = intent.jump_speed;
                     (contact.jumped, contact.climbing, contact.buffer) = (true, false, 0.0);
@@ -895,11 +911,26 @@ fn step(world: &mut World, state: &mut State, delta: Duration) {
                 if contact.climbing {
                     body.velocity.y = wish.y * intent.climb_speed;
                     contact.jumped = false;
-                } else if intent.variable_jump
-                    && contact.jumped
-                    && !(intent.jump_held || intent.jump)
-                {
-                    body.velocity.y = body.velocity.y.min(intent.jump_speed * intent.jump_cut);
+                } else if was.climbing && !jumped {
+                    // Off the ladder's end. At its top, a tile to stand on is just
+                    // under the feet: step down on to it in this same frame, so that
+                    // it never hangs in the air there. Anywhere else it falls.
+                    let reach = intent.climb_speed * seconds + 2.0;
+                    let feet = at - Vec2::Y * half.y;
+                    body.velocity.y = if wish.y > 0.0 && stands_at(feet - Vec2::Y * reach) {
+                        -reach / seconds
+                    } else {
+                        body.velocity.y.min(0.0)
+                    };
+                } else if contact.jumped {
+                    // The way up of a jump: cut short, once, when the button is let
+                    // go. (Once: a spring that throws it up later is not cut.)
+                    if body.velocity.y <= 0.0 {
+                        contact.jumped = false;
+                    } else if intent.variable_jump && !(intent.jump_held || intent.jump) {
+                        body.velocity.y = body.velocity.y.min(intent.jump_speed * intent.jump_cut);
+                        contact.jumped = false;
+                    }
                 }
                 pass_one_way = intent.drop_through || contact.climbing;
             }
@@ -965,6 +996,9 @@ fn step(world: &mut World, state: &mut State, delta: Duration) {
                 contact.ledge_left = !stands_at(under - Vec2::X * reach);
                 contact.ledge_right = !stands_at(under + Vec2::X * reach);
             }
+        } else if !contact.seen {
+            // Put into the air: it has left no floor, and has no coyote time.
+            contact.air = f32::INFINITY;
         } else if !contact.climbing {
             contact.air += seconds;
         } else {
@@ -1615,10 +1649,20 @@ mod tests {
         assert_eq!(count::<TileLanded>(&mut app), 0);
         // To the top, where it stands on the ladder's last tile.
         intent(&mut app, hero).wish = Vec2::Y;
-        frames(&mut app, 60);
+        let mut in_the_air = 0;
+        for _ in 0..60 {
+            app.update();
+            let now = contact(&app, hero);
+            in_the_air += (!now.floor && !now.climbing) as u32;
+            // (Messages are kept two frames: counted as they come.)
+            assert_eq!(count::<TileLanded>(&mut app), 0);
+        }
+        // Stepping off the top it never hangs in the air.
+        assert_eq!(in_the_air, 0);
         let on_top = contact(&app, hero);
         assert!(on_top.floor && !on_top.climbing, "{on_top:?}");
         assert_eq!(at(&app, hero).y, 80.0 + HALF.y);
+        assert_eq!(count::<TileLanded>(&mut app), 0);
         // Down again, through the top, to the ground, where it lets go.
         intent(&mut app, hero).wish = Vec2::NEG_Y;
         frames(&mut app, 5);
@@ -1708,6 +1752,53 @@ mod tests {
         frames(&mut app, 5);
         assert_eq!(at(&app, named), before);
         assert_eq!(at(&app, here).y, FLOOR + HALF.y);
+    }
+
+    #[test]
+    fn a_move2d_alone_brings_its_body_and_a_body_its_contact() {
+        let (mut app, _) = app();
+        let alone = app.world_mut().spawn(Move2d::default()).id();
+        let sized = app
+            .world_mut()
+            .spawn((Move2d::default(), TileBody::new(HALF)))
+            .id();
+        let crate_ = app.world_mut().spawn(TileBody::top_down(HALF)).id();
+        app.world_mut().flush();
+        let world = app.world();
+        assert_eq!(world.get::<TileBody>(alone), Some(&TileBody::default()));
+        // The body it was given is kept.
+        assert_eq!(world.get::<TileBody>(sized).unwrap().half_size, HALF);
+        for entity in [alone, sized, crate_] {
+            assert!(world.get::<TileContact>(entity).is_some());
+            assert!(world.get::<Transform>(entity).is_some());
+        }
+        assert!(world.get::<Move2d>(crate_).is_none());
+    }
+
+    #[test]
+    fn put_into_the_air_it_has_no_coyote_time() {
+        let (mut app, _) = app();
+        let hero = hero(&mut app, 40.0, 60.0);
+        frames(&mut app, 1);
+        intent(&mut app, hero).jump = true;
+        frames(&mut app, 1);
+        assert_eq!(count::<TileJumped>(&mut app), 0);
+        assert!(body(&mut app, hero).velocity.y < 0.0);
+    }
+
+    #[test]
+    fn a_jump_is_cut_once_and_a_throw_after_it_is_not() {
+        let (mut app, _) = app();
+        let hero = standing(&mut app, 40.0);
+        let mut wants = intent(&mut app, hero);
+        (wants.variable_jump, wants.jump) = (true, true);
+        frames(&mut app, 2);
+        // Let go at once: 0.4 of 430, less a frame's gravity.
+        assert!((body(&mut app, hero).velocity.y - (172.0 - 24.0)).abs() < 0.01);
+        // A spring throws it up: the game writes the velocity, and it is kept.
+        body(&mut app, hero).velocity.y = 600.0;
+        frames(&mut app, 1);
+        assert!((body(&mut app, hero).velocity.y - 576.0).abs() < 0.01);
     }
 
     #[test]

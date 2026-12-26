@@ -64,7 +64,7 @@ first run to a disc image, assuming you know none of them.
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
 | [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
 | [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |
-| [2D games](2d.md) | Sprite sheets and animation, tile maps, a scrolling camera, text on screen, fonts from a picture |
+| [2D games](2d.md) | Sprite sheets and animation, tile maps, a body that walks, jumps and climbs on them (`TileBody`, `Move2d`), a scrolling camera, text on screen, fonts from a picture |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
 | [Sound and music](audio.md) | Sound effects made in code or from WAV files, music, volume controls, fades, sounds placed in the world |
 | [Saves](saves.md) | Saving to the memory card, a PC folder or the browser; save slots, settings, errors, an autosave |

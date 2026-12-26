@@ -24,7 +24,7 @@ bevy_math = { version = "0.20", default-features = false }
 |---|---|
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
-| [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
+| [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) · [`TileBody`](#tilebody) · [`Move2d`](#move2d) · [`TileKinds`](#tilekinds) · [`TileContact`](#tilecontact) · [`TileSide`](#tileside) · [`TileJumped`](#tilejumped) · [`TileLanded`](#tilelanded) · [`TileBumped`](#tilebumped) · [`sweep_tiles`](#sweep_tiles) · [`TileSweep`](#tilesweep) · [`TileHit`](#tilehit) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
@@ -281,7 +281,8 @@ follows the parent. The [`Camera2d`](#camera2d) scrolls all of it.
 
 The guide to the parts below, step by step, is [2D games](2d.md). `Flip`, `SpriteSheet`,
 `SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are checked
-on PC and web (`examples/tiles`) and **have not been run on a console yet**.
+on PC and web (`examples/tiles`) and **have not been run on a console yet**. The same
+holds for `TileBody`, `Move2d`, `TileKinds` and `TileContact` (`examples/platformer`).
 
 ### `Quad`
 
@@ -567,6 +568,225 @@ commands.spawn((map, Transform::from_xyz(-320.0, 256.0, 1.0)));
 
 Why text could not be read as a map: `Empty`, `Ragged { row }` (a row shorter or longer
 than the first), `BadNumber { row, column }` (not a number from 0 to 1023), `TooLarge`.
+
+### `TileBody`
+
+Component. A box the engine moves against the solid tiles of [`TileMap`](#tilemap)s:
+each frame, after `Update` (job rank `MOVE`), gravity is added to its velocity and it
+is moved, first sideways and then up or down, as far as the tiles allow. Every cell on
+its way is looked at, so no speed passes through a tile. The entity's `Transform` is
+the box's **centre**; only `translation.x` and `.y` are written. Adding it gives the
+entity a [`TileContact`](#tilecontact) and a `Transform` unless it has them. Alone it is a thing that falls; with a
+[`Move2d`](#move2d) it is a character. Guide:
+[A body on a tile map](2d.md#8-a-body-on-a-tile-map); `examples/platformer`.
+
+| Field | Default | |
+|---|---|---|
+| `half_size: Vec2` | (8, 8) | Half the box's width and height, in pixels |
+| `velocity: Vec2` | (0, 0) | Pixels a second, y upwards. Written by the engine (gravity, a `Move2d`, a tile in the way: that part becomes 0) and by the game (a throw, a knock back) |
+| `gravity: f32` | 1200.0 | Pixels a second lost each second. **0 makes it a body seen from above**: nothing falls, a `Move2d` moves it both ways and does not jump |
+| `max_fall: f32` | 900.0 | The fastest it falls; `f32::INFINITY` for no limit |
+| `on: Option<Entity>` | `None` | The tile map it moves on. `None`: every tile map (one without solid tiles stops nothing). While the entity named is not a tile map, the body stays where it is |
+
+| Method | |
+|---|---|
+| `TileBody::new(half_size)` | A body that falls (a side view) |
+| `TileBody::top_down(half_size)` | A body with no gravity (seen from above) |
+| `.on(map)` | The same, on this tile map only |
+| `.falling(gravity, max_fall)` | The same with this gravity and fastest fall |
+| `.is_top_down()` | Whether its gravity is zero |
+
+```rust
+// A crate thrown up and to the right.
+commands.spawn((
+    TileBody { velocity: Vec2::new(120.0, 300.0), ..TileBody::new(Vec2::splat(8.0)) },
+    Quad { size: Vec2::splat(16.0), color: Color(160, 115, 70) },
+    Transform::from_xyz(0.0, 0.0, 2.0),
+));
+```
+
+The entity should have no parent. A tile the box already overlaps never stops it.
+While there is no tile map, the body stays where it is. Bodies do not meet each other.
+A game without a `TileBody` has none of this code. **Not run on a console yet.**
+
+### `Move2d`
+
+Component: what a [`TileBody`](#tilebody) wants to do this frame, written by the game
+(from the controller, or from an enemy's logic) and turned into the body's velocity by
+the engine before the move. The 2D sibling of [`MoveIntent`](#moveintent). Adding it
+gives the entity a `TileBody::default()` unless it has one.
+
+| Field | Default | |
+|---|---|---|
+| `wish: Vec2` | (0, 0) | As a stick says it: `x` right, `y` up; length 1 is full speed, more counts as 1. From the side `x` walks and `y` climbs ladders (past ±0.3 takes hold); from above both move |
+| `jump: bool` | false | Start a jump. Taken by the engine: false again after the frame's move. Remembered for `jump_buffer` seconds |
+| `jump_held: bool` | false | The button is down; read only with `variable_jump` |
+| `drop_through: bool` | false | One-way tiles do not hold it up: it drops through the one it stands on |
+| `speed: f32` | 150.0 | Pixels a second at full stick |
+| `jump_speed: f32` | 430.0 | Pixels a second upwards when a jump starts |
+| `coyote: f32` | 0.1 | Seconds after leaving a floor without jumping in which a jump is still made; 0 for none. A body spawned in the air has none |
+| `jump_buffer: f32` | 0.1 | Seconds a press is remembered while no jump can be made; 0 for none |
+| `variable_jump: bool` | false | Letting go of the button while rising from a jump cuts it short, once (a velocity the game writes afterwards is kept) |
+| `jump_cut: f32` | 0.4 | The part of `jump_speed` kept when a jump is cut short |
+| `climb_speed: f32` | 90.0 | Pixels a second on a ladder; 0 for a body that does not climb |
+| `acceleration: f32` | 0.0 | Pixels a second each second towards the wished speed; 0 is at once |
+
+`speeds(speed, jump_speed)`, `forgiving(coyote, jump_buffer)` and `variable()` set
+fields when building; `stop()` wants nothing; `jump_height(gravity) -> f32` is how
+high a held jump goes, in pixels (77 with the defaults).
+
+```rust
+fn control(gamepads: Query<&Gamepad>, mut heroes: Query<&mut Move2d, With<Hero>>) {
+    let (Some(pad), Ok(mut intent)) = (gamepads.iter().next(), heroes.single_mut()) else {
+        return;
+    };
+    intent.wish = pad.left_stick();
+    intent.jump = pad.just_pressed(GamepadButton::South);
+    intent.jump_held = pad.pressed(GamepadButton::South);
+}
+```
+
+With gravity zero on the body, `wish` moves it in both directions and `jump`,
+ladders and `drop_through` do nothing.
+
+### `TileKinds`
+
+Component, beside a [`TileMap`](#tilemap) on the same entity: what its tile numbers
+are to a [`TileBody`](#tilebody), besides solid or not (`TileMap::with_solid`). One
+bit per tile number for each kind; a number can be both.
+
+| Method | |
+|---|---|
+| `TileKinds::new()` | Nothing is a platform or a ladder |
+| `.one_way(&[4, 6])`, `.set_one_way(tile, bool)`, `.is_one_way(tile)` | Platforms that hold up what comes down on them and let through what comes from below or the side |
+| `.ladder(&[5, 6])`, `.set_ladder(tile, bool)`, `.is_ladder(tile)` | Ladders, climbed with `Move2d::wish.y` |
+
+```rust
+commands.spawn((
+    TileMap::from_csv(tiles, (32, 32), include_str!("level.csv"))?.with_solid(&[1, 2, 3]),
+    TileKinds::new().one_way(&[4, 6]).ladder(&[5, 6]),
+    Transform::from_xyz(-320.0, 256.0, 1.0),
+));
+```
+
+Make a ladder's top tile one-way too: a body then stands at the top and climbs down
+through it.
+
+### `TileContact`
+
+Component, written by the engine on every entity with a [`TileBody`](#tilebody) after
+each move, and marked as changed only when a field is different:
+`Changed<TileContact>` finds the bodies that have just begun or stopped touching
+something.
+
+| Field | True when |
+|---|---|
+| `floor` | Stopped by a tile under it this frame: it stands. (From above: stopped going down the screen) |
+| `ceiling` | Stopped by a tile over it |
+| `left`, `right` | Stopped by a tile on that side: while it pushes against a wall |
+| `ledge_left`, `ledge_right` | It stands, and there is no floor under that edge of it (a pixel in from the edge). Never in the air or from above |
+| `ladder` | A ladder tile is behind its middle or its feet, or just under them |
+| `climbing` | It holds on to a ladder: gravity does not pull it |
+
+`any()` is true if it was stopped on any side; `side(TileSide)` asks for one.
+
+```rust
+fn patrol(mut enemies: Query<(&mut Move2d, &TileContact), With<Enemy>>) {
+    for (mut intent, contact) in &mut enemies {
+        if contact.left || contact.ledge_left {
+            intent.wish.x = 1.0;
+        } else if contact.right || contact.ledge_right {
+            intent.wish.x = -1.0;
+        }
+    }
+}
+```
+
+### `TileSide`
+
+A side of a [`TileBody`](#tilebody): `Floor` (under it, down the screen), `Ceiling`,
+`Left`, `Right`. In [`TileBumped`](#tilebumped), [`TileHit`](#tilehit) and
+`TileContact::side`.
+
+### `TileJumped`
+
+Message: `TileJumped { entity }`, a [`TileBody`](#tilebody) with a
+[`Move2d`](#move2d) left a floor or a ladder in a jump: on the frame of the press, or
+later when the press was buffered. Written after `Update`; a system in `Update` reads
+it the frame after. This and the two below are made known when the first `TileBody`
+is added; a game whose reader can run before that adds them too
+(`app.add_message::<TileJumped>()`).
+
+### `TileLanded`
+
+Message: `TileLanded { entity, speed }`, a [`TileBody`](#tilebody) with gravity came
+down on a floor from a jump or a fall. `speed` is how fast it was falling, in pixels a
+second: about 430 after a jump on the level. Standing where it was spawned sends
+nothing, and neither does climbing down a ladder to the ground or stepping off its top.
+
+```rust
+fn dust(mut landed: MessageReader<TileLanded>, mut audio: ResMut<Audio>, sounds: Res<Sounds>) {
+    for landing in landed.read() {
+        if landing.speed > 500.0 {
+            audio.play(sounds.thud);
+        }
+    }
+}
+```
+
+### `TileBumped`
+
+Message: a [`TileBody`](#tilebody) was stopped by a tile on a side it was not stopped
+on the frame before. Sent once when it first touches. A landing is a bump on
+`TileSide::Floor` too.
+
+| Field | |
+|---|---|
+| `entity` | The body |
+| `side: TileSide` | The side of the body that met the tile |
+| `tile: u16` | The tile's number |
+| `map: Entity`, `cell: (u32, u32)` | The tile map and the tile's column and row in it |
+
+```rust
+// A brick hit from below breaks.
+fn bricks(mut bumped: MessageReader<TileBumped>, mut maps: Query<&mut TileMap>) {
+    for bump in bumped.read() {
+        if bump.side == TileSide::Ceiling && bump.tile == BRICK {
+            if let Ok(mut map) = maps.get_mut(bump.map) {
+                map.set_tile(bump.cell.0, bump.cell.1, 0);
+            }
+        }
+    }
+}
+```
+
+### `sweep_tiles`
+
+`sweep_tiles(map, kinds, at, centre, half_size, motion, pass_one_way) -> TileSweep`:
+moves a box through one tile map without the ECS, as the engine does for a
+[`TileBody`](#tilebody). `at` is the map's `Transform`, `kinds` its
+[`TileKinds`](#tilekinds) if it has one, `centre` and `half_size` the box, `motion`
+the move in pixels (y upwards). Sideways first, then up or down; going down it is
+also stopped by one-way tiles unless `pass_one_way`. A tile the box already overlaps
+never stops it.
+
+```rust
+// Is there room for a 77-pixel jump here? Nothing is moved.
+let up = sweep_tiles(map, Some(kinds), map_at, centre, half_size, Vec2::Y * 77.0, false);
+let head_room = up.floor.is_none();
+```
+
+### `TileSweep`
+
+What [`sweep_tiles`](#sweep_tiles) returns: `centre` (where the box came to), `wall`
+(the [`TileHit`](#tilehit) that stopped it sideways, if any) and `floor` (the one that
+stopped it going up or down, if any: a floor or a ceiling).
+
+### `TileHit`
+
+The tile that stopped a box in [`sweep_tiles`](#sweep_tiles): `side`
+([`TileSide`](#tileside), the side of the box), `tile` (its number) and `cell`
+(column, row).
 
 ### `Camera2d`
 
