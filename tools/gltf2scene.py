@@ -333,7 +333,7 @@ def simplify_mesh(name, read, mesh, own, hand, variant, material_info, texture_f
     read[mesh] = [made(r[0], part, m) for r, part, m in zip(results, parts, top_materials)]
     added = []
     for step, (level, (_, side, colours, distance)) in enumerate(wanted):
-        version = [made(r[step + 1], part, variant(m, side, colours)) for r, part, m in zip(results, parts, top_materials)]
+        version = [made(r[step + 1], part, variant(m, side, colours) if side else m) for r, part, m in zip(results, parts, top_materials)]
         read.append(version)
         added.append((level, len(read) - 1, distance))
     budget = lod.target(own["LodTopTriangles"], source)

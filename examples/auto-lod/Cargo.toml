@@ -1,0 +1,15 @@
+[package]
+name = "auto-lod"
+description = "Automatic levels of detail: a model of 20,000 triangles made ready for the console by the converter, with a top version of 2,000 and three coarser versions with smaller textures, drawn switching by distance."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

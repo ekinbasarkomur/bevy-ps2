@@ -44,13 +44,15 @@ SIMPLIFIER_VERSION = 1
 DEFAULTS = {
     # More versions after the top one. 0: none (automatic versions are asked for).
     "LodLevels": 0,
-    # The top version's triangle budget per object, and its texture's longest side.
+    # The top version's triangle budget per object, and its texture's longest side (0:
+    # the converter's largest, 256 unless it was given --max-size).
     "LodTopTriangles": 2000,
-    "LodTopTexture": 256,
+    "LodTopTexture": 0,
     # One entry per coarser version; a list shorter than LodLevels goes on by the rule
     # in `expand` (a quarter of the triangles, half the texture side, twice the
     # distance, the same colours).
     "LodTriangles": [0.25],
+    # 0: the top version's own texture and material, unchanged.
     "LodTextures": [],
     "LodColours": [255],
     "LodDistances": [15.0],
@@ -173,7 +175,8 @@ def expand(settings, top_texture):
         textures = lists["LodTextures"]
         if len(textures) <= k:
             last = textures[-1] if textures else top_texture
-            textures.append(max(SMALLEST_TEXTURE, last // 2))
+            # (0 is "the top version's texture", and stays so.)
+            textures.append(max(SMALLEST_TEXTURE, last // 2) if last else 0)
         colours = lists["LodColours"]
         if len(colours) <= k:
             colours.append(colours[-1] if colours else 255)
@@ -602,6 +605,8 @@ def self_test():
         "a short list goes on by the rule",
         ladder == [(0.3, 128, 255, 10.0), (0.3 * 0.25, 64, 255, 25.0), (0.3 * 0.0625, 32, 255, 50.0)],
     )
+    shared = expand(dict(o, LodTextures=[0.0]), 256)
+    check("a texture side of 0 (the top version's texture) stays 0", [rung[1] for rung in shared] == [0, 0, 0])
     check("targets: a share, a count, never more than there is", (target(0.25, 1000), target(300, 1000), target(5000, 1000), target(0, 1000)) == (250, 300, 1000, 1000))
     check("pictures keep their shape", scaled_side(512, 256, 128) == (128, 64) and scaled_side(64, 64, 128) == (64, 64))
     toml_path = os.path.join(os.environ.get("TMPDIR", "/tmp"), f"lod-self-test-{os.getpid()}.toml")
@@ -661,8 +666,65 @@ def self_test():
     bones = [(0, 1, 255) if p[1] >= 0 else (1, 0, 255) for p in positions]
     boned = simplify(positions, indices, [500], bones)[0]
     check("a boned mesh keeps its own weights", len(boned) // 3 <= 502 and all(bones[w] in ((0, 1, 255), (1, 0, 255)) for w in boned))
+    example_checks(check)
     print("lod: " + ("all passed" if not failures else f"{len(failures)} failed"))
     return not failures
+
+
+def example_checks(check):
+    """Converts examples/auto-lod's model twice (once without the cache, once filling it,
+    once from it) and checks what the converter wrote: the same bytes each time, each
+    version's triangles within a tenth of its target, its texture at its size and with
+    no more than its colours (as assets/lod.toml and the objects' properties ask)."""
+    import contextlib, importlib.util, io, shutil, tempfile
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    example = os.path.join(here, "..", "examples", "auto-lod", "assets")
+    model = os.path.join(example, "props", "PROP_Statue.glb")
+    if not os.path.isfile(model):
+        print("  (examples/auto-lod is not here: its checks skipped)")
+        return
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        print("  (Pillow is not installed: the example's checks skipped)")
+        return
+    sys.path.insert(0, here)
+    import gltf2scene, qoi
+
+    spec = importlib.util.spec_from_file_location("build_report", os.path.join(here, "build-report.py"))
+    report = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(report)
+    work = tempfile.mkdtemp(prefix="lod-check-")
+    try:
+        made = []
+        for run, cache in enumerate((None, os.path.join(work, "cache"), os.path.join(work, "cache"))):
+            folder = os.path.join(work, str(run), "props")
+            os.makedirs(folder)
+            options = {"lod-settings": os.path.join(example, "lod.toml")}
+            if cache:
+                options["lod-cache"] = cache
+            with contextlib.redirect_stdout(io.StringIO()):
+                gltf2scene.convert(model, folder, prefix="props/", options=options)
+            made.append({name: open(os.path.join(folder, name), "rb").read() for name in sorted(os.listdir(folder))})
+        check("the example converts to the same bytes every time, with or without the cache", made[0] == made[1] == made[2])
+        folder = os.path.join(work, "0", "props")
+        lods = report.scene_lods(os.path.join(folder, "PROP_Statue.scn"))
+        statue = [(v[1], v[3], v[4]) for v in lods.get("Statue", [])]
+        wanted = [(2000, "256x256", 0.0), (500, "128x128", 8.0), (160, "64x64", 16.0), (40, "32x32", 30.0)]
+        check(
+            "the statue: top version and three more at their targets, texture sizes and distances",
+            len(statue) == 4 and all(t <= goal * 1.1 + 2 and t > 0 and size == [side] and d == at for (t, size, d), (goal, side, at) in zip(statue, wanted)),
+        )
+        column = [(v[1], v[4]) for v in lods.get("Column", [])]
+        check("the column: made by hand kept, one more made", len(column) == 3 and column[0] == (3840, 0.0) and column[1] == (128, 10.0) and column[2][0] <= 40 and column[2][1] == 20.0)
+        colours = []
+        for n in range(4):
+            width, height, found = qoi.colours(made[0][f"PROP_Statue.{n}.qoi"])
+            colours.append(len(found))
+        check("each version's texture keeps at most its colours (255, 255, 128, 32)", all(c <= most for c, most in zip(colours, (255, 255, 128, 32))))
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":
