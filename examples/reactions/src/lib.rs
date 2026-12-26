@@ -43,6 +43,7 @@ use bevy_ps2::{
     SoundOnEnter, SoundOnEvent, SoundOnHit, Spread, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
+use core::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 use ps2_rt::{println, test::Checks};
 
 ps2_rt::entry!(main);
@@ -65,17 +66,17 @@ const DUMMY_RADIUS: f32 = 0.3;
 /// The two dummies in the blade's arc, a metre from the arm: straight ahead, and 45
 /// degrees to the right.
 const FRONT: Vec3 = Vec3::new(0.0, SHOULDER, -1.0);
-const FUSSY: Vec3 = Vec3::new(0.7071, SHOULDER, -0.7071);
+const FUSSY: Vec3 = Vec3::new(FRAC_1_SQRT_2, SHOULDER, -FRAC_1_SQRT_2);
 /// The lane: its muzzle, and the dummy the ball pushes.
-const LANE_MUZZLE: Vec3 = Vec3::new(4.0, 1.0, 1.0);
-const PUSHED: Vec3 = Vec3::new(4.0, 1.0, -5.0);
+const LANE_MUZZLE: Vec3 = Vec3::new(2.5, 1.0, 1.5);
+const PUSHED: Vec3 = Vec3::new(2.5, 1.0, -3.0);
 /// The muzzle that fires the ball of fire at the fussy dummy.
-const FIRE_MUZZLE: Vec3 = Vec3::new(FUSSY.x, SHOULDER, 3.0);
+const FIRE_MUZZLE: Vec3 = Vec3::new(FUSSY.x, SHOULDER, 2.0);
 /// The walker's way: from here along +x, at this many metres a second; and the post
 /// it passes.
-const WALK_FROM: Vec3 = Vec3::new(-6.0, 0.0, 4.5);
+const WALK_FROM: Vec3 = Vec3::new(-4.0, 0.0, 2.8);
 const WALK_SPEED: f32 = 1.5;
-const POST: Vec3 = Vec3::new(-3.0, 0.9, 4.5);
+const POST: Vec3 = Vec3::new(-1.5, 0.9, 2.8);
 /// How long the flash is, and how long the dead stay.
 const FLASH: f32 = 0.125;
 const STAY: f32 = 0.5;
@@ -229,7 +230,7 @@ fn setup(
     mut display: ResMut<Display>,
     mut audio: ResMut<Audio>,
 ) {
-    let ground = meshes.add(Mesh::cuboid(Vec3::new(16.0, 0.2, 14.0)));
+    let ground = meshes.add(Mesh::cuboid(Vec3::new(12.0, 0.2, 10.0)));
     commands.spawn((
         Mesh3d::new(ground, Color(110, 150, 95)),
         Transform::from_xyz(0.0, -0.1, 0.0),
@@ -384,8 +385,7 @@ fn setup(
             Collider::sphere(0.3)
                 .with_offset(Vec3::Y * 0.9)
                 .with_layers(WALKER, 0),
-            Transform::from_translation(WALK_FROM)
-                .with_rotation(Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2)),
+            Transform::from_translation(WALK_FROM).with_rotation(Quat::from_rotation_y(-FRAC_PI_2)),
         ))
         .id();
     scenes.spawn_under(scene, walker, &mut commands);
@@ -411,20 +411,20 @@ fn setup(
         Leftover::Pop,
         SoundEmitter::new(pop, 60.0),
         DespawnWhenFinished::sound(),
-        Transform::from_xyz(-5.0, 1.0, -2.0),
+        Transform::from_xyz(-2.6, 1.0, -1.5),
     ));
     commands.spawn((
         Leftover::Timed,
         Mesh3d::new(crate_mesh, Color(170, 120, 70)),
         Delay::new(1.0),
         DespawnWhenFinished::delay(),
-        Transform::from_xyz(-5.0, 0.25, -2.0),
+        Transform::from_xyz(-2.6, 0.25, -1.5),
     ));
     commands.spawn((
         Leftover::Kept,
         Mesh3d::new(crate_mesh, Color(120, 90, 60)),
         Delay::new(1.0),
-        Transform::from_xyz(-4.0, 0.25, -2.0),
+        Transform::from_xyz(-1.8, 0.25, -1.5),
     ));
 
     commands.spawn((
@@ -433,7 +433,7 @@ fn setup(
             near: 0.3,
             far: 60.0,
         },
-        Transform::from_xyz(0.0, 7.5, 10.5).looking_at(Vec3::new(0.0, 0.6, -0.5), Vec3::Y),
+        Transform::from_xyz(0.0, 5.0, 7.5).looking_at(Vec3::new(0.0, 0.7, -0.2), Vec3::Y),
     ));
     commands.spawn((
         Hud,
@@ -533,7 +533,7 @@ fn act(
     // The walker goes along +x, and round again past the post when it is far out.
     for mut place in &mut walkers {
         place.translation.x += WALK_SPEED / 60.0;
-        if place.translation.x > 6.0 {
+        if place.translation.x > 4.0 {
             place.translation.x = WALK_FROM.x;
         }
     }
@@ -689,26 +689,13 @@ fn record(
 }
 
 /// Rewrites the line of text ten times a second.
-fn hud(
-    stats: Res<FrameStats>,
-    story: Res<Story>,
-    dummies: Query<(&Dummy, &Health)>,
-    mut texts: Query<&mut Text, With<Hud>>,
-) {
+fn hud(stats: Res<FrameStats>, story: Res<Story>, mut texts: Query<&mut Text, With<Hud>>) {
     if stats.frame % 6 != 0 {
         return;
     }
-    let left = |name: &str| {
-        dummies
-            .iter()
-            .find(|(dummy, _)| dummy.0 == name)
-            .map_or(0.0, |(_, health)| health.now)
-    };
     if let Ok(mut text) = texts.single_mut() {
         text.text = format!(
-            "FRONT {:.0}  FUSSY {:.0}  HITS {}  SOUNDS {}  STEPS {}  CHIMES {}",
-            left("front"),
-            left("fussy"),
+            "HITS {}  SOUNDS {}  STEPS {}  CHIMES {}",
             story.hits.len(),
             story.played,
             story.steps[0] + story.steps[1],
@@ -896,7 +883,11 @@ fn checks(
     );
     t.check(
         "a sound was heard whenever a reaction said it played one",
-        story.played >= 3 + 1 + 1 + 6 + 1 + 12 + 1 && story.silent == 0 && story.voices >= 2,
+        // Three thuds, a groan, a sizzle, six rings, the pushed dummy's thud, a chime,
+        // and the steps.
+        story.played == 3 + 1 + 1 + 6 + 1 + 1 + story.steps[0] + story.steps[1]
+            && story.silent == 0
+            && story.voices >= 2,
     );
     t.check(
         "the one-shot sound removed its entity when it had played",

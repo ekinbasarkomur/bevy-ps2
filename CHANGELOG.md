@@ -72,6 +72,40 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
 
 ### Documentation
+- **Reactions, by components**: what a thing does when something happens to it, with no
+  system of the game.
+  - Sounds: `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent { event, .. }` (an animation
+    event by name: footsteps, swings) and `SoundOnEnter` (something begins to overlap
+    its collider). Each plays a `Cue { sound, volume, pitch_spread, group, priority }`
+    and counts in `played`.
+  - Particles: `BurstOnHit` (from the point of the hit, thrown along its normal),
+    `BurstOnEvent` (where the figure is, or `at` a foot) and `BurstOnDeath`. They burst
+    an `Emitter` entity that is made once and shared; nothing is spawned or allocated
+    for a burst. `burst_at(&mut emitter, count, point, along)` is the same for a game's
+    own bursts.
+  - `FlashOnHit { color, seconds }`: the entity's `Mesh3d`, `Quad` or `Sprite` in
+    another colour for a moment, then the old one back.
+  - `KnockOnHit { scale, drag, moves, velocity }`: pushed by the hit's `Damage::knock`;
+    moves the `Transform` itself, or with `.carried()` only keeps `velocity` for the
+    game's `Character::walk`.
+  - `DespawnOnDeath::after(seconds)`, and `DespawnWhenFinished` for a one-shot
+    `SoundEmitter`, `Emitter`, `SpriteAnimation` or `Delay` (or any component with the
+    new trait `Finishes`).
+  - `HitWhen { side, min_damage, kind }` on the four hit reactions: only some kinds of
+    damage, only so much or more, or the hits the entity lands (`HitSide::Attacker`).
+    Every reaction can answer for another entity with `.of(entity)`.
+  Each kind has its own job, enlisted by its component's `on_add` hook; none asks for
+  another feature's component, so a game has the code of the kinds it uses only
+  (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
+  answer a hit in the frame after it landed. Guide:
+  [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
+  with short sections in the audio and effects guides. **Not run on a console yet.**
+- **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
+  spark at the point of the hit, blink and are pushed, and are gone half a second after
+  dying; one that answers only fire of 50 or more; a walker made by the Blender
+  pipeline whose "Walk" events play steps and puff dust at each foot; a post with a
+  trigger that chimes; a sound and a crate that remove themselves. 19 checks. **Not run
+  on a console yet.**
 - New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
   collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and

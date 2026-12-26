@@ -30,6 +30,11 @@
 //! - **collision**: rays against a level ([`Collision::ray`]), shapes that overlap
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps;
+//! - **reactions**: what a thing does when it is hit, dies, steps or is entered, as
+//!   components: a sound ([`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`],
+//!   [`SoundOnEnter`]), particles ([`BurstOnHit`], [`BurstOnEvent`], [`BurstOnDeath`]),
+//!   a [`FlashOnHit`], a push ([`KnockOnHit`]) and clean-up ([`DespawnOnDeath`],
+//!   [`DespawnWhenFinished`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;

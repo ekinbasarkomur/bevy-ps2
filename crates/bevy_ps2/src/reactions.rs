@@ -1001,14 +1001,15 @@ fn flash_on_hit(world: &mut World, state: &mut State, delta: Duration) {
 /// it, through anything in the way: right for a dummy, a crate, an enemy on open
 /// ground. A thing that walks on a level with a [`Character`](crate::Character)
 /// switches `moves` off ([`carried`](KnockOnHit::carried)) and adds `velocity` to the
-/// step it hands to [`Character::walk`](crate::Character::walk), so that walls stop it.
+/// velocity it hands to [`Character::walk`](crate::Character::walk), so that walls
+/// stop it.
 ///
 /// ```ignore
 /// commands.entity(dummy).insert(KnockOnHit::new(1.0));
 /// // With a character:
 /// commands.entity(enemy).insert(KnockOnHit::new(1.0).carried());
 /// // ... in the enemy's walking system:
-/// let step = (wish + knock.velocity) * time.delta_secs();
+/// place.translation = character.walk(level, place.translation, wish + knock.velocity, false, seconds);
 /// ```
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_knock_on_hit)]

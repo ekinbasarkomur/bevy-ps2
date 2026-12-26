@@ -114,6 +114,7 @@ Then the rest, in any order:
 | [showcase.md](showcase.md) | Gleamway, the whole small game: its frame budget was only ever checked here. Needs no controller in port 1 for its self-play |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
+| [reactions.md](reactions.md) | Reactions as components (sounds, bursts, flash, push, clean-up): the example's checks, voices on the sound chip, the cost of each job |
 | [loose-ends.md](loose-ends.md) | The web page, the build report, the Docker digest |
 
 ## 6. Only a console can answer
