@@ -55,7 +55,9 @@
 //! | `NoFog` | anything | [`NoFog`]: the [`Fog`](crate::Fog) leaves the object alone |
 //!
 //! Every property, these and any others, is also kept in a [`Properties`] component for
-//! the game's own systems to read.
+//! the game's own systems to read, and a game can have any property become a component
+//! of its choosing: `app.property::<AimTarget>("AimTarget")` (see
+//! [`PropertyApp`](crate::PropertyApp)).
 //!
 //! # File format (`.scn`, version 3)
 //!
@@ -156,11 +158,38 @@ pub(crate) struct Object {
     bounds: Option<(Vec3, Vec3)>,
 }
 
-/// The value of a custom property.
+/// The value of a custom property: a number (an on/off switch arrives as 1 or 0) or text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Number(f32),
     Text(String),
+}
+
+impl Value {
+    /// The number, if it is one.
+    pub fn number(&self) -> Option<f32> {
+        match self {
+            Value::Number(value) => Some(*value),
+            Value::Text(_) => None,
+        }
+    }
+
+    /// The text, if it is text.
+    pub fn text(&self) -> Option<&str> {
+        match self {
+            Value::Text(value) => Some(value),
+            Value::Number(_) => None,
+        }
+    }
+
+    /// Whether it is switched on: a number other than 0, or any text but "" and
+    /// "false" (an on/off switch in Blender arrives as 1 or 0).
+    pub fn is_on(&self) -> bool {
+        match self {
+            Value::Number(value) => *value != 0.0,
+            Value::Text(value) => !value.is_empty() && !value.eq_ignore_ascii_case("false"),
+        }
+    }
 }
 
 /// An object's custom properties from Blender, by name.
@@ -170,6 +199,11 @@ pub struct Properties(pub Vec<(String, Value)>);
 impl Properties {
     fn find(&self, name: &str) -> Option<&Value> {
         self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
+    }
+
+    /// The property's value, whatever kind it is.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.find(name)
     }
 
     /// Whether the object has a property by that name.

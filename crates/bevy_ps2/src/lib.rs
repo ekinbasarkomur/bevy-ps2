@@ -89,6 +89,7 @@
 extern crate alloc;
 
 mod actions;
+mod aim;
 mod animation;
 mod attach;
 mod audio;
@@ -115,6 +116,7 @@ mod levels;
 mod lod;
 mod options;
 mod particles;
+mod properties;
 mod random;
 mod record;
 mod render;
@@ -139,6 +141,7 @@ pub mod tween;
 mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
+pub use aim::{AimAssist, AimFrom, AimHelp, AimTarget};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
@@ -170,6 +173,7 @@ pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};
+pub use properties::{FromProperty, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;

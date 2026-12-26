@@ -585,12 +585,36 @@ impl Assist {
         level: Option<&Collision>,
         seconds: f32,
     ) -> AssistHelp {
+        let plain = targets.into_iter().map(|point| (point, 0.0));
+        self.help_scored(eye, yaw, pitch, plain, level, seconds)
+    }
+
+    /// [`Assist::help`] with something added to each target's score: each target comes
+    /// with its point and a bonus. A target's own score is its closeness, from 0 at the
+    /// edge of the cone to 1 dead centre ([`AssistPrefer::Centre`]), or from 0 at `reach`
+    /// to 1 at the eye ([`AssistPrefer::Nearest`]); the bonus is added to that and the
+    /// highest total helps. A priority (a boss before a crate) and a lead for last
+    /// frame's target (so that the help does not flip between two equal ones) are
+    /// bonuses; [`AimAssist`](crate::AimAssist) gives both. With every bonus 0 this
+    /// chooses as [`Assist::help`] does. Nothing is kept and nothing is allocated.
+    #[inline]
+    pub fn help_scored(
+        &self,
+        eye: Vec3,
+        yaw: f32,
+        pitch: f32,
+        targets: impl IntoIterator<Item = (Vec3, f32)>,
+        level: Option<&Collision>,
+        seconds: f32,
+    ) -> AssistHelp {
         let level_cos = cos(pitch);
         let looking = Vec3::new(-sin(yaw) * level_cos, sin(pitch), -cos(yaw) * level_cos);
         let least = cos(self.cone);
+        // (A cone of 0 has no inside: nothing is divided by 0 below.)
+        let width = (1.0 - least).max(1e-9);
         // The best so far: how good (more is better), its index, the way to it.
         let mut best: Option<(f32, usize, Vec3)> = None;
-        for (index, point) in targets.into_iter().enumerate() {
+        for (index, (point, bonus)) in targets.into_iter().enumerate() {
             let to = point - eye;
             let square = to.length_squared();
             if square > self.reach * self.reach || square < 1e-6 {
@@ -602,10 +626,11 @@ impl Assist {
             if near < least {
                 continue;
             }
-            let score = match self.prefer {
-                AssistPrefer::Centre => near,
-                AssistPrefer::Nearest => -distance,
-            };
+            let score = bonus
+                + match self.prefer {
+                    AssistPrefer::Centre => (near - least) / width,
+                    AssistPrefer::Nearest => 1.0 - distance / self.reach,
+                };
             if best.is_some_and(|(known, ..)| known >= score) {
                 continue;
             }
@@ -1138,6 +1163,47 @@ mod tests {
         assert!(help.turn.x > 0.0 && help.turn.x < yaw);
         assert!(help.turn.y > 0.0 && help.turn.y < pitch);
         assert!((help.turn.x - yaw * 0.12).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_bonus_changes_which_target_helps() {
+        let assist = Assist::default();
+        // Two targets 10 m away, 0.02 and 0.05 radians to the left.
+        let at = |angle: f32| Vec3::new(-sin(angle) * 10.0, 0.0, -cos(angle) * 10.0);
+        let (nearer, further) = (at(0.02), at(0.05));
+        let help = |bonuses: [f32; 2]| {
+            let targets = [(nearer, bonuses[0]), (further, bonuses[1])];
+            assist
+                .help_scored(Vec3::ZERO, 0.0, 0.0, targets, None, 0.02)
+                .target
+        };
+        // No bonus: the one nearer the middle, as `help` chooses.
+        assert_eq!(help([0.0, 0.0]), Some(0));
+        assert_eq!(
+            assist.help(Vec3::ZERO, 0.0, 0.0, [nearer, further], None, 0.02),
+            assist.help_scored(
+                Vec3::ZERO,
+                0.0,
+                0.0,
+                [(nearer, 0.0), (further, 0.0)],
+                None,
+                0.02
+            )
+        );
+        // A priority of 1 outweighs any closeness inside the cone.
+        assert_eq!(help([0.0, 1.0]), Some(1));
+        // A small lead is not enough against a clearly closer target, a larger one is.
+        // (Closeness: about 0.97 and 0.83 of the way to the middle.)
+        assert_eq!(help([0.0, 0.1]), Some(0));
+        assert_eq!(help([0.0, 0.2]), Some(1));
+        // Outside the cone no bonus helps.
+        let aside = at(0.3);
+        assert_eq!(
+            assist
+                .help_scored(Vec3::ZERO, 0.0, 0.0, [(aside, 9.0)], None, 0.02)
+                .target,
+            None
+        );
     }
 
     #[test]
