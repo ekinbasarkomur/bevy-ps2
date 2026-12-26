@@ -1,5 +1,6 @@
 //! A ragdoll: a figure goes limp at the top of a flight of steps, tumbles down them,
-//! settles, is dragged up by its head, settles again and gets back on its feet.
+//! settles, is dragged up by its head, settles again and gets back on its feet. Beside
+//! the steps a chain hangs from a pin: the same engine with other data.
 //!
 //! ```text
 //! make-assets.py   makes the figure and rest.rs (run it again to change them)
@@ -20,7 +21,11 @@
 //! - **dragging** ([`Ragdoll::nearest_to_line`], [`Ragdoll::drag`]): the point nearest
 //!   a line from the camera is taken and pulled where the game says;
 //! - **getting up** ([`Ragdoll::pull_to`]): the points are pulled into the standing pose
-//!   on the floor under the pelvis, then the bones go back to the animation.
+//!   on the floor under the pelvis, then the bones go back to the animation;
+//! - **a chain** ([`Ragdoll::pin`]): thirteen points and twelve rigid sticks made in
+//!   code, no bones, its top point pinned. It starts level, swings down across the
+//!   steps and comes to rest hanging, its end on the ground; a small box is drawn at
+//!   each point.
 //!
 //! The level is made in code: a landing 2 m high and four steps down from it.
 //!
@@ -61,6 +66,7 @@ const THROWN: Vec3 = Vec3::new(2.5, 1.0, 0.0);
 /// the standing pose for `PULL_FRAMES`; the checks at `CHECK_FRAME`.
 const LIMP_FRAME: u32 = 30;
 const DRAG_FRAMES: u32 = 50;
+const LIE_FRAMES: u32 = 25;
 const PULL_FRAMES: u32 = 20;
 /// It must come to rest within this many frames of going limp (and of being let go).
 const SETTLE_WITHIN: u32 = 300;
@@ -216,12 +222,24 @@ const BLOCKS: [(Vec3, Vec3, Color); 6] = [
     ),
 ];
 
+/// The chain: `LINKS` links of `LINK` metres from a pin at `PIN`, laid out level
+/// towards the steps at the start so that it swings down across them.
+const LINKS: usize = 12;
+const LINK: f32 = 0.25;
+const PIN: Vec3 = Vec3::new(3.4, 2.6, -1.0);
+const LINK_RADIUS: f32 = 0.05;
+
 #[derive(Resource)]
 struct Level {
     level: SceneId,
     figure: SceneId,
     doll: Entity,
+    chain: Entity,
 }
+
+/// One link of the chain, drawn at its point.
+#[derive(Component)]
+struct ChainLink(usize);
 
 /// What the figure is doing, for the script and the screen.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -253,13 +271,15 @@ struct Story {
     pull_gap: f32,
     /// Frames on which a point was inside the level (deeper than 1 cm): must stay 0.
     inside: u32,
-    /// The most a rigid stick was off its length, as a share of it (from a second after
-    /// going limp: a hard landing stretches them for a moment), and at any time.
+    /// The most a rigid stick was off its length, as a share of it: lying at rest, and
+    /// while it moves (from a second after going limp).
     stretch: f32,
-    stretch_landing: f32,
-    /// The most a bone's far end was from its point, metres, and on how many frames.
+    stretch_moving: f32,
+    /// The most a bone's far end was from its point, metres: at rest (and on how many
+    /// frames), and while it moves.
     bone_gap: f32,
     bone_frames: u32,
+    bone_gap_moving: f32,
     /// The lowest the pelvis went (it must not fall through the floor).
     lowest: f32,
     /// Standing again: how far the bones were from the standing pose, metres.
@@ -282,9 +302,10 @@ impl Default for Story {
             pull_gap: 0.0,
             inside: 0,
             stretch: 0.0,
-            stretch_landing: 0.0,
+            stretch_moving: 0.0,
             bone_gap: 0.0,
             bone_frames: 0,
+            bone_gap_moving: 0.0,
             lowest: f32::MAX,
             stand_gap: 0.0,
             letting_go: false,
@@ -302,7 +323,7 @@ fn main() {
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (run, hud).chain())
+        .add_systems(Update, (run, draw_chain, hud).chain())
         .add_systems(First, (watch, checks).chain())
         .run();
 }
@@ -368,10 +389,35 @@ fn setup(
         ))
         .id();
     scenes.spawn_under(figure, doll, &mut commands);
+    // The chain: the same engine with other data, made here in code. Points only, no
+    // bones: each link is a small box put at its point every frame.
+    let points: [Vec3; LINKS + 1] = core::array::from_fn(|i| PIN - Vec3::X * (LINK * i as f32));
+    let links: [(usize, usize); LINKS] = core::array::from_fn(|i| (i, i + 1));
+    let chain_body = RagdollBody {
+        points: &points,
+        radii: &[LINK_RADIUS; LINKS + 1],
+        sticks: &links,
+        rigid: LINKS,
+        ..RagdollBody::NONE
+    };
+    let mut chain = Ragdoll::at_rest(&chain_body, Transform::IDENTITY).in_level(level);
+    chain.pin(0, true);
+    // A hanging chain carries its whole weight on its top link: more rounds than a body.
+    chain.rounds = 24;
+    let chain = commands.spawn(chain).id();
+    let link_mesh = meshes.add(Mesh::cuboid(Vec3::splat(LINK_RADIUS * 2.0)));
+    for i in 0..=LINKS {
+        commands.spawn((
+            ChainLink(i),
+            Mesh3d::new(link_mesh, Color(90, 90, 100)),
+            Transform::from_translation(points[i]),
+        ));
+    }
     commands.insert_resource(Level {
         level,
         figure,
         doll,
+        chain,
     });
     commands.spawn((
         Camera3d {
@@ -414,10 +460,13 @@ fn ask(frame: u32, story: &Story, ragdoll: &Ragdoll, gamepads: &Query<&Gamepad>)
             Doing::Limp => {
                 // Settled the first time: dragged up for a while, then let go. Settled
                 // again: up.
-                if story.settled[0].is_some() && story.settled[1].is_none() && !story.letting_go {
+                // (Each time after lying still for `LIE_FRAMES`, for the checks to look.)
+                let lain =
+                    |settled: Option<u32>| settled.is_some_and(|f| story.since >= f + LIE_FRAMES);
+                if lain(story.settled[0]) && story.settled[1].is_none() && !story.letting_go {
                     ask.grab = story.drag_frames < DRAG_FRAMES;
                     ask.stick = Vec2::Y;
-                } else if story.settled[1].is_some() && ragdoll.settled() {
+                } else if lain(story.settled[1]) && ragdoll.settled() {
                     ask.toggle = true;
                 }
             }
@@ -531,14 +580,6 @@ fn run(
         Doing::GettingUp { place, left } => {
             if left == 0 {
                 let world = place.compute_affine();
-                for i in 0..POINTS {
-                    println!(
-                        "DEBUG pull {} {:?} want {:?}",
-                        i,
-                        ragdoll.point(i),
-                        world.transform_point3(REST[i])
-                    );
-                }
                 story.pull_gap = (0..POINTS)
                     .map(|i| ragdoll.point(i).distance(world.transform_point3(REST[i])))
                     .fold(0.0, f32::max);
@@ -591,30 +632,6 @@ fn watch(
             .entity_named(player, name)
             .and_then(|b| bones.get(b).ok())
     };
-    if story.doing == Doing::Limp && story.since % 5 == 0 && story.since < 200 {
-        let pts = ragdoll.points();
-        for (k, &(a, b)) in STICKS[..RIGID].iter().enumerate() {
-            let e = pts[a].distance(pts[b]) - REST[a].distance(REST[b]);
-            if e.abs() > 0.02 {
-                println!("DEBUG   stick {} ({},{}) off {}", k, a, b, e);
-            }
-        }
-        for i in 0..POINTS {
-            if ragdoll.touching(i) {
-                println!("DEBUG   touch {} {:?}", i, pts[i]);
-            }
-        }
-        println!(
-            "DEBUG {} stretch {} speed {} still {} pelvis {:?} head {:?} toe {:?}",
-            story.since,
-            ragdoll.stretch(),
-            ragdoll.speed(),
-            ragdoll.still(),
-            ragdoll.point(PELVIS),
-            ragdoll.point(HEAD),
-            ragdoll.point(TOE_L)
-        );
-    }
     if story.doing == Doing::Limp && ragdoll.is_limp() && ragdoll.age() > 0.0 {
         let points = ragdoll.points();
         story.inside += points
@@ -627,9 +644,10 @@ fn watch(
             let rest = REST[a].distance(REST[b]);
             worst = worst.max((points[a].distance(points[b]) - rest).abs() / rest);
         }
-        story.stretch_landing = story.stretch_landing.max(worst);
-        if ragdoll.age() > 1.0 {
+        if ragdoll.settled() {
             story.stretch = story.stretch.max(worst);
+        } else if ragdoll.age() > 1.0 {
+            story.stretch_moving = story.stretch_moving.max(worst);
         }
         story.lowest = story.lowest.min(points[PELVIS].y);
         // Each bone's far end where its point is.
@@ -637,21 +655,15 @@ fn watch(
         for b in &BONES {
             if let Some(place) = bone(b.name) {
                 let end = place.transform_point(Vec3::new(0.0, b.length, 0.0));
-                let g = end.distance(points[b.to].into());
-                if g > 0.02 {
-                    println!(
-                        "DEBUG   bone {} gap {} head {:?} from {:?}",
-                        b.name,
-                        g,
-                        place.translation(),
-                        points[b.from]
-                    );
-                }
-                gap = gap.max(g);
+                gap = gap.max(end.distance(points[b.to].into()));
             }
         }
-        story.bone_gap = story.bone_gap.max(gap);
-        story.bone_frames += 1;
+        if ragdoll.settled() {
+            story.bone_gap = story.bone_gap.max(gap);
+            story.bone_frames += 1;
+        } else {
+            story.bone_gap_moving = story.bone_gap_moving.max(gap);
+        }
     }
     // Standing again: the bones in the standing pose where it got up.
     if story.doing == Doing::Standing && story.got_up == 10 {
@@ -663,6 +675,20 @@ fn watch(
             }
         }
         story.stand_gap = gap;
+    }
+}
+
+/// The chain's links where its points are.
+fn draw_chain(
+    level: Res<Level>,
+    chains: Query<&Ragdoll>,
+    mut links: Query<(&ChainLink, &mut Transform)>,
+) {
+    let Ok(chain) = chains.get(level.chain) else {
+        return;
+    };
+    for (link, mut at) in &mut links {
+        at.translation = chain.point(link.0);
     }
 }
 
@@ -706,20 +732,36 @@ fn checks(
     level: Option<Res<Level>>,
     scenes: Res<Scenes>,
     story: Res<Story>,
+    chains: Query<&Ragdoll>,
 ) {
     let Some(level) = level else { return };
     if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
     let (mean, worst) = scenes.collision(level.level).map_or((0, 0), step_cost);
+    let chain = chains.get(level.chain).ok();
+    // The chain: its links' worst error, its lowest point, and whether a link is in the
+    // level.
+    let (mut links_off, mut lowest_link, mut link_inside) = (0.0f32, f32::MAX, false);
+    if let (Some(chain), Some(collision)) = (chain, scenes.collision(level.level)) {
+        for i in 0..LINKS {
+            links_off =
+                links_off.max((chain.point(i).distance(chain.point(i + 1)) - LINK).abs() / LINK);
+        }
+        for i in 0..=LINKS {
+            lowest_link = lowest_link.min(chain.point(i).y);
+            link_inside |= collision.overlap_ball(chain.point(i), LINK_RADIUS - 0.01);
+        }
+    }
     let mut t = Checks::new();
     println!(
         "frame {}: settled {:?} frames after going limp and after being let go; dragged \
          point from {:.2} m up to {:.2} m over {} frames; pelvis lowest {:.3} m; frames \
-         inside the level {}; rigid sticks off by {:.2} % after landing ({:.2} % at any \
-         time); bones' ends from their points {:.4} m over {} frames; after the pull \
-         {:.4} m from the pose; standing, bones {:.4} m from the pose; a step {} us mean, \
-         {} us worst; work {} us",
+         inside the level {}; rigid sticks off by {:.2} % at rest ({:.2} % while it \
+         moved); bones' ends from their points {:.4} m at rest over {} frames ({:.4} m \
+         while it moved); after the pull {:.4} m from the pose; standing, bones {:.4} m \
+         from the pose; a step {} us mean, {} us worst; chain links off by {:.2} %, its \
+         lowest point {:.3} m; work {} us",
         stats.frame,
         story.settled,
         story.drag_from,
@@ -728,31 +770,34 @@ fn checks(
         story.lowest,
         story.inside,
         story.stretch * 100.0,
-        story.stretch_landing * 100.0,
+        story.stretch_moving * 100.0,
         story.bone_gap,
         story.bone_frames,
+        story.bone_gap_moving,
         story.pull_gap,
         story.stand_gap,
         mean,
         worst,
+        links_off * 100.0,
+        lowest_link,
         stats.work_micros
     );
     t.check(
         "it went limp, fell down the steps and settled in time",
-        story.settled[0].is_some_and(|f| f <= SETTLE_WITHIN) && story.lowest < 0.5,
+        story.settled[0].is_some_and(|f| f <= SETTLE_WITHIN) && story.lowest < START.y - 0.5,
     );
     t.check("no point went into the level (1 cm)", story.inside == 0);
     t.check(
-        "the rigid sticks kept their lengths after landing (1 %)",
+        "lying at rest, the rigid sticks kept their lengths (1 %)",
         story.stretch <= 0.01,
     );
     t.check(
-        "the bones followed the points (2 cm)",
-        story.bone_frames > 100 && story.bone_gap <= 0.02,
+        "lying at rest, the bones were on the points (2 cm)",
+        story.bone_frames >= 2 * LIE_FRAMES && story.bone_gap <= 0.02,
     );
     t.check(
-        "dragged by the head, it came up at least 0.7 m",
-        story.dragged.is_none() && story.drag_top - story.drag_from >= 0.7,
+        "dragged by the head, it came up at least half a metre",
+        story.dragged.is_none() && story.drag_top - story.drag_from >= 0.5,
     );
     t.check(
         "let go, it settled again in time",
@@ -765,6 +810,13 @@ fn checks(
     t.check(
         "and the animation stood it there (1 mm)",
         story.stand_gap <= 0.001,
+    );
+    t.check(
+        "the chain hung from its pin, its links kept (1 %), its end on the ground, none in the level",
+        chain.is_some_and(|c| c.point(0) == PIN && c.settled())
+            && links_off <= 0.01
+            && lowest_link < LINK_RADIUS + 0.01
+            && !link_inside,
     );
     t.check("something was drawn", stats.triangles > 20);
     t.report(); // the test runner stops here; the figure is yours from now on

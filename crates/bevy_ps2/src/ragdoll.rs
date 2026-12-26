@@ -16,7 +16,7 @@
 //! elbow folds no further than a body's do), an optional set of points held in their
 //! rest shape (a trunk in armour), hinges that bend only one way, and the bones the
 //! points turn. Nothing in it is for one body: a person, a dog, a rope or a chain is the
-//! same code with other data. Every count has a fixed limit ([`MAX_POINTS`] and the
+//! same code with other data. Every count has a fixed limit ([`Ragdoll::MAX_POINTS`] and the
 //! others), so a step never allocates.
 //!
 //! On a character, the points turn the bones of its scene after the animations (and
@@ -38,15 +38,15 @@ use bevy_transform::components::Transform;
 use core::time::Duration;
 
 /// The most points a [`Ragdoll`] can have.
-pub const MAX_POINTS: usize = 48;
+const MAX_POINTS: usize = 48;
 /// The most sticks.
-pub const MAX_STICKS: usize = 96;
+const MAX_STICKS: usize = 96;
 /// The most hinges.
-pub const MAX_HINGES: usize = 8;
+const MAX_HINGES: usize = 8;
 /// The most points held in their rest shape (the trunk).
-pub const MAX_TRUNK: usize = 16;
+const MAX_TRUNK: usize = 16;
 /// The most bones the points turn.
-pub const MAX_BONES: usize = 24;
+const MAX_BONES: usize = 24;
 
 #[inline]
 fn sqrt(value: f32) -> f32 {
@@ -404,11 +404,22 @@ fn small(value: usize, limit: usize, what: &str) -> u8 {
 }
 
 impl Ragdoll {
+    /// The most points a body can have (48).
+    pub const MAX_POINTS: usize = MAX_POINTS;
+    /// The most sticks (96).
+    pub const MAX_STICKS: usize = MAX_STICKS;
+    /// The most hinges (8).
+    pub const MAX_HINGES: usize = MAX_HINGES;
+    /// The most trunk points (16).
+    pub const MAX_TRUNK: usize = MAX_TRUNK;
+    /// The most bones the points turn (24).
+    pub const MAX_BONES: usize = MAX_BONES;
+
     /// A body made from `body`, not limp: its points at rest in its own space, the
     /// bones left to the animations until [`go_limp`](Self::go_limp).
     ///
-    /// Panics if the body has more of something than the limits ([`MAX_POINTS`] and
-    /// the others), or names a point it does not have: a mistake in the game's data,
+    /// Panics if the body has more of something than the limits
+    /// ([`MAX_POINTS`](Self::MAX_POINTS) and the others), or names a point it does not have: a mistake in the game's data,
     /// found the first time it runs.
     pub fn new(body: &RagdollBody) -> Ragdoll {
         let count = body.points.len();
@@ -914,8 +925,10 @@ impl Ragdoll {
                 if self.weight(i) == 0.0 {
                     continue;
                 }
-                let (before, now) = (Vec3::from(self.before[i]), Vec3::from(self.now[i]));
-                if let Some(hit) = collision.sweep_ball(before, now, self.radii[i]) {
+                // (From where it was at the start of the step: a pull moves `before`
+                // too, and it must not carry the point through a wall.)
+                let (from, now) = (Vec3::from(start[i]), Vec3::from(self.now[i]));
+                if let Some(hit) = collision.sweep_ball(from, now, self.radii[i]) {
                     self.touching |= 1 << i;
                     let normal = Vec3A::from(hit.normal);
                     let moved = self.now[i] - self.before[i];

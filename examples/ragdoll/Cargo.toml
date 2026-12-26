@@ -1,6 +1,6 @@
 [package]
 name = "ragdoll"
-description = "A ragdoll: a figure goes limp at the top of a flight of steps, tumbles down them and settles; it is dragged up by its head, let go, and pulled back into its standing pose, where the animation takes over again. The body is the game's data: points, sticks, a rigid trunk, hinged knees and elbows, and the bones the points turn."
+description = "A ragdoll: a figure goes limp at the top of a flight of steps, tumbles down them and settles; it is dragged up by its head, let go, and pulled back into its standing pose, where the animation takes over again. The body is the game's data: points, sticks, a rigid trunk, hinged knees and elbows, and the bones the points turn. Beside it a chain of points and sticks hangs from a pin."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

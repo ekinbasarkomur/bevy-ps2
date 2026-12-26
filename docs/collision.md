@@ -24,6 +24,7 @@ out from PC measurements, not measured.
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | the triangles in the cells round the point |
 | Edges to grab, low walls to vault, high ones to hang from | [`Ledges`](reference.md#ledges), [`vault_check`](reference.md#vault_check) ([section 2d](#2d-grab-points-and-vaulting)) | the ledges in the squares near the point |
 | Hanging from a ledge, along it, up to the next, over the top | [`Climb`](reference.md#climb), with the body on a [`Spring`](reference.md#spring) ([section 2e](#2e-climbing-the-body-on-a-spring)) | a sweep a frame; a few tests when the hands move |
+| A body that falls limp, is dragged and gets up; a rope or a chain | [`Ragdoll`](reference.md#ragdoll), from your own [`RagdollBody`](reference.md#ragdollbody) ([section 2f](#2f-ragdolls-ropes-and-chains-points-and-sticks)) | 20 to 40 µs a step for 17 points on a PC; nothing while it sleeps |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | once a frame, see [Costs](#6-costs-and-limits) |
 | A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
@@ -346,6 +347,150 @@ are on the ledge while hanging (1 cm), the figure's hands where the climb put th
 **Not yet:** climbing down from a floor onto a ledge below; round corners (the hands
 stop where a ledge turns); jumping from ledge to ledge across a gap; freeing one arm to
 act. The body hangs straight down from the hold: it does not swing.
+
+## 2f. Ragdolls, ropes and chains: points and sticks
+
+A [`Ragdoll`](reference.md#ragdoll) is a body of points held together by sticks: a
+character that goes limp, falls down the stairs and lies where it lands; a rope; a
+chain. Each step every point moves on by its own speed and gravity (Verlet's method:
+the speed is where the point is now less where it was a step ago), is stopped by the
+level, and the sticks pull the points back to their distances. On a character, the
+points then turn the bones of its scene.
+
+**The body is your data.** The engine knows no skeleton. You hand it a
+[`RagdollBody`](reference.md#ragdollbody): where the points are at rest and how big each
+is; the sticks; and, if the body has them, a trunk, hinges and bones. Any number of each,
+up to fixed limits (48 points, 96 sticks, 8 hinges, 16 trunk points, 24 bones), so a
+step never allocates:
+
+```rust
+const BODY: RagdollBody = RagdollBody {
+    points: &REST,           // [Vec3; N], the body's own space: feet at the origin
+    radii: &RADII,           // [f32; N], metres
+    sticks: &STICKS,         // [(usize, usize)]: the bones first, then braces
+    rigid: 29,               // the first 29 are held exactly...
+    least: &LEAST,           // ...the rest only at least this share of their length
+    trunk: &TRUNK,           // points held in their rest shape (empty: none)
+    frame: Some(RagdollFrame::new((PELVIS, NECK), (HIP_R, HIP_L))
+        .and_across((SHOULDER_R, SHOULDER_L))), // the body's up and across
+    hinges: &[RagdollHinge::new(HIP_L, KNEE_L, ANKLE_L, Vec3::Z) /* , ... */],
+    bones: &[RagdollBone::new("Hips", PELVIS, NECK, 0.60).side(HIP_R, HIP_L) /* , ... */],
+};
+```
+
+- **Sticks** are pairs of points. The first `rigid` keep their rest length exactly:
+  the bones, and braces across the trunk that make it stiff. The others only keep their
+  points at least a share of their rest distance apart (`least`): a stick from the hip to
+  the ankle at 35 % stops the knee folding flat; one from the right shoulder to the left
+  elbow keeps the arm off the far side of the body.
+- **The trunk** is a set of points put back in their rest shape every round, turned to
+  the body's frame and moved to where they are: the chest and hips of an armoured knight,
+  which do not bend. A trunk point pushed out of the level moves the whole trunk with
+  it.
+- **Hinges** bend one way: the middle of three points is kept on the side `bend` says
+  (in the body's rest space) of the line through the other two, carried into the world by
+  the body's frame or by points of its own. Knees forwards, elbows backwards; as many as
+  you like, or none.
+- **Bones** are turned to lie between their two points: the bone's own y axis along
+  them (bones from Blender run along y), its turn about them from a line across (`side`)
+  or kept from the frame before. A bone whose parent is not in the table is also moved to
+  its first point. Going limp, each point is taken from the head of the first bone that
+  starts at it, or the far end of the last that ends at it.
+
+**On a character:**
+
+```rust
+// Once: on the entity the scene was spawned under (the one with its AnimationPlayer).
+commands.entity(hero).insert(Ragdoll::new(&BODY).in_level(level));
+
+// Hit hard: limp from this frame's pose, moving as the character was.
+ragdoll.go_limp(velocity);
+
+// R2 held: take the point nearest the middle of the screen, and drag it.
+let (from, direction) = view.screen_to_ray(Vec2::ZERO);
+if let Some((point, along)) = ragdoll.nearest_to_line(from, direction, 20.0) {
+    ragdoll.drag(point, from + direction * along);
+}
+
+// Getting up: pull the points into the first frame of the getting-up animation...
+ragdoll.pull_to(&LYING_FRONT, place);
+// ...and a moment later give the bones back to it.
+ragdoll.stop();
+player.play(get_up_front);
+```
+
+Going limp stops the character's `AnimationPlayer` (clear an `AnimationBlend` yourself).
+The job runs after the animations and blends and before [`FootIk`](reference.md#footik)
+and [`HandIk`](reference.md#handik), so feet and hands placed on a limp body work on its
+pose (most games turn them off while it is limp). [`settled`](reference.md#ragdoll) says
+when it has lain still long enough to sleep; then it is not stepped (costs nothing) until
+it is dragged, pulled or a point is moved. `points()`, `point_mut(i)` and `set_point(i,
+at)` read and move the points: a game decides from them which way the body lies and
+where it gets up.
+
+**A rope or a chain** is the same with no bones, trunk or hinges: points along it, a
+rigid stick between each two, the top one pinned:
+
+```rust
+let points: [Vec3; 13] = core::array::from_fn(|i| top - Vec3::X * (0.25 * i as f32));
+let links: [(usize, usize); 12] = core::array::from_fn(|i| (i, i + 1));
+let body = RagdollBody { points: &points, radii: &[0.05; 13], sticks: &links, rigid: 12,
+                         ..RagdollBody::NONE };
+let mut chain = Ragdoll::at_rest(&body, Transform::IDENTITY).in_level(level);
+chain.pin(0, true);   // its top stays where it is; move it with set_point
+chain.rounds = 24;    // a hanging chain carries its weight on its top link
+```
+
+The body is copied into the component, so it can be made in code at run time like this
+one. Draw what you like at `points()`: a box a link, a line, a strip of quads.
+
+**The settings** are fields, with defaults for a person of 17 points at 50 steps a
+second: `gravity` (20 down), `air_keep` (0.995 of a point's speed kept a step),
+`touch_keep` (0.7 after touching the level), `slide_keep` (0.55 along a surface hit),
+`grip` (a point touching the level that would move less than 4 mm along it stays put),
+`rounds` (6 over the sticks a step), `step_time` (0.02 s), `max_steps` (2 a frame),
+`still_speed` (0.1 m/s, smoothed over about ten steps) and `sleep_after` (1 s),
+`settle_keep` (0.8 extra kept a step once nearly still), `drag_pull` (0.35 of the way to
+the drag a step), `pull_share` (0.25 into a pose), `grab_radius` (0.5 m).
+
+**How each step goes.** Every point moves by its speed and gravity, and is pulled and
+dragged where asked; a point whose move enters the level stops where it touched, losing
+its speed into the surface and some along it. Where it touched is kept as a plane. Then
+six rounds: the sticks, the hinges, the trunk, and every point that touched put back
+outside its plane, so the body fits itself round the level as it goes. Whatever the
+sticks pushed into the level elsewhere is swept back out, sliding along what it touches
+(a hand pulled across the edge of a step goes up its face and over, instead of holding
+the forearm stretched round the corner). The grip, and a last round.
+
+**What it costs and how well it holds** (measured on a PC, Apple M-series, release
+build; `examples/ragdoll` and the engine's `many_throws` test, which throws a person
+down four steps forty ways). A step of the 17-point figure took 20 to 40 µs (mean),
+most of it the 34 or more sweeps through the level. Thrown down the steps, a body came to
+rest in 250 steps (median; 531 the worst), with no point more than 1 cm in the level on
+all but 56 of 11,000 frames. At rest every rigid stick was within 1 % of its length
+(0.71 % the worst). **While it tumbles they are not**: 5 % off in the median throw and up
+to 15 % for a moment, where the level and the body's shape disagree (a rigid trunk lying
+across the edge of a step on more points than it can rest on); the bones follow the
+points, so a limb can look a few centimetres off its joint mid-fall. More `rounds` help
+little (12 rounds: 3.6 % median). On a console the step is expected to be about 30 times
+dearer, around a millisecond; not measured
+([console-todo/ragdoll.md](../console-todo/ragdoll.md)).
+
+`examples/ragdoll` has a figure of boxes go limp at the top of four steps, tumble down,
+come to rest, be dragged up by its head, be let go, and be pulled back to its feet where
+its animation takes over; beside it a chain swings down from a pin and comes to hang.
+Its checks: it settles in time, no point goes into the level, sticks within 1 % and bones
+on their points at rest, the pull ends within 5 cm of the pose, and the chain hangs with
+its links kept.
+
+```sh
+./x pc ragdoll --test     # or: ./x web ragdoll --run
+```
+
+**Not yet:** cloth (points and sticks in a sheet work, but nothing draws one); a stick
+that collides along its length (only points touch the level, so a thin rail can pass
+between two points); colliding with other ragdolls or with colliders; a body that is
+only partly limp (an arm hanging from a living character).
 
 ## 3. Colliders and layers
 

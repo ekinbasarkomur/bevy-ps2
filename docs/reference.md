@@ -30,7 +30,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -2070,6 +2070,89 @@ FOLLOW.step(&mut camera.look_at, &mut camera.look_velocity, hero_head, seconds);
 
 A [`Spring`](#spring) worked out for one length of step (`Spring::at`):
 `step(&mut value, &mut velocity, target)`.
+
+### `Ragdoll`
+
+Component: a body of points held together by sticks, moved a fixed step at a time
+(Verlet's method) and stopped by a level: a character gone limp, a rope, a chain. What
+the body is comes from a [`RagdollBody`](#ragdollbody); on a character the points turn
+the bones its table names, after the animations and before [`FootIk`](#footik) and
+[`HandIk`](#handik). A job: a game without one has none of its code. The guide is
+[Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks);
+`examples/ragdoll` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `Ragdoll::new(&body)` | Not limp; the points at rest. Panics if the body is over the limits or names a point it has not |
+| `Ragdoll::limp(&body, speed)` | Goes limp the next frame, from the bones' pose then, every point moving at `speed` |
+| `Ragdoll::at_rest(&body, place)` | Limp from now, the points at rest put at `place` (a rope, a dummy) |
+| `in_level(level)` | Stopped by that loaded level's collision ([`Scenes::add_collision`](#scenes) for one made in code) |
+| `go_limp(speed)`, `stop()`, `is_limp()` | Limp from the next frame; back to the animations; whether limp |
+| `points() -> &[Vec3A]`, `point(i) -> Vec3` | Where the points are, in the world |
+| `point_mut(i) -> &mut Vec3A` | Moves a point, keeping the move as speed (a push) |
+| `set_point(i, at)`, `move_by(offset)` | Puts a point (or the whole body) somewhere, at rest there |
+| `pin(i, on)`, `is_pinned(i)` | Holds a point where it is (the top of a rope) |
+| `nearest_to_line(from, direction, reach) -> Option<(usize, f32)>` | The point nearest a line (within `grab_radius`), and how far along it |
+| `drag(i, to)`, `let_go()`, `dragged()` | Pulls a point towards `to` each step |
+| `pull_to(&pose, place)`, `stop_pulling()`, `pulling()` | Pulls every point into a pose (own space, put at `place`): for getting up |
+| `settled() -> bool`, `still()`, `age()` | Asleep (still for `sleep_after`); seconds still; seconds limp |
+| `speed()`, `stretch()`, `touching(i)` | Fastest point last step (m/s); worst rigid stick error (m); whether a point touched the level |
+| `bones_found() -> Option<bool>` | Every named bone found; `None` until the scene is there |
+| `step(Option<&Collision>)`, `advance(seconds, Option<&Collision>)`, `take_pose(&bones, place, speed)` | For a game that drives a body itself |
+| `Ragdoll::MAX_POINTS`, `MAX_STICKS`, `MAX_HINGES`, `MAX_TRUNK`, `MAX_BONES` | 48, 96, 8, 16, 24 |
+
+| Field | Default | |
+|---|---|---|
+| `gravity` | (0, −20, 0) | m/s² |
+| `air_keep` | 0.995 | Of a point's speed, kept a step |
+| `touch_keep` | 0.7 | Kept the step after touching the level |
+| `slide_keep` | 0.55 | Kept along a surface it hits |
+| `grip` | 0.004 | A touching point that would move less than this along the surface (m a step) stays |
+| `rounds` | 6 | Over the sticks, hinges and trunk a step |
+| `step_time` | 0.02 | Seconds a step |
+| `max_steps` | 2 | Steps a frame at most |
+| `drag_pull` | 0.35 | Share of the way to the drag a step |
+| `pull_share` | 0.25 | Share of the way into a pose a step |
+| `still_speed` | 0.1 | Slower than this (m/s, smoothed) is still |
+| `sleep_after` | 1 | Seconds still before it sleeps |
+| `settle_keep` | 0.8 | Kept on top while nearly still |
+| `grab_radius` | 0.5 | Metres from the line for `nearest_to_line` |
+| `level` | `None` | The level whose collision stops it |
+
+### `RagdollBody`
+
+What a [`Ragdoll`](#ragdoll) is made of; copied into the component, so it may be
+constants or made in code. Start from `RagdollBody::NONE`.
+
+| Field | |
+|---|---|
+| `points: &[Vec3]`, `radii: &[f32]` | Each point at rest (the body's own space) and how big it is |
+| `sticks: &[(usize, usize)]` | Pairs held at their rest distance |
+| `rigid: usize`, `least: &[f32]` | The first `rigid` sticks are exact; each later one keeps at least its share in `least` of its length |
+| `trunk: &[usize]` | Points held in their rest shape (needs `frame`) |
+| `frame: Option<RagdollFrame>` | The body's up and across |
+| `hinges: &[RagdollHinge]` | Joints that bend one way |
+| `bones: &[RagdollBone]` | The bones the points turn |
+
+### `RagdollBone`
+
+A bone a [`Ragdoll`](#ragdoll) turns: `RagdollBone::new(name, from, to, length)`, its y
+axis from point `from` to point `to`, its far end `length` along it.
+`.child_of(slot)` names its parent in the table (earlier in it; a bone without one is
+also moved to `from`); `.side(a, b)` makes its x axis the line from `a` to `b`
+(otherwise it keeps its turn about itself).
+
+### `RagdollFrame`
+
+Up and across in a body, from its points: `RagdollFrame::new((from, to), (from, to))`,
+`.and_across((from, to))` to add a second line across (shoulders to hips).
+
+### `RagdollHinge`
+
+Three points that bend one way: `RagdollHinge::new(root, middle, end, bend)`, `bend` in
+the body's rest space (forwards for a knee). `margin` (0.03 m) is how far the middle
+stays on its side; `.in_frame(frame)` carries `bend` by points of its own rather than
+the body's frame.
 
 ### `Collider`
 
