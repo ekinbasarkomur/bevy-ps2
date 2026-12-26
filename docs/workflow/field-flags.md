@@ -34,6 +34,7 @@ same kind of number, with bits the game names itself.
 |---|---|
 | Click `blue` on the guard | `Team` goes from 5 to 7. The add-on's test does this from 1: the bit for `green` turns 1 into 5 |
 | Select three guards and click `red` | All three get the active one's new value: the click sets the same number on every selected object, it does not flip each one's own bit |
+| Type 9 into `Team` by hand (three names: bits up to 7) | The build warns `'Team' is 9, which has bits beyond its 3 names`. The game gets 9 as it is |
 | Insert a name at the front of the list in Rust | Every stored number now means other names. Add new names **at the end** |
 
 Back to [Fields and their types](fields.md)

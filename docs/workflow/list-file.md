@@ -148,7 +148,7 @@ draw distance), each marked with the branch that brings it. The panel shows them
 |---|---|
 | Add a field to a kind, run `./x pc workflow` | `props:` prints its line and `properties.json` has the field. An open Blender shows it within two seconds: [the add-on watches the file](addon-install.md#it-follows-the-code-by-itself) |
 | Run `./x pc workflow` again with nothing changed | No `props:` line: the step was skipped. The file's date is unchanged |
-| Change only a comment in `lamp.rs` | The step runs (the sources changed) but the content is the same, so the file is **not** rewritten and Blender does not reload |
+| Change only a comment in `lamp.rs` | The step runs (the sources changed) and prints its line with `(unchanged)` at the end: the content is the same, so the file is **not** rewritten (its date stays) and Blender does not reload |
 | Break the game's code so it does not compile, build | The `props: WARNING` lines, then the real build fails on the same error. The old list stays |
 
 Next: [Checks](validation.md)

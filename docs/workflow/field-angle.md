@@ -38,7 +38,7 @@ it turns the stored radians back before comparing.
 | Change | What happens |
 |---|---|
 | Set `Swing` to 60° in the panel | `door.swing` is 1.0472. The example checks `(door.swing - 60f32.to_radians()).abs() < 1e-4`, and that the door has turned that far after six seconds |
-| Type 200° | Red: outside 0 to 180. The door swings 200° anyway |
+| Type 200° | Red, and the build warns `'Swing' is 200, outside 0 to 180`. The door swings 200° anyway: `swing: 3.4906585` |
 | Change the default to `Field::angle("Swing", 45.0)` | Doors without their own `Swing` open half as far |
 
 Back to [Fields and their types](fields.md)

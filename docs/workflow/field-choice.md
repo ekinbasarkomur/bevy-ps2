@@ -39,6 +39,6 @@ let mood = [Mood::Calm, Mood::Alert][fields.choice("Mood")];
 |---|---|
 | Add `"asleep"` to the end of the list in Rust | The dropdown has three entries after the next build. Old files mean what they meant |
 | Swap the list to `&["alert", "calm"]` | Files still say `alert` or `calm`; `fields.choice` now returns 0 for `alert`. Code that used the index directly (`if mood == 1`) is now wrong, which is why the snippet above maps it to an enum by the same list |
-| Type `angry` into `Mood` by hand | Red in the panel and a build warning: `'Mood' is 'angry', which is not one of calm, alert`. The game uses `calm` |
+| Type `angry` into `Mood` by hand | Red in the panel and a build warning: `'Mood' is 'angry', which is not one of calm, alert`. The game uses `calm`: `mood: 0` |
 
 Back to [Fields and their types](fields.md)

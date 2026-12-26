@@ -86,7 +86,7 @@ to 6. A game with none has none of this code.
 | Change | What happens |
 |---|---|
 | Read `Ready` in a system and print `ready.root`'s `Name` | For the yard: `Lamp.A`, `Lamp.B`, then the level's root, then `Guard` |
-| In `Door::setup`, use `fields.entity("Opens")` for an object that comes **later** in the file | It is found all the same: kinds are built after every object exists (step 5). The example's door names `Lamp.B`, which the file lists before it; the guard names posts listed after it, and gets all three |
+| In `make-assets.py`, move the guard's line above the posts it names, so that the guard comes **first** in the file | Nothing changes: all 28 checks pass, and the guard's round has its three posts. Kinds are built after every object exists (step 5), so a reference may point forward |
 | In a system that reads `LevelLoaded`, query `&Lamp` | Every lamp is there, copies included: `LevelLoaded` comes after the level's `Ready` (the example checks "the level's Ready came before its LevelLoaded") |
 
 Next: [When code runs](systems.md) · [Spawners and bots](spawners.md)

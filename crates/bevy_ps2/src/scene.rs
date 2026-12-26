@@ -176,13 +176,18 @@ impl Object {
     }
 }
 
+/// An object of a scene made by hand for a test: its name, its parent's place in the
+/// list, and its properties.
+#[cfg(test)]
+pub(crate) type TestObject<'a> = (&'a str, Option<usize>, &'a [(&'a str, Value)]);
+
 #[cfg(test)]
 impl Scenes {
     /// A scene made by hand for a test: each object's name, parent and properties,
     /// and which of its objects are markers of which prop scenes.
     pub(crate) fn scene_for_test(
         &mut self,
-        objects: &[(&str, Option<usize>, &[(&str, Value)])],
+        objects: &[TestObject],
         props: &[(usize, SceneId)],
     ) -> SceneId {
         let objects: Vec<Object> = objects
