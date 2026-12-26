@@ -294,7 +294,7 @@ enum Found {
 /// Every frame, while it is limp ([`is_limp`](Self::is_limp)): the points are stepped
 /// (at most [`max_steps`](Self::max_steps) of [`step_time`](Self::step_time) each)
 /// against the collision of [`level`](Self::level), and the bones are turned to lie
-/// between them. When the points have moved slower than
+/// between them. When the points have moved slower (smoothed) than
 /// [`still_speed`](Self::still_speed) for [`sleep_after`](Self::sleep_after) seconds
 /// the body sleeps ([`settled`](Self::settled)): it costs nothing until it is dragged,
 /// pulled, or a point is moved.
@@ -328,7 +328,9 @@ pub struct Ragdoll {
     pub drag_pull: f32,
     /// A body pulled into a pose goes this share of the way, a step: 0.25.
     pub pull_share: f32,
-    /// Slower than this (metres a second, the fastest point) counts as still: 0.05.
+    /// Slower than this counts as still: 0.1 metres a second, the fastest point's speed
+    /// smoothed over about ten steps (so one jolt does not count, nor a slow creep
+    /// keep it awake).
     pub still_speed: f32,
     /// Seconds still before it sleeps: 1.
     pub sleep_after: f32,
