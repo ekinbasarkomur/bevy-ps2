@@ -2183,7 +2183,7 @@ if let Some(FirstHit::Collider(hit)) = view.aimed_at(&overlaps, Some(&level), 60
 Aim assist settings, with `Assist::help`: a target near the middle of the screen draws
 the aim onto itself and the stick turns more slowly over it. Not a lock. Guide:
 [Collision: aim assist](collision.md#aim-assist). A game that never calls it has none of
-its code. Not run on a console yet.
+its code. `examples/aim` shows it alone. Not run on a console yet.
 
 | Field | Default | |
 |---|---|---|
