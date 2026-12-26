@@ -3620,6 +3620,8 @@ fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
 Over a hole it falls for ever (unless `max_drop` is set): the game decides what a fall
 means. It does not see `Collider`s or other characters.
 
+From Blender: `app.property::<Character>("Character")` makes one of the usual sizes from the property `Character`, with `Radius`, `Height`, `Step` and `Jump` beside it.
+
 ### `CharacterShape`
 
 How a [`Character`](#character) feels the level.
@@ -3674,6 +3676,8 @@ The level is the one [`collision_for`](#collision_for) finds. The entity should 
 no parent. A game without a `MoveIntent` has none of this code; `Character::walk` is
 still there to call yourself.
 
+From Blender: `app.property::<MoveIntent>("MoveIntent")` makes one from the property `MoveIntent`, with `WalkSpeed`, `RunSpeed` and `CrouchSpeed` beside it.
+
 ### `CharacterState`
 
 Component, written by the engine on every entity with a [`MoveIntent`](#moveintent),
@@ -3708,6 +3712,8 @@ the entity about the upright axis until its −z points where it wants to go, at
 ```rust
 commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
 ```
+
+From Blender: `app.property::<FaceMovement>("FaceMovement")` makes one from the property `FaceMovement`: on for the usual speed, or a number of radians a second.
 
 ### `MoveRelativeTo`
 
@@ -4224,6 +4230,8 @@ It can be added, changed and removed while the game runs, and several entities m
 have the same port. When it is removed every action is let go from the next frame
 (what was held is `just_released` once); the `ActionState` stays, for the game to
 write.
+
+From Blender: `app.property::<PlayerInput>("Player")` makes one from the property `Player`, 1 or 2.
 
 ### `ActionState`
 

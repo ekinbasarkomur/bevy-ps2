@@ -1016,6 +1016,22 @@ fn capsule_move(
     Some(hit)
 }
 
+/// `app.property::<Character>("Character")`: a character of the usual sizes, changed by
+/// the numbers beside the property: `Radius`, `Height`, `Step` and `Jump`.
+impl crate::FromProperty for Character {
+    #[inline]
+    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let usual = Character::default();
+        Some(Character {
+            radius: all.number("Radius").unwrap_or(usual.radius),
+            height: all.number("Height").unwrap_or(usual.height),
+            step: all.number("Step").unwrap_or(usual.step),
+            jump: all.number("Jump").unwrap_or(usual.jump),
+            ..usual
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1750,5 +1766,31 @@ mod tests {
                 std::println!("{count} colliders {name}: {micros:.1} us a frame, {pairs} pairs");
             }
         }
+    }
+
+    #[test]
+    fn blender_properties_make_a_character() {
+        use crate::{FromProperty, Properties, Value};
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("Character"), Value::Number(1.0)),
+            (String::from("Radius"), Value::Number(0.25)),
+            (String::from("Height"), Value::Number(1.2)),
+            (String::from("Step"), Value::Number(0.2)),
+            (String::from("Jump"), Value::Number(9.0)),
+        ]);
+        let small = Character::from_property(&Value::Number(1.0), &all).unwrap();
+        let usual = Character::default();
+        let expected = Character {
+            radius: 0.25,
+            height: 1.2,
+            step: 0.2,
+            jump: 9.0,
+            ..usual
+        };
+        assert_eq!(small, expected);
+        // Alone: the usual character.
+        let plain = Character::from_property(&Value::Number(1.0), &Properties::default());
+        assert_eq!(plain, Some(usual));
     }
 }

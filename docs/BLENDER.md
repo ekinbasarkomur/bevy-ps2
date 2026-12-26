@@ -164,21 +164,26 @@ Two more are read when the game asks for them: `LodDistance` on an object named
 (see [Animation events](#animation-events)), which becomes an event and is not kept as a
 property.
 
-**Planned, not read yet: `Character`.** Once properties map onto components by name
-(`app.property`, being built), a `Character` property on an empty will make a character
-the engine walks: a [`Character`](reference.md#character) and a
-[`MoveIntent`](reference.md#moveintent) at that place. The numbers `Radius`, `Height`,
-`Step` and `Jump` on the same object will set the character's sizes, `WalkSpeed`,
-`RunSpeed` and `CrouchSpeed` the intent's speeds, and `FaceMovement` (radians a second)
-its turning. Today the engine does not read these: spawn the components in code
-([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
-the numbers itself from `Properties`.
+**A character placed in Blender.** Four more become components once the game has
+registered them ([Your own properties as components](#your-own-properties-as-components)):
 
-**Planned, not read yet: `Player`.** By the same mapping, `Player = 1` (or 2) on that
-empty will put a [`PlayerInput`](reference.md#playerinput) for that controller port on
-it, and `MoveFromAction` a [`MoveFromAction`](reference.md#movefromaction), so that a
-player on foot is placed in Blender. The actions themselves are the game's and stay in
-code ([Input as a component](input.md#input-as-a-component-actionstate)).
+```rust
+app.property::<Character>("Character")
+    .property::<MoveIntent>("MoveIntent")
+    .property::<FaceMovement>("FaceMovement")
+    .property::<PlayerInput>("Player");
+```
+
+`Character` on an empty makes a [`Character`](reference.md#character) there, with the
+numbers `Radius`, `Height`, `Step` and `Jump` beside it for its sizes. `MoveIntent`
+makes a [`MoveIntent`](reference.md#moveintent), so the engine walks it, with
+`WalkSpeed`, `RunSpeed` and `CrouchSpeed` for its speeds; `FaceMovement` (on, or
+radians a second) turns it the way it goes; and `Player` = 1 or 2 puts a
+[`PlayerInput`](reference.md#playerinput) for that controller port on it. See
+[Moving by intent](collision.md#moving-by-intent-components) and
+[Input as a component](input.md#input-as-a-component-actionstate). Not made from a
+property yet: [`MoveFromAction`](reference.md#movefromaction) (it names the game's own
+actions, which stay in code), `MoveRelativeTo` (it names a camera) and `WalkOn`.
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
@@ -230,6 +235,10 @@ component from another crate, or one made two ways from two properties.
 | `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
 | `KnockOnHit` = 1.0, `KnockDrag` = 4 | `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
 | `DespawnOnDeath` = 0.5 | `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath::after(0.5)` |
+| `Character` = on, `Height` = 1.2 | `.property::<Character>("Character")` | a `Character` 1.2 m tall ([Collision](collision.md#moving-by-intent-components)) |
+| `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
+| `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
+| `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
 | `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 
@@ -401,6 +410,12 @@ on a collection, a mesh or a material is not carried over.
 | `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
 | `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
 | `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
+| `Character` | an empty where a character stands, when the game registers it | anything | (no character) | A character the game or the engine walks on the level | [`Character`](reference.md#character), with `.property::<Character>("Character")` | `Character` = on |
+| `Radius`, `Height`, `Step`, `Jump` | an object with `Character` | numbers: metres, and metres a second for `Jump` | 0.35, 1.7, 0.3, 7.5 | The character's half width, its height, the ledge it steps onto, how fast a jump starts | Fields of the `Character` | `Height` = `1.2` |
+| `MoveIntent` | the same empty, when the game registers it | anything | (not walked by the engine) | The engine walks the character by what the component says it wants | [`MoveIntent`](reference.md#moveintent), with `.property::<MoveIntent>("MoveIntent")` | `MoveIntent` = on |
+| `WalkSpeed`, `RunSpeed`, `CrouchSpeed` | an object with `MoveIntent` | numbers: metres a second | 4, 6.5, 2.5 | How fast it walks, runs and moves crouched | Fields of the `MoveIntent` | `RunSpeed` = `8` |
+| `FaceMovement` | an object with `MoveIntent`, when the game registers it | on, or a number: radians a second | (does not turn); on: 10 | The character turns the way it goes | [`FaceMovement`](reference.md#facemovement), with `.property::<FaceMovement>("FaceMovement")` | `FaceMovement` = `6` |
+| `Player` | an object a controller drives, when the game registers it | 1 or 2 | (no controller) | The controller in that port fills the object's `ActionState` | [`PlayerInput`](reference.md#playerinput), with `.property::<PlayerInput>("Player")` | `Player` = `1` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:

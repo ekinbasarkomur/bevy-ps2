@@ -1190,12 +1190,24 @@ the world), and characters still do not see each other or `Collider`s.
 `examples/motor` is three characters moved this way: a player by the controller, a
 patrol and a hopper by a few lines each. **Not run on a console yet.**
 
-**From Blender (not yet).** When custom properties map onto components (`app.property`,
-on its way), a `Character` property on an empty will make an entity with a `Character`
-and a `MoveIntent`; `Radius`, `Height`, `Step` and `Jump` will set the character's
-numbers, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` the intent's, and `FaceMovement`
-(a number: radians a second) its turning. Until then, spawn them in code at a
-[spawn point](levels.md).
+**From Blender.** A game that registers them gets these components from custom
+properties on an empty, with no code for each character:
+
+```rust
+app.property::<Character>("Character")
+    .property::<MoveIntent>("MoveIntent")
+    .property::<FaceMovement>("FaceMovement");
+```
+
+| Property on the object | Becomes |
+|---|---|
+| `Character` = on (and `Radius = 0.3`, `Height = 1.6`, `Step = 0.25`, `Jump = 8`) | a `Character` of the usual sizes with those four changed |
+| `MoveIntent` = on (and `WalkSpeed = 3`, `RunSpeed = 5`, `CrouchSpeed = 1.5`) | `MoveIntent::default().speeds(3.0, 5.0, 1.5)`: the engine walks it |
+| `FaceMovement` = on, or a number of radians a second | `FaceMovement` with the usual 10, or that speed |
+
+`MoveIntent` alone brings a usual `Character` with it. `MoveRelativeTo` and `WalkOn`
+name other entities and are added in code. The properties are in
+[the Blender guide's table](BLENDER.md#every-property-and-name-in-one-table).
 
 ## 6. Costs and limits
 

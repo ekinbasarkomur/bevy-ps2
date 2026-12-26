@@ -427,6 +427,15 @@ When it is removed every action is let go (one `just_released` for what was held
 the entity stops until something writes its state. Several entities may have the same
 port.
 
+### A player placed in Blender
+
+`PlayerInput` can come from a custom property: a game that says
+`app.property::<PlayerInput>("Player")` gets `PlayerInput(Port::ONE)` on every object
+with `Player` = 1, and port 2 for 2
+([Your own properties as components](BLENDER.md#your-own-properties-as-components)).
+`MoveFromAction` names the game's own actions, so it is not made from a property yet:
+add it in code to what has a `PlayerInput`.
+
 ### When to read the pad or the map instead
 
 | Read | When |

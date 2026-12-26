@@ -50,6 +50,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   components has none of the code (`hello`, `quads` and `rally` pass the size guard).
   Guide: docs/input.md, "Input as a component: ActionState". **Not run on a console
   yet.**
+- **Characters and players from Blender properties.** `Character` (`Radius`, `Height`,
+  `Step`, `Jump`), `MoveIntent` (`WalkSpeed`, `RunSpeed`, `CrouchSpeed`),
+  `FaceMovement` and `PlayerInput` (the property `Player`, 1 or 2) implement
+  `FromProperty`: `app.property::<Character>("Character")` and the like make them from
+  custom properties. `MoveFromAction`, `MoveRelativeTo` and `WalkOn` are not made from
+  properties yet. A game that registers none has none of the code.
 - **`MoveFromAction`.** `MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH)
   .buffer(0.15)` writes the entity's `MoveIntent` from its `ActionState` after
   `Update` and before the characters are walked: a player on foot with no system of

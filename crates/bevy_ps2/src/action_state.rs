@@ -573,6 +573,19 @@ fn drive(world: &mut World, state: &mut State, _: Duration) {
     );
 }
 
+/// `app.property::<PlayerInput>("Player")`: the property's number is the player, 1 for
+/// the controller in port 1 and 2 for the one in port 2. Any other value gives none.
+impl crate::FromProperty for PlayerInput {
+    #[inline]
+    fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
+        match value.number()? {
+            1.0 => Some(PlayerInput(Port::ONE)),
+            2.0 => Some(PlayerInput(Port::TWO)),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -963,5 +976,17 @@ mod tests {
         let at = feet(&app, player);
         frames(&mut app, 10);
         assert!((feet(&app, player).x - at.x).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_blender_property_makes_a_player() {
+        use crate::{FromProperty, Properties, Value};
+        let none = Properties::default();
+        let player = |number| PlayerInput::from_property(&Value::Number(number), &none);
+        assert_eq!(player(1.0), Some(PlayerInput(Port::ONE)));
+        assert_eq!(player(2.0), Some(PlayerInput(Port::TWO)));
+        assert_eq!(player(3.0), None);
+        let text = Value::Text(alloc::string::String::from("one"));
+        assert_eq!(PlayerInput::from_property(&text, &none), None);
     }
 }

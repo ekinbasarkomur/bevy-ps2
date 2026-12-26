@@ -21,6 +21,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 | Example | Group | What it shows | Guide |
 |---|---|---|---|
+| [`actors`](#actors) | One feature | Input as a component: two players and a robot walked through the same `ActionState` | [Input as a component](input.md#input-as-a-component-actionstate) |
 | [`aim`](#aim) | One feature | Aim assist alone, with five targets near and far | [Aim assist](collision.md#aim-assist) |
 | [`aim-targets`](#aim-targets) | One feature | Aim assist by property, and properties that become components | [Your own properties as components](BLENDER.md#your-own-properties-as-components) |
 | [`assets`](#assets) | One feature | A model, a picture and a sound loaded by name | [Assets and file names](assets.md) |
@@ -960,6 +961,19 @@ Animation from a state machine: the game writes what a character is doing into t
 | Console | Not run on a console yet |
 | Guide | [Animation from a state machine](models.md#animation-from-a-state-machine) |
 | Files | `examples/states/src/lib.rs`, `examples/states/make-assets.py` |
+
+### `actors`
+
+Input as a component: two characters on controller ports 1 and 2 and a robot the game steers, all three through an `ActionState` and walked by `MoveFromAction`. No system reads a controller or writes a `MoveIntent`. One player has a jump buffer and the other has none; then a player is taken from its controller and handed to the other port, so one controller walks two characters.
+
+| | |
+|---|---|
+| Run | `./x pc actors --run` (a window), `./x web actors --run` (a browser), `./x ps2 actors --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. Cross: jump. Circle held: crouch. Player two needs a second controller. In a test and on a console two recordings play the first seconds. |
+| Checks | 16 on a PC (`./x pc actors --test`) |
+| Console | Not run on a console yet |
+| Guide | [Input as a component](input.md#input-as-a-component-actionstate) |
+| Files | `examples/actors/src/lib.rs` |
 
 ## Measuring and diagnosing
 
