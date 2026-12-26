@@ -1,0 +1,460 @@
+//! Workflow: a yard laid out in Blender and set up by kinds, the way a scene of nodes
+//! with scripts is elsewhere.
+//!
+//! The example to read for how a level's objects become things that do something,
+//! without code that knows the level:
+//!
+//! - **Each kind is one type in one file** (`src/kinds/`): [`Guard`], [`Crate`],
+//!   [`Lamp`], [`Door`]. The file has the component every object of the kind carries,
+//!   its fields with their types and defaults, `setup` (once for each object) and the
+//!   systems (every frame, over all of them). `main` only lists them: `add_kind`.
+//! - **Which object is what** is said in Blender: the custom property `Kind`. The
+//!   fields an object sets are its own values; the rest are the defaults in the code.
+//! - **A prop is a saved scene**: `PROP_Lamp` has `Kind` = `Lamp` and `Brightness` = 2
+//!   on its root, the value of every copy. The copy `Lamp.B` sets 3.5 and a `Tint` on
+//!   its marker: that copy alone is brighter and orange.
+//! - **A reference to another object** (`Opens` on the door, `Round` on the guard) is
+//!   picked in Blender and arrives as an `Entity`.
+//! - **`Ready`** is sent for each spawned scene once it is set up: both lamps' before
+//!   the yard's, and the yard's before `LevelLoaded`.
+//! - **A spawner** (`Spawner` = `Guard` on the empty `Nest`) makes three guards, two
+//!   at a time. The game removes one, and the third appears.
+//! - **The list for the tools**, `assets/properties.json`, is made from these
+//!   registrations by every build (`./x props workflow`). The converter checks the
+//!   levels against it: `LVL_Wrong` has a mistake in every object, and the build says
+//!   so. This game then shows what those objects are at run time.
+//!
+//! The assets are made by `make-assets.py`, as Blender would export them.
+//!
+//! Nothing to steer: the guard walks its round. After six seconds the checks run.
+#![no_std]
+extern crate alloc;
+use alloc::{string::String, vec::Vec};
+use bevy_app::prelude::*;
+use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::name::Name;
+use bevy_ecs::prelude::*;
+use bevy_math::Vec3;
+use bevy_ps2::{
+    Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, Field, FrameStats, FromProperty,
+    KindOf, LevelFlowPlugin, LevelLoaded, Levels, Meshes, MoveIntent, PropSpawn, Properties,
+    PropertyApp, PropertyComponents, Ps2Plugin, Ready, SceneReady, Scenes, Spawned, SpawnedBy,
+    SpawnedGone, Spawner, UnknownKind, Value,
+};
+use bevy_transform::components::Transform;
+use ps2_rt::{println, test::Checks};
+
+pub mod kinds;
+use kinds::{Crate, Door, Guard, Lamp};
+
+ps2_rt::entry!(main);
+
+const SKY: Color = Color(60, 70, 100);
+/// What a lamp's light is when neither the lamp nor its prop says: the game's own
+/// choice, in place of the white the field declares.
+const WARM: Color = Color(255, 230, 180);
+/// The frame the game removes one of the spawner's guards, and the frame of the checks.
+const REMOVE_AT: u32 = 150;
+const CHECK_AT: u32 = 360;
+/// The list the tools read, as it is in the repository: the checks see that it names
+/// everything this game registers.
+const LIST: &str = include_str!("../assets/properties.json");
+
+/// A property that becomes a component by a rule, beside the kinds: what a crate is
+/// worth.
+#[derive(Component, Debug, PartialEq)]
+struct Points(u32);
+
+impl FromProperty for Points {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        Some(Points(value.number()? as u32))
+    }
+}
+
+/// What has happened so far, for the checks.
+#[derive(Resource, Default)]
+struct Log {
+    /// The root of every scene `Ready` was sent for, in order.
+    ready: Vec<Entity>,
+    /// Whether the level's `Ready` had come when its `LevelLoaded` did.
+    ready_before_loaded: bool,
+    level: Option<Entity>,
+    /// The root the level with mistakes was spawned under.
+    wrong: Option<Entity>,
+    spawned: u32,
+    gone: u32,
+    /// The most of the spawner's guards alive at once.
+    most_alive: usize,
+    removed: bool,
+    reported: bool,
+}
+
+fn main() {
+    println!("workflow");
+    App::new()
+        .insert_resource(DisplaySettings {
+            clock: Clock::Frame,
+            ..DisplaySettings::default()
+        })
+        .add_plugins((Ps2Plugin, LevelFlowPlugin))
+        .insert_resource(ClearColor(SKY))
+        .init_resource::<Log>()
+        // The kinds: each brings its fields, its setup and its systems.
+        .add_kind::<Guard>()
+        .add_kind::<Crate>()
+        .add_kind::<Lamp>()
+        .add_kind::<Door>()
+        // A lamp that says nothing shines warm, not white.
+        .property_default("Tint", "1 0.902 0.706")
+        // Properties that become components by a rule: the engine's spawner, and one
+        // of the game's own, described for the tools.
+        .property::<Spawner>("Spawner")
+        .property::<Points>("Points")
+        .describe(
+            Field::whole("Points", 10)
+                .range(0.0, 1000.0)
+                .about("What the object is worth when collected"),
+        )
+        .add_message::<Spawned>()
+        .add_message::<SpawnedGone>()
+        .add_systems(Startup, setup)
+        .add_systems(Update, (note, arrive, remove_one))
+        .add_systems(First, checks)
+        .run();
+}
+
+fn setup(mut commands: Commands, mut levels: ResMut<Levels>) {
+    commands.spawn((
+        Camera3d {
+            fov_degrees: 55.0,
+            near: 0.3,
+            far: 80.0,
+        },
+        Transform::from_xyz(0.0, 11.0, 13.0).looking_at(Vec3::new(0.0, 0.0, -1.0), Vec3::Y),
+    ));
+    // The guards' figure is loaded with the level, not when the first guard appears.
+    levels.switch_to("Yard").with_prop("Bot");
+}
+
+/// Writes down what the engine reports.
+fn note(
+    mut ready: MessageReader<Ready>,
+    mut spawned: MessageReader<Spawned>,
+    mut gone: MessageReader<SpawnedGone>,
+    spawners: Query<&Spawner>,
+    mut log: ResMut<Log>,
+) {
+    log.ready.extend(ready.read().map(|ready| ready.root));
+    log.spawned += spawned.read().count() as u32;
+    log.gone += gone.read().count() as u32;
+    for spawner in &spawners {
+        log.most_alive = log.most_alive.max(spawner.alive().len());
+    }
+}
+
+/// The yard has arrived: beside it, the level with mistakes, to see what they do.
+fn arrive(
+    mut commands: Commands,
+    mut loaded: MessageReader<LevelLoaded>,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+    mut log: ResMut<Log>,
+) {
+    for level in loaded.read() {
+        log.level = Some(level.root);
+        log.ready_before_loaded = log.ready.contains(&level.root);
+        match scenes.load("levels/LVL_Wrong.scn", &mut display, &mut meshes) {
+            Ok(wrong) => {
+                let root = commands
+                    .spawn((
+                        Transform::from_xyz(0.0, 0.0, 30.0),
+                        Name::new("wrong"),
+                        ChildOf(level.root),
+                    ))
+                    .id();
+                scenes.spawn_under(wrong, root, &mut commands);
+                log.wrong = Some(root);
+            }
+            Err(error) => println!("LVL_Wrong: {error:?}"),
+        }
+    }
+}
+
+/// The game takes one of the spawner's guards away, once: the spawner makes its last.
+fn remove_one(
+    mut commands: Commands,
+    stats: Res<FrameStats>,
+    spawners: Query<&Spawner>,
+    mut log: ResMut<Log>,
+) {
+    if stats.frame < REMOVE_AT || log.removed {
+        return;
+    }
+    if let Some(&first) = spawners.iter().find_map(|spawner| spawner.alive().first()) {
+        commands.entity(first).despawn();
+        log.removed = true;
+    }
+}
+
+/// What the checks read.
+type World<'w, 's> = (
+    Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static Name,
+            Option<&'static ChildOf>,
+            Option<&'static KindOf>,
+        ),
+    >,
+    Query<'w, 's, (&'static Guard, Has<MoveIntent>, Option<&'static SpawnedBy>)>,
+    Query<'w, 's, (&'static Crate, Option<&'static Points>)>,
+    Query<'w, 's, &'static Lamp>,
+    Query<'w, 's, &'static Door>,
+    Query<'w, 's, &'static Spawner>,
+    Query<'w, 's, &'static UnknownKind>,
+    Query<'w, 's, (Has<SceneReady>, Has<PropSpawn>, Has<Lamp>)>,
+);
+
+fn checks(
+    stats: Res<FrameStats>,
+    rules: Res<PropertyComponents>,
+    levels: Res<Levels>,
+    mut log: ResMut<Log>,
+    (names, guards, crates, lamps, doors, spawners, unknown, roots): World,
+) {
+    if log.reported || stats.frame < CHECK_AT {
+        return;
+    }
+    log.reported = true;
+    // The entity called `name` whose parent is `under` (or anywhere, for `None`).
+    let find = |name: &str, under: Option<Entity>| {
+        names
+            .iter()
+            .find(|(_, has, parent, _)| {
+                has.as_str() == name
+                    && under.is_none_or(|under| parent.map(ChildOf::parent) == Some(under))
+            })
+            .map(|(entity, ..)| entity)
+    };
+    let level = log.level;
+    let lamp_of = |marker: &str| {
+        let marker = find(marker, level)?;
+        lamps.get(find("Lamp", Some(marker))?).ok()
+    };
+    let mut t = Checks::new();
+
+    // Kinds: each built, with its component and what its setup put beside it.
+    let guard = find("Guard", level).and_then(|guard| guards.get(guard).ok());
+    println!("guard {:?}", guard.map(|(guard, ..)| guard));
+    t.check(
+        "the guard is a Guard with the values its object set and a MoveIntent",
+        guard.is_some_and(|(guard, moves, by)| {
+            guard.speed == 3.0 && guard.round.len() == 3 && moves && by.is_none()
+        }),
+    );
+    t.check(
+        "fields it did not set are the defaults declared in Rust",
+        guard.is_some_and(|(guard, ..)| guard.team == 0b001 && guard.mood == 0),
+    );
+    let posts = ["Post.A", "Post.B", "Post.C"].map(|post| find(post, level));
+    t.check(
+        "its round names other objects, and they arrived as their entities, in order",
+        guard.is_some_and(|(guard, ..)| guard.round.iter().map(|&e| Some(e)).eq(posts)),
+    );
+    t.check(
+        "it walked: at least two points of its round reached",
+        guard.is_some_and(|(guard, ..)| guard.reached >= 2),
+    );
+    let crate_of = |name: &str| find(name, level).and_then(|found| crates.get(found).ok());
+    t.check(
+        "a crate with only its Kind has every default",
+        crate_of("Crate.001")
+            == Some((
+                &Crate {
+                    weight: 10.0,
+                    contents: Vec::new(),
+                },
+                None,
+            )),
+    );
+    let full = Crate {
+        weight: 40.0,
+        contents: alloc::vec![String::from("coin"), String::from("key")],
+    };
+    t.check(
+        "a crate with values of its own has them, and a property rule applied beside the kind",
+        crate_of("Crate.002") == Some((&full, Some(&Points(50)))),
+    );
+    t.check(
+        "every object of a kind carries KindOf",
+        ["Guard", "Crate.001", "Lamp.C", "Door"].iter().all(|name| {
+            names
+                .iter()
+                .any(|(_, has, _, kind)| has.as_str() == *name && kind.is_some())
+        }),
+    );
+
+    // A prop's root, its copies, and the order of where a value comes from.
+    println!("lamps A {:?}, B {:?}", lamp_of("Lamp.A"), lamp_of("Lamp.B"));
+    t.check(
+        "a copy that sets nothing has the prop root's value (2), not the kind's default (1)",
+        lamp_of("Lamp.A").is_some_and(|lamp| lamp.brightness == 2.0 && lamp.lit),
+    );
+    t.check(
+        "the copy that sets Brightness and Tint on its marker has them, and only that copy",
+        lamp_of("Lamp.B")
+            .is_some_and(|lamp| lamp.brightness == 3.5 && lamp.tint == Color(255, 128, 64))
+            && lamp_of("Lamp.A").is_some_and(|lamp| lamp.tint == WARM),
+    );
+    let own = find("Lamp.C", level).and_then(|lamp| lamps.get(lamp).ok());
+    t.check(
+        "a lamp of the level itself has the kind's default, and the game-wide tint",
+        own.is_some_and(|lamp| lamp.brightness == 1.0 && lamp.tint == WARM),
+    );
+    let markers = [find("Lamp.A", level), find("Lamp.B", level)];
+    t.check(
+        "a marker is only a place: the Lamp is on the prop's root",
+        markers.iter().all(|marker| {
+            marker
+                .is_some_and(|marker| roots.get(marker).is_ok_and(|(_, prop, lamp)| prop && !lamp))
+        }),
+    );
+    t.check(
+        "the converter left out the copies Blender exports under collection instances",
+        names
+            .iter()
+            .filter(|(_, name, ..)| name.as_str() == "Lamp.Head")
+            .count()
+            == 2,
+    );
+
+    // A reference picked in Blender.
+    let door = find("Door", level).and_then(|door| doors.get(door).ok());
+    t.check(
+        "the door's Opens is the entity of the object it names, and its angle is in radians",
+        door.is_some_and(|door| {
+            door.opens.is_some()
+                && door.opens == markers[1]
+                && door.open
+                && (door.swing - 60f32.to_radians()).abs() < 1e-4
+                && (door.turned - door.swing).abs() < 1e-4
+        }),
+    );
+
+    // Ready: children first, and before LevelLoaded.
+    let place = |root: Option<Entity>| log.ready.iter().position(|&ready| Some(ready) == root);
+    println!("ready {:?}, level {:?}", log.ready, level);
+    t.check(
+        "Ready came for both copies before the level they stand in",
+        matches!(
+            (place(markers[0]), place(markers[1]), place(level)),
+            (Some(a), Some(b), Some(level)) if a < b && b < level
+        ),
+    );
+    t.check(
+        "the level's Ready came before its LevelLoaded, and its root has SceneReady",
+        log.ready_before_loaded
+            && level.is_some_and(|level| roots.get(level).is_ok_and(|(ready, ..)| ready)),
+    );
+    t.check(
+        "a model a kind asked for (the guards' figure) has a Ready of its own",
+        find("Guard", level).is_some_and(|guard| place(Some(guard)).is_some()),
+    );
+
+    // The spawner.
+    let nest = spawners.iter().next();
+    println!(
+        "spawner {:?}, spawned {}, gone {}, most alive {}",
+        nest.map(|nest| (nest.made, nest.gone, nest.alive().len())),
+        log.spawned,
+        log.gone,
+        log.most_alive
+    );
+    t.check(
+        "the spawner read its settings from Blender",
+        nest.is_some_and(|nest| {
+            nest.kind == "Guard" && nest.count == 3 && nest.max_alive == 2 && nest.radius == 2.0
+        }),
+    );
+    t.check(
+        "it never had more alive than its limit, and made its count in all",
+        log.most_alive == 2 && nest.is_some_and(|nest| nest.made == 3 && nest.finished()),
+    );
+    t.check(
+        "one was removed: SpawnedGone told of it, and the dead stayed dead",
+        log.removed && log.gone == 1 && log.spawned == 3 && nest.is_some_and(|nest| nest.gone == 1),
+    );
+    let made: Vec<&Guard> = guards
+        .iter()
+        .filter(|(.., by)| by.is_some())
+        .map(|(guard, ..)| guard)
+        .collect();
+    t.check(
+        "what it made are guards, with the Speed set on the spawner's object",
+        made.len() == 2
+            && made
+                .iter()
+                .all(|guard| guard.speed == 1.5 && guard.round.is_empty()),
+    );
+
+    // The level with mistakes, at run time.
+    let wrong = log.wrong;
+    let lamp_in = |name: &str| find(name, wrong).and_then(|lamp| lamps.get(lamp).ok());
+    t.check(
+        "a Kind that is not registered is reported: an UnknownKind with the name asked for",
+        unknown
+            .iter()
+            .map(|unknown| unknown.0.as_str())
+            .eq(["Gost"]),
+    );
+    t.check(
+        "a misspelt property changes nothing: the default is used",
+        lamp_in("Lamp.Typo").is_some_and(|lamp| lamp.brightness == 1.0),
+    );
+    t.check(
+        "a value out of its range is still the value (the range is for the tools)",
+        lamp_in("Lamp.Far").is_some_and(|lamp| lamp.brightness == 9.0),
+    );
+    t.check(
+        "text where a number belongs counts as not set",
+        find("Crate.Odd", wrong)
+            .and_then(|found| crates.get(found).ok())
+            .is_some_and(|(found, _)| found.weight == 10.0),
+    );
+
+    // The list for the tools names everything registered here.
+    let listed = |name: &str| LIST.contains(&alloc::format!("\"name\": \"{name}\""));
+    let mut missing = Vec::new();
+    for kind in rules.kinds() {
+        if !listed(kind) {
+            missing.push(kind);
+        }
+        for field in rules.kind_fields(kind).unwrap_or(&[]) {
+            if !listed(field.name()) {
+                missing.push(field.name());
+            }
+        }
+    }
+    println!(
+        "kinds {:?}, missing from the list {:?}",
+        rules.kinds().collect::<Vec<_>>(),
+        missing
+    );
+    t.check(
+        "assets/properties.json lists every kind and field registered, and the game's own property",
+        rules.kinds().count() == 4 && missing.is_empty() && listed("Points"),
+    );
+    t.check(
+        "it lists the engine's properties too, and says which this game registers",
+        ["SpawnPoint", "PropSpawn", "Trigger", "LodLevels", "Spawner"]
+            .iter()
+            .all(|name| listed(name))
+            && LIST.contains("\"game\": \"workflow\""),
+    );
+    t.check("no level failed to load", levels.error().is_none());
+    t.check("something was drawn", stats.triangles > 20);
+    t.report(); // the test runner stops here; the guard walks on
+}

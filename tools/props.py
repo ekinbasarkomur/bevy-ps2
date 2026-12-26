@@ -430,8 +430,48 @@ def self_test():
     check("a table of one counts as its value", stored("Rotate", {"speed": 2}, None) == 2.0)
     check("what cannot be kept", stored("X", {"a": 1, "b": 2}, None) is None and stored("X", [], None) is None)
 
+    example_checks(check)
     print(f"props self-test: {'ok' if not failed else 'FAILED: ' + '; '.join(failed)}")
     return 1 if failed else 0
+
+
+def example_checks(check):
+    """The converter on examples/workflow: the yard is clean, and every mistake planted
+    in LVL_Wrong is caught. Skipped where the example is not there (a game's own copy
+    of the tools)."""
+    import contextlib, io, tempfile
+
+    example = os.path.join(os.path.dirname(HERE), "examples", "workflow", "assets")
+    if not os.path.isfile(os.path.join(example, "properties.json")):
+        return
+    sys.path.insert(0, HERE)
+    import gltf2scene
+
+    def convert(level, **options):
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(out):
+            options["properties"] = os.path.join(example, "properties.json")
+            try:
+                gltf2scene.convert(os.path.join(example, "levels", level + ".glb"), folder, prefix="levels/", options=options)
+            except SystemExit as stopped:
+                return out.getvalue(), str(stopped)
+        return out.getvalue(), None
+
+    said, stopped = convert("LVL_Yard")
+    check("the example's yard has no warnings", stopped is None and "warning" not in said and "ERROR" not in said)
+    check("the copies under its collection instances are left out", "14 objects, 9 meshes" in said)
+    said, stopped = convert("LVL_Wrong", **{"unknown-kind": "warn"})
+    for caught in (
+        "object 'Ghost': 'Kind' is 'Gost', and the game has no kind called that",
+        "object 'Lamp.Typo': 'Brightnes' is not a property the game knows (did you mean 'Brightness'?)",
+        "object 'Lamp.Far': 'Brightness' is 9, outside 0 to 4",
+        "object 'Crate.Odd': 'Weight' should be a number, and is the text 'heavy'",
+        "object 'Old': 'WalkSpeed' is now called 'Speed'",
+    ):
+        check(f"the converter catches: {caught}", f"warning: LVL_Wrong: {caught}" in said)
+    check("with unknown_kind = warn the build goes on", stopped is None)
+    said, stopped = convert("LVL_Wrong")
+    check("an unknown kind stops the build otherwise", stopped is not None and "a kind the game does not have" in stopped and "ERROR: LVL_Wrong: object 'Ghost'" in said)
 
 
 def _twice(content):
