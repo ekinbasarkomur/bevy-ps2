@@ -168,7 +168,6 @@ impl<T> Store<T> {
     /// (so that what it held is dropped now). Its id, and every copy of it, is stale
     /// from now on. Returns false, and does nothing, for an id that is stale already or
     /// was loaded before the first unload (those go only with [`Store::unload_since`]).
-    #[inline]
     pub fn free(&mut self, id: u32, empty: T) -> bool {
         if self.get_later(id).is_none() {
             return false;
@@ -182,7 +181,6 @@ impl<T> Store<T> {
 
     /// Starts the second list if nothing has been unloaded yet, so that what is pushed
     /// from now on can be freed one by one ([`Store::free`]).
-    #[inline]
     pub fn begin_later(&mut self) {
         if self.round == 0 {
             self.round = 1;
@@ -190,7 +188,6 @@ impl<T> Store<T> {
     }
 
     /// Whether the thing with this id can be given back by [`Store::free`].
-    #[inline]
     pub fn can_free(&self, id: u32) -> bool {
         self.get_later(id).is_some()
     }
