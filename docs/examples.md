@@ -557,6 +557,8 @@ Two levels switched back and forth behind a loading screen: unloading with memor
 
 ### `fields`
 
+![The example fields on screen](images/examples/fields.png)
+
 A world streamed in tiles: a runner crosses four tiles of 128 m in a line. Tiles come in (the sea to the west among them) and go again in fixed slots; the runner walks across the seams without a stop or a fall, no ledge appears where two tiles meet, objects are spawned near and despawned far, and a beacon is loaded at 300 m, spawned at 80 m and drawn in three versions by distance without flicker.
 
 | | |
@@ -570,6 +572,8 @@ A world streamed in tiles: a runner crosses four tiles of 128 m in a line. Tiles
 
 ### `streaming`
 
+![The example streaming on screen](images/examples/streaming.png)
+
 One level streamed by distance (`Tiles::level`): ten pieces of ground, five crates and a barrel spawned within 100 m and despawned beyond, their prop files loaded within 320 m and given back beyond; a crate with a spawn radius of its own, and memory kept in its slots.
 
 | | |
@@ -582,6 +586,8 @@ One level streamed by distance (`Tiles::level`): ten pieces of ground, five crat
 | Files | `examples/streaming/src/lib.rs`, `examples/streaming/make-assets.py` |
 
 ### `lod`
+
+![The example lod on screen](images/examples/lod.png)
 
 Versions by distance: a tower in four files, drawn in the one for its distance, with its finest version not in memory while it is far and nothing loaded beyond 150 m, and no flicker while standing at a switching distance; beside it a `Lod` of six meshes made in code, hidden far away.
 

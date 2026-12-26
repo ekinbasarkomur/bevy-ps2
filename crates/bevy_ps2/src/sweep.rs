@@ -189,7 +189,10 @@ impl Collision {
     #[cfg(any(feature = "debug", test))]
     pub(crate) fn each_near(&self, centre: Vec3, reach: Vec3, mut each: impl FnMut([Vec3; 3])) {
         if let Some(pieces) = &self.pieces {
-            pieces.each(&mut |_, piece| piece.each_near(centre, reach, &mut each));
+            // (Through `dyn`, so that the call into each piece is not a new instance of
+            // this function inside itself.)
+            let each: &mut dyn FnMut([Vec3; 3]) = &mut each;
+            pieces.each(&mut |_, piece| piece.each_near(centre, reach, &mut *each));
             return;
         }
         let (low, high) = (Vec3A::from(centre - reach), Vec3A::from(centre + reach));
