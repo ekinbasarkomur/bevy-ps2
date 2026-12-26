@@ -30,6 +30,10 @@ What is carried over:
     objects behaviour. The engine itself knows a few (docs/BLENDER.md): among them
     `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
+  - levels of detail (tools/lod.py, docs/lod.md): a mesh over its triangle budget is
+    simplified, and coarser versions `<name>_LOD1`, ... are added as asked, by the
+    game's settings (`--lod-settings=<assets>/lod.toml`, which tools/assets.py passes)
+    and the objects' custom properties; `--lod-cache=<folder>` remembers the results
 Not carried over: shape keys, roughness/metal/normal maps, anything
 else a PS2 could not draw anyway. The tool says what it left out.
 
