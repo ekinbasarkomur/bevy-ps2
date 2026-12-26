@@ -24,7 +24,8 @@
 //!   meshes from a distance ([`Lod`]), many copies of a mesh from one entity
 //!   ([`Instances`]), two animations mixed ([`AnimationBlend`]), events at moments in
 //!   an animation ([`AnimationEvent`]) and things that follow a bone
-//!   ([`BoneAttachment`]);
+//!   ([`BoneAttachment`]); the animation that goes with a state of the game's own
+//!   ([`AnimateByState`], and [`SpriteAnimByState`] for sprites);
 //! - **levels that come and go**: [`Levels`] unloads one level and loads the next a
 //!   part each frame ([`Loading`]), behind a loading screen; doors between them
 //!   ([`LevelExit`], [`Traveller`], [`PlaceAtSpawn`]) and what is going on as a phase
@@ -98,6 +99,7 @@ extern crate alloc;
 
 mod actions;
 mod aim;
+mod anim_states;
 mod animation;
 mod attach;
 mod audio;
@@ -159,6 +161,9 @@ mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use aim::{AimAssist, AimFrom, AimHelp, AimTarget};
+pub use anim_states::{
+    AnimateByState, ClipName, SpriteAnimByState, StateClip, StateFrames, StateKey,
+};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};

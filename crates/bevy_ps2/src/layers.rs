@@ -237,6 +237,10 @@ pub struct Layer {
     /// The scene `bits` was made for; `None` until it is made (or after the mask
     /// changed).
     resolved: Option<SceneId>,
+    /// The layer posed its bones last frame. When it then goes out (its weight comes
+    /// to 0, it is stopped, its mask changes), the bones it alone moved are put back
+    /// once: see [`Layer::leave`].
+    shown: bool,
 }
 
 impl Default for Layer {
@@ -257,6 +261,7 @@ impl Default for Layer {
             bits: Vec::new(),
             picked: 0,
             resolved: None,
+            shown: false,
         }
     }
 }
@@ -363,6 +368,25 @@ impl Layer {
     pub fn with_mode(&mut self, mode: LayerMode) -> &mut Self {
         self.mode = mode;
         self
+    }
+
+    /// The layer posed bones last frame and does not this frame (or will pose others):
+    /// marks the bones of its mask that nothing under it moves as moved, so that the
+    /// pose under it (`poses`: for such a bone, how it stands in the file) is written
+    /// to them this once. Without this they would keep the layer's last pose, since
+    /// only bones that something moves are written. A layer that stays out costs
+    /// nothing: this runs in the one frame after it last showed.
+    #[inline]
+    fn leave(&mut self, poses: &mut [(Transform, u8)]) {
+        if !self.shown {
+            return;
+        }
+        self.shown = false;
+        for (i, (_, moved)) in poses.iter_mut().enumerate() {
+            if *moved == 0 && self.masks(i) {
+                *moved = 4;
+            }
+        }
     }
 
     /// Moves the layer on by `seconds`.
@@ -553,14 +577,19 @@ fn run_layers(world: &mut World, state: &mut State, delta: Duration) {
         );
         let (poses, own) = (&mut layers.poses, &mut layers.own);
         for layer in &mut layers.layers {
-            let Some(clip) = layer.animation.and_then(|index| clips.get(index)) else {
+            let weight = layer.weight;
+            let clip = layer
+                .animation
+                .and_then(|index| clips.get(index))
+                .filter(|_| weight > 0.0);
+            let Some(clip) = clip else {
+                // Out: what it alone moved goes back, in the frame it went.
+                layer.leave(poses);
                 continue;
             };
-            let weight = layer.weight;
-            if weight <= 0.0 {
-                continue;
-            }
             if layer.resolved != Some(player.scene) {
+                // (Another mask: the bones of the old one first.)
+                layer.leave(poses);
                 layer.mask.resolve(objects, &mut layer.bits);
                 layer.picked = layer.bits.iter().map(|w| w.count_ones() as usize).sum();
                 layer.resolved = Some(player.scene);
@@ -606,6 +635,7 @@ fn run_layers(world: &mut World, state: &mut State, delta: Duration) {
                 }
                 *moved |= 4;
             }
+            layer.shown = true;
         }
         // Only what the base or a layer moves is touched: the rest is the game's.
         for ((now, moved), &entity) in layers.poses.iter().zip(&player.entities) {
@@ -728,6 +758,43 @@ mod tests {
         let same = add(&base, &rest, &rest, 1.0);
         assert!(same.rotation.angle_between(base.rotation) < 1e-5);
         assert_eq!(same.scale, base.scale);
+    }
+
+    #[test]
+    fn a_layer_that_goes_out_puts_back_the_bones_it_alone_moved() {
+        // Four bones; the mask picks 1, 2 and 3; the base moves 0 and 1.
+        let mut layer = Layer {
+            bits: alloc::vec![0b1110],
+            picked: 3,
+            ..Layer::default()
+        };
+        let rest = Transform::from_xyz(1.0, 2.0, 3.0);
+        let poses = || alloc::vec![(rest, 1), (rest, 1), (rest, 0), (rest, 0)];
+        // It never showed: nothing to put back.
+        let mut now = poses();
+        layer.leave(&mut now);
+        assert_eq!(
+            now.iter().map(|pose| pose.1).collect::<Vec<_>>(),
+            [1, 1, 0, 0]
+        );
+        // It showed last frame: the masked bones the base does not move are marked,
+        // to be written as they stand in the file; the rest are as they were.
+        layer.shown = true;
+        let mut now = poses();
+        layer.leave(&mut now);
+        assert_eq!(
+            now.iter().map(|pose| pose.1).collect::<Vec<_>>(),
+            [1, 1, 4, 4]
+        );
+        assert!(now.iter().all(|pose| pose.0 == rest));
+        // Once only.
+        assert!(!layer.shown);
+        let mut now = poses();
+        layer.leave(&mut now);
+        assert_eq!(
+            now.iter().map(|pose| pose.1).collect::<Vec<_>>(),
+            [1, 1, 0, 0]
+        );
     }
 
     #[test]

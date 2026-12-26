@@ -29,7 +29,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
-| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
@@ -637,6 +637,60 @@ Guide: [2D games](2d.md).
 ```rust
 const WALK: Frames = Frames::Range { first: 4, last: 7 };
 const BLINK: Frames = Frames::List(&[0, 0, 0, 1, 0]);
+```
+
+### `SpriteAnimByState`
+
+Component, `SpriteAnimByState<S>`, beside a [`SpriteAnimation`](#spriteanimation) and a
+state component `S` of the game's own (an enum that implements
+[`StateKey`](#statekey)). A table from each state to frames of the animation's sheet:
+when the state becomes another, the frames follow in the same frame. The guide is
+[2D](2d.md#frames-from-a-state-machine).
+
+| Member | |
+|---|---|
+| `SpriteAnimByState::<S>::new()` | An empty table |
+| `.with(state, frames)` | In `state`, show `frames`: a pair `(first, last)` or a [`StateFrames`](#stateframes). A second entry for a state replaces the first |
+| `.with_key(key, frames)` | The same by the state's number |
+| `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `get(&state)` | The state's entry, if any |
+| `current()` | The number of the state last shown |
+| `restart()` | Starts the current state's frames again next frame |
+
+```rust
+commands.spawn((
+    Move::Idle,
+    hero.sprite(0, Vec2::splat(48.0)),
+    SpriteAnimation::new(hero, 0, 3, 0.15),
+    SpriteAnimByState::<Move>::new()
+        .with(Move::Idle, (0, 3))
+        .with(Move::Walk, StateFrames::range(4, 7).with_seconds(0.1))
+        .with(Move::Jump, StateFrames::range(8, 11).once()),
+    Transform::default(),
+));
+```
+
+The same state again restarts nothing. Going to a state with the frames that already
+play (a run that is the walk's frames, faster) keeps the step. A state without an entry
+changes nothing. A job made for each `S` a game uses: no code without one. Not run on a
+console yet.
+
+### `StateFrames`
+
+One entry of a [`SpriteAnimByState`](#spriteanimbystate) table.
+
+| Member | |
+|---|---|
+| `StateFrames::range(first, last)` | Frames `first` to `last`, both included, over and over |
+| `StateFrames::list(&[..])` | These frames in this order |
+| `.with_seconds(seconds)` | Seconds a frame; without it the animation's own `frame_seconds` stays |
+| `.with_repeat(repeat)`, `.once()` | What happens after the last frame (`Repeat::Loop` unless set) |
+| `.with_speed(speed)` | The animation's speed (1 unless set) |
+| `.paced()` | The speed is multiplied by the table's `pace` every frame |
+| `frames`, `frame_seconds`, `repeat`, `speed`, `paced` | The same as public fields |
+
+```rust
+StateFrames::list(&[12, 13, 12, 14]).with_seconds(0.05).once()
 ```
 
 ### `TileMap`
@@ -1831,6 +1885,97 @@ Constant, 8: how many names one [`BoneMask`](#bonemask) holds besides its `bones
 more are left out.
 
 Guide: [More for models](models.md).
+### `AnimateByState`
+
+Component, `AnimateByState<S>`, on the entity with the
+[`AnimationPlayer`](#animationplayer) and a state component `S` of the game's own (an
+enum that implements [`StateKey`](#statekey)). A table from each state to an animation
+of the entity's scene: when the state becomes another, its animation is started,
+cross-faded if the entity has an [`AnimationBlend`](#animationblend). With `on_layer`
+it drives a layer of the entity's [`AnimationLayers`](#animationlayers) instead of the
+whole body. The guide is [More for models](models.md#animation-from-a-state-machine).
+
+| Member | |
+|---|---|
+| `AnimateByState::<S>::new()` | An empty table |
+| `.with(state, clip)` | In `state`, play `clip`: a name (`"Walk"`), a number, or a [`StateClip`](#stateclip). A second entry for a state replaces the first |
+| `.with_key(key, clip)` | The same by the state's number |
+| `.with_blend(seconds)` | The change takes this long for entries that do not say (0.2 s unless set; 0: at once) |
+| `.on_layer(slot, mask)` | The whole table plays on layer `slot`, on the bones of `mask` |
+| `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `set(&state, clip)` | Adds or replaces an entry while the game runs |
+| `get(&state)`, `blend()` | The state's entry, if any; the table's blend time |
+| `animation(&state)` | The number of the animation the state's entry was matched to in the scene (after its first frame) |
+| `current()` | The number of the state the animation was last set for |
+| `restart()` | Starts the current state's entry again next frame |
+| `AnimateByState::<S>::BLEND` | Constant, 0.2: the blend time of a new table |
+
+```rust
+commands.spawn((
+    Move::Idle,
+    AnimationBlend::new(),
+    AnimateByState::<Move>::new()
+        .with(Move::Idle, "Idle")
+        .with(Move::Walk, StateClip::named("Walk").paced())
+        .with(Move::Jump, StateClip::named("Jump").once().with_blend(0.1)),
+    Transform::default(),
+));
+// later, anywhere: *state = Move::Walk;
+```
+
+The state's number is compared every frame after `Update`; the same state again
+restarts nothing, and a state without an entry changes nothing. Without an
+`AnimationBlend`, or at 0 seconds, the player switches. A change during a cross-fade
+starts from whichever of the two animations has more than half the weight. A job made
+for each `S` a game uses: no code without one. Not run on a console yet.
+
+### `StateKey`
+
+Trait for a game's state component: `fn key(&self) -> u32`, a number for each state.
+Two values with the same number are one state to a table, so a state that carries data
+decides what counts as a change.
+
+```rust
+impl StateKey for Move {
+    fn key(&self) -> u32 { *self as u32 }               // an enum without data
+}
+
+impl StateKey for Doing {
+    fn key(&self) -> u32 {
+        match self {
+            Doing::Standing => 0,
+            Doing::Jumping { .. } => 1,                  // whatever its data
+        }
+    }
+}
+```
+
+### `StateClip`
+
+One entry of an [`AnimateByState`](#animatebystate) table.
+
+| Member | |
+|---|---|
+| `StateClip::named("Walk")` | The animation with this name in Blender |
+| `StateClip::number(n)` | The animation with this number (`Scenes::animation`) |
+| `StateClip::off()` | None: on the body the player stops, on a layer the layer fades out |
+| `.with_speed(speed)` | Its speed (1 unless set) |
+| `.once()` | Played once, stopping on the last pose (it repeats unless set) |
+| `.with_blend(seconds)` | Seconds the change to this state takes; 0: at once. Without it, the table's |
+| `.paced()` | The speed is multiplied by the table's `pace` every frame |
+| `.on_layer(slot, mask)` | Played on that layer of the entity's `AnimationLayers`, on the bones of the [`BoneMask`](#bonemask) |
+| `.with_weight(weight)` | On a layer: the weight it is brought to (1 unless set) |
+| `clip`, `speed`, `repeat`, `blend`, `paced`, `layer`, `weight` | The same as public fields |
+
+```rust
+StateClip::named("Run").with_speed(1.2).with_blend(0.15)
+StateClip::named("Aim").on_layer(0, BoneMask::from_bone("Torso"))
+```
+
+### `ClipName`
+
+Which animation a [`StateClip`](#stateclip) plays: `Named(&'static str)` (looked up in
+the entity's scene once), `Number(usize)` or `Off`.
 
 ### `AnimationEvents`
 
