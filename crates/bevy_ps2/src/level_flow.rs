@@ -40,7 +40,10 @@
 //! [`PlaceAtSpawn`] of a game, or from [`LevelFlowPlugin`] (see [`crate::jobs`]). It runs
 //! after the game's `Update`, so a system in `Update` reads a message the frame after;
 //! the job itself does nothing but compare two numbers while no level is on its way.
-//! A game that names none of these types has none of this code. Nothing is allocated
+//! A game that names none of these types has none of this code (every function here is
+//! `#[inline]`, so that it is compiled only into a game that uses it: without that the
+//! module's mere presence made `quads` 10 KB and `rally` 17 KB larger on the web; see
+//! `hits.rs`). Nothing is allocated
 //! per frame: the level names in the messages are copied when a level comes or goes.
 //!
 //! The engine does not depend on `bevy_state`. A game maps [`LevelPhase`] or the
@@ -229,6 +232,7 @@ pub struct LevelFade {
 
 impl Default for LevelFade {
     /// To black, a quarter of a second each way.
+    #[inline]
     fn default() -> LevelFade {
         LevelFade {
             color: Color(0, 0, 0),
@@ -252,6 +256,7 @@ impl Default for LevelFade {
 pub struct LevelFlowPlugin;
 
 impl Plugin for LevelFlowPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         let world = app.world_mut();
         install(world);
@@ -261,7 +266,9 @@ impl Plugin for LevelFlowPlugin {
 }
 
 /// The messages and the phase, unless they are there.
+#[inline]
 fn install(world: &mut World) {
+    #[inline]
     fn message<M: Message>(world: &mut World) {
         if !world.contains_resource::<Messages<M>>() {
             MessageRegistry::register_message::<M>(world);
@@ -278,6 +285,7 @@ fn install(world: &mut World) {
 
 /// The first [`LevelExit`] or [`PlaceAtSpawn`] of a game puts the level flow's job on
 /// the plugin's list and makes what it writes to.
+#[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     if !world.contains_resource::<LevelPhase>() {
         world.commands().queue(install);
@@ -328,10 +336,12 @@ type Flowing<'w, 's> = (
     Local<'s, Flow>,
 );
 
+#[inline]
 fn job(world: &mut World, state: &mut jobs::State, _: Duration) {
     jobs::with::<Flowing>(world, state, run);
 }
 
+#[inline]
 fn run(
     (
         mut commands,
@@ -443,7 +453,10 @@ fn run(
 
     match *phase {
         LevelPhase::Idle => {
-            if levels.is_loading() || arrived {
+            if arrived {
+                // (The job began in the frame a level came in.)
+                set(&mut phase, LevelPhase::FadingIn);
+            } else if levels.is_loading() {
                 set(&mut phase, LevelPhase::Loading);
             }
         }
@@ -453,7 +466,11 @@ fn run(
                 || fade
                     .as_ref()
                     .is_none_or(|fade| fade.covered() || !fade.active());
-            if covered && let Some(travel) = flow.travel.take() {
+            if covered {
+                let Some(travel) = flow.travel.take() else {
+                    set(&mut phase, LevelPhase::Idle);
+                    return;
+                };
                 levels.switch_to(&travel.to);
                 commands
                     .entity(travel.traveller)

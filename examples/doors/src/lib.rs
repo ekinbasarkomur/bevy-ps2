@@ -448,11 +448,17 @@ fn checks(stats: Res<FrameStats>, levels: Res<Levels>, mut log: ResMut<Log>) {
     );
     t.check(
         "LevelLoaded arrived for each level in turn",
-        log.loaded.iter().map(String::as_str).eq(ARRIVALS.map(|(level, _)| level)),
+        log.loaded
+            .iter()
+            .map(String::as_str)
+            .eq(ARRIVALS.map(|(level, _)| level)),
     );
     t.check(
         "LevelUnloaded was sent for each level that went",
-        log.unloaded.iter().map(String::as_str).eq(["Hall", "Yard", "Hall"]),
+        log.unloaded
+            .iter()
+            .map(String::as_str)
+            .eq(["Hall", "Yard", "Hall"]),
     );
     t.check(
         "each door fired once: three doors, three LevelExitTaken",
@@ -478,12 +484,7 @@ fn checks(stats: Res<FrameStats>, levels: Res<Levels>, mut log: ResMut<Log>) {
     );
     let mut states = alloc::vec![Game::Loading, Game::Arriving, Game::Playing];
     for _ in 1..arrivals {
-        states.extend([
-            Game::Leaving,
-            Game::Loading,
-            Game::Arriving,
-            Game::Playing,
-        ]);
+        states.extend([Game::Leaving, Game::Loading, Game::Arriving, Game::Playing]);
     }
     t.check(
         "the game's own state followed the phases",

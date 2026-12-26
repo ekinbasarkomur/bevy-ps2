@@ -550,7 +550,8 @@ its state, as in `walk` above.
 ### What it costs
 
 One job, in the program only if the game names `LevelExit`, `PlaceAtSpawn` or
-`LevelFlowPlugin`; `hello`, `quads` and `rally` are byte for byte what they were. Each
+`LevelFlowPlugin`: `hello`, `quads` and `rally`, which name none of them, did not grow
+(the size guard). Each
 frame it compares a counter, looks at the frame's new overlaps and at the entities
 that carry a `PlaceAtSpawn` (none, mostly). Nothing is allocated per frame: the names
 in `LevelLoaded` and `LevelUnloaded` are copied when a level comes or goes.
