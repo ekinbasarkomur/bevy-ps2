@@ -103,7 +103,7 @@ run between the first and the second.
 
 | When | Order | What runs |
 |---|---|---|
-| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch |
+| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch, [`Tiles`](#tiles); last, the level flow ([`LevelPhase`](#levelphase)) |
 | After `Update`, before transforms go down to children | 1 | Animations pose the objects of scenes ([`AnimationPlayer`](#animationplayer), blends, layers) |
 | | 2 | [`Rotate`](#rotate) turns objects |
 | | 3, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
@@ -2128,8 +2128,8 @@ commands.spawn((Player, Traveller, Collider::sphere(0.4), Transform::IDENTITY));
 ### `PlaceAtSpawn`
 
 Component: `PlaceAtSpawn(pub String)`. Puts the entity on a spawn point of the level in
-play (the spawn point's place and turn; the entity's scale stays), once, after the
-game's `Update`: at once if a level is in play, otherwise when the next one arrives.
+play (the spawn point's place and turn; the entity's scale stays), once, before the
+game's next `Update`: at once if a level is in play, otherwise when the next one arrives.
 Then the component is removed. A [`LevelExit`](#levelexit) puts one on its traveller.
 
 | Function | |
@@ -2204,7 +2204,7 @@ fn enter_level(mut loaded: MessageReader<LevelLoaded>, mut commands: Commands) {
 }
 ```
 
-The level flow runs after `Update`: a system in `Update` reads this the frame after.
+The level flow runs in `PreUpdate`, after `Levels`: a system in `Update` reads this the same frame.
 
 ### `LevelUnloaded`
 

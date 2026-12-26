@@ -147,7 +147,9 @@ yet**, nor been built for one.
   (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
   and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
   the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
-  that names none of them has none of the code. ([Levels and
+  that names none of them has none of the code. It runs in `PreUpdate`, right after
+  `Levels`' own job, so a level's things are on their spawn points the frame it
+  arrives and `Update` reads the messages the same frame. ([Levels and
   loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as

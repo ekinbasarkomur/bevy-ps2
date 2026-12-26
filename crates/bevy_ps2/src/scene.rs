@@ -471,7 +471,7 @@ pub struct Scenes {
     /// What keeps the grab points of a level's `COL_` file as it is loaded, once a game
     /// has asked ([`Scenes::keep_ledges`]): a function, so that a game that never asks
     /// has none of its code.
-    keep_ledges: Option<fn(&[u8]) -> Option<Kept<[u8]>>>,
+    keep_ledges: Option<KeepLedges>,
 }
 
 /// Everything that was loaded at some moment: scenes, meshes, textures, fonts and the
@@ -2380,6 +2380,9 @@ pub(crate) struct Kept<T: ?Sized + 'static> {
     value: core::mem::ManuallyDrop<alloc::boxed::Box<T>>,
     drop: fn(&mut core::mem::ManuallyDrop<alloc::boxed::Box<T>>),
 }
+
+/// What takes a level's grab points out of its `COL_` file: see [`Scenes::keep_ledges`].
+type KeepLedges = fn(&[u8]) -> Option<Kept<[u8]>>;
 
 /// The tiles' collision behind a [`Kept`] box.
 pub(crate) type PiecesBox = Kept<dyn Pieces>;

@@ -117,6 +117,13 @@ pub fn enlist_early<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Early, TypeId::of::<T>(), LAST, run);
 }
 
+/// [`enlist_early`] for a job that runs after every other early job, whenever it was
+/// listed: after [`Levels`](crate::Levels)' own, so it sees a level the frame it
+/// arrives (the level flow).
+pub fn enlist_early_last<T: 'static>(world: &mut DeferredWorld, run: Job) {
+    enlist_at(world, When::Early, TypeId::of::<T>(), POSE, run);
+}
+
 /// The same for a late job, which runs once every entity's `GlobalTransform` is set.
 pub fn enlist_late<T: 'static>(world: &mut DeferredWorld, run: Job) {
     enlist_at(world, When::Late, TypeId::of::<T>(), LAST, run);
