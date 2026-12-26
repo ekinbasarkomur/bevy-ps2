@@ -163,9 +163,7 @@ struct Story {
     jump_held: u32,
     /// The upper body. Frames compared; the most the bones outside the mask differed
     /// from the twin's; the most the masked bones differed while relaxed (and how many
-    /// frames that was); the most they differed while aiming. (Relaxed, a bone that the
-    /// body's animation does not move, the head in "Walk", keeps the last step of the
-    /// layer's fade: a few ten-thousandths, where the fade's curve ends flat.)
+    /// frames that was); the most they differed while aiming.
     unmasked_off: f32,
     relaxed_frames: u32,
     relaxed_off: f32,
@@ -698,8 +696,8 @@ fn checks(
         story.aim_frames > 60 && story.aimed > 0.5,
     );
     t.check(
-        "relaxed, the upper body is the body's animation again (1e-3)",
-        story.relaxed_frames > 200 && story.relaxed_off <= 1e-3,
+        "relaxed, the upper body is the body's animation again (1e-5)",
+        story.relaxed_frames > 200 && story.relaxed_off <= 1e-5,
     );
     t.check(
         "the aim eases in and out over its time (within a frame)",

@@ -7,7 +7,7 @@ the docs say what was seen.
 
 ```sh
 ./x ps2 states --release --test     # 15 checks
-./x ps2 layers --release --test     # 8 checks; unchanged code, same jobs list
+./x ps2 layers --release --test     # 9 checks
 ./x ps2 extras --release --test     # 19 checks; checksum 0x45d6fbfa (AnimationBlend, untouched)
 ```
 

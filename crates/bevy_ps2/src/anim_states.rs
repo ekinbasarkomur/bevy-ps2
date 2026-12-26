@@ -460,9 +460,7 @@ fn switch(
 /// the table drives a layer of the entity's [`AnimationLayers`] instead: the state's
 /// animation plays on the masked bones, its weight eased in over the blend time, and
 /// [`StateClip::off`] eases it out again. An entity can have several tables, one for
-/// each state type: one for the body, one for each layer. (Keep a fade on a layer's
-/// table: a layer taken out at once leaves the bones that only it moved where it held
-/// them, until an animation moves them.)
+/// each state type: one for the body, one for each layer.
 #[derive(Component)]
 #[component(on_add = enlist_states::<S>)]
 pub struct AnimateByState<S: StateKey> {

@@ -301,7 +301,7 @@ yet.*
 | `gallery` | Five props from Blender on a turning stand: vertex colours, a texture, several materials, see-through glass, a cut-out; props loaded and swapped by hand | 12 | ✅ |
 | `puppet` | A character on bones: a fish bent by a five-bone armature, three animations, speed and pause | 10 | ✅ |
 | `feet` | Feet on the ground: a character on stairs and a slope, each foot put on the floor under it by two-bone IK, the hips lowered, the knees bending forwards | 11 | not yet |
-| `layers` | Animation layers: five copies of one figure, the legs walking while a layer holds an aim on the upper body, walking alone, a layer at weight 0, the aim alone, and a breath added on top; the bones compared every frame | 8 | not yet |
+| `layers` | Animation layers: five copies of one figure, the legs walking while a layer holds an aim on the upper body, walking alone, a layer at weight 0, the aim alone, and a breath added on top; three more that lose their layer and must be the walk alone again; the bones compared every frame | 9 | not yet |
 | `states` | Animation from a state machine: a figure whose `Move` state (idle, walk, run, jump) and `Upper` state (relaxed, aim) are written from the controller, with tables that play, cross-fade and layer the animations; a twin to compare its bones with; a sprite on the same state; played by a recording | 15 | not yet |
 | `assets` | A model, a picture and a sound loaded from files by name | 8 | ✅ |
 | `beep` | Sound: a test tone, then notes and noises on the controller | 2 | ✅ |

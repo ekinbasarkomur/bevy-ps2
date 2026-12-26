@@ -6,7 +6,7 @@ the docs say what was seen.
 ## Run
 
 ```sh
-./x ps2 layers --release --test     # 8 checks
+./x ps2 layers --release --test     # 9 checks
 ./x ps2 extras --release --test     # 19 checks; checksum 0x45d6fbfa (uses AnimationBlend, whose job was reworked)
 ./x ps2 puppet --release --test     # 10 checks; an AnimationPlayer alone, no change expected
 ./x ps2 climb --release --test      # 9 checks; HandIk after the animation

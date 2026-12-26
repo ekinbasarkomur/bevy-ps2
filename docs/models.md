@@ -242,6 +242,9 @@ the change from the rest pose.
 Good to know:
 
 - Layers send no events; the player's and the blend's still do.
+- A layer that goes out (its weight comes to 0, eased or at once, or it is stopped)
+  leaves nothing behind: bones that only it moved go back to how they stand in the
+  file, in that frame.
 - Only bones the player, the blend or a layer moves are written, and only when they
   change, so a still character is not bent again.
 - Each layer at a weight above 0 samples one more animation each frame, and its mask
@@ -251,7 +254,8 @@ Good to know:
 - A game without `AnimationLayers` has none of its code; players without it are moved
   as before.
 - `examples/layers` shows it: five copies of one figure walking, aiming, both, and
-  breathing on top, with the bones compared every frame.
+  breathing on top, and three more that lose their layer halfway, with the bones
+  compared every frame.
 
 ### Animation from a state machine
 
@@ -414,12 +418,6 @@ Good to know:
   keep that rare.
 - On a layer, going from one animation to another while the layer shows (aim to
   reload) switches at once; only the layer's weight is eased.
-- When a layer goes out, a bone that only the layer's animation moved (one the body's
-  animation does not move at all) keeps the pose of the layer's last step. With an
-  eased fade that is a few ten-thousandths from rest and cannot be seen; with a blend
-  of 0 seconds the bone stays where the layer held it until an animation moves it. So
-  give a table on a layer a fade (the default 0.2 s will do), or move those bones in
-  the body's animations.
 - A name the scene does not have plays nothing. `by_state.animation(&state)` gives the
   number a state's name was matched to (after the first frame), `None` if it was not.
 - Nothing is allocated after the table is made. The work each frame is one comparison

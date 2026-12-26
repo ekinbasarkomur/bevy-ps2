@@ -110,8 +110,20 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
   ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
-  and an additive breath turns the torso about its x axis only. 8 checks, passing on the
-  PC and the web; compiles for the console, not run on one.
+  and an additive breath turns the torso about its x axis only; three more copies lose
+  their layer (eased out, at once, stopped) and must then be the walk alone exactly. 9
+  checks, passing on the PC and the web; compiles for the console, not run on one.
+
+### Fixed
+- **A layer that went out left its last pose on bones only it moved.** When a layer of
+  an `AnimationLayers` came to weight 0 or was stopped, a masked bone that the
+  animation under it does not move (the head, in a walk that only moves limbs) kept the
+  layer's last pose: a few ten-thousandths after an eased fade, the whole pose after
+  `hold(0.0)`, a fade of no seconds or `stop()`. Such bones are now put back to how
+  they stand in the file in the frame the layer goes out, and likewise the bones of a
+  mask that is replaced. A layer that stays out costs nothing more. Found by
+  `examples/states`; `examples/layers` has a check for it. (Layers are new in this
+  release: no released version had the fault.)
 
 ## [0.12.0] - 2026-12-20
 
