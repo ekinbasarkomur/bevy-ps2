@@ -70,6 +70,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`projectiles`](#projectiles) | One feature | Balls that fly and shots that arrive at once, from muzzles, with messages | [Hits: projectiles](hits.md#5-projectiles) |
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
 | [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`ragdoll`](#ragdoll) | One feature | A figure that goes limp, tumbles down steps and gets up; a chain on a pin | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
 | [`reactions`](#reactions) | One feature | What things do when hit: a sound, sparks, a blink, a push, and gone after dying | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
@@ -932,6 +933,19 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 | Console | Not run on a console yet |
 | Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
+
+### `ragdoll`
+
+A ragdoll of points and sticks: a figure goes limp at the top of four steps, tumbles down and comes to rest, is dragged up by its head, let go, and pulled back to its feet where its animation takes over. Beside the steps a chain swings down from a pin and hangs: the same engine with other data. The body (points, sticks, a rigid trunk, one-way knees and elbows, the bones the points turn) is the game's own data.
+
+| | |
+|---|---|
+| Run | `./x pc ragdoll --run` (a window), `./x web ragdoll --run` (a browser), `./x ps2 ragdoll --release --run` (a console) |
+| Controls | Triangle: go limp, or get up. R2 held: take the point nearest the middle of the screen and move it with the right stick. In a test and on a console a script plays the first seconds. |
+| Checks | 10 on a PC (`./x pc ragdoll --test`) |
+| Console | Not run on a console yet |
+| Guide | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
+| Files | `examples/ragdoll/src/lib.rs`, `examples/ragdoll/src/rest.rs`, `examples/ragdoll/make-assets.py` |
 
 ## Measuring and diagnosing
 
