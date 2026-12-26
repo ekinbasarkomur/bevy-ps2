@@ -92,7 +92,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   its root and two copies, one with values of its own; a door that names another
   object; a spawner; a second level with a mistake in every object. 28 checks.
   **Not run on a console yet.**
-- **Docs: `docs/workflow/`**, twenty short pages from "From Godot to Blender +
+- **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
   bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for
   each field type, copies, the order, spawners, the list file and the checks, to the
   add-on's panel part by part, with pictures of the panel made by
