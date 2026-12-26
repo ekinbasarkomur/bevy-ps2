@@ -250,6 +250,7 @@ fn run_blends(world: &mut World, state: &mut State, delta: Duration) {
 
 /// Moves a player, and the blend beside it if any, on by `seconds`; notes the frame's
 /// stretch of each for the events. Gives the player's new stamp, for [`arrive`].
+#[inline]
 pub(crate) fn move_on(
     player: &mut AnimationPlayer,
     blend: Option<&mut AnimationBlend>,
@@ -296,6 +297,7 @@ pub(crate) fn move_on(
 
 /// Each object as the file has it, then as each of the two animations poses it, into
 /// the blend's `poses`.
+#[inline]
 fn pose_both(
     player: &AnimationPlayer,
     blend: &mut AnimationBlend,
@@ -329,6 +331,7 @@ fn pose_both(
 /// The pose the player and its blend (if any) give every object this frame, into
 /// `out`: each object's transform, and whether either animation moves it (non-zero if
 /// so). What neither moves stands as in the file.
+#[inline]
 pub(crate) fn pose_base(
     player: &AnimationPlayer,
     blend: Option<&mut AnimationBlend>,
@@ -367,6 +370,7 @@ pub(crate) fn pose_base(
 }
 
 /// A cross-fade that has arrived: the second animation is the player's now.
+#[inline]
 pub(crate) fn arrive(
     player: &mut AnimationPlayer,
     blend: &mut AnimationBlend,

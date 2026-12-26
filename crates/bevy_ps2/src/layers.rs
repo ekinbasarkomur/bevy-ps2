@@ -14,7 +14,10 @@
 //! slots, each over the result of the ones before.
 //!
 //! A job (see [`crate::jobs`]): a game that makes no `AnimationLayers` has none of this
-//! code, and players without one are moved as before.
+//! code, and players without one are moved as before. Every function here is
+//! `#[inline]`, so that it is compiled only into a game that uses it (see the top of
+//! `hits.rs` for why: a module's mere presence can change how the rest of the plugin
+//! is split up and inlined).
 use crate::animation::{AnimationBlend, arrive, mix, move_on, pose_base};
 use crate::jobs::{self, State};
 use crate::scene::{AnimationPlayer, BLEND, FREE, LAYERS, Object, SceneId, Scenes, advance};
@@ -71,6 +74,7 @@ pub struct BoneMask {
 
 impl BoneMask {
     /// No bones.
+    #[inline]
     pub const fn none() -> Self {
         BoneMask {
             all: false,
@@ -81,6 +85,7 @@ impl BoneMask {
     }
 
     /// Every object of the scene: a layer over the whole body.
+    #[inline]
     pub const fn all() -> Self {
         let mut mask = Self::none();
         mask.all = true;
@@ -88,11 +93,13 @@ impl BoneMask {
     }
 
     /// The bone called `name` and everything under it.
+    #[inline]
     pub const fn from_bone(name: &'static str) -> Self {
         Self::none().with(name, Pick::Below)
     }
 
     /// Exactly these bones, not what is under them.
+    #[inline]
     pub const fn bones(list: &'static [&'static str]) -> Self {
         let mut mask = Self::none();
         mask.list = list;
@@ -100,21 +107,25 @@ impl BoneMask {
     }
 
     /// Adds the bone `name` and everything under it.
+    #[inline]
     pub const fn and_below(self, name: &'static str) -> Self {
         self.with(name, Pick::Below)
     }
 
     /// Adds the bone `name` alone.
+    #[inline]
     pub const fn and_bone(self, name: &'static str) -> Self {
         self.with(name, Pick::Only)
     }
 
     /// Takes the bone `name` and everything under it back out.
+    #[inline]
     pub const fn except_below(self, name: &'static str) -> Self {
         self.with(name, Pick::NotBelow)
     }
 
     /// Adds a name picked as `pick`. Past [`MASK_NAMES`] names, more are left out.
+    #[inline]
     pub const fn with(mut self, name: &'static str, pick: Pick) -> Self {
         if (self.count as usize) < MASK_NAMES {
             self.names[self.count as usize] = (name, pick);
@@ -124,6 +135,7 @@ impl BoneMask {
     }
 
     /// Marks in `bits` (one bit an object, in file order) the objects this mask picks.
+    #[inline]
     fn resolve(&self, objects: &[Object], bits: &mut Vec<u32>) {
         bits.clear();
         bits.resize(objects.len().div_ceil(32), if self.all { !0 } else { 0 });
@@ -183,6 +195,7 @@ struct Fade {
 
 impl Fade {
     /// Moves on by `seconds`; the value now, and whether the fade is over.
+    #[inline]
     fn step(&mut self, seconds: f32, ease: Ease) -> (f32, bool) {
         self.time += seconds;
         if self.time >= self.length {
@@ -227,6 +240,7 @@ pub struct Layer {
 }
 
 impl Default for Layer {
+    #[inline]
     fn default() -> Self {
         Layer {
             animation: None,
@@ -251,6 +265,7 @@ impl Layer {
     /// Plays `animation` (a number from [`Scenes::animation`]) from its beginning;
     /// asking again for the one that plays changes nothing, so it can be called every
     /// frame.
+    #[inline]
     pub fn play(&mut self, animation: usize) -> &mut Self {
         if self.animation != Some(animation) {
             (self.animation, self.time) = (Some(animation), 0.0);
@@ -259,17 +274,20 @@ impl Layer {
     }
 
     /// Stops the layer: the base alone, as if it had weight 0.
+    #[inline]
     pub fn stop(&mut self) {
         self.animation = None;
         self.weight_fade = None;
     }
 
     /// The animation the layer plays, if any.
+    #[inline]
     pub fn animation(&self) -> Option<usize> {
         self.animation
     }
 
     /// Sets the bones the layer moves. The same mask again changes nothing.
+    #[inline]
     pub fn mask(&mut self, mask: BoneMask) -> &mut Self {
         if self.mask != mask {
             self.mask = mask;
@@ -280,12 +298,14 @@ impl Layer {
 
     /// How many of the scene's objects the mask picked (0 until the layer has played a
     /// frame).
+    #[inline]
     pub fn mask_size(&self) -> usize {
         self.picked
     }
 
     /// Whether the mask picked object number `object` (file order, as
     /// [`AnimationPlayer::entity`] counts).
+    #[inline]
     pub fn masks(&self, object: usize) -> bool {
         self.bits
             .get(object / 32)
@@ -293,6 +313,7 @@ impl Layer {
     }
 
     /// Holds the weight at `weight` (0..1), ending any fade.
+    #[inline]
     pub fn hold(&mut self, weight: f32) -> &mut Self {
         self.weight = weight.clamp(0.0, 1.0);
         self.weight_fade = None;
@@ -301,6 +322,7 @@ impl Layer {
 
     /// Eases the weight to `weight` (0..1) over `seconds`, along [`Layer::ease`].
     /// Asking again for the weight it is already going to changes nothing.
+    #[inline]
     pub fn fade_to(&mut self, weight: f32, seconds: f32) -> &mut Self {
         let weight = weight.clamp(0.0, 1.0);
         let going = self.weight_fade.map_or(self.weight, |fade| fade.to);
@@ -316,6 +338,7 @@ impl Layer {
     }
 
     /// Eases the speed to `speed` over `seconds`, along [`Layer::ease`].
+    #[inline]
     pub fn speed_to(&mut self, speed: f32, seconds: f32) -> &mut Self {
         let going = self.speed_fade.map_or(self.speed, |fade| fade.to);
         if going != speed {
@@ -330,17 +353,20 @@ impl Layer {
     }
 
     /// Whether the weight is being eased.
+    #[inline]
     pub fn fading(&self) -> bool {
         self.weight_fade.is_some()
     }
 
     /// Sets how the layer goes over what is under it.
+    #[inline]
     pub fn with_mode(&mut self, mode: LayerMode) -> &mut Self {
         self.mode = mode;
         self
     }
 
     /// Moves the layer on by `seconds`.
+    #[inline]
     fn move_on(&mut self, seconds: f32, length: f32, leader: Option<(f32, f32)>) {
         if let Some(fade) = &mut self.weight_fade {
             let (weight, over) = fade.step(seconds, self.ease);
@@ -394,6 +420,7 @@ pub struct AnimationLayers {
 
 impl AnimationLayers {
     /// No layers yet.
+    #[inline]
     pub fn new() -> Self {
         Self::default()
     }
@@ -402,6 +429,7 @@ impl AnimationLayers {
     /// `animation` (from its beginning if it was not playing it), on the bones of
     /// `mask`, held at `weight`. Every part changes only if it differs, so this can be
     /// called every frame. Panics if `slot` is not below [`MAX_LAYERS`].
+    #[inline]
     pub fn layer(
         &mut self,
         slot: usize,
@@ -416,6 +444,7 @@ impl AnimationLayers {
 
     /// The layer in `slot`, made (empty: no animation, weight 0) if it is not there
     /// yet. Panics if `slot` is not below [`MAX_LAYERS`].
+    #[inline]
     pub fn slot(&mut self, slot: usize) -> &mut Layer {
         assert!(slot < MAX_LAYERS, "layer slot {slot} is past MAX_LAYERS");
         while self.layers.len() <= slot {
@@ -425,22 +454,27 @@ impl AnimationLayers {
     }
 
     /// The layer in `slot`, if it has been made.
+    #[inline]
     pub fn get(&self, slot: usize) -> Option<&Layer> {
         self.layers.get(slot)
     }
 
     /// The same, to change.
+    #[inline]
     pub fn get_mut(&mut self, slot: usize) -> Option<&mut Layer> {
         self.layers.get_mut(slot)
     }
 
     /// Stops every layer: the base alone.
+    #[inline]
     pub fn stop_all(&mut self) {
         for layer in &mut self.layers {
             layer.stop();
         }
     }
 }
+
+#[inline]
 
 fn enlist_layers(mut world: DeferredWorld, context: HookContext) {
     // From now on this job moves the entity's player (and its blend).
@@ -449,6 +483,8 @@ fn enlist_layers(mut world: DeferredWorld, context: HookContext) {
     }
     jobs::enlist::<AnimationLayers>(&mut world, run_layers);
 }
+
+#[inline]
 
 fn release_layers(mut world: DeferredWorld, context: HookContext) {
     let blended = world.get::<AnimationBlend>(context.entity).is_some();
@@ -472,6 +508,7 @@ type LayerState = SystemState<(
 )>;
 
 /// Moves and poses every player that has [`AnimationLayers`].
+#[inline]
 fn run_layers(world: &mut World, state: &mut State, delta: Duration) {
     let state = state.get_or_insert_with(|| Box::new(LayerState::new(world)));
     let Some(state) = state.downcast_mut::<LayerState>() else {
@@ -509,7 +546,13 @@ fn run_layers(world: &mut World, state: &mut State, delta: Duration) {
                 layer.move_on(seconds, clip.length, leader);
             }
         }
-        pose_base(player, blend.as_deref_mut(), clips, objects, &mut layers.poses);
+        pose_base(
+            player,
+            blend.as_deref_mut(),
+            clips,
+            objects,
+            &mut layers.poses,
+        );
         let (poses, own) = (&mut layers.poses, &mut layers.own);
         for layer in &mut layers.layers {
             let Some(clip) = layer.animation.and_then(|index| clips.get(index)) else {
@@ -586,6 +629,7 @@ fn run_layers(world: &mut World, state: &mut State, delta: Duration) {
 
 /// `base` with what `pose` changes from `rest` added, times `weight`: the turn after
 /// the base's own, the move and the scale on top of the base's.
+#[inline]
 fn add(base: &Transform, rest: &Transform, pose: &Transform, weight: f32) -> Transform {
     let mut turn = rest.rotation.inverse() * pose.rotation;
     if turn.w < 0.0 {
@@ -663,7 +707,10 @@ mod tests {
             .into_iter()
             .map(|(name, parent)| Object::for_test(name, parent))
             .collect();
-        assert_eq!(picked(BoneMask::from_bone("B40"), &o), (40..70).collect::<Vec<_>>());
+        assert_eq!(
+            picked(BoneMask::from_bone("B40"), &o),
+            (40..70).collect::<Vec<_>>()
+        );
     }
 
     #[test]

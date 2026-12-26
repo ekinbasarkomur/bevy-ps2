@@ -141,7 +141,6 @@ mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
-pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
@@ -166,6 +165,7 @@ pub use hits::{ColliderHit, FirstHit, HitFilter, HitOnce, HitStats};
 pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
+pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use options::{Aspect, Clock, DisplaySettings};

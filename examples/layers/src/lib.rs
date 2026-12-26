@@ -330,11 +330,7 @@ fn hud(
     }
 }
 
-fn checks(
-    stats: Res<FrameStats>,
-    story: Res<Story>,
-    copies: Query<(&Place, &AnimationLayers)>,
-) {
+fn checks(stats: Res<FrameStats>, story: Res<Story>, copies: Query<(&Place, &AnimationLayers)>) {
     if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
     }
@@ -364,7 +360,10 @@ fn checks(
         "the aim layer eased in and holds at weight 1",
         aim.is_some_and(|layer| layer.weight == 1.0 && !layer.fading()),
     );
-    t.check("the legs walk (more than 0.3 rad from rest)", story.stride > 0.3);
+    t.check(
+        "the legs walk (more than 0.3 rad from rest)",
+        story.stride > 0.3,
+    );
     t.check(
         "bones under the mask follow the layer's animation (1e-4)",
         story.frames > 200 && story.masked_off <= 1e-4,
