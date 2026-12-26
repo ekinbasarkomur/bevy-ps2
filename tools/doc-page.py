@@ -417,7 +417,7 @@ def index(kind, text, texts):
                 out.extend(trailing or [""])
             current = line[3:].strip()
             out.append(line)
-        elif line.startswith("|") and current in wanted.values():
+        elif line.startswith("|") and current:
             found = re.match(r"\| \[[^\]]*\]\(([\w.-]+)\.md\) \|", line)
             if found:
                 name = found.group(1)
@@ -438,7 +438,9 @@ def index(kind, text, texts):
         close(group)
     # A table left with no rows goes, with its heading's empty table.
     text = "\n".join(out) + "\n"
-    return re.sub(re.escape(KINDS[kind][1]) + r"\n(?!\|)", "", text)
+    # A category left with no page goes: its heading with the empty table under it.
+    text = re.sub(r"^## [^\n]*\n\n" + re.escape(KINDS[kind][1]) + r"\n(?!\|)\n*", "", text, flags=re.M)
+    return re.sub(re.escape(KINDS[kind][1]) + r"\n(?!\|)", "", text).rstrip("\n") + "\n"
 
 
 def reindex(check=False):
