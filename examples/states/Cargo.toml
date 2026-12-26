@@ -1,0 +1,17 @@
+[package]
+name = "states"
+description = "Animation from a state machine: a figure's Move and Upper states are written from the controller, and tables (AnimateByState) play, cross-fade and layer the animations; a sprite follows the same state (SpriteAnimByState)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

@@ -20,6 +20,7 @@ is worked out, not measured.
 | Fewer triangles far away | `Lod`, or `_LOD1` names in Blender | one distance per entity per frame; saves 70 cycles per triangle dropped |
 | Walk that becomes run without a jump | `AnimationBlend` | both animations sampled while they are mixed, then one again |
 | Aim with the arms whatever the legs do | `AnimationLayers` with a `BoneMask` | one more animation sampled a layer, mixed into the masked bones only |
+| The right animation for what a character is doing, without code that plays it | `AnimateByState<S>` beside your own state component | a comparison per character per frame; the work of a cross-fade only when the state changes |
 | A footstep sound on the right frame | `AnimationEvents` | a comparison per event per frame |
 | A sword in a hand | `BoneAttachment` | nothing after the first frame: it becomes a child of the bone |
 | Hundreds of the same thing | `Instances`, or `Mesh::repeated` | see [step 6](#6-many-copies) |
@@ -251,6 +252,179 @@ Good to know:
   as before.
 - `examples/layers` shows it: five copies of one figure walking, aiming, both, and
   breathing on top, with the bones compared every frame.
+
+### Animation from a state machine
+
+What a character is doing is best kept in one place: a component of your own, an enum,
+on the character's entity. That is its *state machine*: systems decide the state
+(from the controller, from the ground under it, from being hit), and everything else
+reads it.
+
+```rust
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+enum Move { Idle, Walk, Run, Jump }
+```
+
+`AnimateByState<S>` is the part that reads it for the animation. It is a table, one
+line a state, on the same entity as the state and the `AnimationPlayer`:
+
+```rust
+use bevy_ps2::{AnimateByState, AnimationBlend, StateClip, StateKey};
+
+// A table looks a state up by a number: for a plain enum, the variant.
+impl StateKey for Move {
+    fn key(&self) -> u32 { *self as u32 }
+}
+
+let hero = commands
+    .spawn((
+        Move::Idle,
+        AnimationBlend::new(),                 // what the cross-fades are made with
+        AnimateByState::<Move>::new()
+            .with(Move::Idle, "Idle")          // the animations' names in Blender
+            .with(Move::Walk, "Walk")
+            .with(Move::Run, "Run")
+            .with(Move::Jump, "Jump"),
+        Transform::default(),
+    ))
+    .id();
+scenes.spawn_under(character, hero, &mut commands);
+```
+
+From then on the game only writes the state. No system calls `player.play` or
+`blend.cross_fade`:
+
+```rust
+fn decide(gamepads: Query<&Gamepad>, mut heroes: Query<&mut Move>) {
+    let Some(pad) = gamepads.iter().next() else { return };
+    for mut state in &mut heroes {
+        *state = if pad.left_stick().length() < 0.3 {
+            Move::Idle
+        } else if pad.pressed(GamepadButton::West) {
+            Move::Run
+        } else {
+            Move::Walk
+        };
+    }
+}
+```
+
+Each frame, after your `Update` systems, the plugin compares the state's number with
+the one it last set an animation for. Only when they differ does it start anything, so
+writing the same state every frame (as above) restarts nothing. The change is a
+cross-fade of 0.2 seconds; with no `AnimationBlend` on the entity the player switches
+at once.
+
+**More on an entry.** A name is the short form of a `StateClip`:
+
+```rust
+AnimateByState::<Move>::new()
+    .with_blend(0.25)                                         // the table's own fade time
+    .with(Move::Idle, "Idle")
+    .with(Move::Walk, StateClip::named("Walk").paced())       // speed × the table's `pace`
+    .with(Move::Run, StateClip::named("Run").with_speed(1.2).with_blend(0.15))
+    .with(Move::Jump, StateClip::named("Jump").once().with_blend(0.0))   // once, at once
+```
+
+| On a `StateClip` | |
+|---|---|
+| `StateClip::named("Walk")`, `StateClip::number(n)` | The animation, by its name in Blender or its number from `scenes.animation` |
+| `.with_speed(1.2)` | Its speed (1 unless set) |
+| `.once()` | Played once, stopping on its last pose (it repeats unless set) |
+| `.with_blend(0.15)` | Seconds the change to this state takes; 0 switches at once. Without it: the table's `with_blend`, 0.2 s unless set |
+| `.paced()` | Its speed is multiplied by the table's `pace` every frame |
+| `.on_layer(slot, mask)`, `.with_weight(w)` | Played on a layer: see below |
+| `StateClip::off()` | The state plays nothing: the player stops (on a layer: the layer fades out) |
+
+**Feet that keep up with the ground.** `pace` is a field of the table that the game
+writes; the speed of every `paced()` entry is multiplied by it each frame:
+
+```rust
+fn pace(mut heroes: Query<(&Velocity, &mut AnimateByState<Move>)>) {
+    for (velocity, mut by_state) in &mut heroes {
+        // The walk was animated for 1.4 metres a second.
+        by_state.pace = velocity.0.length() / 1.4;
+    }
+}
+```
+
+**States that carry data.** `key` decides what counts as another state. Here a jump is
+one state however much of it is left, so counting `left` down every frame does not
+start the animation again:
+
+```rust
+#[derive(Component)]
+enum Move { Idle, Walk, Run, Jump { left: f32 } }
+
+impl StateKey for Move {
+    fn key(&self) -> u32 {
+        match self {
+            Move::Idle => 0,
+            Move::Walk => 1,
+            Move::Run => 2,
+            Move::Jump { .. } => 3,
+        }
+    }
+}
+
+// Any value of the state names its entry:
+.with(Move::Jump { left: 0.0 }, StateClip::named("Jump").once())
+```
+
+To play a state's animation again while the state stays (a second jump straight after
+the first), call `by_state.restart()`.
+
+**Two state machines on one character.** A table can drive a
+[layer](#layers-another-animation-on-part-of-the-body) instead of the whole body. Give
+the character a second state, and a second table that names a layer slot and a mask:
+
+```rust
+#[derive(Component, Clone, Copy, PartialEq, Eq)]
+enum Upper { Relaxed, Aim }
+impl StateKey for Upper {
+    fn key(&self) -> u32 { *self as u32 }
+}
+
+commands.entity(hero).insert((
+    Upper::Relaxed,
+    AnimationLayers::new(),
+    AnimateByState::<Upper>::new()
+        .on_layer(0, BoneMask::from_bone("Torso"))   // slot 0, the torso and all under it
+        .with_blend(0.25)
+        .with(Upper::Aim, "Aim")
+        .with(Upper::Relaxed, StateClip::off()),
+));
+```
+
+`Upper::Aim` eases the layer in over a quarter of a second, on the masked bones only;
+`Upper::Relaxed` eases it out again. The legs go on with whatever `Move` says: walk and
+aim, run and aim, jump and aim, with no animation made for any pair. An entry can also
+name a layer of its own (`StateClip::named("Wave").on_layer(1, ARM)`), and an entity
+can have a table for each state type it has.
+
+Good to know:
+
+- The table acts in the frame the state changes: your `Update` system writes the
+  state, and the first mixed pose is on screen that frame. (Without an
+  `AnimationBlend`, the switch shows a frame later.)
+- A state that is not in the table changes nothing: what plays goes on.
+- A blend mixes two animations. If the state changes while a cross-fade is under way,
+  the new fade starts from whichever of the two is nearer to the pose on screen (the
+  one with more than half the weight), with a small jump. Short fades (0.1 to 0.3 s)
+  keep that rare.
+- On a layer, going from one animation to another while the layer shows (aim to
+  reload) switches at once; only the layer's weight is eased.
+- A name the scene does not have plays nothing. `by_state.animation(&state)` gives the
+  number a state's name was matched to (after the first frame), `None` if it was not.
+- Nothing is allocated after the table is made. The work each frame is one comparison
+  for each character, unless its entry is `paced()` (then its speed is set too).
+- A game without `AnimateByState` has none of its code. A game with it has the code of
+  `AnimationBlend` and `AnimationLayers` too, used or not. **Not run on a console yet.**
+- For a 2D sprite, `SpriteAnimByState<S>` does the same with frames of a sheet:
+  [2D](2d.md#frames-from-a-state-machine).
+- `examples/states` shows all of it: a figure with a `Move` and an `Upper` state
+  machine driven from the controller, a twin without the upper one to compare its
+  bones with, and a sprite on the same state.
 
 ## 4. Animation events
 

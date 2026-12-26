@@ -7,6 +7,32 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Animation from a state machine.** `AnimateByState<S>` goes on a character beside a
+  state component `S` of the game's own (an enum: `Idle`, `Walk`, `Run`,
+  `Jump { .. }`) and is a table from each state to an animation: by name or number,
+  with a speed, repeating or once, and the seconds the change takes (`StateClip`). The
+  game only writes the state; when it becomes another, the animation is cross-faded
+  with the entity's `AnimationBlend` (0.2 s unless set), or switched at once without
+  one. Writing the same state again restarts nothing. `StateKey` gives a state its
+  number, so a state that carries data decides what counts as a change. `pace`, a field
+  the game writes, scales the speed of `paced()` entries (a walk that keeps up with the
+  ground). A table with `on_layer(slot, mask)` drives a layer of the entity's
+  `AnimationLayers` instead of the whole body, so a second state machine (aiming or
+  not) animates the upper body over whatever the legs do. A change during a cross-fade
+  starts from whichever of the two animations has more than half the weight.
+  `SpriteAnimByState<S>` is the same for a `SpriteAnimation`: a table from a state to
+  frames of the sheet (`StateFrames`), shown in the frame the state changes. Jobs made
+  for each state type a game uses; a game that uses neither has none of the code.
+  **Not run on a console yet.**
+- **`examples/states`: two state machines and their tables.** A figure made by a script
+  (animations Idle, Walk, Run, Jump and Aim) with a `Move` and an `Upper` state written
+  from the controller and nothing else; a twin without the upper state; a sprite on the
+  same `Move`. Fifteen checks, played by a `Recording`: every state plays its
+  animation, nine changes begin nine cross-fades though the state is written every
+  frame, each fade lasts its set time within a frame, the paced walk plays at its pace,
+  the jump plays once and holds, the upper-body state never moves a bone outside its
+  mask, and the sprite shows a new state's first frame in the frame it changed. **Not
+  run on a console yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a
