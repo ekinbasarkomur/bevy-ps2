@@ -1,0 +1,16 @@
+[package]
+name = "ragdoll"
+description = "A ragdoll: a figure goes limp at the top of a flight of steps, tumbles down them and settles; it is dragged up by its head, let go, and pulled back into its standing pose, where the animation takes over again. The body is the game's data: points, sticks, a rigid trunk, hinged knees and elbows, and the bones the points turn."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

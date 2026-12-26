@@ -314,6 +314,10 @@ pub struct Ragdoll {
     pub slide_keep: f32,
     /// Of a point's speed, what is kept the step after it touched the level: 0.7.
     pub touch_keep: f32,
+    /// A point touching the level that would move along it less than this in a step
+    /// (metres) stays put along it: 0.004 (0.2 m/s at 50 steps a second). It lets a
+    /// body lying on steps come to rest; 0 turns it off.
+    pub grip: f32,
     /// Rounds over the sticks a step: 6. More hold the sticks better and cost more.
     pub rounds: u8,
     /// Seconds a step stands for: 0.02 (a PAL frame).
@@ -328,6 +332,9 @@ pub struct Ragdoll {
     pub still_speed: f32,
     /// Seconds still before it sleeps: 1.
     pub sleep_after: f32,
+    /// Of a point's speed, the share kept each step on top of the others while the body
+    /// is nearly still (slower than three times `still_speed`): 0.8.
+    pub settle_keep: f32,
     /// How far from the line a point may be for
     /// [`nearest_to_line`](Self::nearest_to_line) to find it, metres: 0.5.
     pub grab_radius: f32,
@@ -367,6 +374,8 @@ pub struct Ragdoll {
     age: f32,
     still: f32,
     moving: f32,
+    /// `moving`, smoothed.
+    calm: f32,
     worst: f32,
     pull: Option<[Vec3A; MAX_POINTS]>,
     dragged: Option<(u8, Vec3A)>,
@@ -525,13 +534,15 @@ impl Ragdoll {
             air_keep: 0.995,
             slide_keep: 0.55,
             touch_keep: 0.7,
+            grip: 0.004,
             rounds: 6,
             step_time: 0.02,
             max_steps: 2,
             drag_pull: 0.35,
             pull_share: 0.25,
-            still_speed: 0.05,
+            still_speed: 0.1,
             sleep_after: 1.0,
+            settle_keep: 0.8,
             grab_radius: 0.5,
             level: None,
             count: count as u8,
@@ -566,6 +577,7 @@ impl Ragdoll {
             age: 0.0,
             still: 0.0,
             moving: 0.0,
+            calm: 0.0,
             worst: 0.0,
             pull: None,
             dragged: None,
@@ -810,6 +822,7 @@ impl Ragdoll {
         self.age = 0.0;
         self.still = 0.0;
         self.leftover = 0.0;
+        self.calm = self.moving.max(self.still_speed * 2.0);
         self.pull = None;
         self.touching = 0;
     }
@@ -832,7 +845,10 @@ impl Ragdoll {
             self.step(collision);
             self.leftover -= self.step_time;
             steps += 1;
-            if self.moving < self.still_speed {
+            // Smoothed over about ten steps: one jolt does not wake it, a slow creep
+            // does not keep it awake for ever.
+            self.calm += (self.moving - self.calm) * 0.1;
+            if self.calm < self.still_speed {
                 self.still += self.step_time;
             } else {
                 self.still = 0.0;
@@ -858,6 +874,13 @@ impl Ragdoll {
         let dt = self.step_time;
         let gravity = Vec3A::from(self.gravity) * (dt * dt);
         let start = self.now;
+        // Nearly still, the body loses speed faster, so it comes to rest rather than
+        // creeping on.
+        let settling = if self.calm < self.still_speed * 3.0 {
+            self.settle_keep
+        } else {
+            1.0
+        };
         for i in 0..n {
             if self.weight(i) == 0.0 {
                 self.before[i] = self.now[i];
@@ -867,7 +890,7 @@ impl Ragdoll {
                 self.touch_keep
             } else {
                 self.air_keep
-            };
+            } * settling;
             let speed = (self.now[i] - self.before[i]) * keep;
             self.before[i] = self.now[i];
             self.now[i] += speed + gravity;
@@ -881,8 +904,11 @@ impl Ragdoll {
             self.now[i] = self.now[i].lerp(to, self.drag_pull);
         }
         // A point that moved into the level stops where it first touched it; its speed
-        // along the surface is partly kept (friction), across it lost.
+        // along the surface is partly kept (friction), across it lost. Where it stopped
+        // and the surface's direction are kept as a plane it must stay outside of.
         self.touching = 0;
+        let mut planes = [Vec3A::ZERO; MAX_POINTS];
+        let mut normals = [Vec3A::ZERO; MAX_POINTS];
         if let Some(collision) = collision {
             for i in 0..n {
                 if self.weight(i) == 0.0 {
@@ -896,31 +922,45 @@ impl Ragdoll {
                     let along = moved - normal * moved.dot(normal);
                     self.now[i] = Vec3A::from(hit.centre) + normal * 0.001;
                     self.before[i] = self.now[i] - along * self.slide_keep;
+                    (planes[i], normals[i]) = (self.now[i], normal);
                 }
             }
         }
+        // The sticks, the hinges and the trunk, several rounds, each round ending with
+        // the points that touched the level put back outside their planes: the body
+        // fits itself round the level as it goes, rather than being pushed out at the
+        // end against its sticks.
         let free = self.now;
         for _ in 0..self.rounds {
-            self.keep_sticks();
-            self.keep_hinges();
-            if self.pull.is_none() {
-                self.rigid_trunk();
-            }
+            self.round(&planes, &normals);
         }
-        // Whatever the sticks pushed into the level comes back out: each point stops
-        // where its move by the sticks first touches the level, then is pushed out of
-        // any wall it still overlaps.
+        // Whatever the sticks pushed into the level elsewhere comes back out: each
+        // point's move by the sticks is swept through the level and slides along what
+        // it touches (so a hand pulled across the edge of a step goes up its face and
+        // over, rather than holding its forearm stretched round the corner), then it is
+        // pushed out of any wall it still overlaps.
         if let Some(collision) = collision {
             for i in 0..n {
                 if self.weight(i) == 0.0 {
                     continue;
                 }
                 let radius = self.radii[i];
-                if let Some(hit) = collision.sweep_ball(free[i].into(), self.now[i].into(), radius)
-                {
-                    self.now[i] = Vec3A::from(hit.centre) + Vec3A::from(hit.normal) * 0.001;
+                let (mut from, mut to) = (free[i], self.now[i]);
+                for _ in 0..3 {
+                    let Some(hit) = collision.sweep_ball(from.into(), to.into(), radius) else {
+                        break;
+                    };
                     self.touching |= 1 << i;
+                    let normal = Vec3A::from(hit.normal);
+                    let at = Vec3A::from(hit.centre) + normal * 0.001;
+                    (planes[i], normals[i]) = (at, normal);
+                    let rest = to - at;
+                    (from, to) = (at, at + rest - normal * rest.dot(normal).min(0.0));
+                    if (to - from).length_squared() < 1e-10 {
+                        break;
+                    }
                 }
+                self.now[i] = to;
                 let out = Vec3A::from(collision.push_out(self.now[i].into(), radius));
                 if out != self.now[i] {
                     self.touching |= 1 << i;
@@ -929,8 +969,33 @@ impl Ragdoll {
                     let along = moved - normal * moved.dot(normal);
                     self.now[i] = out;
                     self.before[i] = out - along * self.slide_keep;
+                    (planes[i], normals[i]) = (out, normal);
                 }
             }
+            // Grip: a point that touches the level and moved along it less than `grip`
+            // this step stays where it was along it (it may still move away from the
+            // surface). Without it a body leaning on a step creeps, pushed a little
+            // each step by its trunk and the walls, and never sleeps.
+            let grip2 = if self.pull.is_some() {
+                0.0
+            } else {
+                self.grip * self.grip
+            };
+            for (i, &normal) in normals.iter().enumerate().take(n) {
+                if self.touching & (1 << i) == 0 || normal == Vec3A::ZERO {
+                    continue;
+                }
+                let moved = self.now[i] - start[i];
+                let along = moved - normal * moved.dot(normal);
+                if along.length_squared() < grip2 {
+                    self.now[i] -= along;
+                    let speed = self.now[i] - self.before[i];
+                    self.before[i] = self.now[i] - normal * speed.dot(normal);
+                }
+            }
+            // A last round, so that the sticks have the last word, outside every plane
+            // found this step.
+            self.round(&planes, &normals);
         }
         let mut fastest = 0.0f32;
         for i in 0..n {
@@ -946,6 +1011,61 @@ impl Ragdoll {
             }
         }
         self.worst = worst;
+    }
+
+    /// One round of the sticks, the hinges and the trunk; then every point that touched
+    /// the level this step is put back outside its plane (`planes[i]` a point of it,
+    /// `normals[i]` its direction; zero for a point that touched nothing).
+    fn round(&mut self, planes: &[Vec3A; MAX_POINTS], normals: &[Vec3A; MAX_POINTS]) {
+        self.keep_sticks();
+        self.keep_hinges();
+        if self.pull.is_none() {
+            self.rigid_trunk();
+        }
+        if self.touching == 0 {
+            return;
+        }
+        // The trunk is one piece: a trunk point pushed out of its plane moves the whole
+        // trunk with it, so the trunk keeps its shape where it lies on the level.
+        let in_trunk = self.trunk_mask();
+        if self.pull.is_none() && in_trunk & self.touching != 0 {
+            for slot in 0..self.trunk_count as usize {
+                let i = self.trunk[slot] as usize;
+                if self.touching & (1 << i) == 0 || self.weight(i) == 0.0 {
+                    continue;
+                }
+                let into = (self.now[i] - planes[i]).dot(normals[i]);
+                if into < 0.0 {
+                    let push = normals[i] * into;
+                    // (Moved without speed: a push out of the level must not throw it.)
+                    for &j in &self.trunk[..self.trunk_count as usize] {
+                        self.now[j as usize] -= push;
+                        self.before[j as usize] -= push;
+                    }
+                }
+            }
+        }
+        for i in 0..self.count as usize {
+            if in_trunk & (1 << i) != 0 && self.pull.is_none() {
+                continue;
+            }
+            if self.touching & (1 << i) != 0 && self.weight(i) != 0.0 {
+                let into = (self.now[i] - planes[i]).dot(normals[i]);
+                if into < 0.0 {
+                    self.now[i] -= normals[i] * into;
+                    self.before[i] -= normals[i] * into;
+                }
+            }
+        }
+    }
+
+    /// The trunk's points, one bit each.
+    fn trunk_mask(&self) -> u64 {
+        let mut mask = 0;
+        for &i in &self.trunk[..self.trunk_count as usize] {
+            mask |= 1 << i;
+        }
+        mask
     }
 
     /// One round over the sticks.
@@ -986,10 +1106,16 @@ impl Ragdoll {
             let Some(line) = direction(self.now[end] - self.now[root]) else {
                 continue;
             };
-            let Some(ahead) = direction(forwards - line * forwards.dot(line)) else {
+            // Where the bend lies nearly along the limb, which side is "ahead" swings
+            // wildly with small turns: no push then.
+            let across = forwards - line * forwards.dot(line);
+            if across.length_squared() < 0.09 {
                 continue;
-            };
-            let short = hinge.margin - (self.now[middle] - self.now[root]).dot(ahead);
+            }
+            let ahead = across * (1.0 / sqrt(across.length_squared()));
+            // At most 2 cm a round, so a limb far on the wrong side comes round over a
+            // few steps rather than being thrown.
+            let short = (hinge.margin - (self.now[middle] - self.now[root]).dot(ahead)).min(0.02);
             if short > 0.0 {
                 self.now[middle] += ahead * (short * 0.5);
                 self.now[root] -= ahead * (short * 0.25);
@@ -1187,6 +1313,289 @@ mod tests {
         rigid: 5,
         ..RagdollBody::NONE
     };
+
+    /// A person of seventeen points (the figure of examples/ragdoll, without its bones),
+    /// and a landing 2 m high with four steps down from it.
+    mod person {
+        use super::*;
+        const PELVIS: usize = 0;
+        const NECK: usize = 1;
+        const HEAD: usize = 2;
+        const SHOULDER_L: usize = 3;
+        const ELBOW_L: usize = 4;
+        const HAND_L: usize = 5;
+        const SHOULDER_R: usize = 6;
+        const ELBOW_R: usize = 7;
+        const HAND_R: usize = 8;
+        const HIP_L: usize = 9;
+        const KNEE_L: usize = 10;
+        const ANKLE_L: usize = 11;
+        const TOE_L: usize = 12;
+        const HIP_R: usize = 13;
+        const KNEE_R: usize = 14;
+        const ANKLE_R: usize = 15;
+        const TOE_R: usize = 16;
+        const POINTS: usize = 17;
+        const REST: [Vec3; POINTS] = [
+            Vec3::new(0.0000, 0.9275, 0.0000),  // PELVIS
+            Vec3::new(0.0000, 1.5275, 0.0000),  // NECK
+            Vec3::new(0.0000, 1.7475, 0.0000),  // HEAD
+            Vec3::new(0.2100, 1.4475, 0.0000),  // SHOULDER_L
+            Vec3::new(0.2100, 1.1175, 0.0000),  // ELBOW_L
+            Vec3::new(0.2100, 0.7630, 0.0625),  // HAND_L
+            Vec3::new(-0.2100, 1.4475, 0.0000), // SHOULDER_R
+            Vec3::new(-0.2100, 1.1175, 0.0000), // ELBOW_R
+            Vec3::new(-0.2100, 0.7630, 0.0625), // HAND_R
+            Vec3::new(0.1200, 0.8875, 0.0000),  // HIP_L
+            Vec3::new(0.1200, 0.4739, 0.0729),  // KNEE_L
+            Vec3::new(0.1200, 0.0800, 0.0035),  // ANKLE_L
+            Vec3::new(0.1200, 0.0800, 0.1635),  // TOE_L
+            Vec3::new(-0.1200, 0.8875, 0.0000), // HIP_R
+            Vec3::new(-0.1200, 0.4739, 0.0729), // KNEE_R
+            Vec3::new(-0.1200, 0.0800, 0.0035), // ANKLE_R
+            Vec3::new(-0.1200, 0.0800, 0.1635), // TOE_R
+        ];
+
+        const RADII: [f32; POINTS] = [
+            0.14, 0.12, 0.10, 0.07, 0.05, 0.05, 0.07, 0.05, 0.05, 0.08, 0.06, 0.05, 0.04, 0.08,
+            0.06, 0.05, 0.04,
+        ];
+        const STICKS: [(usize, usize); 39] = [
+            // the bones
+            (PELVIS, NECK),
+            (NECK, HEAD),
+            (SHOULDER_L, ELBOW_L),
+            (ELBOW_L, HAND_L),
+            (SHOULDER_R, ELBOW_R),
+            (ELBOW_R, HAND_R),
+            (HIP_L, KNEE_L),
+            (KNEE_L, ANKLE_L),
+            (ANKLE_L, TOE_L),
+            (HIP_R, KNEE_R),
+            (KNEE_R, ANKLE_R),
+            (ANKLE_R, TOE_R),
+            // the trunk
+            (NECK, SHOULDER_L),
+            (NECK, SHOULDER_R),
+            (SHOULDER_L, SHOULDER_R),
+            (PELVIS, SHOULDER_L),
+            (PELVIS, SHOULDER_R),
+            (PELVIS, HIP_L),
+            (PELVIS, HIP_R),
+            (HIP_L, HIP_R),
+            (NECK, HIP_L),
+            (NECK, HIP_R),
+            (SHOULDER_L, HIP_L),
+            (SHOULDER_R, HIP_R),
+            (SHOULDER_L, HIP_R),
+            (SHOULDER_R, HIP_L),
+            // the head
+            (HEAD, SHOULDER_L),
+            (HEAD, SHOULDER_R),
+            (HEAD, PELVIS),
+            // least lengths: feet at their angle, elbows and knees not folded flat
+            (KNEE_L, TOE_L),
+            (KNEE_R, TOE_R),
+            (SHOULDER_L, HAND_L),
+            (SHOULDER_R, HAND_R),
+            (HIP_L, ANKLE_L),
+            (HIP_R, ANKLE_R),
+            // the arms and legs kept off the far side of the trunk
+            (SHOULDER_R, ELBOW_L),
+            (SHOULDER_L, ELBOW_R),
+            (HIP_R, KNEE_L),
+            (HIP_L, KNEE_R),
+        ];
+        const RIGID: usize = 29;
+        const LEAST: [f32; STICKS.len() - RIGID] =
+            [0.75, 0.75, 0.35, 0.35, 0.35, 0.35, 0.85, 0.85, 0.85, 0.85];
+        const TRUNK: [usize; 7] = [PELVIS, NECK, HEAD, SHOULDER_L, SHOULDER_R, HIP_L, HIP_R];
+        const HINGES: [RagdollHinge; 4] = [
+            RagdollHinge::new(HIP_L, KNEE_L, ANKLE_L, Vec3::Z),
+            RagdollHinge::new(HIP_R, KNEE_R, ANKLE_R, Vec3::Z),
+            // (At rest the elbows are bent only a little: a smaller margin.)
+            RagdollHinge {
+                margin: 0.01,
+                ..RagdollHinge::new(SHOULDER_L, ELBOW_L, HAND_L, Vec3::NEG_Z)
+            },
+            RagdollHinge {
+                margin: 0.01,
+                ..RagdollHinge::new(SHOULDER_R, ELBOW_R, HAND_R, Vec3::NEG_Z)
+            },
+        ];
+        pub const PERSON: RagdollBody = RagdollBody {
+            points: &REST,
+            radii: &RADII,
+            sticks: &STICKS,
+            rigid: RIGID,
+            least: &LEAST,
+            trunk: &TRUNK,
+            frame: Some(
+                RagdollFrame::new((PELVIS, NECK), (HIP_R, HIP_L))
+                    .and_across((SHOULDER_R, SHOULDER_L)),
+            ),
+            hinges: &HINGES,
+            bones: &[],
+        };
+
+        pub fn stairs() -> Collision {
+            let block = |low: Vec3, high: Vec3| {
+                let corner = |i: usize| {
+                    Vec3::new(
+                        if i & 1 == 0 { low.x } else { high.x },
+                        if i & 2 == 0 { low.y } else { high.y },
+                        if i & 4 == 0 { low.z } else { high.z },
+                    )
+                };
+                const FACES: [[usize; 4]; 6] = [
+                    [1, 3, 7, 5],
+                    [0, 4, 6, 2],
+                    [2, 6, 7, 3],
+                    [0, 1, 5, 4],
+                    [4, 5, 7, 6],
+                    [0, 2, 3, 1],
+                ];
+                let mut out = Vec::new();
+                for f in FACES {
+                    out.push([corner(f[0]), corner(f[1]), corner(f[2])]);
+                    out.push([corner(f[0]), corner(f[2]), corner(f[3])]);
+                }
+                out
+            };
+            let mut triangles = Vec::new();
+            triangles.extend(block(
+                Vec3::new(-8.0, -0.5, -6.0),
+                Vec3::new(12.0, 0.0, 6.0),
+            ));
+            triangles.extend(block(Vec3::new(-4.0, 0.0, -2.0), Vec3::new(0.0, 2.0, 2.0)));
+            for k in 1..=4 {
+                let x = 0.6 * k as f32;
+                triangles.extend(block(
+                    Vec3::new(x - 0.6, 0.0, -2.0),
+                    Vec3::new(x, 2.0 - 0.4 * k as f32, 2.0),
+                ));
+            }
+            Collision::from_triangles(triangles)
+        }
+
+        /// What one drop came to.
+        pub struct Drop {
+            /// Frames until it slept (at most 1000).
+            pub frames: u32,
+            /// The most a rigid stick was off, as a share of its length: from a second
+            /// on, and once it slept.
+            pub moving: f32,
+            pub resting: f32,
+            /// Frames on which a point was more than 1 cm inside the level.
+            pub inside: u32,
+        }
+
+        fn worst_stick(body: &Ragdoll) -> f32 {
+            let mut worst = 0.0f32;
+            for &(a, b) in &STICKS[..RIGID] {
+                let rest = REST[a].distance(REST[b]);
+                worst = worst.max((body.point(a).distance(body.point(b)) - rest).abs() / rest);
+            }
+            worst
+        }
+
+        /// Throws a person off the landing at `speed`, turned `turn` about y.
+        pub fn drop(level: &Collision, speed: Vec3, turn: f32) -> Drop {
+            let place =
+                Transform::from_xyz(-0.5, 2.0, 0.0).with_rotation(Quat::from_rotation_y(turn));
+            let mut body = Ragdoll::at_rest(&PERSON, place);
+            for i in 0..POINTS {
+                let p = body.point(i);
+                *body.point_mut(i) = (p + speed * 0.02).into();
+            }
+            let mut drop = Drop {
+                frames: 0,
+                moving: 0.0,
+                resting: 0.0,
+                inside: 0,
+            };
+            while !body.settled() && drop.frames < 1000 {
+                body.advance(0.02, Some(level));
+                drop.frames += 1;
+                if drop.frames > 50 {
+                    drop.moving = drop.moving.max(worst_stick(&body));
+                }
+                drop.inside +=
+                    (0..POINTS).any(|i| level.overlap_ball(body.point(i), RADII[i] - 0.01)) as u32;
+            }
+            drop.resting = worst_stick(&body);
+            drop
+        }
+
+        /// The `k`th of a spread of throws: speeds and turns.
+        pub fn throw(k: usize) -> (Vec3, f32) {
+            let speed = Vec3::new(
+                1.0 + (k % 5) as f32 * 0.6,
+                (k / 5 % 4) as f32 * 0.5,
+                ((k % 3) as f32 - 1.0) * 0.5,
+            );
+            (speed, (k % 4) as f32 * 1.57 + 1.57)
+        }
+    }
+
+    #[test]
+    fn a_person_thrown_down_steps_comes_to_rest_in_shape() {
+        let level = person::stairs();
+        for k in [0, 7, 13, 22, 31, 38] {
+            let (speed, turn) = person::throw(k);
+            let drop = person::drop(&level, speed, turn);
+            assert!(
+                drop.frames < 800,
+                "throw {k}: still moving after {} frames",
+                drop.frames
+            );
+            assert!(
+                drop.resting < 0.01,
+                "throw {k}: a stick off by {} at rest",
+                drop.resting
+            );
+            assert!(
+                drop.inside < 50,
+                "throw {k}: {} frames inside the level",
+                drop.inside
+            );
+        }
+    }
+
+    /// Forty throws down the steps, for tuning the settings: `cargo test -p bevy_ps2
+    /// --release many_throws -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn many_throws() {
+        let level = person::stairs();
+        let mut drops: Vec<person::Drop> = (0..40)
+            .map(|k| {
+                let (s, t) = person::throw(k);
+                person::drop(&level, s, t)
+            })
+            .collect();
+        let mut frames: Vec<u32> = drops.iter().map(|d| d.frames).collect();
+        frames.sort();
+        drops.sort_by(|a, b| a.moving.total_cmp(&b.moving));
+        let moving = (drops[20].moving, drops[36].moving, drops[39].moving);
+        drops.sort_by(|a, b| a.resting.total_cmp(&b.resting));
+        let resting = (drops[20].resting, drops[36].resting, drops[39].resting);
+        let inside: u32 = drops.iter().map(|d| d.inside).sum();
+        std::println!(
+            "frames to sleep: median {}, 90th {}, worst {}; sticks off moving: median {:.2} %, \
+             90th {:.2} %, worst {:.2} %; at rest: median {:.2} %, 90th {:.2} %, worst {:.2} %; \
+             frames inside {inside}",
+            frames[20],
+            frames[36],
+            frames[39],
+            moving.0 * 100.0,
+            moving.1 * 100.0,
+            moving.2 * 100.0,
+            resting.0 * 100.0,
+            resting.1 * 100.0,
+            resting.2 * 100.0
+        );
+    }
 
     #[test]
     fn a_chain_pinned_at_one_end_hangs_straight_down() {
