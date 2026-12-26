@@ -460,7 +460,9 @@ six rounds: the sticks, the hinges, the trunk, and every point that touched put 
 outside its plane, so the body fits itself round the level as it goes. Whatever the
 sticks pushed into the level elsewhere is swept back out, sliding along what it touches
 (a hand pulled across the edge of a step goes up its face and over, instead of holding
-the forearm stretched round the corner). The grip, and a last round.
+the forearm stretched round the corner). A body pulled into a pose slides the same way
+when its first move meets the level, so feet lying on a step come over its edge. The
+grip, and a last round.
 
 **What it costs and how well it holds** (measured on a PC, Apple M-series, release
 build; `examples/ragdoll` and the engine's `many_throws` test, which throws a person
@@ -479,7 +481,8 @@ dearer, around a millisecond; not measured
 `examples/ragdoll` has a figure of boxes go limp at the top of four steps, tumble down,
 come to rest, be dragged up by its head, be let go, and be pulled back to its feet where
 its animation takes over; beside it a chain swings down from a pin and comes to hang.
-Its checks: it settles in time, no point goes into the level, sticks within 1 % and bones
+It runs on the TV's frames (`Clock::Frame`), so the fall is the same in every run. Its
+checks: it settles in time, no point goes into the level, sticks within 1 % and bones
 on their points at rest, the pull ends within 5 cm of the pose, and the chain hangs with
 its links kept.
 

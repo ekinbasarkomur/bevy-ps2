@@ -47,9 +47,9 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
-    AnimationPlayer, Camera3d, ClearColor, Collision, Color, Display, FrameStats, Mesh, Mesh3d,
-    Meshes, Ps2Plugin, Ragdoll, RagdollBody, RagdollBone, RagdollFrame, RagdollHinge, SceneId,
-    Scenes, Text, View,
+    AnimationPlayer, Camera3d, ClearColor, Clock, Collision, Color, Display, DisplaySettings,
+    FrameStats, Mesh, Mesh3d, Meshes, Ps2Plugin, Ragdoll, RagdollBody, RagdollBone, RagdollFrame,
+    RagdollHinge, SceneId, Scenes, Text, View,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_rt::{println, test::Checks};
@@ -319,6 +319,13 @@ struct Hud;
 fn main() {
     println!("ragdoll");
     App::new()
+        // The TV's frames as the clock: the same run moves the same everywhere, so the
+        // checks see the same fall. (A game can leave the real clock: the ragdoll takes
+        // fixed steps of its own either way.)
+        .insert_resource(DisplaySettings {
+            clock: Clock::Frame,
+            ..Default::default()
+        })
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
@@ -406,11 +413,11 @@ fn setup(
     chain.rounds = 24;
     let chain = commands.spawn(chain).id();
     let link_mesh = meshes.add(Mesh::cuboid(Vec3::splat(LINK_RADIUS * 2.0)));
-    for i in 0..=LINKS {
+    for (i, &at) in points.iter().enumerate() {
         commands.spawn((
             ChainLink(i),
             Mesh3d::new(link_mesh, Color(90, 90, 100)),
-            Transform::from_translation(points[i]),
+            Transform::from_translation(at),
         ));
     }
     commands.insert_resource(Level {

@@ -39,6 +39,8 @@ use core::time::Duration;
 
 /// The most points a [`Ragdoll`] can have.
 const MAX_POINTS: usize = 48;
+// (Points are kept in bits of a `u64`: pinned, touching.)
+const _: () = assert!(MAX_POINTS <= 64);
 /// The most sticks.
 const MAX_STICKS: usize = 96;
 /// The most hinges.
@@ -426,7 +428,7 @@ impl Ragdoll {
     pub fn new(body: &RagdollBody) -> Ragdoll {
         let count = body.points.len();
         assert!(
-            count <= MAX_POINTS && count <= 64,
+            count <= MAX_POINTS,
             "Ragdoll: {count} points, at most {MAX_POINTS}"
         );
         assert_eq!(body.radii.len(), count, "Ragdoll: one radius a point");
@@ -935,9 +937,22 @@ impl Ragdoll {
                     let normal = Vec3A::from(hit.normal);
                     let moved = self.now[i] - self.before[i];
                     let along = moved - normal * moved.dot(normal);
-                    self.now[i] = Vec3A::from(hit.centre) + normal * 0.001;
-                    self.before[i] = self.now[i] - along * self.slide_keep;
-                    (planes[i], normals[i]) = (self.now[i], normal);
+                    let at = Vec3A::from(hit.centre) + normal * 0.001;
+                    (planes[i], normals[i]) = (at, normal);
+                    if self.pull.is_some() {
+                        // Pulled into a pose, the point goes on along what it touched
+                        // (over the edge of a step, rather than stopping at its top
+                        // each step), with no speed of its own.
+                        let (end, plane) = slide(collision, at, self.now[i], self.radii[i]);
+                        self.now[i] = end;
+                        self.before[i] = end;
+                        if let Some(plane) = plane {
+                            (planes[i], normals[i]) = plane;
+                        }
+                    } else {
+                        self.now[i] = at;
+                        self.before[i] = at - along * self.slide_keep;
+                    }
                 }
             }
         }
@@ -960,20 +975,10 @@ impl Ragdoll {
                     continue;
                 }
                 let radius = self.radii[i];
-                let (mut from, mut to) = (free[i], self.now[i]);
-                for _ in 0..3 {
-                    let Some(hit) = collision.sweep_ball(from.into(), to.into(), radius) else {
-                        break;
-                    };
+                let (to, plane) = slide(collision, free[i], self.now[i], radius);
+                if let Some(plane) = plane {
                     self.touching |= 1 << i;
-                    let normal = Vec3A::from(hit.normal);
-                    let at = Vec3A::from(hit.centre) + normal * 0.001;
-                    (planes[i], normals[i]) = (at, normal);
-                    let rest = to - at;
-                    (from, to) = (at, at + rest - normal * rest.dot(normal).min(0.0));
-                    if (to - from).length_squared() < 1e-10 {
-                        break;
-                    }
+                    (planes[i], normals[i]) = plane;
                 }
                 self.now[i] = to;
                 let out = Vec3A::from(collision.push_out(self.now[i].into(), radius));
@@ -1235,6 +1240,32 @@ type Driving<'w, 's> = (
 
 /// Every ragdoll, a frame of it: started from the bones when asked, stepped, and its
 /// bones turned.
+/// A ball moved from `from` towards `to` through the level, sliding along what it
+/// touches (up to three surfaces): where it ends, and the last surface it touched (a
+/// point on it and its direction).
+fn slide(
+    collision: &Collision,
+    mut from: Vec3A,
+    mut to: Vec3A,
+    radius: f32,
+) -> (Vec3A, Option<(Vec3A, Vec3A)>) {
+    let mut plane = None;
+    for _ in 0..3 {
+        let Some(hit) = collision.sweep_ball(from.into(), to.into(), radius) else {
+            break;
+        };
+        let normal = Vec3A::from(hit.normal);
+        let at = Vec3A::from(hit.centre) + normal * 0.001;
+        plane = Some((at, normal));
+        let rest = to - at;
+        (from, to) = (at, at + rest - normal * rest.dot(normal).min(0.0));
+        if (to - from).length_squared() < 1e-10 {
+            break;
+        }
+    }
+    (to, plane)
+}
+
 fn drive(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32().min(0.05);
     jobs::with::<Driving>(world, state, |(scenes, mut bodies, mut places)| {
