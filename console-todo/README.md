@@ -115,6 +115,7 @@ Then the rest, in any order:
 | [motor.md](motor.md) | Characters moved by `MoveIntent`: the checks, the job's cost for a crowd |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
+| [reactions.md](reactions.md) | Reactions as components (sounds, bursts, flash, push, clean-up): the example's checks, voices on the sound chip, the cost of each job |
 | [loose-ends.md](loose-ends.md) | The web page, the build report, the Docker digest |
 
 ## 6. Only a console can answer

@@ -3104,6 +3104,220 @@ thing on its line gets a [`HitLanded`](#hitlanded) if it is a target, and a
 Message: a [`Shoot`](#shoot) was fired. `shooter`, `from`, `to` (where the line ended)
 and `hit: Option<FirstHit>`.
 
+### Reactions
+
+What a thing does when it is hit, dies, steps or is entered, as components: no system
+of the game plays the sound or starts the particles. The guide is
+[Hits, section 14](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component);
+`examples/reactions` uses all of them. Each kind has a job of its own, enlisted by its
+component: a game has the code of the kinds it uses. Not run on a console yet.
+
+Every reaction but [`DespawnWhenFinished`](#despawnwhenfinished) has `of:
+Option<Entity>` and a builder `.of(entity)`: whose hits, death, events or collider it
+answers when not its own entity's (a second reaction of one kind, on a child).
+
+#### `Cue`
+
+A sound and how a reaction plays it. A `SoundId` converts into one (`.into()`, or
+passed straight to a reaction's `new`).
+
+| Field | Default | |
+|---|---|---|
+| `sound: SoundId` | | |
+| `volume: u8` | 255 | |
+| `pitch_spread` | 0.0 | The share the pitch may differ each time: 0.1 is 10 % lower to 10 % higher |
+| `group: Group` | `Effects` | The volume control it obeys |
+| `priority: u8` | 0 | As [`Playback`](#playback)`::priority` |
+
+| Method | |
+|---|---|
+| `Cue::new(sound)`, `.with_volume(v)`, `.with_pitch_spread(share)`, `.in_group(group)`, `.with_priority(p)` | Building one; all `const` |
+| `pitch(chance) -> u32` | The pitch in thousandths for a `chance` from −1 to 1 |
+| `play(&mut audio, &mut rng) -> Option<Voice>` | Plays it once, as the reactions do |
+
+```rust
+let step = Cue::new(sounds.step).with_volume(170).with_pitch_spread(0.1);
+```
+
+#### `HitWhen`
+
+Which hits a reaction answers: the `when` field of [`SoundOnHit`](#soundonhit),
+[`BurstOnHit`](#burstonhit), [`FlashOnHit`](#flashonhit) and [`KnockOnHit`](#knockonhit).
+
+| Field | Default | |
+|---|---|---|
+| `side: HitSide` | `Target` | The hits it takes, or the hits it lands |
+| `min_damage` | 0.0 | Hits with a smaller `Damage::amount` are not answered |
+| `kind: Option<u8>` | `None` | Only hits of this `Damage::kind` |
+
+`HitWhen::ANY` (every hit on the entity; also `HitWhen::default()`),
+`.as_attacker()`, `.at_least(damage)`, `.of_kind(kind)`; all `const`.
+`matches(&hit, entity) -> bool` is the test itself.
+
+```rust
+SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE).at_least(5.0))
+```
+
+#### `HitSide`
+
+`Target` (the default: [`HitLanded`](#hitlanded)`::target` is the entity) or `Attacker`
+(the entity is the hit's `attacker` or its `source`).
+
+#### `SoundOnHit`
+
+Component: plays a sound for each [`HitLanded`](#hitlanded) the entity takes (or lands,
+by `when`). Answers a hit whether or not it hurt.
+
+| Field | |
+|---|---|
+| `cue: Cue` | The sound |
+| `when: HitWhen` | Which hits |
+| `of: Option<Entity>` | Whose hits, when not its own |
+| `played: u32` | How many times it has played |
+
+`SoundOnHit::new(cue)`, `.when(hit_when)`, `.of(entity)`.
+
+```rust
+commands.entity(enemy).insert(SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.15)));
+commands.entity(blade_hitbox).insert(SoundOnHit::new(sounds.ring).when(HitWhen::ANY.as_attacker()));
+```
+
+#### `SoundOnDeath`
+
+Component: plays a sound when the entity's [`Health`](#health) reaches zero
+([`Died`](#died)). Fields `cue`, `of`, `played`. `SoundOnDeath::new(cue)`, `.of(entity)`.
+
+#### `SoundOnEvent`
+
+Component: plays a sound each time the entity's animation plays through the event of
+this name ([`AnimationEvent`](#animationevent)). The entity is the one with the
+[`AnimationPlayer`](#animationplayer); it needs [`AnimationEvents`](#animationevents).
+
+| Field | |
+|---|---|
+| `event: Cow<'static, str>` | The event's name, in whichever animation |
+| `cue: Cue` | The sound |
+| `of: Option<Entity>` | Whose events, when not its own |
+| `played: u32` | How many times it has played |
+
+`SoundOnEvent::new("Step", cue)`, `.of(entity)`.
+
+```rust
+commands.entity(hero).insert((AnimationEvents::default(), SoundOnEvent::new("Step", step)));
+```
+
+#### `SoundOnEnter`
+
+Component: plays a sound each time something begins to overlap the entity's
+[`Collider`](#collider) ([`OverlapStarted`](#overlapstarted)). Fields `cue`, `of`,
+`played`. `SoundOnEnter::new(cue)`, `.of(entity)`.
+
+```rust
+commands.spawn((Collider::sphere(1.5).with_layers(0, PLAYER).as_trigger(), SoundOnEnter::new(sounds.chime), Transform::from_xyz(4.0, 1.0, -6.0)));
+```
+
+#### `BurstOnHit`
+
+Component: starts particles of an [`Emitter`](#emitter) at
+[`HitLanded`](#hitlanded)`::point`, thrown along the hit's normal. One emitter entity
+serves every hit of everything that names it; nothing is spawned for a hit.
+
+| Field | Default | |
+|---|---|---|
+| `effect: Entity` | | The entity with the emitter (rate 0, velocity along +y, not `local`) |
+| `count: u32` | | Particles a hit |
+| `along_normal` | `true` | Turned to fly off the surface; off: upright |
+| `when: HitWhen` | `ANY` | Which hits |
+| `of`, `bursts` | | Whose hits; how many bursts it has started |
+
+`BurstOnHit::new(effect, count)`, `.when(hit_when)`, `.upright()`, `.of(entity)`.
+
+```rust
+commands.entity(enemy).insert(BurstOnHit::new(sparks, 8));
+```
+
+#### `BurstOnEvent`
+
+Component: starts particles each time the entity's animation plays through the event
+of this name: dust at a foot. Fields `event`, `effect`, `count`, `at: Option<Entity>`
+(where the burst starts, when not at the entity itself: a foot), `of`, `bursts`.
+`BurstOnEvent::new("Step", effect, count)`, `.at(entity)`, `.of(entity)`.
+
+#### `BurstOnDeath`
+
+Component: starts particles where the entity stands when it dies. Fields `effect`,
+`count`, `offset: Vec3`, `of`, `bursts`. `BurstOnDeath::new(effect, count)`,
+`.with_offset(offset)`, `.of(entity)`.
+
+#### `burst_at`
+
+`burst_at(&mut emitter, count, point, along: Option<Vec3>)`: starts `count` particles
+of an emitter at `point` now, wherever the emitter's entity is; with `along`, the
+emitter's +y is turned that way. What the `BurstOn…` components call.
+
+#### `FlashOnHit`
+
+Component: shows the entity in another colour for a moment at each hit, then puts the
+old one back. Changes the `color` of the [`Mesh3d`](#mesh3d) or [`Quad`](#quad), or
+the `tint` of the [`Sprite`](#sprite), on its own entity.
+
+| Field | |
+|---|---|
+| `color: Color`, `seconds` | The colour and for how long (whole frames, at least one) |
+| `when: HitWhen`, `of` | Which hits, and whose |
+| `flashes: u32` | How many flashes it has started |
+
+`FlashOnHit::new(color, seconds)`, `.when(hit_when)`, `.of(entity)`; `flashing()`;
+`cancel()` ends a flash without putting the old colour back.
+
+```rust
+commands.spawn((Mesh3d::new(ball, RED), Collider::sphere(0.5), FlashOnHit::new(Color(255, 255, 255), 0.1)));
+```
+
+#### `KnockOnHit`
+
+Component: pushes the entity away from what hit it, by the hit's `Damage::knock`.
+
+| Field | Default | |
+|---|---|---|
+| `scale` | | What the knock is multiplied by |
+| `drag` | 8.0 | The share of its speed the push loses a second; it carries about speed ÷ drag |
+| `moves` | `true` | Whether the entity's `Transform` is moved (through anything in the way) |
+| `when: HitWhen`, `of` | | Which hits, and whose |
+| `velocity: Vec3` | zero | The push now, metres a second, in the world's directions |
+
+`KnockOnHit::new(scale)`, `.with_drag(drag)`, `.carried()` (not moved: the game adds
+`velocity` to its [`Character::walk`](#character)), `.when(hit_when)`, `.of(entity)`;
+`push_of(&hit)` and `step(seconds)` are what the job calls.
+
+#### `DespawnOnDeath`
+
+Component: despawns the entity, with its children, `after` seconds after it died
+([`Died`](#died)). With 0: in the frame its death is answered, after its other
+reactions. `DespawnOnDeath::after(seconds)`, `.of(entity)`; `remaining()`.
+
+```rust
+commands.entity(enemy).insert(DespawnOnDeath::after(0.5));
+```
+
+#### `DespawnWhenFinished`
+
+Component `DespawnWhenFinished<T>`: despawns the entity, with its children, once the
+`T` beside it is over. `::sound()` (a [`SoundEmitter`](#soundemitter) that is not
+looped), `::particles()` (an [`Emitter`](#emitter)), `::sprite_animation()` (a
+[`SpriteAnimation`](#spriteanimation) with `Repeat::Once`), `::delay()` (a
+[`Delay`](#delay)); `::<T>::new()` for any [`Finishes`](#finishes).
+
+```rust
+commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::sound(), Transform::from_translation(at)));
+```
+
+#### `Finishes`
+
+Trait: `fn finished(&self) -> bool`, for a component that plays once and is then over.
+Implemented for `SoundEmitter`, `Emitter`, `SpriteAnimation` and `Delay`; implement it
+for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenfinished).
+
 ### `OverlapStarted`
 
 Message: `OverlapStarted { a, b }`, two colliders have begun to overlap. Written at the

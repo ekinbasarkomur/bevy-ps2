@@ -17,10 +17,13 @@ in the browser, and it compiles and links for the console
 | A ball or an arrow that flies | [`Projectile`](reference.md#projectile), or a [`Launch`](reference.md#launch) on the muzzle | `HitLanded`, `ProjectileStopped` |
 | A bullet that arrives at once | [`Shoot`](reference.md#shoot) on the muzzle | `HitLanded`, `Shot` |
 | What is under the crosshair | [`AimProbe`](reference.md#aimprobe) on the camera | the component `Aimed` |
+| A sound, sparks, a blink or a push when it is hit; gone after it dies | [`SoundOnHit`](reference.md#soundonhit), [`BurstOnHit`](reference.md#burstonhit), [`FlashOnHit`](reference.md#flashonhit), [`KnockOnHit`](reference.md#knockonhit), [`DespawnOnDeath`](reference.md#despawnondeath) | nothing to read: [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component) |
 
 The two examples are `examples/hitboxes` (a figure whose blade hurts only during the cut
 of its attack animation) and `examples/projectiles` (six lanes of balls and shots). Both
-check themselves: `./x pc hitboxes --release --test`.
+check themselves: `./x pc hitboxes --release --test`. A third, `examples/reactions`, is
+for [section 14](#14-reactions-sounds-sparks-and-clean-up-by-component): what things do
+when they are hit.
 
 If you have not met colliders and layers yet, read
 [Collision, section 3](collision.md#3-colliders-and-layers) first: a target's shape is
@@ -505,3 +508,319 @@ fn begin_attack(attack: &Attack, scene: SceneId, scenes: &Scenes,
   a layer the shot does not see if it should pass them.
 - Colliders are balls and boxes in line with the world's axes
   ([Collision, section 3](collision.md#3-colliders-and-layers)).
+
+## 14. Reactions: sounds, sparks and clean-up by component
+
+A hit is rarely only a number going down. The target makes a noise, sparks fly from
+where the blade met it, it blinks white, it is pushed back, and when it dies it is gone
+a moment later. Each of these could be a system of yours that reads `HitLanded` or
+`Died`. For the common ones you do not have to write it: put a **reaction** component
+on the thing and set its numbers.
+
+```rust
+commands.spawn((
+    Health::new(30.0),
+    Collider::sphere(0.5).with_layers(ENEMY, 0),
+    Mesh3d::new(ball, Color(200, 70, 70)),
+    Transform::from_xyz(0.0, 1.0, -4.0),
+    // What it does when it is hit:
+    SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.15)),
+    BurstOnHit::new(sparks, 8),
+    FlashOnHit::new(Color(255, 255, 255), 0.1),
+    KnockOnHit::new(1.0),
+    // And when it dies:
+    SoundOnDeath::new(sounds.groan),
+    BurstOnDeath::new(smoke, 12),
+    DespawnOnDeath::after(0.5),
+));
+```
+
+No system of the game is involved. `examples/reactions` is this, with checks:
+
+```sh
+./x pc reactions --run        # Square swings the blade, Cross fires
+./x pc reactions --release --test
+```
+
+![The example at the moment of the third cut: the front dummy and its hat are white, sparks fly from the point the blade met it, and the walker's foot has just puffed dust](images/reactions.png)
+
+*`examples/reactions` in the frame after the blade's third cut (the web build). The
+front dummy and its hat blink white and sparks leave the point of the hit; the red
+line is the blade's hit area, drawn by the `debug` feature. In front the walker, whose
+steps sound and raise dust; left the post that chimes; right the muzzle and the dummy
+its ball pushes.*
+
+| Component | When | What it does |
+|---|---|---|
+| [`SoundOnHit`](reference.md#soundonhit) | a `HitLanded` on the entity (or one it landed) | plays a sound |
+| [`SoundOnDeath`](reference.md#soundondeath) | its `Died` | plays a sound |
+| [`SoundOnEvent`](reference.md#soundonevent) | an event of its animation, by name | plays a sound: a footstep, a swish |
+| [`SoundOnEnter`](reference.md#soundonenter) | something begins to overlap its collider | plays a sound: a chime, a splash |
+| [`BurstOnHit`](reference.md#burstonhit) | a `HitLanded` on the entity | particles from the point of the hit, off the surface |
+| [`BurstOnEvent`](reference.md#burstonevent) | an event of its animation, by name | particles where it is, or at a foot |
+| [`BurstOnDeath`](reference.md#burstondeath) | its `Died` | particles where it stands |
+| [`FlashOnHit`](reference.md#flashonhit) | a `HitLanded` on the entity | another colour for a moment |
+| [`KnockOnHit`](reference.md#knockonhit) | a `HitLanded` on the entity | pushed by the damage's `knock` |
+| [`DespawnOnDeath`](reference.md#despawnondeath) | its `Died` | despawned some seconds later |
+| [`DespawnWhenFinished`](reference.md#despawnwhenfinished) | a one-shot sound, burst, sprite animation or `Delay` beside it is over | despawned |
+
+Each kind is its own job, put on the list when the first such component appears. A game
+that uses `SoundOnHit` and nothing else has the code of `SoundOnHit` and nothing else.
+
+### Sounds: a `Cue`
+
+A reaction's sound is a [`Cue`](reference.md#cue): the sound and how it is played. A
+plain `SoundId` works wherever a cue is asked for (full volume, as recorded).
+
+```rust
+let step = Cue::new(sounds.step)
+    .with_volume(170)          // 0..=255
+    .with_pitch_spread(0.1)    // each playing up to 10 % lower or higher
+    .in_group(Group::Effects); // the volume control it obeys
+```
+
+`pitch_spread` is what keeps ten footsteps from being the same sound ten times. The
+differences come from a sequence of the reaction's own, the same in every run: a game's
+`Rng` is not touched.
+
+Every sound component counts in `played` how many times it has played. A sound that
+found no free voice (see [Audio](audio.md#voices-changing-a-sound-while-it-plays)) is
+not counted.
+
+### Which hits: `HitWhen`
+
+`SoundOnHit`, `BurstOnHit`, `FlashOnHit` and `KnockOnHit` answer every hit on their
+entity unless told otherwise with `.when(...)`:
+
+```rust
+const FIRE: u8 = 1; // the game's own number, as in `Damage::of_kind`
+
+// Sizzles only for fire.
+SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE))
+// Sparks only for a hard blow.
+BurstOnHit::new(sparks, 8).when(HitWhen::ANY.at_least(20.0))
+// On the blade: rings for every hit the blade lands.
+SoundOnHit::new(sounds.ring).when(HitWhen::ANY.as_attacker())
+```
+
+- `of_kind(kind)`: only damage of that [`kind`](#1-health-and-damage).
+- `at_least(amount)`: only damage of that amount or more (after a hurtbox's scale).
+- `as_attacker()`: the hits this entity lands, not those it takes. It matches when the
+  entity is the hit's `attacker` or its `source`, so it can sit on the character or on
+  the blade's hit area.
+
+A reaction answers a hit that **landed**, whether or not it hurt: a target that is
+[safe for a moment](#a-time-without-harm-after-a-hit) still thuds and sparks. For a
+reaction only to what hurt, read `Hurt` in a system of your own.
+
+### Sparks from the point of the hit
+
+A burst needs an [`Emitter`](effects.md#particles) to hold its particles. Make one
+entity for each *kind* of effect, once, and hand its `Entity` to everything that should
+burst it:
+
+```rust
+let mut sparks = Emitter::new_3d(96); // room for a dozen bursts of 8 at once
+sparks.rate = 0.0;                    // only bursts
+sparks.velocity = Vec3::Y * 3.0;      // along its own +y
+sparks.spread = Spread::Cone(50.0);
+sparks.lifetime = (0.4, 0.5);
+sparks.gravity = Vec3::Y * -4.0;
+sparks.color(Color(255, 230, 120), Color(200, 60, 30));
+let sparks = commands.spawn(sparks).id();
+
+commands.entity(enemy).insert(BurstOnHit::new(sparks, 8));
+commands.entity(crate_).insert(BurstOnHit::new(sparks, 4));
+```
+
+At a hit the reaction starts `count` particles **at the hit's point**, with the
+emitter's settings turned so that its +y points along the hit's normal: away from the
+surface, towards what hit it. Where the emitter's own entity stands does not matter.
+Nothing is spawned and nothing is allocated for a hit; when the emitter is full, the
+rest of a burst is left out.
+
+- `.upright()` leaves the settings as they are (smoke that always rises).
+- The emitter must not be `local` (its particles would be placed from the emitter's
+  entity).
+- The same call is there for a burst of your own:
+  [`burst_at(&mut emitter, count, point, Some(direction))`](reference.md#burst_at).
+
+`BurstOnDeath::new(smoke, 12).with_offset(Vec3::Y * 0.8)` bursts where the entity
+stands, moved by the offset, upright.
+
+### Footsteps and other moments of an animation
+
+An animation's [events](models.md#4-animation-events) are named moments:
+the frame a foot lands, the start of a swing. `SoundOnEvent` and `BurstOnEvent` answer
+them by name, on the entity that has the `AnimationPlayer` (the root the scene was
+spawned under). It needs `AnimationEvents` for its events to be sent at all.
+
+```rust
+commands.entity(hero).insert((
+    AnimationEvents::default(),
+    SoundOnEvent::new("StepL", step),
+    BurstOnEvent::new("StepL", dust, 4).at(left_foot),
+));
+```
+
+`.at(entity)` starts the dust at another entity's place: a foot, found with
+`scenes.entity_named(&player, "FootL")`. Without it the burst starts where the figure's
+root is.
+
+The name is the event's, whichever animation it is in: `Step` in "Walk" and `Step` in
+"Run" both play.
+
+### Several reactions of one kind: `of`
+
+An entity has one component of each type. For a second `SoundOnEvent` (the right foot),
+or to make another entity react to this one's hits (a hat that blinks with its wearer,
+a health bar that goes when its owner dies), put the reaction on another entity and
+name whose it is with `.of(entity)`:
+
+```rust
+commands.spawn((
+    SoundOnEvent::new("StepR", step).of(hero),
+    BurstOnEvent::new("StepR", dust, 4).of(hero).at(right_foot),
+    ChildOf(hero),
+));
+```
+
+As a child it goes when the hero does. Every reaction except `DespawnWhenFinished` has
+`of`.
+
+### A flash
+
+`FlashOnHit::new(colour, seconds)` shows the entity in `colour` for that long and then
+puts back what was there. It changes the colour of the `Mesh3d` or `Quad`, or the tint
+of the `Sprite`, **on its own entity**.
+
+- The time is whole frames, at least one: 0.1 s is 6 frames at 60 a second.
+- A hit during a flash starts the time again; the colour that comes back is the one
+  from before the first.
+- A figure spawned from a scene has its meshes on other entities (its objects). Put a
+  `FlashOnHit::new(...).of(figure)` on each mesh that should blink.
+- If the game sets the colour itself while a flash is on, the flash's end overwrites
+  it. Call `flash.cancel()` first, or set it after `!flash.flashing()`.
+
+### A push
+
+`Damage::with_knock(4.0)` says how hard an attack pushes, in metres a second. Nothing
+moves unless the target has a `KnockOnHit`:
+
+```rust
+commands.entity(dummy).insert(KnockOnHit::new(1.0)); // 1.0: as hard as the attack says
+```
+
+The push goes away from what hit (against the hit's normal), starts at `knock × scale`
+metres a second and loses the share `drag` of its speed each second (8 unless set). It
+carries about **speed ÷ drag** metres: a knock of 4 with the default drag, half a metre.
+
+By default the reaction moves the entity's `Transform` itself, through anything in the
+way. That is right for a dummy, a crate or an enemy on open ground. For something that
+walks on a level with a [`Character`](collision.md#5-the-character-controller), let the
+character's own walk carry it, so that walls stop it:
+
+```rust
+commands.entity(enemy).insert(KnockOnHit::new(1.0).carried());
+
+fn walk(mut enemies: Query<(&mut Character, &mut Transform, &KnockOnHit)>, time: Res<Time>, /* the level */) {
+    for (mut character, mut place, knock) in &mut enemies {
+        // `walk` takes metres a second: the push is added to where it wants to go.
+        place.translation = character.walk(level, place.translation, wish + knock.velocity, false, time.delta_secs());
+    }
+}
+```
+
+`knock.velocity` is the push now, zero when at rest. `as_attacker()` gives a recoil:
+the one that hit is pushed the other way.
+
+### Gone after dying, and things that remove themselves
+
+The engine never despawns what dies: a game may want a death animation, a ragdoll, a
+respawn. `DespawnOnDeath::after(seconds)` is the usual answer for everything else.
+
+```rust
+commands.entity(pot).insert((SoundOnDeath::new(sounds.crash), BurstOnDeath::new(shards, 10), DespawnOnDeath::after(0.0)));
+```
+
+With 0 it goes in the frame its death is answered, after its other reactions: the
+sound and the burst above still happen. Children go with it. `.of(owner)` on another
+entity removes that entity when `owner` dies.
+
+`DespawnWhenFinished` is for things that play once:
+
+```rust
+// A sound where the pot broke, gone when it has played.
+commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::sound(), Transform::from_translation(at)));
+// A shard that lies for three seconds.
+commands.spawn((Mesh3d::new(shard, GREY), Delay::new(3.0), DespawnWhenFinished::delay(), Transform::from_translation(at)));
+// An explosion drawn as a sprite animation that plays once.
+commands.spawn((sprite, SpriteAnimation::new(sheet, 0, 7, 0.05).with_repeat(Repeat::Once), DespawnWhenFinished::sprite_animation()));
+```
+
+| Made with | Waits for |
+|---|---|
+| `DespawnWhenFinished::sound()` | a `SoundEmitter` that is not looped to have played |
+| `DespawnWhenFinished::particles()` | an `Emitter` with no particle left and none to come (`Emitter::burst_once` does this by itself) |
+| `DespawnWhenFinished::sprite_animation()` | a `SpriteAnimation` with `Repeat::Once` to reach its end |
+| `DespawnWhenFinished::delay()` | a `Delay` to run out |
+
+For a component of your own, implement [`Finishes`](reference.md#finishes) (one
+method, `finished`) and use `DespawnWhenFinished::<Yours>::new()`.
+
+### When reactions happen
+
+Reactions run after the game's `Update` and before the steps of
+[section 9](#9-when-things-happen-in-a-frame), and hear what was sent up to then. So a
+hit of one frame is answered in the next: the same frame in which a system of yours in
+`Update` would read the message. In that frame the sound starts, the sparks are drawn
+and the flash shows. Animation events and their reactions are usually in the same
+frame.
+
+Among the reactions the two that despawn run last, so a thing's other reactions to its
+death are not lost with it.
+
+### What is not here
+
+- **A reaction to `Hurt`** (only hits that lowered health), and **sounds with a
+  place** (louder when near): the reactions play a sound as `Audio::play_with` does,
+  in the middle. For a sound at a place, spawn a `SoundEmitter` with
+  `DespawnWhenFinished::sound()` from a system that reads the message.
+- **`DespawnWhenFinished` for a scene's `AnimationPlayer`**: a player does not know
+  the length of its animation without the scene. Use `DespawnOnDeath::after(length)`
+  or a `Delay`.
+- **A push that stops at walls by itself**: see `carried()` above.
+- **A flash for a whole figure with one component**: one `FlashOnHit` per mesh.
+
+### From Blender
+
+Like the rest of this page, the reactions are added in code today. With
+`app.property` (in work) the plan is that these properties on an object give it the
+component. A sound's value is the name of a sound file; an effect's is a name the game
+has registered an emitter under.
+
+| Property on the object | Becomes |
+|---|---|
+| `SoundOnHit = "thud"` (and `SoundVolume = 200`, `PitchSpread = 0.1`, `HitKind = 1`, `MinDamage = 5`) | `SoundOnHit::new(Cue::new(thud).with_volume(200).with_pitch_spread(0.1)).when(HitWhen::ANY.of_kind(1).at_least(5.0))` |
+| `SoundOnDeath = "groan"` | `SoundOnDeath::new(groan)` |
+| `SoundOnEvent = "Step:step"` (event name, a colon, the sound) | `SoundOnEvent::new("Step", step)` |
+| `SoundOnEnter = "chime"` on an object with `Trigger` | `SoundOnEnter::new(chime)` |
+| `BurstOnHit = "Sparks"` (and `BurstCount = 8`) | `BurstOnHit::new(the emitter registered as "Sparks", 8)` |
+| `BurstOnEvent = "Step:Dust"`, `BurstOnDeath = "Smoke"` | the same for events and deaths |
+| `FlashOnHit = 0.1` (and `FlashColor = [1, 1, 1]`) | `FlashOnHit::new(Color(255, 255, 255), 0.1)` on each mesh of the object |
+| `KnockOnHit = 1.0` (and `KnockDrag = 8`) | `KnockOnHit::new(1.0).with_drag(8.0)` |
+| `DespawnOnDeath = 0.5` | `DespawnOnDeath::after(0.5)` |
+
+The names are a proposal; the mapping is not built. It needs a mapping function that
+can reach the `Audio` resource and a table of named emitters.
+
+### What reactions cost
+
+- A game without a reaction has none of this code (`hello`, `quads` and `rally` are
+  the same size with and without the module, within the size guard's margin).
+- A kind in use looks, each frame, at whether a message came. For each message it goes
+  through that kind's components once: hits × reacting things, both small numbers.
+- `FlashOnHit`, `KnockOnHit` and `DespawnOnDeath` also look at each of their
+  components once a frame (is a flash on, is it moving, is it dying).
+- Nothing is allocated for a reaction. A despawn is a command, as in any system.
+- Not measured on a console: [console-todo/reactions.md](../console-todo/reactions.md).

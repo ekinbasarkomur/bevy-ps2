@@ -33,6 +33,11 @@
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps, by a call each frame or by itself from what a
 //!   [`MoveIntent`] says it wants, with a [`CharacterState`] to read;
+//! - **reactions**: what a thing does when it is hit, dies, steps or is entered, as
+//!   components: a sound ([`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`],
+//!   [`SoundOnEnter`]), particles ([`BurstOnHit`], [`BurstOnEvent`], [`BurstOnDeath`]),
+//!   a [`FlashOnHit`], a push ([`KnockOnHit`]) and clean-up ([`DespawnOnDeath`],
+//!   [`DespawnWhenFinished`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;
@@ -128,6 +133,7 @@ mod particles;
 mod projectile;
 mod properties;
 mod random;
+mod reactions;
 mod record;
 mod render;
 mod render3d;
@@ -204,6 +210,11 @@ pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
 pub use random::Rng;
+pub use reactions::{
+    BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,
+    FlashOnHit, HitSide, HitWhen, KnockOnHit, SoundOnDeath, SoundOnEnter, SoundOnEvent, SoundOnHit,
+    burst_at,
+};
 pub use record::{Recording, RecordingError};
 pub use render::{
     Blend, Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax,
