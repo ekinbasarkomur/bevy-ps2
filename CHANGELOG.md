@@ -85,6 +85,11 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   - `AimProbe` on a camera writes what is under the middle of the screen to `Aimed`.
   - `InLevel(SceneId)` names the level whose walls they meet, for a level made in code.
   - With the `debug` feature: `draw_hit_areas`, `DebugDraw::hitbox` and `::projectile`.
+  - From Blender: `Health`, `Team`, `Hitbox` and `HitboxWindow` implement
+    `FromProperty`, so `app.property::<Health>("Health")` and the like make them from
+    custom properties (`Invulnerable`; `HitLength`, `Damage`, `DamageKind`, `Knock`,
+    `Mask`; `HitboxWindowOff`). `Hurtbox` and the projectile components are not made
+    from properties yet.
   Each job is enlisted by its component's `on_add` hook and the messages are registered
   there too, so a game without these components has none of the code (`hello`, `quads`
   and `rally` are within the size guard; registering the five messages in the plugin

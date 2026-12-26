@@ -27,7 +27,7 @@ use crate::damage::{self, Damage, HitLanded, InLevel, Sides};
 use crate::hits::{FirstHit, HitFilter};
 use crate::jobs::{self, State};
 use crate::levels::Levels;
-use crate::scene::Scenes;
+use crate::scene::{Properties, Scenes, Value};
 use alloc::borrow::Cow;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
@@ -770,6 +770,44 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
     );
 }
 
+/// `app.property::<Hitbox>("Hitbox")`: a capsule from the object's own place along its
+/// −z. The property's number is the radius; beside it `HitLength` (metres along −z, 0
+/// for a ball), `Damage` (the amount, 1 unless set), `DamageKind`, `Knock`, and `Mask`
+/// (which collider layers it hits; all unless set). Switched off, as from
+/// [`Hitbox::capsule`]: a [`HitboxWindow`] or the game switches it on.
+impl crate::FromProperty for Hitbox {
+    #[inline]
+    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        let radius = value.number()?;
+        let number = |name| all.number(name);
+        let mut damage =
+            Damage::new(number("Damage").unwrap_or(1.0)).with_knock(number("Knock").unwrap_or(0.0));
+        damage.kind = number("DamageKind").unwrap_or(0.0) as u8;
+        let end = Vec3::NEG_Z * number("HitLength").unwrap_or(0.0);
+        let filter = match number("Mask") {
+            Some(mask) => HitFilter::mask(mask as u16),
+            None => HitFilter::ALL,
+        };
+        Some(Hitbox::capsule(Vec3::ZERO, end, radius, damage).with_filter(filter))
+    }
+}
+
+/// `app.property::<HitboxWindow>("HitboxWindow")`: on between two animation events.
+/// The property's text is the name of the event that switches the hitbox on, and
+/// `HitboxWindowOff` beside it the one that switches it off; a switch or a number
+/// instead of text, or no `HitboxWindowOff`, means `hit_on` and `hit_off`.
+impl crate::FromProperty for HitboxWindow {
+    #[inline]
+    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        let on = value.text().unwrap_or("hit_on");
+        let off = all.text("HitboxWindowOff").unwrap_or("hit_off");
+        Some(HitboxWindow::events(
+            alloc::string::String::from(on),
+            alloc::string::String::from(off),
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1005,5 +1043,46 @@ mod tests {
         assert_eq!(health(&world, at_corner), 90.0);
         assert_eq!(health(&world, beside), 100.0);
         assert_eq!(world.get::<Hitbox>(shove).unwrap().hit(), [at_corner]);
+    }
+
+    #[test]
+    fn blender_properties_make_a_hitbox_and_its_window() {
+        use crate::FromProperty;
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("Hitbox"), Value::Number(0.08)),
+            (String::from("HitLength"), Value::Number(1.2)),
+            (String::from("Damage"), Value::Number(10.0)),
+            (String::from("DamageKind"), Value::Number(1.0)),
+            (String::from("Knock"), Value::Number(3.0)),
+            (String::from("Mask"), Value::Number(2.0)),
+            (
+                String::from("HitboxWindowOff"),
+                Value::Text(String::from("done"))
+            ),
+        ]);
+        let hitbox = Hitbox::from_property(&Value::Number(0.08), &all).unwrap();
+        assert_eq!(
+            hitbox.shape,
+            HitShape::Capsule {
+                a: Vec3::ZERO,
+                b: Vec3::new(0.0, 0.0, -1.2),
+                radius: 0.08
+            }
+        );
+        assert_eq!(hitbox.damage, Damage::new(10.0).of_kind(1).with_knock(3.0));
+        assert_eq!(hitbox.filter, HitFilter::mask(2));
+        assert!(!hitbox.active);
+        // Alone: a ball that does 1 to every collider. Text is no radius.
+        let plain = Hitbox::from_property(&Value::Number(0.5), &Properties::default()).unwrap();
+        assert_eq!(plain.damage, Damage::new(1.0));
+        assert_eq!(plain.filter, HitFilter::ALL);
+        let text = Value::Text(String::from("cut"));
+        assert!(Hitbox::from_property(&text, &all).is_none());
+        // The window: the property's text and `HitboxWindowOff`, or the usual names.
+        let window = HitboxWindow::from_property(&text, &all).unwrap();
+        assert_eq!(window, HitboxWindow::events("cut", "done"));
+        let usual = HitboxWindow::from_property(&Value::Number(1.0), &Properties::default());
+        assert_eq!(usual, Some(HitboxWindow::events("hit_on", "hit_off")));
     }
 }

@@ -2914,6 +2914,8 @@ sent in; [`Hurt`](#hurt) and [`Died`](#died) follow. The entity is not despawned
 commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5).with_layers(ENEMY, 0), Transform::IDENTITY));
 ```
 
+From Blender: `app.property::<Health>("Health")` makes one from the property `Health` (a number), with `Invulnerable` beside it.
+
 #### `Hurtbox`
 
 Component, on an entity with a [`Collider`](#collider) that is a part of something: a
@@ -2925,6 +2927,8 @@ hit on it is a hit on `owner`, its damage multiplied by `scale`.
 Component `Team(u8)`: an attacker and a target with the same team do not hit each
 other. Looked for on the attacker (the `owner` of the hitbox or projectile, or its own
 entity) and on the target.
+
+From Blender: `app.property::<Team>("Team")` makes one from the property `Team`, a whole number from 0 to 255.
 
 #### `InLevel`
 
@@ -2987,6 +2991,8 @@ commands.spawn((
 ));
 ```
 
+From Blender: `app.property::<Hitbox>("Hitbox")` makes a capsule from the property `Hitbox` (the radius) along the object's −z, with `HitLength`, `Damage`, `DamageKind`, `Knock` and `Mask` beside it; see [Hits: From Blender](hits.md#11-from-blender).
+
 #### `HitShape`
 
 The shape of a [`Hitbox`](#hitbox): `Capsule { a, b, radius }`, `Ball { centre, radius }`
@@ -3009,6 +3015,8 @@ Component beside a [`Hitbox`](#hitbox): sets its `active`.
 | `start()`, `cancel()`, `running()` | The timed window: begin, end early, still going |
 
 Fields `on`, `off` (names), `player`, `from`, `to`.
+
+From Blender: `app.property::<HitboxWindow>("HitboxWindow")` makes `events("hit_on", "hit_off")` from the property `HitboxWindow`; its text, and `HitboxWindowOff`, give other names.
 
 #### `AimProbe`
 
@@ -3409,7 +3417,7 @@ App::new()
     .add_plugins(Ps2Plugin)
     .property::<AimTarget>("AimTarget")
     .property::<Points>("Points")
-    .property_with("Team", |value, _| Some(Team(value.text()?.into())));
+    .property_with("Side", |value, _| Some(Side(value.text()?.into())));
 ```
 
 ### `FromProperty`

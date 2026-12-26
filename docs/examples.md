@@ -50,6 +50,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`gamepad`](#gamepad) | One feature | The controller without Bevy: a square to move | [Without Bevy](input.md#without-bevy) |
 | [`gleamway`](#gleamway) | Game | A whole game in two levels, using the newer parts | [A whole small game](showcase.md) |
 | [`hello`](#hello) | One feature | The smallest program: print a line and report success | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`hitboxes`](#hitboxes) | One feature | Hit areas on a blade, on only during the cut, and dummies with health | [Hits](hits.md) |
 | [`hopper`](#hopper) | Game | A 3D platform game: jumping across a pond | [The character controller](collision.md#5-the-character-controller) |
 | [`jukebox`](#jukebox) | One feature | Tones, a sequenced tune, music from a file, a meter | [Sound and music](audio.md) |
 | [`lantern`](#lantern) | One feature | A picture as the sky, a fitted shadow, a point light | [A picture as the sky](lighting.md#a-picture-as-the-sky) |
@@ -66,6 +67,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
 | [`players`](#players) | One feature | Two controllers, an action map, rumble, recorded input | [A second controller](input.md#a-second-controller) |
+| [`projectiles`](#projectiles) | One feature | Balls that fly and shots that arrive at once, from muzzles, with messages | [Hits: projectiles](hits.md#5-projectiles) |
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
 | [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
@@ -890,6 +892,32 @@ Level flow by components: two small levels with a door in each. A character walk
 | Console | Not run on a console yet |
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
+
+### `hitboxes`
+
+Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
+
+| | |
+|---|---|
+| Run | `./x pc hitboxes --run` (a window), `./x web hitboxes --run` (a browser), `./x ps2 hitboxes --release --run` (a console) |
+| Controls | Square: the fencer slashes. Cross: the flail swings. In a test and on a console a script swings for the first seconds. |
+| Checks | 12 on a PC (`./x pc hitboxes --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits](hits.md) |
+| Files | `examples/hitboxes/src/lib.rs`, `examples/hitboxes/make-assets.py` |
+
+### `projectiles`
+
+Projectiles and shots by components, in six lanes: balls launched from muzzles that stop at a target (three from a magazine of two rounds, past a friend of the muzzle's own team), go through two targets and stop at the third, stop at a wall, are lobbed over a low wall and bounce to rest; and shots that arrive at once. The game only puts a `Launch` or a `Shoot` on a muzzle and reads the messages.
+
+| | |
+|---|---|
+| Run | `./x pc projectiles --run` (a window), `./x web projectiles --run` (a browser), `./x ps2 projectiles --release --run` (a console) |
+| Controls | Cross: every lane fires again. In a test and on a console a script fires for the first seconds. |
+| Checks | 17 on a PC (`./x pc projectiles --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits: projectiles](hits.md#5-projectiles) |
+| Files | `examples/projectiles/src/lib.rs` |
 
 ## Measuring and diagnosing
 

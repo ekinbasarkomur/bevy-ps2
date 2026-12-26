@@ -192,7 +192,7 @@ App::new()
     .add_plugins(Ps2Plugin)
     .property::<AimTarget>("AimTarget")   // an engine component
     .property::<Points>("Points")         // your own, made with FromProperty
-    .property_with("Team", |value, _| Some(Team(value.text()?.into())))
+    .property_with("Side", |value, _| Some(Side(value.text()?.into())))
 ```
 
 A component made from a property implements `FromProperty`: it gets the property's
@@ -218,8 +218,12 @@ component from another crate, or one made two ways from two properties.
 | In Blender, on the object | Registered with | The entity gets |
 |---|---|---|
 | `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
+| `Health` = 30, `Invulnerable` = 0.5 | `.property::<Health>("Health")` | `Health::new(30.0).invulnerable_for(0.5)` ([Hits](hits.md#11-from-blender)) |
+| `Team` = 1 | `.property::<Team>("Team")` | `Team(1)` (the engine's `Team`, a number) |
+| `Hitbox` = 0.08, `HitLength` = 1.2, `Damage` = 10, `DamageKind` = 1, `Knock` = 3, `Mask` = 2 | `.property::<Hitbox>("Hitbox")` | a capsule `Hitbox` of that radius, 1.2 m along the object's −z, with that `Damage`, hitting colliders of layer 2; switched off |
+| `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
-| `Team` = `red` | `.property_with("Team", ..)` | `Team("red")` |
+| `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 
 How it works and what it costs:
 
@@ -357,7 +361,7 @@ on a collection, a mesh or a material is not carried over.
 | `PropSpawn` | any object of a level, usually an empty | text: a prop's name without `PROP_` | (nothing appears) | That prop appears there as the object's child | [`PropSpawn`](reference.md#propspawn) | `PropSpawn` = `Lantern` |
 | `Trigger` | an empty or a mesh object | anything for a box; the text `sphere` for a ball | (no trigger) | A place that tells the game when something enters or leaves it, as large as the object; not drawn | A [`Collider`](reference.md#collider) with `trigger: true` | `Trigger` = `sphere` |
 | `Layers` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger is | `Collider::layers` | `Layers` = `2` |
-| `Mask` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger notices | `Collider::mask` | `Mask` = `1` |
+| `Mask` | an object with `Trigger`, or with `Hitbox` | a whole number: bits, 0 to 65535 | 1 (a hit area: every layer) | What the trigger notices; which layers a hit area hits | `Collider::mask`; the `Hitbox`'s filter | `Mask` = `1` |
 | `Blend` | a mesh object | the text `add` or `subtract` (capitals do not matter) | (drawn as usual) | The object is added to what is behind it (a glow) or taken away from it (shade) | [`Blend`](reference.md#blend) on its meshes | `Blend` = `add` |
 | `ScrollU` | a mesh object with a texture that repeats | a number: widths of the texture a second | 0 | The texture slides across | [`UvScroll`](reference.md#uvscroll) | `ScrollU` = `0.25` |
 | `ScrollV` | the same | a number: heights of the texture a second | 0 | The texture slides down | [`UvScroll`](reference.md#uvscroll) | `ScrollV` = `0.1` |
@@ -374,6 +378,16 @@ on a collection, a mesh or a material is not carried over.
 | `LodColours` | a mesh object | a number or a Float Array: at most 255 | `[255]`, then the same | Each coarser version's number of texture colours | Smaller palettes | `LodColours` = `[255, 64]` |
 | `LodDistances` | a mesh object | a number or a Float Array: metres | `[15]`, then twice the one before | From how far each coarser version is shown | The versions' `LodDistance` | `LodDistances` = `[10, 20]` |
 | `NoAutoLod` | a mesh object | on or off | off | Nothing automatic for this object | The object as it was exported | `NoAutoLod` = on |
+| `Health` | an object with a collider, when the game registers it | a number: the health when whole | (no health) | Hits wear it down; messages say when it is hurt and when it dies | [`Health`](reference.md#health), with `.property::<Health>("Health")` | `Health` = `30` |
+| `Invulnerable` | an object with `Health` | a number: seconds | 0 | No hit counts for that long after one that did | `Health::invulnerable` | `Invulnerable` = `0.5` |
+| `Team` | an attacker or a target, when the game registers it | a whole number, 0 to 255 | (no team) | The same team does not hit itself | [`Team`](reference.md#team), with `.property::<Team>("Team")` | `Team` = `1` |
+| `Hitbox` | an empty under a blade or a bone, when the game registers it | a number: the radius in metres | (no hit area) | A hit area from the empty along its −z (Blender's +Y), switched off until a window or the game switches it on | [`Hitbox`](reference.md#hitbox), with `.property::<Hitbox>("Hitbox")` | `Hitbox` = `0.08` |
+| `HitLength` | an object with `Hitbox` | a number: metres | 0 (a ball) | How long the hit area is | The capsule's far end | `HitLength` = `1.2` |
+| `Damage` | an object with `Hitbox` | a number | 1 | How much health each hit takes | `Damage::amount` | `Damage` = `10` |
+| `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: the game gives the number its meaning | `Damage::kind` | `DamageKind` = `1` |
+| `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
+| `HitboxWindow` | an object with `Hitbox`, when the game registers it | on, or text: the animation event that switches the hit area on | `hit_on` | The hit area is on only between two animation events | [`HitboxWindow`](reference.md#hitboxwindow), with `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow` = on |
+| `HitboxWindowOff` | an object with `HitboxWindow` | text: the animation event that switches the hit area off | `hit_off` | Names the other event | `HitboxWindow::off` | `HitboxWindowOff` = `cut_end` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:

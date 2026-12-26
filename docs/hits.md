@@ -426,19 +426,37 @@ flight. `debug.hitbox(&hitbox, &global_transform, color)` and
 
 ## 11. From Blender
 
-Today the components are added in code, as above. Once custom properties can be mapped
-to components (`app.property`, in work), the plan is that these properties on an object
-give it the component, with no code:
+The same components can come from custom properties on a Blender object, with no code
+for each object. The game says once which property becomes which component
+([Your own properties as components](BLENDER.md#your-own-properties-as-components)):
+
+```rust
+App::new()
+    .add_plugins(Ps2Plugin)
+    .property::<Health>("Health")
+    .property::<Team>("Team")
+    .property::<Hitbox>("Hitbox")
+    .property::<HitboxWindow>("HitboxWindow")
+```
 
 | Property on the object | Becomes |
 |---|---|
 | `Health = 30` (and `Invulnerable = 0.5`) | `Health::new(30.0).invulnerable_for(0.5)` |
 | `Team = 1` | `Team(1)` |
-| `Hitbox = 0.08` on an empty under the blade or a bone, with `HitLength = 1.2`, `Damage = 10`, `DamageKind = 1`, `Knock = 3`, `Mask = 2` | a capsule `Hitbox` of that radius along the empty's −z, with that `Damage` and filter, and a `HitboxWindow::events("hit_on", "hit_off")` |
-| `Hurtbox = 2.0` on an object with `Trigger`-style collider properties, under a character | `Hurtbox::of(the character's root).scaled(2.0)` |
-| `Event.<animation>.hit_on`, `Event.<animation>.hit_off` | work today: they are animation events |
+| `Hitbox = 0.08` on an empty under the blade or a bone, with `HitLength = 1.2`, `Damage = 10`, `DamageKind = 1`, `Knock = 3`, `Mask = 2` | a capsule `Hitbox` of that radius from the empty 1.2 m along its −z (Blender's +Y), with that `Damage`, hitting colliders of layer 2; switched off. Without `HitLength` a ball; without `Damage` 1; without `Mask` every layer |
+| `HitboxWindow` = on, beside `Hitbox` | `HitboxWindow::events("hit_on", "hit_off")`. Text instead of on names the event that switches it on; `HitboxWindowOff` names the other |
+| `Event.<animation>.hit_on`, `Event.<animation>.hit_off` | animation events, read by the converter with no registering |
 
-The names are a proposal; the mapping is not built.
+A property only makes the component when the game has registered it; a game that
+registers none has none of that code. What properties do not give: the entity still
+needs a `Collider` for its `Health` to be hit (a `Trigger` property makes a trigger,
+which hits do not see: add the collider in code), and the hit area's `owner` is not
+set (its own entity attacks; give it a `Team`, or set `owner` in code).
+
+**Not yet from a property:** `Hurtbox` (it names another entity, its owner),
+`Projectile`, `Launch`, `Magazine`, `Shoot` and `AimProbe` (a game puts these on in
+code when it fires). A box-shaped `Hitbox` and a timed `HitboxWindow` are made in code
+too.
 
 ## 12. A game's attack table
 

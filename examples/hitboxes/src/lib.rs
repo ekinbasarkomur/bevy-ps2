@@ -35,6 +35,7 @@ use bevy_ps2::{
     Mesh, Mesh3d, Meshes, Overlaps, PlacedHitbox, Ps2Plugin, Region, SceneId, Scenes, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
+use core::f32::consts::FRAC_1_SQRT_2;
 use ps2_rt::{println, test::Checks};
 
 ps2_rt::entry!(main);
@@ -59,7 +60,12 @@ const fn around(degrees: f32, sin: f32, cos: f32) -> (f32, Vec3) {
 /// follow-through on to +110.
 const DUMMIES: [(&str, (f32, Vec3), f32, f32); 4] = [
     ("front", around(0.0, 0.0, 1.0), 25.0, 0.0),
-    ("tough", around(-45.0, -0.7071, 0.7071), 100.0, 1.5),
+    (
+        "tough",
+        around(-45.0, -FRAC_1_SQRT_2, FRAC_1_SQRT_2),
+        100.0,
+        1.5,
+    ),
     ("after", around(95.0, 0.9962, -0.0872), 100.0, 0.0),
     ("behind", around(180.0, 0.0, -1.0), 100.0, 0.0),
 ];

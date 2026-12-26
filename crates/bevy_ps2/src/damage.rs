@@ -24,7 +24,7 @@
 //! `docs/hits.md` is the guide.
 use crate::jobs::{self, State};
 use crate::levels::Levels;
-use crate::scene::{Collision, SceneId, Scenes};
+use crate::scene::{Collision, Properties, SceneId, Scenes, Value};
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::message::{MessageRegistry, Messages};
 use bevy_ecs::prelude::*;
@@ -199,6 +199,25 @@ impl Hurtbox {
 /// itself when it has none) and on the target (after [`Hurtbox`]).
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Team(pub u8);
+
+/// `app.property::<Team>("Team")`: the property's number is the team (0 to 255).
+impl crate::FromProperty for Team {
+    #[inline]
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        let team = value.number()?;
+        (0.0..=255.0).contains(&team).then_some(Team(team as u8))
+    }
+}
+
+/// `app.property::<Health>("Health")`: the property's number is the health when whole;
+/// `Invulnerable` beside it the seconds without harm after each hit that counts.
+impl crate::FromProperty for Health {
+    #[inline]
+    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        let max = value.number()?;
+        Some(Health::new(max).invulnerable_for(all.number("Invulnerable").unwrap_or(0.0)))
+    }
+}
 
 /// Which level's collision this entity's shots and projectiles meet, and its
 /// [`AimProbe`](crate::AimProbe): for a level made in code ([`Scenes::add_collision`])
@@ -502,5 +521,27 @@ mod tests {
         health.heal(100.0);
         assert_eq!(health.now, 10.0);
         assert!(health.take(50.0) && health.is_dead() && !health.take(1.0));
+    }
+
+    #[test]
+    fn blender_properties_make_health_and_a_team() {
+        use crate::FromProperty;
+        use alloc::string::String;
+        let all = Properties(alloc::vec![
+            (String::from("Health"), Value::Number(30.0)),
+            (String::from("Invulnerable"), Value::Number(0.5)),
+        ]);
+        let health = Health::from_property(&Value::Number(30.0), &all).unwrap();
+        assert_eq!(health, Health::new(30.0).invulnerable_for(0.5));
+        let plain = Health::from_property(&Value::Number(8.0), &Properties::default());
+        assert_eq!(plain, Some(Health::new(8.0)));
+        let text = Value::Text(String::from("lots"));
+        assert!(Health::from_property(&text, &all).is_none());
+        assert_eq!(
+            Team::from_property(&Value::Number(2.0), &all),
+            Some(Team(2))
+        );
+        assert!(Team::from_property(&Value::Number(300.0), &all).is_none());
+        assert!(Team::from_property(&text, &all).is_none());
     }
 }
