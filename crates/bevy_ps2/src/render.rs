@@ -612,6 +612,13 @@ pub(crate) type DrawStyled = fn(
     (f32, f32),
 );
 
+/// For the jobs of the opt-in 3D pieces: the vector unit, once the renderer has started
+/// it (`None` before the first 3D frame, without it, or in a world without the plugin).
+pub(crate) fn vu1(world: &mut World) -> Option<&mut ps2_gs::vu1::Vu1> {
+    let display = world.get_resource_mut::<Display>()?;
+    display.into_inner().vu1.as_mut()
+}
+
 /// For the jobs of the opt-in 3D pieces: where they leave things for the renderer.
 /// `None` in a world without the plugin.
 pub(crate) fn extra(world: &mut World) -> Option<&mut crate::render3d::Extra3d> {

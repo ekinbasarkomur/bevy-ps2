@@ -174,10 +174,12 @@ impl FrameEffects {
 /// The job of a game with [`Fog`] or a [`UvScroll`]: lists them for the renderer.
 /// (`Effects` is only the name it is listed under.)
 fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::time::Duration) {
-    let fog = world.get_resource::<Fog>().map(Fog::for_gs);
     let Some(extra) = crate::render::extra(world) else {
         return;
     };
+    // (Left by the fog's own job, which runs first: this job does not name [`Fog`],
+    // so that a game with moving textures only does not carry the fog's code.)
+    let fog = extra.effects.fog;
     let (mut clear, mut scrolls) = (
         core::mem::take(&mut extra.effects.clear),
         core::mem::take(&mut extra.effects.scrolls),
@@ -213,6 +215,26 @@ fn collect_effects(world: &mut World, state: &mut crate::jobs::State, _: core::t
 
 fn enlist_effects(mut world: DeferredWorld, _: HookContext) {
     crate::jobs::enlist_late::<FrameEffects>(&mut world, collect_effects);
+}
+
+/// The first [`Fog`] of a game: as for any effect, and a job of its own. It hands the
+/// renderer the frame's fog (none once the resource is removed), before the effects'
+/// job takes it from there, and has the vector unit load its programs with fog and
+/// moving textures ([`Vu1::load_fog_programs`]). Only this job names them: the scene
+/// loader names [`UvScroll`], so naming them for moving textures would put them into
+/// every game with scenes. (On a console, a moving texture in a game without fog is
+/// drawn by the CPU.)
+fn enlist_fog(mut world: DeferredWorld, context: HookContext) {
+    crate::jobs::enlist_late_first::<Fog>(&mut world, crate::jobs::HAND_ON, |world, _, _| {
+        let fog = world.get_resource::<Fog>().map(Fog::for_gs);
+        if let Some(vu1) = crate::render::vu1(world) {
+            vu1.load_fog_programs();
+        }
+        if let Some(extra) = crate::render::extra(world) {
+            extra.effects.fog = fog;
+        }
+    });
+    enlist_effects(world, context);
 }
 
 /// The job of a game with a [`BlobShadow`]: finds the ground under each for the
@@ -1047,7 +1069,7 @@ impl Sky {
 ///
 /// Written from the open documentation of the graphics chip; not run on a console yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_effects)]
+#[component(on_add = enlist_fog)]
 pub struct Fog {
     pub color: Color,
     /// Where the fog begins and where nothing else is left, in metres from the camera.
@@ -1580,10 +1602,11 @@ pub(crate) fn draw_meshes<'a>(
             }
         };
         let moving = scroll != [0.0; 2];
-        // Those two need programs of their own on the vector unit, which a console
-        // does not have yet (see `ps2_gs::vu1::fog_ready`): there the CPU draws the
-        // whole mesh, as it does for any mesh when the vector unit is missing.
-        let unit_can = !(fog.is_some() || moving) || ps2_gs::vu1::fog_ready();
+        // Those two need programs of their own on the vector unit, loaded the first
+        // time a frame has fog or a moving texture (see `FrameEffects::load_programs`).
+        // Until then (and without the vector unit) the CPU draws the whole mesh.
+        let unit_can =
+            !(fog.is_some() || moving) || vu1.as_ref().is_some_and(|vu1| vu1.fog_ready());
         let on_vu1 = inside && !mirrored && vu1.is_some() && unit_can;
         // At the edge of the view, a solid mesh goes to the vector unit as well: it draws
         // every triangle that is wholly inside and skips the rest, and the CPU then cuts

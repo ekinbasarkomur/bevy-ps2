@@ -3,12 +3,11 @@
 ;   - fog by distance: every corner gets a fog value from its depth in front of the camera;
 ;   - moving textures: a number is added to every corner's texture point, across and down.
 ;
-; NOT ASSEMBLED AND NOT RUN YET. This source was written on a machine without the
-; assembler (dvp-as) and without a console, line by line against mesh_lit.vsm. Until it
-; has been assembled (tools/build-vu.sh), loaded (FOG_PROGRAMS in src/vu1.rs) and found
-; equal to its Rust reference (`reference_lit_fog` in src/vu1.rs) by examples/vu1test on
-; a console, nothing runs it: fogged and scrolling meshes are drawn on the main CPU
-; there. The cycle counts below are counted by hand, not measured.
+; NOT RUN ON A CONSOLE YET. Assembled by tools/build-vu.sh (dvp-as); on a PC, the
+; tests in src/vu1.rs run the assembled bytes on a model of VU1 (src/vu1_model.rs) and
+; find them equal to the Rust reference (`reference_lit_fog`) word for word, with no waits.
+; A game loads it only once it has fog (`Vu1::load_fog_programs`); `examples/vu1test`
+; compares it with its reference on a console. The cycle counts below are the model's.
 ;
 ; It is a fourth program, loaded behind the other three and run only for batches with
 ; coloured light that also ask for fog or a moving texture: mesh_lit.vsm takes 82 cycles

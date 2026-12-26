@@ -298,12 +298,9 @@ fn main() {
         fogged.finish();
         let expected_fogged = fogged.expected();
         let name = if lit { "mesh_lit_fog" } else { "mesh_fog" };
-        if !ps2_gs::vu1::fog_ready() {
-            println!(
-                "skipped: {name}.vsm is not assembled and loaded yet (see console-todo/fog.md)"
-            );
-            continue;
-        }
+        // Loaded only by a program that asks (a game: the first frame with fog).
+        vu1.load_fog_programs();
+        t.check("VU1 takes the programs with fog", vu1.fog_ready());
         #[cfg(not(target_arch = "mips64"))]
         println!("{name}: here its reference is the program; compared on a console only");
         #[cfg(target_arch = "mips64")]

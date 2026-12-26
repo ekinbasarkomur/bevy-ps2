@@ -74,7 +74,7 @@ jobs:
       # One test at a time: the runtime's heap accounting assumes a single thread, as on
       # the console, and the test harness's parallel threads trip it up.
       - name: cargo test
-        run: cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+        run: cargo test -p ps2-gs -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
 
   pc:
     name: Examples on PC
