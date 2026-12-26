@@ -72,7 +72,7 @@ yet**, nor been built for one.
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
-  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
   the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
   Compiles for the console, **not run on one**.
 

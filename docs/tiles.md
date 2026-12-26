@@ -183,8 +183,17 @@ An object's `PropLodDistances` property comes first, then `prop_lods`, then
 **The files.** Each version is an ordinary prop file made by the converter from its own
 collection: `PROP_Tower`, `PROP_Tower_LOD1` ... (see
 [From Blender](BLENDER.md#a-world-in-tiles)). Nothing in the file says it is a version;
-the name is the whole rule. The converter that makes coarser versions by itself writes
-the same names.
+the name is the whole rule.
+
+**Versions inside one file.** The converter's
+[automatic levels of detail](lod.md) write the versions as objects inside the model's
+one file (`Tower`, `Tower_LOD1` ... each with a `LodDistance`), the same as versions
+made by hand in one collection. A streamed prop made that way works too: with
+[`lods_from_names`](reference.md#lods_from_names) added, each copy gets a
+[`Lod`](reference.md#lod) when it is spawned, with each version's own smaller texture.
+But the file is read whole, so all its versions and textures are in memory while the
+prop is: only separate files save memory far away. Both can be used together: separate
+files for the big steps, versions inside each file for the small ones.
 
 **Versions inside one model.** For objects that are always in memory, the
 [`Lod`](reference.md#lod) component swaps between meshes all in memory; it now takes any
