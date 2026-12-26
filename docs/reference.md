@@ -2254,6 +2254,7 @@ is [Collision: hit queries](collision.md#3b-hit-queries-shots-aiming-and-swings)
 | `hits_in_capsule(a, b, radius, filter, &mut Vec<Entity>)` | Every collider overlapping the capsule from `a` to `b` (any direction) |
 | `View::aimed_at(&overlaps, level, reach, filter) -> Option<FirstHit>` | What is under the middle of the screen (see [`View`](#view)) |
 | `Assist::help(eye, yaw, pitch, targets, level, seconds) -> AssistHelp` | Aim assist (see [`Assist`](#assist)) |
+| `Assist::help_scored(eye, yaw, pitch, targets, level, seconds) -> AssistHelp` | Aim assist with a bonus per target (see [`Assist`](#assist)) |
 
 ```rust
 let filter = HitFilter::mask(ENEMY).skipping(player);
@@ -2280,6 +2281,7 @@ its code. `examples/aim` shows it alone. Not run on a console yet.
 | Method | |
 |---|---|
 | `help(eye, yaw, pitch, targets: impl IntoIterator<Item = Vec3>, level: Option<&Collision>, seconds) -> AssistHelp` | One frame, for a view from `eye` told to look the way `yaw` (0 along −z, more turns left) and `pitch` (above level) say. Give the commanded angles, not the eased view's. With `level`, a target behind a wall does not pull. Keeps nothing, allocates nothing |
+| `help_scored(eye, yaw, pitch, targets: impl IntoIterator<Item = (Vec3, f32)>, level, seconds) -> AssistHelp` | `help` with a bonus added to each target's score. A target's own score is its closeness, 0 at the edge of the cone to 1 dead centre (`Nearest`: 0 at `reach` to 1 at the eye); the highest total helps. With every bonus 0 it chooses as `help` does. [`AimAssist`](#aimassist) gives priorities and stickiness this way |
 | `FollowCamera::assist(...)` | The same for a [`FollowCamera`](#followcamera) |
 
 ```rust
@@ -2305,6 +2307,69 @@ What an [`Assist`](#assist) does this frame.
 | `target: Option<usize>` | The index, in the order given, of the target that pulls |
 
 `AssistHelp::NONE`: no target, no turn, the stick at its usual speed.
+
+### Aim assist by property
+
+Aim assist with no list of targets: [`AimTarget`](#aimtarget) on what may be aimed at,
+[`AimAssist`](#aimassist) on the camera, and the help read off its
+[`AimHelp`](#aimhelp). Guide: [Collision: aim assist by
+property](collision.md#aim-assist-by-property). The job is enlisted by the first
+`AimAssist`: a game without one has none of its code. `examples/aim-targets` checks it.
+Not run on a console yet.
+
+#### `AimTarget`
+
+Component: something that may be aimed at. Every `AimAssist` entity is helped onto the
+entities that carry it and a `GlobalTransform`; remove it and the entity pulls no more.
+From Blender with the property `AimTarget` once the game has registered it
+(`app.property::<AimTarget>("AimTarget")`): a number is the priority (a switch's on is
+1, text 0), and `AimHeight` beside it lifts the aim point.
+
+| Field | Default | |
+|---|---|---|
+| `priority: f32` | 0 | Added to its score, times [`AimAssist::priority`](#aimassist) |
+| `offset: Vec3` | zero | Where on it to aim, from its origin in its own space |
+
+#### `AimAssist`
+
+Component: aim assist for this entity (a camera, or anything that aims). Every frame,
+after `Update` once every place is known, its [`AimHelp`](#aimhelp) is worked out from
+every [`AimTarget`](#aimtarget); the game reads it in the next `Update`. Adds an
+`AimHelp`; removing `AimAssist` sets that back to `AimHelp::NONE`.
+
+| Field | Default | |
+|---|---|---|
+| `assist: Assist` | `Assist::default()` | Cone, pull, slow-down, reach, preference ([`Assist`](#assist)) |
+| `from: AimFrom` | `AimFrom::Transform` | Where it looks from ([`AimFrom`](#aimfrom)) |
+| `priority: f32` | 1.0 | What one step of a target's priority adds to its score (closeness counts 0 to 1, so at 1 a higher priority always wins in the cone) |
+| `stick: f32` | 0.25 | What the target that helped last frame adds: a lead the others must beat, so the help does not flip between two equal targets. 0: off |
+| `level: Option<SceneId>` | `None` | A level whose walls hide targets |
+
+```rust
+commands.spawn((Camera3d::default(), Transform::default(), AimAssist::default()));
+fn look(mut cameras: Query<(&AimHelp, &mut Look)>) {
+    for (help, mut look) in &mut cameras { look.yaw += help.turn.x; look.pitch += help.turn.y; }
+}
+```
+
+#### `AimFrom`
+
+Where an [`AimAssist`](#aimassist) looks from. `Transform` (the default): the entity's
+`GlobalTransform`, its place and the way its −z axis points. `Angles { eye, yaw, pitch }`:
+angles the game writes each frame, the ones the camera is told to have (for a camera that
+eases towards them).
+
+#### `AimHelp`
+
+Component, added with [`AimAssist`](#aimassist): this frame's help.
+
+| Field | |
+|---|---|
+| `turn: Vec2` | Add `x` to the yaw and `y` to the pitch |
+| `slow: f32` | Multiply the stick's turn by it; 1 with no target |
+| `target: Option<Entity>` | The entity that helps |
+
+`AimHelp::NONE` (the default): no target, no turn, the stick at its usual speed.
 
 #### `HitFilter`
 
@@ -2443,6 +2508,7 @@ properties, the five the engine understands and any of your own.
 | `has(name) -> bool` | |
 | `number(name) -> Option<f32>` | The property as a number, if it is one (a switch arrives as 1 or 0) |
 | `text(name) -> Option<&str>` | The property as text, if it is text |
+| `get(name) -> Option<&Value>` | The property's value, whatever its kind |
 
 ```rust
 fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
@@ -2456,7 +2522,50 @@ fn doors(doors: Query<(&Properties, &GlobalTransform)>) {
 
 ### `Value`
 
-A property's value: `Value::Number(f32)` or `Value::Text(String)`.
+A property's value: `Value::Number(f32)` or `Value::Text(String)`. `number()` and
+`text()` give it if it is that kind; `is_on()` is true for a number other than 0 and for
+text other than "" and "false" (an on/off switch arrives as 1 or 0).
+
+### `PropertyApp`
+
+Methods on Bevy's `App`: say once which custom property becomes which component, and
+every entity later given [`Properties`](#properties) with it (each object of a spawned
+scene, or by hand) gets the component. A game that registers none has none of this code;
+the engine's own properties need no registering. Guide:
+[Blender: your own properties as components](BLENDER.md#your-own-properties-as-components).
+
+| Method | |
+|---|---|
+| `property::<T: FromProperty>(name)` | Objects with the property `name` get a `T`, made by [`FromProperty`](#fromproperty) |
+| `property_with(name, make: fn(&Value, &Properties) -> Option<T>)` | The same with a function of the game's |
+
+```rust
+App::new()
+    .add_plugins(Ps2Plugin)
+    .property::<AimTarget>("AimTarget")
+    .property::<Points>("Points")
+    .property_with("Team", |value, _| Some(Team(value.text()?.into())));
+```
+
+### `FromProperty`
+
+Trait for a component made from a custom property:
+`fn from_property(value: &Value, all: &Properties) -> Option<Self>`. `value` is the
+property's, `all` the object's other properties (for a setting beside it); `None` gives
+no component.
+
+```rust
+impl FromProperty for Points {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        Some(Points(value.number()? as u32))
+    }
+}
+```
+
+### `PropertyComponents`
+
+Resource: the rules registered with [`PropertyApp`](#propertyapp). `len()` and
+`is_empty()`; there only once a rule has been registered.
 
 ### `SpawnPoint`
 

@@ -7,6 +7,34 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 ### Added
+- **Custom properties become components of the game's choosing.** A game says once
+  which Blender custom property becomes which component: `app.property::<T>("Name")`
+  for a component that implements `FromProperty` (made from the property's value and
+  the object's other properties), or `app.property_with("Name", function)`. Every
+  entity later given its `Properties` (each object of a spawned scene, or by hand) gets
+  the component, so systems find objects by query and what they do is set in Blender.
+  `Value` gains `number()`, `text()` and `is_on()`, `Properties` gains `get()`. The
+  converter already kept every custom property; the built-in ones work as before. One
+  observer, added by the first registration: a game that registers none has none of
+  this code. (`docs/BLENDER.md`, "Your own properties as components".)
+- **Aim assist by property.** `AimTarget { priority, offset }` on whatever may be
+  aimed at (from Blender: the property `AimTarget`, a number for the priority, with
+  `AimHeight`), `AimAssist { assist, from, priority, stick, level }` on the camera or
+  any entity that aims, and its `AimHelp { turn, slow, target }` written every frame
+  from every entity with an `AimTarget`: no list of targets anywhere. A higher priority
+  wins inside the cone (`priority`, 1 by default), and the target that helped last
+  frame keeps a lead (`stick`, 0.25) so the help does not flip between two equal
+  targets. Removing `AimTarget` stops a target's help; removing `AimAssist` sets the
+  help back to none. Underneath, `Assist::help_scored` is `Assist::help` with a bonus
+  per target (with no bonus it chooses as `help` does). The job is enlisted by the
+  first `AimAssist`. **Not run on a console yet.**
+- **`examples/aim-targets`.** A range made by `make-assets.py` as Blender would export
+  it, five objects with `AimTarget`, one without; eleven checks: only objects with the
+  property are targets and its value is the component's, the game's own `Points` and
+  `Team` come from a number and from text, the object without it is never helped,
+  priority wins over closeness, stickiness keeps one of two equal targets while the
+  view shakes (an entity without it flips every frame), removing either component stops
+  the help. **Not run on a console yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a

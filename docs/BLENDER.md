@@ -144,6 +144,63 @@ Every property, these and your own, is also in the entity's `Properties` compone
 its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
 `examples/hopper`, `Stand` in `examples/gallery`.
 
+### Your own properties as components
+
+Better than reading `Properties` in every system: say once which property becomes
+which component, and let the engine put it on every object that has the property.
+Systems then find those objects with an ordinary query (`Query<.., With<Points>>`),
+and what an object does is decided in Blender:
+
+```rust
+App::new()
+    .add_plugins(Ps2Plugin)
+    .property::<AimTarget>("AimTarget")   // an engine component
+    .property::<Points>("Points")         // your own, made with FromProperty
+    .property_with("Team", |value, _| Some(Team(value.text()?.into())))
+```
+
+A component made from a property implements `FromProperty`: it gets the property's
+value and all the object's other properties, and says what the component is (`None`
+to give none, for a value of the wrong kind):
+
+```rust
+#[derive(Component)]
+struct Points(u32);
+
+impl FromProperty for Points {
+    fn from_property(value: &Value, _all: &Properties) -> Option<Self> {
+        Some(Points(value.number()? as u32))
+    }
+}
+```
+
+`Value` has `number()`, `text()` and `is_on()` (a switch, a number other than 0, or
+text other than "" and "false"). A marker with nothing in it returns `Some(Marker)`
+whatever the value. `property_with` takes a function instead of the trait: for a
+component from another crate, or one made two ways from two properties.
+
+| In Blender, on the object | Registered with | The entity gets |
+|---|---|---|
+| `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
+| `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
+| `Team` = `red` | `.property_with("Team", ..)` | `Team("red")` |
+
+How it works and what it costs:
+
+- The converter keeps **every** custom property of an object in the scene file, known
+  or not (names and values: numbers, switches as 1 or 0, text; at most 255 an object).
+  Nothing to switch on.
+- The rule acts whenever an entity is given its `Properties`: when a scene is spawned
+  (each copy of a prop too), or when you insert `Properties` yourself.
+- A game that registers nothing has none of this code: the first registration adds the
+  one observer that does it. Each object pays a look along the list of rules when it
+  is spawned, nothing per frame.
+- The engine's own properties (the table above) work without registering, as before.
+  Register a name of theirs only to add a component of your own beside theirs.
+
+`examples/aim-targets` makes its level in a script with these properties on its objects
+and checks what they became.
+
 **A texture that moves.** For water, give the object a material with a texture that
 tiles (Image Texture, extension **Repeat**, which is Blender's default) and add the
 custom property `ScrollU` or `ScrollV` (or both) with a speed: `ScrollU` = 0.25 slides

@@ -592,6 +592,75 @@ pulls (without the level it would); from one place between two targets `Centre` 
 the far one nearer the middle and `Nearest` the near one; with the assist off nothing
 moves. Not run on a console yet.
 
+### Aim assist by property
+
+The usual way, with no list of targets anywhere: put a component on what may be aimed
+at, another on the camera, and read the help off the camera.
+
+| Component | On | What it is |
+|---|---|---|
+| [`AimTarget`](reference.md#aim-assist-by-property) `{ priority, offset }` | anything that may be aimed at | `priority` (0) is added to its score, times the camera's `priority` setting; `offset` (zero) is where on it to aim, in its own space (a figure's chest) |
+| [`AimAssist`](reference.md#aim-assist-by-property) `{ assist, from, priority, stick, level }` | the camera, or any entity that aims | the `Assist` settings; where it looks from; what a step of priority adds (1.0); the lead the last target keeps (0.25); a level whose walls hide targets |
+| [`AimHelp`](reference.md#aim-assist-by-property) `{ turn, slow, target }` | added with `AimAssist` | this frame's help: add `turn` to the yaw and pitch, multiply the stick by `slow`; `target` is the entity |
+
+```rust
+// In Blender: the custom property AimTarget on each enemy, AimHeight = 1.2. Once:
+app.property::<AimTarget>("AimTarget");
+// Or in code: commands.spawn((enemy, AimTarget { offset: Vec3::Y * 1.2, ..default() }));
+
+commands.spawn((Camera3d::default(), Transform::default(), Look::default(),
+                AimAssist { level: Some(level), ..default() }));
+
+fn look(mut cameras: Query<(&AimHelp, &mut Look, &mut Transform)>) {
+    for (help, mut look, mut transform) in &mut cameras {
+        look.yaw += help.turn.x;
+        look.pitch += help.turn.y;
+        look.stick_speed = TURN_SPEED * help.slow;
+        transform.rotation = Quat::from_euler(EulerRot::YXZ, look.yaw, look.pitch, 0.0);
+    }
+}
+```
+
+Every frame, after `Update`, the engine takes each `AimAssist`, looks at every entity
+with an `AimTarget` and a `GlobalTransform`, and writes its `AimHelp`; the game reads
+it in the next `Update`. Taking `AimTarget` off an entity (it died, it became a friend)
+stops its help at once; taking `AimAssist` off a camera sets its `AimHelp` back to
+`AimHelp::NONE`. A game that never makes an `AimAssist` has none of this code.
+
+**Where it looks from** (`from`): `AimFrom::Transform` (the default) is the entity's
+own place and the way its −z axis points: right for a camera whose transform is set
+from its angles each frame. A camera that eases towards its angles should give the
+angles it is told to have instead, each frame: `AimFrom::Angles { eye, yaw, pitch }`
+(why: see above).
+
+**How the target is chosen.** Each target in the cone has a score: its closeness, from 0
+at the edge of the cone to 1 dead centre (with `prefer: Nearest`, from 0 at `reach` to 1
+at the eye), plus its `priority` times the camera's `priority`, plus `stick` if it is
+the one that helped last frame. The highest score helps.
+
+- **Priority.** With the camera's `priority` at 1, a target of priority 1 beats one of
+  priority 0 anywhere in the cone: a boss before its guards, an enemy before a crate
+  (give crates −1). At 0.2, priority only settles targets about equally close.
+- **Stickiness.** Two targets side by side, the view between them: without a lead the
+  help goes to whichever is a hair nearer the middle, and a small shake of the stick
+  flips it every frame (the turn jerks one way, then the other). With `stick` = 0.25 the
+  one that has the help keeps it until another is clearly nearer, a quarter of the cone.
+  0 switches it off.
+
+Underneath is [`Assist::help_scored`](reference.md#hit-queries)`(eye, yaw, pitch,
+targets, level, seconds)`, whose targets are points with a bonus each: `Assist::help`
+with priorities and leads of your own, for a game that keeps its own list.
+
+`examples/aim-targets` loads a small range made by a script, as Blender would export
+it: five objects with the property `AimTarget`, one higher (`Boss`, `AimTarget` = 3),
+one without (`Decoy`). Its checks: only the objects with the property are targets, and
+the property's value is the component's; the object without it is never helped,
+although it is in the cone; `Boss` wins over `Grunt` nearer the middle; while the view
+shakes between two equal targets the camera keeps one, and a second aiming entity
+without stickiness flips every frame; taking `AimTarget` off a target stops its help
+and putting it back restores it; taking `AimAssist` off the camera sets its help to
+none. Not run on a console yet.
+
 Things to know:
 
 - **Where the colliders are.** Where the overlap pass put them at the end of the last
