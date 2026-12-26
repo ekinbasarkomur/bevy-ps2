@@ -89,7 +89,6 @@ pub struct SpringFollow {
 
 impl SpringFollow {
     /// Follows `target` with the usual spring and no offset.
-    #[inline]
     pub const fn new(target: Entity) -> SpringFollow {
         SpringFollow {
             target,
@@ -102,28 +101,24 @@ impl SpringFollow {
     }
 
     /// The same, keeping this far from the target's place.
-    #[inline]
     pub const fn offset(mut self, offset: Vec3) -> SpringFollow {
         self.offset = offset;
         self
     }
 
     /// The same, with the offset turning with the target.
-    #[inline]
     pub const fn relative(mut self) -> SpringFollow {
         self.relative = true;
         self
     }
 
     /// The same with this stiffness, per second.
-    #[inline]
     pub const fn stiffness(mut self, stiffness: f32) -> SpringFollow {
         self.stiffness = stiffness;
         self
     }
 
     /// The same with this damping (1 is the usual one).
-    #[inline]
     pub const fn damping(mut self, damping: f32) -> SpringFollow {
         self.damping = damping;
         self
@@ -131,7 +126,6 @@ impl SpringFollow {
 
     /// The same, with the stiffness that brings it 99 % of the way in `seconds` (at a
     /// damping of 1).
-    #[inline]
     pub const fn settling(mut self, seconds: f32) -> SpringFollow {
         self.stiffness = Spring::settling(seconds).omega;
         self
@@ -150,7 +144,6 @@ impl SpringFollow {
 /// // A needle that quivers when the value jumps.
 /// spring_toward(&mut needle.at, &mut needle.speed, Vec3::X * fuel, 20.0, 0.3, time.delta_secs());
 /// ```
-#[inline]
 pub fn spring_toward(
     value: &mut Vec3,
     velocity: &mut Vec3,
@@ -231,7 +224,6 @@ pub struct Follow2d {
 
 impl Follow2d {
     /// Keeps `target` in the middle of the screen, at any speed, anywhere.
-    #[inline]
     pub const fn new(target: Entity) -> Follow2d {
         Follow2d {
             target,
@@ -243,28 +235,24 @@ impl Follow2d {
     }
 
     /// The same, with the target kept this far from the middle of the screen.
-    #[inline]
     pub const fn offset(mut self, x: f32, y: f32) -> Follow2d {
         self.offset = Vec2::new(x, y);
         self
     }
 
     /// The same, with a dead zone reaching this many pixels each way.
-    #[inline]
     pub const fn dead_zone(mut self, half_width: f32, half_height: f32) -> Follow2d {
         self.dead_zone = Vec2::new(half_width, half_height);
         self
     }
 
     /// The same, scrolling no faster than this many pixels a second.
-    #[inline]
     pub const fn speed(mut self, pixels_a_second: f32) -> Follow2d {
         self.speed = pixels_a_second;
         self
     }
 
     /// The same, with the camera kept between `low` and `high`.
-    #[inline]
     pub const fn limits(mut self, low: Vec2, high: Vec2) -> Follow2d {
         self.limits = Some((low, high));
         self
@@ -272,7 +260,6 @@ impl Follow2d {
 
     /// Where the camera goes from `camera` in a frame of `seconds`, with the target at
     /// `target`: the arithmetic of the component, for a camera kept somewhere else.
-    #[inline]
     pub fn step(&self, camera: Vec2, target: Vec2, seconds: f32) -> Vec2 {
         // Where the target is from where it should be, and how much of that is
         // outside the box.
@@ -290,12 +277,10 @@ impl Follow2d {
     }
 }
 
-#[inline]
 fn enlist_spring(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<SpringFollow>(&mut world, spring);
 }
 
-#[inline]
 fn enlist_2d(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<Follow2d>(&mut world, scroll);
 }
@@ -309,7 +294,6 @@ struct Springs {
 }
 
 /// The job: every follower is worked out against the world as it is, then written.
-#[inline]
 fn spring(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     // A stopped clock: nothing moves.
@@ -364,7 +348,6 @@ fn spring(world: &mut World, state: &mut State, delta: Duration) {
 }
 
 /// The job of [`Follow2d`]: the camera is moved once for each.
-#[inline]
 fn scroll(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     let state = state.get_or_insert_with(|| Box::new(world.query::<&'static Follow2d>()));
@@ -393,7 +376,6 @@ fn scroll(world: &mut World, state: &mut State, delta: Duration) {
 /// Where an entity is in the world and how it is turned, as the engine's jobs take it
 /// before transforms are passed down: its `Transform` if it has no parent, else the
 /// place worked out for the last frame.
-#[inline]
 pub(crate) fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
     let entity = world.get_entity(entity).ok()?;
     if entity.contains::<ChildOf>() {

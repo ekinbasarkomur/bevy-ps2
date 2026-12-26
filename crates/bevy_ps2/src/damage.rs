@@ -53,7 +53,6 @@ pub struct Damage {
 
 impl Damage {
     /// This much damage, of kind 0, with no push.
-    #[inline]
     pub const fn new(amount: f32) -> Damage {
         Damage {
             amount,
@@ -63,14 +62,12 @@ impl Damage {
     }
 
     /// The same, of this kind.
-    #[inline]
     pub const fn of_kind(mut self, kind: u8) -> Damage {
         self.kind = kind;
         self
     }
 
     /// The same, with this push.
-    #[inline]
     pub const fn with_knock(mut self, knock: f32) -> Damage {
         self.knock = knock;
         self
@@ -105,7 +102,6 @@ pub struct Health {
 
 impl Health {
     /// Whole, with this much health.
-    #[inline]
     pub const fn new(max: f32) -> Health {
         Health {
             now: max,
@@ -116,20 +112,17 @@ impl Health {
     }
 
     /// The same, safe for `seconds` after each hit that counts.
-    #[inline]
     pub const fn invulnerable_for(mut self, seconds: f32) -> Health {
         self.invulnerable = seconds;
         self
     }
 
     /// Whether nothing is left.
-    #[inline]
     pub fn is_dead(&self) -> bool {
         self.now <= 0.0
     }
 
     /// What is left as a share of the whole, 0 to 1: for a bar.
-    #[inline]
     pub fn fraction(&self) -> f32 {
         if self.max > 0.0 {
             (self.now / self.max).clamp(0.0, 1.0)
@@ -139,7 +132,6 @@ impl Health {
     }
 
     /// Gives back `amount`, never past `max`. (Also brings the dead back.)
-    #[inline]
     pub fn heal(&mut self, amount: f32) {
         self.now = (self.now + amount).min(self.max);
     }
@@ -147,7 +139,6 @@ impl Health {
     /// Takes `amount` as a hit would: nothing while safe or dead; otherwise `now` goes
     /// down (not below 0) and the safe time starts. `true` if it counted. The job calls
     /// this for each [`HitLanded`]; a game may call it for harm that is no hit (a fall).
-    #[inline]
     pub fn take(&mut self, amount: f32) -> bool {
         if self.safe > 0.0 || self.now <= 0.0 {
             return false;
@@ -178,13 +169,11 @@ pub struct Hurtbox {
 
 impl Hurtbox {
     /// A part of `owner`, hurt as much as the hit says.
-    #[inline]
     pub const fn of(owner: Entity) -> Hurtbox {
         Hurtbox { owner, scale: 1.0 }
     }
 
     /// The same, with the damage multiplied by `scale`.
-    #[inline]
     pub const fn scaled(mut self, scale: f32) -> Hurtbox {
         self.scale = scale;
         self
@@ -202,7 +191,6 @@ pub struct Team(pub u8);
 
 /// `app.property::<Team>("Team")`: the property's number is the team (0 to 255).
 impl crate::FromProperty for Team {
-    #[inline]
     fn from_property(value: &Value, _: &Properties) -> Option<Self> {
         let team = value.number()?;
         (0.0..=255.0).contains(&team).then_some(Team(team as u8))
@@ -212,7 +200,6 @@ impl crate::FromProperty for Team {
 /// `app.property::<Health>("Health")`: the property's number is the health when whole;
 /// `Invulnerable` beside it the seconds without harm after each hit that counts.
 impl crate::FromProperty for Health {
-    #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
         let max = value.number()?;
         Some(Health::new(max).invulnerable_for(all.number("Invulnerable").unwrap_or(0.0)))
@@ -277,7 +264,6 @@ pub struct Died {
 /// A system that reads the message (`MessageReader<M>`) and may run before the first
 /// such component exists needs the message registered already: the game adds
 /// `app.add_message::<M>()`, which does no harm beside this.
-#[inline]
 pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
     if world.contains_resource::<Messages<M>>() {
         return;
@@ -293,7 +279,6 @@ pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
 /// job, so that a blade's or a shot's hit this frame lowers the health this frame.
 const AFTER_HITS: u8 = u8::MAX;
 
-#[inline]
 fn enlist_health(mut world: DeferredWorld, _: HookContext) {
     message::<HitLanded>(&mut world);
     message::<Hurt>(&mut world);
@@ -310,7 +295,6 @@ type Taking<'w, 's> = (
 
 /// The job of a game with a [`Health`]: counts the safe times down, then takes each
 /// [`HitLanded`] of the frame.
-#[inline]
 fn take_hits(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Taking>(
         world,
@@ -357,7 +341,6 @@ pub(crate) type Sides<'w, 's> = (
 /// Who a hit by `attacker` on the collider of `collider` is a hit on, and with what
 /// damage: through the collider's [`Hurtbox`] if it has one. `None` when it is no hit:
 /// the attacker itself, or one of its own [`Team`].
-#[inline]
 pub(crate) fn target_of(
     (hurtboxes, teams): &Sides,
     attacker: Entity,
@@ -381,7 +364,6 @@ pub(crate) fn target_of(
 }
 
 /// The level an entity's shots meet: its own [`InLevel`], or the one in play.
-#[inline]
 pub(crate) fn level_of<'a>(
     scenes: &'a Scenes,
     levels: &Levels,

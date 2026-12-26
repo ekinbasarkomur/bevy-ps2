@@ -106,7 +106,6 @@ const STRUCK: usize = 4;
 impl Projectile {
     /// A point that flies in a straight line for 5 seconds, stops at the first thing
     /// it meets and is despawned then.
-    #[inline]
     pub const fn new(velocity: Vec3, damage: Damage) -> Projectile {
         Projectile {
             velocity,
@@ -127,56 +126,48 @@ impl Projectile {
     }
 
     /// The same, as a ball of this radius.
-    #[inline]
     pub const fn with_radius(mut self, radius: f32) -> Projectile {
         self.radius = radius;
         self
     }
 
     /// The same, pulled down this fast.
-    #[inline]
     pub const fn with_gravity(mut self, gravity: f32) -> Projectile {
         self.gravity = gravity;
         self
     }
 
     /// The same, flying for at most `seconds`.
-    #[inline]
     pub const fn with_life(mut self, seconds: f32) -> Projectile {
         self.life = seconds;
         self
     }
 
     /// The same, meeting only what `filter` sees.
-    #[inline]
     pub const fn with_filter(mut self, filter: HitFilter) -> Projectile {
         self.filter = filter;
         self
     }
 
     /// The same, doing this at a target.
-    #[inline]
     pub const fn on_hit(mut self, on_hit: OnHit) -> Projectile {
         self.on_hit = on_hit;
         self
     }
 
     /// The same, shot by `owner`.
-    #[inline]
     pub const fn owned_by(mut self, owner: Entity) -> Projectile {
         self.owner = Some(owner);
         self
     }
 
     /// The same, left where it stops instead of despawned.
-    #[inline]
     pub const fn kept(mut self) -> Projectile {
         self.despawn = false;
         self
     }
 
     /// The same, turned to look along its flight.
-    #[inline]
     pub const fn turned(mut self) -> Projectile {
         self.turn = true;
         self
@@ -207,7 +198,6 @@ pub struct ProjectileStopped {
     pub normal: Vec3,
 }
 
-#[inline]
 fn enlist_projectile(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     damage::message::<ProjectileStopped>(&mut world);
@@ -242,7 +232,6 @@ const REST: f32 = 0.5;
 
 /// The job of a game with a [`Projectile`]: moves each one that flies.
 #[optimize(speed)]
-#[inline]
 fn fly(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Flying>(
         world,
@@ -379,7 +368,6 @@ fn fly(world: &mut World, state: &mut State, delta: Duration) {
 
 /// The first thing a ball meets from `from` to `to`, not counting the collider it is
 /// going through (`passed`).
-#[inline]
 fn first(
     overlaps: &Overlaps,
     level: Option<&crate::Collision>,
@@ -433,7 +421,6 @@ pub struct Launch {
 
 impl Launch {
     /// `round` at `speed` along the entity's forward, from its origin.
-    #[inline]
     pub const fn new(round: Projectile, speed: f32) -> Launch {
         Launch {
             round,
@@ -444,7 +431,6 @@ impl Launch {
     }
 
     /// The same, from this point of the entity's own space.
-    #[inline]
     pub const fn from(mut self, from: Vec3) -> Launch {
         self.from = from;
         self
@@ -452,7 +438,6 @@ impl Launch {
 
     /// The same, along this direction of the world (towards what an
     /// [`AimProbe`](crate::AimProbe) found, say).
-    #[inline]
     pub const fn towards(mut self, direction: Vec3) -> Launch {
         self.direction = Some(direction);
         self
@@ -482,7 +467,6 @@ pub struct Magazine {
 
 impl Magazine {
     /// A magazine of these rounds, hidden while they wait.
-    #[inline]
     pub fn new(rounds: impl IntoIterator<Item = Entity>) -> Magazine {
         Magazine {
             hide: true,
@@ -492,20 +476,17 @@ impl Magazine {
     }
 
     /// The same, its rounds left in sight where they stop.
-    #[inline]
     pub fn in_sight(mut self) -> Magazine {
         self.hide = false;
         self
     }
 
     /// Its rounds, in the order they are used.
-    #[inline]
     pub fn rounds(&self) -> &[Entity] {
         &self.rounds
     }
 }
 
-#[inline]
 fn enlist_magazine(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late::<Magazine>(&mut world, park);
 }
@@ -518,7 +499,6 @@ type Parking<'w, 's> = (
 
 /// The job of a game with a [`Magazine`]: hides the rounds that wait and shows those
 /// that fly.
-#[inline]
 fn park(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Parking>(world, state, |(magazines, rounds, mut commands)| {
         for magazine in &magazines {
@@ -540,7 +520,6 @@ fn park(world: &mut World, state: &mut State, _: Duration) {
     });
 }
 
-#[inline]
 fn enlist_launch(mut world: DeferredWorld, _: HookContext) {
     // (The projectile's own messages and job come with the first `Projectile`.)
     jobs::enlist_late::<Launch>(&mut world, launch);
@@ -563,7 +542,6 @@ type Launching<'w, 's> = (
 );
 
 /// The job of a game with a [`Launch`]: sends each one's projectile off.
-#[inline]
 fn launch(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Launching>(world, state, |(mut launches, mut places, mut commands)| {
         for (entity, launch, at, magazine, level) in &mut launches {
@@ -605,7 +583,6 @@ fn launch(world: &mut World, state: &mut State, _: Duration) {
 }
 
 /// A direction of length 1 (forward, for none).
-#[inline]
 fn unit(way: Vec3) -> Vec3 {
     let length = way.length_squared();
     if length > 1e-12 {
@@ -647,7 +624,6 @@ pub struct Shoot {
 
 impl Shoot {
     /// A shot along the entity's forward from its origin.
-    #[inline]
     pub const fn new(damage: Damage, reach: f32) -> Shoot {
         Shoot {
             from: Vec3::ZERO,
@@ -660,21 +636,18 @@ impl Shoot {
     }
 
     /// The same, meeting only what `filter` sees.
-    #[inline]
     pub const fn with_filter(mut self, filter: HitFilter) -> Shoot {
         self.filter = filter;
         self
     }
 
     /// The same, along this direction of the world.
-    #[inline]
     pub const fn towards(mut self, direction: Vec3) -> Shoot {
         self.direction = Some(direction);
         self
     }
 
     /// The same, shot by `owner`.
-    #[inline]
     pub const fn owned_by(mut self, owner: Entity) -> Shoot {
         self.owner = Some(owner);
         self
@@ -693,7 +666,6 @@ pub struct Shot {
     pub hit: Option<FirstHit>,
 }
 
-#[inline]
 fn enlist_shoot(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     damage::message::<Shot>(&mut world);
@@ -721,7 +693,6 @@ type Shooting<'w, 's> = (
 );
 
 /// The job of a game with a [`Shoot`]: finds what each shot meets.
-#[inline]
 fn shoot(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Shooting>(
         world,

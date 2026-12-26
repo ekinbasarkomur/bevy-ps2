@@ -500,7 +500,6 @@ fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
 /// the speeds of the numbers beside the property: `WalkSpeed`, `RunSpeed` and
 /// `CrouchSpeed` (metres a second; the usual ones unless set).
 impl crate::FromProperty for MoveIntent {
-    #[inline]
     fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = MoveIntent::default();
         Some(MoveIntent {
@@ -515,7 +514,6 @@ impl crate::FromProperty for MoveIntent {
 /// `app.property::<FaceMovement>("FaceMovement")`: the property's number is the turning
 /// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10.
 impl crate::FromProperty for FaceMovement {
-    #[inline]
     fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
         Some(match value.number() {
             Some(speed) if speed > 0.0 && speed != 1.0 => FaceMovement { turn_speed: speed },

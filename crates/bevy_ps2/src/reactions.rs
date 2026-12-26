@@ -80,7 +80,6 @@ pub struct Cue {
 
 impl Cue {
     /// This sound at full volume, as recorded.
-    #[inline]
     pub const fn new(sound: SoundId) -> Cue {
         Cue {
             sound,
@@ -92,28 +91,24 @@ impl Cue {
     }
 
     /// The same, this loud.
-    #[inline]
     pub const fn with_volume(mut self, volume: u8) -> Cue {
         self.volume = volume;
         self
     }
 
     /// The same, with a pitch that differs by up to this share each time.
-    #[inline]
     pub const fn with_pitch_spread(mut self, spread: f32) -> Cue {
         self.pitch_spread = spread;
         self
     }
 
     /// The same, obeying this volume control.
-    #[inline]
     pub const fn in_group(mut self, group: Group) -> Cue {
         self.group = group;
         self
     }
 
     /// The same, with this priority.
-    #[inline]
     pub const fn with_priority(mut self, priority: u8) -> Cue {
         self.priority = priority;
         self
@@ -121,14 +116,12 @@ impl Cue {
 
     /// The pitch of one playing, in thousandths (1000: as recorded), for a number
     /// `chance` between −1 and 1.
-    #[inline]
     pub fn pitch(&self, chance: f32) -> u32 {
         (1000.0 * (1.0 + self.pitch_spread * chance)).clamp(1.0, 16000.0) as u32
     }
 
     /// Plays it once. `chance` gives the pitch its difference (it is not asked when
     /// there is no spread). `None`: every voice was busy with something more important.
-    #[inline]
     pub fn play(&self, audio: &mut Audio, chance: &mut Rng) -> Option<Voice> {
         let voice = audio.play_with(
             self.sound,
@@ -147,7 +140,6 @@ impl Cue {
 }
 
 impl From<SoundId> for Cue {
-    #[inline]
     fn from(sound: SoundId) -> Cue {
         Cue::new(sound)
     }
@@ -190,28 +182,24 @@ impl HitWhen {
     };
 
     /// The same, for the hits the entity lands instead of those it takes.
-    #[inline]
     pub const fn as_attacker(mut self) -> HitWhen {
         self.side = HitSide::Attacker;
         self
     }
 
     /// The same, only for hits of this much damage or more.
-    #[inline]
     pub const fn at_least(mut self, damage: f32) -> HitWhen {
         self.min_damage = damage;
         self
     }
 
     /// The same, only for hits of this kind.
-    #[inline]
     pub const fn of_kind(mut self, kind: u8) -> HitWhen {
         self.kind = Some(kind);
         self
     }
 
     /// Whether `hit` is one that `entity` answers.
-    #[inline]
     pub fn matches(&self, hit: &HitLanded, entity: Entity) -> bool {
         let ours = match self.side {
             HitSide::Target => hit.target == entity,
@@ -250,7 +238,6 @@ pub struct SoundOnHit {
 
 impl SoundOnHit {
     /// This sound at every hit on the entity.
-    #[inline]
     pub fn new(cue: impl Into<Cue>) -> SoundOnHit {
         SoundOnHit {
             cue: cue.into(),
@@ -261,21 +248,18 @@ impl SoundOnHit {
     }
 
     /// The same, only for these hits.
-    #[inline]
     pub const fn when(mut self, when: HitWhen) -> SoundOnHit {
         self.when = when;
         self
     }
 
     /// The same, for the hits of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> SoundOnHit {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_sound_on_hit(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist::<SoundOnHit>(&mut world, sound_on_hit);
@@ -288,7 +272,6 @@ type HitSounds<'w, 's> = (
     Local<'s, Rng>,
 );
 
-#[inline]
 fn sound_on_hit(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<HitSounds>(
         world,
@@ -324,7 +307,6 @@ pub struct SoundOnDeath {
 
 impl SoundOnDeath {
     /// This sound when the entity dies.
-    #[inline]
     pub fn new(cue: impl Into<Cue>) -> SoundOnDeath {
         SoundOnDeath {
             cue: cue.into(),
@@ -334,14 +316,12 @@ impl SoundOnDeath {
     }
 
     /// The same, for the death of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> SoundOnDeath {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_sound_on_death(mut world: DeferredWorld, _: HookContext) {
     damage::message::<Died>(&mut world);
     jobs::enlist::<SoundOnDeath>(&mut world, sound_on_death);
@@ -354,7 +334,6 @@ type DeathSounds<'w, 's> = (
     Local<'s, Rng>,
 );
 
-#[inline]
 fn sound_on_death(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<DeathSounds>(
         world,
@@ -401,7 +380,6 @@ pub struct SoundOnEvent {
 
 impl SoundOnEvent {
     /// This sound at every event of this name.
-    #[inline]
     pub fn new(event: impl Into<Cow<'static, str>>, cue: impl Into<Cue>) -> SoundOnEvent {
         SoundOnEvent {
             event: event.into(),
@@ -412,14 +390,12 @@ impl SoundOnEvent {
     }
 
     /// The same, for the events of `entity`'s animation.
-    #[inline]
     pub fn of(mut self, entity: Entity) -> SoundOnEvent {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_sound_on_event(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<SoundOnEvent>(&mut world, sound_on_event);
 }
@@ -432,7 +408,6 @@ type EventSounds<'w, 's> = (
     Local<'s, Rng>,
 );
 
-#[inline]
 fn sound_on_event(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<EventSounds>(
         world,
@@ -477,7 +452,6 @@ pub struct SoundOnEnter {
 
 impl SoundOnEnter {
     /// This sound whenever something enters.
-    #[inline]
     pub fn new(cue: impl Into<Cue>) -> SoundOnEnter {
         SoundOnEnter {
             cue: cue.into(),
@@ -487,14 +461,12 @@ impl SoundOnEnter {
     }
 
     /// The same, for what enters the collider of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> SoundOnEnter {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_sound_on_enter(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<SoundOnEnter>(&mut world, sound_on_enter);
 }
@@ -506,7 +478,6 @@ type EnterSounds<'w, 's> = (
     Local<'s, Rng>,
 );
 
-#[inline]
 fn sound_on_enter(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<EnterSounds>(
         world,
@@ -533,7 +504,6 @@ fn sound_on_enter(world: &mut World, state: &mut State, _: Duration) {
 ///
 /// The emitter must not be [`local`](Emitter::local) (its particles would be placed
 /// from the emitter's entity).
-#[inline]
 pub fn burst_at(emitter: &mut Emitter, count: u32, point: Vec3, along: Option<Vec3>) {
     let turn = along
         .and_then(Vec3::try_normalize)
@@ -587,7 +557,6 @@ pub struct BurstOnHit {
 
 impl BurstOnHit {
     /// `count` particles of `effect` at every hit on the entity.
-    #[inline]
     pub const fn new(effect: Entity, count: u32) -> BurstOnHit {
         BurstOnHit {
             effect,
@@ -600,28 +569,24 @@ impl BurstOnHit {
     }
 
     /// The same, only for these hits.
-    #[inline]
     pub const fn when(mut self, when: HitWhen) -> BurstOnHit {
         self.when = when;
         self
     }
 
     /// The same, not turned to the surface.
-    #[inline]
     pub const fn upright(mut self) -> BurstOnHit {
         self.along_normal = false;
         self
     }
 
     /// The same, for the hits of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> BurstOnHit {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_burst_on_hit(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist::<BurstOnHit>(&mut world, burst_on_hit);
@@ -633,7 +598,6 @@ type HitBursts<'w, 's> = (
     Query<'w, 's, &'static mut Emitter>,
 );
 
-#[inline]
 fn burst_on_hit(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<HitBursts>(world, state, |(mut hits, mut bursts, mut emitters)| {
         for hit in hits.read() {
@@ -680,7 +644,6 @@ pub struct BurstOnEvent {
 
 impl BurstOnEvent {
     /// `count` particles of `effect` at every event of this name.
-    #[inline]
     pub fn new(event: impl Into<Cow<'static, str>>, effect: Entity, count: u32) -> BurstOnEvent {
         BurstOnEvent {
             event: event.into(),
@@ -693,21 +656,18 @@ impl BurstOnEvent {
     }
 
     /// The same, starting where `entity` is.
-    #[inline]
     pub fn at(mut self, entity: Entity) -> BurstOnEvent {
         self.at = Some(entity);
         self
     }
 
     /// The same, for the events of `entity`'s animation.
-    #[inline]
     pub fn of(mut self, entity: Entity) -> BurstOnEvent {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_burst_on_event(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<BurstOnEvent>(&mut world, burst_on_event);
 }
@@ -720,7 +680,6 @@ type EventBursts<'w, 's> = (
     Query<'w, 's, &'static mut Emitter>,
 );
 
-#[inline]
 fn burst_on_event(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<EventBursts>(
         world,
@@ -774,7 +733,6 @@ pub struct BurstOnDeath {
 
 impl BurstOnDeath {
     /// `count` particles of `effect` when the entity dies.
-    #[inline]
     pub const fn new(effect: Entity, count: u32) -> BurstOnDeath {
         BurstOnDeath {
             effect,
@@ -786,21 +744,18 @@ impl BurstOnDeath {
     }
 
     /// The same, starting this far from the entity's place.
-    #[inline]
     pub const fn with_offset(mut self, offset: Vec3) -> BurstOnDeath {
         self.offset = offset;
         self
     }
 
     /// The same, for the death of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> BurstOnDeath {
         self.of = Some(entity);
         self
     }
 }
 
-#[inline]
 fn enlist_burst_on_death(mut world: DeferredWorld, _: HookContext) {
     damage::message::<Died>(&mut world);
     jobs::enlist::<BurstOnDeath>(&mut world, burst_on_death);
@@ -813,7 +768,6 @@ type DeathBursts<'w, 's> = (
     Query<'w, 's, &'static mut Emitter>,
 );
 
-#[inline]
 fn burst_on_death(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<DeathBursts>(
         world,
@@ -877,7 +831,6 @@ pub struct FlashOnHit {
 
 impl FlashOnHit {
     /// This colour for `seconds` at every hit on the entity.
-    #[inline]
     pub const fn new(color: Color, seconds: f32) -> FlashOnHit {
         FlashOnHit {
             color,
@@ -891,35 +844,30 @@ impl FlashOnHit {
     }
 
     /// The same, only for these hits.
-    #[inline]
     pub const fn when(mut self, when: HitWhen) -> FlashOnHit {
         self.when = when;
         self
     }
 
     /// The same, for the hits of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> FlashOnHit {
         self.of = Some(entity);
         self
     }
 
     /// Whether a flash is on now.
-    #[inline]
     pub fn flashing(&self) -> bool {
         self.kept.is_some()
     }
 
     /// Ends the flash that is on, if any, without putting the old colour back: for a
     /// game that is about to set the colour itself.
-    #[inline]
     pub fn cancel(&mut self) {
         self.left = 0.0;
         self.kept = None;
     }
 }
 
-#[inline]
 fn enlist_flash_on_hit(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist::<FlashOnHit>(&mut world, flash_on_hit);
@@ -941,7 +889,6 @@ type Flashes<'w, 's> = (
 );
 
 /// Sets the colour of whichever the entity has.
-#[inline]
 fn paint(
     mesh: Option<Mut<Mesh3d>>,
     sprite: Option<Mut<Sprite>>,
@@ -957,7 +904,6 @@ fn paint(
     quad.map(|mut quad| core::mem::replace(&mut quad.color, color))
 }
 
-#[inline]
 fn flash_on_hit(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Flashes>(world, state, |(mut hits, mut flashes)| {
         // The flashes that are on: nearer their end, and at it the old colour again.
@@ -1031,7 +977,6 @@ pub struct KnockOnHit {
 
 impl KnockOnHit {
     /// Pushed by `scale` times each hit's knock, and moved by it.
-    #[inline]
     pub const fn new(scale: f32) -> KnockOnHit {
         KnockOnHit {
             scale,
@@ -1044,28 +989,24 @@ impl KnockOnHit {
     }
 
     /// The same, losing this share of its speed a second.
-    #[inline]
     pub const fn with_drag(mut self, drag: f32) -> KnockOnHit {
         self.drag = drag;
         self
     }
 
     /// The same, not moved: the game reads `velocity` and moves the thing itself.
-    #[inline]
     pub const fn carried(mut self) -> KnockOnHit {
         self.moves = false;
         self
     }
 
     /// The same, only for these hits.
-    #[inline]
     pub const fn when(mut self, when: HitWhen) -> KnockOnHit {
         self.when = when;
         self
     }
 
     /// The same, for the hits of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> KnockOnHit {
         self.of = Some(entity);
         self
@@ -1073,7 +1014,6 @@ impl KnockOnHit {
 
     /// The push `hit` gives: away from what hit, for the one that was hit; the other
     /// way for the one that hit (a recoil).
-    #[inline]
     pub fn push_of(&self, hit: &HitLanded) -> Vec3 {
         let away = match self.when.side {
             HitSide::Target => -hit.normal,
@@ -1084,7 +1024,6 @@ impl KnockOnHit {
 
     /// Moves the push on by `seconds`: returns how far it carries in that time, and
     /// slows it. The job calls this each frame.
-    #[inline]
     pub fn step(&mut self, seconds: f32) -> Vec3 {
         if self.velocity == Vec3::ZERO {
             return Vec3::ZERO;
@@ -1099,7 +1038,6 @@ impl KnockOnHit {
     }
 }
 
-#[inline]
 fn enlist_knock_on_hit(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist::<KnockOnHit>(&mut world, knock_on_hit);
@@ -1110,7 +1048,6 @@ type Knocks<'w, 's> = (
     Query<'w, 's, (Entity, &'static mut KnockOnHit, &'static mut Transform)>,
 );
 
-#[inline]
 fn knock_on_hit(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Knocks>(world, state, |(mut hits, mut knocks)| {
         for hit in hits.read() {
@@ -1160,7 +1097,6 @@ pub struct DespawnOnDeath {
 
 impl DespawnOnDeath {
     /// Gone `seconds` after it died.
-    #[inline]
     pub const fn after(seconds: f32) -> DespawnOnDeath {
         DespawnOnDeath {
             after: seconds,
@@ -1170,20 +1106,17 @@ impl DespawnOnDeath {
     }
 
     /// The same, after the death of `entity`.
-    #[inline]
     pub const fn of(mut self, entity: Entity) -> DespawnOnDeath {
         self.of = Some(entity);
         self
     }
 
     /// The seconds left until it is despawned; `None` while it lives.
-    #[inline]
     pub fn remaining(&self) -> Option<f32> {
         self.left
     }
 }
 
-#[inline]
 fn enlist_despawn_on_death(mut world: DeferredWorld, _: HookContext) {
     damage::message::<Died>(&mut world);
     // After the other reactions of the frame: what they need of the entity is there.
@@ -1196,7 +1129,6 @@ type DeathDespawns<'w, 's> = (
     Commands<'w, 's>,
 );
 
-#[inline]
 fn despawn_on_death(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<DeathDespawns>(world, state, |(mut deaths, mut waits, mut commands)| {
         let seconds = delta.as_secs_f32();
@@ -1235,28 +1167,24 @@ pub trait Finishes: Component {
 }
 
 impl Finishes for SoundEmitter {
-    #[inline]
     fn finished(&self) -> bool {
         SoundEmitter::finished(self)
     }
 }
 
 impl Finishes for Emitter {
-    #[inline]
     fn finished(&self) -> bool {
         Emitter::finished(self)
     }
 }
 
 impl Finishes for SpriteAnimation {
-    #[inline]
     fn finished(&self) -> bool {
         SpriteAnimation::finished(self)
     }
 }
 
 impl Finishes for Delay {
-    #[inline]
     fn finished(&self) -> bool {
         Delay::finished(self)
     }
@@ -1281,14 +1209,12 @@ pub struct DespawnWhenFinished<T: Finishes>(PhantomData<fn() -> T>);
 
 impl<T: Finishes> DespawnWhenFinished<T> {
     /// Waits for the `T` on the same entity.
-    #[inline]
     pub const fn new() -> DespawnWhenFinished<T> {
         DespawnWhenFinished(PhantomData)
     }
 }
 
 impl<T: Finishes> Default for DespawnWhenFinished<T> {
-    #[inline]
     fn default() -> Self {
         Self::new()
     }
@@ -1296,7 +1222,6 @@ impl<T: Finishes> Default for DespawnWhenFinished<T> {
 
 impl DespawnWhenFinished<SoundEmitter> {
     /// Gone when the entity's [`SoundEmitter`] has played.
-    #[inline]
     pub const fn sound() -> Self {
         Self::new()
     }
@@ -1304,7 +1229,6 @@ impl DespawnWhenFinished<SoundEmitter> {
 
 impl DespawnWhenFinished<Emitter> {
     /// Gone when the entity's [`Emitter`] has no particle left and none to come.
-    #[inline]
     pub const fn particles() -> Self {
         Self::new()
     }
@@ -1312,7 +1236,6 @@ impl DespawnWhenFinished<Emitter> {
 
 impl DespawnWhenFinished<SpriteAnimation> {
     /// Gone when the entity's [`SpriteAnimation`] has reached its end.
-    #[inline]
     pub const fn sprite_animation() -> Self {
         Self::new()
     }
@@ -1320,13 +1243,11 @@ impl DespawnWhenFinished<SpriteAnimation> {
 
 impl DespawnWhenFinished<Delay> {
     /// Gone when the entity's [`Delay`] is up.
-    #[inline]
     pub const fn delay() -> Self {
         Self::new()
     }
 }
 
-#[inline]
 fn enlist_despawn_when_finished<T: Finishes>(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_first::<DespawnWhenFinished<T>>(&mut world, jobs::POSE, despawn_finished::<T>);
 }
@@ -1336,7 +1257,6 @@ type Finished<'w, 's, T> = (
     Commands<'w, 's>,
 );
 
-#[inline]
 fn despawn_finished<T: Finishes>(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Finished<T>>(world, state, |(things, mut commands)| {
         for (entity, thing) in &things {
@@ -1351,7 +1271,6 @@ fn despawn_finished<T: Finishes>(world: &mut World, state: &mut State, _: Durati
 /// alone is 1); `KnockDrag` beside it the share of its speed lost a second, and
 /// `HitKind` and `MinDamage` which hits count ([`HitWhen`]).
 impl crate::FromProperty for KnockOnHit {
-    #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
         let mut when = HitWhen::ANY.at_least(all.number("MinDamage").unwrap_or(0.0));
         if let Some(kind) = all.number("HitKind") {
@@ -1365,7 +1284,6 @@ impl crate::FromProperty for KnockOnHit {
 /// `app.property::<DespawnOnDeath>("DespawnOnDeath")`: the property's number is the
 /// seconds between dying and going.
 impl crate::FromProperty for DespawnOnDeath {
-    #[inline]
     fn from_property(value: &Value, _: &Properties) -> Option<Self> {
         Some(DespawnOnDeath::after(value.number()?))
     }

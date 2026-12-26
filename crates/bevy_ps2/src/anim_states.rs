@@ -119,24 +119,20 @@ pub struct StateClip {
 
 impl StateClip {
     /// The animation called `name` in Blender, at normal speed, repeating.
-    #[inline]
     pub const fn named(name: &'static str) -> Self {
         Self::of(ClipName::Named(name))
     }
 
     /// The animation with this number ([`Scenes::animation`]).
-    #[inline]
     pub const fn number(animation: usize) -> Self {
         Self::of(ClipName::Number(animation))
     }
 
     /// No animation: see [`ClipName::Off`].
-    #[inline]
     pub const fn off() -> Self {
         Self::of(ClipName::Off)
     }
 
-    #[inline]
     const fn of(clip: ClipName) -> Self {
         StateClip {
             clip,
@@ -150,28 +146,24 @@ impl StateClip {
     }
 
     /// At this speed.
-    #[inline]
     pub const fn with_speed(mut self, speed: f32) -> Self {
         self.speed = speed;
         self
     }
 
     /// Played once, stopping on its last pose (a jump, a hit).
-    #[inline]
     pub const fn once(mut self) -> Self {
         self.repeat = false;
         self
     }
 
     /// The change to this state takes `seconds` (0: at once).
-    #[inline]
     pub const fn with_blend(mut self, seconds: f32) -> Self {
         self.blend = Some(seconds);
         self
     }
 
     /// Its speed follows the table's [`AnimateByState::pace`].
-    #[inline]
     pub const fn paced(mut self) -> Self {
         self.paced = true;
         self
@@ -179,14 +171,12 @@ impl StateClip {
 
     /// Played on layer `slot` of the entity's [`AnimationLayers`], on the bones of
     /// `mask`.
-    #[inline]
     pub const fn on_layer(mut self, slot: usize, mask: BoneMask) -> Self {
         self.layer = Some((slot, mask));
         self
     }
 
     /// On a layer: brought to this weight (0..1) and not to 1.
-    #[inline]
     pub const fn with_weight(mut self, weight: f32) -> Self {
         self.weight = weight;
         self
@@ -194,14 +184,12 @@ impl StateClip {
 }
 
 impl From<&'static str> for StateClip {
-    #[inline]
     fn from(name: &'static str) -> Self {
         StateClip::named(name)
     }
 }
 
 impl From<usize> for StateClip {
-    #[inline]
     fn from(animation: usize) -> Self {
         StateClip::number(animation)
     }
@@ -244,13 +232,11 @@ enum Applied {
 }
 
 impl Table {
-    #[inline]
     fn find(&self, key: u32) -> Option<&Entry> {
         self.entries.iter().find(|entry| entry.key == key)
     }
 
     /// Looks the entries' names up in `scene`, unless that is done.
-    #[inline]
     fn resolve(&mut self, scene: SceneId, scenes: &Scenes) {
         if self.scene == Some(scene) {
             return;
@@ -268,7 +254,6 @@ impl Table {
     /// Sets the animation for the state numbered `key`: starts its entry if the state
     /// is not the one playing, and keeps the speed of what plays at the entry's (times
     /// `pace` if it is paced).
-    #[inline]
     fn apply(
         &mut self,
         key: u32,
@@ -371,7 +356,6 @@ impl Table {
 }
 
 /// Brings a layer's weight to `weight`, over `seconds` or at once.
-#[inline]
 fn fade(layer: &mut crate::layers::Layer, weight: f32, seconds: f32) {
     if seconds > 0.0 {
         layer.fade_to(weight, seconds);
@@ -382,7 +366,6 @@ fn fade(layer: &mut crate::layers::Layer, weight: f32, seconds: f32) {
 
 /// Makes the body play `animation`: cross-faded over `seconds` if there is a blend to
 /// do it with (and something playing to fade from), at once if not.
-#[inline]
 fn switch(
     player: &mut AnimationPlayer,
     blend: Option<&mut AnimationBlend>,
@@ -474,7 +457,6 @@ pub struct AnimateByState<S: StateKey> {
 }
 
 impl<S: StateKey> Default for AnimateByState<S> {
-    #[inline]
     fn default() -> Self {
         Self::new()
     }
@@ -485,7 +467,6 @@ impl<S: StateKey> AnimateByState<S> {
     pub const BLEND: f32 = 0.2;
 
     /// An empty table: add its entries with [`AnimateByState::with`].
-    #[inline]
     pub fn new() -> Self {
         AnimateByState {
             table: Table {
@@ -504,21 +485,18 @@ impl<S: StateKey> AnimateByState<S> {
     /// Adds an entry: in `state` (any value of it, if it carries data), play `clip`.
     /// A name is enough (`"Walk"`), a [`StateClip`] says more. A second entry for the
     /// same state replaces the first.
-    #[inline]
     pub fn with(self, state: S, clip: impl Into<StateClip>) -> Self {
         self.with_key(state.key(), clip)
     }
 
     /// The same by the state's number ([`StateKey::key`]), for a state whose values
     /// are not easily made.
-    #[inline]
     pub fn with_key(mut self, key: u32, clip: impl Into<StateClip>) -> Self {
         self.set_key(key, clip.into());
         self
     }
 
     /// The table's own blend time, for entries without one: `seconds` (0: at once).
-    #[inline]
     pub fn with_blend(mut self, seconds: f32) -> Self {
         self.table.blend = seconds;
         self
@@ -526,7 +504,6 @@ impl<S: StateKey> AnimateByState<S> {
 
     /// The whole table plays on layer `slot` of the entity's [`AnimationLayers`], on
     /// the bones of `mask` (an entry with a layer of its own keeps it).
-    #[inline]
     pub fn on_layer(mut self, slot: usize, mask: BoneMask) -> Self {
         self.table.layer = Some((slot, mask));
         self
@@ -535,12 +512,10 @@ impl<S: StateKey> AnimateByState<S> {
     /// Adds or replaces the entry of `state` while the game runs. If that is the state
     /// playing, the new entry starts at the next change (or after
     /// [`AnimateByState::restart`]).
-    #[inline]
     pub fn set(&mut self, state: &S, clip: impl Into<StateClip>) {
         self.set_key(state.key(), clip.into());
     }
 
-    #[inline]
     fn set_key(&mut self, key: u32, clip: StateClip) {
         let entry = Entry {
             key,
@@ -556,20 +531,17 @@ impl<S: StateKey> AnimateByState<S> {
     }
 
     /// The entry of `state`, if the table has one.
-    #[inline]
     pub fn get(&self, state: &S) -> Option<&StateClip> {
         self.table.find(state.key()).map(|entry| &entry.clip)
     }
 
     /// The table's blend time (see [`AnimateByState::with_blend`]).
-    #[inline]
     pub fn blend(&self) -> f32 {
         self.table.blend
     }
 
     /// The number ([`StateKey::key`]) of the state the animation was last set for;
     /// `None` before the first.
-    #[inline]
     pub fn current(&self) -> Option<u32> {
         self.table.now
     }
@@ -577,20 +549,17 @@ impl<S: StateKey> AnimateByState<S> {
     /// The number of the animation the state `state` plays in the entity's scene, once
     /// the table has run a frame: `None` before that, for a state without an entry,
     /// for [`StateClip::off`] and for a name the scene does not have.
-    #[inline]
     pub fn animation(&self, state: &S) -> Option<usize> {
         self.table.find(state.key()).and_then(|entry| entry.number)
     }
 
     /// Starts the current state's entry again next frame, as if the state had just
     /// been entered: a second jump straight after the first.
-    #[inline]
     pub fn restart(&mut self) {
         self.table.now = None;
     }
 }
 
-#[inline]
 fn enlist_states<S: StateKey>(mut world: DeferredWorld, _: HookContext) {
     // After the plugin's own animation job and before the blends' and the layers', so
     // that a blend or a layer started here is posed in the same frame.
@@ -613,7 +582,6 @@ type Animated<'w, 's, S> = (
 );
 
 /// Sets the animation of every entity with a state `S` and a table for it.
-#[inline]
 fn run_states<S: StateKey>(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Animated<S>>(world, state, |(scenes, mut entities)| {
         for (state, mut by_state, mut player, blend, layers) in &mut entities {
@@ -645,7 +613,6 @@ fn run_states<S: StateKey>(world: &mut World, state: &mut State, _: Duration) {
 /// Whether nothing is left to do for an entry on the body whose state is playing: the
 /// player has its speed and repeat (not yet, while a cross-fade to it is under way).
 /// An entry on a layer is settled as soon as it is started.
-#[inline]
 fn settled(entry: &Entry, layer: Option<(usize, BoneMask)>, player: &AnimationPlayer) -> bool {
     let Some(number) = entry.number else {
         return true;
@@ -684,18 +651,15 @@ pub struct StateFrames {
 
 impl StateFrames {
     /// Frames `first` to `last` of the sheet, both included, over and over.
-    #[inline]
     pub const fn range(first: u32, last: u32) -> Self {
         Self::of(Frames::Range { first, last })
     }
 
     /// These frames in this order, over and over.
-    #[inline]
     pub const fn list(frames: &'static [u32]) -> Self {
         Self::of(Frames::List(frames))
     }
 
-    #[inline]
     const fn of(frames: Frames) -> Self {
         StateFrames {
             frames,
@@ -707,14 +671,12 @@ impl StateFrames {
     }
 
     /// Each frame shown for `seconds`.
-    #[inline]
     pub const fn with_seconds(mut self, seconds: f32) -> Self {
         self.frame_seconds = Some(seconds);
         self
     }
 
     /// With another rule for what happens after the last frame.
-    #[inline]
     pub const fn with_repeat(mut self, repeat: Repeat) -> Self {
         self.repeat = repeat;
         self
@@ -722,20 +684,17 @@ impl StateFrames {
 
     /// Played once, stopping on the last frame (a
     /// [`SpriteAnimationFinished`](crate::SpriteAnimationFinished) is sent then).
-    #[inline]
     pub const fn once(self) -> Self {
         self.with_repeat(Repeat::Once)
     }
 
     /// At this speed.
-    #[inline]
     pub const fn with_speed(mut self, speed: f32) -> Self {
         self.speed = speed;
         self
     }
 
     /// Its speed follows the table's [`SpriteAnimByState::pace`].
-    #[inline]
     pub const fn paced(mut self) -> Self {
         self.paced = true;
         self
@@ -743,14 +702,12 @@ impl StateFrames {
 }
 
 impl From<(u32, u32)> for StateFrames {
-    #[inline]
     fn from((first, last): (u32, u32)) -> Self {
         StateFrames::range(first, last)
     }
 }
 
 impl From<&'static [u32]> for StateFrames {
-    #[inline]
     fn from(frames: &'static [u32]) -> Self {
         StateFrames::list(frames)
     }
@@ -790,7 +747,6 @@ pub struct SpriteAnimByState<S: StateKey> {
 }
 
 impl<S: StateKey> Default for SpriteAnimByState<S> {
-    #[inline]
     fn default() -> Self {
         Self::new()
     }
@@ -798,7 +754,6 @@ impl<S: StateKey> Default for SpriteAnimByState<S> {
 
 impl<S: StateKey> SpriteAnimByState<S> {
     /// An empty table: add its entries with [`SpriteAnimByState::with`].
-    #[inline]
     pub fn new() -> Self {
         SpriteAnimByState {
             entries: Vec::new(),
@@ -811,13 +766,11 @@ impl<S: StateKey> SpriteAnimByState<S> {
     /// Adds an entry: in `state` (any value of it, if it carries data), show `frames`.
     /// A pair is enough (`(4, 7)`: frames 4 to 7), a [`StateFrames`] says more. A
     /// second entry for the same state replaces the first.
-    #[inline]
     pub fn with(self, state: S, frames: impl Into<StateFrames>) -> Self {
         self.with_key(state.key(), frames)
     }
 
     /// The same by the state's number ([`StateKey::key`]).
-    #[inline]
     pub fn with_key(mut self, key: u32, frames: impl Into<StateFrames>) -> Self {
         let frames = frames.into();
         match self.entries.iter_mut().find(|entry| entry.0 == key) {
@@ -828,27 +781,23 @@ impl<S: StateKey> SpriteAnimByState<S> {
     }
 
     /// The entry of `state`, if the table has one.
-    #[inline]
     pub fn get(&self, state: &S) -> Option<&StateFrames> {
         find_frames(&self.entries, state.key())
     }
 
     /// The number ([`StateKey::key`]) of the state last shown; `None` before the
     /// first.
-    #[inline]
     pub fn current(&self) -> Option<u32> {
         self.now
     }
 
     /// Starts the current state's frames again next frame, as if the state had just
     /// been entered.
-    #[inline]
     pub fn restart(&mut self) {
         self.now = None;
     }
 }
 
-#[inline]
 fn find_frames(entries: &[(u32, StateFrames)], key: u32) -> Option<&StateFrames> {
     entries
         .iter()
@@ -858,7 +807,6 @@ fn find_frames(entries: &[(u32, StateFrames)], key: u32) -> Option<&StateFrames>
 
 /// Gives `animation` the frames of the state numbered `key`, if that is not the state
 /// showing (`now`), and keeps its speed at the entry's. True if the state changed.
-#[inline]
 fn show(
     entries: &[(u32, StateFrames)],
     now: &mut Option<u32>,
@@ -890,7 +838,6 @@ fn show(
     changed
 }
 
-#[inline]
 fn enlist_sprite_states<S: StateKey>(mut world: DeferredWorld, _: HookContext) {
     // Before the sprite animations' own job, so that the first frame of a new state
     // shows in the frame the state changed.
@@ -904,7 +851,6 @@ type Shown<S> = (
 );
 
 /// Sets the frames of every sprite with a state `S` and a table for it.
-#[inline]
 fn run_sprite_states<S: StateKey>(world: &mut World, state: &mut State, _: Duration) {
     jobs::each::<Shown<S>>(world, state, |(state, mut by_state, mut animation)| {
         let key = state.key();

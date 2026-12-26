@@ -50,7 +50,6 @@ const MAX_TRUNK: usize = 16;
 /// The most bones the points turn.
 const MAX_BONES: usize = 24;
 
-#[inline]
 fn sqrt(value: f32) -> f32 {
     ps2_rt::float::sqrt(value)
 }

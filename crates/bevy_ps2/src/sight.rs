@@ -134,18 +134,15 @@ pub struct LineOfSight {
 impl LineOfSight {
     /// Looks for this entity, with the usual range (20 m), cone (60° each side) and
     /// eye (1.6 m up), every frame, with no memory.
-    #[inline]
     pub const fn of(target: Entity) -> LineOfSight {
         LineOfSight::new(SightTarget::Entity(target))
     }
 
     /// Looks for anything whose collider is on one of these layers.
-    #[inline]
     pub const fn of_layers(layers: u16) -> LineOfSight {
         LineOfSight::new(SightTarget::Layers(layers))
     }
 
-    #[inline]
     const fn new(target: SightTarget) -> LineOfSight {
         LineOfSight {
             target,
@@ -160,21 +157,18 @@ impl LineOfSight {
     }
 
     /// The same, seeing this far.
-    #[inline]
     pub const fn range(mut self, metres: f32) -> LineOfSight {
         self.range = metres;
         self
     }
 
     /// The same, seeing `half_angle` radians to each side of straight ahead.
-    #[inline]
     pub const fn cone(mut self, half_angle: f32) -> LineOfSight {
         self.half_angle = half_angle;
         self
     }
 
     /// The same, seeing all round.
-    #[inline]
     pub const fn all_round(mut self) -> LineOfSight {
         self.half_angle = PI;
         self
@@ -182,7 +176,6 @@ impl LineOfSight {
 
     /// The same, with the eye this high and the point looked at on an entity this
     /// high over its place.
-    #[inline]
     pub const fn heights(mut self, eye: f32, target: f32) -> LineOfSight {
         self.eye_height = eye;
         self.target_height = target;
@@ -190,21 +183,18 @@ impl LineOfSight {
     }
 
     /// The same, looking once in this many frames.
-    #[inline]
     pub const fn every(mut self, frames: u8) -> LineOfSight {
         self.every = frames;
         self
     }
 
     /// The same, remembering a lost target for this long.
-    #[inline]
     pub const fn memory(mut self, seconds: f32) -> LineOfSight {
         self.memory = seconds;
         self
     }
 
     /// The same, with colliders on these layers in the way too.
-    #[inline]
     pub const fn blocked_by(mut self, layers: u16) -> LineOfSight {
         self.blockers = layers;
         self
@@ -246,7 +236,6 @@ pub struct Seen {
 
 impl Seen {
     /// The target was seen at the last look (and is not merely remembered).
-    #[inline]
     pub fn in_sight(&self) -> bool {
         self.target.is_some() && self.seconds_since == 0.0
     }
@@ -292,7 +281,6 @@ pub struct SightChanged {
 /// // Can the camera see the pickup? (For a hint arrow, asked when the game likes.)
 /// let seen = sees(Some(collision), eye, forwards, pickup, 40.0, 0.6).is_some();
 /// ```
-#[inline]
 pub fn sees(
     level: Option<&Collision>,
     eye: Vec3,
@@ -309,7 +297,6 @@ pub fn sees(
 }
 
 /// The part of [`sees`] that costs no line: range and cone.
-#[inline]
 fn in_view(eye: Vec3, facing: Vec3, point: Vec3, range: f32, half_angle: f32) -> Option<f32> {
     let way = point - eye;
     let squared = way.length_squared();
@@ -324,7 +311,6 @@ fn in_view(eye: Vec3, facing: Vec3, point: Vec3, range: f32, half_angle: f32) ->
     Some(distance)
 }
 
-#[inline]
 fn enlist_sight(mut world: DeferredWorld, context: HookContext) {
     jobs::enlist::<LineOfSight>(&mut world, watch);
     register_message::<SightChanged>(&mut world);
@@ -353,7 +339,6 @@ struct Watch {
 
 /// The job: every viewer whose turn it is looks, against the world as it is; then
 /// what changed is written and told.
-#[inline]
 fn watch(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     // A stopped clock: nobody looks, and nothing is forgotten.
@@ -420,7 +405,6 @@ fn watch(world: &mut World, state: &mut State, delta: Duration) {
 }
 
 /// One look: whom `viewer` sees, the point seen and how far it is.
-#[inline]
 fn look(
     world: &World,
     viewer: Entity,
@@ -530,7 +514,6 @@ pub struct GroundProbe {
 }
 
 impl Default for GroundProbe {
-    #[inline]
     fn default() -> GroundProbe {
         GroundProbe::new(10.0)
     }
@@ -538,13 +521,11 @@ impl Default for GroundProbe {
 
 impl GroundProbe {
     /// Looks this far down.
-    #[inline]
     pub const fn new(reach: f32) -> GroundProbe {
         GroundProbe { reach, lift: 0.5 }
     }
 
     /// The same, with the line starting this far above the entity's place.
-    #[inline]
     pub const fn lift(mut self, metres: f32) -> GroundProbe {
         self.lift = metres;
         self
@@ -571,7 +552,6 @@ pub struct Ground {
 
 impl Default for Ground {
     /// Nothing found yet.
-    #[inline]
     fn default() -> Ground {
         Ground {
             found: false,
@@ -582,7 +562,6 @@ impl Default for Ground {
     }
 }
 
-#[inline]
 fn enlist_ground(mut world: DeferredWorld, context: HookContext) {
     jobs::enlist::<GroundProbe>(&mut world, probe);
     // (As for `Seen`: not with `#[require]`.)
@@ -605,7 +584,6 @@ struct Probes {
 }
 
 /// The job: a line down from each probe; what is different is written.
-#[inline]
 fn probe(world: &mut World, state: &mut State, _: Duration) {
     let state = state.get_or_insert_with(|| {
         Box::new(Probes {
@@ -654,7 +632,6 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
 /// `Every` (frames) and `Blockers` (a layer mask). Text (a name to look for) gives
 /// none: looking for one named object is set in code, with [`LineOfSight::of`].
 impl crate::FromProperty for LineOfSight {
-    #[inline]
     fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let mut sight = LineOfSight::of_layers(value.number()? as u16);
         let number = |name| all.number(name);
@@ -673,7 +650,6 @@ impl crate::FromProperty for LineOfSight {
 /// `app.property::<GroundProbe>("GroundProbe")`: the property's number is how far down
 /// it looks, in metres; `Lift` beside it how far above the object the line starts.
 impl crate::FromProperty for GroundProbe {
-    #[inline]
     fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let probe = GroundProbe::new(value.number()?);
         Some(probe.lift(all.number("Lift").unwrap_or(probe.lift)))

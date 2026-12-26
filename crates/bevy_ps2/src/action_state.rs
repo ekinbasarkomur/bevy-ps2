@@ -44,8 +44,7 @@ use crate::collide::Character;
 use crate::input::Port;
 use crate::jobs::{self, State};
 use crate::motor::MoveIntent;
-use bevy_ecs::component::{ComponentId, Mutable, RequiredComponentsRegistrator, StorageType};
-use bevy_ecs::lifecycle::{ComponentHook, HookContext};
+use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::Vec2;
@@ -76,28 +75,10 @@ const NEVER: f32 = 1.0e9;
 /// // Cut scene: the game takes the hero over.
 /// commands.entity(hero).remove::<PlayerInput>();
 /// ```
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+#[component(on_remove = let_go)]
+#[require(ActionState)]
 pub struct PlayerInput(pub Port);
-
-// Written out, where `#[derive(Component)]` with `#[require(ActionState)]` would do
-// the same: the derive's `register_required_components` is not `#[inline]`, and with
-// it in the crate `quads` and `rally`, which use none of this, came out 13 KB and
-// 18 KB larger on the web (measured on a Mac, 27 December 2026; the hooks alone cost
-// nothing). The same for `MoveFromAction` below.
-impl Component for PlayerInput {
-    const STORAGE_TYPE: StorageType = StorageType::Table;
-    type Mutability = Mutable;
-
-    #[inline]
-    fn on_remove() -> Option<ComponentHook> {
-        Some(let_go)
-    }
-
-    #[inline]
-    fn register_required_components(_: ComponentId, required: &mut RequiredComponentsRegistrator) {
-        required.register_required(ActionState::default);
-    }
-}
 
 /// What is asked of each action, by a controller or by the game, until the next frame
 /// takes it.
@@ -118,7 +99,6 @@ impl Wanted {
     };
 
     /// Every action as a map has it.
-    #[inline]
     fn of(map: &ActionMap) -> Wanted {
         let mut wanted = Wanted::NOTHING;
         for index in 0..ACTIONS {
@@ -184,7 +164,6 @@ pub struct ActionState {
 }
 
 impl Default for ActionState {
-    #[inline]
     fn default() -> ActionState {
         ActionState {
             wanted: Wanted::NOTHING,
@@ -202,42 +181,35 @@ impl Default for ActionState {
 impl ActionState {
     /// The action's place in the tables; a number past the end counts as the last, as
     /// in the action map.
-    #[inline]
     fn index(action: Action) -> usize {
         (action.0 as usize).min(ACTIONS - 1)
     }
 
-    #[inline]
     fn bit(action: Action) -> u16 {
         1 << Self::index(action)
     }
 
     /// True while the action is held.
-    #[inline]
     pub fn pressed(&self, action: Action) -> bool {
         self.pressed & Self::bit(action) != 0
     }
 
     /// True only in the frame the action goes down.
-    #[inline]
     pub fn just_pressed(&self, action: Action) -> bool {
         self.pressed & !self.was & Self::bit(action) != 0
     }
 
     /// True only in the frame the action comes up.
-    #[inline]
     pub fn just_released(&self, action: Action) -> bool {
         !self.pressed & self.was & Self::bit(action) != 0
     }
 
     /// The action as one number: see the table at [`Binding`](crate::Binding).
-    #[inline]
     pub fn value(&self, action: Action) -> f32 {
         self.value[Self::index(action)]
     }
 
     /// The action as a direction, length up to 1, right and up positive.
-    #[inline]
     pub fn axis(&self, action: Action) -> Vec2 {
         self.axis[Self::index(action)]
     }
@@ -248,7 +220,6 @@ impl ActionState {
     /// ten frames' time), for a shot that is charged and let go; after that it is 0.
     ///
     /// [`just_released`]: Self::just_released
-    #[inline]
     pub fn held(&self, action: Action) -> f32 {
         self.held[Self::index(action)]
     }
@@ -267,20 +238,17 @@ impl ActionState {
     ///
     /// `pressed_within(action, 0.0)` is [`just_pressed`](Self::just_pressed) of a press
     /// not yet used.
-    #[inline]
     pub fn pressed_within(&self, action: Action, seconds: f32) -> bool {
         self.since[Self::index(action)] <= seconds
     }
 
     /// Uses the action's last press up: [`pressed_within`](Self::pressed_within) is
     /// false from now until the action goes down again. Nothing else changes.
-    #[inline]
     pub fn consume(&mut self, action: Action) {
         self.since[Self::index(action)] = NEVER;
     }
 
     /// Asks for the action as one number and whether it counts as pressed.
-    #[inline]
     fn want(&mut self, action: Action, pressed: bool, value: f32, axis: Vec2) {
         let (index, bit) = (Self::index(action), Self::bit(action));
         self.taps &= !bit;
@@ -295,19 +263,16 @@ impl ActionState {
 
     /// For an entity the game drives: the action is down from the next frame on, with
     /// the value 1, until [`release`](Self::release).
-    #[inline]
     pub fn press(&mut self, action: Action) {
         self.want(action, true, 1.0, Vec2::X);
     }
 
     /// The action is up from the next frame on.
-    #[inline]
     pub fn release(&mut self, action: Action) {
         self.want(action, false, 0.0, Vec2::ZERO);
     }
 
     /// [`press`](Self::press) or [`release`](Self::release), by `down`.
-    #[inline]
     pub fn set_pressed(&mut self, action: Action, down: bool) {
         if down {
             self.press(action);
@@ -318,7 +283,6 @@ impl ActionState {
 
     /// The action is down for the next frame alone and lets go by itself: one
     /// `just_pressed`, then one `just_released`.
-    #[inline]
     pub fn tap(&mut self, action: Action) {
         self.press(action);
         self.taps |= Self::bit(action);
@@ -327,7 +291,6 @@ impl ActionState {
     /// The action as one number from −1 to 1 (a wheel, a throttle), from the next
     /// frame on. It counts as pressed from half way, either way, as a stick's axis
     /// does in the action map.
-    #[inline]
     pub fn set_value(&mut self, action: Action, value: f32) {
         let value = value.clamp(-1.0, 1.0);
         self.want(
@@ -341,7 +304,6 @@ impl ActionState {
     /// The action as a direction (a stick), from the next frame on: right and up
     /// positive, a length of 1 is all the way and longer counts as 1. It counts as
     /// pressed from half way, as a stick does in the action map.
-    #[inline]
     pub fn set_axis(&mut self, action: Action, axis: Vec2) {
         let axis = axis.clamp_length_max(1.0);
         let length = axis.length();
@@ -349,7 +311,6 @@ impl ActionState {
     }
 
     /// Every action is up from the next frame on.
-    #[inline]
     pub fn release_all(&mut self) {
         self.taps = 0;
         self.wanted = Wanted::NOTHING;
@@ -358,7 +319,6 @@ impl ActionState {
     /// Asks for every action as `map` has it: what the engine does each frame for an
     /// entity with a [`PlayerInput`], with that port's map. For an action map of your
     /// own (a replay kept by the game, say).
-    #[inline]
     pub fn read(&mut self, map: &ActionMap) {
         (self.wanted, self.taps) = (Wanted::of(map), 0);
     }
@@ -367,7 +327,6 @@ impl ActionState {
     /// `seconds`. The engine calls this once a frame for every `ActionState`; call it
     /// yourself only for a state that is not a component (in a test, or a simulation
     /// that runs ahead).
-    #[inline]
     pub fn step(&mut self, seconds: f32) {
         self.was = self.pressed;
         self.pressed = self.wanted.pressed;
@@ -422,7 +381,9 @@ impl ActionState {
 /// when one is due; the speeds are left alone. A system of the game's that also writes
 /// those four fields is overruled: remove this component while the game drives the
 /// intent itself.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Component, Clone, Copy, Debug, PartialEq)]
+#[component(on_add = enlist_glue)]
+#[require(ActionState, MoveIntent)]
 pub struct MoveFromAction {
     /// The action whose direction ([`ActionState::axis`]) is the intent's `wish`: one
     /// bound to a stick, the d-pad or both.
@@ -439,26 +400,9 @@ pub struct MoveFromAction {
     pub jump_buffer: f32,
 }
 
-impl Component for MoveFromAction {
-    const STORAGE_TYPE: StorageType = StorageType::Table;
-    type Mutability = Mutable;
-
-    #[inline]
-    fn on_add() -> Option<ComponentHook> {
-        Some(enlist_glue)
-    }
-
-    #[inline]
-    fn register_required_components(_: ComponentId, required: &mut RequiredComponentsRegistrator) {
-        required.register_required(ActionState::default);
-        required.register_required(MoveIntent::default);
-    }
-}
-
 impl MoveFromAction {
     /// Walks by this action's direction; no running, jumping or crouching until the
     /// actions for them are named.
-    #[inline]
     pub fn new(stick: Action) -> MoveFromAction {
         MoveFromAction {
             stick,
@@ -470,47 +414,40 @@ impl MoveFromAction {
     }
 
     /// Runs while this action is held.
-    #[inline]
     pub fn run(mut self, action: Action) -> Self {
         self.run = Some(action);
         self
     }
 
     /// Jumps when this action is pressed.
-    #[inline]
     pub fn jump(mut self, action: Action) -> Self {
         self.jump = Some(action);
         self
     }
 
     /// Crouches while this action is held.
-    #[inline]
     pub fn crouch(mut self, action: Action) -> Self {
         self.crouch = Some(action);
         self
     }
 
     /// A jump pressed up to `seconds` before landing is made on landing.
-    #[inline]
     pub fn buffer(mut self, seconds: f32) -> Self {
         self.jump_buffer = seconds;
         self
     }
 }
 
-#[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_early_last::<ActionState>(&mut world, fill);
 }
 
-#[inline]
 fn enlist_glue(mut world: DeferredWorld, _: HookContext) {
     // With `Rotate`'s rank: before `MOVE`, whichever component came first.
     jobs::enlist_first::<MoveFromAction>(&mut world, jobs::ROTATE, drive);
 }
 
 /// A [`PlayerInput`] is taken away (or its entity is going): nobody holds anything.
-#[inline]
 fn let_go(mut world: DeferredWorld, context: HookContext) {
     if let Some(mut state) = world.get_mut::<ActionState>(context.entity) {
         state.release_all();
@@ -523,7 +460,6 @@ fn let_go(mut world: DeferredWorld, context: HookContext) {
 /// (The two players' actions are copied out first and the states are then walked with
 /// a plain query, as in `motor.rs`: written as a system with a resource and a query
 /// for parameters, this job made games that have no `ActionState` larger.)
-#[inline]
 fn fill(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     let ports = world
@@ -542,7 +478,6 @@ fn fill(world: &mut World, state: &mut State, delta: Duration) {
 
 /// The job before [`jobs::MOVE`]: every [`MoveFromAction`] writes its entity's intent,
 /// and only when it is different, so `Changed<MoveIntent>` still means something.
-#[inline]
 fn drive(world: &mut World, state: &mut State, _: Duration) {
     type Movers = (
         &'static MoveFromAction,
@@ -576,7 +511,6 @@ fn drive(world: &mut World, state: &mut State, _: Duration) {
 /// `app.property::<PlayerInput>("Player")`: the property's number is the player, 1 for
 /// the controller in port 1 and 2 for the one in port 2. Any other value gives none.
 impl crate::FromProperty for PlayerInput {
-    #[inline]
     fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
         match value.number()? {
             1.0 => Some(PlayerInput(Port::ONE)),

@@ -1023,7 +1023,6 @@ fn capsule_move(
 /// `app.property::<Character>("Character")`: a character of the usual sizes, changed by
 /// the numbers beside the property: `Radius`, `Height`, `Step` and `Jump`.
 impl crate::FromProperty for Character {
-    #[inline]
     fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = Character::default();
         Some(Character {

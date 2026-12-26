@@ -102,7 +102,6 @@ pub struct Hitbox {
 impl Hitbox {
     /// A hit area of this shape, switched off, seeing every collider that is not a
     /// trigger.
-    #[inline]
     pub const fn new(shape: HitShape, damage: Damage) -> Hitbox {
         Hitbox {
             shape,
@@ -118,59 +117,50 @@ impl Hitbox {
     }
 
     /// A capsule from `a` to `b` (see [`HitShape::Capsule`]).
-    #[inline]
     pub const fn capsule(a: Vec3, b: Vec3, radius: f32, damage: Damage) -> Hitbox {
         Hitbox::new(HitShape::Capsule { a, b, radius }, damage)
     }
 
     /// A ball at `centre`.
-    #[inline]
     pub const fn ball(centre: Vec3, radius: f32, damage: Damage) -> Hitbox {
         Hitbox::new(HitShape::Ball { centre, radius }, damage)
     }
 
     /// A box reaching `half` each way from `centre`.
-    #[inline]
     pub const fn cuboid(centre: Vec3, half: Vec3, damage: Damage) -> Hitbox {
         Hitbox::new(HitShape::Box { centre, half }, damage)
     }
 
     /// The same, hitting only what `filter` sees.
-    #[inline]
     pub const fn with_filter(mut self, filter: HitFilter) -> Hitbox {
         self.filter = filter;
         self
     }
 
     /// The same, attacking for `owner`.
-    #[inline]
     pub const fn owned_by(mut self, owner: Entity) -> Hitbox {
         self.owner = Some(owner);
         self
     }
 
     /// The same, testing at most `shapes` places between two frames.
-    #[inline]
     pub const fn with_sweep(mut self, shapes: u8) -> Hitbox {
         self.sweep = shapes;
         self
     }
 
     /// The same, switched on from the start (a spike that always hurts).
-    #[inline]
     pub const fn on(mut self) -> Hitbox {
         self.active = true;
         self
     }
 
     /// Whom it has hit since it was last switched on, in the order they were hit.
-    #[inline]
     pub fn hit(&self) -> &[Entity] {
         &self.once
     }
 
     /// Where the shape is in the world for an entity at `at`.
-    #[inline]
     pub fn placed(&self, at: &GlobalTransform) -> PlacedHitbox {
         let axes = at.affine().matrix3;
         let lengths = [
@@ -231,7 +221,6 @@ pub enum PlacedHitbox {
     },
 }
 
-#[inline]
 fn enlist_hitbox(mut world: DeferredWorld, _: HookContext) {
     damage::message::<HitLanded>(&mut world);
     jobs::enlist_late::<Hitbox>(&mut world, swing);
@@ -248,7 +237,6 @@ type Swinging<'w, 's> = (
 /// The job of a game with a [`Hitbox`]: once every entity's place in the world is
 /// known, tests each active one and sends its hits.
 #[optimize(speed)]
-#[inline]
 fn swing(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Swinging>(
         world,
@@ -358,7 +346,6 @@ fn swing(world: &mut World, state: &mut State, _: Duration) {
 /// How many places between last frame's and this frame's a shape that moved (the square
 /// of how far) is tested at: none when it barely moved, otherwise one for each of its
 /// own `thickness` it moved, at most `most`.
-#[inline]
 fn steps(moved_squared: f32, thickness: f32, most: u8) -> u32 {
     let thickness = thickness.max(0.01);
     if most == 0 || moved_squared <= thickness * thickness * 0.0625 {
@@ -371,7 +358,6 @@ fn steps(moved_squared: f32, thickness: f32, most: u8) -> u32 {
 /// [`damage::target_of`]) or this swing has hit that target before. `line` is the part
 /// of the hit area that found it: the hit's place is the point of the collider nearest
 /// to it.
-#[inline]
 #[allow(clippy::too_many_arguments)]
 fn land(
     overlaps: &Overlaps,
@@ -419,7 +405,6 @@ fn land(
 
 /// The point of a collider's shape nearest to `from`, and the direction from there
 /// towards `from` (up, when `from` is inside the shape).
-#[inline]
 fn contact(solid: &Solid, from: Vec3) -> (Vec3, Vec3) {
     let unit = |way: Vec3| {
         let length = way.length_squared();
@@ -441,7 +426,6 @@ fn contact(solid: &Solid, from: Vec3) -> (Vec3, Vec3) {
 /// Whether a turned box (`half[n]` each way from `centre` along `axes[n]`) and a
 /// collider's shape overlap; touching counts.
 #[optimize(speed)]
-#[inline]
 fn box_touches(centre: Vec3, axes: &[Vec3; 3], half: Vec3, solid: &Solid) -> bool {
     if solid.radius >= 0.0 {
         // The nearest point of the box to the ball's middle is within the ball?
@@ -526,7 +510,6 @@ pub struct HitboxWindow {
 
 impl HitboxWindow {
     /// On between the animation events called `on` and `off`.
-    #[inline]
     pub fn events(on: impl Into<Cow<'static, str>>, off: impl Into<Cow<'static, str>>) -> Self {
         HitboxWindow {
             on: on.into(),
@@ -540,7 +523,6 @@ impl HitboxWindow {
     }
 
     /// On from `from` to `to` seconds after each [`start`](HitboxWindow::start).
-    #[inline]
     pub const fn time(from: f32, to: f32) -> Self {
         HitboxWindow {
             on: Cow::Borrowed(""),
@@ -554,7 +536,6 @@ impl HitboxWindow {
     }
 
     /// The same, listening to the animation events of `player` only.
-    #[inline]
     pub fn of_player(mut self, player: Entity) -> Self {
         self.player = Some(player);
         self
@@ -562,20 +543,17 @@ impl HitboxWindow {
 
     /// The attack begins now: the timed window counts from here. (Starting again
     /// before it is over begins a new swing.)
-    #[inline]
     pub fn start(&mut self) {
         self.clock = Some(0.0);
     }
 
     /// Stops the timed window where it is and leaves the hitbox off (the attack was
     /// interrupted).
-    #[inline]
     pub fn cancel(&mut self) {
         self.clock = Some(f32::INFINITY);
     }
 
     /// Whether the timed window is still running (on, or waiting to be).
-    #[inline]
     pub fn running(&self) -> bool {
         self.clock.is_some()
     }
@@ -583,7 +561,6 @@ impl HitboxWindow {
     /// Moves the timed window on by `seconds`: whether the hitbox is on for this
     /// frame, or `None` when the window is not running. A window shorter than the
     /// frame that passes it is still on for that one frame.
-    #[inline]
     fn tick(&mut self, seconds: f32) -> Option<bool> {
         let before = self.clock?;
         let now = before + seconds;
@@ -596,7 +573,6 @@ impl HitboxWindow {
     }
 }
 
-#[inline]
 fn enlist_window(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<HitboxWindow>(&mut world, open_windows);
 }
@@ -612,7 +588,6 @@ type Opening<'w, 's> = (
 const PARENTS: usize = 16;
 
 /// The job of a game with a [`HitboxWindow`]: switches hitboxes on and off.
-#[inline]
 fn open_windows(world: &mut World, state: &mut State, delta: Duration) {
     jobs::with::<Opening>(
         world,
@@ -703,7 +678,6 @@ pub struct AimProbe {
 }
 
 impl Default for AimProbe {
-    #[inline]
     fn default() -> AimProbe {
         AimProbe {
             reach: 100.0,
@@ -719,19 +693,16 @@ pub struct Aimed(pub Option<FirstHit>);
 
 impl Aimed {
     /// The entity whose collider is aimed at; `None` for the level or for nothing.
-    #[inline]
     pub fn entity(&self) -> Option<Entity> {
         self.0.and_then(|hit| hit.entity())
     }
 
     /// The point aimed at.
-    #[inline]
     pub fn point(&self) -> Option<Vec3> {
         self.0.map(|hit| hit.point())
     }
 }
 
-#[inline]
 fn enlist_probe(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late::<AimProbe>(&mut world, probe);
 }
@@ -753,7 +724,6 @@ type Probing<'w, 's> = (
 );
 
 /// The job of a game with an [`AimProbe`].
-#[inline]
 fn probe(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<Probing>(
         world,
@@ -776,7 +746,6 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
 /// (which collider layers it hits; all unless set). Switched off, as from
 /// [`Hitbox::capsule`]: a [`HitboxWindow`] or the game switches it on.
 impl crate::FromProperty for Hitbox {
-    #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
         let radius = value.number()?;
         let number = |name| all.number(name);
@@ -797,7 +766,6 @@ impl crate::FromProperty for Hitbox {
 /// `HitboxWindowOff` beside it the one that switches it off; a switch or a number
 /// instead of text, or no `HitboxWindowOff`, means `hit_on` and `hit_off`.
 impl crate::FromProperty for HitboxWindow {
-    #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
         let on = value.text().unwrap_or("hit_on");
         let off = all.text("HitboxWindowOff").unwrap_or("hit_off");

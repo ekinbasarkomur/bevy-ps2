@@ -106,7 +106,6 @@ pub struct TileBody {
 }
 
 impl Default for TileBody {
-    #[inline]
     fn default() -> TileBody {
         TileBody {
             half_size: Vec2::splat(8.0),
@@ -120,7 +119,6 @@ impl Default for TileBody {
 
 impl TileBody {
     /// A body of this half width and half height that falls (a side view).
-    #[inline]
     pub fn new(half_size: Vec2) -> TileBody {
         TileBody {
             half_size,
@@ -129,7 +127,6 @@ impl TileBody {
     }
 
     /// A body of this half width and half height seen from above: no gravity.
-    #[inline]
     pub fn top_down(half_size: Vec2) -> TileBody {
         TileBody {
             half_size,
@@ -139,7 +136,6 @@ impl TileBody {
     }
 
     /// The same body, moving on this tile map only.
-    #[inline]
     pub fn on(mut self, map: Entity) -> TileBody {
         self.on = Some(map);
         self
@@ -147,14 +143,12 @@ impl TileBody {
 
     /// The same body with this gravity (pixels a second each second) and this fastest
     /// fall (pixels a second).
-    #[inline]
     pub fn falling(mut self, gravity: f32, max_fall: f32) -> TileBody {
         (self.gravity, self.max_fall) = (gravity, max_fall);
         self
     }
 
     /// Seen from above: its gravity is zero.
-    #[inline]
     pub fn is_top_down(&self) -> bool {
         self.gravity == 0.0
     }
@@ -237,7 +231,6 @@ pub struct Move2d {
 }
 
 impl Default for Move2d {
-    #[inline]
     fn default() -> Move2d {
         Move2d {
             wish: Vec2::ZERO,
@@ -259,35 +252,30 @@ impl Default for Move2d {
 impl Move2d {
     /// With these speeds, in pixels a second: along the ground, and upwards at the
     /// start of a jump.
-    #[inline]
     pub fn speeds(mut self, speed: f32, jump_speed: f32) -> Self {
         (self.speed, self.jump_speed) = (speed, jump_speed);
         self
     }
 
     /// With these seconds of coyote time and of jump buffer.
-    #[inline]
     pub fn forgiving(mut self, coyote: f32, jump_buffer: f32) -> Self {
         (self.coyote, self.jump_buffer) = (coyote, jump_buffer);
         self
     }
 
     /// With a jump whose height depends on how long the button is held.
-    #[inline]
     pub fn variable(mut self) -> Self {
         self.variable_jump = true;
         self
     }
 
     /// Wants to stand: no direction, no jump, no drop.
-    #[inline]
     pub fn stop(&mut self) {
         (self.wish, self.jump, self.jump_held, self.drop_through) =
             (Vec2::ZERO, false, false, false);
     }
 
     /// How high a jump goes with gravity `gravity`, in pixels, when the button is held.
-    #[inline]
     pub fn jump_height(&self, gravity: f32) -> f32 {
         if gravity > 0.0 {
             self.jump_speed * self.jump_speed / (2.0 * gravity)
@@ -325,7 +313,6 @@ pub struct TileKinds {
 }
 
 impl Default for TileKinds {
-    #[inline]
     fn default() -> TileKinds {
         TileKinds {
             one_way: [0; (MAX_TILE as usize + 1) / 32],
@@ -334,7 +321,6 @@ impl Default for TileKinds {
     }
 }
 
-#[inline]
 fn set_bit(bits: &mut Bits, tile: u16, on: bool) {
     // (Tile 0 is an empty cell: it is never anything.)
     if tile == 0 || tile > MAX_TILE {
@@ -348,20 +334,17 @@ fn set_bit(bits: &mut Bits, tile: u16, on: bool) {
     }
 }
 
-#[inline]
 fn bit(bits: &Bits, tile: u16) -> bool {
     tile <= MAX_TILE && bits[tile as usize / 32] >> (tile % 32) & 1 == 1
 }
 
 impl TileKinds {
     /// Nothing is a platform or a ladder yet.
-    #[inline]
     pub fn new() -> TileKinds {
         TileKinds::default()
     }
 
     /// The same with these tile numbers as platforms that can be passed from below.
-    #[inline]
     pub fn one_way(mut self, tiles: &[u16]) -> TileKinds {
         for tile in tiles {
             self.set_one_way(*tile, true);
@@ -370,7 +353,6 @@ impl TileKinds {
     }
 
     /// The same with these tile numbers as ladders.
-    #[inline]
     pub fn ladder(mut self, tiles: &[u16]) -> TileKinds {
         for tile in tiles {
             self.set_ladder(*tile, true);
@@ -379,23 +361,19 @@ impl TileKinds {
     }
 
     /// Says whether tile number `tile` is a platform that can be passed from below.
-    #[inline]
     pub fn set_one_way(&mut self, tile: u16, one_way: bool) {
         set_bit(&mut self.one_way, tile, one_way);
     }
 
     /// Says whether tile number `tile` is a ladder.
-    #[inline]
     pub fn set_ladder(&mut self, tile: u16, ladder: bool) {
         set_bit(&mut self.ladder, tile, ladder);
     }
 
-    #[inline]
     pub fn is_one_way(&self, tile: u16) -> bool {
         bit(&self.one_way, tile)
     }
 
-    #[inline]
     pub fn is_ladder(&self, tile: u16) -> bool {
         bit(&self.ladder, tile)
     }
@@ -453,14 +431,12 @@ pub struct TileContact {
 
 impl PartialEq for TileContact {
     /// By what a game can see: the eight public fields.
-    #[inline]
     fn eq(&self, other: &TileContact) -> bool {
         self.sides() == other.sides()
     }
 }
 
 impl TileContact {
-    #[inline]
     fn sides(&self) -> [bool; 8] {
         [
             self.floor,
@@ -475,13 +451,11 @@ impl TileContact {
     }
 
     /// Stopped on any of its four sides.
-    #[inline]
     pub fn any(&self) -> bool {
         self.floor || self.ceiling || self.left || self.right
     }
 
     /// Whether it was stopped on this side.
-    #[inline]
     pub fn side(&self, side: TileSide) -> bool {
         match side {
             TileSide::Floor => self.floor,
@@ -599,7 +573,6 @@ pub struct TileSweep {
 /// let up = sweep_tiles(map, Some(kinds), map_at, feet + Vec2::Y * 21.0, Vec2::new(12.0, 21.0), Vec2::Y * 77.0, false);
 /// let blocked = up.floor.is_some();
 /// ```
-#[inline]
 pub fn sweep_tiles(
     map: &TileMap,
     kinds: Option<&TileKinds>,
@@ -635,7 +608,6 @@ pub fn sweep_tiles(
 /// place and not the distance: a box that is stopped stands exactly at the tile's edge,
 /// with nothing lost to rounding.)
 #[allow(clippy::too_many_arguments)]
-#[inline]
 fn sweep_axis(
     map: &TileMap,
     kinds: Option<&TileKinds>,
@@ -724,7 +696,6 @@ fn sweep_axis(
 /// `Transform`, and a [`Move2d`] its body. (Written out because a `require` on a component of this module
 /// made every game larger, with or without the component: `quads` by 10 KB on the web.
 /// It changed how the compiler laid out code that all games share.)
-#[inline]
 fn embody(mut world: DeferredWorld, context: HookContext) {
     world
         .commands()
@@ -732,7 +703,6 @@ fn embody(mut world: DeferredWorld, context: HookContext) {
         .insert_if_new(TileBody::default());
 }
 
-#[inline]
 fn enlist(mut world: DeferredWorld, context: HookContext) {
     world
         .commands()
@@ -779,7 +749,6 @@ struct Tiles {
 }
 
 /// The maps a body moves on: the one it names, or all of them.
-#[inline]
 fn each_map<'w>(
     maps: &'w QueryState<Map>,
     world: &'w World,
@@ -802,7 +771,6 @@ fn each_map<'w>(
 
 /// `from` brought nearer to `to` by at most `by` (all of the way if `by` is not above
 /// zero).
-#[inline]
 fn approach(from: f32, to: f32, by: f32) -> f32 {
     if by <= 0.0 || (to - from).abs() <= by {
         to
@@ -815,7 +783,6 @@ fn approach(from: f32, to: f32, by: f32) -> f32 {
 
 /// The job: every [`TileBody`] is worked out against the maps as the game left them,
 /// then written (only what changed, so `Changed<..>` means it).
-#[inline]
 fn step(world: &mut World, state: &mut State, delta: Duration) {
     let seconds = delta.as_secs_f32();
     // A stopped clock: nothing moves, and a jump asked for waits.
