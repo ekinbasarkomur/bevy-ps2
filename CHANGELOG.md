@@ -118,6 +118,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the renderer now decides at run time whether a fogged mesh can go to the vector
   unit).
 
+### Fixed
+
+- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
+
 ## [0.12.0] - 2026-12-20
 
 The parkour core: collision queries, a character and camera, feet and hands placed by
