@@ -1,13 +1,26 @@
 // Runs a web build as a test under Node: same protocol as tools/ps2-test.
 // Prints the program's output, stops at "PS2TEST status=N" and exits with N
-// (124 if no result within the frame limit). Usage: node web-test.mjs <game.wasm>
+// (124 if no result within the frame limit). Usage: node web-test.mjs <game.wasm> [--frames N]
 // PS2_RAM_MB and PS2_VRAM_MB in the environment work as for a PC build.
+// The frame limit: --frames N, else PS2_TEST_FRAMES in the environment (./x sets it from
+// `test_frames` under [package.metadata.ps2] in the game's Cargo.toml), else 3000
+// (60 s of game time at 50 Hz).
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { load } from "../web/ps2.js";
 
-const file = process.argv[2];
-if (!file) { console.error("usage: node web-test.mjs <game.wasm>"); process.exit(64); }
+const usage = () => { console.error("usage: node web-test.mjs <game.wasm> [--frames N]"); process.exit(64); };
+let file = null;
+let frames = process.env.PS2_TEST_FRAMES ? Number(process.env.PS2_TEST_FRAMES) : 3000;
+for (let i = 2; i < process.argv.length; i++) {
+    const arg = process.argv[i];
+    if (arg === "--frames") frames = Number(process.argv[++i]);
+    else if (arg.startsWith("--frames=")) frames = Number(arg.slice("--frames=".length));
+    else if (file === null) file = arg;
+    else usage();
+}
+if (!file) usage();
+if (!Number.isInteger(frames) || frames <= 0) { console.error("web-test: the frame limit must be a whole number above 0"); process.exit(64); }
 
 let status = null;
 const print = (text) => {
@@ -30,12 +43,12 @@ for (const [key, variable] of [["ram_mb", "PS2_RAM_MB"], ["vram_mb", "PS2_VRAM_M
 }
 const game = await load(readFileSync(file), { print, files, memory });
 game.start();
-// A Bevy app keeps going one frame at a time; give it up to 60 s of game time at 50 Hz.
-for (let frame = 0; status === null && frame < 3000 && game.frame(); frame++);
+// A Bevy app keeps going one frame at a time; give it up to `frames` of them.
+for (let frame = 0; status === null && frame < frames && game.frame(); frame++);
 if (status === null && game.exited !== null) status = game.exited;
 
 const name = file.split("/").pop();
 if (status === 0) console.log(`web-test: PASS ${name}`);
-else if (status === null) { console.log("web-test: no result (hang or crash)"); status = 124; }
+else if (status === null) { console.log(`web-test: no result within ${frames} frames (hang or crash)`); status = 124; }
 else console.log(`web-test: FAIL status=${status}`);
 process.exit(status);

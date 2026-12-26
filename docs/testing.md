@@ -41,7 +41,7 @@ and exit with N. Other results:
 | 1 to 100 | That many checks failed |
 | 101 | The program panicked (the message is in the output, and on the TV) |
 | 102 | A CPU fault on the console: a read or write at an address that does not exist, and the like |
-| 124 | No result: the program hung or crashed before the line (after 60 s on a PC, 3000 frames on the web, 20 s without output on a console) |
+| 124 | No result: the program hung or crashed before the line (after 60 s on a PC, 3000 frames on the web unless the game asks for more (see [a longer self-test](#a-longer-self-test-on-the-web)), 20 s without output on a console) |
 | 69 | The console did not answer (is ps2link running? is `PS2HOSTNAME` right?) |
 | 75 | Another console test is running |
 
@@ -60,6 +60,23 @@ tools/matrix pc bricks hopper    # only these
 # unit tests, one at a time (the runtime's heap accounting assumes one thread)
 cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
 ```
+
+### A longer self-test on the web
+
+`tools/web-test.mjs` gives a game 3000 frames to print its result (60 s of game time at
+50 Hz), then gives up with status 124. A game whose self-test plays longer asks for more
+in its `Cargo.toml`:
+
+```toml
+[package.metadata.ps2]
+test_frames = 6000
+```
+
+`./x web <game> --test` passes that on. For one run, `PS2_TEST_FRAMES=6000` in the
+environment wins over it, and `node tools/web-test.mjs <game.wasm> --frames 6000` runs
+the test by hand. Give the length of the game's recorded run (its `Recording`) and a
+little more: the runner cannot read it from the program. The PC runner's limit is time
+(60 s), not frames, and a PC runs a test far faster than real time.
 
 `tools/matrix` prints a table at the end and fails if any example failed. A few
 examples are left out of a column for a stated reason (a program that fails on purpose,

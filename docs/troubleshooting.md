@@ -67,11 +67,13 @@ docker run --rm -v "$PWD":/src -w /src ps2dev-local \
   mips64r5900el-ps2-elf-addr2line -e target/ps2/debug/game.elf 0x0012a4c8 0x0012a3f0
 ```
 
-### `pc-test: TIMEOUT or crash before a result` / `web-test: no result (hang or crash)` / `ps2-test: TIMEOUT …` (status 124)
+### `pc-test: TIMEOUT or crash before a result` / `web-test: no result within N frames (hang or crash)` / `ps2-test: TIMEOUT …` (status 124)
 
 The program never printed `PS2TEST status=N`. Either it has no checks (a game without
 a `checks` system is not a test: use `--run`), or it stopped before reaching them: look
-at the output above the line. On a console the log is kept next to the program
+at the output above the line. On the web the runner gives up after 3000 frames (it says
+how many): a self-test longer than that needs `test_frames` in the game's `Cargo.toml`
+([Testing](testing.md#a-longer-self-test-on-the-web)). On a console the log is kept next to the program
 (`target/ps2/<profile>/<game>.elf.log`).
 
 ## Building

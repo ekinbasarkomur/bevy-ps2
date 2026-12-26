@@ -223,6 +223,10 @@ LIB=${NAME//-/_}          # cargo names libraries with "_" for "-"
 # `vram_mb = 8` under [package.metadata.ps2] in the game's Cargo.toml (docs/PLATFORMS.md).
 RAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' ram_mb)
 VRAM_MB=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' vram_mb)
+# How many frames the web test runs before it gives up: `test_frames = 6000` under
+# [package.metadata.ps2], for a game whose self-test plays longer than the 3000 frames
+# tools/web-test.mjs gives by default. PS2_TEST_FRAMES in the environment wins.
+TEST_FRAMES=$(tomln "$HOME_DIR/Cargo.toml" 'package\.metadata\.ps2' test_frames)
 # What the build holds, against a PS2's budgets. It only informs: it never fails a build.
 #   report [--elf=<file> | --wasm=<file>]
 report() { python3 -I tools/build-report.py "$ASSETS" --name="$NAME" $REPORT "$@" || true; }
@@ -357,7 +361,8 @@ web)
     echo "{\"ram_mb\": ${RAM_MB:-0}, \"vram_mb\": ${VRAM_MB:-0}}" > "$OUT/$NAME.memory.json"
     case $ACTION in
         build) echo "built $OUT/$NAME.wasm" ;;
-        test)  node tools/web-test.mjs "$OUT/$NAME.wasm" ;;
+        test)  [ -z "$TEST_FRAMES" ] || export PS2_TEST_FRAMES="${PS2_TEST_FRAMES-$TEST_FRAMES}"
+               node tools/web-test.mjs "$OUT/$NAME.wasm" ;;
         run)   echo "open http://localhost:8000/?game=$NAME   (Ctrl-C to stop)"
                python3 -m http.server 8000 --bind 0.0.0.0 --directory "$OUT" ;;
     esac ;;
