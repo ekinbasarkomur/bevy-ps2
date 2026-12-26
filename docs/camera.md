@@ -142,6 +142,8 @@ second). The spring's speed is kept in `velocity`. Because the camera lags where
 going, work out "forwards" for walking from the camera's `yaw`, not from its
 `Transform`: a direction taken from the eased place bends a straight push into a curve
 (the first game found this walking straight at a wall).
+[`MoveRelativeTo(camera)`](collision.md#moving-by-intent-components) beside a
+`MoveIntent` does exactly that for you.
 
 ## 2. Keeping it out of walls
 

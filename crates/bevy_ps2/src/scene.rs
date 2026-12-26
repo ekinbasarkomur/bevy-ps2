@@ -1391,6 +1391,18 @@ impl Scenes {
         self.scenes.get(level.0)?.collision.as_ref()
     }
 
+    /// The collision of the one loaded level that has any: `None` when none has, and
+    /// when more than one has (which one is meant must then be said).
+    #[inline]
+    pub(crate) fn only_collision(&self) -> Option<&Collision> {
+        let mut all = self
+            .scenes
+            .iter()
+            .filter_map(|scene| scene.collision.as_ref());
+        let first = all.next()?;
+        all.next().is_none().then_some(first)
+    }
+
     /// The collision of every level there is.
     #[cfg(any(feature = "debug", test))]
     pub(crate) fn collisions(&self) -> impl Iterator<Item = &Collision> {

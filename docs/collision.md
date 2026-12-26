@@ -28,6 +28,7 @@ out from PC measurements, not measured.
 | A shot or a crosshair that says which entity it hit; a punch or a blade's reach | [`Overlaps::first_hit`](reference.md#hit-queries), [`View::aimed_at`](reference.md#hit-queries), `hits_in_capsule` ([section 3b](#3b-hit-queries-shots-aiming-and-swings)) | the colliders whose boxes the question crosses |
 | A place that does something when walked into | a `Trigger` property in Blender | one more collider |
 | A player that walks on the level | [`Character`](reference.md#character) | two or three lookups a frame |
+| Characters walked by the engine from what they want (a player, guards, a crowd), with a state and messages to read | [`MoveIntent`](reference.md#moveintent) ([Moving by intent](#moving-by-intent-components)) | the walks, and nothing in a game without one |
 
 ## 1. Level collision from Blender
 
@@ -796,7 +797,9 @@ Its limits, so you can build levels around them:
   that is any slope up to 73°.
 
 `examples/hopper` (jumping across a pond), `examples/scene` and the starter from
-`./x new` all move this way.
+`./x new` all move this way. To have the engine make these calls for you, from a
+component that says what the character wants, see
+[Moving by intent](#moving-by-intent-components) below.
 
 ### A capsule, crouching and a ledge guard
 
@@ -863,6 +866,172 @@ walk, the capsule about 0.5 µs; the ledge guard adds one floor lookup (and, whe
 refuses, one or two more moves). On the console: expected, not measured. A capsule
 walk is three to six sweeps and up to two floor lookups; `CollisionStats` counts them
 ([Costs and limits](#6-costs-and-limits)).
+
+### Moving by intent (components)
+
+The block above (read the stick, turn it by the camera, choose a speed, crouch, walk,
+face the way it goes) is the same in every game on foot. With a
+[`MoveIntent`](reference.md#moveintent) on the entity the engine does it: the game
+only says what the character *wants*, and nothing in the game calls `walk`.
+
+```rust
+commands.spawn((Player, MoveIntent::default(), Transform::from_translation(start)));
+
+fn control(gamepads: Query<&Gamepad>, mut players: Query<&mut MoveIntent, With<Player>>) {
+    let (Some(pad), Ok(mut intent)) = (gamepads.iter().next(), players.single_mut()) else {
+        return;
+    };
+    intent.wish = pad.left_stick();                         // x right, y forwards
+    intent.run = pad.pressed(GamepadButton::RightTrigger);
+    intent.jump = pad.just_pressed(GamepadButton::South);
+    intent.crouch = pad.pressed(GamepadButton::East);
+}
+```
+
+`MoveIntent` brings a `Character` with the usual sizes, a
+[`CharacterState`](reference.md#characterstate) and a `Transform` with it, unless the
+entity has them. After the game's `Update` systems, and before the cameras move, each
+character with an intent is crouched and walked by it (`Character::crouch` and
+`Character::walk`, as above) on the level's collision.
+
+| Field | Default | |
+|---|---|---|
+| `wish` | zero | Where it wants to go, as a stick says it: `x` to the right, `y` forwards, length 1 is full speed (more counts as 1). Forwards is the world's −z unless the entity has a `MoveRelativeTo` |
+| `run` | `false` | At `run_speed` |
+| `jump` | `false` | Start a jump if it stands. The engine takes it: it is `false` again after the move |
+| `crouch` | `false` | Crouch; let go, it stands up where there is room |
+| `walk_speed`, `run_speed`, `crouch_speed` | 4.0, 6.5, 2.5 | Metres a second at full stick; `MoveIntent::default().speeds(3.0, 6.0, 1.5)` sets the three |
+
+**Which level.** With one level there is nothing to say: the level in play
+([`Levels`](reference.md#levels)) is used, or else the one loaded scene that has
+collision (a level from `Scenes::load_level`, or one made in code and handed over with
+`Scenes::add_collision`). With several loaded at once, put a
+[`WalkOn(level)`](reference.md#walkon) on the entity. While no level is found (one is
+still loading, or there are two and no `WalkOn`) the character stays where it is.
+
+**A character of your own.** Add the `Character` beside the intent to change its sizes,
+make it a capsule or give it a ledge guard:
+
+```rust
+commands.spawn((
+    MoveIntent::default(),
+    Character { shape: CharacterShape::Capsule, max_drop: Some(1.0), ..Character::default() },
+));
+```
+
+**Anyone can write it.** A guard, a companion or a sheep is the same component,
+written by the game's own logic rather than from a controller. `go(direction)` wants
+a direction in the world, `head_for(from, to)` wants a place and returns how far it
+still is, `stop()` wants nothing:
+
+```rust
+fn chase(player: Single<&Transform, With<Player>>,
+         mut guards: Query<(&Transform, &mut MoveIntent), With<Guard>>) {
+    for (at, mut intent) in &mut guards {
+        let far = intent.head_for(at.translation, player.translation);
+        intent.run = far > 6.0;
+        if far < 1.5 {
+            intent.stop();
+        }
+    }
+}
+```
+
+**Relative to the camera.** [`MoveRelativeTo(camera)`](reference.md#moverelativeto)
+makes "forwards" away from the camera, along the ground. It asks where the camera has
+been *told* to be, not where its eased `Transform` is ([Cameras](camera.md) says why):
+for a `FollowCamera`, from its place to its target (`Swing::Free`), its `yaw`
+(`Swing::Fixed`, and a free camera while it aims) or its target's back
+(`Swing::Behind`); for a `FirstPerson`, its `yaw`; for any other entity, the way its
+`Transform` faces.
+
+```rust
+let player = commands.spawn((Player, MoveIntent::default())).id();
+let camera = commands.spawn((Camera3d::default(), FollowCamera::new(player).stick(Port::ONE))).id();
+commands.entity(player).insert(MoveRelativeTo(camera));
+```
+
+**Facing.** [`FaceMovement { turn_speed }`](reference.md#facemovement) turns the
+entity about the upright axis until its −z (the front of a model from Blender) points
+where it wants to go, at `turn_speed` radians a second (10 unless set). Standing, it
+keeps its facing.
+
+**What it is doing: a state to read.** The engine writes a
+[`CharacterState`](reference.md#characterstate) on the entity: `Idle`, `Walking`,
+`Running`, `Crouching`, `Rising` or `Falling`. It is written only when it is
+different, so `Changed<CharacterState>` is the moment something began, the place to
+start an animation or a sound:
+
+```rust
+fn animate(mut moved: Query<(&CharacterState, &mut AnimationPlayer), Changed<CharacterState>>,
+           clips: Res<Clips>) {
+    for (state, mut player) in &mut moved {
+        player.play(match state {
+            CharacterState::Idle => clips.idle,
+            CharacterState::Walking | CharacterState::Crouching => clips.walk,
+            CharacterState::Running => clips.run,
+            CharacterState::Rising | CharacterState::Falling => clips.jump,
+        });
+    }
+}
+```
+
+`Walking` and `Running` are what it wants, not what it manages: pushed against a wall
+it is `Walking` still. `state.airborne()` and `state.grounded()` ask for either half.
+The numbers are in the `Character`, as before (`grounded`, `rising`, `crouching`,
+`held_at_ledge`).
+
+**Moments: messages.** [`Jumped { entity }`](reference.md#jumped),
+[`Landed { entity, speed }`](reference.md#landed) (how fast it was falling, in metres a
+second: about 7.5 after a jump on level ground, more after a drop) and
+[`HeldAtLedge { entity }`](reference.md#heldatledge) (once, when the ledge guard first
+holds it). They are written after `Update`; a system in `Update` reads them the frame
+after.
+
+```rust
+fn dust(mut landed: MessageReader<Landed>, places: Query<&Transform>, mut commands: Commands) {
+    for landing in landed.read() {
+        if let (true, Ok(at)) = (landing.speed > 9.0, places.get(landing.entity)) {
+            commands.spawn((puff(), Transform::from_translation(at.translation)));
+        }
+    }
+}
+```
+
+The three messages are made known when the first `MoveIntent` is added (so a game
+without one has no code for them). If a system that reads one can run before any
+`MoveIntent` exists (the character arrives later, with a level), add the message in
+the game too: `app.add_message::<Landed>()`. Bevy will not run a system whose message
+is unknown.
+
+**The pure function, or the component?** Both stay, and one game can use both.
+
+| Use `MoveIntent` when | Call `Character::walk` yourself when |
+|---|---|
+| it walks as characters do: a player, guards, a crowd | the move is not a walk on a stick: knocked back, on rails, carried by a platform, replayed from a recording of places |
+| animations and sounds should hang off a state and messages | you need the result in the same system, this frame (the job runs after `Update`) |
+| behaviour should come from data (a property in Blender) | the character walks on something that is not a level known to `Scenes`, or on two collisions in turn |
+| | a test wants one walk with nothing else round it |
+
+To take over for a while (a cutscene, a knock-back), remove the `MoveIntent` and move
+the `Transform` or call `walk` yourself; insert it again to hand back. Setting
+`character.rising` (a spring pad) works with either.
+
+It costs what the walks cost ([below](#a-capsule-crouching-and-a-ledge-guard)) and a
+few comparisons each; nothing is allocated per frame. A game with no `MoveIntent` has
+none of it: `quads`, `rally` and `hello` are the same size as before. The entity must
+not have a parent that is moved or turned (its `Transform` is taken as its place in
+the world), and characters still do not see each other or `Collider`s.
+
+`examples/motor` is three characters moved this way: a player by the controller, a
+patrol and a hopper by a few lines each. **Not run on a console yet.**
+
+**From Blender (not yet).** When custom properties map onto components (`app.property`,
+on its way), a `Character` property on an empty will make an entity with a `Character`
+and a `MoveIntent`; `Radius`, `Height`, `Step` and `Jump` will set the character's
+numbers, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` the intent's, and `FaceMovement`
+(a number: radians a second) its turning. Until then, spawn them in code at a
+[spawn point](levels.md).
 
 ## 6. Costs and limits
 
