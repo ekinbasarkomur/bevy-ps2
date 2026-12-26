@@ -106,6 +106,11 @@ mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
+#[cfg(all(
+    feature = "describe",
+    not(any(target_arch = "mips64", target_arch = "wasm32"))
+))]
+pub mod describe;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
 mod fields;
