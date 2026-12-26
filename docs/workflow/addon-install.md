@@ -11,8 +11,9 @@ tools/blender/build-addon.sh          # writes target/bevy_ps2_props.zip
 
 In Blender: **Edit → Preferences → Add-ons → the arrow at the top right → Install
 from Disk...**, choose `bevy_ps2_props.zip`, and tick "bevy-ps2 properties" if it is
-not ticked already. (Blender 4.2 and later also take it under **Get Extensions →
-Install from Disk**.)
+not ticked already. This is how the add-on's test installs it. (The zip also has an
+extension manifest, `blender_manifest.toml`; installing it as an extension has not
+been tried.)
 
 The zip holds the add-on and copies of three files it shares with the converter, so
 that both go by the same rules: `props.py` (the checks), `lod.py` (the level-of-detail

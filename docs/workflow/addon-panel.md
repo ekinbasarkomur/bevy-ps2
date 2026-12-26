@@ -106,8 +106,7 @@ and says how many are selected. Then:
   **Remove**, **Add a property**, the pickers, the flag toggles;
 - typing into an **editor** changes the active object only (it is Blender's own
   field). The two-sheets button beside it, **Copy to selected**, gives every selected
-  object the active one's value. (Or hold **Alt** while editing, as anywhere in
-  Blender.)
+  object the active one's value.
 
 ## Search
 

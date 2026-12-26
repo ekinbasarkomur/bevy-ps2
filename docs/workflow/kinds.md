@@ -197,7 +197,7 @@ Each was done on `examples/workflow`; the result is what happened.
 | In `lamp.rs`, `Field::number("Brightness", 1.0)` → `1.5` | `Lamp.C` (which sets nothing) has 1.5. `Lamp.A` keeps 2 (its prop's root says so), `Lamp.B` keeps 3.5 (its own). The check "a lamp of the level itself has the kind's default" fails, as it should |
 | Delete `.add_kind::<Door>()` from `lib.rs` | The build warns: `object 'Door': 'Kind' is 'Door', and the game has no kind called that`. `Opens`, `Open`, `Swing` are reported as unknown. At run time the door gets an [`UnknownKind`](../reference.md#unknownkind) and stands still |
 | In Blender, remove `Kind` from the object `Guard` | It is a plain empty: no `Guard`, no figure, nothing walks. The build warns nothing, since `Speed` and `Round` are still fields the game knows |
-| `.kind_property("Type")` before the kinds | Every `Kind` in the files is now an unknown property: the converter says `'Kind' is not a property the game knows`, and no object gets its kind until the files say `Type` |
+| `.kind_property("Type")` before the kinds | Every `Kind` in the files is now an unknown property: the converter says `'Kind' is not a property the game knows (did you mean 'Type'?)` for each object, and no object gets its kind until the files say `Type`. The spawner still makes guards: `Spawner` names the kind itself |
 | Add a kind in Rust, build | It is in the panel's `Kind` list and in **Add → bevy-ps2** within two seconds: [the list file](list-file.md) |
 
 Next: [When code runs](systems.md) · [Fields and their types](fields.md)

@@ -61,7 +61,7 @@ where Blender sets each.
 
 | Change | What happens |
 |---|---|
-| Set `Spawner` to `Gard` by hand | Red in the panel with "did you mean 'Guard'?". The build stops: `'Spawner' is 'Gard', and the game has no kind called that`. With `unknown_kind = "warn"` it goes on; at run time the spawner prints `Kind: there is no kind called 'Gard'` and makes nothing |
+| Set `Spawner` to `Gard` by hand | Red in the panel with "did you mean 'Guard'?". The build stops: `'Spawner' is 'Gard', and the game has no kind called that`. With `unknown_kind = "warn"` it goes on, with the warning `'Spawner' is 'Gard', and the game has no kind called that (did you mean 'Guard'?)`; at run time the spawner still makes its three, but each is an empty entity with an `UnknownKind("Gard")`, and the game prints `Kind: there is no kind called 'Gard'` for each |
 | Rename the collection `PROP_Lamp` to `PROP_Lantern` | The copies in the level still say `PropSpawn` = `Lamp`. **Mark copies** (and every export) writes the new name on them |
 
 Back to [Fields and their types](fields.md)

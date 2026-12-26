@@ -3,8 +3,7 @@
 #
 #   tools/blender/build-addon.sh [out.zip]
 #
-# Install it in Blender with Edit > Preferences > Add-ons > Install from Disk (in
-# Blender 4.2 and later also Get Extensions > Install from Disk). The zip carries
+# Install it in Blender with Edit > Preferences > Add-ons > Install from Disk. The zip carries
 # copies of the three files of tools/ the add-on shares with the converter, so that it
 # checks a scene by the same rules: props.py, lod.py and engine-properties.json.
 set -e

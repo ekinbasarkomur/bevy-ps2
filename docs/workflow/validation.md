@@ -38,6 +38,7 @@ unless the yard is clean and each of these five lines is printed.
 | A colour or vector with the wrong count of numbers | warning | `'Tint' should be 3 numbers, and is a list of 2` |
 | A reference to an object the file does not have | warning | `'Opens' names 'Lamp.Z', and there is no object called that in this file` |
 | Level-of-detail distances that do not rise | warning | `'LodDistances' should rise: each distance further than the one before` |
+| A level-of-detail list longer than `LodLevels` | warning | `'LodDistances' has 3 entries for 2 levels: the last 1 are not used` |
 | A texture size that is not a power of two | warning | `'LodTopTexture' is 100, which is not a power of two` |
 | **A `Kind` (or `Spawner`) the game does not have** | **error** | `'Kind' is 'Gost', and the game has no kind called that` |
 

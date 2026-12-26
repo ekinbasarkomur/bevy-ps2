@@ -177,10 +177,12 @@ Inside one schedule, systems run in no fixed order unless told:
 
 ## Try changing
 
+Each was done on `examples/workflow`.
+
 | Change | What happens |
 |---|---|
-| Move `patrol` from `Update` to `Startup` | It runs once, before the level exists: its loop sees no guard and nobody ever walks |
-| Add `Changed<Guard>` to `patrol`'s query | Guards walk while they keep writing to `Guard`, then stop one by one: `patrol` only writes when a point is reached, so a guard is "changed" only on those frames. `Changed` is for reacting, not for every-frame work |
-| Read `LevelLoaded` in a `Startup` system | It never sees one: the message is sent frames later, and `Startup` does not run again. Read messages in `Update` |
+| In `guard.rs`, `app.add_systems(Update, patrol)` → `add_systems(Startup, patrol)` | `patrol` runs once, before the level exists: its loop sees no guard. The guard is set up as before (`speed: 3.0`, three points in its round) and never moves: `reached: 0`, and the check "it walked" fails. Everything else passes |
+| In `door.rs`, delete the line `app.add_systems(Update, swing);` | The door still gets its `Door` from `setup` (`open: true`, `swing: 1.0471976`), but nothing turns it: `turned: 0.0`. A kind without systems is only data |
+| Delete `.add_kind::<Door>()` in `lib.rs` | Neither `setup` nor `swing` exists for the game: the object keeps its properties and gets an `UnknownKind` ([Checks](validation.md)) |
 
 Next: [Fields and their types](fields.md) · [The order things happen in](order.md)

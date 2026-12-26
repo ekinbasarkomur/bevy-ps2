@@ -127,6 +127,9 @@ class Table:
         closest known name. None if nothing is close."""
         if name in self.renamed:
             return self.renamed[name]
+        # A game that calls the kind's property something else: `Kind` meant that.
+        if name == "Kind" and self.kind_property != "Kind":
+            return self.kind_property
         lowered = {known.lower(): known for known in self.names()}
         if name.lower() in lowered:
             return lowered[name.lower()]

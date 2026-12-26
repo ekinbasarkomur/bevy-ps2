@@ -248,6 +248,9 @@ def main():
     ground["LodDistances"] = [30.0, 20.0]
     falling = [f for f in core.check_scene() if f.thing == "Ground"]
     check("distances that do not rise are found", len(falling) == 1 and "LodDistances" in falling[0].message)
+    ground["LodDistances"] = [20.0, 40.0, 80.0]
+    longer = [f for f in core.check_scene() if f.thing == "Ground"]
+    check("a list longer than the levels made is found", len(longer) == 1 and "has 3 entries for 2 levels" in longer[0].message)
     ground["LodDistances"] = [20.0, 40.0]
     select(door)
     bpy.ops.bevy_ps2.add_coarser()
