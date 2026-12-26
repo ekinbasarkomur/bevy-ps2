@@ -36,6 +36,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`cubes`](#cubes) | One feature | 3D: lit cubes, a camera, a depth buffer | [Performance: 3D](performance.md#3d) |
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
 | [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
+| [`doors`](#doors) | One feature | Doors between two levels, with phases, messages and a game state following them | [Level flow](levels.md) |
 | [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
 | [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
@@ -62,6 +63,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`mist`](#mist) | One feature | Fog by distance and a texture that moves | [Fog](effects.md#fog) |
 | [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
 | [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
+| [`motor`](#motor) | One feature | Characters moved by intent: a player and a scripted walker share one component | [Moving by intent](collision.md#moving-by-intent-components) |
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
@@ -910,6 +912,32 @@ File access: it writes a file on the development machine, reads it back and comp
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Reading and writing files directly](assets.md#reading-and-writing-files-directly) |
 | Files | `examples/files/src/lib.rs` |
+
+### `motor`
+
+Movement by components: a player and a scripted walker are both moved only by `MoveIntent`. They walk, run, jump and land (with messages counted), crouch under a beam, turn to face the way they go, and the stick is read relative to the camera.
+
+| | |
+|---|---|
+| Run | `./x pc motor --run` (a window), `./x web motor --run` (a browser), `./x ps2 motor --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. Right stick: swing the camera. Cross: jump. Circle held: crouch. In a test and on a console a recording plays the first seconds. |
+| Checks | 16 on a PC (`./x pc motor --test`) |
+| Console | Not run on a console yet |
+| Guide | [Moving by intent](collision.md#moving-by-intent-components) |
+| Files | `examples/motor/src/lib.rs` |
+
+### `doors`
+
+Level flow by components: two small levels with a door in each. A character walks through them and back; each door fires once and only for the `Traveller`, the phases go in order behind a fade, and the game's own Bevy `States` follow the messages. The doors come from Blender properties.
+
+| | |
+|---|---|
+| Run | `./x pc doors --run` (a window), `./x web doors --run` (a browser), `./x ps2 doors --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. In a test and on a console a recording holds the stick forward. |
+| Checks | 13 on a PC (`./x pc doors --test`) |
+| Console | Not run on a console yet |
+| Guide | [Level flow](levels.md) |
+| Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
 
 ## Measuring and diagnosing
 

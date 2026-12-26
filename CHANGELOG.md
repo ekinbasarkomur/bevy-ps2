@@ -73,6 +73,36 @@ yet**, nor been built for one.
   priority wins over closeness, stickiness keeps one of two equal targets while the
   view shakes (an entity without it flips every frame), removing either component stops
   the help. **Not run on a console yet.**
+- **Characters moved by components: `MoveIntent`.** The game writes what a character
+  wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
+  fields) and the engine crouches and walks it on the level, after `Update` and before
+  the cameras. The same component for a player (copied from the controller) and for
+  anyone else (`go`, `head_for`, `stop`), on any number of entities; it brings a
+  default `Character` with it, or uses the one beside it. `MoveRelativeTo(camera)`
+  reads the stick relative to where a camera has been *told* to be (a `FollowCamera`'s
+  place round its target or its `yaw`, a `FirstPerson`'s `yaw`), not its eased
+  `Transform`; `FaceMovement { turn_speed }` turns the entity the way it goes.
+  `CharacterState` (`Idle`, `Walking`, `Running`, `Crouching`, `Rising`, `Falling`) is
+  written only when it is different, for `Changed<CharacterState>`; the messages
+  `Jumped`, `Landed { speed }` and `HeldAtLedge` tell of the moments.
+  `Character::walk` and `crouch` are unchanged underneath and stay public: a game that
+  calls them itself, or has no character, has none of the new code (`hello`, `quads`
+  and `rally` pass the size guard). New file `motor.rs`; guide: docs/collision.md,
+  "Moving by intent". **Not run on a console yet.**
+- **`WalkOn(level)`, `collision_for` and `register_message`.** Which level an entity
+  walks on is found by itself (the level in play, or the one scene with collision)
+  and said with `WalkOn` when several are loaded; `collision_for(world, walk_on)` is
+  that lookup for a job of your own. `register_message::<M>` makes a message known
+  from a component's hook, so the three messages above cost nothing in a game without
+  a `MoveIntent`. A new job rank, `MOVE`, runs after animations and `Rotate` and
+  before the cameras.
+- **`examples/motor`.** Three characters and no call to `walk` in the game: a player by
+  the controller (a beam, crouching, stairs, a ledge, a jump off it, the stick relative
+  to a camera swung round), a patrol that walks a ramp, drops off its end and runs
+  back, and a hopper that asks to jump every frame. 16 checks, played by a
+  `Recording`: the states seen once each and in order through
+  `Changed<CharacterState>`, the messages counted, a `Character` without an intent
+  left alone. **Not run on a console yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a
@@ -99,6 +129,39 @@ yet**, nor been built for one.
   `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a
   self-test that plays longer. When it gives up it says after how many frames.
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
+
+- **Level flow by components and messages** (`level_flow.rs`, beside `Levels`, which
+  is unchanged). A door is a trigger with `LevelExit { to, at }`; who may use it
+  carries `Traveller`; when the two begin to overlap the engine switches the level
+  and puts the traveller on the named spawn point. `PlaceAtSpawn(name)` puts any
+  entity on a spawn point of the level in play, at once or when the next level
+  arrives (`PlaceAtSpawn::first()`: the level's first). With the `LevelFade` resource
+  and `UiPlugin` the change happens behind a fade. What is going on is a resource to
+  read, `LevelPhase` (`Idle`, `FadingOut`, `Loading`, `FadingIn`, always in that
+  order), and four messages: `LevelPhaseChanged`, `LevelLoaded { level, scene, root }`,
+  `LevelUnloaded { level }` and `LevelExitTaken { exit, traveller }`; they are sent
+  for a switch the game asks for with `Levels::switch_to` too. The engine still does
+  not depend on `bevy_state`: a game maps the phase to its own `States` in one system
+  (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
+  and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
+  the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
+  that names none of them has none of the code. ([Levels and
+  loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
+  console yet.**
+- **`examples/doors`: level flow on its own.** Two small levels made by a script as
+  Blender would export them, a door in each; a recorded stick walks a character hall,
+  yard, hall, yard. Thirteen checks: each door fires once and only for the
+  `Traveller` (a cart in the doorway does nothing), the phases and a game-side
+  `States` enum go in order, each level goes while the fade covers the screen,
+  `LevelLoaded` and `LevelUnloaded` name the levels in turn, the player stands on the
+  spawn point each door names. **Not run on a console yet.**
+
+### Documentation
+- Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
+  along the path of its tip since last frame, with one `HitOnce` a swing), and aim
+  assist.
+- Levels guide, step 7: level flow by components and messages, doors made in Blender,
+  and a game's own `States` following `LevelPhase`.
 - **Automatic levels of detail in the asset converter.** Give it a high-detail model
   and it makes the console's versions: the top version cut down to a triangle budget
   (2,000 an object by default; 1,000 for `characters/`, 4,000 for `levels/`) with its
@@ -180,6 +243,7 @@ yet**, nor been built for one.
   `ExactSizeIterator` (`len()` still says how many).
 - Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
   the game's own setting.
+- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
 - `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
   `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
 - `examples/vu1test` loads the fog programs and compares them on a console (two checks

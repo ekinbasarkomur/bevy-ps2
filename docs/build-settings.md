@@ -22,7 +22,7 @@ build only.
 
 | Setting | What it does |
 |---|---|
-| `default` | Everything optimised for speed (Rust's `opt-level = 2`), as `./x ps2 --release` builds without `--opt`. The workspace's `[profile.release]` |
+| `default` | Everything optimised for speed (Rust's `opt-level = 2`, each crate compiled as one piece since 0.13: the times below were measured before that, with sixteen), as `./x ps2 --release` builds without `--opt`. The workspace's `[profile.release]` |
 | `size` | Everything optimised for size (`opt-level = "z"`) |
 | `size-one-unit` | As `size`, and each crate compiled as one piece (`codegen-units = 1`), which lets the compiler see more at once: a little smaller again, and a slower build |
 | `size-fast-frame` | Optimised for size, except the code a frame spends its time in: the crates that draw and do the maths (`ps2-gs`, `ps2-rt`, `glam`, `bevy_transform`, and `memcpy` and its kin) and the engine's functions marked `#[optimize(speed)]` (drawing, skinning, collision, transforms, animation) stay optimised for speed |

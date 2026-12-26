@@ -144,6 +144,7 @@ arrives with it. These are understood by the engine and become components:
 | `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
 | `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
+| `LevelExit`, `SpawnAt` | a level's name; a spawn point's name (both text) | With `Trigger` on the same object: a door to that level, which puts whoever took it on that spawn point. Read by the game with `LevelExit::from_properties` (one small system); see [Level flow](levels.md#doors-made-in-blender) |
 | `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
 | `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
 | `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
@@ -162,6 +163,16 @@ Two more are read when the game asks for them: `LodDistance` on an object named
 `<name>_LOD1` (see [Level of detail](#level-of-detail)), and `Event.<animation>.<name>`
 (see [Animation events](#animation-events)), which becomes an event and is not kept as a
 property.
+
+**Planned, not read yet: `Character`.** Once properties map onto components by name
+(`app.property`, being built), a `Character` property on an empty will make a character
+the engine walks: a [`Character`](reference.md#character) and a
+[`MoveIntent`](reference.md#moveintent) at that place. The numbers `Radius`, `Height`,
+`Step` and `Jump` on the same object will set the character's sizes, `WalkSpeed`,
+`RunSpeed` and `CrouchSpeed` the intent's speeds, and `FaceMovement` (radians a second)
+its turning. Today the engine does not read these: spawn the components in code
+([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
+the numbers itself from `Properties`.
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and

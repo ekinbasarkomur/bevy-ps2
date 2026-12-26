@@ -1,0 +1,17 @@
+[package]
+name = "motor"
+description = "Characters moved only by components: a player whose MoveIntent is written from the controller and read relative to the camera, a patrol and a hopper that write the same component themselves; states seen through Changed, and messages for jumps, landings and a ledge."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
