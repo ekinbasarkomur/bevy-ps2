@@ -111,6 +111,7 @@ mod ik;
 mod input;
 mod instances;
 mod jobs;
+mod layers;
 mod levels;
 mod lod;
 mod options;
@@ -140,6 +141,7 @@ mod ui;
 
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
+pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};

@@ -142,8 +142,8 @@ struct Material {
 }
 
 pub(crate) struct Object {
-    name: String,
-    parent: Option<usize>,
+    pub(crate) name: String,
+    pub(crate) parent: Option<usize>,
     meshes: core::ops::Range<usize>,
     kind: u8,
     pub(crate) transform: Transform,
@@ -154,6 +154,24 @@ pub(crate) struct Object {
     /// For an object with a `Trigger` property and a mesh: the middle and half the size
     /// of the box around the mesh, in the object's own space.
     bounds: Option<(Vec3, Vec3)>,
+}
+
+#[cfg(test)]
+impl Object {
+    /// An object with only a name and a parent, standing at the origin.
+    pub(crate) fn for_test(name: String, parent: Option<usize>) -> Object {
+        Object {
+            name,
+            parent,
+            meshes: 0..0,
+            kind: 0,
+            transform: Transform::IDENTITY,
+            extra: [0.0; 4],
+            properties: Vec::new(),
+            armature: None,
+            bounds: None,
+        }
+    }
 }
 
 /// The value of a custom property.
@@ -1899,7 +1917,7 @@ impl Scenes {
             repeat: true,
             fresh: false,
             span: Span::default(),
-            driven: false,
+            driven: FREE,
         });
     }
 }
@@ -2260,10 +2278,16 @@ pub struct AnimationPlayer {
     pub(crate) fresh: bool,
     /// What the last frame played, for [`AnimationEvents`](crate::AnimationEvents).
     pub(crate) span: Span,
-    /// An [`AnimationBlend`](crate::AnimationBlend) on the same entity moves and poses
-    /// this player: [`animate`] leaves it alone.
-    pub(crate) driven: bool,
+    /// Who moves and poses this player: [`FREE`] for [`animate`], [`BLEND`] for an
+    /// [`AnimationBlend`](crate::AnimationBlend) on the same entity, [`LAYERS`] for
+    /// [`AnimationLayers`](crate::AnimationLayers) (which then moves the blend too).
+    pub(crate) driven: u8,
 }
+
+/// Values of [`AnimationPlayer::driven`].
+pub(crate) const FREE: u8 = 0;
+pub(crate) const BLEND: u8 = 1;
+pub(crate) const LAYERS: u8 = 2;
 
 impl AnimationPlayer {
     /// Starts an animation from its beginning; its number comes from [`Scenes::animation`].
@@ -2306,7 +2330,7 @@ impl AnimationPlayer {
             repeat: true,
             fresh: false,
             span: Span::default(),
-            driven: false,
+            driven: FREE,
         }
     }
 
@@ -2363,7 +2387,7 @@ pub(crate) fn animate(
         let Some(data) = scenes.scenes.get(player.scene.0) else {
             continue;
         };
-        if player.driven {
+        if player.driven != FREE {
             continue;
         }
         let Some(clip) = player.animation.and_then(|index| data.clips.get(index)) else {

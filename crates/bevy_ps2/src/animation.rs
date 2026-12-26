@@ -12,7 +12,9 @@
 //!
 //! Both are jobs (see [`crate::jobs`]): a game that uses neither has no code for them.
 use crate::jobs::{self, State};
-use crate::scene::{AnimationPlayer, SceneId, Scenes, Span, advance};
+use crate::scene::{
+    AnimationPlayer, BLEND, Clip, FREE, LAYERS, Object, SceneId, Scenes, Span, advance,
+};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use bevy_ecs::lifecycle::HookContext;
@@ -157,15 +159,19 @@ pub(crate) fn mix(a: &Transform, b: &Transform, share: f32) -> Transform {
 
 fn enlist_blend(mut world: DeferredWorld, context: HookContext) {
     // From now on the blend's job moves this entity's player, not the plugin's system.
-    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
-        player.driven = true;
+    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity)
+        && player.driven == FREE
+    {
+        player.driven = BLEND;
     }
     jobs::enlist::<AnimationBlend>(&mut world, run_blends);
 }
 
 fn release(mut world: DeferredWorld, context: HookContext) {
-    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
-        player.driven = false;
+    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity)
+        && player.driven == BLEND
+    {
+        player.driven = FREE;
     }
 }
 
@@ -186,47 +192,18 @@ fn run_blends(world: &mut World, state: &mut State, delta: Duration) {
         return;
     };
     for (mut player, mut blend) in &mut players {
+        // AnimationLayers on the entity move this player and its blend.
+        if player.driven == LAYERS {
+            continue;
+        }
         // (A player spawned after its blend was added.)
-        if !player.driven {
-            player.driven = true;
+        if player.driven == FREE {
+            player.driven = BLEND;
         }
         let (player, blend) = (&mut *player, &mut *blend);
         let clips = scenes.clips_of(player.scene);
         let objects = scenes.objects_of(player.scene);
-        let first = player.animation.and_then(|index| clips.get(index));
-        let second = blend.animation.and_then(|index| clips.get(index));
-        // Both move on. The frame's stretch of each is noted for the events.
-        let stamp = player.span.stamp.wrapping_add(1);
-        if let Some(clip) = first {
-            let moved = seconds * player.speed;
-            player.span = Span {
-                from: player.time,
-                moved,
-                first: player.fresh,
-                stamp,
-            };
-            player.time = advance(player.time, moved, clip.length, player.repeat);
-        }
-        if let Some(clip) = second {
-            // In step: as far through as the first is through its own length.
-            let leader = first.filter(|first| blend.in_step && first.length > 0.0);
-            let moved = match leader {
-                Some(first) => seconds * player.speed / first.length * clip.length,
-                None => seconds * blend.speed,
-            };
-            blend.span = Span {
-                from: blend.time,
-                moved,
-                first: blend.fresh,
-                stamp: blend.span.stamp.wrapping_add(1),
-            };
-            blend.fresh = false;
-            blend.time = match leader {
-                Some(first) => player.time / first.length * clip.length,
-                None => advance(blend.time, moved, clip.length, blend.repeat),
-            };
-            blend.weight = (blend.weight + blend.rate * seconds).clamp(0.0, 1.0);
-        }
+        let stamp = move_on(player, Some(blend), clips, seconds);
         if player.fresh {
             player.fresh = false;
             for (object, &entity) in objects.iter().zip(&player.entities) {
@@ -235,6 +212,8 @@ fn run_blends(world: &mut World, state: &mut State, delta: Duration) {
                 }
             }
         }
+        let first = player.animation.and_then(|index| clips.get(index));
+        let second = blend.animation.and_then(|index| clips.get(index));
         let weight = if second.is_some() { blend.weight } else { 0.0 };
         match (first, second) {
             // The player's animation alone, as without a blend.
@@ -248,30 +227,9 @@ fn run_blends(world: &mut World, state: &mut State, delta: Duration) {
                 }
             }),
             (first, Some(second)) => {
-                // Each object as the file has it, then as each animation poses it.
-                blend.poses.clear();
-                blend.poses.extend(
-                    objects
-                        .iter()
-                        .map(|object| (object.transform, object.transform, 0)),
-                );
-                let poses = &mut blend.poses;
-                if let Some(first) = first {
-                    first.pose(player.time, |object, value| {
-                        if let Some(pose) = poses.get_mut(object) {
-                            value.apply(&mut pose.0);
-                            pose.2 |= 1;
-                        }
-                    });
-                }
-                second.pose(blend.time, |object, value| {
-                    if let Some(pose) = poses.get_mut(object) {
-                        value.apply(&mut pose.1);
-                        pose.2 |= 2;
-                    }
-                });
+                pose_both(player, blend, first, second, objects);
                 // Only what one of the two moves is touched: the rest is the game's.
-                for ((a, b, moved), &entity) in poses.iter().zip(&player.entities) {
+                for ((a, b, moved), &entity) in blend.poses.iter().zip(&player.entities) {
                     if *moved == 0 {
                         continue;
                     }
@@ -286,16 +244,143 @@ fn run_blends(world: &mut World, state: &mut State, delta: Duration) {
             }
             _ => {}
         }
-        // A cross-fade that has arrived: the second animation is the player's now.
-        if blend.rate > 0.0 && blend.weight >= 1.0 && second.is_some() {
-            player.animation = blend.animation;
-            player.time = blend.time;
-            player.span = Span {
-                stamp,
-                ..blend.span
-            };
-            blend.clear();
+        arrive(player, blend, stamp, second.is_some());
+    }
+}
+
+/// Moves a player, and the blend beside it if any, on by `seconds`; notes the frame's
+/// stretch of each for the events. Gives the player's new stamp, for [`arrive`].
+pub(crate) fn move_on(
+    player: &mut AnimationPlayer,
+    blend: Option<&mut AnimationBlend>,
+    clips: &[Clip],
+    seconds: f32,
+) -> u32 {
+    let first = player.animation.and_then(|index| clips.get(index));
+    let stamp = player.span.stamp.wrapping_add(1);
+    if let Some(clip) = first {
+        let moved = seconds * player.speed;
+        player.span = Span {
+            from: player.time,
+            moved,
+            first: player.fresh,
+            stamp,
+        };
+        player.time = advance(player.time, moved, clip.length, player.repeat);
+    }
+    let Some(blend) = blend else {
+        return stamp;
+    };
+    if let Some(clip) = blend.animation.and_then(|index| clips.get(index)) {
+        // In step: as far through as the first is through its own length.
+        let leader = first.filter(|first| blend.in_step && first.length > 0.0);
+        let moved = match leader {
+            Some(first) => seconds * player.speed / first.length * clip.length,
+            None => seconds * blend.speed,
+        };
+        blend.span = Span {
+            from: blend.time,
+            moved,
+            first: blend.fresh,
+            stamp: blend.span.stamp.wrapping_add(1),
+        };
+        blend.fresh = false;
+        blend.time = match leader {
+            Some(first) => player.time / first.length * clip.length,
+            None => advance(blend.time, moved, clip.length, blend.repeat),
+        };
+        blend.weight = (blend.weight + blend.rate * seconds).clamp(0.0, 1.0);
+    }
+    stamp
+}
+
+/// Each object as the file has it, then as each of the two animations poses it, into
+/// the blend's `poses`.
+fn pose_both(
+    player: &AnimationPlayer,
+    blend: &mut AnimationBlend,
+    first: Option<&Clip>,
+    second: &Clip,
+    objects: &[Object],
+) {
+    blend.poses.clear();
+    blend.poses.extend(
+        objects
+            .iter()
+            .map(|object| (object.transform, object.transform, 0)),
+    );
+    let poses = &mut blend.poses;
+    if let Some(first) = first {
+        first.pose(player.time, |object, value| {
+            if let Some(pose) = poses.get_mut(object) {
+                value.apply(&mut pose.0);
+                pose.2 |= 1;
+            }
+        });
+    }
+    second.pose(blend.time, |object, value| {
+        if let Some(pose) = poses.get_mut(object) {
+            value.apply(&mut pose.1);
+            pose.2 |= 2;
         }
+    });
+}
+
+/// The pose the player and its blend (if any) give every object this frame, into
+/// `out`: each object's transform, and whether either animation moves it (non-zero if
+/// so). What neither moves stands as in the file.
+pub(crate) fn pose_base(
+    player: &AnimationPlayer,
+    blend: Option<&mut AnimationBlend>,
+    clips: &[Clip],
+    objects: &[Object],
+    out: &mut Vec<(Transform, u8)>,
+) {
+    out.clear();
+    out.extend(objects.iter().map(|object| (object.transform, 0)));
+    let first = player.animation.and_then(|index| clips.get(index));
+    let mixed = blend.and_then(|blend| {
+        let second = blend.animation.and_then(|index| clips.get(index))?;
+        (blend.weight > 0.0).then_some((blend, second))
+    });
+    match mixed {
+        None => {
+            if let Some(clip) = first {
+                clip.pose(player.time, |object, value| {
+                    if let Some(pose) = out.get_mut(object) {
+                        value.apply(&mut pose.0);
+                        pose.1 = 1;
+                    }
+                });
+            }
+        }
+        Some((blend, second)) => {
+            pose_both(player, blend, first, second, objects);
+            let weight = blend.weight;
+            for ((a, b, moved), pose) in blend.poses.iter().zip(out.iter_mut()) {
+                if *moved != 0 {
+                    *pose = (if weight >= 1.0 { *b } else { mix(a, b, weight) }, *moved);
+                }
+            }
+        }
+    }
+}
+
+/// A cross-fade that has arrived: the second animation is the player's now.
+pub(crate) fn arrive(
+    player: &mut AnimationPlayer,
+    blend: &mut AnimationBlend,
+    stamp: u32,
+    mixing: bool,
+) {
+    if blend.rate > 0.0 && blend.weight >= 1.0 && mixing {
+        player.animation = blend.animation;
+        player.time = blend.time;
+        player.span = Span {
+            stamp,
+            ..blend.span
+        };
+        blend.clear();
     }
 }
 
