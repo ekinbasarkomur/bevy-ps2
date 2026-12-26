@@ -128,6 +128,9 @@ Good to know:
 - It does not combine with `Instances`.
 - The coarsest step can be a `Billboard` instead of a mesh, but that swap is yours to
   write: there is no automatic one.
+- The coarser objects can be made for you: give the converter the high-detail model
+  and it writes `Rock_LOD1`, `Rock_LOD2`, ... itself, by settings
+  ([Automatic levels of detail](lod.md), `examples/auto-lod`).
 
 ## 3. Mixing two animations
 

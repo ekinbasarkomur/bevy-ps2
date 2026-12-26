@@ -283,6 +283,8 @@ def automatic_lods(nodes, parent_of, roots, read, variant, material_info, textur
             done[mesh] = levels
         # The objects of the coarser versions, after the object among its parent's children.
         siblings = nodes[parent_of[index]]["children"] if index in parent_of else roots
+        if index not in siblings:
+            continue  # not in the exported scene: not written at all
         at = siblings.index(index) + 1
         for level, coarser, distance in levels:
             entry = {"name": f"{name}_LOD{level}", "mesh": coarser, "extras": {"LodDistance": distance}}
