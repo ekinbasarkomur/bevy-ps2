@@ -1009,7 +1009,7 @@ words looked for are the ones in this sentence):
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |
 | [`feet`](../ik.md#the-feet-example) | `self_play` at `examples/feet/src/lib.rs` line 258 | A script walks the character over the stairs and the slope |
-| [`fields`](../tiles/examples.md#the-fields-example) | `self_play` at `examples/fields/src/lib.rs` line 190 | The runner runs by itself for the first 1,800 frames when it is true |
+| [`fields`](../tiles/examples.md#the-fields-example) | `self_play` at `examples/fields/src/lib.rs` line 191 | The runner runs by itself for the first 1,800 frames when it is true |
 | [`fog`](../effects/fog.md#the-fog-example) | `self_play` at `examples/fog/src/lib.rs` line 260 | The checks run only in self-play |
 | [`forage`](../examples/forage.md) | `self_play` at `examples/forage/src/lib.rs` line 309 | A script walks straight to the nearest drop |
 | [`gallery`](../examples/gallery.md) | `self_play` at `examples/gallery/src/lib.rs` line 177 | A script shows the next prop every few frames |
@@ -1042,7 +1042,7 @@ words looked for are the ones in this sentence):
 | [`screens`](../ui/screens.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
 | [`states`](../animation/states.md#the-states-example) | `Recording` at `examples/states/src/lib.rs` line 274; `self_play` at line 481 | A recording made in code plays the controller in a test, from frame 2 |
-| [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 156 | The runner crosses the meadow by itself when it is true |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 157 | The runner crosses the meadow by itself when it is true |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |

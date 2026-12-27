@@ -236,7 +236,7 @@ words looked for are the ones in this sentence):
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 | Loads and spawns the baked level `Yard` with its suns and its collision |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 | `load_prop`, `spawn_prop` and a character loaded by path |
 | [`feet`](../ik.md#the-feet-example) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 | Loads the boned figure `CH_Strider` |
-| [`fields`](../tiles/examples.md#the-fields-example) | `Scenes` at `examples/fields/src/lib.rs` line 174 | The collision of the tiles that are in |
+| [`fields`](../tiles/examples.md#the-fields-example) | `Scenes` at `examples/fields/src/lib.rs` line 175 | The collision of the tiles that are in |
 | [`gallery`](../examples/gallery.md) | `Scenes` at `examples/gallery/src/lib.rs` line 103; `SceneId` at line 64 | A room with `load_level`, five props by path, one shown at a time with `spawn_under` |
 | [`gleamway`](../examples/gleamway.md) | `Scenes` at `examples/gleamway/src/demo.rs` line 334; `SceneId` at `examples/gleamway/src/lib.rs` line 220 | The character by path; the levels come and go through `Levels`, and markers are read from them |
 | [`grabs`](../climbing.md#the-grabs-example) | `Scenes` at `examples/grabs/src/lib.rs` line 165; `SceneId` at line 119 | Loads the level `Grabs`, whose collision carries the grab points |
@@ -260,7 +260,7 @@ words looked for are the ones in this sentence):
 | [`rope`](../rope.md#the-rope-example) | `Scenes` at `examples/rope/src/lib.rs` line 197 | The level with the bell rope |
 | [`scene`](../examples/scene.md) | `Scenes` at `examples/scene/src/lib.rs` line 78; `SceneId` at line 53 | The code quoted in this section: a level, its collision, two props and a character |
 | [`states`](../animation/states.md#the-states-example) | `Scenes` at `examples/states/src/lib.rs` line 335; `SceneId` at line 186 | The figure |
-| [`streaming`](../tiles/examples.md#the-streaming-example) | `Scenes` at `examples/streaming/src/lib.rs` line 141 | The meadow's collision |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `Scenes` at `examples/streaming/src/lib.rs` line 142 | The meadow's collision |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Scenes` at `examples/surfaces/src/lib.rs` line 131 | Loads the level `Surfaces` and reads the places of its objects with `marker` |
 | [`walker`](../characters.md#the-walker-example) | `Scenes` at `examples/walker/src/lib.rs` line 243; `SceneId` at line 147 | No file: boxes made in code, handed to `add_collision` |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `Scenes` at `examples/workflow/src/lib.rs` line 211 | The yard, the wrong yard and the guards' figure |

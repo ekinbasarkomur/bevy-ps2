@@ -16,7 +16,7 @@ than the console's memory needs more, and one resource,
    coarsest, each a file. The one drawn depends on its distance, and only the versions
    near that distance are in memory.
 
-![A red runner on rolling green fields, a post beside it; a line of text reads TILE 0 0, TILES 3, PIECES 7, PROPS 1](images/examples/fields.png)
+![A red runner on rolling green fields, a post beside it; five lines of text: tile 0 0, 3 tiles, 7 pieces, 1 prop, and what loading took](images/examples/fields.png)
 *`examples/fields`: the runner in the first of four tiles. Three tiles are in memory,
 seven of their objects are entities, and one prop file is loaded.*
 
@@ -98,7 +98,7 @@ Line by line:
 Then the game tells the world where its middle is, every frame, and waits for the
 ground before it moves:
 
-From `examples/fields/src/lib.rs`, lines 184-189:
+From `examples/fields/src/lib.rs`, lines 185-190:
 
 ```rust
     let mut feet = at.translation;
@@ -125,7 +125,7 @@ an early job), in this order:
 
 The third call is the one that makes many tiles feel like one level:
 
-From `examples/fields/src/lib.rs`, lines 214-216:
+From `examples/fields/src/lib.rs`, lines 215-217:
 
 ```rust
     feet = runner
@@ -152,7 +152,7 @@ From `examples/city/src/lib.rs`, lines 278-280:
 
 Four [messages](lifecycle/messages.md) say what came and went. `fields` counts them:
 
-From `examples/fields/src/lib.rs`, lines 248-254:
+From `examples/fields/src/lib.rs`, lines 249-255:
 
 ```rust
     for tile in loaded.read() {
@@ -201,7 +201,7 @@ ledge that runs along the tile's square within `seam_margin` (5 cm unless set).
 [`Climb`](climbing/climb.md). `fields` asks it along every seam and at a block that has
 a real ledge:
 
-From `examples/fields/src/lib.rs`, lines 261-269:
+From `examples/fields/src/lib.rs`, lines 262-270:
 
 ```rust
     let ledges = tiles.ledges();
@@ -281,7 +281,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](city.md#the-city-example) | `Tiles` at `examples/city/src/lib.rs` line 169; `TileLoaded` at `examples/city/src/tour.rs` line 37; `TileUnloaded` at line 38 | Eight tiles of 128 m |
-| [`fields`](tiles/examples.md#the-fields-example) | `Tiles` at `examples/fields/src/lib.rs` line 124; `TileLoaded` at line 242; `TileUnloaded` at line 243 | Four tiles in a line |
+| [`fields`](tiles/examples.md#the-fields-example) | `Tiles` at `examples/fields/src/lib.rs` line 124; `TileLoaded` at line 243; `TileUnloaded` at line 244 | Four tiles in a line |
 | [`lod`](lod/examples.md#the-lod-example) | `Tiles` at `examples/lod/src/lib.rs` line 89 | One level, streamed by distance |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Tiles` at `examples/streaming/src/lib.rs` line 95 | One level, streamed by distance |
 
@@ -416,16 +416,34 @@ pub(crate) const PROP_HEAP_KB: u32 = 256;
 ### What it reports
 
 [`TileStats`](reference.md#tilestats) (`tiles.stats()`) is what the budgets are chosen
-by. `fields` puts three of its numbers on screen:
+by. `fields` puts these of its numbers on the screen. (The line it prints when its checks
+run has more, but a game started from a disc or a USB stick has nowhere to print to.)
 
-From `examples/fields/src/lib.rs`, lines 336-341:
+From `examples/fields/src/lib.rs`, lines 337-359:
 
 ```rust
     let tile = tiles.tile_at(at.translation);
     let s = tiles.stats();
+    // The loading figures are on the screen too: a game started from a disc or a USB stick
+    // has nowhere to print to.
     text.text = format!(
-        "TILE {} {}  TILES {}  PIECES {}  PROPS {}",
-        tile.x, tile.y, s.tiles, s.pieces, s.props
+        "TILE {} {}  TILES {}  PIECES {}  PROPS {}\n\
+         LOAD MOST {} US\n\
+         DEVICE {}  ENGINE {}\n\
+         HEAP TILE {}  PROP {}\n\
+         WAITS {}  OVER {}",
+        tile.x,
+        tile.y,
+        s.tiles,
+        s.pieces,
+        s.props,
+        s.most_micros,
+        s.most_device_micros,
+        s.most_part_micros,
+        s.tile_heap,
+        s.prop_heap,
+        s.waits,
+        s.over_budget
     );
 ```
 
@@ -599,9 +617,9 @@ files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](city.md#the-city-example) | `.tile_budget` at `examples/city/src/lib.rs` line 175; `.prop_budget` at line 176; `.stats` at line 412 | Budgets for tiles and props; its screen and checks read the counts |
-| [`fields`](tiles/examples.md#the-fields-example) | `.tile_budget` at `examples/fields/src/lib.rs` line 131; `.prop_budget` at line 132; `.stats` at line 255 | Small budgets that the checks hold it to |
+| [`fields`](tiles/examples.md#the-fields-example) | `.tile_budget` at `examples/fields/src/lib.rs` line 131; `.prop_budget` at line 132; `.stats` at line 256 | Small budgets that the checks hold it to |
 | [`lod`](lod/examples.md#the-lod-example) | `.prop_budget` at `examples/lod/src/lib.rs` line 94; `.stats` at line 268 | Three prop files at a time, for a tower of four |
-| [`streaming`](tiles/examples.md#the-streaming-example) | `.tile_budget` at `examples/streaming/src/lib.rs` line 99; `.prop_budget` at line 100; `.stats` at line 252 | Two prop files at a time |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `.tile_budget` at `examples/streaming/src/lib.rs` line 99; `.prop_budget` at line 100; `.stats` at line 253 | Two prop files at a time |
 
 ### What it costs
 

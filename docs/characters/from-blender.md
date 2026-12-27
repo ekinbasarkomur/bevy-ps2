@@ -341,7 +341,7 @@ CrouchSpeed = 1.5
 
 and the engine's test of the rule says what that becomes:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1796-1805:
+From `crates/bevy_ps2/src/motor.rs`, lines 1788-1797:
 
 ```rust
 let all = Properties(vec![
@@ -380,7 +380,7 @@ The path is the one of [`Character`](#what-the-converter-and-the-loader-do): exp
 `properties_of`, `parse`, `Scenes::spawn_under`, `on_properties`. The function at its
 end is `MoveIntent::from_property` in `crates/bevy_ps2/src/motor.rs`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 999-1009:
+From `crates/bevy_ps2/src/motor.rs`, lines 991-1001:
 
 ```rust
 impl crate::FromProperty for MoveIntent {
@@ -487,7 +487,7 @@ written `.property::<FaceMovement>("FaceMovement")`. What it does is under
 
 The hero of `examples/playground` has `"FaceMovement": 6.0` ([quoted above](#example)). The engine's test:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1806-1812:
+From `crates/bevy_ps2/src/motor.rs`, lines 1798-1804:
 
 ```rust
 // A switch is the usual turning; another number is radians a second.
@@ -513,7 +513,7 @@ FaceMovement { turn_speed: 6.0 },
 The same path as [`Character`](#what-the-converter-and-the-loader-do), ending in
 `FaceMovement::from_property`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1014-1021:
+From `crates/bevy_ps2/src/motor.rs`, lines 1006-1013:
 
 ```rust
 impl crate::FromProperty for FaceMovement {
@@ -600,7 +600,7 @@ AirControl   = 0.25
 
 The engine's test hands these to the rule; `Deceleration`, left out, is the usual 30:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1813-1822:
+From `crates/bevy_ps2/src/motor.rs`, lines 1805-1814:
 
 ```rust
 // Momentum, with its rates beside it.
@@ -635,7 +635,7 @@ let heavy = commands
 The same path as [`Character`](#what-the-converter-and-the-loader-do), ending in
 `Momentum::from_property`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1027-1037:
+From `crates/bevy_ps2/src/motor.rs`, lines 1019-1029:
 
 ```rust
 impl crate::FromProperty for Momentum {
@@ -731,7 +731,7 @@ The engine's test places the rule on a walker in a scene whose only named object
 `Camera`. A name that is not there gives no component; the right one gives the
 camera's entity:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1848-1866:
+From `crates/bevy_ps2/src/motor.rs`, lines 1840-1858:
 
 ```rust
 place_for_test::<MoveRelativeTo>(
@@ -772,7 +772,7 @@ commands.entity(player).insert(MoveRelativeTo(camera));
    scene. Then the rules that need the scene run (`refer` in
    `crates/bevy_ps2/src/properties.rs`), and call:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1041-1052:
+From `crates/bevy_ps2/src/motor.rs`, lines 1033-1044:
 
 ```rust
 impl crate::FromScene for MoveRelativeTo {
@@ -858,7 +858,7 @@ In Blender: `WalkOn = on`. The hero, the drone and the boulder of `examples/play
 it, because the example keeps two levels in memory. The engine's test places the
 rule on two entities of a scene (number 7 in the test) with the property on and off:
 
-From `crates/bevy_ps2/src/level_ref.rs`, lines 165-173:
+From `crates/bevy_ps2/src/level_ref.rs`, lines 169-177:
 
 ```rust
 let set =
@@ -891,7 +891,7 @@ commands.insert_resource(Level(level));
 The path of [`MoveRelativeTo`](#what-the-converter-and-the-loader-do-4): the rules that
 need the scene run once every object exists, and call:
 
-From `crates/bevy_ps2/src/level_ref.rs`, lines 84-95:
+From `crates/bevy_ps2/src/level_ref.rs`, lines 88-99:
 
 ```rust
 impl crate::FromScene for WalkOn {

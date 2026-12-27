@@ -469,7 +469,7 @@ sentence):
 | [`embers`](particles/examples.md#the-embers-example) | `Checks` at `examples/embers/src/lib.rs` line 142 | 11 `.check(` calls; ends with `report()`, and the game plays on |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Checks` at `examples/extras/src/lib.rs` line 173 | 19 `.check(` calls; ends with `report()`, and the game plays on |
 | [`feet`](ik.md#the-feet-example) | `Checks` at `examples/feet/src/lib.rs` line 385 | 11 `.check(` calls; ends with `report()`, and the game plays on |
-| [`fields`](tiles/examples.md#the-fields-example) | `Checks` at `examples/fields/src/lib.rs` line 350 | 15 `.check(` calls; ends with `report()`. It looks at which tiles came and went |
+| [`fields`](tiles/examples.md#the-fields-example) | `Checks` at `examples/fields/src/lib.rs` line 368 | 15 `.check(` calls; ends with `report()`. It looks at which tiles came and went |
 | [`files`](assets/files.md#the-files-example) | `Checks` at `examples/files/src/lib.rs` line 11 | 7 `.check(` calls; ends with `finish()`, which ends the program |
 | [`fog`](effects/fog.md#the-fog-example) | `Checks` at `examples/fog/src/lib.rs` line 70 | 7 `.check(` calls; ends with `report()`, and the game plays on |
 | [`forage`](examples/forage.md) | `Checks` at `examples/forage/src/lib.rs` line 459 | 10 `.check(` calls; ends with `report()`, and the game plays on |
@@ -518,7 +518,7 @@ sentence):
 | [`sparks`](particles/examples.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 | 7 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`states`](animation/states.md#the-states-example) | `Checks` at `examples/states/src/lib.rs` line 851 | 20 `.check(` calls; ends with `report()`. It looks at the animation picked for each state, and the cross-fades |
-| [`streaming`](tiles/examples.md#the-streaming-example) | `Checks` at `examples/streaming/src/lib.rs` line 261 | 10 `.check(` calls; ends with `report()`. It looks at what was spawned round the runner |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `Checks` at `examples/streaming/src/lib.rs` line 279 | 10 `.check(` calls; ends with `report()`. It looks at what was spawned round the runner |
 | [`stress`](measuring/time-and-memory.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 | 5 `.check(` calls; ends with `report()`, and the game plays on |
 | [`surfaces`](effects.md#the-surfaces-example) | `Checks` at `examples/surfaces/src/lib.rs` line 102 | 17 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 | 12 `.check(` calls; ends with `report()`, and the game plays on |

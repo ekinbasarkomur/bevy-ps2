@@ -165,7 +165,8 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>, display: Res<Displa
     commands.spawn((
         Hud,
         Text::new("", 2, Color(255, 255, 255)),
-        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 24.0, 0.0),
+        // The middle of five lines, clear of the edge a TV cuts off.
+        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 72.0, 0.0),
     ));
 }
 
@@ -335,9 +336,26 @@ fn hud(
     };
     let tile = tiles.tile_at(at.translation);
     let s = tiles.stats();
+    // The loading figures are on the screen too: a game started from a disc or a USB stick
+    // has nowhere to print to.
     text.text = format!(
-        "TILE {} {}  TILES {}  PIECES {}  PROPS {}",
-        tile.x, tile.y, s.tiles, s.pieces, s.props
+        "TILE {} {}  TILES {}  PIECES {}  PROPS {}\n\
+         LOAD MOST {} US\n\
+         DEVICE {}  ENGINE {}\n\
+         HEAP TILE {}  PROP {}\n\
+         WAITS {}  OVER {}",
+        tile.x,
+        tile.y,
+        s.tiles,
+        s.pieces,
+        s.props,
+        s.most_micros,
+        s.most_device_micros,
+        s.most_part_micros,
+        s.tile_heap,
+        s.prop_heap,
+        s.waits,
+        s.over_budget
     );
 }
 
