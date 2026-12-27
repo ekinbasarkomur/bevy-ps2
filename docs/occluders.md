@@ -186,8 +186,8 @@ The example's level, as its `make-assets.py` writes it:
 | `Block.N1` to `N6`, `Block.S1` to `S6` | `Occluder` = 1 | Plain boxes, 22 m wide and 20 m deep, sunk 2 m into the ground |
 | `Block.N5` | and `OccluderMargin` = 2 | Its roof sticks out 2 m all round. The box of the mesh is the roof's size from top to bottom: 2 m of air on every side of the body. The margin takes that off |
 | `Arch` | none | One sees through it |
-| `Silo` | `DrawDistance` = 120 | An eight-sided tower: no box. It is drawn, and hides nothing by itself |
-| `Silo.Core` | `Occluder` = 1, `OccluderOnly` = 1, `DrawDistance` = 120 | A plain box modelled inside the silo, 10 m square where the silo is 16 m across. It is the silo's occluder and is never drawn |
+| `Silo` | `DrawDistance` = 60 | An eight-sided tower, 24 m across: no box. It is drawn, and hides nothing by itself |
+| `Silo.Core` | `Occluder` = 1, `OccluderOnly` = 1, `DrawDistance` = 60 | A plain box modelled inside the silo, 15 m square. It is the silo's occluder and is never drawn |
 
 **Where to put it.** On the object that is the solid body. If a building is one object
 with its balconies and its sign, either give it a margin or model a plain box inside
@@ -304,16 +304,17 @@ the same view with occlusion on and off (meshes drawn, triangles):
   ALONG THE STREET                7     533   439+72        29    540        589     6745
   INTO AN ALLEY                   7     177   138+33        15    186        376     2440
   FACING A BLOCK                  8     152   118+29        13    160        370     2146
-  ACROSS A CORNER                 6     112    75+22        22    119        509     1673
+  ACROSS A CORNER                 6     111    75+22        21    118        485     1649
   PAST THE EAVES                  5     147    91+22        43    156        735     2103
   THROUGH THE ARCH                4      13     5+0         11     16        365      425
   NOSE TO A WALL                  3     117     0+0        122    122       1699     1699
   FROM ABOVE                      0       0     0+0        727    727       8980     8980
   A BLOCK THE GAME HID            7     152    22+6        130    158       1798     2134
-  WITH A DRAW DISTANCE            4      15     7+2          9     18        313      421
+  WITH A DRAW DISTANCE            6      11     2+2         12     16        363      411
   FROM A ROOF                     8     441   159+56       230    445       3006     5586
-street level, six places: 2944 triangles with occlusion, 15532 without (82 % fewer)
+street level, six places: 2920 triangles with occlusion, 15508 without (82 % fewer)
 the walk: 315 to 723 triangles a frame; left out at most 436 entities and 86 copies; at most 8 occluders
+left out on the walk and looked at from the camera: 106479 things, of which 0 could be seen
 ```
 
 "Left out" is entities, then copies of the one `Instances` (the bollards). The run has
@@ -323,7 +324,7 @@ three parts.
 every frame, everything the engine left out is looked at by the example itself: it
 draws a straight line from the camera to the middle and to each corner of the thing's
 box, and every line must pass through one of the boxes in use. Over the walk that is
-more than 50,000 things, and none could be seen. Two crates slide from yard to yard
+106,479 things, and none could be seen. Two crates slide from yard to yard
 across the street: each goes on sliding while it is left out, and when it comes out
 from behind a block it is where its rule says. A reed sways behind a block: it is left
 out by the ball of its pose, and its animation's time moves on in every frame of that.
@@ -347,7 +348,7 @@ Some of the places are there to go wrong if the engine did:
 | THROUGH THE ARCH | The arch used as an occluder; and the silo's box, which is smaller than the silo |
 | NOSE TO A WALL | The camera 60 cm from a wall with `near` at 1 m: the wall is cut away and the yard shows through the block. The block must not be used: it is not, and 122 meshes are drawn both ways |
 | A BLOCK THE GAME HID | The block has the game's own `Hidden`: it is not drawn, so it must hide nothing |
-| WITH A DRAW DISTANCE | With a `DrawDistance` of 50 m the far blocks and the silo are not drawn. A beacon behind the silo is always drawn (`DrawWithin::ALWAYS`): the silo's box must not hide it |
+| WITH A DRAW DISTANCE | The game has a `DrawDistance` of 50 m, and the silo, 86 m away, one of its own of 60 m: it is not drawn. A beacon behind it is always drawn (`DrawWithin::ALWAYS`) and shows where the silo was: the silo's box must not hide it, and does not, because it has the silo's distance |
 | FROM ABOVE, FROM A ROOF | See above |
 
 **The timed frames.** The first place again, 120 frames with occlusion on and 120 with
@@ -383,11 +384,37 @@ Each row is one change, tried on a PC with `./x pc occluders --test`; the number
 from the table that run prints. A check that fails after a change is not a bug: it is
 the example noticing the change.
 
-Unchanged: 22 checks pass; over the six street-level places 2,944 triangles are drawn
-with occlusion and 15,532 without (82 % fewer); the picture is the same at all eleven
+Unchanged: 22 checks pass; over the six street-level places 2,920 triangles are drawn
+with occlusion and 15,508 without (82 % fewer); the picture is the same at all eleven
 places.
 
-TRYTABLE
+**The settings** (the one line in `settings()`, `examples/occluders/src/lib.rs`):
+
+| Change | What happens | What the run prints |
+|---|---|---|
+| `Occlusion::new().max_occluders(1)` | One block hides its own yard and no more. Along the street 4,753 triangles are drawn where eight occluders leave 589 | Street level 10,240 of 15,508 (34 % fewer). On the walk 19,623 things are left out instead of 106,479, and up to 5,621 triangles a frame are drawn instead of 723. 16 pass, 6 fail: the sliding crate and the reed are never behind the one block in use |
+| `.max_occluders(2)` | The two nearest blocks | 7,252 (54 % fewer). 20 pass, 2 fail |
+| `.max_occluders(4)` | Nearly all of it at street level. From a roof it is not enough: 4,818 triangles where eight leave 3,006 | 3,532 (78 % fewer). All 22 pass |
+| `.max_occluders(16)` | Nothing more at street level: no more than eight blocks cover a fiftieth of the picture there. From a roof nine do, and 2,982 triangles are drawn instead of 3,006 | 2,920 (82 % fewer), as with eight. On the walk up to ten are used. 21 pass; "never more than eight occluders in a frame" fails, as it should |
+| `.min_screen_size(0.0)` | Every block in view may be used, however small. From 400 m above eight are, all 727 meshes are tested against them, and none is left out: the cost with nothing saved | Street level as before. "FROM ABOVE" reads 8 / 727 / 0+0. 21 pass, that place's check fails |
+| `.min_screen_size(0.1)` | Only blocks that cover a tenth of the picture. Along the street three are left and 1,225 triangles drawn; from a roof none | 3,616 (77 % fewer). 20 pass, 2 fail |
+| `.every(8)` | Nothing to see. The blocks are chosen once in eight frames and used from where the camera is in each | The same table to the last number. All 22 pass; the picture is the same at all eleven places |
+
+**The camera's height** (`const EYE`, at the top of the same file; the blocks are 18 to 30 m high):
+
+| Change | What happens | What the run prints |
+|---|---|---|
+| `EYE` from 1.7 to 12.0 | Still below every roof: as on the ground | 2,874 of 15,570 (82 % fewer). All 22 pass |
+| `EYE` to 40.0 | Above every roof, looking level. The near yards are in sight over the roofs; what is left out is what stands behind a block as seen from above its far edge | 3,836 of 12,044 (69 % fewer). On the walk 62,892 things are left out instead of 106,479. 18 pass, 4 fail, among them the wall the camera is no longer near |
+
+**The level** (`examples/occluders/make-assets.py`, then `python3 examples/occluders/make-assets.py`):
+
+| Change | What happens | What the run prints |
+|---|---|---|
+| `extras["OccluderMargin"] = EAVES` to `= 0` | The block with eaves has the roof's box from top to bottom: 2 m of air on every side of its walls. The two crates that stand beside its wall under the roof, in plain sight, are gone | `the picture differs at: ["PAST THE EAVES", "A BLOCK THE GAME HID"]`. 20 pass, 2 fail |
+| `= 1` | Half of the air is left, and that is still too much: the same two places differ. A margin must take off all that sticks out | The same two places. 20 pass, 2 fail |
+| The arch an occluder: `add("Arch", arch, 3, (100.0, 0.0, 0.0), {"Occluder": 1})` | **The mistake with a hole.** The box of the arch is a wall across the street, and the crates and the beacon seen through it are gone | `the picture differs at: ["ACROSS A CORNER", "THROUGH THE ARCH", "WITH A DRAW DISTANCE"]`. 19 pass, 3 fail. Note what does *not* fail: "nothing left out could be seen" on the walk. That check draws lines through the boxes, so it believes them as the engine does. Only the picture tells |
+| `Silo.Core` without its `DrawDistance`: `core = {"Occluder": 1, "OccluderOnly": 1}` | The silo leaves at 60 m and its box does not: from 86 m there is no silo, and the beacon behind where it stood is missing too | `the picture differs at: ["WITH A DRAW DISTANCE"]`. 20 pass, 2 fail |
 
 ## The rules
 

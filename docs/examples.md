@@ -1100,7 +1100,7 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 
 ### `occluders`
 
-Occluders: a street between two rows of tall blocks, with two yards of crates behind them. Each block is an `Occluder` by a custom property in the level; what stands wholly behind one is not drawn, and goes on moving and animating. The camera walks the street, then stops at eleven places where the same view is drawn with occlusion on and off: the two pictures are the same to the pixel, and at street level 82 % fewer triangles are drawn (2,944 instead of 15,532 over six places).
+Occluders: a street between two rows of tall blocks, with two yards of crates behind them. Each block is an `Occluder` by a custom property in the level; what stands wholly behind one is not drawn, and goes on moving and animating. The camera walks the street, then stops at eleven places where the same view is drawn with occlusion on and off: the two pictures are the same to the pixel, and at street level 82 % fewer triangles are drawn (2,920 instead of 15,508 over six places).
 
 | | |
 |---|---|

@@ -583,7 +583,6 @@ impl OcclusionStats {
 /// The first [`Occlusion`] or [`Occluder`] of a game puts the two jobs on the plugin's
 /// late list: one before the others, one after them all (the draw distance's included,
 /// which is why that one's rank is one less).
-#[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late_first::<Occluded>(&mut world, jobs::BEND, clear);
     jobs::enlist_late_first::<Occlusion>(&mut world, u8::MAX, occlude);
@@ -714,7 +713,6 @@ struct Lists {
 /// [`Occluded`], and takes it out of what the renderer is handed this frame. It runs
 /// after every other late job, so the camera is where this frame is drawn from, and
 /// what the game hid or the draw distance left out is already listed.
-#[inline]
 fn occlude(world: &mut World, state: &mut State, _: Duration) {
     if !world.contains_resource::<OcclusionStats>() {
         world.insert_resource(OcclusionStats::default());

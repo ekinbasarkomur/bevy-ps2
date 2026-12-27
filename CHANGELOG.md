@@ -41,12 +41,12 @@ on a console yet**.
 - **`examples/occluders`.** A street between two rows of six tall blocks, each an
   occluder by a property in the level, with 588 crates, 90 copies of a bollard, two
   sliding crates and a swaying reed in the yards behind them: 22 checks. On a walk of
-  185 m everything left out is looked at from the camera (more than 50,000 things) and
+  185 m everything left out is looked at from the camera (more than 100,000 things) and
   none could be seen. At eleven places the same view is drawn with occlusion on and
   off and the two pictures have the same checksum, among them: past a roof that sticks
   out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
   with a block the game has hidden, with a draw distance, from a roof and from 400 m
-  above. Over the six street-level places 2,944 triangles are drawn instead of 15,532
+  above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
   (82 % fewer). Linked for the console: 2,402 KiB of RAM. **Not run on a console yet.**
 <<<<<<< HEAD
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
