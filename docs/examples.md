@@ -28,6 +28,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`auto-lod`](#auto-lod) | One feature | A 20,160-triangle statue cut down by the converter | [Automatic levels of detail](lod.md) |
 | [`beep`](#beep) | One feature | A test tone, then notes and noises on the buttons | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bigvram`](#bigvram) | Measuring | More video memory than a PS2 has, for experiments | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| [`blast`](#blast) | One feature | A bomb, a burning blade, rockets and a chain of barrels: damage over an area that falls off with distance | [Blasts](blast.md) |
 | [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
 | [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
 | [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
@@ -1003,6 +1004,21 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 | Console | Not run on a console yet |
 | Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
+
+### `blast`
+
+![The example blast on screen](images/examples/blast.png)
+
+Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with a `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
+
+| | |
+|---|---|
+| Run | `./x pc blast --run` (a window), `./x web blast --run` (a browser), `./x ps2 blast --release --run` (a console) |
+| Controls | Cross: a bomb. Square: both blades swing. Circle: the rockets. Triangle: a shot at the first barrel. R1: everything whole again. In a test and on a console a script does each once in the first five seconds. |
+| Checks | 26 on a PC (`./x pc blast --test`) |
+| Console | Not run on a console yet |
+| Guide | [Blasts: damage over an area, and kinds of damage](blast.md) |
+| Files | `examples/blast/src/lib.rs`, `examples/blast/make-assets.py` |
 
 ### `ragdoll`
 

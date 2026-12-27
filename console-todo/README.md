@@ -101,6 +101,7 @@ Then the rest, in any order:
 |---|---|
 | [collision.md](collision.md) | Shapes, triggers, sweeps |
 | [ragdoll.md](ragdoll.md) | Ragdolls, ropes and chains: the cost of a step |
+| [blast.md](blast.md) | Blasts (damage over an area) and kinds of damage: the example's 26 checks, the cost of an application |
 | [camera.md](camera.md) | Camera rigs |
 | [2d.md](2d.md) | Tile maps, sprite sheets, the 2D camera |
 | [ui.md](ui.md) | The UI kit, and `menu` on it |
