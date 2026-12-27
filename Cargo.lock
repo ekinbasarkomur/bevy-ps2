@@ -1348,6 +1348,7 @@ dependencies = [
  "bevy_ps2",
  "bevy_transform",
  "ps2-rt",
+ "rules",
 ]
 
 [[package]]
