@@ -16,7 +16,7 @@ collider stops nothing: the game decides what a touch means.
 
 `examples/bumps` gives each kind of thing one bit:
 
-From `examples/bumps/src/lib.rs`, lines 52-57:
+From `examples/bumps/src/lib.rs`, lines 62-67:
 
 ```rust
 /// What a collider is, one bit each: the `layers` and `mask` of [`Collider`].
@@ -29,7 +29,7 @@ const CROWD: u16 = 8;
 
 puts a ball on the player and on every coin:
 
-From `examples/bumps/src/lib.rs`, lines 319-343:
+From `examples/bumps/src/lib.rs`, lines 353-377:
 
 ```rust
     commands
@@ -58,7 +58,7 @@ From `examples/bumps/src/lib.rs`, lines 319-343:
 
 and takes every coin that touches the player:
 
-From `examples/bumps/src/lib.rs`, lines 510-516:
+From `examples/bumps/src/lib.rs`, lines 543-549:
 
 ```rust
     // The list: what touches the player right now.
@@ -93,7 +93,7 @@ The list says what touches now. Two Bevy messages say when it changes:
 [`OverlapEnded`](../reference.md#overlapended), each with the two entities `a` and `b`.
 `bumps` counts the pairs that ended because a coin was despawned:
 
-From `examples/bumps/src/lib.rs`, lines 487-500:
+From `examples/bumps/src/lib.rs`, lines 523-533:
 
 ```rust
     for &OverlapEnded { a, b } in ended.read() {
@@ -119,7 +119,8 @@ then              the frame is drawn
 ```
 
 So a system in `Update` sees where things were when the last frame ended: one frame
-late, which nobody notices. The pass is only part of a game that has spawned a
+late, which nobody notices. A system that must know in the same frame goes into `PostUpdate`
+with `.after(Ps2Systems::LateJobs)` ([`Ps2Systems`](../reference.md#ps2systems)). The pass is only part of a game that has spawned a
 `Collider`.
 
 Things to know:
@@ -171,8 +172,8 @@ feet and nothing hears of it.*
 - **Nothing ever touches**: neither one's mask has a bit of the other's layers; or the
   entity has no `Transform`; or the shape is at the feet and the other thing is at
   head height (use `.with_offset`).
-- **The touch is seen a frame late**: it always is. Do not despawn something and
-  expect the list to know it in the same frame.
+- **The touch is seen a frame late**: in `Update` it always is ([When it runs](#when-it-runs)).
+  Do not despawn something and expect the list to know it in the same frame.
 - **`overlaps.dropped()` is not 0, and pairs start and end at random**: more than 256
   pairs. Use layers so that fewer things notice each other, or `set_capacity` at
   startup.
@@ -188,9 +189,16 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](#the-bumps-example) | `Collider` at `examples/bumps/src/lib.rs` line 323; `Overlaps` at line 457; `.with_layers` at line 325; `OverlapStarted` at line 458; `OverlapEnded` at line 459 | The player, three coins, two triggers and a crowd of 200, on four layers; the list and both messages |
+| [`blast`](../blast/example.md#the-blast-example) | `Collider` at `examples/blast/src/lib.rs` line 251; `.with_layers` at line 251 | A ball on each dummy, on the layer the blasts look for |
+| [`bumps`](#the-bumps-example) | `Collider` at `examples/bumps/src/lib.rs` line 357; `Overlaps` at line 491; `.with_layers` at line 359; `OverlapStarted` at line 492; `OverlapEnded` at line 493 | The player, three coins, two triggers and a crowd of 200, on four layers; the list and both messages |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Collider` at `examples/debugs/src/lib.rs` line 148 | A box, a ball and a trigger, drawn by the debug tools |
-| [`gleamway`](../examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 325; `Overlaps` at line 677; `.with_layers` at line 327; `OverlapStarted` at line 761 | The player and the things to take or walk into; pick-ups by the list, ways on by the message |
+| [`doors`](../levels/flow.md#the-doors-example) | `Collider` at `examples/doors/src/lib.rs` line 202; `OverlapStarted` at line 388 | The player's, which the doorway's trigger notices; the example notes each overlap for its checks |
+| [`gleamway`](../examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 346; `Overlaps` at line 693; `.with_layers` at line 348; `OverlapStarted` at line 777 | The player and the things to take or walk into; pick-ups by the list, ways on by the message |
+| [`guards`](../sight/guards.md#the-guards-example) | `Collider` at `examples/guards/src/lib.rs` line 609; `.with_layers` at line 611 | The player's: on the layer the sentry looks for, noticing nothing itself |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Collider` at `examples/hitboxes/src/lib.rs` line 183; `Overlaps` at line 312; `.with_layers` at line 183 | A ball on each dummy for the blades to find; `Overlaps` is read for the checks |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Collider` at `examples/lifecycle/src/lib.rs` line 597; `OverlapStarted` at line 878 | A ball that catches stars: the message about one is read a frame later |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Collider` at `examples/projectiles/src/lib.rs` line 239; `.with_layers` at line 239 | A ball on each dummy for the shots to find |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `Collider` at `examples/reactions/src/lib.rs` line 278; `.with_layers` at line 278; `OverlapStarted` at line 551 | A ball on each dummy, and a doorway that is a trigger |
 | [`targets`](../aim.md#the-targets-example) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460; `.with_layers` at line 256 | The player, targets and crates on layers of their own, for shots and swings to find |
 
 ### What it costs
@@ -214,7 +222,7 @@ before holds; what is new is that you can make one in Blender, with no code.
    which is exactly what the cube-shaped empty shows. Or use any mesh object: the
    trigger is the box around the mesh, and the mesh is not drawn in the game.
 2. Give the object a custom property called **`Trigger`** (Object properties → Custom
-   Properties → New). Any value makes a box; the text `sphere` makes a ball instead.
+   Properties → New). A ticked box makes a box; the text `sphere` makes a ball instead.
 3. Optionally `Layers` and `Mask`, whole numbers, for what it is and what it notices
    (both 1 if left out). And properties of your own to say what it does: `Opens` =
    `Door`.
@@ -225,36 +233,67 @@ before holds; what is new is that you can make one in Blender, with no code.
 
 ### The code that hears it
 
-The object arrives as an entity with a `Collider` that is a trigger, its name and its
-[`Properties`](../reference.md#properties). `bumps` has two, a plate before its door and
-a finish, and reads the messages:
+The object arrives as an entity with a `Collider` that is a trigger. What a trigger *means*
+is the game's business: give it a property of your own, and let the engine make a component
+of it ([Properties that become components](../blender-properties.md#properties-that-become-components)).
+`bumps` has two triggers, a plate before its door with `Opens` = `Door`, and a finish with
+`Finish`:
 
-From `examples/bumps/src/lib.rs`, lines 470-486:
+From `examples/bumps/src/lib.rs`, lines 118-127:
+
+```rust
+/// A trigger that works the door while something stands in it: the plate. From the
+/// scene file's property `Opens` = "Door".
+#[derive(Component)]
+struct OpensDoor;
+
+impl FromProperty for OpensDoor {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        (value.text()? == "Door").then_some(OpensDoor)
+    }
+}
+```
+
+From `examples/bumps/src/lib.rs`, lines 199-201:
+
+```rust
+        // What the triggers of the scene file mean, as components of this game.
+        .property::<OpensDoor>("Opens")
+        .property::<Finish>("Finish")
+```
+
+The system that hears the messages asks which component the trigger has:
+
+From `examples/bumps/src/lib.rs`, lines 505-525:
 
 ```rust
     let mut door = None;
     for &OverlapStarted { a, b } in started.read() {
-        let Ok((name, properties)) = triggers.get(a) else {
+        // What a trigger means is a component it got from its property in the file.
+        let (plate, finish) = (plates.contains(a), finishes.contains(a));
+        if !plate && !finish {
             continue;
-        };
+        }
         story.trigger_first |= b == player;
-        // The plate says what it opens in a property of this game's own.
-        if properties.text("Opens") == Some("Door") {
+        if plate {
             story.plate_entered += 1;
             if story.door_opened_at == 0 {
                 story.door_opened_at = stats.frame;
             }
             door = Some(true);
-        } else if name.as_str() == "Finish" {
+        } else {
             story.finished = true;
         }
     }
+    for &OverlapEnded { a, b } in ended.read() {
+        if plates.contains(a) && b == player {
+            story.plate_left += 1;
 ```
 
-- In a message about a trigger the trigger is always `a`, so `triggers.get(a)` (a
-  `Query<(&Name, &Properties)>`) finds it and `b` is who walked in.
-- `properties.text("Opens")` reads the game's own property: the code does not know the
-  plate by name, it does what the plate says.
+- In a message about a trigger the trigger is always `a`, and `b` is who walked in.
+- `plates` is a `Query<(), With<OpensDoor>>` and `finishes` a `Query<(), With<Finish>>`:
+  `contains(a)` asks whether that entity is one. The code knows no object by its name. A
+  second plate in Blender with `Opens` = `Door` works the same door with no new code.
 - `OverlapEnded` with the same two entities comes when the player walks off; `bumps`
   shuts the door then.
 
@@ -265,7 +304,7 @@ Two triggers never make a pair. In code, any collider becomes a trigger with
 
 | Setting | Default | What it is |
 |---|---|---|
-| `Trigger` (Blender) | a box | Any value makes a box as large as the object; the text `sphere` makes a ball |
+| `Trigger` (Blender) | a box | Ticked, it is a box as large as the object; the text `sphere` makes a ball |
 | `Layers` (Blender) | 1 | What the trigger is |
 | `Mask` (Blender) | 1 | What the trigger notices |
 | `.as_trigger()` | | In code: makes any collider a trigger |
@@ -280,9 +319,9 @@ what Blender's custom properties become. The build converts it again by itself.
 | Change | What you see | What the checks report |
 |---|---|---|
 | The plate without layers: delete the lines `"Layers": 4,` and `"Mask": 0,` of `Plate` | Nothing changes on screen: the plate is now layer 1 with mask 1, and its mask notices the player (layer 1), so the door still opens | 18 passed, 1 failed: "Layers and Mask properties set the trigger's layers" |
-| Text where a number belongs: `"Layers": 4` of `Plate` becomes `"Layers": "zone"` | The plate is dead: text is not a number, so its layer is the default 1, which the player's mask (coins and zones) does not have, and its own mask is 0. The player stands before a shut door, as in [the picture under Colliders and layers](#try-changing). The converter prints nothing | 10 passed, 9 failed: "Layers and Mask properties set the trigger's layers" and the eight of [that row](#try-changing) |
+| Text where a number belongs: `"Layers": 4` of `Plate` becomes `"Layers": "zone"` | The plate is dead: text is not a number, so its layer is the default 1, which the player's mask (coins and zones) does not have, and its own mask is 0. The player stands before a shut door, as in [the picture under Colliders and layers](#try-changing). The build says `warning: LVL_Bumps: object 'Plate': 'Layers' should be a whole number of bits, and is the text 'zone'` | 10 passed, 9 failed: "Layers and Mask properties set the trigger's layers" and the eight of [that row](#try-changing) |
 | The finish as a box: `"Trigger": "sphere"` becomes `"Trigger": true` | Nothing you can see: the walk still ends in the finish, now a box 3 m a side and not a ball of 1.5 m | 18 passed, 1 failed: "a Trigger with a mesh takes the mesh's size and is not drawn" (it expects `Shape::Sphere`) |
-| `Trigger` taken off `Plate` | The empty is spawned with its name and `Properties` and no `Collider`: the door never opens | Decided in `Scenes::spawn_under` (`crates/bevy_ps2/src/scene.rs`): `properties.has("Trigger")` |
+| `Trigger` taken off `Plate` | The empty is spawned with its name and `Properties` and no `Collider`: the door never opens | Decided in `Scenes::spawn_under` (`crates/bevy_ps2/src/scene.rs`): `properties.on("Trigger")` |
 | `"Trigger": false` on `Plate` | Still a trigger: only the name is looked at | The same line |
 
 ### Common mistakes
@@ -306,10 +345,14 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `examples/bumps/src/lib.rs` line 458; `OverlapEnded` at line 459 | `Plate` opens the door while the player stands on it; `Finish` ends the walk |
+| [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `examples/bumps/src/lib.rs` line 492; `OverlapEnded` at line 493 | `Plate` opens the door while the player stands on it; `Finish` ends the walk |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.as_trigger` at `examples/debugs/src/lib.rs` line 156 | A trigger in code, drawn in the triggers' colour |
-| [`gleamway`](../examples/gleamway.md) | `.as_trigger` at `examples/gleamway/src/world.rs` line 434; `OverlapStarted` at line 761 | The pad and the ways on to the next level: triggers in code, heard by `OverlapStarted` |
+| [`doors`](../levels/flow.md#the-doors-example) | `"Trigger"` at `examples/doors/make-assets.py` line 101; `OverlapStarted` at `examples/doors/src/lib.rs` line 388 | On the doorway of each level, beside `LevelExit` and `SpawnAt` |
+| [`gleamway`](../examples/gleamway.md) | `.as_trigger` at `examples/gleamway/src/world.rs` line 452; `OverlapStarted` at line 777 | The pad and the ways on to the next level: triggers in code, heard by `OverlapStarted` |
+| [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `OverlapStarted` at `examples/lifecycle/src/lib.rs` line 878 | Read to show when it arrives: a frame after the touch |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `.as_trigger` at `examples/reactions/src/lib.rs` line 402; `OverlapStarted` at line 551 | A doorway made in code with `.as_trigger()`: a chime sounds for whoever walks in |
 | [`targets`](../aim.md#the-targets-example) | `.as_trigger` at `examples/targets/src/lib.rs` line 285 | A trigger in code that every shot crosses and none hits |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"Trigger"` at `examples/workflow/src/lib.rs` line 707 | Named in a check that the described properties list the engine's own too |
 
 ### What it costs
 
@@ -338,7 +381,7 @@ is under [Trigger zones](#the-blender-side).
 | | |
 |---|---|
 | Value | Anything for a box; the text `sphere` for a ball, whose radius is the largest of the box's three half sizes |
-| Default | Not there: no trigger. Any value switches it on, 0 and "off" too |
+| Default | Not there: no trigger. Unticked, 0 or `off` is the same ([switch](../blender-properties.md#switches-on-and-off)) |
 
 ### What it becomes in the game
 
@@ -356,12 +399,12 @@ it. Its empty `Plate` (at 0, 1, −5, scaled 1.5 by 1 by 2.5) and its mesh objec
 
 ```text
 Plate:   Trigger = on       Layers = 4   Mask = 0   Opens = Door
-Finish:  Trigger = sphere   Layers = 4   Mask = 0
+Finish:  Trigger = sphere   Layers = 4   Mask = 0   Finish = on
 ```
 
 and `bumps` checks what arrived:
 
-From `examples/bumps/src/lib.rs`, lines 678-697:
+From `examples/bumps/src/lib.rs`, lines 711-730:
 
 ```rust
     // An empty: a box one metre each way, before the object's scale.
@@ -426,7 +469,7 @@ follow from `Scenes::spawn_under` and `Job::accept`.
 
 | Change | What happens |
 |---|---|
-| Value 0, off, or empty text | Still a box trigger: only the name is looked at |
+| Value 0, unticked, `off` or empty text | No trigger, as if the property were not there |
 | `Sphere` or `ball` instead of `sphere` | A box: the text must be exactly `sphere` |
 | The property missing | No `Collider`; an empty is then just a named place, a mesh object is drawn |
 | On a mesh object | The box around the mesh, and the mesh is not drawn |
@@ -451,6 +494,8 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | On the empty `Plate` (a box) and on the mesh object `Finish` (`sphere`: a ball) |
+| [`doors`](../levels/flow.md#the-doors-example) | `"Trigger"` at `examples/doors/make-assets.py` line 101 | On the doorway of each level, beside `LevelExit` and `SpawnAt` |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"Trigger"` at `examples/workflow/src/lib.rs` line 707 | Named in a check that the described properties list the engine's own too |
 
 ### Limits and messages
 
@@ -458,7 +503,8 @@ this sentence):
 - The box does not turn: a rotated object gives the upright box around the turned one.
 - Two triggers never make a pair, and in a message about a trigger the trigger is
   always `a`.
-- The converter prints nothing for it.
+- In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about a text that is
+  neither `box` nor `sphere`: `'Trigger' is 'ball', which is not one of box, sphere`.
 
 ## The `Layers` property
 
@@ -496,7 +542,7 @@ Layers = 4
 
 and in the game the player's mask has that bit:
 
-From `examples/bumps/src/lib.rs`, lines 323-325:
+From `examples/bumps/src/lib.rs`, lines 357-359:
 
 ```rust
             Collider::sphere(character.radius)
@@ -508,7 +554,7 @@ From `examples/bumps/src/lib.rs`, lines 323-325:
 
 The first argument of `.with_layers`. `bumps` gives its crowd a layer of its own:
 
-From `examples/bumps/src/lib.rs`, lines 589-593:
+From `examples/bumps/src/lib.rs`, lines 622-626:
 
 ```rust
             commands.spawn((
@@ -534,7 +580,7 @@ the others follow from the closure `bits` in `Scenes::spawn_under`.
 | Change | What happens |
 |---|---|
 | Missing (on `Plate`, with `Mask` missing too) | Both are 1. In `bumps` the door still opens, because the plate's mask now notices the player: 18 passed, 1 failed ("Layers and Mask properties set the trigger's layers") |
-| Text instead of a number (`"zone"`) | The default, 1, without a message. In `bumps` the plate then goes unnoticed and the door stays shut: 10 passed, 9 failed |
+| Text instead of a number (`"zone"`) | The default, 1; the build prints a warning. In `bumps` the plate then goes unnoticed and the door stays shut: 10 passed, 9 failed |
 | 0 | The trigger is nothing: no mask can notice it. It still pairs with what its own `Mask` notices |
 | Negative | Becomes 0 |
 | Over 65535 | Becomes 65535: every kind at once |
@@ -563,7 +609,8 @@ this sentence):
 
 - Console status: built for the console, not run on one yet.
 - Sixteen kinds at most.
-- The converter prints nothing for it, also not for text where a number belongs.
+- In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about text, a negative number,
+  a fraction and a number over 65535: `'Layers' should be a whole number of bits, and is -4`.
 
 ## The `Mask` property
 
@@ -602,7 +649,7 @@ Mask = 0
 
 and `bumps` checks both properties at once:
 
-From `examples/bumps/src/lib.rs`, lines 698-703:
+From `examples/bumps/src/lib.rs`, lines 731-736:
 
 ```rust
     t.check(
@@ -617,7 +664,7 @@ From `examples/bumps/src/lib.rs`, lines 698-703:
 
 The second argument of `.with_layers`. The coins of `bumps` notice nothing:
 
-From `examples/bumps/src/lib.rs`, line 338:
+From `examples/bumps/src/lib.rs`, lines 372-372:
 
 ```rust
             Collider::sphere(0.4).with_layers(COIN, 0),
@@ -658,7 +705,7 @@ sentence):
 ### Limits and messages
 
 - Console status: built for the console, not run on one yet.
-- The converter prints nothing for it.
+- The build warns about the same values as for [`Layers`](#the-layers-property).
 
 ## The `bumps` example
 
@@ -712,7 +759,7 @@ objects with custom properties, and it goes through the same converter at build 
 |---|---|---|
 | `Start` | an empty at (0, 0, 6) | `SpawnPoint` |
 | `Plate` | an empty before the door, scaled 1.5 by 1 by 2.5 | `Trigger`, `Layers` = 4, `Mask` = 0, `Opens` = `Door` |
-| `Finish` | a box mesh on the far ledge, scaled 1.5 | `Trigger` = `sphere`, `Layers` = 4, `Mask` = 0 |
+| `Finish` | a box mesh on the far ledge, scaled 1.5 | `Trigger` = `sphere`, `Layers` = 4, `Mask` = 0, `Finish` |
 
 To change it, edit the text and build again. The yard itself (ground, kerb, wall, door,
 ramp, ledges) is not in the file: it is made in code, from `BLOCKS`, `DOOR` and `RAMP`
@@ -724,13 +771,16 @@ Everything is in `examples/bumps/src/lib.rs`; `src/main.rs` only calls it.
 
 **1. The `App`.**
 
-From `examples/bumps/src/lib.rs`, lines 164-178:
+From `examples/bumps/src/lib.rs`, lines 195-212:
 
 ```rust
 fn main() {
     println!("bumps");
     App::new()
         .add_plugins(Ps2Plugin)
+        // What the triggers of the scene file mean, as components of this game.
+        .property::<OpensDoor>("Opens")
+        .property::<Finish>("Finish")
         .insert_resource(ClearColor(SKY))
         .init_resource::<Intent>()
         .init_resource::<Story>()
@@ -744,6 +794,10 @@ fn main() {
 }
 ```
 
+The two `.property` lines say what the triggers of the scene file mean: an object with
+`Opens` gets this game's `OpensDoor`, one with `Finish` its `Finish`
+([The code that hears it](#the-code-that-hears-it)).
+
 Seven systems run each frame, in this order (`.chain()`): the controller becomes an
 intent, the player is moved, the overlaps are acted on, the watcher looks, the camera
 follows, the crowd is counted, the text is written. `Intent` is what the player or the
@@ -753,7 +807,7 @@ checks.
 **2. `setup`** builds the yard ([A level made in code](../collision.md#a-level-made-in-code)), then
 loads the scene file and finds where the player starts:
 
-From `examples/bumps/src/lib.rs`, lines 305-313:
+From `examples/bumps/src/lib.rs`, lines 339-347:
 
 ```rust
     let level = match scenes.load("levels/LVL_Bumps.scn", &mut display, &mut meshes) {
@@ -761,15 +815,16 @@ From `examples/bumps/src/lib.rs`, lines 305-313:
         Err(error) => panic!("could not load the level: {error:?}"),
     };
     let start = scenes
-        .objects(level)
-        .find(|(_, _, properties)| properties.has("SpawnPoint"))
-        .map_or(Vec3::ZERO, |(_, at, _)| at.translation);
+        .spawn_points(level)
+        .next()
+        .map_or(Vec3::ZERO, |(_, at)| at.translation);
     scenes.spawn(level, &mut commands);
 ```
 
 It uses `scenes.load`, not `load_level`: there is no `COL_Bumps`, the collision is the
 example's own `Yard`. `scenes.spawn` makes the three entities, two of them with a
-trigger `Collider`. Then come the player and the coins
+trigger `Collider`. `spawn_points(level)` gives the objects with `SpawnPoint`; the first is
+the start. Then come the player and the coins
 ([Colliders and layers](#the-smallest-working-code)), the watcher, the camera and the
 text.
 
@@ -777,7 +832,7 @@ text.
 the path. The script uses the level's collision to know when to jump: it looks at the
 floor 0.7 m ahead.
 
-From `examples/bumps/src/lib.rs`, lines 393-396:
+From `examples/bumps/src/lib.rs`, lines 427-430:
 
 ```rust
         let ahead = yard.collision.ground(feet + way * 0.7 + Vec3::Y * 0.5, 0.0);
@@ -789,7 +844,7 @@ From `examples/bumps/src/lib.rs`, lines 393-396:
 **4. `walk`** moves the player; all of it is one call of the character controller, with
 the yard's collision:
 
-From `examples/bumps/src/lib.rs`, lines 425-431:
+From `examples/bumps/src/lib.rs`, lines 459-465:
 
 ```rust
     at.translation = character.walk(
@@ -806,7 +861,7 @@ From `examples/bumps/src/lib.rs`, lines 425-431:
 [coins](#the-smallest-working-code), and the door. Only when the door's state really
 changes is the collision built again and the door's mesh slid up or down:
 
-From `examples/bumps/src/lib.rs`, lines 501-509:
+From `examples/bumps/src/lib.rs`, lines 534-542:
 
 ```rust
     if let Some(open) = door
@@ -892,36 +947,38 @@ The tables above have more: [the level's collision](../collision.md#try-changing
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 361 |
-| [Assets by name](../assets.md#assets-by-name) | the file `assets/levels/LVL_Bumps.gltf` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
-| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 464; `Rotate` at line 340 |
-| [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/lib.rs` line 464 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 268 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 395 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/properties.json` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 198 |
+| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 124; `Value` at line 124; `Rotate` at line 374 |
+| [Properties that become components](../blender-properties.md#properties-that-become-components) | `FromProperty` at `src/lib.rs` line 123; `Value` at line 124 |
+| [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 200; `Properties` at line 124 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 302 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Bumps.gltf` |
-| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 116 |
-| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 317 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 82; `.collision` at line 94 |
-| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 754; `.segment` at line 530 |
-| [Colliders and layers](#colliders-and-layers) | `Collider` at `src/lib.rs` line 323; `Overlaps` at line 457; `.with_layers` at line 325; `OverlapStarted` at line 458; `OverlapEnded` at line 459 |
-| [Trigger zones](#trigger-zones) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `src/lib.rs` line 458; `OverlapEnded` at line 459 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 147 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 351 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 92; `.collision` at line 104 |
+| [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 787; `.segment` at line 563 |
+| [Colliders and layers](#colliders-and-layers) | `Collider` at `src/lib.rs` line 357; `Overlaps` at line 491; `.with_layers` at line 359; `OverlapStarted` at line 492; `OverlapEnded` at line 493 |
+| [Trigger zones](#trigger-zones) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `src/lib.rs` line 492; `OverlapEnded` at line 493 |
 | [The `Trigger` property](#the-trigger-property) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf` |
 | [The `Layers` property](#the-layers-property) | `"Layers"` in `assets/levels/LVL_Bumps.gltf` |
 | [The `Mask` property](#the-mask-property) | `"Mask"` in `assets/levels/LVL_Bumps.gltf` |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 368 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 370; `GamepadButton` at line 407 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 376 |
-| [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 311 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 402 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 404; `GamepadButton` at line 441 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 410 |
+| [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 671 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Bumps.gltf` |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 278; `Camera3d` at line 352 |
-| [Materials](../models/materials.md) | `.double_sided` at `src/lib.rs` line 285 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 646 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 546 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 312; `Camera3d` at line 386 |
+| [Materials](../models/materials.md) | `.double_sided` at `src/lib.rs` line 319 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 679 |
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character), [`ClearColor`](../reference.md#clearcolor),
   [`Collider`](../reference.md#collider), [`Collision`](../reference.md#collision),
   [`Color`](../reference.md#color), [`Display`](../reference.md#display),
-  [`FrameStats`](../reference.md#framestats), [`Mesh`](../reference.md#mesh),
-  [`Mesh3d`](../reference.md#mesh3d), [`Meshes`](../reference.md#meshes),
+  [`FrameStats`](../reference.md#framestats), [`FromProperty`](../reference.md#fromproperty),
+  [`Mesh`](../reference.md#mesh), [`Mesh3d`](../reference.md#mesh3d), [`Meshes`](../reference.md#meshes),
   [`OverlapEnded`](../reference.md#overlapended),
   [`OverlapStarted`](../reference.md#overlapstarted),
   [`Overlaps`](../reference.md#overlaps), [`Properties`](../reference.md#properties),
@@ -938,5 +995,5 @@ Built for the console, not run on one yet.
 
 ### Files
 
-`examples/bumps/src/lib.rs` (825 lines) and `assets/levels/LVL_Bumps.gltf`.
+`examples/bumps/src/lib.rs` (858 lines) and `assets/levels/LVL_Bumps.gltf`.
 [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

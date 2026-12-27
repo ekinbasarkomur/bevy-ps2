@@ -37,6 +37,8 @@ worked out from PC measurements, not measured.
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) |
 | A place that does something when walked into | the `Trigger` property in Blender | [Trigger zones](collision/colliders-and-triggers.md#trigger-zones) |
+| A figure that goes limp, a chain, a net | [`Ragdoll`](reference.md#ragdoll) | [Points and sticks](collision/ragdolls.md#points-and-sticks-ragdoll) |
+| A rope between two things | [`Rope`](reference.md#rope) | [Ropes and chains](rope.md#ropes-by-component) |
 | What all this costs, and how large a level can be | | [What collision costs, and its limits](collision/costs.md#what-collision-costs-and-its-limits) |
 
 The two examples, each read through from its first line: [`sweeps`](collision/sweeps.md#the-sweeps-example)
@@ -44,7 +46,11 @@ The two examples, each read through from its first line: [`sweeps`](collision/sw
 uses everything else).
 
 Built on these, in chapters of their own: a player that walks, climbs steps and jumps
-([A character that walks and jumps](characters.md)); edges to grab and climbing
+([A character that walks and jumps](characters.md)); a dash, a slide or a push that
+walls stop ([Moves that are not a walk](characters/moves.md)); a guard that sees, and the
+ground under a thing ([Seeing and sensing](sight.md)); a blade or a ball that hurts
+([Hits](hits.md)); a door to another level
+([Doors and level flow](levels/flow.md#the-levelexit-property)); edges to grab and climbing
 ([Ledges, grabbing and climbing](climbing.md), [Climbing](climbing/climb.md)); and a
 shot or a swing that says which entity it hit ([Shots, swings and aiming](aim.md)).
 
@@ -150,7 +156,7 @@ A level without a scene file builds its collision from triangles, three corners 
 anticlockwise seen from the front. `examples/bumps` makes every box of its yard twice,
 as a mesh to see and as twelve triangles to bump into:
 
-From `examples/bumps/src/lib.rs`, lines 272-282:
+From `examples/bumps/src/lib.rs`, lines 306-316:
 
 ```rust
     // The yard: every box is a mesh to see and twelve triangles to bump into.
@@ -169,7 +175,7 @@ From `examples/bumps/src/lib.rs`, lines 272-282:
 A `Collision` is not edited in place. When the door opens, `bumps` builds it again
 from the triangles without the door:
 
-From `examples/bumps/src/lib.rs`, lines 86-97:
+From `examples/bumps/src/lib.rs`, lines 96-107:
 
 ```rust
 impl Yard {
@@ -262,24 +268,35 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`actors`](characters/intent.md#the-actors-example) | `Collision` at `examples/actors/src/lib.rs` line 231 | Not from Blender: two triangles made in code |
 | [`aim`](aim/assist.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 | A floor and a wall built in code, for the aim assist's line of sight |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 82; `.collision` at line 94 | The yard built in code, and built again when the door opens or shuts |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `.collision` at `examples/bot/tests/guide.rs` line 557 | Only in the old code its guide test keeps |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 92; `.collision` at line 104 | The yard built in code, and built again when the door opens or shuts |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 200; `.collision` at line 361 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
+| [`city`](city.md#the-city-example) | `.collision` at `examples/city/src/tour.rs` line 773 | The checks look for what is hidden behind walls |
 | [`climb`](climbing/climb.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.collision` at line 356 | A climbing wall built in code, kept beside its ledges |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 | A small level handed to `Scenes`, to be drawn by the debug tools |
+| [`doors`](levels/flow.md#the-doors-example) | `.collision` at `examples/doors/src/lib.rs` line 345 | The floor of the level that is in, for the ball that rolls on it |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `.collision` at `examples/dusk/src/lib.rs` line 151 | `load_level("Yard")`, then `ground` under a bouncing ball |
 | [`feet`](ik.md#the-feet-example) | `Collision` at `examples/feet/src/lib.rs` line 189; `.collision` at line 293 | A slope built in code; `ground` puts the character on it and under each foot |
-| [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 241; `.collision` at `examples/gleamway/src/demo.rs` line 434; `.push_out` at `examples/gleamway/src/world.rs` line 640 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
+| [`fields`](tiles/examples.md#the-fields-example) | `.collision` at `examples/fields/src/lib.rs` line 216 | The tiles that are in, asked as one level |
+| [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 262; `.collision` at `examples/gleamway/src/demo.rs` line 434; `.push_out` at `examples/gleamway/src/world.rs` line 656 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
 | [`grabs`](climbing.md#the-grabs-example) | `.collision` at `examples/grabs/src/lib.rs` line 264 | `COL_Grabs` from its asset script, asked by `vault_check` |
-| [`hopper`](examples/hopper.md) | `Collision` at `examples/hopper/src/lib.rs` line 409; `.collision` at line 225; `.push_out` at line 423 | `COL_Pond`: the script looks at the floor ahead to know when to jump; checks `ground` and `push_out` |
+| [`guards`](sight/guards.md#the-guards-example) | `Collision` at `examples/guards/src/lib.rs` line 511 | Not from Blender: a floor and walls made in code |
+| [`hopper`](examples/hopper.md) | `Collision` at `examples/hopper/src/lib.rs` line 495; `.collision` at line 350; `.push_out` at line 509 | `COL_Pond`: the script looks at the floor ahead to know when to jump; checks `ground` and `push_out` |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Collision` at `examples/lantern/src/lib.rs` line 270; `.collision` at line 572 | Floors handed to `Scenes` so that blob shadows find the ground |
 | [`ledges`](climbing.md#the-ledges-example) | `Collision` at `examples/ledges/src/lib.rs` line 112; `.collision` at line 323 | A level built in code, kept beside its ledges; `ground` for the walker |
-| [`levels`](levels/example.md#the-levels-example) | `.collision` at `examples/levels/src/lib.rs` line 580 | Checks that each level's collision came with it, and went with it |
+| [`levels`](levels/example.md#the-levels-example) | `.collision` at `examples/levels/src/lib.rs` line 589 | Checks that each level's collision came with it, and went with it |
+| [`lod`](lod/examples.md#the-lod-example) | `.collision` at `examples/lod/src/lib.rs` line 197 | The hill, whole |
 | [`motor`](characters/intent.md#the-motor-example) | `Collision` at `examples/motor/src/lib.rs` line 314 | A level built in code and handed to `Scenes` for the character and the camera |
+| [`moves`](characters/moves.md#the-moves-example) | `Collision` at `examples/moves/src/lib.rs` line 338 | Not from Blender: a floor and walls made in code |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Collision` at `examples/projectiles/src/lib.rs` line 204 | Not from Blender: walls made in code |
+| [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Collision` at `examples/ragdoll/src/lib.rs` line 386; `.collision` at line 574 | Not from Blender: steps made in code |
 | [`scene`](examples/scene.md) | `.collision` at `examples/scene/src/lib.rs` line 219; `.push_out` at line 334 | `COL_Hamlet` and a `ColliderMarker` block: checks the triangle count, `ground` and `push_out` |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `.collision` at `examples/streaming/src/lib.rs` line 169 | The meadow, whole |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Collision` at `examples/sweeps/src/lib.rs` line 121 | Eight boxes built in code, asked by sweeps and overlaps |
 | [`targets`](aim.md#the-targets-example) | `Collision` at `examples/targets/src/lib.rs` line 207 | A floor and a wall built in code, for shots to stop at |
-| [`walker`](characters.md#the-walker-example) | `Collision` at `examples/walker/src/lib.rs` line 254; `.collision` at line 370 | A level built in code and handed to `Scenes` for the character and the camera |
+| [`walker`](characters.md#the-walker-example) | `Collision` at `examples/walker/src/lib.rs` line 260; `.collision` at line 376 | A level built in code and handed to `Scenes` for the character and the camera |
 
 ### What it costs
 
@@ -314,7 +331,7 @@ type will do; a checkbox (Boolean) reads best.
 
 | | |
 |---|---|
-| Value | Anything: the engine only looks at whether the property is there. Switched off, or 0, it is still on |
+| Value | A [switch](blender-properties.md#switches-on-and-off): a ticked box. Unticked, 0 or `off` is as if it were not there |
 | Default | Not there: the object is drawn, and not collided with |
 
 ### What it becomes in the game
@@ -359,7 +376,7 @@ says where an entity came from. In code, an unseen wall is triangles handed to
 `Collision::from_triangles` without a mesh beside them. `bumps` makes its door's
 twelve this way (the mesh is spawned separately):
 
-From `examples/bumps/src/lib.rs`, line 287:
+From `examples/bumps/src/lib.rs`, lines 321-321:
 
 ```rust
     let door = block(DOOR.0, DOOR.1).to_vec();
@@ -384,8 +401,8 @@ so none was run as a trial.
 
 | Change | What happens | Decided in |
 |---|---|---|
-| Value 0, or the checkbox off | Still a collision surface, still not drawn: only the name is looked at | `is_collider` |
-| Text instead of a number (`ColliderMarker` = `yes`) | The same | `is_collider` |
+| Value 0, `off`, or the checkbox off | An ordinary object: drawn, and not part of the collision | `is_collider` |
+| Text instead of a number (`ColliderMarker` = `yes`) | On, as a ticked box is | `is_collider` |
 | The property taken off `PondEdge` | The block is drawn and no longer stops the walker at the pond; `scene`'s checks "a ColliderMarker object is not drawn", "the level's collision came with it" (40 triangles, not 50) and "the pond's block pushes back" fail | `Job::accept`; the three checks in `examples/scene/src/lib.rs` |
 | On an empty (no mesh) | The entity gets the component; there are no triangles, so nothing to collide with | `Parsed::triangles` |
 | On an object of a prop, a character, or a scene loaded with `scenes.load` | Not drawn, and not collided with either: only `load_level` builds collision | `Job::accept` (`self.level.is_some()`) |
@@ -409,9 +426,13 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`blast`](blast/example.md#the-blast-example) | `"ColliderMarker"` at `examples/blast/make-assets.py` line 98 | The ground; the floor one sees is another object |
+| [`doors`](levels/flow.md#the-doors-example) | `"ColliderMarker"` at `examples/doors/make-assets.py` line 89 | The floors |
 | [`gleamway`](examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | `PondEdge` in its copy of the hamlet level |
 | [`levels`](levels/example.md#the-levels-example) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | `PondEdge` in its copy of the hamlet level |
+| [`rope`](rope.md#the-rope-example) | `"ColliderMarker"` at `examples/rope/make-assets.py` line 92 | The ground |
 | [`scene`](examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb`; `ColliderMarker` at `examples/scene/src/lib.rs` line 254 | `PondEdge`, an unseen block that keeps the walker out of the pond; a check that it is there and not drawn |
+| [`workflow`](workflow/example.md#the-workflow-example) | `"ColliderMarker"` at `examples/workflow/make-assets.py` line 247 | The yard's ground |
 
 ### Limits and messages
 
@@ -433,7 +454,7 @@ to add and no system: you call `segment` or `ray` on a level's
 In `examples/bumps` a watcher sees the player when nothing of the yard is between its
 eye and the player's head:
 
-From `examples/bumps/src/lib.rs`, lines 528-530:
+From `examples/bumps/src/lib.rs`, lines 561-563:
 
 ```rust
     let Ok(player) = players.single() else { return };
@@ -447,7 +468,7 @@ From `examples/bumps/src/lib.rs`, lines 528-530:
 `ray(from, direction, reach)` is the same from a point along a direction, no further
 than `reach` metres. `bumps` checks one whose answer it knows:
 
-From `examples/bumps/src/lib.rs`, lines 751-762:
+From `examples/bumps/src/lib.rs`, lines 784-795:
 
 ```rust
     // From the start towards the door, 1 m up: the door's face is 11.1 m away and
@@ -478,7 +499,7 @@ inside a box hits its wall too.
 `bumps` keeps its camera behind and above the player. If something is between the
 player's head and that place, the camera comes forward to just this side of it:
 
-From `examples/bumps/src/lib.rs`, lines 554-563:
+From `examples/bumps/src/lib.rs`, lines 587-596:
 
 ```rust
     let head = player.translation + Vec3::Y * HEAD;
@@ -541,8 +562,9 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim`](aim/assist.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 754; `.segment` at line 530 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 787; `.segment` at line 563 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 589; `.segment` at line 507 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
+| [`city`](city.md#the-city-example) | `.ray` at `examples/city/src/tour.rs` line 808 | Its tour asks whether a wall is between the camera and a point |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
 | [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436; `.segment` at line 642 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |
 | [`ledges`](climbing.md#the-ledges-example) | `.ray` at `examples/ledges/src/lib.rs` line 524 | Not a level ray: `DebugDraw::ray` draws the direction of a grab |

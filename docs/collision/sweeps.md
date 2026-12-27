@@ -249,8 +249,9 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 |---|---|---|
 | [`climb`](../climbing/climb.md#the-climb-example) | `.overlap_capsule` at `examples/climb/src/lib.rs` line 385 | After every move: the capsule, a hair smaller, must overlap nothing |
 | [`ledges`](../climbing.md#the-ledges-example) | `.overlap_capsule` at `examples/ledges/src/lib.rs` line 368 | The same test after every move of its walker |
+| [`ragdoll`](ragdolls.md#the-ragdoll-example) | `.overlap_ball` at `examples/ragdoll/src/lib.rs` line 647 | A check: no point of the figure is inside the steps |
 | [`sweeps`](#the-sweeps-example) | `.closest_point` at `examples/sweeps/src/lib.rs` line 502; `.overlap_ball` at line 274; `.overlap_capsule` at line 341 | The same test for the ball and the capsule; room to stand under the beam; the nearest point of the pillar |
-| [`walker`](../characters.md#the-walker-example) | `.overlap_ball` at `examples/walker/src/lib.rs` line 479 | Counts the frames on which the camera's ball was inside a wall (none) |
+| [`walker`](../characters.md#the-walker-example) | `.overlap_ball` at `examples/walker/src/lib.rs` line 485 | Counts the frames on which the camera's ball was inside a wall (none) |
 
 ### What it costs
 
