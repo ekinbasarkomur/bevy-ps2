@@ -1,11 +1,10 @@
-# Console run: bilinear filtering (branch `feat/bilinear-probes`)
+# Bilinear filtering: the measurement (`bilin`)
 
-This branch does not add bilinear filtering. It adds what the measurement needs: a
-measuring program (`examples/bilin`), a candidate in the software model that no game
-can reach (`crates/ps2-softgs/src/bilinear.rs`), and a fitting script
-(`tools/fit-bilinear.py`). Nothing here has run on a console. The session below is the
-measurement; the feature may be offered to games only if it converges.
-Delete this file once the run is done and the docs say what was seen.
+**`bilin` has never run on a console.** The engine does not have bilinear filtering. It has
+what the measurement needs: a measuring program (`examples/bilin`), a candidate in the
+software model that no game can reach (`crates/ps2-softgs/src/bilinear.rs`), and a fitting
+script (`tools/fit-bilinear.py`). The feature may be offered to games only if the fit
+converges.
 
 ## Run
 
@@ -113,7 +112,7 @@ The script tries every combination of the candidate's choices on each family:
 
 ## Only after convergence: offering it to games
 
-None of this exists on this branch, on purpose.
+None of this exists, on purpose.
 
 - `ps2-gs`: a TEX1 value for "linear" (`regs`), `Screen::bind_texture` or a sibling
   that sets it, and the same in `vu1.rs` where a batch's settings are written
@@ -131,13 +130,7 @@ None of this exists on this branch, on purpose.
   texture looks blocky"), `docs/2d.md` and `docs/lighting.md` ("not there" lists),
   `docs/PLATFORMS.md`, the changelog.
 
-## Measure
-
-- `./x ps2 quads --release --test` (0x3d83e41d), `sprites` (0x8ed348e4), `cubes`
-  (0x97fc3c44): unchanged, and `work ... us` as on `integration` (the model's change
-  is not in a console build; the console build is only one example larger).
-
-## Could not be checked here
+## Not known
 
 - Everything about the chip. The candidate is from memory of open-source emulators
   (see the head of `bilinear.rs` for which part is from where and how sure).
@@ -145,7 +138,7 @@ None of this exists on this branch, on purpose.
   (family C checks it for unsmoothed sampling only), and whether a 512 by 512 texture
   and the two small ones fit beside the screen buffers there as they do in the model.
 - How long 51 probes of two read-backs and half a megabyte each take over ps2link.
-  The test's limit is 20 seconds without a line of output, and every probe prints
+  The test's limit is 60 seconds without a line of output, and every probe prints
   one; if a probe takes longer, start it with `tools/ps2-test -t 120
-  target/ps2/release/bilin.elf`.
+  target/ps2/release/bilin.elf self-play`.
 - NTSC: the window ends at line 320, inside both picture sizes; only PAL was run.
