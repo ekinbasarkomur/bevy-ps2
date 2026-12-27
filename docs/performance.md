@@ -103,10 +103,12 @@ Measured on a console:
 | A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.6 ms a frame | `rally` |
 | A baked level of 900 triangles, three things under coloured lights, two blob shadows, a sky | 4.5 ms a frame | `dusk` |
 
-The vector-unit program takes 70 cycles a triangle. The newer examples (`bricks`,
+The vector-unit program takes 70 cycles a triangle. Ten more examples (`bricks`,
 `forage`, `sparks`, `menu`, `gallery`, `hopper`, `puppet`, `jukebox`, `stress`,
-`launches`) have **not been measured on a console yet**; they were written to stay well
-inside the figures above.
+`launches`) passed on a console in 0.10.0, where their frames took 2.2 to 5.0 ms of
+work ([changelog](../CHANGELOG.md)); no figure for each one was written down. `menu`,
+`hopper` and `launches` have changed since and have not been run there again. The
+examples newer than those have **not been measured on a console yet**.
 
 Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, out of
 26 MiB.
@@ -128,7 +130,7 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   `examples/sparks` does with its particles.
 - **Particles: use an `Emitter`**, which has no entity per particle and sends 3
   register writes for each (5 with a picture). What it costs on a console has not been
-  measured yet: see [Effects](particles.md#what-particles-cost).
+  measured yet: see [Particles](particles.md#what-particles-cost).
 
 ## 3D
 
@@ -153,11 +155,16 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   shadows, 4.5 ms a frame). A fitted shadow (`BlobShadow::fitted()`) is 9 to 25 floor
   look-ups, and a `PointLight` is a distance per lit mesh in view: neither has been
   measured on a console yet, so give fitted shadows to the few things that need them.
-- **Fog and moving textures are not on the vector unit yet.** A mesh under a `Fog`, or
-  with a `UvScroll` that has moved, needs one of two new vector-unit programs that are
-  written but not assembled or checked. Until they are, a console draws such meshes on
-  the main CPU: fine for a pond, dear for a whole fogged level. Nothing of this has
-  been measured. See [Effects](effects.md).
+- **Fog and moving textures have vector-unit programs of their own, not yet run on a
+  console.** A mesh under a `Fog`, or with a `UvScroll` that has moved, needs one of two
+  more programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`). They are written, assembled and
+  checked on a PC against a model of the vector unit: 73 cycles a triangle instead of
+  70, and 85 instead of 82 with coloured lights. The first `Fog` of a game loads them,
+  and from then on fogged meshes and moving textures go to the vector unit. In a game
+  without fog the programs are never loaded, and a console draws a mesh with a moving
+  texture on the main CPU: fine for a pond, dear for a whole level. Nothing of this has
+  been measured on a console. See [Fog by distance](effects/fog.md#what-fog-costs) and
+  [Textures that move](effects/moving-textures.md).
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
   culled separately.
@@ -221,11 +228,12 @@ game that never names the type never names the job. The renderer does not query 
 optional components either: the jobs hand it plain lists (styled texts, tile maps,
 shadows, lamps, bent skins) and the functions that draw them.
 
-Program sizes, in bytes of code (`.text`) of a release build for the console (as
-linked programs: `quads` takes 2349 KiB of RAM where it took 2922, `rally` 2825 where
-it took 3099):
+Program sizes when that was done, in bytes of code (`.text`) of a release build for
+the console (as linked programs: `quads` took 2349 KiB of RAM where it had taken 2922,
+`rally` 2825 where it had taken 3099; both are smaller again today, see
+[Bevy's own share](#what-a-game-pays-for-what-it-does-not-use) below):
 
-| Example | v0.10.1 | With every new feature registered up front | Now |
+| Example | v0.10.1 | With every new feature registered up front | With jobs |
 |---|---|---|---|
 | `quads` (the smallest game with the plugin) | 2,063,628 | 2,660,020 | 2,080,788 |
 | `cubes` | 2,061,708 | 2,651,828 | 2,075,948 |
@@ -251,7 +259,7 @@ component in `render::draw`; a job, enlisted by the component. `tools/size-guard
 fails in CI when `quads` grows ([Testing](testing.md#what-ci-runs)).
 
 **Bevy's own share.** About 2 MB of every game was Bevy and what it is built on. 400 KB
-of that was one thing: `App::new()` makes Bevy's list of reflected types and enters the
+of that was one thing: `App::new()` made Bevy's list of reflected types and entered the
 number types and `String` in it, with the code that reads, writes and compares each.
 Nothing in a `no_std` game calls it. Reflection is now off unless a game turns on
 `bevy_ps2`'s `reflect` feature (bevy_input needed a one-line fix for that, in
@@ -267,7 +275,8 @@ documentation says.
 Three more parts of Bevy are left out the same way. The plugin sets up what Bevy's
 `TimePlugin` would (the clocks, fixed steps, delayed commands) itself, without the
 system that silences delayed commands at exit: 75 KiB. It fills in each controller's
-`Gamepad` itself instead of adding Bevy's `InputPlugin` and its seven gamepad messages:
+`Gamepad` itself instead of adding Bevy's `InputPlugin` and its nine gamepad messages
+(the two a game uses are kept):
 132 KiB, and Bevy's `GamepadSettings` no longer changes anything (the plugin's
 [dead zone](input.md#a-dead-zone-for-the-sticks) does that job). And it leaves out Bevy's check that a child's
 parent has a `GlobalTransform`, an observer on every insert that could only warn through

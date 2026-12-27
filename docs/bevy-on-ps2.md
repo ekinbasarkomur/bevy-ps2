@@ -43,7 +43,7 @@ every chapter.
 |---|---|---|
 | **EE**, the Emotion Engine | The main processor: a MIPS CPU called the **R5900**, at 294,912,000 cycles a second, one core | Runs the game's code, Bevy, and everything else the engine does on the CPU |
 | **FPU** | The EE's unit for numbers with a fraction (`f32`). Single precision only, and not quite IEEE 754: no "not a number", no infinity | Every `f32` sum must be made to use it ([chapter 1](inside/rust-on-the-r5900.md#5-floats-an-fpu-that-is-not-quite-standard)); `f64` has no hardware at all |
-| **VU0** | A small vector unit beside the EE: it works on four `f32`s at once, and the EE can use it as part of its own instructions | Not used yet; one of the [size experiments](inside/program-size.md#6-transform-laid-out-for-vu0) prepares Bevy's `Transform` for it |
+| **VU0** | A small vector unit beside the EE: it works on four `f32`s at once, and the EE can use it as part of its own instructions | Does the engine's matrix work in three places: transforms passed down to children, skinned meshes, and meshes cut at the edge of the view ([Vector maths on VU0](vu0.md#where-the-engine-uses-vu0)); a [patch](inside/program-size.md#6-transform-laid-out-for-vu0) lays Bevy's `Transform` out for it |
 | **VU1** | A second, larger vector unit with its own program and 16 KB of data memory | Turns 3D triangles into screen triangles: 70 cycles a triangle ([chapter 3](inside/drawing.md#3-vu1-the-vector-unit-does-the-3d-maths)) |
 | **GS**, the Graphics Synthesizer | The graphics chip. It draws rectangles, sprites and triangles into its own 4 MB of video memory. It has no shaders and no API: it is programmed by writing its registers | The engine's renderer writes those registers ([chapter 3](inside/drawing.md)) |
 | **DMA** | Direct memory access: hardware that copies blocks of memory to the VU1 and the GS while the EE does something else | How every frame's drawing travels |
@@ -60,7 +60,8 @@ The budget of the 32 MiB, as this repository divides it
 - **The program** (all of its code and fixed data) may take at most **4 MiB**. `./x ps2`
   fails the build if it is larger. A program without Bevy (`examples/hello`) is about
   0.2 MiB; the smallest game with Bevy and the engine's plugin (`examples/quads`) about
-  2.3 MiB (both measured on a Mac). That limit is what
+  1.6 MiB (both as CI's builds record them in `tools/size-guard.txt`; it was 2.3 MiB
+  before the work of chapter 5). That limit is what
   [chapter 5](inside/program-size.md) is about.
 - **The heap** (everything a game allocates while it runs: entities, meshes, sounds) has
   **26 MiB**, on the console and on the PC and web builds alike.
@@ -131,11 +132,11 @@ engine's own code instead. When a Bevy release has the fix, the patch folder and
 Honestly, from the [roadmap](ROADMAP.md):
 
 - **Only a console can say how fast something is.** PC and web check correctness and
-  limits, never speed. Many features of the coming 0.11.0 have passed on PC and web and
+  limits, never speed. Many features of 0.11.0 and later have passed on PC and web and
   compile for the console, but have **not been run on a console yet**: tweens, cameras,
-  collision, levels, menus, particles, fog, blend modes, display options, the size work
-  in [chapter 5](inside/program-size.md). Each has a list of what to check in
-  `console-todo/`.
+  collision, levels, menus, particles, fog, blend modes, display options. (The size
+  work in [chapter 5](inside/program-size.md) and VU0 have been measured on one.) Each
+  has a list of what to check in `console-todo/`.
 - **Pictures are not exact everywhere.** Rectangles, sprites and colour-shaded triangles
   come out the same on PC, web and console, bit for bit. Textured triangles differ in
   the last bit of a gradient in about one triangle in twenty; additive and subtractive
@@ -146,8 +147,9 @@ Honestly, from the [roadmap](ROADMAP.md):
 - **Bevy's full feature set does not fit.** Reflection, scenes, the stock renderer, UI
   and audio need `std` or far more memory. The engine uses Bevy's core and supplies
   its own plugins.
-- **The program budget is tight.** The smallest game with Bevy takes more than half of
-  its 4 MiB today; [chapter 5](inside/program-size.md) is the work in progress on that.
+- **The program budget is tight.** The smallest game with Bevy takes about two fifths
+  of its 4 MiB today (it was more than half); [chapter 5](inside/program-size.md) is
+  the work on that.
 - **Some C remains.** Start-up code, `printf` and file access, the controller library,
   the heap underneath Rust's allocator and some kernel calls are still PS2SDK's C
   ([Architecture](ARCHITECTURE.md#what-is-still-c)). Each is to be replaced by Rust

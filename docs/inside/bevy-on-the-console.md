@@ -75,12 +75,12 @@ bevy_transform = { version = "0.20", default-features = false, features = ["crit
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
 ```
 
-| Runs on the console, as published | What it does |
+| Runs on the console (as published, but for two one-line patches to `bevy_input` and `bevy_transform`: see [What is patched in Bevy](../bevy-on-ps2.md#what-is-patched-in-bevy-and-the-rule)) | What it does |
 |---|---|
 | `bevy_ecs` | Entities, components, systems, resources, queries, messages |
 | `bevy_app` | `App`, plugins, schedules |
-| `bevy_time` | `Time`, timers, `FixedUpdate` |
-| `bevy_input` (its `gamepad` part) | `Gamepad`, buttons, sticks, rumble requests |
+| `bevy_time` | `Time`, timers, `FixedUpdate`. Its types and systems are used; the plugin sets them up itself instead of adding Bevy's `TimePlugin` ([section 5](#5-ps2plugin-what-it-adds-to-an-app)) |
+| `bevy_input` (its `gamepad` part) | `Gamepad`, buttons, sticks, rumble requests. Its types are used; Bevy's `InputPlugin` is not |
 | `bevy_transform` | `Transform`, `GlobalTransform`, parents and children |
 | `bevy_math`, `bevy_curve` | Vectors, matrices, easing curves (vectors come from the `glam` crate) |
 | `bevy_platform` | The pieces of a platform Bevy needs: time, locks, hash maps |
@@ -213,8 +213,13 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 1. Installs the clock above, and makes sure no controller is left rumbling however the
    program ends.
-2. Adds three plugins: Bevy's `TimePlugin` and `InputPlugin`, and the engine's own
-   version of Bevy's transform plugin (below).
+2. Sets up time, input and transforms. It does not add Bevy's `TimePlugin` or
+   `InputPlugin` (since 0.11.0: [chapter 5](program-size.md#42-time-without-bevys-time-plugin)).
+   It does what `TimePlugin` does itself: the four clocks, the system that steps
+   them, delayed commands and the fixed-step loop, without the system that only runs
+   when the program exits. For input it registers only the two gamepad messages a game
+   uses (`GamepadConnectionEvent`, `GamepadRumbleRequest`). And it adds the engine's
+   own version of Bevy's transform plugin (below).
 3. Opens the screen (PAL or NTSC, as the console is set or as the game asked), and
    inserts the resources a game may ask for: the `Display`, `ClearColor`, `FrameStats`,
    `Meshes`, `Scenes`, `Audio` and others.
@@ -222,7 +227,7 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 | Schedule | System | What it does |
 |---|---|---|
-| `First` | `input::read_controller` | Reads both controller ports and tells Bevy what changed |
+| `First` | `input::read_controller` | Reads both controller ports and writes what changed into the `Gamepad` components |
 | `PreUpdate` | `jobs::run_early` | Jobs of features in use that must run before the game: level switches, the action map |
 | `Update` | the game's own systems | |
 | `PostUpdate` | `jobs::run` | Jobs that move things: animations, tweens, timers ([chapter 5](program-size.md#2-the-fix-features-become-jobs)) |
@@ -235,15 +240,19 @@ A Bevy plugin is a type with a `build` function that receives the `App`. `Ps2Plu
 
 ### The controller as a Bevy `Gamepad`
 
-The controller is read through PS2SDK's controller library (`ps2-pad`), and each change
-is handed to Bevy as a raw gamepad event, which Bevy's own `InputPlugin` turns into the
-`Gamepad` component. A game asks `gamepad.pressed(GamepadButton::South)` for ✕, as it
-would on a PC with any gamepad ([Input](../input.md)).
+The controller is read through PS2SDK's controller library (`ps2-pad`). Up to 0.10.1
+each change was handed to Bevy as a raw gamepad event, which Bevy's own `InputPlugin`
+turned into the `Gamepad` component. Since 0.11.0 the engine writes each change
+straight into the `Gamepad` component itself, as Bevy's system would
+([`crates/bevy_ps2/src/input.rs`](../../crates/bevy_ps2/src/input.rs);
+[chapter 5](program-size.md#43-input-without-bevys-input-plugin) says why). For a game
+nothing changed: it asks `gamepad.pressed(GamepadButton::South)` for ✕, as it would on
+a PC with any gamepad ([Input](../input.md)).
 
-One thing had to be adjusted (unreleased, not run on a console yet): Bevy's default
-input filter dropped stick changes smaller than 0.01, which is more than one step of a
-PS2 stick, so the smallest movements of a stick were lost. The plugin now gives each
-gamepad entity settings that let every step through.
+One thing differs from Bevy's default. Bevy's input filter drops stick changes smaller
+than 0.01, which is more than one step of a PS2 stick, so the smallest movements of a
+stick would be lost. The engine passes every step through. Bevy's `GamepadSettings`
+changes nothing here; the engine's own `DeadZone` sets a dead zone.
 
 ### Transforms: Bevy's, minus a walk through everything
 

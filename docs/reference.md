@@ -420,7 +420,7 @@ commands.spawn((
 
 Component, beside a [`Quad`](#quad), a [`Sprite`](#sprite) or a [`Mesh3d`](#mesh3d): how
 it is mixed with what is already drawn behind it. An entity without it is drawn as
-always. The guide is [Effects](effects/blend-modes.md#blend-modes-glow-and-shade).
+always. The guide is [Blend modes: glow and shade](effects/blend-modes.md#blend-modes-glow-and-shade).
 
 | Variant | What the screen gets | |
 |---|---|---|
@@ -463,7 +463,7 @@ console**: see [what is not confirmed](effects/blend-modes.md#what-is-not-confir
 Component: a source of particles (sparks, fire, dust), in 2D or in 3D. It holds all of
 its particles itself, in an array made once; a particle is not an entity. The entity's
 `Transform` is where particles start. The guide, with every setting, is
-[Effects](particles.md#emitters).
+[Particles](particles.md#emitters).
 
 | | |
 |---|---|
@@ -1088,7 +1088,8 @@ commands.entity(player).insert(Hidden);   // and .remove::<Hidden>() to show it 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
 slides over the mesh. For water, lava, conveyor belts. Guide:
 [Fog, glows and moving textures](effects/moving-textures.md#textures-that-move). **Not run on a console yet**;
-there such a mesh is drawn by the main CPU for now.
+there such a mesh goes to the vector unit in a game that also has a [`Fog`](#fog) (whose
+programs carry the offset) and is drawn by the main CPU in a game without one.
 
 | Field | |
 |---|---|
@@ -1141,11 +1142,11 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `Mesh::new(positions, triangles)` | From corner positions and triangles (three `u16` indices each, counter-clockwise seen from outside) |
 | `Mesh::from_obj(text)` | From a Wavefront OBJ file's text: positions, texture coordinates and faces |
 | `Mesh::merged(&[(mesh, offset, color)])` | Several meshes as one, each part with its own colour |
-| `mesh.repeated(&[Transform]) -> Mesh` | One mesh made of a copy of this one at each place, for scenery that never moves: one fixed cost per 110 triangles instead of one per copy. See [Many copies](models/billboards-and-copies.md#many-copies-of-one-mesh) |
+| `mesh.repeated(&[Transform]) -> Mesh` | One mesh made of a copy of this one at each place, for scenery that never moves: one fixed cost per 110 triangles instead of one per copy. The copies together may have at most 65 535 positions; more panics. See [Many copies](models/billboards-and-copies.md#many-copies-of-one-mesh) |
 
 | Builder method | |
 |---|---|
-| `.with_uvs(Vec<Vec2>)` | Texture coordinates, one per position, 0..1 across and down |
+| `.with_uvs(Vec<Vec2>)` | Texture coordinates, one per position, 0..1 across and down. A texture given to a `Mesh3d` whose mesh has none is not shown: the mesh is drawn in its colour alone |
 | `.with_normals(Vec<Vec3>)` | Smooth-shading directions from a 3D program, one per position, instead of the ones worked out from the triangles |
 | `.with_face_colors(Vec<Color>)` | A colour per triangle, multiplied with the entity's |
 | `.with_corner_colors(Vec<Color>)` | A colour per position (vertex painting), multiplied in too |
@@ -2105,14 +2106,14 @@ Guide: [Levels and loading](levels.md).
 ## Collision and movement
 
 Rays, shapes that overlap, triggers, and a character that walks. The guide is
-[Collision and movement](collision.md); `examples/bumps` uses all of it. None of this
+[Collision](collision.md); `examples/bumps` uses all of it. None of this
 has been run on a console yet.
 
 ### `Hit`
 
 Where a ray or a segment first meets a level's [`Collision`](#collision).
 
-Guide: [Collision and movement: Rays](collision.md#rays).
+Guide: [Collision: Rays](collision.md#rays).
 
 | Field | |
 |---|---|
@@ -2135,7 +2136,7 @@ These rays see the level's triangles only; [hit queries](#hit-queries) see
 Where a moving ball or capsule first touches a level's [`Collision`](#collision), from
 `sweep_ball` and `sweep_capsule`.
 
-Guide: [Collision and movement: Sweeps: things that move](collision/sweeps.md#sweeps-things-that-move).
+Guide: [Collision: Sweeps: things that move](collision/sweeps.md#sweeps-things-that-move).
 
 | Field | |
 |---|---|
@@ -2256,7 +2257,7 @@ Guide: [Ledges, grabbing and climbing: Grab points and vaulting](climbing.md#gra
 
 A point on a ledge near a point asked about, from `Ledges::near`.
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 | Field | |
 |---|---|
@@ -2308,7 +2309,7 @@ if pad.just_pressed(GamepadButton::South) {
 
 What `vault_check` found: `LedgeMove::Vault(Vault)` or `LedgeMove::Grab(Grab)`.
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ### `Vault`
 
@@ -2320,7 +2321,7 @@ Guide: [Collision and movement](collision.md).
 | `normal` | Out of the wall, towards where the character stood |
 | `onto` | True when the feet land on top; false when beyond |
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ### `Grab`
 
@@ -2374,7 +2375,7 @@ runs. The guide is [Climbing](climbing/climb.md#climbing);
 
 The controls for one frame of a [`Climb`](#climb).
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 | Field | |
 |---|---|
@@ -2387,7 +2388,7 @@ Guide: [Collision and movement](collision.md).
 
 How a character climbs.
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 | Field | Default | |
 |---|---|---|
@@ -2406,7 +2407,7 @@ What a [`Climb`](#climb) is doing: `Hanging`, `Shuffling` (moving along the ledg
 frame), `ReachingUp` (on its way to a ledge above), `PullingUp`, and when it is over,
 `ClimbedUp` (standing on top) or `Dropped` (let go).
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ### `Spring`
 
@@ -2438,7 +2439,7 @@ FOLLOW.step(&mut camera.look_at, &mut camera.look_velocity, hero_head, seconds);
 A [`Spring`](#spring) worked out for one length of step (`Spring::at`):
 `step(&mut value, &mut velocity, target)`.
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ### `Collider`
 
@@ -2446,7 +2447,7 @@ Component: a ball or a box on an entity with a `Transform`, for asking what touc
 what. Colliders stop nothing: they are listed in [`Overlaps`](#overlaps) when they
 overlap.
 
-Guide: [Collision and movement: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
+Guide: [Collision: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
 
 | Field | Default | |
 |---|---|---|
@@ -2488,14 +2489,14 @@ The shape of a [`Collider`](#collider), before the entity's scale:
 `Shape::Sphere { radius }` or `Shape::Cuboid { half }` (half the box's size along x, y
 and z).
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ### `Overlaps`
 
 Resource: every pair of [`Collider`](#collider)s that overlapped at the end of the last
 frame (after `Update`, once transforms have been passed down).
 
-Guide: [Collision and movement: Rays](collision.md#rays).
+Guide: [Collision: Rays](collision.md#rays).
 
 | Method | |
 |---|---|
@@ -2528,7 +2529,7 @@ What a shot, a moving ball, a punch or a blade meets among the [`Collider`](#col
 and whose they are. Methods on the [`Overlaps`](#overlaps) resource, which knows where
 every collider was at the end of the last frame (an entity despawned since is still
 named: ask with `Query::get`). A game that never asks has none of their code. The guide
-is [Collision: hit queries](aim.md#hit-queries-shots-and-swings);
+is [Shots, swings and aiming: hit queries](aim.md#hit-queries-shots-and-swings);
 `examples/targets` uses all of them.
 
 | Method | |
@@ -2726,7 +2727,7 @@ Message: `OverlapStarted { a, b }`, two colliders have begun to overlap. Written
 end of a frame; a system in `Update` reads it the frame after. If one of the two is a
 trigger it is `a`; otherwise the order has no meaning.
 
-Guide: [Collision and movement](collision.md).
+Guide: [Collision](collision.md).
 
 ```rust
 fn plates(mut started: MessageReader<OverlapStarted>, players: Query<(), With<Player>>) {
@@ -2741,7 +2742,7 @@ fn plates(mut started: MessageReader<OverlapStarted>, players: Query<(), With<Pl
 Message: `OverlapEnded { a, b }`, the two overlap no longer. It also comes when one of
 them is despawned or loses its `Collider`, so an entity it names may be gone.
 
-Guide: [Collision and movement: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
+Guide: [Collision: Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers).
 
 ### `Character`
 

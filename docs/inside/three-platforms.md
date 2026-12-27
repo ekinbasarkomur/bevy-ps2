@@ -89,8 +89,9 @@ PS2TEST status=N
 
 N is the number of failed checks; 0 is a pass. Three runners, `tools/ps2-test` (the
 console, over the network), `tools/pc-test` and `tools/web-test.mjs` (Node), show the
-program's output, stop at that line and exit with N. A panic is 101, a CPU fault on the
-console 102, a hang 124 ([Testing a game](../testing.md#the-protocol)).
+program's output, stop at that line and exit with N. A panic is 101 on the console and
+the web; on a PC the program aborts without the line, and the runner says 124, as for a
+hang. A CPU fault on the console is 102 ([Testing a game](../testing.md#the-protocol)).
 
 A check is one line of the game's own code ([Testing a game](../testing.md#checking-the-picture)):
 
@@ -165,7 +166,7 @@ honestly:
 
 | Where | What runs | By whom |
 |---|---|---|
-| PC | Every example's checks, under the console's limits | CI on every push and pull request |
+| PC | Every example's checks, under the console's limits | CI, on every push to `develop` or `main` and every pull request into them |
 | Web | The same checks in WebAssembly under Node | CI |
 | PS2 build | Every example compiled and linked for the console, its instructions checked, its size checked. Nothing is run | CI |
 | A real PS2 | Every example's checks, with the exact picture comparisons | By hand, before a release |

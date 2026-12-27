@@ -4,7 +4,7 @@ Part of [the optimisation catalog](README.md). Questions about where things are:
 under my feet, what does this line hit, what overlaps what. Everything here runs on the
 main CPU (EE); the heavy preparation (building the structures) belongs in the converter,
 when the level leaves Blender, so that the console only reads. How to *use* the engine's
-collision is in [Collision and movement](../collision.md); this page is about what makes
+collision is in [Collision](../collision.md); this page is about what makes
 it cheap or dear.
 
 **Status:** of the 13 techniques here, 1 is built and run on a console (the level's
@@ -57,8 +57,8 @@ triangles that reach into it.
 |---|---|
 | Runs on | main CPU; built when the level loads |
 | Our status | **built, run on a console** |
-| Evidence | `Collision` in [`scene.rs`](../../crates/bevy_ps2/src/scene.rs): 4 m cells, at most 64 a side, at most 65,535 triangles; `ground` and `push_out` (0.10.0; the walk-around `scene` ran on a console, [Performance](../performance.md#what-things-cost)); rays walk the grid ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs), `Collision::ray` and `segment`: 0.11.0, **not** run on a console) |
-| Reach for it | "rays and collision are expensive": number of queries and time of one. No counter in the engine, and no count of triangles per cell |
+| Evidence | `Collision` in [`scene.rs`](../../crates/bevy_ps2/src/scene.rs): 4 m cells by default (another size on request, 0.5 to 32 m), at most 64 a side, at most 65,535 triangles; `ground` and `push_out` (0.10.0; the walk-around `scene` ran on a console, [Performance](../performance.md#what-things-cost)); rays walk the grid ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs), `Collision::ray` and `segment`: 0.11.0, **not** run on a console) |
+| Reach for it | "rays and collision are expensive": number of queries and time of one. `CollisionStats` counts the questions, the cells and the triangles tried; the build prints the triangles a cell; no time counter |
 
 **How it works.**
 
@@ -86,7 +86,7 @@ Larger, and many triangles gather in each cell and a query slows down; smaller, 
 triangle is written into many cells: more memory and little gain. Counted in the R5900
 interpreter on a ground of 4 m triangles: going from 4 m cells to 2 m ones made a steep
 ray 20 % faster for 2.6 times the memory. The tables are in
-[Collision and movement: which structure](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
+[What collision costs: which structure](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
 
 **Limits.** A flat ray crosses many cells and is dear. In a level with floors above each
 other, each cell holds every floor's triangles ([several floors](#levels-with-several-floors)).
@@ -97,11 +97,14 @@ A level that mixes very large and very small triangles was not tried.
 - It keeps one list per cell (`Vec<Vec<u16>>`), not two flat arrays.
 - It builds the grid on the console when the level loads, from the `COL_` collection,
   not in the converter.
-- The cell is fixed at 4 m. That is right for the island, whose ground triangles are
-  about 4 m, and slow for a level of 1 m triangles, by the interpreter's count. The
-  research's improvements: the converter picks the cell from the triangles' median edge
-  (clamped to 1–8 m, with an override) and reports the cell size, the bytes, and the
-  largest and mean number of triangles a cell; one grid per tile of the level.
+- The cell is 4 m unless the game asks otherwise. That is right for the island, whose
+  ground triangles are about 4 m, and slow for a level of 1 m triangles, by the
+  interpreter's count. The converter now picks a cell from the size of the
+  level's triangles, writes it into the `COL_` file and prints it with the number of
+  triangles a cell; a game takes it with `Scenes::use_converter_cells(true)` (off by
+  default), or names a cell itself with `Collision::from_triangles_with_cell`
+  ([Choosing the cell size](../collision/costs.md#choosing-the-cell-size)). Not run on
+  a console. Still missing from the research's list: one grid per tile of the level.
   **A cell size chosen by the converter is built beside the fixed one** (0.12.0 work):
   the converter writes it and `Scenes::use_converter_cells(true)` uses it. Measured on a
   PC, it helps a level of small triangles (The Pond: 1.5 m cells, 30–60 % fewer
@@ -301,7 +304,7 @@ is pushed out of walls by one ball at the waist, jumps, falls and lands on the f
 under its feet. Its known limits: it does not feel a wall lower than its waist; it
 walks under a low beam whatever its height; it does not stand on colliders, moving
 platforms or other characters; it does not stop at a ledge; and it steps by real time,
-not a fixed step ([Collision: the character controller](../characters.md#the-character-controller)).
+not a fixed step ([A character that walks and jumps: the character controller](../characters.md#the-character-controller)).
 Both ways are built; which one feels and costs better is for a console measurement and
 playing to decide.
 

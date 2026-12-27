@@ -155,10 +155,12 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   an Emission material in Blender is baked (`Mesh3d::unlit`); `Sun`, `Ambient`, and a
   second vector-unit program for them (`examples/dusk`, `vu1test`).
 - ~~Blob shadows, a sky backdrop~~ Done (0.10.1): `BlobShadow`, on the floor
-  `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
-  scrolling texture coordinates (water, lava). The vector
-  unit reads a mesh's texture points from where they lie, so scrolling needs either an
-  offset in both of its programs or a copy of the mesh's corners rewritten each frame.
+  `Collision::ground` finds; `Sky`, three colours that follow the horizon. Scrolling
+  texture coordinates (water, lava) were still to do then and are written since: see
+  point 4 below. (The vector
+  unit reads a mesh's texture points from where they lie, so scrolling needed either an
+  offset in its programs or a copy of the mesh's corners rewritten each frame; the
+  offset was chosen.)
 - **Put off to the next version**, in this order. Each needs its arithmetic measured on
   a console and built into the software model first, so that PC and console draw the
   same pixels:

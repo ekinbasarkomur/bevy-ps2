@@ -316,7 +316,7 @@ Keep the code a loop runs every frame within the 16 KB instruction cache.
 |---|---|
 | Runs on | main CPU; decided at build time |
 | Our status | **partly built** |
-| Evidence | 22 frame functions marked `#[optimize(speed)]` ([Build settings](../build-settings.md)); hot loops kept inline on purpose and rare paths `#[inline(never)]` (for example in [`render3d.rs`](../../crates/bevy_ps2/src/render3d.rs)); a game has code only for the features it uses ([`jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)) |
+| Evidence | 27 frame functions marked `#[optimize(speed)]` ([Build settings](../build-settings.md)); hot loops kept inline on purpose and rare paths `#[inline(never)]` (for example in [`render3d.rs`](../../crates/bevy_ps2/src/render3d.rs)); a game has code only for the features it uses ([`jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)) |
 | Reach for it | a solver, collision test or skinning loop that is slow for its size; there is no counter for instruction-cache misses in the engine |
 
 The *hot path* is the loop that runs many times every frame: the physics solver, the
@@ -420,7 +420,7 @@ while the game plays.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** (the rule, and the engine's fixed-size parts) |
-| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw`, particle emitters ([Effects](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
+| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw`, particle emitters ([Particles](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
 | Reach for it | "now and then a long frame" (the worst frame); a heap that fills over a long session: `ps2_rt::heap::used()` and `peak()` ([`heap.rs`](../../crates/ps2-rt/src/heap.rs)), shown by the overlay |
 
 **How it works.** Allocating (`Vec::new`, `format!`, `Box::new`) walks the allocator's
@@ -592,7 +592,7 @@ so.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built** |
-| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Effects](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
+| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Particles](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
 | Reach for it | a scene that grows slower without anyone noticing why |
 
 **How it works.** When full, the system does not take the new one, and adds one to a

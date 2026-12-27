@@ -168,7 +168,7 @@ which must be drawn back to front.
 
 **How the repository differs.** The engine does not sort by texture at all: solid meshes
 are drawn in the order they come in, on purpose, so that two surfaces at the same depth
-always come out the same (`crates/bevy_ps2/src/render3d.rs:1345-1365`; changelog 0.11.0,
+always come out the same (`crates/bevy_ps2/src/render3d.rs`; changelog 0.11.0,
 Housekeeping). Only see-through meshes are sorted, by distance.
 
 ## Fewer see-through surfaces, and a particle budget
@@ -180,7 +180,7 @@ them few, and give all effects one shared budget of particles.
 - **For:** the frame rate falling apart during an explosion.
 - **Our status:** **partly built.** Each `Emitter` has a fixed capacity and at most
   4,096 particles are drawn a frame (`Emitter::MOST`,
-  `crates/bevy_ps2/src/particles.rs:169`; more are dropped, not an error); the rules on
+  `crates/bevy_ps2/src/particles.rs`; more are dropped, not an error); the rules on
   large blended areas are written ([Performance](../performance.md#2d)). A shared budget
   that scales effects by distance is not built. Counters: `particles`,
   `vu1_wait_micros`; nothing counts filling.
@@ -211,11 +211,11 @@ Choose how a pixel joins the colour behind it: over it, added to it, or taken fr
 - **Runs on:** the graphics chip.
 - **For:** light, fire and glows that look wrong as ordinary see-through surfaces.
 - **Our status:** **built, not run on a console.** `Blend::Add`, `Blend::Subtract`
-  (`crates/bevy_ps2/src/render.rs:47`); the arithmetic is from the chip's documentation,
+  (`crates/bevy_ps2/src/render.rs`); the arithmetic is from the chip's documentation,
   and `examples/blends` is the console measurement still to do. Changing the mode
   between meshes waits for VU1 to finish its queue
   ([Roadmap](../ROADMAP.md#010x--a-better-picture-for-free), point 1). The wait is inside
-  `vu1_wait_micros`. Guide: [Effects](../effects/blend-modes.md#blend-modes-glow-and-shade).
+  `vu1_wait_micros`. Guide: [Blend modes: glow and shade](../effects/blend-modes.md#blend-modes-glow-and-shade).
 - **Used in:** no sourced example.
 
 **How it works.**
@@ -241,11 +241,11 @@ full.
   fixed step: free).
 - **For:** far distance that is both dear and ugly (things popping up at the horizon).
 - **Our status:** **built, not run on a console.** `Fog`, `NoFog`
-  (`crates/bevy_ps2/src/render3d.rs:1073`) work on a PC and the web. On a console the
+  (`crates/bevy_ps2/src/render3d.rs`) work on a PC and the web. On a console the
   first frame with fog loads the two fog programs (`Vu1::load_fog_programs`,
-  `crates/ps2-gs/src/vu1.rs:1304`) and fogged meshes go to the vector unit; the programs
+  `crates/ps2-gs/src/vu1.rs`) and fogged meshes go to the vector unit; the programs
   are checked on a model of the vector unit, not on a console (`console-todo/fog.md`).
-  The chip's fog arithmetic is not measured. Guide: [Effects](../effects/fog.md#fog-by-distance),
+  The chip's fog arithmetic is not measured. Guide: [Fog by distance](../effects/fog.md#fog-by-distance),
   example `examples/fog`.
 - **Used in:** the first Silent Hill (on the first PlayStation): "Konami used the
   draw-distance deficiency to chilling effect by enveloping the environment in
@@ -267,7 +267,7 @@ edges changes a little when the camera turns on the spot.
 **Why it is an optimisation.** Pull the camera's far distance in to where the fog is
 full, and nothing beyond is drawn. Hide level-of-detail switches and impostors inside
 the fog. Make the sky's colour at the horizon the fog's colour and the ground joins the
-sky without a seam ([Effects](../effects/fog.md#make-the-horizon-join)).
+sky without a seam ([Fog by distance](../effects/fog.md#make-the-horizon-join)).
 
 **Costs.** 73 cycles a triangle instead of 70, 85 instead of 82 *(on the model of the
 vector unit; the frame time on a console is not measured)*. 1.8 KB of program, only in
@@ -289,7 +289,7 @@ ground.
 - **Our status:** **built, run on a console** (the flat shadow: `dusk`, two shadows,
   4.5 ms a frame *(console)*); the fitted shadow, which bends over an edge, is **built,
   not run on a console** (`BlobShadow::fitted()`, 9 to 25 floor look-ups).
-  `crates/bevy_ps2/src/render3d.rs:957`. Guide:
+  `crates/bevy_ps2/src/render3d.rs`. Guide:
   [Light, shadows and sky](../lighting/shadows-and-sky.md#blob-shadows).
 - **Used in:** no sourced example.
 
@@ -360,7 +360,7 @@ A dome or backdrop with a ready-made, seamless cloud texture that slides slowly.
 
 - **Runs on:** the graphics chip; the converter (making cloud textures from noise).
 - **For:** a sky that lives, on hardware that cannot draw real clouds.
-- **Our status:** **partly built.** `Sky` (`crates/bevy_ps2/src/render3d.rs:1009`), three
+- **Our status:** **partly built.** `Sky` (`crates/bevy_ps2/src/render3d.rs`), three
   colours that follow the horizon, runs on a console (`dusk`); `SkyPicture`
   (`crates/bevy_ps2/src/render3d/sky_picture.rs`) is built, not run on a console. A dome
   with scrolling clouds and cloud textures made from noise are not built. Guide:
@@ -512,9 +512,9 @@ Sprites that share a texture are sent as one run, with the texture set once.
 - **Runs on:** the graphics chip.
 - **For:** `draw_2d_micros` high.
 - **Our status:** **partly built.** Tile maps and picture-font text are sent as runs of
-  sprites (`crates/bevy_ps2/src/tilemap.rs:336`, `crates/bevy_ps2/src/render.rs:706`);
+  sprites (`crates/bevy_ps2/src/tilemap.rs`, `crates/bevy_ps2/src/render.rs`);
   every ordinary `Sprite` starts a run of its own, so its texture is set again for each
-  sprite (`crates/bevy_ps2/src/render.rs:1080`). 502 quads with three systems, input and
+  sprite (`crates/bevy_ps2/src/render.rs`). 502 quads with three systems, input and
   drawing take 2.8 ms *(console)*; the newer 2D work is not run on a console. Counters:
   `draw_2d_micros`, `sprites`, `texts`, `tiles`. Guide: [2D games](../2d.md).
 - **Used in:** no sourced example.

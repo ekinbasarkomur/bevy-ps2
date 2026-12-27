@@ -269,8 +269,9 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
 
 *`bricks`, `forage`, `sparks`, `hopper`, `gallery` and `puppet`, as drawn by the PC
-build's software model of the graphics chip. These six have not been run on a console
-yet.*
+build's software model of the graphics chip. All six have since passed their checks on
+a console (0.10.0); `hopper` has not been run there again since its player moved to
+the engine's `Character`.*
 
 ### One feature each
 
@@ -381,7 +382,7 @@ What is promised to be the same on all three, and what cannot be:
 
 ## Status and limits
 
-Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
+Version 0.12.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 
 - **Tests on the console are run by hand.** CI runs every example on PC and web, which
   enforce the console's limits, and builds every PS2 program. Running on a PlayStation 2
@@ -399,8 +400,9 @@ Version 0.9.0, with more since ([changelog](CHANGELOG.md)). Honest edges:
 - **Disc images** are built but starting one on a console has not been verified; so far
   programs are started over ps2link.
 - **Not there:** a gamepad in the PC build's window, the multitap, bilinear
-  filtering, fog, blend modes other than source-over, shape keys, point lights that
-  light anything, Bevy's own renderer, UI and reflection-based features.
+  filtering, split screen, 480p, shape keys, Bevy's own renderer, UI and
+  reflection-based features. Fog, blend modes and point lights are written and pass
+  on a PC and the web, but have not been run on a console (the table above).
 - **Memory:** 26 MiB of heap, 4 MiB of program, 128 KiB of stack, 4 MB of video memory
   (about 0.9 MB for textures in a 3D game). The PC and web builds enforce the same.
 - **APIs change.** Before 1.0, minor versions may break them. The crates are not on
@@ -460,9 +462,10 @@ More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Roadmap
 
 - **0.10: the vector unit does it all, and a better picture.** The faster VU1 program,
-  bit-exact shaded triangles and shared work on meshes at the edge of the view are in;
-  next are bit-exact textured triangles, baked lighting, blob shadows, blend modes and
-  particles, fog, a build report with budget warnings.
+  bit-exact shaded triangles, shared work on meshes at the edge of the view, baked
+  lighting, coloured lights, blob shadows and a sky are in and have run on a console;
+  blend modes, particles and fog are written and await their console run; next are
+  bit-exact textured triangles.
 - **0.11: a complete game.** Saves finished (slots, settings, free space and an autosave
   are written and await their console run; the console's browser is still to do), music
   on its own thread, starting without a loader, faster bones.

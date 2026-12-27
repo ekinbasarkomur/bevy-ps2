@@ -363,7 +363,7 @@ like, all at once.
 
 ## `no_std`: why, and what it changes
 
-Every game here starts with two lines:
+Every game here starts with the first of these two lines, and nearly every one with both:
 
 ```rust
 #![no_std]
