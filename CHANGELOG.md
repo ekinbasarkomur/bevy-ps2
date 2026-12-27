@@ -37,8 +37,8 @@ Most games need no change; a few do: [How to move a game to 0.13](#how-to-move-a
 The one place in this file that says it for this version. The guides say it for each feature.
 
 - **27 December 2026**, a PAL PlayStation 2, files through the network: 78 of the 91 examples
-  that report checks **passed all of them**. (`shades` and `texels` passed on 18 December.) The tables in the
-  [README](README.md#examples) have a tick for each.
+  that report checks **passed all of them**. (`shades` and `texels` passed
+  on 18 December.) The tables in the [README](README.md#examples) have a tick for each.
 - **Did not pass all:** `tiles` 28 of 29, `cameras` 17 of 20, `gleamway` 32 of 33 (one frame of
   play took 24 ms). The causes in `tiles` and `cameras` are fixed; none of the three has run
   again.
@@ -60,9 +60,9 @@ The one place in this file that says it for this version. The guides say it for 
 
 ### How to move a game to 0.13
 
-From **0.12.0**. Do step 1; the compiler or the build tells you about most of the rest. (All 62
-examples of 0.12.0 were compiled against this version: one needed a change, `vu1test`, for
-step 9.)
+From **0.12.0**. The compiler finds steps 3, 4, 9 and 10 for you, and the build steps 1 and 8.
+**Nothing tells you about steps 2, 5, 6 and 7**: read those. (All 62 examples of 0.12.0 were
+compiled against this version: one needed a change, `vu1test`, for step 9.)
 
 1. **Look at the triangles in the build's report.** The build now cuts a model that has too
    many triangles: over 2,000 an object, 1,000 in `characters/`, 4,000 in `levels/`. Before,
