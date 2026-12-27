@@ -89,6 +89,8 @@ first run to a disc image, assuming you know none of them.
 | [Ropes, chains and cables](rope.md) | A rope as one component: hanging, pinned at both ends, tied to something that moves, lying on the level; what each parameter changes, with the example to try it in |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels; doors between levels by components (`LevelExit`, `Traveller`, `PlaceAtSpawn`) and messages for the game's state machine |
 | [Large worlds](tiles.md) | A world in tiles loaded and given back around the player, objects spawned near and prop files loaded further out, props in versions by distance, memory in fixed slots |
+| [The three distances](distances.md) | Load radius, spawn radius and draw distance together, on one worked example (a small city): each kind of thing with its own distances set in Blender, on one copy or in code; buildings in levels of detail; the ground in pieces; fog; what is skipped behind the camera; starting values; what was measured |
+| [The city example, a tour](city.md) | Running `examples/city`, what to try in it, its files in reading order, what each of its checks proves |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
 | [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
 | [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |

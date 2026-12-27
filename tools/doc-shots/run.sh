@@ -1,5 +1,6 @@
 #!/bin/bash
-# Makes the pictures of Blender in docs/images/blender/ and docs/images/workflow/ again.
+# Makes the pictures of Blender in docs/images/blender/, docs/images/workflow/ and
+# docs/images/distances/ again.
 #
 #   tools/doc-shots/run.sh [path-to-blender]
 #
@@ -30,3 +31,9 @@ grep "doc-shots:.*\(failed\|stopped\)" "$WORK/addon.log" || true
 "$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/nesting_shots.py -- "$WORK/addon" > "$WORK/nesting.log" 2>&1
 grep "doc-shots:" "$WORK/nesting.log" || true
 python3 tools/doc-shots/crop.py "$WORK/addon" docs/images/workflow --addon
+# The city of examples/city in Blender (docs/distances.md), from a copy of its folder
+# inside the temporary one.
+mkdir -p "$WORK/city-shots" "$WORK/city-game"
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/city_shots.py -- "$WORK/city-shots" "$WORK/city-game" > "$WORK/city.log" 2>&1
+grep "doc-shots:.*\(failed\|stopped\)" "$WORK/city.log" || true
+python3 tools/doc-shots/crop.py "$WORK/city-shots" docs/images/distances --city

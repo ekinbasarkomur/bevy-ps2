@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts and shrinks the raw pictures of Blender for the book. Usage: crop.py <raw-folder> <out-folder> [--addon]
+"""Cuts and shrinks the raw pictures of Blender for the book. Usage: crop.py <raw-folder> <out-folder> [--addon | --city]
 
 Each picture is cut to the part that matters, halved (the window is drawn at twice the
 size on a high-density screen; a picture from an ordinary screen is kept as it is) and
@@ -36,6 +36,13 @@ ADDON["view-hints"] = (0.1, 0.22, 0.95, 0.76)
 # The Outliner with collections inside collections (nesting_shots.py).
 ADDON["outliner-nesting"] = (0.0, 0.045, 1.0, None)
 
+# The city's pictures (city_shots.py), for docs/images/distances/.
+CITY = {name: (0.065, 0.085, 1.0, None) for name in (
+    "city-bin-copy", "city-bin-own", "city-bin-root", "city-car-copy", "city-car-root", "city-block-copy",
+    "city-block-root", "city-block-lod", "city-rotunda-root", "city-tower-copy", "city-crowd")}
+CITY["city-rings"] = (0.0, 0.06, 1.0, 1.0)
+CITY["city-street"] = (0.0, 0.06, 1.0, 1.0)
+
 
 def last_line(picture):
     """The share of the picture's height where its content ends: below it every row is
@@ -52,7 +59,7 @@ def last_line(picture):
 
 raw, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
-for name, (left, top, right, bottom) in (ADDON if "--addon" in sys.argv else KEEP).items():
+for name, (left, top, right, bottom) in (CITY if "--city" in sys.argv else ADDON if "--addon" in sys.argv else KEEP).items():
     path = os.path.join(raw, name + ".png")
     if not os.path.exists(path):
         print(f"crop: no {name}.png: Blender did not write it")

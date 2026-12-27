@@ -42,6 +42,43 @@ on a console yet**.
   check (35 checks, from 29), a unit test runs one system on each side of every name,
   and `docs/lifecycle/engine.md` and the reference say where to use them. **Not run on
   a console yet.**
+- **`examples/city` and a guide to the three distances.** A small city made in
+  Blender by a script (`make-city.py`, which builds `art/City.blend` through the
+  add-on's functions and exports it): eight tiles of 128 m streamed by `Tiles`, 97
+  buildings, 63 bins, 16 cars, 32 lamps and 8 spawners of pedestrians. Each kind is
+  one Rust file with its own distances: `Building` (there from 220 m, always drawn,
+  in three levels of detail made by hand, by the converter, and as files of their own
+  with each copy's distances), `Car` (there from 120 m, drawn within 40 m, driving on
+  while not drawn), `Bin` (40 m and 30 m from its prop; one copy 90 m and 70 m from
+  its marker), `Lamp` (its glow's distance set in code), `Pedestrian` (from a
+  `Spawner`; bones at rest while not drawn), `Ground` (each tile's, in pieces of 64,
+  32 and 16 m) and `Player`. The d-pad steps the draw distance (40, 60, 80, 120 m,
+  off), the ground's pieces and the fog, which is paired with the distance (from half
+  of it to nine tenths); the screen counts entities, meshes drawn, too far and out of
+  view, triangles, versions showing, tiles, objects, and cars driving unseen. A tour
+  of 310 m with 25 checks on a PC and in a browser: a bin does not exist beyond its
+  spawn radius, exists undrawn, is drawn, is gone again; one copy's own values win;
+  the three ways to set a draw distance agree (13,159 looks, none wrong); every
+  building shows the version its distance asks for; a car that was too far to draw
+  drove on and came back in its place; with the distance at 80 m, 1,170 of 2,875
+  triangles are drawn at a street corner (41 %), and 1,937, 1,170 and 932 with
+  pieces of 64, 32 and 16 m; the example's own count of meshes outside the camera's
+  view is the engine's in every frame; tiles load and unload; memory stays within its
+  budgets. It also reports, without checking: a billboard off the sides of the screen
+  is not sent to the graphics hardware and not counted as drawn, but is placed and
+  sorted first; a 2D sprite off the screen is counted in `FrameStats::sprites`; and
+  for later work on occluders, 2 to 12 % of the triangles drawn at street level are
+  wholly behind buildings with the draw distance on, 15 % with it off (an estimate).
+  `docs/distances.md` ("The three distances") is the guide, with the city as its
+  worked example: pictures of the add-on's panel for each thing and of the rings in
+  the 3D view, the city from above, each level of detail, the ground's pieces, fog on
+  and off, a table of starting values (marked as estimates until a console measures)
+  and a table "Try changing" whose rows were each tried. `docs/city.md` is the tour of
+  the example. Pictures are made again by `tools/doc-shots/run.sh` (Blender),
+  `tools/doc-shots/city-frames.sh` (the game, by a photo tour behind the example's
+  feature `shots`) and `tools/doc-shots/city_rings.py`. No engine code changed.
+  Linked for the console at 3,051 KiB of RAM of 4,096. **Not run on a console yet**
+  (`console-todo/city.md`).
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
   entity is a line of up to 32 points moved once a frame by Verlet's method, its

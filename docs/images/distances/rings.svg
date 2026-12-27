@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" font-family="sans-serif" font-size="15">
+<rect width="1200" height="840" fill="#ffffff"/>
+<rect x="399.0" y="264.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="399.0" y="264.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="399.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="399.0" y="354.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="489.0" y="264.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="399.0" y="450.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="585.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="405.0" y="447.0" fill="#555">City_0x0</text>
+<rect x="399.0" y="456.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="399.0" y="456.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="399.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="399.0" y="546.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="489.0" y="456.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="399.0" y="642.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="585.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="405.0" y="639.0" fill="#555">City_0x1</text>
+<rect x="591.0" y="264.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="591.0" y="264.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="591.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="591.0" y="354.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="681.0" y="264.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="591.0" y="450.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="777.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="597.0" y="447.0" fill="#555">City_1x0</text>
+<rect x="591.0" y="456.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="591.0" y="456.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="591.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="591.0" y="546.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="681.0" y="456.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="591.0" y="642.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="777.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="597.0" y="639.0" fill="#555">City_1x1</text>
+<rect x="783.0" y="264.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="783.0" y="264.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="783.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="783.0" y="354.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="873.0" y="264.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="783.0" y="450.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="969.0" y="264.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="789.0" y="447.0" fill="#555">City_2x0</text>
+<rect x="783.0" y="456.0" width="192" height="192" fill="#dfe9d8" stroke="#888" stroke-width="1.5"/>
+<rect x="783.0" y="456.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="783.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<rect x="783.0" y="546.0" width="192" height="12" fill="#b9b9b9"/>
+<rect x="873.0" y="456.0" width="12" height="192" fill="#b9b9b9"/>
+<rect x="783.0" y="642.0" width="192" height="6" fill="#b9b9b9"/>
+<rect x="969.0" y="456.0" width="6" height="192" fill="#b9b9b9"/>
+<text x="789.0" y="639.0" fill="#555">City_2x1</text>
+<rect x="975.0" y="264.0" width="192" height="192" fill="#f1f1f1" stroke="#888" stroke-width="1.5"/>
+<text x="981.0" y="447.0" fill="#555">City_3x0: not in memory</text>
+<rect x="975.0" y="456.0" width="192" height="192" fill="#f1f1f1" stroke="#888" stroke-width="1.5"/>
+<text x="981.0" y="639.0" fill="#555">City_3x1: not in memory</text>
+<circle cx="495.0" cy="367.5" r="84" fill="none" stroke="#9db4c8" stroke-opacity="0.45" stroke-width="48"/>
+<circle cx="495.0" cy="367.5" r="342" fill="none" stroke="#7a4fb5" stroke-width="2.5"/>
+<rect x="14" y="14" width="22" height="4" fill="#7a4fb5"/>
+<text x="44" y="22" fill="#7a4fb5" font-weight="bold">Load radius, 228 m: inside it tiles and prop files are in memory</text>
+<circle cx="495.0" cy="367.5" r="150" fill="none" stroke="#d2691e" stroke-width="2.5"/>
+<rect x="14" y="36" width="22" height="4" fill="#d2691e"/>
+<text x="44" y="44" fill="#d2691e" font-weight="bold">Spawn radius, 100 m: inside it an object is an entity</text>
+<circle cx="495.0" cy="367.5" r="120" fill="none" stroke="#1f6fbf" stroke-width="2.5"/>
+<rect x="14" y="58" width="22" height="4" fill="#1f6fbf"/>
+<text x="44" y="66" fill="#1f6fbf" font-weight="bold">Draw distance, 80 m: inside it an entity is drawn</text>
+<rect x="14" y="76" width="22" height="10" fill="#9db4c8" fill-opacity="0.6"/>
+<text x="44" y="88" fill="#5d7890" font-weight="bold">Fog, from 40 m to 72 m: closed just before the draw distance</text>
+<circle cx="495.0" cy="367.5" r="6" fill="#e0b000" stroke="#000"/>
+<text x="413.0" y="372.5">the player</text>
+<circle cx="567.0" cy="370.5" r="60" fill="none" stroke="#2e8b57" stroke-width="1.5" stroke-dasharray="7 5"/>
+<circle cx="567.0" cy="370.5" r="45" fill="none" stroke="#2e8b57" stroke-width="1.5"/>
+<circle cx="567.0" cy="370.5" r="4" fill="#2e8b57"/>
+<circle cx="615.0" cy="376.5" r="135" fill="none" stroke="#e07020" stroke-width="1.5" stroke-dasharray="7 5"/>
+<circle cx="615.0" cy="376.5" r="105" fill="none" stroke="#e07020" stroke-width="1.5"/>
+<circle cx="615.0" cy="376.5" r="4" fill="#e07020"/>
+<circle cx="735.0" cy="408.0" r="180" fill="none" stroke="#c03030" stroke-width="1.5" stroke-dasharray="7 5"/>
+<circle cx="735.0" cy="408.0" r="60" fill="none" stroke="#c03030" stroke-width="1.5"/>
+<circle cx="735.0" cy="408.0" r="4" fill="#c03030"/>
+<rect x="14" y="744" width="14" height="14" fill="#2e8b57"/>
+<text x="36" y="756">A bin 48 m away: spawned within 40 m (dashed), drawn within 30 m. Not there yet.</text>
+<rect x="14" y="766" width="14" height="14" fill="#e07020"/>
+<text x="36" y="778">The orange bin, 80 m away: its marker says 90 m and 70 m. There, and not drawn yet.</text>
+<rect x="14" y="788" width="14" height="14" fill="#c03030"/>
+<text x="36" y="800">A car round its block: there within 120 m of the block's middle, drawn within 40 m of the camera.</text>
+<rect x="14" y="810" width="14" height="14" fill="#444444"/>
+<text x="36" y="822">A building: spawned within 220 m and always drawn, in fewer triangles from 27 m and from 53 m.</text>
+</svg>

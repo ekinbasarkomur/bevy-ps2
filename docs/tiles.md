@@ -109,6 +109,9 @@ fro along an edge does not load and unload it every frame.
 
 ## 2. Two radii: loaded, then spawned
 
+([The three distances](distances.md) shows these two beside the draw distance, the
+third, in one example: a small city where each kind of thing has its own.)
+
 ```rust
 Tiles::new("Tile_{x:02}x{y:02}", 256.0)
     .load_radius(500.0)   // tiles and prop files within 500 m are in memory
