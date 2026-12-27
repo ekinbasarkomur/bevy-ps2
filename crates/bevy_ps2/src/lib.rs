@@ -468,6 +468,14 @@ impl Plugin for Ps2Plugin {
 mod draw_distance;
 pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 
+// Occluders, down here for the same reason.
+mod occluders;
+#[cfg(feature = "debug")]
+pub use debug::draw_occluders;
+pub use occluders::{
+    HiddenVolume, MAX_OCCLUDERS, Occluded, Occluder, OccluderBox, Occlusion, OcclusionStats,
+};
+
 // The names of the engine's own systems, for a game to order against.
 pub use jobs::Ps2Systems;
 
