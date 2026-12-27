@@ -273,7 +273,10 @@ Edits of `examples/states/src/lib.rs`, each run with `./x pc states --release --
 
 | Change | What you see | What the checks report |
 |---|---|---|
-STROWS
+| `BLEND` 0.2 → 0.0 | The changes to idle and to walk jump from one pose to the next: 4 cross-fades instead of 9, the ones with a length of their own | 18 passed, 2 failed: "nine changes of state began nine cross-fades, though the state is written every frame", "it is cross-faded to like any other clip, at the game's time ..." |
+| `StateClip::named("Walk").paced()` → without `.paced()` | The walk plays at its own speed whatever the figure's: its feet slide | 19 passed, 1 failed: "the paced walk plays at the table's pace" |
+| The entry for `Move::Run` taken out | A state without an entry changes nothing: the walk plays on for the 89 frames of the run | 18 passed, 2 failed: "every state plays its own animation, or is cross-fading to it", "nine changes of state began nine cross-fades, though the state is written every frame" |
+| `BoneMask::from_bone("Torso")` → `"UpperArm.R"` | Only that arm and what hangs from it aims (2 bones, not 6) | 19 passed, 1 failed: "the upper-body state never moves a bone outside its mask (1e-5)" |
 
 ### Common mistakes
 
@@ -461,7 +464,7 @@ the same once (and the animation then plays on from there unless its speed is 0)
 
 | Change in `examples/states/src/lib.rs` | What you see | What the checks report |
 |---|---|---|
-STSPRITE
+| The jump of the sprite: `.once()` taken off `StateFrames::range(8, 11)` | The jump starts again while the state stays, instead of standing on its last frame | 19 passed, 1 failed: "the sprite's jump plays once and stands on its last frame" |
 
 ### Used in
 
@@ -575,7 +578,8 @@ the sprites; then the driven move, whose pose must be the pose at the game's tim
 
 | Change | What happens |
 |---|---|
-STIDEAS
+| The jump of the figure: `StateClip::named("Jump").once()` → without `.once()` | It jumps on the spot again and again until it lands. 1 check fails |
+| `key`: `Move::Jump { .. } => 3` → a number made from how long is `left` | The example stops with "index out of bounds": it uses the key as a place in a list of four. For `AnimateByState` each new number would be a new state, and the jump would start again every frame |
 
 ### Uses
 
