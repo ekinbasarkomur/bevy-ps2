@@ -538,11 +538,24 @@ def example_of(part):
     return None
 
 
-def property_of(part):
-    """The property or name a part is the section of, or None."""
+def properties_of(part):
+    """The properties a part is the section of: one ("The `Name` property"), or a family
+    that belongs together and is explained together ("The `A`, `B` and `C` properties":
+    the fields of one component, say). Empty when the part is no property's section."""
     found = re.fullmatch(r"The `(\w+)[^`]*` property", part.title)
     if found:
-        return found.group(1)
+        return [found.group(1)]
+    family = re.fullmatch(r"The ((?:`\w+[^`]*`(?:, | and )?)+) properties", part.title)
+    if family:
+        return re.findall(r"`(\w+)[^`]*`", family.group(1))
+    return []
+
+
+def property_of(part):
+    """The property or name a part is the section of (the first, of a family), or None."""
+    found = properties_of(part)
+    if found:
+        return found[0]
     if part.level > 1 and part.path not in INDEXES.values():
         return next((key for key, title in CONVENTIONS.items() if part.title == title), None)
     return None
@@ -559,11 +572,12 @@ def places(kind):
                 if part.title == "Used in" and part.parent is not None and property_of(part.parent) is None:
                     found[f"{part.parent.path}#{part.parent.anchor}"] = part.parent
                 continue
-            name = example_of(part) if kind == "examples" else property_of(part)
-            if name:
-                if name in found:
-                    found[name + " (twice)"] = part
-                found[name] = found.get(name, part)
+            names = [example_of(part)] if kind == "examples" else (properties_of(part) or [property_of(part)])
+            for name in names:
+                if name:
+                    if name in found:
+                        found[name + " (twice)"] = part
+                    found[name] = found.get(name, part)
     return found
 
 
@@ -618,7 +632,9 @@ def used_in(part, old):
     """The text under a "Used in" heading, written again: the sentence that says what is
     looked for and the table. The third column and what is under the table are kept."""
     name = property_of(part.parent) if part.parent is not None else None
-    words = [] if old.strip().startswith("Nothing to look for") else looked_for(old) or (default_words(name) if name else [])
+    family = properties_of(part.parent) if part.parent is not None else []
+    words = [] if old.strip().startswith("Nothing to look for") else looked_for(old) or \
+        ([word for one in family for word in default_words(one)] if family else default_words(name) if name else [])
     rest, examples = "", _examples or places("examples")
     if not words:
         body = NOT_USED
@@ -766,10 +782,19 @@ def moved(text, deeper, prefix):
 # --- What the sections must have ---------------------------------------------------------------
 def structure():
     """What is wrong with the sections of examples, properties and features: a list of lines."""
-    wrong = []
+    wrong, looked_at = [], set()
     for kind in ("examples", "properties", "features"):
         for name, part in sorted(places(kind).items()):
             where = f"{part.path}: \"{part.title}\""
+            if kind == "properties" and len(properties_of(part)) > 1:
+                if (part.path, part.anchor) in looked_at:
+                    continue
+                looked_at.add((part.path, part.anchor))
+                values = next((text_of(child) for child in children(part) if child.title == "Value and default"), "")
+                for one in properties_of(part):
+                    if not re.search(rf"^\| `{re.escape(one)}[^`]*` \|", values, re.M):
+                        wrong.append(f"{where}: its \"Value and default\" has no row for `{one}` (a family's table has a row for "
+                                     "each property: | `Name` | value | default | what it does |)")
             if name.endswith(" (twice)"):
                 wrong.append(f"{where} is in the book twice: an example or a property has one section, in one chapter")
                 continue
@@ -828,6 +853,11 @@ def index(kind, text):
     whose link leads to no such section goes, a section without a row gets one under
     "Not sorted yet", and an example's row is led to where its section is now."""
     path, found = INDEXES[kind], places(kind)
+    if kind == "properties":   # a family of properties has one section, so one row: under its first name
+        first = {}
+        for name, part in sorted(found.items()):
+            first.setdefault((part.path, part.anchor, name.endswith(" (twice)")), name)
+        found = {name: found[name] for name in first.values()}
     targets = {}
     for name, part in found.items():
         if not name.endswith(" (twice)"):
