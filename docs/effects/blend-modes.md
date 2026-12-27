@@ -432,7 +432,7 @@ made from the components the objects really got.
 | Swapped, one in capitals: `BLEND_OF_GLOW = "subtract"`, `BLEND_OF_SHADE = "ADD"` | `Glow` darkens the wall, to (60, 40, 0) and (30, 60, 50); `Shade` brightens it to (170, 130, 90). The labels read `SUBTRACT` and `ADD`: capitals do not matter (third picture) | 16 passed, 5 failed: the two "Blend = ..." checks and the three about the panes' pixels |
 | A number instead of text: `BLEND_OF_GLOW = 1` | No `Blend` arrives: the pane covers the wall with (60, 50, 120) and (90, 30, 10) | "Blend = add: both drawn parts of Glow (one a material) carry Blend::Add", "objects without the properties got none of the components" and the two checks of Glow's halves fail |
 | Missing | The object covers what is behind it, like `Plain` | "Plain, with no Blend, covers the wall with its own colour" passes as the example is |
-| Another spelling of the name (`blend`) | No `Blend` arrives | Follows from `blend_of` in `crates/bevy_ps2/src/scene.rs`: the name is compared exactly, only the value's capitals are ignored |
+| Another spelling of the name (`blend`) on `Glow` | No `Blend` arrives: the name is compared exactly, only the value's capitals are ignored | The same 4 fail as with a number; 17 pass |
 | On an object that draws nothing (an empty, a light) | Nothing | Follows from `Scenes::spawn_under` in the same file: the component goes on the entities that draw the object's parts |
 | Together with `NoFog`, on the far post: `{"NoFog": NO_FOG_OF_BEACON, "Blend": "add"}` | The post is added to the mist behind it and is almost white, (255, 255, 230), with and without fog | "without fog Beacon and Twin both show the post's own colour" fails |
 

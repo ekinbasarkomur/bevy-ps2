@@ -109,8 +109,8 @@ and the line that starts `fish:` prints how wide the fish got in the three parts
 | Not in step: delete the line `blend.in_step = true;` | "Swim" runs at its own speed under the mix: the tail beats twice as often as before, a little less wide (0.73 m) | All 19 still pass. Do not read "the two animations are kept in step" as proof here: it is satisfied by the first frame of the hold, when both animations are at their start |
 | A slow fade: `const FADE_SECONDS: f32 = 0.5;` becomes `4.0` | "Roll" comes in so slowly that the fish is still half swimming when the checks run | 2 fail: "a cross-fade ends with the new animation playing alone" (it is still fading), and the events check: only one "Over" was heard, because the first passed while "Roll" had less than half the weight |
 | No fade: `blend.cross_fade(number("Roll"), FADE_SECONDS);` becomes `player.play(number("Roll"));` | At 6 seconds the fish snaps from its swimming pose to the start of "Roll" | 1 fails: "a cross-fade ends with the new animation playing alone" (no fade was ever seen) |
-| A weight out of range: `blend.hold(number("Swim"), 2.0);` | The same as 1.0: `hold` clamps the weight to 0..1 (`AnimationBlend::hold` in `crates/bevy_ps2/src/animation.rs`) | As the first row (read from the code, not run) |
-| A fade of no time: `const FADE_SECONDS: f32 = 0.0;` | As no fade at all to the eye: the time is raised to a thousandth of a second, so "Roll" takes over in the next frame (`AnimationBlend::cross_fade`) | Not run |
+| A weight out of range: `blend.hold(number("Swim"), 2.0);` | The same as 1.0: `hold` clamps the weight to 0..1 (`AnimationBlend::hold` in `crates/bevy_ps2/src/animation.rs`) | 16 passed, 3 failed: the same as in the first row |
+| A fade of no time: `const FADE_SECONDS: f32 = 0.0;` | As no fade at all to the eye: the time is raised to a thousandth of a second, so "Roll" takes over in the next frame (`AnimationBlend::cross_fade`) | 18 passed, 1 failed: "a cross-fade ends with the new animation playing alone", which also wants to have seen the fade on its way |
 
 ### Common mistakes
 
@@ -236,7 +236,6 @@ The line that starts `fish:` prints the counts: `events 2 4 2` is two "Sway", fo
 | An event at the very start: `(fish, idle, 0.0, "Sway")` | Nothing to see, but the report line says `events 167 4 2`: "Sway" was sent on most frames of the four seconds "Idle" played, not three times. As the engine stands, an event at exactly 0 in a repeating animation is sent far too often; give it a small time such as 0.02 | The same 1 fails |
 | Hold "Swim" at weight 1.0, not 0.5 (the first row of the table under [Mixing and cross-fading animations](#mixing-and-cross-fading-animations)) | During the hold the events are "Swim"'s, not "Idle"'s: `events 1 6 2` | The events check fails |
 | A slow cross-fade, `FADE_SECONDS` 4.0 (the third row of the same table) | The first "Over" passes while "Roll" has under half the weight and is not sent: `events 2 4 1` | The events check fails |
-| Play backwards: `player.speed = -1.0` | Events are sent as the time passes them going down too, and at each wrap from the start to the end | Not run: the unit test `events_are_sent_playing_backwards_too` in `crates/bevy_ps2/src/animation.rs` |
 
 ### Common mistakes
 
@@ -489,8 +488,8 @@ Each row is one change to `examples/extras/src/lib.rs` (19 checks pass as it sta
 |---|---|---|
 | A name no bone has: `BoneAttachment::new(puppet, "Fin"),` becomes `BoneAttachment::new(puppet, "Fine"),` | The line `BoneAttachment: no object called "Fine"` once, and the box stays 30 cm above the middle of the world, where its own `Transform` puts it without a parent | 1 fails: "the box follows the fin" |
 | Another bone: `"Head"` | The box sits 30 cm along the head bone and moves with the head, which hardly moves: 2 mm up and down where the fin swings 35 cm | 1 fails: "the box follows the fin", which wants it to rise and fall by more than 5 cm. It is attached, and exactly where the bone puts it |
-| At the bone's start: `Transform::from_xyz(0.0, 0.3, 0.0),` becomes `Transform::from_xyz(0.0, 0.0, 0.0),` | The box sits on the joint where the fin begins, not 30 cm along it (the `Transform` is relative to the bone) | Read from `attach` in `crates/bevy_ps2/src/attach.rs`, not run |
-| In metres: `BoneAttachment::new(puppet, "Fin").in_metres(),` | Nothing changes: the armature of `CH_Lumen.glb` is not scaled. On an armature scaled to a hundredth the box would keep its size and its 30 cm, where without it both shrink a hundredfold | Not run; the two unit tests at the end of `crates/bevy_ps2/src/attach.rs` hold both cases |
+| At the bone's start: `Transform::from_xyz(0.0, 0.3, 0.0),` becomes `Transform::from_xyz(0.0, 0.0, 0.0),` | The box sits on the joint where the fin begins, not 30 cm along it (the `Transform` is relative to the bone) | All 19 pass: "the box follows the fin" asks for the movement, which is there |
+| In metres: `BoneAttachment::new(puppet, "Fin").in_metres(),` | Nothing changes: the armature of `CH_Lumen.glb` is not scaled. On an armature scaled to a hundredth the box would keep its size and its 30 cm, where without it both shrink a hundredfold | All 19 pass; the two unit tests at the end of `crates/bevy_ps2/src/attach.rs` hold both cases |
 | Hide the fish: after the line `Puppet,` add `bevy_ps2::Hidden,` | The fish is gone and the box with it: it is a child of the fin's bone | "the scene is in the picture" fails; "the box follows the fin" still passes (from the run noted under [the `extras` example](../models/billboards-and-copies.md#the-extras-example)) |
 
 ### Common mistakes

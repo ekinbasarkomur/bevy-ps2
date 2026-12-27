@@ -653,7 +653,7 @@ edits to the doors. These are to the rest of the example:
 |---|---|---|
 | Delete `DespawnOnExit(Game::Loading),` in `loading_word` | The word LOADING stays on the screen after the first level is in, and one more is added at every door | Run: all 16 checks pass; none looks at the screen's words |
 | Delete `.property::<LevelExit>("LevelExit")` in the app | The doorways are still triggers, but no longer doors: the player walks into the first and nothing happens | Run: 5 passed, 11 failed, no door taken in 1500 frames |
-| Another place for the yard's `well`: in `make-assets.py`, `(3.0, 0.0, 0.0)` becomes `(-3.0, 0.0, 0.0)`, then run the script | The red pole stands on the other side of the yard; the player does not notice | Not run: `arrive` puts the pole on the first spawn point, and `well` is the first |
+| Another place for the yard's `well`: in `make-assets.py`, `(3.0, 0.0, 0.0)` becomes `(-3.0, 0.0, 0.0)`, then run the script | The red pole stands on the other side of the yard; the player does not notice | All 16 checks pass |
 
 ### Uses
 

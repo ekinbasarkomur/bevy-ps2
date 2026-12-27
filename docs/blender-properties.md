@@ -236,11 +236,11 @@ properties](properties.md) says for each name where it is explained.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| The value is of the other kind: `Waypoint` = `first` (text) where `rally` asks `properties.number("Waypoint")` | The object is skipped as if it had no such property | Not run: `Properties::number` in `crates/bevy_ps2/src/scene.rs` gives `None` for text, and `Properties::text` gives `None` for a number |
+| The value is of the other kind: `Waypoint` = `first` (text) where `rally` asks `properties.number("Waypoint")` | The object is skipped as if it had no such property | `Way.020` of `rally` given so: all 7 checks pass, and nothing is printed |
 | A list as the value: `Points` = `[500]` on `Boss` in `examples/aim-targets` | It arrives as text, `500`, and not as a number: `Points::from_property` asks `value.number()` and gets `None`, so the boss has no `Points` | Run: 10 passed, 1 failed, "the game's own properties became its components: Points from a number, Team from text" (`stored` in `tools/props.py` makes the text) |
-| The property is typed in the Data tab (on the mesh) instead of the Object tab | Nothing arrives | Not run: `properties_of` reads only the object's own entry in the exported file |
-| More than 255 properties on one object | The first 255 arrive | Not run: `properties_of` ends with `return out[:255]` |
-| A tick box unticked instead of removed: `ColliderMarker` = off | An ordinary object again: drawn, and not part of the collision | Not run: `is_collider` in `crates/bevy_ps2/src/scene.rs` asks whether the switch is on |
+| The property is typed in the Data tab (on the mesh) instead of the Object tab | Nothing arrives | With `Rotate` on the mesh of `Hub` in `scene`, 1 of 18 fails: "the windmill's Rotate property turns it" |
+| More than 255 properties on one object | The first 255 arrive | With 300 properties in front of `Rotate` on `Hub` in `scene`, no message, and 1 of 18 fails: "the windmill's Rotate property turns it" |
+| A tick box unticked instead of removed: `ColliderMarker` = off | An ordinary object again: drawn, and not part of the collision | `scene` with `PondEdge` so: 3 of 18 fail, "a ColliderMarker object is not drawn", "the level's collision came with it" and "the pond's block pushes back" |
 
 ### Common mistakes
 
@@ -530,9 +530,9 @@ From `examples/gallery/src/lib.rs`, lines 153-158:
 | The component from code on something else: add `Rotate { speed: 3.0 },` to the player's components in `examples/scene/src/lib.rs` | The figure turns on the spot whenever it stands still | Run: 17 passed, 1 failed, "the windmill's Rotate property turns it": that check counts the `Rotate` components and expects one |
 | A negative number: `"Rotate": -2.0` added to `Boss` in `examples/aim-targets/make-assets.py` | The boss turns the other way round, a third of a turn a second | Run: all 11 checks pass; none looks at which way it faces |
 | Text instead of a number: `"Rotate": "fast"` on `Decoy` in the same script | Nothing turns. The build warns: `'Rotate' should be a number, and is the text 'fast'` | Run: all 11 checks pass. `Scenes::spawn_under` asks `properties.number("Rotate")`, which is `None` for text |
-| A tick box (Type Boolean), ticked | One radian a second: a switch arrives as the number 1 | Not run: `properties_of` in `tools/gltf2scene.py` writes a switch as 1.0 or 0.0 |
-| `Rotate` = 0 | The object stands still, and still has a `Rotate` component with speed 0 that a system of yours can change | Not run: `Scenes::spawn_under` inserts the component for any number |
-| The property on the parent (`Mill`) instead of the child (`Hub`) in `Hamlet.blend` | The whole tower turns about its upright axis, hub and sails with it | Not run: `rotate` in `crates/bevy_ps2/src/scene.rs` turns the entity's own `Transform`; children follow their parent |
+| A tick box (Type Boolean), ticked | One radian a second: a switch arrives as the number 1 | All 18 pass: 1 is near enough to 0.8 for the check |
+| `Rotate` = 0 | The object stands still, and still has a `Rotate` component with speed 0 that a system of yours can change | 1 of 18 fails: "the windmill's Rotate property turns it" |
+| The property on the parent (`Mill`) instead of the child (`Hub`) in `Hamlet.blend` | The whole tower turns about its upright axis, hub and sails with it | 1 of 18 fails: "the windmill's Rotate property turns it", which looks at the hub's own rotation |
 
 ### Common mistakes
 
@@ -661,8 +661,8 @@ own. Two more:
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| A name the engine reads itself, registered again by the game: `.property::<Mine>("Rotate")` | Both happen: the engine's `Rotate` and your `Mine` on the same entity | Not run: `Scenes::spawn_under` inserts the engine's components and then `Properties`; `on_properties` adds the game's |
-| The same name registered twice, for two components | The object gets both | Not run: `PropertyComponents::apply` goes through every rule and does not stop at the first match |
+| A name the engine reads itself, registered again by the game: `.property::<Mine>("Rotate")` | Both happen: the engine's `Rotate` and your `Mine` on the same entity | Run in a copy of `scene`: the hub has the engine's `Rotate` and `Mine(0.8)` |
+| The same name registered twice, for two components | The object gets both | Run in the same copy: the hub has both |
 
 ### Common mistakes
 

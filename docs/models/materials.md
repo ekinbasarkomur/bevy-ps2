@@ -485,7 +485,7 @@ More are under [Try changing](#try-changing).
 | `Mesh::sphere(1.6, 10, 16)` → `Mesh::sphere(1.6, 4, 6)` | All three balls become coarse: 4 bands and 6 slices are 36 triangles each. The flat one is a gem, the smooth one still shades softly but has a cornered outline, and the texture is stretched over large faces (picture below). Run: 6 checks pass; "triangles are drawn" fails (144 triangles; the check wants more than 200) |
 | The board's colour in `Mesh::merged`: `Color(240, 230, 200)` → `Color(60, 60, 200)` | A blue board on the same pole and cap. Run: 6 checks pass; "merged mesh keeps each part's colour" fails, because it looks for a cream board |
 | In `main`, `ambient: 0.25` → `ambient: 1.0` | No shading: the two green balls are the same flat disc, and smooth or flat makes no difference. Run: 6 checks pass; "smooth shading blends between faces" fails (it prints `flat 1, smooth 1`) |
-| The textured ball's `Spin(0.02)` → `Spin(0.2)` | It turns ten times as fast, and the dots race round. All 7 checks still pass: `spin` does nothing until frame 20, and the checks look at frame 20 (read from `spin` and `checks`, not run) |
+| The textured ball's `Spin(0.02)` → `Spin(0.2)` | It turns ten times as fast, and the dots race round. All 7 checks still pass: `spin` does nothing until frame 20, and the checks look at frame 20 |
 
 ![The three balls made of very few faces: the flat one looks like a cut gem, the smooth one like a rounded gem, the textured one shows stretched bands](../images/models/models-coarse-ball.png)
 *`Mesh::sphere(1.6, 4, 6)`. Smooth shading hides the faces inside a shape, never its

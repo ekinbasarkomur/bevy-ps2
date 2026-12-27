@@ -75,10 +75,10 @@ A level need not come from Blender: a script can write the same `.glb`
 | Change | What you see | What the checks report |
 |---|---|---|
 | The game asks for a name no file has: `load_level("Village", ..)` in `examples/scene` | The game stops with the panic of `setup` | Run: no check runs, the program panics before the first frame |
-| The file is exported to `assets/props/LVL_Hamlet.glb` | The build prints `assets: note: props/LVL_Hamlet.glb is a LVL_ collection; it belongs in levels/`, and `load_level("Hamlet", ..)` gives `SceneError::File` | Not run: the note is the loop over `FOLDERS` in `tools/assets.py`; the path is fixed in `Loading::level` |
-| The prefix in small letters: `lvl_Hamlet.glb` | Converted without a note to `levels/lvl_Hamlet.scn`, which `load_level` does not ask for | Not run: `tools/assets.py` compares the prefix exactly, and `Loading::level` writes `LVL_` in capitals |
-| No `COL_` collection of the same name | The level loads and is drawn. Its collision holds only the triangles of its `ColliderMarker` objects, so there may be no floor | Not run: the last step of `Loading::step` takes a collision file it cannot open for "not there" |
-| The level is loaded by its path instead: `scenes.load("levels/LVL_Hamlet.scn", ..)` | The same picture, but `scenes.collision(level)` is `None` and no prop is loaded for its `PropSpawn` objects | Not run: only `Loading::level` asks for the collision and the props |
+| The file is exported to `assets/props/LVL_Hamlet.glb` | The build prints `assets: note: props/LVL_Hamlet.glb is a LVL_ collection; it belongs in levels/`, and `load_level("Hamlet", ..)` gives `SceneError::File` | No check runs: `scene` stops at its start with "could not load the level or the character: Err(File(..)) .." |
+| The prefix in small letters: `lvl_Hamlet.glb` | Converted without a note to `levels/lvl_Hamlet.scn`, which `load_level` does not ask for | On a Mac, whose files are found whatever their capitals, all 18 of `scene` pass, so you do not notice. Where capitals count, on Linux for one, it is as in the row above |
+| No `COL_` collection of the same name | The level loads and is drawn. Its collision holds only the triangles of its `ColliderMarker` objects, so there may be no floor | `scene` without the file: 12 passed, 6 failed, among them "the ground is under the player" and "the hut's wall pushes back" |
+| The level is loaded by its path instead: `scenes.load("levels/LVL_Hamlet.scn", ..)` | The same picture, with the lanterns and the flag: the props of `PropSpawn` objects come with any scene. But `scenes.collision(level)` is `None`: only `Loading::level` asks for the collision | `scene`: 13 passed, 1 failed, "the level's collision came with it". Four more need a collision and are not reached |
 
 ### Common mistakes
 
@@ -206,10 +206,9 @@ From `examples/walker/src/lib.rs`, lines 251-260:
 | Change | What you see | What the checks report |
 |---|---|---|
 | The level is loaded but never spawned (`examples/scene`, the `scenes.spawn` line deleted) | Nothing of the level is drawn, and its collision is all there | Run: "the level's collision came with it", "the ground is under the player" and the three `push_out` checks still pass |
-| The file is missing, or named `COL_hamlet.glb` | The level is drawn, but only its `ColliderMarker` objects collide. In `scene` the player falls through the lawn and is put back at the start again and again | Not run: `Loading::step` takes a collision file it cannot open for "not there"; `walk` in `examples/scene/src/lib.rs` puts a player below −10 m back |
-| A mesh you want to see is put in the `COL_` collection | It collides and is never drawn | Not run: `Scenes::spawn_under` makes no entities for the collision file |
-| A `ColliderMarker` property on an object of the `COL_` collection | No difference: every mesh of the file collides anyway | Not run: `Loading::step` takes the file's triangles with `parsed.triangles(\|_\| true, ..)` |
-| More than 65,535 triangles in the collection | The build stops: `gltf2scene: the collision has N triangles; a level holds 65535 at most. ...` | Not run: `world_triangles` in `tools/gltf2scene.py` |
+| The file is missing, or named `COL_hamlet.glb` | The level is drawn, but only its `ColliderMarker` objects collide. In `scene` the player falls through the lawn and is put back at the start again and again | 12 passed, 6 failed, among them "the level's collision came with it", "the ground is under the player" and "the hut's wall pushes back". (Run with the file missing. With the other name a Mac still finds it: capitals do not count there) |
+| A `ColliderMarker` property on an object of the `COL_` collection | No difference: every mesh of the file collides anyway | All 18 pass |
+| More than 65,535 triangles in the collection | The build stops: `gltf2scene: the collision has N triangles; a level holds 65535 at most. ...` | No game to run. Seen with a collection of 93,390 triangles |
 
 ### Common mistakes
 
@@ -328,14 +327,14 @@ From `examples/levels/src/lib.rs`, lines 360-370:
 
 ### Try changing
 
-Not run; each row names the code that decides.
+The rows were run in copies of `examples/scene` and `examples/surfaces`.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `spawn_prop` for the same prop many times | One copy per call. The file is read the first time only | `Scenes::load` returns the scene it loaded before; `examples/levels` checks that its copies add no mesh and no texture |
-| The prop is modelled two metres from the world's origin | Every copy stands two metres from its marker | `Scenes::spawn_under` keeps each object's own transform under the root |
-| The file is exported to `assets/levels/PROP_Lantern.glb` | The build prints `assets: note: levels/PROP_Lantern.glb is a PROP_ collection; it belongs in props/`, and `load_prop("Lantern", ..)` gives `SceneError::File` | The loop over `FOLDERS` in `tools/assets.py`; the path in `Scenes::load_prop` |
-| The prop has an animation | It does not play by itself. The root of each copy carries an `AnimationPlayer`; the game starts it | `examples/scene`, system `start_props`, plays animation 0 of every prop |
+| `spawn_prop` for the same prop many times | One copy per call. The file is read the first time only: `Scenes::load` returns the scene it loaded before | Three calls gave three copies; `examples/levels` checks that its copies add no mesh and no texture |
+| The prop is modelled two metres from the world's origin | Every copy stands two metres from its place: `Scenes::spawn_under` keeps each object's own transform under the root | Copies asked for at x = 0, 1 and 2 had their lantern at 2, 3 and 4 |
+| The file is exported to `assets/levels/PROP_Lantern.glb` | The build prints `assets: note: levels/PROP_Lantern.glb is a PROP_ collection; it belongs in props/`, and nothing finds the prop | No check runs: `scene` stops at its start with "could not load the level or the character: Err(File(..)) ..", because a level asks for the props of its `PropSpawn` objects |
+| The prop has an animation | It does not play by itself. The root of each copy carries an `AnimationPlayer`; the game starts it: in `scene` the system `start_props` plays animation 0 of every prop | `scene` without `start_props`: 14 passed, 4 failed, among them "the props' animation plays" and "the cloth keeps moving" |
 
 What happens when a `PropSpawn` names a prop that has no file is in
 [The `PropSpawn` property](../levels/placing.md#the-propspawn-property).
@@ -453,14 +452,14 @@ From `examples/scene/src/lib.rs`, line 134:
 
 ### Try changing
 
-Not run; each row names the code that decides.
+The rows were run in copies of `examples/scene` and `examples/surfaces`.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| The character is loaded like a level: `load_level("Walker", ..)` | `SceneError::File`: there is no `levels/LVL_Walker.scn` | `Loading::level` builds the path from `levels/LVL_` |
-| The game asks for an animation the file does not have: `scenes.animation(scene, "Run")` | `None`, and nothing plays. `examples/scene` simply keeps the animation it had | `Scenes::animation` compares the names exactly; `walk` in `examples/scene/src/lib.rs` plays only inside `if let Some(clip)` |
-| The file is exported to `assets/props/CH_Walker.glb` | The build prints `assets: note: props/CH_Walker.glb is a CH_ collection; it belongs in characters/`. The game can still load it, by that path | `tools/assets.py` only notes; `Scenes::load` takes any path |
-| The character is modelled lying down or facing −Y | It arrives exactly so. `scene` turns its player from "faces −z", so a character that faces another way walks sideways or backwards | `walk` in `examples/scene/src/lib.rs`: `Quat::from_rotation_arc(Vec3::NEG_Z, ..)` |
+| The character is loaded like a level: `load_level("Walker", ..)` | `Err(SceneError::File(..))`: `Loading::level` looks for `levels/LVL_Walker.scn` | Printed so in the copy |
+| The game asks for an animation the file does not have: `scenes.animation(scene, "Run")` | `None`, and nothing plays. `walk` in `examples/scene` plays only inside `if let Some(clip)`, so it simply keeps the animation it had | Printed so in the copy |
+| The file is exported to `assets/props/CH_Walker.glb` | The build prints `assets: note: props/CH_Walker.glb is a CH_ collection; it belongs in characters/`. `Scenes::load` takes any path, so a game could still load it from there | `scene`, which asks for `characters/CH_Walker.scn`, stops at its start with "could not load the level or the character: Ok(..) Err(File(..))" |
+| The character faces the wrong way in Blender | It arrives exactly so. `scene` turns its player from "faces −z" (`walk`: `Quat::from_rotation_arc(Vec3::NEG_Z, ..)`), so one that faces the other way walks backwards | Turned by half a turn: all 18 checks pass, for none looks at the way it faces |
 
 ### Common mistakes
 
@@ -554,12 +553,11 @@ it has no exporter.
 
 ### Try changing
 
-Not run; each row names the code that decides.
+The rows were run in copies of `examples/scene` and `examples/surfaces`.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Give a `DEV_` collection an exporter into `assets/props/` | It is converted like any other file, and the game can load it by its path: `scenes.load("props/DEV_Notes.scn", ..)` | `tools/assets.py` converts every `.glb` under `assets/`; its `FOLDERS` table has no entry for `DEV_`, so no note is printed |
-| Take the exporter away from a `LVL_` collection | **Export All Collections** no longer writes it. The old `.glb` stays in `assets/` and the game goes on loading the stale file | The build reads `assets/`, never the `.blend`: `tools/assets.py` leaves `.blend` files out |
+| Give a `DEV_` collection an exporter into `assets/props/` | It is converted like any other file, without a note, and the game can load it by its path: `scenes.load("props/DEV_Notes.scn", ..)` | The lantern's file under that name loaded in the copy |
 
 ### Used in
 
@@ -575,6 +573,8 @@ No example shows this yet.
 
 - The prefix itself is a habit, not a rule the tools check.
 - The build prints nothing about it.
+- An exporter taken away from a collection removes no file: a `.glb` it wrote before stays
+  in `assets/`, and the game goes on loading it. Delete the file as well.
 
 ## Marker names: `<name>`, `<name>.001`, `<name>.002`
 
@@ -658,15 +658,15 @@ From `examples/levels/src/lib.rs`, lines 356-359:
 
 ### Try changing
 
-Not run; each row names the code that decides.
+The rows were run in copies of `examples/scene` and `examples/surfaces`.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Ask for a name no object has, or with other capitals: `marker(level, "wall")` | `None`. `examples/surfaces` turns that into the panic "the yard has no object called wall" | `Scenes::object_named` compares whole names exactly |
-| Ask for a family without the dot: `markers(level, "Lantern")` | Every object whose name starts so, a `Lanterns` or a `LanternPost` too | `Scenes::markers` uses `starts_with` |
-| Put a marker inside another object (a parent) and move the parent | The marker's place moves with it | `Scenes::place_of` walks up the parents |
-| Move the level's root entity in the game | `marker` still gives the place as it is in the file | `Scenes::marker` reads the scene's data, not the entities |
-| Rotate or scale the empty | The `Transform` that comes back has that rotation and scale | `place_of` returns the whole transform |
+| Ask for a name no object has, or with other capitals: `place("wall")` in `setup` of `examples/surfaces` | `marker` gives `None`: whole names are compared exactly. The example turns that into the panic "the yard has no object called wall" | No check runs: the program stops at its start |
+| Ask for a family without the dot: `markers(level, "Lantern")` | Every object whose name starts so | With an empty called `Lanterns` in the level: `Lantern.Hut`, `Lantern.Pond` and `Lanterns`. With the dot, the first two |
+| Put a marker inside another object (a parent) and move the parent | The marker's place moves with it: `Scenes::place_of` walks up the parents | A marker at x = 1 in a parent at x = 10 gave x = 11 |
+| Move the level's root entity in the game | `marker` still gives the place as it is in the file: it reads the scene's data, not the entities | The root moved by 50 metres: the hub's entity was at x = 54, its marker at x = 4 |
+| Rotate or scale the empty | The `Transform` that comes back has that rotation and scale | A marker turned by a quarter and twice as large came back so |
 
 ### Common mistakes
 

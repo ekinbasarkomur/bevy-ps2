@@ -457,9 +457,9 @@ object's label on screen (`NOFOG` or `FOGGED`) is made from the component it rea
 | Missing: `{"NoFog": NO_FOG_OF_BEACON}` becomes `{}` | `Beacon` fades exactly like `Twin`, to (193, 181, 142) instead of its own (250, 190, 40); its label reads `FOGGED` (pictures below) | 17 passed, 4 failed: "NoFog = 1: Beacon carries NoFog", "objects without the properties got none of the components", "Beacon, with NoFog, has exactly the colour it had without fog", "a hundred frames into the fog Beacon still has its colour, and Twin has not" |
 | Zero: `NO_FOG_OF_BEACON = 0` | Off is the same as not there: `Beacon` fades like `Twin`, as in the row above | The same 4 checks fail; 17 pass |
 | Text instead of a number: `NO_FOG_OF_BEACON = "yes"` | Nothing changes: `Beacon` keeps its colour, its label reads `NOFOG` | The checks about `NoFog` all pass |
-| A negative number | The same: any number but 0 is on | Follows from `Value::is_on` in `crates/bevy_ps2/src/scene.rs` |
-| Another spelling of the name (`nofog`, `No Fog`) | The object is fogged | The same function compares the name exactly: `key == "NoFog"` |
-| On an object that draws nothing (an empty, a light, a camera) | Nothing | The same function inserts the component on the entities that draw the object's parts; such an object has none |
+| A negative number | The same: any number but 0 is on | All 21 pass |
+| Another spelling of the name (`nofog`, `No Fog`) | The object is fogged: the name is compared exactly | With `nofog`, the same 4 fail; 17 pass |
+| On an object that draws nothing (an empty, a light, a camera) | Nothing: the component goes on the entities that draw the object's parts, and such an object has none | (Read from `Scenes::spawn_under`) |
 | Together with `Blend`: `{"NoFog": NO_FOG_OF_BEACON, "Blend": "add"}` on `Beacon` | The post is added to what is behind it and turns almost white, (255, 255, 230), and the fog still leaves it alone: the two properties work side by side (last picture) | "without fog Beacon and Twin both show the post's own colour" and "objects without the properties got none of the components" fail; "Beacon, with NoFog, has exactly the colour it had without fog" still passes |
 
 ![The surfaces yard: the left post is bright yellow and labelled NOFOG](../images/effects/surfaces.png)

@@ -97,15 +97,15 @@ There is nothing to set. These are fixed:
 ### Try changing
 
 The first row is a change to `examples/puppet/src/lib.rs`, run with `./x pc puppet --test`
-(10 checks pass as it stands). The others are about the file from Blender, and are read
-from the converter's code.
+(10 checks pass as it stands). The others are about the file from Blender: the one about
+the modifier was run on a file so changed, the rest are read from the converter's code.
 
 | Change | What you see | What the checks report |
 |---|---|---|
 | A second fish that nobody plays: after `scenes.spawn_under(fish, puppet, &mut commands);` add `let other = commands.spawn(Transform::from_xyz(0.0, 0.9, 0.0)).id();` and `scenes.spawn_under(fish, other, &mut commands);` | Two fish, one above the other. The lower one swims; the upper one hangs straight in its rest pose, because its own player was never told to play. They share one mesh and bend separately (picture below); 559 triangles on screen, not 359 | 1 fails: "the fish's mesh hangs on five bones", which counts one `Skin` and finds two |
 | In Blender, a corner painted onto three or four bones | It follows its two strongest only, their shares scaled to add up to one | Nothing: the build prints no note (the part of `convert` in `tools/gltf2scene.py` that reads `WEIGHTS_0`) |
 | The armature left outside the exported collection | No game: the build stops with `gltf2scene: armature 'X': a bone is outside the exported scene` | (`convert`, its part "Armatures") |
-| The Armature modifier applied before the export | A stiff mesh in its rest pose, and bones that move nothing: the file has no armature for the mesh, so it gets no `Skin` | In `puppet`, "the fish's mesh hangs on five bones" would fail (read from `convert`, not run) |
+| The Armature modifier applied before the export | A stiff mesh in its rest pose, and bones that move nothing: the file has no armature for the mesh, so it gets no `Skin` | In `puppet`, no check line at all: `checks` waits for a `Skin` that never comes, and the test ends with `TIMEOUT or crash before a result` |
 | A bone number above 255 in an armature | No game: the build stops with `mesh 'X': more than 256 bones in one armature` | (`convert`, where it reads `JOINTS_0`) |
 
 ![Two lantern fish over sand, one above the other, under the name SWIM: the upper one is straight, the lower one's tail is swung towards the viewer](../images/animation/puppet-two-fish.png)
@@ -477,8 +477,8 @@ and [Bones and skins](#bones-and-skins) have more edits to this example. Others:
 |---|---|
 | Leave "Roll" out of the script: `40 \| 80 => step = Some(1),` becomes `40 => step = Some(1),` | The script stays on "Swim" to its end. 2 checks fail: "the script played all three" and "rolling turns the whole fish about its spine" |
 | Never end the pause: delete the line `140 => stage.paused = false,` | The fish holds its pose from frame 130 and the bottom line says `(PAUSED)` until you press ✕. 1 check fails: "and it moves on afterwards" |
-| Finer speed steps: both `0.25` in `direct` become `0.05` | D-pad up and down change the speed by a twentieth. The script does not press buttons, so no check notices (read from `direct`, not run) |
-| Turn faster: `stick * 2.5` becomes `stick * 6.0` | The left stick spins the fish more than twice as fast. No check notices (read from `direct`, not run) |
+| Finer speed steps: both `0.25` in `direct` become `0.05` | D-pad up and down change the speed by a twentieth. The script does not press buttons, so all 10 checks pass |
+| Turn faster: `stick * 2.5` becomes `stick * 6.0` | The left stick spins the fish more than twice as fast. All 10 checks pass |
 
 ### Uses
 

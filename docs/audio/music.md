@@ -94,9 +94,9 @@ example prints the loudest sample it heard before its checks.
 | `audio.play_music("tune.wav", true)` to `false` | The tune plays once, 3.2 seconds, then silence | "the music moves on and repeats" fails: four seconds in, `music_seconds()` is `None` |
 | the same line moved above `let started = ...` | The music at full volume: there was no music yet to set | all 6 checks still pass, and the loudest sample is 22,337 instead of 17,519: 255 to 200 |
 | `audio.set_music_volume(200);` to `(0)` | No music; the ping still plays | "the mix is not silent" fails; the music still moves on |
-| the `stereo.wav` line moved below the `tune.wav` line | No difference: the refused file leaves the tune playing | Not run. `Audio::play_music` in `crates/bevy_ps2/src/audio.rs` returns the error before it touches the music that plays; `jukebox` checks the same for a missing file in every run |
-| `t.finish()` to `t.report()` at the end of `checks` | The program no longer ends after four seconds: the tune loops for as long as you like | Not run. `Checks::report` in `crates/ps2-rt/src/test.rs` prints the same result as `finish` and returns, so the 6 checks are as before |
-| `jukebox`: `"drift.wav"` to `"drift.mp3"` | △ (F) starts no music: there is no file of that name | Not run. `play_music` gives `Err(MusicError::File)`, so "the music file starts" fails, and with it the checks that need music to be playing (`checks` of `jukebox`) |
+| the `stereo.wav` line moved below the `tune.wav` line | No difference: the refused file leaves the tune playing | All 6 checks pass, with the same loudest sample, 17,519 |
+| `t.finish()` to `t.report()` at the end of `checks` | The program no longer ends after four seconds: the tune loops for as long as you like | The same 6 checks pass |
+| `jukebox`: `"drift.wav"` to `"drift.mp3"` | △ (F) starts no music: there is no file of that name | 6 passed, 5 failed: "the music file starts", "the music is heard", "the music moves on", "the meter shows the level" and "a missing music file is reported" (which wants music to be playing meanwhile) |
 
 ## Common mistakes
 

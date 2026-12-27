@@ -235,14 +235,14 @@ What they prove, in groups:
 
 ### Ideas to change
 
-The first three were run; the fourth follows from `setup` and `checks`.
+Each was run.
 
 | Change | What happens |
 |---|---|
 | Ask for `"host:hill.qoi"` instead of `"host:hills.qoi"` | The program prints `could not load host:hill.qoi: File(Error(-1))` and goes on without the landscape: lanterns on the plain background. 6 of 11 checks fail: "three picture files loaded", "pictures keep their own sizes", "everything is drawn", the two that read the hills' corners, and the picture check |
 | Show the hills at `Vec2::new(300.0, 240.0)` | A narrower landscape with texels that are no longer square. "hills: top-left sky colour" and "hills: bottom-right hill colour" fail (they look where the corners were), and the picture check |
 | `let scale = 1.5 + i as f32;` for the lanterns | Lanterns at 1.5, 2.5 and 3.5 times their size; at a size that is not a whole multiple, texels cannot all be equally wide on the screen. No check but the picture check fails |
-| Make the deliberate mistake load a real file: `"host:hills.qoi"` instead of `"host:no-such-picture.qoi"` | Nothing changes on screen (the extra texture is never shown), but "a missing file is an error" fails, because the load now succeeds |
+| Make the deliberate mistake load a real file: `"host:hills.qoi"` instead of `"host:no-such-picture.qoi"` | Nothing changes on screen (the extra texture is never shown), but "a missing file is an error" fails, because the load now succeeds; 10 pass |
 
 ### Uses
 
@@ -984,8 +984,8 @@ What they prove:
 
 ### Ideas to change
 
-The first four were run (they are rows of the tables under [Rectangles](../2d.md#rectangles),
-[Sprites](../2d.md#sprites) and [Text](text.md#text), with pictures); the last follows from `play`.
+Each was run. The first four are rows of the tables under [Rectangles](../2d.md#rectangles),
+[Sprites](../2d.md#sprites) and [Text](text.md#text), with pictures.
 
 | Change | What happens |
 |---|---|

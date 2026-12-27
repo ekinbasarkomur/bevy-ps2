@@ -692,8 +692,8 @@ are under [Try changing](#try-changing).
 |---|---|
 | The camera's `Camera3d::default(),` → `Camera3d { fov_degrees: 90.0, ..Camera3d::default() },` | A wider view: more of the world fits, so everything is smaller (first picture below). Run: 6 checks pass; "near cube hides the cube drawn after it", "far cube shows beside the near one", "near cube has the expected size" and "picture is identical to the reference" fail |
 | `Mesh3d::new(cube, RED)` → `Mesh3d::new(cube, RED).smooth()` | The red cube is shaded smoothly: its front face is no longer one full red but darker, with a gradient across it (second picture below). Run: 6 checks pass; "near cube: front face has its full colour", "near cube hides the cube drawn after it", "near cube has the expected size" and "picture is identical to the reference" fail. See [Materials](models/materials.md#materials) |
-| `Spin(axis.normalize(), 0.02 + 0.01 * i as f32)` → `0.2 + 0.1 * i as f32` | The small cubes spin ten times as fast. All 10 checks still pass: `spin` does nothing until frame 20, and the checks look at frame 20 (read from `spin` and `checks`, not run) |
-| Delete the four lines that spawn the `Text` | No writing under the cubes. "text is drawn over the 3D scene" fails, because no pixel of that row is white any more, and so does "picture is identical to the reference" (read from `checks`, not run) |
+| `Spin(axis.normalize(), 0.02 + 0.01 * i as f32)` → `0.2 + 0.1 * i as f32` | The small cubes spin ten times as fast. All 10 checks still pass: `spin` does nothing until frame 20, and the checks look at frame 20 |
+| Delete the four lines that spawn the `Text` | No writing under the cubes. "text is drawn over the 3D scene" fails, because no pixel of that row is white any more, and so does "picture is identical to the reference"; 8 pass |
 
 ![The cubes seen with a field of view of 90 degrees: the same scene, about half as large, with more floor and background around it](images/models/cubes-fov-90.png)
 *`fov_degrees: 90.0`: the camera has not moved, but it sees more.*
@@ -796,7 +796,8 @@ From `crates/bevy_ps2/src/kinds.rs`:
 
 ### Try changing
 
-Not run: no example sets the property on an object. Each row follows from the code above.
+No example sets the property on an object. The rows were run on empties added to a copy
+of `examples/scene` that registers `Model`.
 
 | Change | What happens |
 |---|---|

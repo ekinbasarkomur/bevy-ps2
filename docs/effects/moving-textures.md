@@ -382,8 +382,8 @@ component the object really got.
 | Faster: `SCROLL_U_OF_WATER = 1.0` | The water runs four times as fast: 1.92 turns in 1.92 seconds instead of 0.48 | "ScrollU = 0.25: Water carries a UvScroll with that speed across and none down" and "the water's texture went across by ScrollU times the seconds, and not down" fail (the Rust constant still says 0.25); "on screen the water shows the texel its offset says, column after column" still passes |
 | Negative: `SCROLL_U_OF_WATER = -0.25` | The water runs the other way; the program prints that it went −0.48 turns | The same two fail; the check of the texels on screen still passes |
 | Text instead of a number: `SCROLL_U_OF_WATER = "0.25"` | The water stands still and its label reads `NO SCROLL` (picture below) | 17 passed, 4 failed: "ScrollU = 0.25: Water carries a UvScroll with that speed across and none down", "objects without the properties got none of the components", "the water's texture went across by ScrollU times the seconds, and not down", "on screen the water shows the texel its offset says, column after column" |
-| Zero: `SCROLL_U_OF_WATER = 0` | The same as no property: no `UvScroll`, the water stands still | Follows from `Scenes::spawn_under` in `crates/bevy_ps2/src/scene.rs`: the component is inserted only `if speed != Vec2::ZERO` |
-| Missing | The same | The same function: a missing number counts as 0 |
+| Zero: `SCROLL_U_OF_WATER = 0` | The same as no property: no `UvScroll`, the water stands still | The same 4 fail as in the row above; 17 pass |
+| Missing | The same: a missing number counts as 0 | The same 4 |
 | On an object without a texture: `{"ScrollU": 0.5}` on `Wall` | Nothing: the wall keeps its colour (the check "the wall is its own colour above the panes" still passes) | The wall does get a `UvScroll`: "objects without the properties got none of the components" fails |
 | Together with `ScrollV`: `{"ScrollU": SCROLL_U_OF_WATER, "ScrollV": 0.25}` on `Water` | One `UvScroll` with both: the label reads `SCROLL U 0.25 V 0.25` and the water runs on a slant (0.48 turns each way in 1.92 seconds) | "ScrollU = 0.25: Water carries a UvScroll with that speed across and none down" and "the water's texture went across by ScrollU times the seconds, and not down" fail, because of the "none down" |
 
@@ -503,7 +503,7 @@ Edits to `examples/surfaces/make-assets.py`; run the script, then
 |---|---|---|
 | Positive: `SCROLL_V_OF_FALL = 0.5` | The waterfall flows **up**; the program prints that the fall's texture went +0.96 turns instead of −0.96 | "ScrollV = -0.5: Fall carries a UvScroll with that speed down and none across" and "the fall's texture went down by ScrollV times the seconds, and not across" fail; "on screen the fall shows the texel its offset says, row after row" still passes (the picture does what the offset says, in the other direction) |
 | On the flat water, beside its `ScrollU`: `"ScrollV": 0.25` | The water also runs along its length: 0.48 turns each way in 1.92 seconds | "the water's texture went across by ScrollU times the seconds, and not down" fails |
-| Zero, missing, or text | No movement along v, as for [`ScrollU`](#try-changing-1) | Follows from `Scenes::spawn_under` in `crates/bevy_ps2/src/scene.rs`: only a number counts, and both at 0 give no `UvScroll` |
+| Zero, missing, or text | No movement along v, as for [`ScrollU`](#try-changing-1) | 17 passed, 4 failed, with 0 and with a text alike: "ScrollV = -0.5: Fall carries a UvScroll with that speed down and none across", "objects without the properties got none of the components" and the two that watch the fall move |
 
 ### Common mistakes
 
