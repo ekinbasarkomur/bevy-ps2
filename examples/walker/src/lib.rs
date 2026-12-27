@@ -16,6 +16,12 @@
 //! - **hiding** ([`Hidden`]): when a wall brings the camera into the character's head,
 //!   the character and everything under it are not drawn.
 //!
+//! The game walks the character itself here, on purpose: one system reads the
+//! controller and calls [`Character::crouch`] and [`Character::walk`], so that each of
+//! those calls and what goes into it is in sight. That is the layer under the
+//! components. `examples/motor` is the same kind of level walked by a `MoveIntent`
+//! with no such system, and `examples/actors` adds the controller as a component.
+//!
 //! Left stick or d-pad: walk (R1 held: run). Right stick: look round and up and down.
 //! ✕: jump. ○ held: crouch. L2 held: aim. (Keyboard and mouse, on the web and in the
 //! PC's window: W A S D walk, the mouse looks, Space is ✕, V is ○, E is R1, the right

@@ -90,3 +90,7 @@ schedule is the system in** (these pages), and **which entities does its query f
   loading.
 - [`examples/tweens`](../../examples/tweens/src/lib.rs): `FixedUpdate` at a rate of its
   own.
+
+**Next:** this chapter says *when* code runs. [ECS and state machines](../ecs-and-state-machines.md)
+says how to cut a game into components, systems and states, with a bot built in five
+steps ([`examples/bot`](../../examples/bot/src/lib.rs)).

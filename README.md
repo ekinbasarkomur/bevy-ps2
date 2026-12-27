@@ -268,10 +268,10 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 |---|---|:-:|:-:|
 | `rally` | **Pebble Rally**: three laps of a circuit against three computer drivers. Level, collision, props and cars from Blender | 7 | ✅ |
 | `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | 18 | ✅ |
-| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | 7 | ✅ |
+| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds; its phases are a Bevy state, its controls actions | 7 | ✅ (before its phases became a state) |
 | `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | 10 | ✅ |
 | `tiles` | **Tile Trot**: a side-scrolling scene; a tile map with collision, an animated and mirrored sprite, parallax, a HUD with wrapped, aligned and shadowed text in a font from a picture | 29 | not yet |
-| `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | 12 | ✅ |
+| `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision` by a `MoveIntent`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn` made components by `app.property`, level restart | 12 | ✅ (before it moved by intent) |
 | `gleamway` | **Gleamway**: a whole game in two levels, as a tour of the newer parts: title menu, options kept as settings, a save slot with an autosave, a character on a follow camera, glints to collect, a gate whose collision is replaced, a level change behind a fade and a loading screen, a pause menu, sound groups, a humming thing in the world, music that crossfades. Without a controller it plays itself. [docs/showcase.md](docs/showcase.md) | 33 | not yet |
 
 ![Six of the newer examples](docs/images/new-examples-pc.jpg)
@@ -287,6 +287,7 @@ build's software model of the graphics chip.*
 | `quads` | A Bevy game loop: 500 bouncing quads, a player square on the controller | 7 | ✅ |
 | `sprites` | Textures, tints, transparency and text; art generated in code | 12 | ✅ |
 | `pictures` | Pictures loaded from QOI files at run time, and one built into the program | 11 | ✅ |
+| `bot` | The worked example of [ECS and state machines](docs/ecs-and-state-machines.md): two bots with a state each in a component (idle, notice, chase, search), three systems that are the machine (`decide`, `enter` with `Changed`, `act`), a `Delay` for the states that end by themselves, a message when a bot gives chase, and a Bevy state for the whole game (playing, caught) with `OnEnter` and `DespawnOnExit`; the script counts in seconds, so its checks hold at 50 and at 60 frames a second | 14 | not yet |
 | `lifecycle` | How a game's code runs: a tiny game with states (title, playing, paused as a sub-state, over, a computed state for the menus) that writes down the order of its own systems, state schedules, hooks, observers and messages, shows it on screen and checks it frame by frame; also where the engine's tweens, `Rotate`, overlaps and drawing fall, and what a pause stops | 35 | not yet |
 | `menu` | Screens as Bevy states (`bevy_state`): title, options, game, pause, with the menus of `UiPlugin` | 6 | not since its menus moved to `UiPlugin` |
 | `screens` | The menu and HUD kit: a title menu, options (toggle, slider, scrolling list), a HUD anchored inside the safe area with a nine-slice panel and a health bar, pause, a text box, fades; played by a recording | 19 | not yet |

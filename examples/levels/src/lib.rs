@@ -3,7 +3,8 @@
 //! The example to read for a game with more than one level:
 //!
 //! - **What stays** is loaded first, in [`setup`]: here a character. Everything loaded
-//!   after the first [`Levels::switch_to`] belongs to a level and goes with it.
+//!   after the first [`Levels::switch_to`] belongs to a level and goes with it. The
+//!   character's entity is found by its marker, [`Player`].
 //! - **Switching** is one call, `levels.switch_to("Pond")`. The level in play is
 //!   despawned and unloaded; memory and video memory come back.
 //! - **The loading screen** is ordinary text and two quads. The next level arrives a
@@ -14,6 +15,11 @@
 //!   on its spawn point and one copy of a prop at every object whose name starts with
 //!   the level's marker name (`Scenes::markers`, `Scenes::spawn_prop`). The copies share
 //!   one set of meshes, and are children of the level's root, so they leave with it.
+//!
+//! This example switches by calling [`Levels`] and asking it every frame how far it is:
+//! it is the example of those calls (steps 2 to 6 of `docs/levels.md`), and stays that
+//! way on purpose. The same by components and messages (`LevelExit`, `Traveller`,
+//! `PlaceAtSpawn`, `LevelLoaded`) is `examples/doors`.
 //!
 //! The levels and props are the ones of `examples/scene` and `examples/hopper`.
 //!
@@ -96,8 +102,12 @@ enum Game {
 #[derive(Resource)]
 struct Kept {
     walker: SceneId,
-    player: Entity,
 }
+
+/// The character: it stays for the whole game, and is found by this marker (no
+/// resource keeps its entity).
+#[derive(Component)]
+struct Player;
 
 /// The bar of the loading screen.
 #[derive(Component)]
@@ -203,9 +213,9 @@ fn setup(
     let walker = scenes
         .load("characters/CH_Walker.scn", &mut display, &mut meshes)
         .unwrap_or_else(|error| panic!("could not load the character: {error:?}"));
-    let player = commands.spawn(Transform::IDENTITY).id();
+    let player = commands.spawn((Player, Transform::IDENTITY)).id();
     scenes.spawn_under(walker, player, &mut commands);
-    commands.insert_resource(Kept { walker, player });
+    commands.insert_resource(Kept { walker });
 
     // Unloading by hand, without `Levels` and without any entity: load a level and a
     // mesh and a texture of the game's own, look at the memory, unload, five times.
@@ -318,10 +328,9 @@ fn arrive(
     mut scenes: ResMut<Scenes>,
     mut display: ResMut<Display>,
     mut meshes: ResMut<Meshes>,
-    kept: Res<Kept>,
     mut tour: ResMut<Tour>,
     mut clear: ResMut<ClearColor>,
-    mut transforms: Query<&mut Transform>,
+    mut walkers: Query<&mut Transform, With<Player>>,
     (players, names, parts): (
         Query<&AnimationPlayer>,
         Query<(Entity, &Name)>,
@@ -335,7 +344,7 @@ fn arrive(
     clear.0 = SKY;
     // The spawn point, by the name its object has in Blender.
     let start = scenes.spawn_point(level, "Start");
-    if let (Some(start), Ok(mut player)) = (start, transforms.get_mut(kept.player)) {
+    if let (Some(start), Ok(mut player)) = (start, walkers.single_mut()) {
         *player = start;
     }
     tour.on_spawn_point = start.is_some();

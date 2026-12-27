@@ -762,6 +762,19 @@ on a console yet**.
   you: it would make `bevy_state` a dependency of every game and put a schedule and a
   system into games that have no states, and a game without states must cost nothing
   for them. [States](docs/lifecycle/states.md#common-mistakes) says so.
+- New guide, [ECS and state machines](docs/ecs-and-state-machines.md), for someone
+  coming from Godot or from one big update function: components as data, markers,
+  systems over queries; a state of one object (an enum component) and of the whole
+  game (a Bevy state), who changes it and when it takes effect; movement and
+  animation from state, messages, timers; a bot built in five steps with the whole
+  code of each; a table of changes to try, each done by running; code of this
+  repository's examples before and after they were moved to components, with what
+  each change cost in size; common mistakes. `examples/bot` is the last step
+  (14 checks, on a PC at 50 and at 60 frames a second and on the web; **not run on a
+  console yet**), and `examples/bot/tests/guide.rs` compiles the earlier steps and
+  every other snippet: `cargo test -p bot --test guide` fails if a Rust snippet of
+  the guide is in no compiled file. Linked from the book's index and from "How a
+  game runs". No engine code changed.
 - New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
   the example line by line, a table of changes to try with what each one does
   (measured in the example), common mistakes, costs and limits.
@@ -888,6 +901,31 @@ on a console yet**.
   without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
   `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
   Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
+- **Older examples moved to the engine's components, where that shows something.**
+  What each shows, and every check, is as before.
+  - `bricks`: the phases (serve, play, lost, cleared) are a Bevy state with a system
+    for each and `OnExit` for a new game; the bat's controls are actions on its own
+    `ActionState`. The recorded run prints the same line. Larger: 1551 to 1807 KiB on
+    the console (a first Bevy state is most of it).
+  - `hopper`: no system of the game walks the hopper. A `MoveIntent` and a
+    `FaceMovement` do; a script writes the intent, then `PlayerInput` and
+    `MoveFromAction` hand it to the controller; the jump sound follows the `Jumped`
+    message; `Pickup` and `Goal` are components by `app.property`. It turns at a
+    steady rate now, and the water and the gems are judged a frame later. 1961 to
+    2239 KiB.
+  - `bumps`: what its two triggers mean is a component from a property (`Opens`,
+    and a new `Finish` in its scene file). 2004 to 2072 KiB.
+  - `gleamway`: the character and the camera are found by marker, not kept in a
+    resource; the pond's `Pickup` and `Goal` are components. Its recorded run is the
+    same line for line. 3116 to 3185 KiB.
+  - `levels`: the character is found by a marker. 2082 to 2084 KiB.
+  - Kept by hand on purpose, and saying so in their first comment and on their page:
+    `walker` (the example of `Character::walk` itself), `bumps` (its own camera must
+    run after the walk in the same frame), `levels` (the example of `switch_to` and
+    `progress`; `doors` is the component way) and four things in `gleamway`
+    ([docs/showcase.md](docs/showcase.md#what-it-does-by-hand-and-why)).
+  - `bricks` and `hopper` passed on a console before this; **neither has been run on
+    one since**.
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
   `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
 - **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an

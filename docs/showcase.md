@@ -93,11 +93,16 @@ despawns them.
   at `Z_LOADING`, which is above `Fade::Z`: the fade stays down while the level comes
   in, and the loading screen is drawn over it. When `Levels::scene` answers,
   `world::arrive` spawns the level under a root and `fade.uncover` shows it.
-- `world::arrive` uses `Scenes::spawn_point` for where the player starts, and
-  `world::furnish` uses `Scenes::marker(scene, "Goal")` for the beacon of the pond.
-  The pond's glints are the level's own objects with a `Pickup` property
-  ([From Blender to the PS2](BLENDER.md#behaviour-custom-properties)): `furnish` gives
-  each a trigger and a tween.
+- `world::arrive` uses `Scenes::spawn_point` for where the player starts. The
+  character and its camera stay from level to level, and `arrive` finds them by what
+  they are: `Query<.., With<Player>>` and the one `FollowCamera`. No resource keeps
+  their entities.
+- The pond's glints and its beacon are the level's own objects with a `Pickup` and a
+  `Goal` property. `main` makes both components of the game
+  (`.property::<world::Pickup>("Pickup")`,
+  [Your own properties as components](BLENDER.md#your-own-properties-as-components)),
+  and `world::furnish` asks for them with two queries: each `Pickup` gets a trigger and
+  a tween, and the `Goal` the beacon's trigger and its hum.
 - Going back to the title calls `Levels::unload`. The checks compare the free video
   memory and the count of meshes of the second visit to the pond with the first.
 
@@ -187,6 +192,19 @@ The frame's work (`FrameStats::work_micros`) is printed per phase: menus, loadin
 text box, hamlet, pond. On a PC and on the web it measures the software model of the
 graphics chip and is printed to be looked at; only on a console is the worst frame of
 play checked against the 20 ms of a PAL frame ([Performance](performance.md)).
+
+## What it does by hand, and why
+
+The engine can do four things here by components that this game does itself. They
+were left so on purpose when the other examples were moved
+([ECS and state machines](ecs-and-state-machines.md#what-was-left-alone-and-why)):
+
+| By hand | The component way | Why it stays |
+|---|---|---|
+| `world::walk` calls `Character::walk` | `MoveIntent` | After the walk on the level, the character is pushed out of a second collision of the game's own (the wall and the gate). The `MoveIntent` job walks on one collision |
+| `world::walk` reads `Actions` | `PlayerInput` and `ActionState` | One more job every frame, in the one game whose worst frame is to be checked on a console |
+| `world::walk` chooses "Walk" or "Idle" | `AnimateByState` | The table is read after the animation job of the frame: the change would show a frame later than it does, and this game's recorded run is kept the same to the frame |
+| `leave`, `curtain`, `loading`: a fade, `Levels::switch_to`, a loading bar | `LevelExit`, `LevelFade`, `LevelLoaded` | Three ways lead from screen to screen here (a plate, a menu, the end) and a door is one of them. Tried: a `LevelLoaded` reader and a second Bevy state for the curtain gave the same run and cost 195 KiB more of the program and 137 KB more of heap on a PC |
 
 ## What is not in it yet
 
