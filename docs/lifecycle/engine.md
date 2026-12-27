@@ -6,7 +6,7 @@ falls, and so **where your system goes for each need**. In Godot the engine's wo
 hidden between `_process` calls; here it sits in the same schedules as your code, and
 you can see it.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md).
 
 ## The short answer
 
@@ -50,6 +50,8 @@ The same table by component is in the
 The controller is read once, at the start of the frame. From then on every system of
 the frame sees the same answer:
 
+From `examples/lifecycle/src/lib.rs`, lines 464-467:
+
 ```rust
 /// True if the button went down in this frame on any controller.
 fn pressed(gamepads: &Query<&Gamepad>, button: GamepadButton) -> bool {
@@ -67,11 +69,15 @@ event to catch: ask the `Gamepad` wherever you need the answer. More in
 The example's square carries two tweens. The engine moves it; the game only watches,
 from two places:
 
+From `examples/lifecycle/src/lib.rs`, lines 588-590:
+
 ```rust
         // The engine moves these after `Update`, every frame.
         Tween::translate(left, right, 2.0).repeat(Repeat::PingPong),
         Tween::rotate(Quat::IDENTITY, Quat::from_rotation_y(1.0), 2.0).repeat(Repeat::PingPong),
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 426-429:
 
 ```rust
         .add_systems(
@@ -106,6 +112,8 @@ gets its rotation tween in frame 11 and a `Rotate` only in frame 20, so the twee
 is on the list first; yet `Rotate` runs first, and the tween, which sets the rotation
 outright, has the last word in every one of 41 frames:
 
+From `examples/lifecycle/src/lib.rs`, lines 947-952:
+
 ```rust
         if rotates {
             // `Rotate` turns it and the tween sets its rotation. Whichever runs last
@@ -139,10 +147,14 @@ frame 21   Show: hits
 To read the message in the frame of the overlap, put the reader after the engine's late
 jobs, by name:
 
+From `examples/lifecycle/src/lib.rs`, lines 440-441:
+
 ```rust
                 // After the engine has found this frame's overlaps.
                 hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 990-992:
 
 ```rust
     if started.read().count() > 0 {
@@ -179,6 +191,8 @@ The engine's cameras are jobs and run after the characters. A camera you move in
 small lag at speed. Put it after the engine's jobs instead, by name, and before
 transforms are passed down:
 
+From `examples/lifecycle/src/lib.rs`, lines 435-439:
+
 ```rust
                 // Where a camera of the game's own goes: after everything the engine
                 // moves, before transforms are passed down to children.
@@ -186,6 +200,8 @@ transforms are passed down:
                     .after(Ps2Systems::Jobs)
                     .before(TransformSystems::Propagate),
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 972-979:
 
 ```rust
 fn follow_mover(
@@ -218,6 +234,8 @@ side of them with `.before(..)` and `.after(..)`:
 
 All of the example's uses, as they are added to the app:
 
+From `examples/lifecycle/src/lib.rs`, lines 385-392:
+
 ```rust
         // On either side of the engine's reading of the controller.
         .add_systems(
@@ -228,6 +246,8 @@ All of the example's uses, as they are added to the app:
             ),
         )
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 430-450:
 
 ```rust
         // Ordered against the engine's own work, by name.
@@ -268,6 +288,8 @@ What the example measured with them:
 In `examples/doors` the system that moves the game's state along with the level flow is
 ordered after the early jobs, so the state changes in the frame the phase does
 ([Levels in the cycle](levels.md#a-state-that-follows-the-level)):
+
+From `examples/doors/src/lib.rs`, line 169:
 
 ```rust
         .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
@@ -314,20 +336,41 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **Ordering against a name from another schedule.** It compiles and does nothing.
 - **Putting drawing code somewhere.** There is none: components are drawn.
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `watch`,
-  `after_transforms`, `hits`, `hits_now`, `follow_mover`, `pad_read`; the checks "the
-  tween moved the square after Update", "after transforms", "Rotate runs before
-  tweens", "what a state's OnEnter spawns is drawn in that frame", and the five that
-  begin "after Ps2Systems::" or "before Ps2Systems::".
-- [`examples/doors`](../../examples/doors/src/lib.rs): `follow`, ordered after
-  `Ps2Systems::EarlyJobs`.
-- [Reference: `Ps2Systems`](../reference.md#ps2systems).
-- [`examples/motor`](../../examples/motor/src/lib.rs): characters moved by `MoveIntent`
-  with a camera that follows.
-- [`examples/tweens`](../../examples/tweens/src/lib.rs),
-  [`examples/bumps`](../../examples/bumps/src/lib.rs): tweens and timers; overlaps and
-  triggers.
+Every example in which `Ps2Systems`, `TransformSystems` or `PostUpdate` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`doors`](../levels/flow.md#the-doors-example) | `Ps2Systems` at `examples/doors/src/lib.rs` line 169 | Follows the level's phase in the frame it changes |
+| [`lifecycle`](example.md#the-lifecycle-example) | `Ps2Systems` at `examples/lifecycle/src/lib.rs` line 389; `TransformSystems` at line 428; `PostUpdate` at line 427 | Marks systems before and after the engine's jobs |
+| [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `PostUpdate` at `examples/slots/src/lib.rs` line 199 | Reads the slots after `Update` |
+
+In `examples/lifecycle` the checks to read are "the tween moved the square after
+Update", "after transforms", "Rotate runs before tweens", "what a state's OnEnter
+spawns is drawn in that frame", and the five that begin "after Ps2Systems::" or "before
+Ps2Systems::". Every other example lives in `Update` and needs none of these names:
+[`examples/motor`](../../examples/motor/src/lib.rs) moves characters by `MoveIntent`
+with a camera that follows, without ordering anything.
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- The names cost nothing unused: a game that orders against none has no code for
+  them. When they were added, `hello`, `quads` and `rally` stayed byte for byte the
+  size they were, on the web and for the console (`CHANGELOG.md`).
+
+## Related
+
+- [Reference: `Ps2Systems`](../reference.md#ps2systems) and
+  [when the engine's work runs in a frame](../reference.md#when-the-engines-work-runs-in-a-frame),
+  by component.
 - [How Bevy runs on a PS2: 2. Bevy on the console](../inside/bevy-on-the-console.md):
   the same frame from the engine's side.
+- [Input](../input.md), [Collision and movement](../collision.md),
+  [Time, tweens and random numbers](../time.md): the things the engine does in each
+  place.

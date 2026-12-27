@@ -17,6 +17,8 @@ On this page: [menu → game → pause → game over](#menu--game--pause--game-o
 Three screens are one state; the pause is a sub-state of the game, so pausing does not
 end the round. This is `examples/lifecycle` cut down to its skeleton:
 
+From `examples/lifecycle/src/lib.rs`, lines 92-108:
+
 ```rust
 #[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Game {
@@ -34,6 +36,8 @@ enum Play {
     Paused,
 }
 ```
+
+From `examples/lifecycle/tests/pages.rs`, lines 294-313:
 
 ```rust
 fn main() {
@@ -73,7 +77,9 @@ What each screen spawns carries `DespawnOnExit(Game::Title)`, `DespawnOnExit(Gam
 ## Run once when a level starts
 
 Read the engine's message. It arrives once for each level, when the level is in and
-everything is on its spawn point. From `examples/doors`:
+everything is on its spawn point. `examples/doors` gives each level a cart this way:
+
+From `examples/doors/src/lib.rs`, lines 269-302:
 
 ```rust
 fn arrive(
@@ -101,8 +107,8 @@ fn arrive(
 
 ## Run every N seconds, or every N frames
 
-**Seconds** (the same on PAL and NTSC): a `Timer` in a resource, ticked by the system.
-From `examples/lifecycle`:
+**Seconds** (the same on PAL and NTSC): a `Timer` in a resource, ticked by the system
+([a timer of the game's own](fixed-frame.md#a-timer-of-the-games-own)):
 
 ```rust
 fn half_seconds(
@@ -118,6 +124,8 @@ fn half_seconds(
 ```
 
 Or as a run condition, with nothing to keep:
+
+From `examples/lifecycle/tests/pages.rs`, lines 317-324:
 
 ```rust
 use bevy_time::common_conditions::on_timer;
@@ -137,8 +145,10 @@ the title, and a ring that falls in such a frame is lost (tried: 200 ms on a sys
 the set `Order::Rules` ran it in frames 20, 50 and 60; the rings of frames 30 and 40
 fell into the pause). When that matters, keep the `Timer` yourself, as above.
 
-**Frames** (for things nobody feels: refreshing a HUD, spreading work out). From
-`examples/doors`, a HUD written every fifth frame:
+**Frames** (for things nobody feels: refreshing a HUD, spreading work out).
+`examples/doors` writes its HUD every fifth frame:
+
+From `examples/doors/src/lib.rs`, lines 432-434:
 
 ```rust
     if stats.frame % 5 != 0 {
@@ -148,12 +158,14 @@ fell into the pause). When that matters, keep the `Timer` yourself, as above.
 
 `stats` is `Res<FrameStats>`; `stats.frame` counts the frames shown so far.
 
-**On one entity**: a [`Delay` or a `Cooldown`](../time.md#4-delays) component, which the
+**On one entity**: a [`Delay` or a `Cooldown`](../time.md#delays) component, which the
 engine moves on by itself.
 
 ## Run only while something exists
 
-A run condition on the system. From `examples/lifecycle`:
+A run condition on the system:
+
+From `examples/lifecycle/src/lib.rs`, line 415:
 
 ```rust
                     twinkle.run_if(any_with_component::<Star>),
@@ -176,9 +188,11 @@ There is no "wait one frame". Three ways that are:
   ([the rule](messages.md#the-rule-same-frame-or-next-frame)). In the example,
   `early_reader` is chained before `press`:
 
-  ```rust
-                  (early_reader, press).chain().in_set(Order::Input),
-  ```
+From `examples/lifecycle/src/lib.rs`, line 411:
+
+```rust
+                (early_reader, press).chain().in_set(Order::Input),
+```
 
 - **A state.** `next.set(..)` in `Update` is carried out at the start of the next
   frame, and `OnEnter` runs then ([States](states.md#when-does-the-change-happen)).
@@ -186,7 +200,7 @@ There is no "wait one frame". Three ways that are:
   puts it finds it with `Added<Marker>` next frame, does the work and removes it.
 
 For "in half a second" rather than "next frame": a `Delay` component
-([Time](../time.md#4-delays)).
+([Time](../time.md#delays)).
 
 ## Run only in some states
 
@@ -199,6 +213,8 @@ For "in half a second" rather than "next frame": a `Delay` component
   ([Update systems](update.md#order-nothing-is-promised-unless-you-say-it)).
 
 ## Run once for each new object
+
+From `examples/lifecycle/src/lib.rs`, lines 851-857:
 
 ```rust
 /// `Order::Rules`, after [`press`] and the commands it gave: the star is there now.
@@ -223,6 +239,8 @@ condition held the system back.
 Ask for the state the game is in. `next.set(..)` leaves it and enters it again, so
 everything with `DespawnOnExit` goes and `OnEnter` builds it anew:
 
+From `examples/lifecycle/tests/pages.rs`, line 135:
+
 ```rust
 next.set(Game::Playing);    // while playing: a new round
 ```
@@ -232,7 +250,7 @@ The example shows it on the title (□, or C on the keyboard):
 
 ## See it in
 
-[`examples/lifecycle`](../../examples/lifecycle/src/lib.rs),
+[`examples/lifecycle`](example.md),
 [`examples/menu`](../../examples/menu/src/lib.rs),
 [`examples/doors`](../../examples/doors/src/lib.rs),
 [`examples/levels`](../../examples/levels/src/lib.rs).

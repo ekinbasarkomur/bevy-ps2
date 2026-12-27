@@ -6,11 +6,15 @@ second on a PAL console and 60 on an NTSC one, and the last system of the frame 
 for the TV. In Godot terms: `_process` and `_physics_process` are the same thing here,
 unless you ask for a second rate with `FixedUpdate`.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`. The tools
-themselves (timers, delays, tweens) have their own guide:
-[Time, tweens and random numbers](../time.md).
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md). The
+tools themselves (timers, delays, cooldowns, tweens, a fixed step at a rate of your
+own) have their own chapter, [Time, tweens and random numbers](../time.md), and the
+frame clock its own, [Display options](../display.md#a-clock-that-steps-one-tv-frame).
+This page is the part of both that is about *when*.
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 233-238:
 
 ```rust
 fn drift(time: Res<Time>, mut clouds: Query<&mut Transform, With<Cloud>>) {
@@ -45,7 +49,7 @@ faster on an NTSC console.
 | `Res<Time<Fixed>>` | The fixed clock, for `FixedUpdate`. (Inside `FixedUpdate`, plain `Res<Time>` already is this one) |
 
 And the game chooses what "a frame of time" means, before the plugin is added
-([Display options: the clock](../display.md#3-the-clock)):
+([A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame)):
 
 | | `Clock::Real` (the default) | `Clock::Frame` |
 |---|---|---|
@@ -55,6 +59,8 @@ And the game chooses what "a frame of time" means, before the plugin is added
 | Two runs of the same game | Differ in the last digits | The same to the bit |
 
 `examples/lifecycle` uses `Clock::Frame`, so that its checks can name frames:
+
+From `examples/lifecycle/src/lib.rs`, lines 322-326:
 
 ```rust
         // (A clock that steps one TV frame per update: every run is the same.)
@@ -92,11 +98,15 @@ Update: always
 
 The example rings a bell for every half second of play:
 
+From `examples/lifecycle/src/lib.rs`, lines 193-195:
+
 ```rust
 /// Rings once for every half second of the game's time.
 #[derive(Resource)]
 struct HalfSecond(Timer);
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 334-337:
 
 ```rust
         .insert_resource(HalfSecond(Timer::new(
@@ -104,6 +114,8 @@ struct HalfSecond(Timer);
             TimerMode::Repeating,
         )))
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 864-874:
 
 ```rust
 /// A timer of the game's own: it moves only when a system ticks it.
@@ -138,7 +150,7 @@ something the player feels.
 
 Rarely. The frame is already steady. Use it when a rule must give the same result at 50
 and at 60 Hz step for step (physics with a fixed step, a tick-based simulation), and
-set its rate yourself: [Time: fixed steps](../time.md#3-fixed-steps). Two things to
+set its rate yourself: [Time: fixed steps](../time.md#fixed-steps). Two things to
 know:
 
 - With `Clock::Real` and Bevy's own 64 steps a second, a 50 Hz frame holds one step or
@@ -157,7 +169,7 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 | Run with `PS2_CLOCK=real` | The game plays the same, but 8 checks that name frames fail: `FixedUpdate` now runs 64 times a second (twice in frames 4, 7, 11, 14 and so on), and the first step of `Time` was 22.15 ms and not 20 ms. This is why checks use the frame clock |
 | `clock.set_relative_speed(0.5)` in `load` | `Time` moves 10 ms a frame while `Time<Real>` moves 20 ms; `FixedUpdate` runs every second frame (2, 4, 6 and so on); the square slides at half speed; the half-second timer does not ring before the checks at frame 80 |
 | Take `clock.pause()` out of `pause_clock` | `Time` moves 20 ms in every frame of the pause, `FixedUpdate` runs in all 79 frames, the square slides on. The timer rings in frame 45: its system does not run while paused, but the frame of the resume now has time in it |
-| Take the `tick` out of `half_seconds` | The timer never rings. A `Timer` is not moved by the engine; use a `Delay` component for one that is ([Time: delays](../time.md#4-delays)) |
+| Take the `tick` out of `half_seconds` | The timer never rings. A `Timer` is not moved by the engine; use a `Delay` component for one that is ([Time: delays](../time.md#delays)) |
 
 ## Common mistakes
 
@@ -169,12 +181,33 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **`Time::<Fixed>::from_hz` and `from_seconds`.** They take 64-bit floats; give the
   step as a `Duration`.
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `always`, `fixed`,
-  `half_seconds`, `pause_clock`; the checks "Time has not moved in the first frame",
-  "paused: Time stands still", "the game's own timer rang", "FixedUpdate ran once".
-- [`examples/display`](../../examples/display/src/lib.rs): the frame clock at 50 and at
-  60 Hz.
-- [`examples/tweens`](../../examples/tweens/src/lib.rs): `FixedUpdate` at 25 steps a
-  second, delays, cooldowns.
+Every example in which `FixedUpdate`, `Time::<Fixed>` or `Timer` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`display`](../display.md#the-display-example) | `FixedUpdate` at `examples/display/src/lib.rs` line 95 | Counts the fixed steps of a second |
+| [`lifecycle`](example.md#the-lifecycle-example) | `FixedUpdate` at `examples/lifecycle/src/lib.rs` line 394; `Timer` at line 195 | A system at a pace of its own, and a timer |
+| [`tweens`](../time/tweens.md#the-tweens-example) | `FixedUpdate` at `examples/tweens/src/lib.rs` line 172; `Time::<Fixed>` at line 167; `Timer` at line 145 | A step of its own length, and a timer |
+
+In `examples/lifecycle` the checks to read are "Time has not moved in the first frame",
+"paused: Time stands still", "the game's own timer rang" and "FixedUpdate ran once".
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- A system in `FixedUpdate` runs once for each step, so twice in a frame that holds
+  two steps: keep what it does small.
+- No measurement of any of this on a console is in the repository.
+
+## Related
+
+- [Time, tweens and random numbers](../time.md): timers, `Delay`, `Cooldown`, fixed
+  steps at your own rate.
+- [Display options](../display.md): PAL and NTSC, and the two clocks.
+- [Sub-states and pausing](pause.md): what a paused clock stops.

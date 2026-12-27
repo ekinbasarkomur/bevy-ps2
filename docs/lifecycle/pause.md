@@ -7,9 +7,14 @@ only inside `Game::Playing`. In Godot this is `get_tree().paused = true` with a
 `process_mode` on each node; here you say which systems stop.
 
 Part of [How a game runs](README.md). Read [States](states.md) first. Shown by
-`examples/lifecycle`.
+[`examples/lifecycle`](example.md). The pause *menu* (the engine's menu on the pause
+screen, and a pause without states) is in
+[Fades, pause and a text box: Pause](../ui/screens.md#pause); this page is about what
+stops and when.
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 144-161:
 
 ```rust
 #[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -48,12 +53,16 @@ fn main() {
 
 ## The pause button
 
-From `examples/lifecycle`. The button is read in `PreUpdate`, so that the pause is there
+In `examples/lifecycle` the button is read in `PreUpdate`, so that the pause is there
 in the same frame ([why](states.md#when-does-the-change-happen)):
+
+From `examples/lifecycle/src/lib.rs`, line 393:
 
 ```rust
         .add_systems(PreUpdate, pause_button)
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 668-691:
 
 ```rust
 fn pause_button(
@@ -95,6 +104,8 @@ Line by line:
 
 The example stops its rules with one line on two [sets](update.md):
 
+From `examples/lifecycle/src/lib.rs`, lines 397-400:
+
 ```rust
         .configure_sets(
             Update,
@@ -103,6 +114,8 @@ The example stops its rules with one line on two [sets](update.md):
 ```
 
 and stops the clock when the pause begins:
+
+From `examples/lifecycle/src/lib.rs`, lines 623-639:
 
 ```rust
 /// `OnEnter(Play::Paused)`: the game's clock stops, and with it everything the engine
@@ -130,10 +143,19 @@ Both are needed, because they stop different things:
 |---|---|---|
 | The game's own systems (`press`, `count`) | `run_if(in_state(Play::Running))` | They simply are not called |
 | What the engine moves: tweens, `Delay`, `Cooldown`, animations, `Rotate` | `Time<Virtual>::pause()` | The engine's jobs still run, but `Time::delta()` is zero, so nothing moves |
+| Characters moved by a `MoveIntent` | `Time<Virtual>::pause()` | Nothing moves, and a jump asked for waits for the resume |
 | `FixedUpdate` | `Time<Virtual>::pause()` | The fixed clock gets no time, so it takes no step |
-| The pause menu, the HUD, anything you leave without a `run_if` | Not stopped | They read the controller and are drawn as always |
+| A `Timer` of the game's own | Either: its system is not called, or `time.delta()` is zero | [A timer of the game's own](fixed-frame.md#a-timer-of-the-games-own) |
+| The pause menu, the HUD, anything you leave without a `run_if` | Not stopped | They read the controller (`just_pressed` works) and are drawn as always |
 | `Time<Real>` | Not stopped | Use it for what must move on the pause screen |
-| The engine's menus, fade and text box (`UiPlugin`) | Not stopped | They run on `Time<Real>` ([Menus](../ui.md#5-pause)) |
+| The engine's menus, fade and text box (`UiPlugin`) | Not stopped | They run on `Time<Real>` ([Pause](../ui/screens.md#pause)) |
+| Messages | Not stopped, and not kept | Still written, and dropped after two frames ([below](#messages-during-a-pause)) |
+
+**Why not stop the engine's jobs with a condition, as the game's own sets are stopped?**
+Because they are not the game's to stop. The engine's systems have names,
+[`Ps2Systems`](engine.md#ordering-against-the-engine), and a game can put its own
+systems before or after them; but they are names to order against, not sets, and
+`Ps2Systems::Jobs.run_if(..)` does not compile. The clock is the switch.
 
 The frame of the pause (frame 30), as the example logged it:
 
@@ -197,64 +219,35 @@ square of the round were still there after the pause (a check counts them).
 
 ## Pausing a game
 
-The whole recipe, in the order to write it. Every piece is from `examples/lifecycle`.
+The whole recipe, in the order to write it. Each step is a piece of `examples/lifecycle`
+shown above.
 
-**1. A sub-state of the state the game is played in**, so that a pause ends nothing:
+1. **A sub-state of the state the game is played in**, so that a pause ends nothing:
+   `Play`, with `#[source(Game = Game::Playing)]` ([the smallest one](#the-smallest-one)).
+2. **The button, read in `PreUpdate`**, so that the pause is there in the frame of the
+   press: `.add_systems(PreUpdate, pause_button)` ([the pause button](#the-pause-button)).
+   The engine has read the controller by then: that is done in `First`.
+3. **The game's own rules stop with the state.** One condition,
+   `run_if(in_state(Play::Running))`, on the sets (or on each system) that must not run
+   while paused. What has no condition goes on, which is what a pause menu and a HUD
+   want.
+4. **The engine's work stops with the clock.** `clock.pause()` in
+   `OnEnter(Play::Paused)` and `clock.unpause()` in `OnExit(Play::Paused)`, so that the
+   clock runs again whichever way the pause ends
+   ([what stops, what goes on](#what-stops-what-goes-on)).
+5. **What must survive the pause is in a component or a resource**, not in a message
+   ([below](#messages-during-a-pause)).
+6. **What moves on the pause screen uses `Time<Real>`**: `Res<Time<Real>>` in your own
+   systems. The engine's menu, fade and text box already do
+   ([Pause](../ui/screens.md#pause), which also builds the pause menu).
 
-```rust
-#[derive(SubStates, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
-#[source(Game = Game::Playing)]
-enum Play {
-    #[default]
-    Running,
-    Paused,
-}
-```
+## Messages during a pause
 
-**2. The button, read in `PreUpdate`**, so that the pause is there in the same frame:
-
-```rust
-        .add_systems(PreUpdate, pause_button)
-```
-
-**3. The game's own rules stop with the state.** One condition on the sets (or on each
-system) that must not run while paused; what has no condition goes on, which is what a
-pause menu and a HUD want:
-
-```rust
-        .configure_sets(
-            Update,
-            (Order::Input, Order::Rules).run_if(in_state(Play::Running)),
-        )
-```
-
-**4. The engine's work stops with the clock.** The engine's jobs do not know your
-states. They move things by `Time`, so stop `Time` when the pause begins and start it
-when the pause ends, whichever way it ends:
-
-```rust
-    clock.pause();
-```
-
-```rust
-    clock.unpause();
-```
-
-in `OnEnter(Play::Paused)` and `OnExit(Play::Paused)` (`pause_clock` and
-`resume_clock` above). What `Time<Virtual>::pause()` stops, measured in the example and
-in the engine's tests:
-
-| Stops | Goes on |
-|---|---|
-| Tweens, `Delay`, `Cooldown`, `Rotate`, animations: every job that moves by `Time::delta()`, which is zero | The jobs themselves still run, and so does everything in `Update` without a condition |
-| `FixedUpdate`: the fixed clock gets no time and takes no step | `First`, `PreUpdate`, `Update`, `PostUpdate`, `Last`, and drawing |
-| The motor (`MoveIntent`): nothing moves, and a jump asked for waits for the resume | The controller is read; `just_pressed` works |
-| A `Timer` ticked with `time.delta()` | `Time<Real>`, and with it the engine's menus, fade and text box |
-| | Messages are still written, and dropped after two frames |
-
-**5. Messages are not kept for you.** A message lives for the frame it is written in and
+A message lives for the frame it is written in and
 the one after, paused or not. The example writes one in frame 33 and one in frame 39 of
 a pause that ends in frame 40:
+
+From `examples/lifecycle/src/lib.rs`, lines 713-716:
 
 ```rust
     // The game is paused in frames 30 to 39, and its rules run again in frame 40.
@@ -264,6 +257,8 @@ a pause that ends in frame 40:
 ```
 
 and a reader among the rules, which do not run while paused, hears only the second:
+
+From `examples/lifecycle/src/lib.rs`, lines 819-823:
 
 ```rust
 fn ear(mut whispers: MessageReader<Whisper>, log: Res<Log>, mut facts: ResMut<Facts>) {
@@ -282,14 +277,12 @@ So what must survive a pause belongs in a component or a resource, not in a mess
 got both. That was a defect, and nothing to rely on: without `clock.pause()` they were
 dropped as always.)
 
-**6. What moves on the pause screen uses `Time<Real>`**: `Res<Time<Real>>` in your own
-systems. The engine's menu, fade and text box already do
-([Menus: Pause](../ui.md#5-pause)).
-
 ## Computed states
 
 A third kind of state is worked out from another and never set. The example's `Menus`
 is there whenever the game is on the title or on the last screen:
+
+From `examples/lifecycle/src/lib.rs`, lines 112-125:
 
 ```rust
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -342,13 +335,35 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **Setting up the round in `OnEnter(Play::Running)`.** It runs again at every resume.
   The round belongs to `OnEnter(Game::Playing)`.
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `Play`, `Menus`,
-  `pause_button`, `pause_clock`, `resume_clock`, `Whisper`, `ear`; the checks "a pause
-  asked for in PreUpdate", "while paused", "resuming", "paused: Time stands still",
-  "paused: a message is still dropped after two frames", "from Over to Title the
-  computed state Menus stays".
-- [`examples/menu`](../../examples/menu/src/lib.rs): a pause screen with the engine's
-  menu on it.
-- [Menus, HUDs and screens: Pause](../ui.md#5-pause): the pause menu itself.
+Every example in which `SubStates`, `ComputedStates` or `Virtual` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Virtual` at `examples/debugs/src/script.rs` line 245 | Its checks read the game's clock while it stands |
+| [`gleamway`](../examples/gleamway.md) | `Virtual` at `examples/gleamway/src/lib.rs` line 463 | Its screens stop the clock and start it again |
+| [`lifecycle`](example.md#the-lifecycle-example) | `SubStates` at `examples/lifecycle/src/lib.rs` line 102; `ComputedStates` at line 115; `Virtual` at line 625 | A sub-state for the pause, and a clock that stands |
+| [`screens`](../ui/screens.md#the-screens-example) | `Virtual` at `examples/screens/src/lib.rs` line 534 | The clock stands on the pause screen |
+
+In `examples/lifecycle` the checks to read are "a pause asked for in PreUpdate", "while
+paused", "resuming", "paused: Time stands still", "paused: a message is still dropped
+after two frames" and "from Over to Title the computed state Menus stays".
+[`examples/menu`](../ui.md#the-menu-example) pauses with a state of the top level and
+no clock: compare.
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- A sub-state and a computed state are each one more state type of `bevy_state`
+  ([what states cost](states.md#what-it-costs)). `Time<Virtual>::pause()` costs
+  nothing: the clock is there in every game.
+
+## Related
+
+- [Fades, pause and a text box: Pause](../ui/screens.md#pause): the pause menu itself.
+- [Time and the fixed frame](fixed-frame.md): the three clocks.

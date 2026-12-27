@@ -10,12 +10,14 @@ answers "run this when an object of this kind appears, or goes":
 | An **observer**: `On<Add<T>>` | At the same moment, right after the hook | The game's reaction to it, added from outside the component |
 | A **query filter** in a system: `Added<T>`, and `RemovedComponents<T>` | When the system next runs, in its schedule | Ordinary game logic: greet the new ones once a frame |
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md).
 
 ## The smallest one
 
 Most of the time the third tool is all you need. A system that sets up every new
 enemy, whoever spawned it and wherever:
+
+From `examples/lifecycle/tests/pages.rs`, lines 168-179:
 
 ```rust
 #[derive(Component)]
@@ -40,6 +42,8 @@ with no system at all: `#[require(Health)]` on `Enemy` gives every new `Enemy` a
 
 A `Star` in `examples/lifecycle` has two hooks:
 
+From `examples/lifecycle/src/lib.rs`, lines 140-144:
+
 ```rust
 /// A star the player caught. The hooks run at the very moment the component is put on
 /// an entity or taken off it, whoever does that.
@@ -47,6 +51,8 @@ A `Star` in `examples/lifecycle` has two hooks:
 #[component(on_add = star_added, on_remove = star_removed)]
 struct Star;
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 1028-1031:
 
 ```rust
 /// `Star`'s `on_add` hook.
@@ -57,6 +63,8 @@ fn star_added(mut world: DeferredWorld, _: HookContext) {
 
 an observer, added to the app with `.add_observer(star_arrived)`:
 
+From `examples/lifecycle/src/lib.rs`, lines 1040-1043:
+
 ```rust
 /// An observer: runs whenever a `Star` is added to any entity.
 fn star_arrived(_: On<Add<Star>>, mut log: ResMut<Log>) {
@@ -65,6 +73,8 @@ fn star_arrived(_: On<Add<Star>>, mut log: ResMut<Log>) {
 ```
 
 and two systems with query filters, one for arrivals and one for departures:
+
+From `examples/lifecycle/src/lib.rs`, lines 851-857:
 
 ```rust
 /// `Order::Rules`, after [`press`] and the commands it gave: the star is there now.
@@ -75,6 +85,8 @@ fn welcome(new: Query<(), Added<Star>>, mut log: ResMut<Log>) {
     }
 }
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 885-890:
 
 ```rust
 /// `Order::Show`: what went since this system last ran.
@@ -147,7 +159,7 @@ how the engine itself starts its per-frame work only in games that need it: the 
 | Something that must be true the instant the component exists, even inside a state change or `Startup` | `on_add` hook |
 | To clean up something outside the entity when it goes (free a slot, stop a sound) | `on_remove` hook |
 | To react from another part of the game without touching the component's definition | An observer |
-| The component to turn up on objects made in Blender | Register the property once: [Your own properties as components](../BLENDER.md#your-own-properties-as-components). The hooks, observers and `Added<T>` above then run for those objects exactly as for ones spawned in code |
+| The component to turn up on objects made in Blender | Register the property once: [Your own properties](../blender-properties.md#your-own-properties). The hooks, observers and `Added<T>` above then run for those objects exactly as for ones spawned in code |
 
 ## Kinds: the `_ready` of an object made in Blender
 
@@ -156,7 +168,9 @@ which it is in Blender, with the custom property `Kind` = `Lamp`. The type's `se
 runs **once for each such object, when its scene is spawned**, and what it returns is
 put on the object's entity. This is the nearest thing to a script's `_ready`.
 
-From [`examples/workflow`](../../examples/workflow/src/kinds/lamp.rs), the lamp:
+The lamp of `examples/workflow`:
+
+From `examples/workflow/src/kinds/lamp.rs`, lines 35-59:
 
 ```rust
 impl Kind for Lamp {
@@ -177,6 +191,8 @@ impl Kind for Lamp {
 ```
 
 and the game registers it once:
+
+From `examples/workflow/src/lib.rs`, lines 173-176:
 
 ```rust
         .add_kind::<Guard>()
@@ -200,11 +216,15 @@ entity (which is right after `setup` returned it, and the moment an `on_add` hoo
 `Lamp` would run), and the first of the game's `Update` systems notes what it can
 read:
 
+From `examples/workflow/src/lib.rs`, lines 138-140:
+
 ```rust
 fn lamp_inserted(_: On<Add<Lamp>>, mut order: ResMut<Order>) {
     order.note("Lamp inserted (its setup has run; on_add hooks and Add observers run)");
 }
 ```
+
+From `examples/workflow/src/lib.rs`, lines 149-158:
 
 ```rust
     order.after = "Update";
@@ -247,7 +267,7 @@ A scene spawned later (a guard made by a `Spawner`, `commands.spawn_kind(..)` in
 command is carried out ([Commands](commands.md)); `Added<T>` then matches in the next
 system that runs after it. The order of the steps inside one scene, and between a
 level and its copies, has its own page:
-[The order things happen in](../workflow/order.md).
+[The order things happen in](../workflow/kinds.md#the-order-things-happen-in).
 
 ### Which of the four for an object from Blender
 
@@ -281,14 +301,46 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
   `query.get(entity)`.
 - **Expecting `Added<T>` to fire again when the value changes.** That is `Changed<T>`.
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `Star`, `star_added`,
-  `star_removed`, `star_arrived`, `welcome`, `farewell`; the checks "a star" and "the
-  frame after: the sub-state exits first".
-- [`examples/aim-targets`](../../examples/aim-targets/src/lib.rs): components that
-  arrive from Blender properties.
-- [`examples/workflow`](../../examples/workflow/src/lib.rs): kinds; `lamp_inserted`,
-  `update_begins` and the check on the order above.
-- [`examples/motor`](../../examples/motor/src/lib.rs): `Changed<CharacterState>` to act
-  once when a character's state changes.
+Every example in which `on_add`, `on_remove`, `add_observer`, `Added` or
+`RemovedComponents` is found (looked for by `tools/doc-page.py index` in every example's
+code, asset scripts and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`blast`](../blast/example.md#the-blast-example) | `Added` at `examples/blast/src/lib.rs` line 353 | Dresses each barrel as it appears |
+| [`city`](../city.md#the-city-example) | `Added` at `examples/city/src/kinds/bin.rs` line 49 | Paints each bin as it appears |
+| [`gallery`](../examples/gallery.md) | `Added` at `examples/gallery/src/lib.rs` line 210 | Starts the lamp's animation as it appears |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Added` at `examples/hitboxes/src/lib.rs` line 250 | Hangs the hit area on the fencer once it is there |
+| [`lifecycle`](example.md#the-lifecycle-example) | `on_add` at `examples/lifecycle/src/lib.rs` line 143; `on_remove` at line 143; `add_observer` at line 343; `Added` at line 772; `RemovedComponents` at line 886 | A hook, an observer and `Added` on one star, side by side |
+| [`rally`](../examples/rally.md) | `Added` at `examples/rally/src/lib.rs` line 407 | Paints a car's body as it appears |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `Added` at `examples/reactions/src/lib.rs` line 463 | Starts the walk, and puts a sound on a foot |
+| [`scene`](../examples/scene.md) | `Added` at `examples/scene/src/lib.rs` line 156 | Starts the lanterns' animation and the player's as they appear |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `on_add` at `examples/workflow/src/lib.rs` line 139; `add_observer` at line 204; `Added` at line 145 | Notes in which order a lamp's parts are ready |
+
+In `examples/lifecycle` the checks to read are "a star" and "the frame after: the
+sub-state exits first". The filter's sibling `Changed<T>` ("the value changed since
+this system last ran") is in [`examples/motor`](../../examples/motor/src/lib.rs):
+`Changed<CharacterState>` acts once when a character's state changes.
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- A hook is a function pointer in the component's description and an observer an
+  entity: neither runs unless its component is added or removed. `Added<T>` is a
+  comparison per entity the query visits, every frame.
+- The engine's own components use `on_add` to put their job on the engine's list, so a
+  game without the component has no code for it
+  ([Program size](../inside/program-size.md#2-the-fix-features-become-jobs)).
+
+## Related
+
+- [Commands](commands.md): hooks and observers run when a command is carried out.
+- [Kinds](../workflow/kinds.md) and [The order things happen in](../workflow/kinds.md#the-order-things-happen-in):
+  objects made in Blender.
+- [Your own properties](../blender-properties.md#your-own-properties): components that
+  arrive from Blender properties, as in
+  [`examples/aim-targets`](../../examples/aim-targets/src/lib.rs).

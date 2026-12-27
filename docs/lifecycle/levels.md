@@ -6,10 +6,12 @@ Godot this is `change_scene_to_file` and the new scene's `_ready`; here it is on
 a message, and (if you like) a state.
 
 Part of [How a game runs](README.md). Shown by `examples/doors`. Everything about
-levels themselves (making them, doors, spawn points, loading screens) is in
-[Levels](../levels.md); this page is only about *when*.
+levels themselves (making them, switching and unloading, spawn points, loading
+screens) is in [Levels and loading](../levels.md); this page is only about *when*.
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 248-265:
 
 ```rust
 fn main() {
@@ -60,8 +62,8 @@ Three things to take from it:
 - **The game's state changes in the frame the phase does** (`FadingIn` and `Arriving`
   in frame 4; `Idle` and `Playing` in frame 5). The state follows by a message, and the
   system that reads it is ordered after the level flow in the same `PreUpdate`: see
-  `follow` below. In none of the 418 frames of the example's walk is the state another than the one
-  that goes with the phase (a check).
+  `follow` below. In none of the 418 frames of the example's walk is the state another
+  than the one that goes with the phase (a check).
 - **`LevelLoaded` waits for its readers.** Other messages are gone after two frames
   ([Messages](messages.md#how-long-a-message-lives)); this one stays until its level
   goes. A system that runs only while the game plays, and so first runs a frame or
@@ -69,13 +71,15 @@ Three things to take from it:
 
 Leaving through a door runs the same in reverse first: `Idle` → `FadingOut` (the fade)
 → `Loading` → `FadingIn` → `Idle`, with `LevelExitTaken` and `LevelUnloaded` written on
-the way ([Levels: the phase and the messages](../levels.md#the-phase-and-the-messages)).
+the way ([Reference: the level flow](../reference.md#levelphase)).
 
 ## A state that follows the level
 
 `examples/doors` gives the game a state of its own and lets it follow the phase. Then
 everything from [States](states.md) works for levels too: `OnEnter`, `in_state`,
 `DespawnOnExit`.
+
+From `examples/doors/src/lib.rs`, lines 74-87:
 
 ```rust
 /// The game's own state machine. The engine knows nothing of it: [`follow`] moves it
@@ -94,6 +98,8 @@ enum Game {
 }
 ```
 
+From `examples/doors/src/lib.rs`, lines 246-256:
+
 ```rust
 /// The game's state follows the level flow: one arm for each phase.
 fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextState<Game>>) {
@@ -107,6 +113,8 @@ fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextSt
     }
 }
 ```
+
+From `examples/doors/src/lib.rs`, lines 169-180:
 
 ```rust
         .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
@@ -139,6 +147,8 @@ Line by line:
 - `arrive` has **no** condition: it sets the level up in the frame it appears, behind
   the loading screen.
 - `greet` runs only in `Game::Playing`, and still gets every `LevelLoaded`:
+
+From `examples/doors/src/lib.rs`, lines 307-313:
 
 ```rust
 /// Runs only while the game plays, two frames after the level arrived: its
@@ -173,7 +183,7 @@ Each row was tried on `examples/doors` (`./x pc doors --test`).
 | Take `.after(Ps2Systems::EarlyJobs)` off `follow` | In the run that was tried Bevy ran `follow` before the level flow: every change of state came a frame after its phase (14 frames out of step in the walk), and the check "the state changed in the very frame the phase did" fails. The others pass |
 | Move `follow` from `PreUpdate` to `Update` | The same 14 frames out of step: in `Update` it reads the change in the same frame, but the state is entered at the start of the next |
 | Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` still reads every `LevelLoaded`, a frame later than before: in the first frame of play, so each level has its cart from then on. (The example counts arrivals in `OnEnter(Game::Playing)`, which now runs before `arrive`, so its scripted walk goes one door further before the checks run and most of them fail: its bookkeeping, not the level flow.) Before 0.13 the message was gone by then and `arrive` never ran its loop |
-| Leave `LevelFlowPlugin` out | Nothing changes in this example (all 16 checks pass): its `PlaceAtSpawn` and `LevelExit` components make the messages when they are first used. A game that reads the messages and uses neither component needs the plugin ([Levels](../levels.md#the-phase-and-the-messages)) |
+| Leave `LevelFlowPlugin` out | Nothing changes in this example (all 16 checks pass): its `PlaceAtSpawn` and `LevelExit` components make the messages when they are first used. A game that reads the messages and uses neither component needs the plugin |
 
 ## Common mistakes
 

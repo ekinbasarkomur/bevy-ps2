@@ -6,7 +6,10 @@ game-over screen. It gives you three things: code that runs **once when a part b
 **only while it is on** (`in_state`). In Godot this is changing the scene, with
 `_enter_tree` and `_exit_tree`.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md). The
+two-paragraph version is in
+[Bevy in brief: states](../bevy-in-brief.md#states-one-screen-at-a-time); this page is
+the whole of it.
 
 ## The smallest one
 
@@ -16,6 +19,8 @@ engine itself does not use it):
 ```toml
 bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }
 ```
+
+From `examples/lifecycle/tests/pages.rs`, lines 107-131:
 
 ```rust
 use bevy_state::prelude::*;
@@ -70,6 +75,8 @@ note for that moment.
   `OnEnter` runs, and this frame's `Update` already runs in the new state.
 
 `examples/lifecycle` does both. START on the title is read in `Update`:
+
+From `examples/lifecycle/src/lib.rs`, lines 725-740:
 
 ```rust
 /// `Update`, only while [`Menus`] is there: START goes on. The state asked for here is
@@ -138,10 +145,14 @@ the very frame START goes down: [Sub-states and pausing](pause.md#the-pause-butt
 
 ## `OnEnter` and `OnExit` in the example
 
+From `examples/lifecycle/src/lib.rs`, lines 352-353:
+
 ```rust
         .add_systems(OnEnter(Game::Playing), start_round)
         .add_systems(OnExit(Game::Playing), end_round)
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 566-575:
 
 ```rust
 /// `OnEnter(Game::Playing)`: a new round. Everything spawned here goes with the state.
@@ -165,6 +176,8 @@ frame (the example checks both).
 
 Give everything a state spawns the component `DespawnOnExit(that state)`, and Bevy
 despawns it when the state is left. No list to keep, no clean-up system:
+
+From `examples/lifecycle/src/lib.rs`, lines 616-620:
 
 ```rust
     commands.spawn((
@@ -200,6 +213,8 @@ that is right: `commands.entity(entity).despawn()`.
 ## Asking for the state the game is already in
 
 Two ways to ask, and they differ only here:
+
+From `examples/lifecycle/src/lib.rs`, lines 744-751:
 
 ```rust
         if pressed(&gamepads, GamepadButton::West) {
@@ -253,21 +268,40 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **A state where a component is right.** The state is for the whole game. "This enemy
   is stunned" is a component or an `enum` in a component on that enemy.
 
+## Used in
+
+Every example in which `OnEnter`, `OnExit`, `NextState` or `DespawnOnExit` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `OnEnter` at `examples/bot/src/lib.rs` line 154; `NextState` at line 311; `DespawnOnExit` at line 329 | Playing, caught |
+| [`bricks`](../examples/bricks.md) | `OnExit` at `examples/bricks/src/lib.rs` line 151; `NextState` at line 323 | Serve, play, lost |
+| [`doors`](../levels/flow.md#the-doors-example) | `OnEnter` at `examples/doors/src/lib.rs` line 170; `NextState` at line 247; `DespawnOnExit` at line 263 | Loading, playing, following the level |
+| [`gleamway`](../examples/gleamway.md) | `OnEnter` at `examples/gleamway/src/lib.rs` line 338; `OnExit` at line 342; `NextState` at line 531; `DespawnOnExit` at line 490 | Title, loading, playing and its menus |
+| [`levels`](../levels/example.md#the-levels-example) | `OnEnter` at `examples/levels/src/lib.rs` line 191; `NextState` at line 291; `DespawnOnExit` at line 265 | Loading, playing |
+| [`lifecycle`](example.md#the-lifecycle-example) | `OnEnter` at `examples/lifecycle/src/lib.rs` line 350; `OnExit` at line 351; `NextState` at line 671; `DespawnOnExit` at line 560 | Title, playing, game over, with a mark at each step |
+| [`menu`](../ui.md#the-menu-example) | `OnEnter` at `examples/menu/src/lib.rs` line 122; `NextState` at line 318; `DespawnOnExit` at line 182 | Title, options, game |
+| [`screens`](../ui/screens.md#the-screens-example) | `OnEnter` at `examples/screens/src/lib.rs` line 286; `OnExit` at line 290; `NextState` at line 618; `DespawnOnExit` at line 385 | Title, talk, game, paused |
+
+In `examples/lifecycle` the checks to read are "a button is down for one frame", "the
+frame after: exits from the leaf up" and "set with the state the game is in".
+
 ## What it costs
 
-`bevy_state` is not free on a console whose program may be 4096 KiB: `examples/menu`
-with it took 2490 KiB where a 2D game of similar size without it took 2228 KiB
-([Menus, HUDs and screens](../ui.md#5-pause)); `examples/lifecycle`, with three state
-types, links at 2304 KiB. A game with one screen does not need it: a resource and
-`run_if(|paused: Res<Paused>| !paused.0)` do the little it needs.
+- Console status: **built for the console, not run on one yet**.
+- `bevy_state` is not free on a console whose program may be 4096 KiB: `examples/menu`
+  with it took 2490 KiB where a 2D game of similar size without it took 2228 KiB
+  ([Pause: what it costs](../ui/screens.md#pause)); `examples/lifecycle`, with three
+  state types, links at 2304 KiB. A game with one screen does not need it: a resource
+  and `run_if(|paused: Res<Paused>| !paused.0)` do the little it needs.
 
-## See it in
+## Related
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `Game`, `menus`,
-  `start_round`, `end_round`; the checks "a button is down for one frame", "the frame
-  after: exits from the leaf up", "set with the state the game is in".
-- [`examples/menu`](../../examples/menu/src/lib.rs): four screens, each built in its
-  `OnEnter` and removed by `DespawnOnExit`.
-- [`examples/doors`](../../examples/doors/src/lib.rs) and
-  [`examples/levels`](../../examples/levels/src/lib.rs): a state that follows level
-  loading ([Levels in the cycle](levels.md)).
+- [Sub-states and pausing](pause.md): a state inside a state.
+- [Levels in the cycle](levels.md): a state that follows level loading.
+- [Fades between screens](../ui/screens.md#fades-between-screens): changing the state
+  when the screen is covered.
+- `ecs-and-state-machines.md` in `docs/`: a state machine in a component, for one
+  enemy and not the whole game.
