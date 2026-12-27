@@ -37,16 +37,16 @@
 //! back one by one. The heap is shared; each slot's use is measured ([`TileStats`]) and
 //! checked against its budget.
 //!
-//! Loading goes on a part at a time (as [`Loading`] cuts it: 64 KB of a file, a texture,
-//! about 2000 triangles) within a time budget each frame, nearest first; spawning is a
-//! few objects each frame, nearest first.
+//! Loading goes on a part at a time (a piece of a file, a stretch of a texture, some
+//! triangles: see [`crate::scene`]'s `arrive`) within a time budget each frame, nearest
+//! first; spawning is a few objects each frame, nearest first.
 //!
 //! `docs/tiles.md` is the guide.
 use crate::grab::{Ledges, PIECE_SHIFT};
 use crate::jobs;
 use crate::render::Display;
 use crate::render3d::Meshes;
-use crate::scene::{Collision, Loading, Pieces, SceneError, SceneId, Scenes};
+use crate::scene::{Arriving, Collision, Link, Pieces, SceneError, SceneId, Scenes};
 use crate::sweep::{Nearest, SweepHit};
 use alloc::boxed::Box;
 use alloc::format;
@@ -137,6 +137,11 @@ pub struct TileStats {
     pub parts: u32,
     pub micros: u32,
     pub most_micros: u32,
+    /// The longest single part so far, in microseconds: of the device's (one question to
+    /// the disc, the stick or the network: a file opened, a piece read) and of the
+    /// engine's own (what was read being worked out).
+    pub most_device_micros: u32,
+    pub most_part_micros: u32,
     /// The most heap one tile, and one prop version, has kept (bytes), and the most
     /// video memory one tile's and one prop's textures took (kilobytes).
     pub tile_heap: u32,
@@ -316,13 +321,15 @@ enum Pending {
     Tile {
         coord: TileCoord,
         slot: usize,
-        loading: Loading,
+        /// Its scene once all of it is in: its objects are what is left.
+        scene: Option<SceneId>,
+        loading: Arriving,
     },
     Prop {
         prop: usize,
         version: usize,
         slot: usize,
-        loading: Loading,
+        loading: Arriving,
     },
 }
 
@@ -369,6 +376,7 @@ pub struct Tiles {
     props: Vec<Prop>,
     pieces: Vec<Piece>,
     pending: Option<Pending>,
+    link: Link,
     stats: TileStats,
     /// Pieces near enough to spawn, nearest first: kept, so as not to allocate every frame.
     queue: Vec<(f32, usize)>,
@@ -439,6 +447,7 @@ impl Tiles {
             props: Vec::new(),
             pieces: Vec::new(),
             pending: None,
+            link: Link::default(),
             stats: TileStats::default(),
             queue: Vec::new(),
         }
@@ -1329,6 +1338,9 @@ fn spawn_and_despawn(
 
 /// Loads, within the frame's budget: the tile being loaded or the nearest wanted one,
 /// then the nearest wanted prop version.
+///
+/// A question to the device cannot be cut short, so one that would by the last ones'
+/// times end too late waits for the next frame, where it is first.
 fn load(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1342,9 +1354,25 @@ fn load(
         if tiles.pending.is_none() && !start_next(tiles, centre, scenes, display, meshes) {
             break;
         }
+        let ask = match &tiles.pending {
+            Some(Pending::Tile { scene: Some(_), .. }) | None => None,
+            Some(Pending::Tile { loading, .. } | Pending::Prop { loading, .. }) => loading.asks(),
+        };
+        let before = ps2_rt::time::micros(ps2_rt::time::cycles().wrapping_sub(begin));
+        if let Some(ask) = ask
+            && tiles.stats.parts > 0
+            && !tiles.link.fits(ask, before, tiles.budget_micros)
+        {
+            break;
+        }
         step(tiles, scenes, display, meshes, loaded);
         let spent = ps2_rt::time::micros(ps2_rt::time::cycles().wrapping_sub(begin));
         tiles.stats.micros = spent;
+        let most = match ask {
+            Some(_) => &mut tiles.stats.most_device_micros,
+            None => &mut tiles.stats.most_part_micros,
+        };
+        *most = (*most).max(spent - before);
         if spent >= tiles.budget_micros {
             break;
         }
@@ -1407,7 +1435,8 @@ fn start_next(
         tiles.pending = Some(Pending::Tile {
             coord,
             slot,
-            loading: Loading::level_alone(&name),
+            scene: None,
+            loading: Arriving::level(&name),
         });
         return true;
     }
@@ -1450,7 +1479,7 @@ fn start_next(
         prop,
         version,
         slot,
-        loading: Loading::prop_alone(&path_name),
+        loading: Arriving::prop(&path_name),
     });
     true
 }
@@ -1463,6 +1492,22 @@ fn step(
     meshes: &mut Meshes,
     loaded: &mut Messages<TileLoaded>,
 ) {
+    if let Some(Pending::Tile {
+        coord,
+        scene: Some(scene),
+        ..
+    }) = tiles.pending
+    {
+        tiles.pending = None;
+        tiles.stats.parts += 1;
+        objects_in(tiles, coord, scene, scenes, meshes);
+        loaded.write(TileLoaded {
+            tile: coord,
+            scene: Some(scene),
+        });
+        return;
+    }
+    let budget = tiles.budget_micros;
     let Some(pending) = &mut tiles.pending else {
         return;
     };
@@ -1473,7 +1518,7 @@ fn step(
     let before = ps2_rt::heap::used();
     scenes.stream(display, meshes, true);
     let outer = display.set_texture_stretch(Some((slot.next, slot.stretch.1)));
-    let result = loading.step(scenes, display, meshes);
+    let result = loading.step(scenes, display, meshes, &mut tiles.link, budget);
     if let Some((next, _)) = display.set_texture_stretch(outer) {
         slot.next = next;
     }
@@ -1487,7 +1532,12 @@ fn step(
         Ok(Some(scene)) => {
             let pending = tiles.pending.take().unwrap();
             match pending {
-                Pending::Tile { coord, slot, .. } => {
+                Pending::Tile {
+                    coord,
+                    slot,
+                    loading,
+                    ..
+                } => {
                     tiles.stats.tile_heap = tiles.stats.tile_heap.max(heap as u32);
                     tiles.stats.tile_video_kb = tiles.stats.tile_video_kb.max(video_kb);
                     if heap > tiles.tile_heap_kb as usize * 1024 {
@@ -1500,10 +1550,12 @@ fn step(
                             tiles.tile_heap_kb
                         );
                     }
-                    tile_in(tiles, coord, slot, scene, scenes, meshes);
-                    loaded.write(TileLoaded {
-                        tile: coord,
+                    ground_in(tiles, coord, slot, scene, scenes);
+                    tiles.pending = Some(Pending::Tile {
+                        coord,
+                        slot,
                         scene: Some(scene),
+                        loading,
                     });
                 }
                 Pending::Prop {
@@ -1558,20 +1610,15 @@ fn step(
     }
 }
 
-/// A tile has come in: its collision, its ledges and its objects.
-fn tile_in(
+/// A tile's files are in: its collision and its ledges.
+fn ground_in(
     tiles: &mut Tiles,
     coord: TileCoord,
     slot: usize,
     scene: SceneId,
     scenes: &mut Scenes,
-    meshes: &Meshes,
 ) {
     let origin = tiles.origin_of(coord);
-    if let Some(tile) = tiles.tiles.iter_mut().find(|tile| tile.coord == coord) {
-        tile.loading = false;
-        tile.scene = Some(scene);
-    }
     // Collision: moved to the tile's place, into the collision of every tile.
     if let Some(mut collision) = scenes.take_collision(scene) {
         collision.translate(origin);
@@ -1598,6 +1645,21 @@ fn tile_in(
         tiles.ledges.pieces.resize(slot + 1, None);
     }
     tiles.ledges.pieces[slot] = Some(ledges);
+}
+
+/// The last part of a tile: its objects. It is loaded from here on.
+fn objects_in(
+    tiles: &mut Tiles,
+    coord: TileCoord,
+    scene: SceneId,
+    scenes: &Scenes,
+    meshes: &Meshes,
+) {
+    let origin = tiles.origin_of(coord);
+    if let Some(tile) = tiles.tiles.iter_mut().find(|tile| tile.coord == coord) {
+        tile.loading = false;
+        tile.scene = Some(scene);
+    }
     // Its top-level objects, to spawn by distance.
     let mut found: Vec<Piece> = Vec::new();
     let spawn_radius = tiles.spawn_radius;

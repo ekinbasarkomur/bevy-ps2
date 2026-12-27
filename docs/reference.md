@@ -3086,6 +3086,7 @@ What streaming did and holds, from `Tiles::stats()`.
 | `props`, `most_props` | Prop versions in memory now, and at most |
 | `stand_ins`, `swaps` | Objects drawing another version than theirs (not in yet); version changes in all |
 | `parts`, `micros`, `most_micros` | Parts loaded in all; loading time this frame and at most |
+| `most_device_micros`, `most_part_micros` | The longest single part so far: one question to the disc, stick or network (a file opened, a piece read); one piece of the engine's own work |
 | `tile_heap`, `prop_heap` | The most heap one tile, one prop version kept (bytes) |
 | `tile_video_kb`, `prop_video_kb` | The most video memory one tile, one prop version used |
 | `waits`, `over_budget`, `errors` | Versions that waited for a slot; slots over their heap budget; files that failed |

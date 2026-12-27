@@ -77,9 +77,21 @@ impl Rgba {
     }
 }
 
-impl Image {
-    /// Decodes a QOI file.
-    pub fn from_qoi(file: &[u8]) -> Result<Image, Error> {
+/// A QOI file being decoded a stretch of pixels at a time, for a game that must not stop
+/// for a whole picture: [`Decoder::step`] until it says the picture is complete.
+/// [`Image::from_qoi`] does it in one go.
+pub struct Decoder {
+    /// The picture; its pixels grow with every step.
+    pub image: Image,
+    seen: [Rgba; 64],
+    last: Rgba,
+    /// How far into the file the decoder is.
+    at: usize,
+}
+
+impl Decoder {
+    /// Reads the head of the file.
+    pub fn new(file: &[u8]) -> Result<Decoder, Error> {
         if file.len() < HEADER || &file[..4] != SIGNATURE {
             return Err(Error::NotQoi);
         }
@@ -89,15 +101,29 @@ impl Image {
         if width == 0 || height == 0 || width > MAX_SIDE || height > MAX_SIDE {
             return Err(Error::BadSize);
         }
+        Ok(Decoder {
+            image: Image {
+                width,
+                height,
+                pixels: Vec::with_capacity((width * height) as usize),
+            },
+            seen: [Rgba(0, 0, 0, 0); 64],
+            last: Rgba(0, 0, 0, 255),
+            at: HEADER,
+        })
+    }
 
-        let count = (width * height) as usize;
-        let mut pixels = Vec::with_capacity(count);
-        let mut seen = [Rgba(0, 0, 0, 0); 64];
-        let mut px = Rgba(0, 0, 0, 255);
-        let mut data = file[HEADER..].iter().copied();
+    /// Decodes about `more` pixels further (up to 61 over, a run is not cut), of the same
+    /// `file`. True once the picture is complete.
+    pub fn step(&mut self, file: &[u8], more: usize) -> Result<bool, Error> {
+        let count = (self.image.width * self.image.height) as usize;
+        let pixels = &mut self.image.pixels;
+        let until = pixels.len().saturating_add(more).min(count);
+        // (Copies of their own, so that the loop keeps them in registers.)
+        let (mut seen, mut px) = (self.seen, self.last);
+        let mut data = file[self.at.min(file.len())..].iter().copied();
         let mut next = || data.next().ok_or(Error::Truncated);
-
-        while pixels.len() < count {
+        while pixels.len() < until {
             let byte = next()?;
             let mut run = 1;
             match byte {
@@ -138,11 +164,70 @@ impl Image {
                 pixels.push(px.to_gs());
             }
         }
-        Ok(Image {
-            width,
-            height,
-            pixels,
-        })
+        self.at = file.len() - data.len();
+        (self.seen, self.last) = (seen, px);
+        Ok(pixels.len() == count)
+    }
+}
+
+/// Finds the palette of a picture a stretch of pixels at a time: what [`Image::indexed`]
+/// does in one go.
+pub struct Indexer {
+    /// A small hash table from colour to palette index: holds index + 1.
+    slots: [u16; Indexer::SLOTS],
+    /// The colours found, and how many.
+    pub palette: [u32; 256],
+    used: usize,
+    /// For each pixel so far, the number of its colour.
+    pub indices: Vec<u8>,
+}
+
+impl Indexer {
+    const SLOTS: usize = 1024;
+
+    /// For a picture of `count` pixels.
+    pub fn new(count: usize) -> Indexer {
+        Indexer {
+            slots: [0; Indexer::SLOTS],
+            palette: [0; 256],
+            used: 0,
+            indices: Vec::with_capacity(count),
+        }
+    }
+
+    /// Takes the picture's next pixels. False if there are more than 256 colours.
+    pub fn add(&mut self, pixels: &[u32]) -> bool {
+        const SLOTS: usize = Indexer::SLOTS;
+        let (slots, palette) = (&mut self.slots, &mut self.palette);
+        for &pixel in pixels {
+            let mut slot = (pixel.wrapping_mul(0x9E37_79B1) >> 22) as usize % SLOTS;
+            let index = loop {
+                match slots[slot] {
+                    0 => {
+                        if self.used == 256 {
+                            return false;
+                        }
+                        palette[self.used] = pixel;
+                        self.used += 1;
+                        slots[slot] = self.used as u16;
+                        break self.used - 1;
+                    }
+                    n if palette[n as usize - 1] == pixel => break n as usize - 1,
+                    _ => slot = (slot + 1) % SLOTS,
+                }
+            };
+            self.indices.push(index as u8);
+        }
+        true
+    }
+}
+
+impl Image {
+    /// Decodes a QOI file.
+    pub fn from_qoi(file: &[u8]) -> Result<Image, Error> {
+        let mut decoder = Decoder::new(file)?;
+        decoder.step(file, usize::MAX)?;
+        Ok(decoder.image)
     }
 
     /// Encodes the image as a QOI file. (Alpha is stored as 0..=255, so an image read back
@@ -207,32 +292,10 @@ impl Image {
     /// The image as palette indices plus a palette, if it has at most 256 different
     /// colours; `None` if it has more. A palette image takes a quarter of the video memory.
     pub fn indexed(&self) -> Option<(Vec<u8>, [u32; 256])> {
-        // A small hash table from colour to palette index: `slots` holds index + 1.
-        const SLOTS: usize = 1024;
-        let mut slots = [0u16; SLOTS];
-        let mut palette = [0u32; 256];
-        let mut used = 0;
-        let mut indices = Vec::with_capacity(self.pixels.len());
-        for &pixel in &self.pixels {
-            let mut slot = (pixel.wrapping_mul(0x9E37_79B1) >> 22) as usize % SLOTS;
-            let index = loop {
-                match slots[slot] {
-                    0 => {
-                        if used == 256 {
-                            return None;
-                        }
-                        palette[used] = pixel;
-                        used += 1;
-                        slots[slot] = used as u16;
-                        break used - 1;
-                    }
-                    n if palette[n as usize - 1] == pixel => break n as usize - 1,
-                    _ => slot = (slot + 1) % SLOTS,
-                }
-            };
-            indices.push(index as u8);
-        }
-        Some((indices, palette))
+        let mut indexer = Indexer::new(self.pixels.len());
+        indexer
+            .add(&self.pixels)
+            .then_some((indexer.indices, indexer.palette))
     }
 
     /// The same picture on a canvas whose sides are powers of two (as textures must be),

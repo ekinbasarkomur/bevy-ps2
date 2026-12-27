@@ -1,9 +1,30 @@
 # Console checklist: large worlds (branch `feat/tiles`)
 
-Temporary: delete this file after the console run. Nothing below has been run on a
-console; all of it passes on a PC and the web. None of it has been built for the console
-either (no Docker where it was written): build first, and check the "no forbidden
-instructions" line.
+Temporary: delete this file after the console run.
+
+## Done, with the files through the network (`host:`)
+
+- `fields` failed one check on its first run: the worst frame loaded for 26,282 us
+  against 8,000. Streaming now loads in smaller parts (`crates/bevy_ps2/src/scene/arrive.rs`). Two runs
+  since: 15 passed, the worst frame 6,069 and 5,914 us; the longest question to the
+  network 5,702 and 5,380 us, the engine's longest part 1,125 and 1,123 us.
+- `streaming`: 11,900 us before; now 10 passed, 5,969 us (network 4,321, engine 436). Its
+  test is silent for 41 s: run it with `-t 110`.
+- Heap per tile in `fields` 60,864 B on the console (66,080 on a PC), video memory 2 KB on both.
+- The breakdown by kind of part is in `docs/tiles.md`, section 4. The network's answers
+  vary by up to 2 or 3 ms from one to the next: with longer pieces (a read of 8 KB, usually 5 to
+  6 ms) one run in two had a frame of 8,008 us, so pieces are now cut for 5 ms.
+
+## Still to do
+
+The console stopped answering before these could run with the last change:
+
+- `fields` (twice) and `streaming` once more: after the runs above one rule changed (a kind of
+  question not put yet counts as a whole budget; it always waited for the next frame
+  before), which touches the first second only.
+- `tiles` and `levels` (their loader's code was only rearranged), `lod` (its pillar check
+  is mended on `develop`), and `city`, whose tour now waits for the world with the
+  game's clock standing.
 
 ## Run
 
@@ -26,15 +47,11 @@ Then `python3 tools/size-guard.py ps2`: hello, quads and rally must not have gro
 
 ## Write down
 
-- From `fields`, the `frame 1800:` line: `loading at most N us a frame` (on a PC, 1.3 to
-  4.4 ms), `heap per tile` (PC: 105176 B) and `video per tile` (PC: 2 KB). The heap and
-  video numbers must be the same on the console; the time is the one to put into
-  `docs/tiles.md` section 4.
 - From `streaming` and `lod`: the same line's loading time, `heap per prop`, `per
   version`.
-- Over `host:` a part is as long as its read: note whether any frame is visibly late
-  while a tile comes in, and if so how long (the frame-time overlay, `DebugOverlay`).
-- From a disc image (`./x ps2 fields --release --iso`): the same, read from the disc. This is the number
+- From a disc image (`./x ps2 fields --release --iso`): the same, read from the disc, and from
+  a USB stick: `longest part: device`, which no change here can shorten if it is one
+  question. This is the number
   that decides how much larger than the spawn radius a load radius must be.
 
 ## Look at

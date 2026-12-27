@@ -54,6 +54,9 @@ enum Stop {
     Pass,
     /// Stands for so many seconds.
     Look(f32),
+    /// The same, and then with the clock standing until the world round the player is in:
+    /// a console that reads through the network takes seconds.
+    Load(f32),
     /// Counts the triangles with each of [`MEASURES`].
     Measure,
     /// Waits for a car that was lost from sight to come back.
@@ -62,7 +65,7 @@ enum Stop {
 
 /// Where to (x and z), and what happens there.
 const ROUTE: [(f32, f32, Stop); 8] = [
-    (START.x, START.z, Stop::Look(0.6)),
+    (START.x, START.z, Stop::Load(0.6)),
     (88.0, 5.0, Stop::Pass),
     (96.0, 18.0, Stop::Look(0.4)),
     (106.0, 5.0, Stop::Pass),
@@ -102,24 +105,32 @@ struct Measured {
 fn tour(
     mut commands: Commands,
     time: Res<Time>,
-    mut clock: ResMut<Time<Virtual>>,
     stats: Res<FrameStats>,
     counts: Res<Counts>,
+    tiles: Res<Tiles>,
+    mut clock: ResMut<Time<Virtual>>,
     glow: Res<GlowTexture>,
     mut story: ResMut<Story>,
     mut settings: ResMut<Settings>,
     mut players: Query<(Entity, &mut Player, &mut MoveIntent, &Transform)>,
     cameras: Query<Entity, With<Camera3d>>,
 ) {
-    let Ok((entity, mut player, mut intent, at)) = players.single_mut() else {
-        return;
-    };
     if story.done.is_some() || !bevy_ps2::self_play() || cfg!(feature = "shots") {
         return;
     }
     let now = time.elapsed_secs();
+    let Ok((entity, mut player, mut intent, at)) = players.single_mut() else {
+        // The first tile is not in yet. The game's clock waits for a slow device, here and
+        // at the first stop, as behind a loading screen: the cars, which go by it, are
+        // then where they are on a machine that loads fast.
+        if now >= 0.1 {
+            clock.pause();
+        }
+        return;
+    };
     if story.started.is_none() {
         story.started = Some(stats.frame);
+        clock.unpause();
         (story.arrived, story.since) = (true, now);
         player.scripted = true;
         story.own_speed = intent.run_speed;
@@ -139,6 +150,7 @@ fn tour(
             Transform::from_xyz(2000.0, 0.0, 0.0),
         ));
     }
+    story.quiet = if tiles.busy() { 0 } else { story.quiet + 1 };
     let Some((x, z, stop)) = ROUTE.get(story.stop) else {
         // Over: the player is the controller's again.
         story.done = Some(stats.frame);
@@ -167,6 +179,15 @@ fn tour(
     let over = match stop {
         Stop::Pass => true,
         Stop::Look(seconds) => waited >= *seconds,
+        Stop::Load(seconds) => {
+            // (A tile that has just come in asks for its props a frame later.)
+            let ready = waited >= *seconds && story.quiet >= 5;
+            match waited >= *seconds && !ready {
+                true => clock.pause(),
+                false => clock.unpause(),
+            }
+            ready
+        }
         Stop::Measure => {
             // The game's clock stands still meanwhile, so that every count is of the
             // same view and the same world: a piece of ground at the edge would come and
@@ -297,6 +318,8 @@ pub(crate) struct Story {
     tiles_out: u32,
     spawned: u32,
     despawned: u32,
+    /// Frames in a row without anything being loaded.
+    quiet: u32,
     noted_start: bool,
     far_tile_at_start: bool,
     first_tile_at_end: Option<bool>,
