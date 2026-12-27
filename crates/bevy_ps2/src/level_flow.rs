@@ -100,6 +100,23 @@ pub struct LevelPhaseChanged {
 
 /// A level has arrived: it is loaded and spawned, and every entity with a
 /// [`PlaceAtSpawn`] is on its spawn point.
+///
+/// Unlike other messages, which Bevy drops after two frames, this one **stays until
+/// its level goes**: every reader gets it once, whenever it first runs while the level
+/// is in play. So a system that only runs in the game's "playing" state, which begins
+/// a few frames after the level arrived, still reads it:
+///
+/// ```ignore
+/// app.add_systems(Update, greet.run_if(in_state(Game::Playing)));
+///
+/// fn greet(mut loaded: MessageReader<LevelLoaded>) {
+///     for level in loaded.read() {
+///         // once for each level, in the first frame of play in it
+///     }
+/// }
+/// ```
+///
+/// A reader that runs every frame gets it in the frame the level arrives, as before.
 #[derive(Message, Clone, Debug, PartialEq, Eq)]
 pub struct LevelLoaded {
     /// The level's name, as it was given to [`Levels::switch_to`].
@@ -284,13 +301,18 @@ fn install(world: &mut World) {
             MessageRegistry::register_message::<M>(world);
         }
     }
+    if world.contains_resource::<LevelPhase>() {
+        return;
+    }
     message::<LevelPhaseChanged>(world);
-    message::<LevelLoaded>(world);
     message::<LevelUnloaded>(world);
     message::<LevelExitTaken>(world);
-    if !world.contains_resource::<LevelPhase>() {
-        world.insert_resource(LevelPhase::default());
-    }
+    // `LevelLoaded` is not on Bevy's list of messages to drop after two frames (and is
+    // taken off it, if the game put it there with `add_message`): the job drops it
+    // when its level goes.
+    MessageRegistry::deregister_messages::<LevelLoaded>(world);
+    world.insert_resource(Messages::<LevelLoaded>::default());
+    world.insert_resource(LevelPhase::default());
 }
 
 /// The first [`LevelExit`] or [`PlaceAtSpawn`] of a game puts the level flow's job on
@@ -326,7 +348,8 @@ struct Flow {
 
 type Writers<'w> = (
     MessageWriter<'w, LevelPhaseChanged>,
-    MessageWriter<'w, LevelLoaded>,
+    // (The buffer itself and not a writer: the job also empties it.)
+    ResMut<'w, Messages<LevelLoaded>>,
     MessageWriter<'w, LevelUnloaded>,
     MessageWriter<'w, LevelExitTaken>,
 );
@@ -385,6 +408,8 @@ fn run(
         && let Some(level) = flow.level.take()
     {
         unloaded.write(LevelUnloaded { level });
+        // Its `LevelLoaded` has waited until now for readers that had not run yet.
+        loaded.clear();
     }
     let mut arrived = false;
     if came {
@@ -557,6 +582,38 @@ mod tests {
         assert!(world.contains_resource::<Messages<LevelUnloaded>>());
         assert!(world.contains_resource::<Messages<LevelPhaseChanged>>());
         assert!(world.contains_resource::<Messages<LevelExitTaken>>());
+    }
+
+    #[test]
+    fn level_loaded_stays_when_bevy_drops_the_other_messages() {
+        let level = |name: &str| String::from(name);
+        // Whether the game registered the message itself first, or not.
+        for registered_by_game in [true, false] {
+            let mut app = App::new();
+            if registered_by_game {
+                app.add_message::<LevelLoaded>();
+            }
+            app.insert_resource(jobs::Jobs::default())
+                .add_plugins(LevelFlowPlugin);
+            let root = app.world_mut().spawn_empty().id();
+            let scene = Scenes::default()
+                .add_collision(crate::Collision::from_triangles(alloc::vec::Vec::new()));
+            app.world_mut().write_message(LevelLoaded {
+                level: level("Hall"),
+                scene,
+                root,
+            });
+            app.world_mut().write_message(LevelUnloaded {
+                level: level("Yard"),
+            });
+            // Bevy drops a message at the second update after it was written.
+            for _ in 0..4 {
+                app.update();
+            }
+            let world = app.world();
+            assert_eq!(world.resource::<Messages<LevelUnloaded>>().len(), 0);
+            assert_eq!(world.resource::<Messages<LevelLoaded>>().len(), 1);
+        }
     }
 
     #[test]

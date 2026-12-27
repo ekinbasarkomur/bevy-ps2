@@ -585,6 +585,20 @@ on a console yet**.
   an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ### Changed
+- **`LevelLoaded` stays until its level goes.** It was dropped after two frames like
+  any message, so a reader that only runs while the game plays never saw it: the
+  message is written while the level comes in, and play begins a frame or more later.
+  It is now kept until the level is unloaded, and each reader gets it once, whenever
+  it first runs:
+
+  ```rust
+  app.add_systems(Update, greet.run_if(in_state(Game::Playing)));   // gets every level
+  ```
+
+  The other three messages of the level flow are as they were. Nothing for a game
+  without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
+  `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
+  Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
   `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
 - **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an

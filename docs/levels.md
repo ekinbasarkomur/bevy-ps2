@@ -465,6 +465,25 @@ fn enter_level(mut loaded: MessageReader<LevelLoaded>, scenes: Res<Scenes>,
 }
 ```
 
+**How long they stay.** `LevelExitTaken`, `LevelUnloaded` and `LevelPhaseChanged` are
+ordinary messages: there for the frame they were sent in and the one after.
+`LevelLoaded` stays **until its level goes**, and each reader gets it once. So a system
+that does not run while a level comes in still learns of it when it runs again:
+
+```rust
+// Runs only while the game plays, which begins a frame or more after the level arrived.
+app.add_systems(Update, greet.run_if(in_state(Game::Playing)));
+
+fn greet(mut loaded: MessageReader<LevelLoaded>, mut hud: ResMut<Banner>) {
+    for level in loaded.read() {
+        hud.show(&level.level);     // once for each level, in its first frame of play
+    }
+}
+```
+
+(The other three are over in two frames whoever was not looking: read those in a system
+without a condition, as `follow` is.)
+
 **When they arrive.** The level flow runs before the game's `Update` systems (in
 `PreUpdate`), right after `Levels` has done its part of the frame. A message it writes
 is read by a system in `Update` in the same frame, and `LevelPhase` never changes in the
@@ -514,16 +533,17 @@ fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextSt
 
 app.add_plugins((Ps2Plugin, LevelFlowPlugin, bevy_state::app::StatesPlugin))
     .init_state::<Game>()
-    .add_systems(PreUpdate, follow)
+    .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
     .add_systems(OnEnter(Game::Loading), open_loading_screen)   // DespawnOnExit(Game::Loading)
     .add_systems(OnEnter(Game::Playing), start_music)
     .add_systems(Update, walk.run_if(in_state(Game::Playing)));
 ```
 
 `follow` is in `PreUpdate` because Bevy changes states between `PreUpdate` and
-`Update`: the game's `Update` systems then run in the new state in the frame the phase
-changed, or the one after (the level flow is in `PreUpdate` too, and the two are not
-ordered against each other). (In `Update` it works too, one frame later.)
+`Update`, and `.after(Ps2Systems::EarlyJobs)` puts it after the level flow, which is one
+of the engine's early jobs ([`Ps2Systems`](reference.md#ps2systems)): the game's
+`Update` systems then run in the new state in the very frame the phase changed.
+(Without the order, or in `Update`, it works too, one frame later.)
 The frames of a level change one by one are in
 [Levels in the cycle](lifecycle/levels.md); when states change, in
 [States](lifecycle/states.md#when-does-the-change-happen).

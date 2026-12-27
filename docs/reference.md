@@ -2792,6 +2792,20 @@ fn enter_level(mut loaded: MessageReader<LevelLoaded>, mut commands: Commands) {
 
 The level flow runs in `PreUpdate`, after `Levels`: a system in `Update` reads this the same frame.
 
+Unlike every other message, it is not dropped after two frames: it stays until its
+level goes, and each reader gets it once, whenever it first runs while the level is in
+play. A reader behind a condition still gets it:
+
+```rust
+// Play begins a frame or more after the level arrived; the message has waited.
+app.add_systems(Update, greet.run_if(in_state(Game::Playing)));
+```
+
+So there is never more than one in the buffer, and a reader that begins to run in the
+middle of a level gets that level's message then.
+
+Guide: [Levels: the phase and the messages](levels.md#the-phase-and-the-messages); [Levels in the cycle](lifecycle/levels.md).
+
 ### `LevelUnloaded`
 
 Message: `{ level: String }`. The level that was in play has gone (a switch, or

@@ -14,8 +14,12 @@
 //! - **What is going on** arrives as messages: [`LevelExitTaken`], [`LevelUnloaded`],
 //!   [`LevelLoaded`], and [`LevelPhaseChanged`] for every step of [`LevelPhase`].
 //! - **The game's own state** ([`Game`], a Bevy `States`) follows the phase in
-//!   [`follow`]. Everything else hangs on the state: the character walks only in
-//!   `Game::Playing`, and the word LOADING belongs to `Game::Loading`.
+//!   [`follow`], which is ordered after the engine's early jobs
+//!   (`Ps2Systems::EarlyJobs`), so the state changes in the frame the phase does.
+//!   Everything else hangs on the state: the character walks only in `Game::Playing`,
+//!   and the word LOADING belongs to `Game::Loading`.
+//! - **A reader that only runs while the game plays** still gets every [`LevelLoaded`]:
+//!   the message stays until its level goes. [`greet`] is one.
 //! - **The fade** round the change is one resource, [`LevelFade`].
 //!
 //! The levels are made by `make-assets.py`, as Blender would export them.
@@ -32,6 +36,7 @@ extern crate alloc;
 use alloc::{format, string::String, vec::Vec};
 use bevy_app::prelude::*;
 use bevy_ecs::hierarchy::ChildOf;
+use bevy_ecs::message::Messages;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::Gamepad;
 use bevy_math::Vec3;
@@ -39,7 +44,7 @@ use bevy_ps2::{
     Camera3d, Character, ClearColor, Clock, Collider, Color, Controllers, DisplaySettings, Fade,
     FrameStats, LevelExit, LevelExitTaken, LevelFade, LevelFlowPlugin, LevelLoaded, LevelPhase,
     LevelPhaseChanged, LevelUnloaded, Levels, Mesh, Mesh3d, Meshes, OverlapStarted, PlaceAtSpawn,
-    Port, PropertyApp, Ps2Plugin, Recording, Scenes, Text, Traveller, UiPlugin,
+    Port, PropertyApp, Ps2Plugin, Ps2Systems, Recording, Scenes, Text, Traveller, UiPlugin,
 };
 use bevy_state::prelude::*;
 use bevy_time::Time;
@@ -118,6 +123,12 @@ struct Log {
     cart_in_door: u32,
     /// Levels that went while the screen was covered.
     covered: u32,
+    /// Frames in which the game's state was not the one that goes with the phase.
+    out_of_step: u32,
+    /// `LevelLoaded` messages read by [`greet`], which runs only in `Game::Playing`.
+    greeted: Vec<String>,
+    /// The most `LevelLoaded` messages there were at once.
+    most_kept: usize,
     /// The frame the game began to play after the last arrival of [`ARRIVALS`].
     last_play: Option<u32>,
     reported: bool,
@@ -151,17 +162,18 @@ fn main() {
         })
         .init_state::<Game>()
         .add_systems(Startup, setup)
-        // Before Bevy changes states (between `PreUpdate` and `Update`): the game's
-        // `Update` systems then see the state of the phase the flow went to last frame.
         .property::<LevelExit>("LevelExit")
-        .add_systems(PreUpdate, follow)
+        // After the level flow (one of the engine's early jobs) and before Bevy changes
+        // states (between `PreUpdate` and `Update`): the game's `Update` systems see
+        // the state that goes with this frame's phase.
+        .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
         .add_systems(OnEnter(Game::Loading), loading_word)
         .add_systems(OnEnter(Game::Playing), begin_play)
         .add_systems(
             Update,
             (
                 arrive,
-                (walk, roll).run_if(in_state(Game::Playing)),
+                (walk, roll, greet).run_if(in_state(Game::Playing)),
                 note,
                 hud,
             ),
@@ -292,6 +304,14 @@ fn arrive(
     }
 }
 
+/// Runs only while the game plays, two frames after the level arrived: its
+/// `LevelLoaded` is still there to read, once.
+fn greet(mut loaded: MessageReader<LevelLoaded>, mut log: ResMut<Log>) {
+    for level in loaded.read() {
+        log.greeted.push(level.level.clone());
+    }
+}
+
 /// The game begins to play in a level. (For the checks: where the pole is.)
 fn begin_play(
     stats: Res<FrameStats>,
@@ -359,6 +379,8 @@ fn roll(time: Res<Time>, mut carts: Query<&mut Transform, With<Cart>>) {
 fn note(
     mut log: ResMut<Log>,
     state: Res<State<Game>>,
+    phase: Res<LevelPhase>,
+    kept: Res<Messages<LevelLoaded>>,
     fade: Res<Fade>,
     mut phases: MessageReader<LevelPhaseChanged>,
     mut unloaded: MessageReader<LevelUnloaded>,
@@ -376,6 +398,14 @@ fn note(
     if log.states.last() != Some(state.get()) {
         log.states.push(*state.get());
     }
+    let goes_with = match *phase {
+        LevelPhase::FadingOut => Game::Leaving,
+        LevelPhase::Loading => Game::Loading,
+        LevelPhase::FadingIn => Game::Arriving,
+        LevelPhase::Idle => Game::Playing,
+    };
+    log.out_of_step += (*state.get() != goes_with) as u32;
+    log.most_kept = log.most_kept.max(kept.len());
     for level in unloaded.read() {
         log.covered += fade.covered() as u32;
         log.unloaded.push(level.level.clone());
@@ -480,6 +510,25 @@ fn checks(stats: Res<FrameStats>, levels: Res<Levels>, mut log: ResMut<Log>) {
     t.check(
         "the game's own state followed the phases",
         log.states == states,
+    );
+    println!(
+        "frames with the state out of step with the phase: {}; greeted {:?}",
+        log.out_of_step, log.greeted
+    );
+    t.check(
+        "ordered after the engine's early jobs, the state changed in the very frame the phase did",
+        log.out_of_step == 0,
+    );
+    t.check(
+        "a reader that runs only while playing still got each level's LevelLoaded, once",
+        log.greeted
+            .iter()
+            .map(String::as_str)
+            .eq(ARRIVALS.map(|(level, _)| level)),
+    );
+    t.check(
+        "a LevelLoaded is kept only while its level is in play: never more than one at once",
+        log.most_kept == 1,
     );
     t.check(
         "at each arrival the traveller stood on the spawn point the door named",
