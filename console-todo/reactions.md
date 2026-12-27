@@ -2,7 +2,7 @@
 
 Built and checked on a PC and the web; linked for the console (no forbidden
 instructions); never run on one. The guide is
-[docs/hits.md, section 14](../docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component).
+[docs/hits.md, section 14](../docs/hits/reactions.md#reactions-to-a-hit).
 
 ## Run
 
