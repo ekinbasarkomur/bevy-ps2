@@ -640,6 +640,22 @@ on a console yet**.
   back as they stand in the file, and the player poses the rest from the next frame.
   Unit test `removing_the_layers_puts_back_the_bones_they_alone_moved`; `examples/layers`
   has a ninth copy that loses its component and a tenth check for it.
+- **A switch from Blender set to "off" was on.** `SpawnPoint`, `ColliderMarker`,
+  `Trigger` and `NoFog` were read by whether the property was there, so an unticked box
+  or the text `off` still switched them on; `NoGrab`, `Ledge` and `NoAutoLod` took the
+  number 0 for off but the texts `off`, `no` and `false` for on. Every switch is now
+  read by one rule, in the converter (`lod.switch_on`) and in the engine
+  (`Value::is_on`, and the new `Properties::on("Name")`): not there, not ticked, the
+  number 0 and the words `off`, `no`, `false`, `0` (in any capitals) are off, anything
+  else is on. `Character`, `MoveIntent`, `FaceMovement` and `AimTarget`, when a game
+  registers them as properties, follow it too. **This changes a level** in which one
+  of these is set to 0 or to one of those words: it was on, and is off now.
+
+  ```rust
+  if properties.on("Lit") { /* there, and not switched off */ }
+  ```
+
+  Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until

@@ -511,11 +511,12 @@ fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
 
 /// `app.property::<MoveIntent>("MoveIntent")`: an intent that wants nothing yet, with
 /// the speeds of the numbers beside the property: `WalkSpeed`, `RunSpeed` and
-/// `CrouchSpeed` (metres a second; the usual ones unless set).
+/// `CrouchSpeed` (metres a second; the usual ones unless set). The property is a
+/// switch: off (0, not ticked, `off`) makes nothing ([`Value::is_on`](crate::Value::is_on)).
 impl crate::FromProperty for MoveIntent {
-    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = MoveIntent::default();
-        Some(MoveIntent {
+        value.is_on().then_some(MoveIntent {
             walk_speed: all.number("WalkSpeed").unwrap_or(usual.walk_speed),
             run_speed: all.number("RunSpeed").unwrap_or(usual.run_speed),
             crouch_speed: all.number("CrouchSpeed").unwrap_or(usual.crouch_speed),
@@ -525,10 +526,11 @@ impl crate::FromProperty for MoveIntent {
 }
 
 /// `app.property::<FaceMovement>("FaceMovement")`: the property's number is the turning
-/// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10.
+/// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10,
+/// and one that is off (0, not ticked, `off`) makes nothing.
 impl crate::FromProperty for FaceMovement {
     fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
-        Some(match value.number() {
+        value.is_on().then_some(match value.number() {
             Some(speed) if speed > 0.0 && speed != 1.0 => FaceMovement { turn_speed: speed },
             _ => FaceMovement::default(),
         })
@@ -684,8 +686,6 @@ mod tests {
     }
 
     #[test]
-    fn the_state_changes_only_when_it_is_different() {
-    #[test]
     fn a_jump_asked_for_in_the_first_frame_is_made() {
         let (mut app, _) = app();
         let jump = MoveIntent {
@@ -719,6 +719,8 @@ mod tests {
         assert_eq!(count::<Jumped>(&mut app), 0);
     }
 
+    #[test]
+    fn the_state_changes_only_when_it_is_different() {
         let (mut app, _) = app();
         let walker = app.world_mut().spawn(MoveIntent::default()).id();
         #[derive(Resource, Default)]
@@ -935,5 +937,14 @@ mod tests {
         );
         let slow = FaceMovement::from_property(&Value::Number(6.0), &all);
         assert_eq!(slow, Some(FaceMovement { turn_speed: 6.0 }));
+        // Switched off, each makes nothing.
+        for off in [Value::Number(0.0), Value::Text(String::from("off"))] {
+            assert_eq!(MoveIntent::from_property(&off, &all), None);
+            assert_eq!(FaceMovement::from_property(&off, &all), None);
+            assert!(crate::Character::from_property(&off, &all).is_none());
+            assert!(crate::AimTarget::from_property(&off, &all).is_none());
+        }
+        assert!(crate::Character::from_property(&on, &all).is_some());
+        assert!(crate::AimTarget::from_property(&on, &all).is_some());
     }
 }

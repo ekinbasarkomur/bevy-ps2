@@ -1021,11 +1021,13 @@ fn capsule_move(
 }
 
 /// `app.property::<Character>("Character")`: a character of the usual sizes, changed by
-/// the numbers beside the property: `Radius`, `Height`, `Step` and `Jump`.
+/// the numbers beside the property: `Radius`, `Height`, `Step` and `Jump`. The property
+/// is a switch: off (0, not ticked, `off`) makes nothing
+/// ([`Value::is_on`](crate::Value::is_on)).
 impl crate::FromProperty for Character {
-    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = Character::default();
-        Some(Character {
+        value.is_on().then_some(Character {
             radius: all.number("Radius").unwrap_or(usual.radius),
             height: all.number("Height").unwrap_or(usual.height),
             step: all.number("Step").unwrap_or(usual.step),
