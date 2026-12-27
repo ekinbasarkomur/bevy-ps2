@@ -70,8 +70,8 @@ Notes that can appear under a property:
 - "This game does not read it. In Rust: `app.property::<AimTarget>("AimTarget")`":
   the engine has the property, but only a game that registers it reads it, and this
   one does not.
-- "Not in the engine yet: arrives with feat/sight": the property is listed for a
-  feature that has not been merged.
+- "Not in the engine yet: arrives with ...": the property is listed for a feature
+  that has not been merged. (No property of the engine's table is marked so now.)
 
 ## Add a property
 

@@ -29,7 +29,7 @@ unless the yard is clean and each of these five lines is printed.
 | What is wrong | Level | Message |
 |---|---|---|
 | A name nobody declared | warning | `'Brightnes' is not a property the game knows (did you mean 'Brightness'?)` The suggestion is the closest known name, if one is close |
-| A name that was renamed (`renamed_from`) | warning | `'WalkSpeed' is now called 'Speed'` |
+| A name that was renamed (`renamed_from`) | warning | `'WalkSpeed' is now called 'Speed'`. Where the old name is also one the engine knows beside another property (`WalkSpeed` belongs beside `MoveIntent`), it is the old name only on an object without that other property |
 | The wrong type | warning | `'Weight' should be a number, and is the text 'heavy'` |
 | A number outside its range | warning | `'Brightness' is 9, outside 0 to 4` |
 | A fraction where a whole number belongs | warning | `'SpawnCount' should be a whole number, and is 2.5` |

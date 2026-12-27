@@ -16,7 +16,7 @@ yard with a guard, crates, lamps, a door and a spawner. Each page quotes it.
 
 ```sh
 ./x pc workflow        # look at it
-./x pc workflow --release --test    # its 36 checks
+./x pc workflow --release --test    # its 38 checks
 ```
 
 ![The yard in Blender, seen from above, with the add-on's hints](../images/workflow/view-hints.png)
@@ -33,7 +33,7 @@ yard with a guard, crates, lamps, a door and a spawner. Each page quotes it.
 | `@export var speed = 2.0` | `Field::number("Speed", 2.0)` | [Fields and their types](fields.md) |
 | `_ready()` | `Kind::setup`, once for each object | [Kinds](kinds.md), [The order things happen in](order.md) |
 | `_process(delta)` | A system that queries the kind's component | [When code runs](systems.md) |
-| `_enter_tree`, `_exit_tree`, a scene change | `OnEnter(State)`, `OnExit(State)`, `LevelLoaded` | [When code runs](systems.md) |
+| `_enter_tree`, `_exit_tree`, a scene change | `OnEnter(State)`, `OnExit(State)`, `LevelLoaded` | [When code runs](systems.md), and the chapter [How a game runs](../lifecycle/README.md) |
 | The order of `_ready`: children first | `Ready`: a copy's before its level's | [The order things happen in](order.md) |
 | A group (`add_to_group("guards")`) | A query: `Query<&Guard>`, or `Query<&KindOf>` for any kind | [Kinds](kinds.md#finding-them-groups) |
 | `NodePath` / an exported `Node` | `Field::object("Opens")`: arrives as an `Entity` | [A reference to another object](field-object.md) |
@@ -79,6 +79,7 @@ More on [the list file](list-file.md) that carries it across.
 | [When code runs](systems.md) | Startup, every frame, on entering and leaving a state, when a level has loaded: where each of Godot's callbacks went |
 | [Fields and their types](fields.md) | Every type a field can have, with Godot's `@export` beside it; one page for each type |
 | [Copies and what they may change](overrides.md) | A prop's root, its copies, and where a value comes from |
+| [Properties that name other things](scene-rules.md) | `property_in_scene`: a component that names another object or a sound, for any object; the engine's own (`LookFor`, `Follow`, `Hurtbox`, the sounds and bursts on a hit) |
 | [The order things happen in](order.md) | Properties, kinds, children, `Ready`, `LevelLoaded` |
 | [Spawners and bots](spawners.md) | A bot is a kind; `Spawner` makes them over time; keeping the dead dead |
 | [The list file](list-file.md) | `assets/properties.json`: who writes it, when, what is in it |

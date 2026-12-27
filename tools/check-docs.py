@@ -144,8 +144,13 @@ properties.update(re.findall(r'^    "(\w+)":', defaults.group(1) if defaults els
 # `impl FromProperty`: the property's own value, and the others it looks at beside it).
 for path in sorted(glob.glob(os.path.join(ROOT, "crates", "bevy_ps2", "src", "*.rs"))):
     source = open(path, encoding="utf-8").read().split("\nmod tests")[0]
-    for body in re.findall(r"^impl FromProperty for \w+ \{\n(.*?)^\}", source, re.M | re.S):
-        properties.update(re.findall(r'\.(?:has|number|text|get)\("([A-Z]\w*)"\)', body))
+    # (Written `impl FromProperty`, `impl crate::FromProperty` or with a type parameter;
+    # `impl FromScene` is the same for a rule that waits for the object's whole scene.
+    # The property's own name is in the sentence above the impl, as the line a game
+    # writes: `app.property::<T>("Name")`.)
+    for above, body in re.findall(r"((?:^///[^\n]*\n)*)^impl(?:<[^>\n]*>)? (?:crate::)?From(?:Property|Scene) for [\w<>]+ \{\n(.*?)^\}", source, re.M | re.S):
+        properties.update(re.findall(r'"([A-Z]\w*)"', body))
+        properties.update(re.findall(r'app\.property(?:_in_scene)?::<[^(\n]*>\("([A-Z]\w*)"\)', above))
     properties.update(re.findall(r'^(?:pub\(crate\) )?const \w+: \[&str; \d+\] = \[(.*?)\];', source, re.M | re.S) and
                       re.findall(r'"([A-Z]\w*)"', " ".join(re.findall(r'^(?:pub\(crate\) )?const \w+: \[&str; \d+\] = \[(.*?)\];', source, re.M | re.S))))
 blender = read("docs/BLENDER.md")

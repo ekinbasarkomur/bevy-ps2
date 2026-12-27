@@ -120,7 +120,8 @@ A field or property:
 | `asset` | What an asset field names: `prop`, `character`, `scene`, `level`, `texture`, `sound`, `music`, `animation`, `spawn_point`, `kind` |
 | `list` | `true`: several values, with commas |
 | `renamed_from` | Names the field had before |
-| `companion_of` | The property it belongs beside |
+| `companion_of` | The property it belongs beside; a list where it belongs beside several (`Mask`: `["Trigger", "Hitbox"]`) |
+| `ring`, `cone_of`, `hint` | For the add-on's 3D view: a distance drawn as a ring; an angle drawn as a wedge of that other property's range; `capsule` (a hit area) or `drop` (a line down) |
 | `reads` | For an engine property: `engine` (always read), `converter` (a setting for the build), `game` (read only if the game registers it) |
 | `registered` | For a `reads: game` property: whether this game does |
 | `register` | The Rust line that registers it |

@@ -76,7 +76,7 @@ Each was done on `examples/workflow`.
 | Change | What happens |
 |---|---|
 | Give `Spill` two numbers, `[0.5, 1.0]` | The build warns `object 'Crate.002': 'Spill' should be 3 numbers, and is a list of 2`. `fields.vector3` gives the default, `(0, 0.5, 0)`, and the example's two crate checks fail |
-| Set `Facing` on `Nest` to 0, 1, 0 in Blender (along Blender's +Y) | The spawned guards get the game's `(0, 0, -1)`: Blender's +Y is the game's −Z. The check "a direction field: the spawned guards look the way the spawner's Facing says" fails, as it expects +X |
+| Set `Facing` on `Nest` to 0, 1, 0 in Blender (along Blender's +Y) | The spawned guards get the game's `(0, 0, -1)` (printed from the game: `facing: spawned true, Vec3(0.0, 0.0, -1.0)`): Blender's +Y is the game's −Z. The check "a direction field: the spawned guards look the way the spawner's Facing says" fails, as it expects +X |
 | Remove `Spill` from `Crate.002` | `(0, 0.5, 0)`, the default written in Rust: half a metre up. The panel shows it as "0 0 0.5 · the default of Crate" |
 | Type a single number, 2, into a vector field | The converter warns that it should be 3 numbers; `fields.vector3` gives the default |
 

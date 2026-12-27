@@ -191,12 +191,40 @@ on a console yet**.
   labels, and Add → bevy-ps2 → a kind. It writes only ordinary custom properties.
   `tools/blender/test-addon.sh` drives it in a Blender without a window, through export
   and conversion (not in CI: the CI machines have no Blender).
+- **Properties that name other things: `app.property_in_scene`.** A rule that waits
+  until every object of the scene exists (`FromScene`, with `InScene` to find objects
+  by the names they have in Blender), for a component that names another object or
+  needs the world to be made. The engine's components that were "not yet from a
+  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
+  `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
+  `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
+  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
+  mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
+  `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
+  test, a row in docs/BLENDER.md's table and an entry in the list the add-on reads;
+  `examples/workflow` uses `LookFor`. A game that registers none has none of the code
+  (`hello`, `quads` and `rally` are the size they were). **Not run on a console yet.**
+- **The engine's table of properties is complete for hits, senses, characters and
+  reactions** (`tools/engine-properties.json`, 113 entries, none marked as waiting for
+  a branch), and `tools/check-docs.py` now reads every `impl FromProperty` and
+  `impl FromScene` of the engine, however it is written. In Blender's 3D view the
+  add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
+  probe's line down.
+- **A kind's place in the frame, measured.** `examples/workflow` records when a lamp's
+  kind is set up and what the frame's `Update` can read: all in the frame the level
+  arrives in, the setup before `Update`. docs/lifecycle/objects.md has the kinds
+  section it was waiting for, and docs/lifecycle/engine.md's table the row; the
+  workflow pages point there instead of keeping a second account.
 - **`examples/workflow`.** A yard made by `make-assets.py` as Blender would export it:
   the kinds `Guard`, `Crate`, `Lamp` and `Door`, one file each; a prop with defaults on
   its root and two copies, one with values of its own; a door that names another
   object; a spawner; the guards' figure a character with bones (`CH_Guard`, made by the
   script, with `Walk` and `Idle`), every guard animated by its own player; every type of
-  field used by some kind; a second level with a mistake in every object. 36 checks.
+  field used by some kind; a second level with a mistake in every object. 38 checks.
   **Not run on a console yet.**
 - **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
   bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for

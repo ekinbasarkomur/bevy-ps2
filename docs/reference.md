@@ -3640,6 +3640,8 @@ Component, on an entity with a [`Collider`](#collider) that is a part of somethi
 hit on it is a hit on `owner`, its damage multiplied by `scale`.
 `Hurtbox::of(owner)`, `.scaled(2.0)`. All parts of one owner are one target in a swing.
 
+From Blender: `Hurtbox` = the owner's object, `HurtScale`, with `app.property_in_scene::<Hurtbox>("Hurtbox")` ([Hits](hits.md#11-from-blender)).
+
 #### `Team`
 
 Component `Team(u8)`: an attacker and a target with the same team do not hit each
@@ -3886,6 +3888,8 @@ SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE).at_least(5.0))
 Component: plays a sound for each [`HitLanded`](#hitlanded) the entity takes (or lands,
 by `when`). Answers a hit whether or not it hurt.
 
+From Blender: `SoundOnHit` = a sound file, `HitSoundVolume`, with `app.property_in_scene::<SoundOnHit>("SoundOnHit")`; the same for `SoundOnDeath`, `SoundOnEvent` (with `SoundEvent`) and `SoundOnEnter` ([Hits](hits.md#from-blender)).
+
 | Field | |
 |---|---|
 | `cue: Cue` | The sound |
@@ -3940,6 +3944,8 @@ Component: starts particles of an [`Emitter`](#emitter) at
 [`HitLanded`](#hitlanded)`::point`, thrown along the hit's normal. One emitter entity
 serves every hit of everything that names it; nothing is spawned for a hit.
 
+From Blender: `BurstOnHit` = the emitter's object, `HitBurstCount`, with `app.property_in_scene::<BurstOnHit>("BurstOnHit")`; the same for `BurstOnDeath` and `BurstOnEvent` (with `BurstEvent`) ([Hits](hits.md#from-blender)).
+
 | Field | Default | |
 |---|---|---|
 | `effect: Entity` | | The entity with the emitter (rate 0, velocity along +y, not `local`) |
@@ -3978,6 +3984,8 @@ emitter's +y is turned that way. What the `BurstOn…` components call.
 Component: shows the entity in another colour for a moment at each hit, then puts the
 old one back. Changes the `color` of the [`Mesh3d`](#mesh3d) or [`Quad`](#quad), or
 the `tint` of the [`Sprite`](#sprite), on its own entity.
+
+From Blender: `FlashOnHit` = a colour, `FlashSeconds`, with `app.property_in_scene::<FlashOnHit>("FlashOnHit")`: it goes on every mesh under the object ([Hits](hits.md#from-blender)).
 
 | Field | |
 |---|---|
@@ -4029,6 +4037,8 @@ Component `DespawnWhenFinished<T>`: despawns the entity, with its children, once
 looped), `::particles()` (an [`Emitter`](#emitter)), `::sprite_animation()` (a
 [`SpriteAnimation`](#spriteanimation) with `Repeat::Once`), `::delay()` (a
 [`Delay`](#delay)); `::<T>::new()` for any [`Finishes`](#finishes).
+
+From Blender: `DespawnWhenFinished` = on, with `app.property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished")` (or of another `T`).
 
 ```rust
 commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::sound(), Transform::from_translation(at)));
@@ -4505,6 +4515,7 @@ the engine's own properties need no registering. Guide:
 | `property_with(name, make: fn(&Value, &Properties) -> Option<T>)` | The same with a function of the game's |
 | `property_object::<T>(name, make: fn(Entity) -> T)` | The property names another object of the same scene; the component is made from that object's entity, once every object of the scene exists |
 | `property_objects::<T>(name, make: fn(Vec<Entity>) -> T)` | The same for a list of names with commas |
+| `property_in_scene::<T: FromScene>(name)` | Objects with the property `name` are handed to [`FromScene`](#fromscene) once every object of their scene exists: for a component that names another object, or needs the world to be made |
 | `add_kind::<T: Kind>()` | Registers a [`Kind`](#kind): objects whose `Kind` property is `T::NAME` are set up by `T::setup`; adds `T::systems` |
 | `kind(name, fields: &'static [Field], build: impl Fn(&mut EntityCommands, &Fields))` | A kind without a type of its own |
 | `kind_property(name)` | Another property than `Kind` names an object's kind |
@@ -4535,6 +4546,41 @@ impl FromProperty for Points {
     }
 }
 ```
+
+### `FromScene`
+
+Trait for a rule that waits for the object's whole scene, registered with
+`app.property_in_scene::<T>(name)`:
+`fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands)`.
+Where [`FromProperty`](#fromproperty) returns a component, this puts on the entity
+whatever it makes, and may queue a command for what needs the world. The engine's own:
+`Hurtbox`, `Hitbox` (with `HitOwner`), `LineOfSight` (one object), `SpringFollow`,
+`Follow2d`, `FollowCamera`, `MoveRelativeTo`, `WalkOn`, `SoundOnHit`, `SoundOnDeath`,
+`SoundOnEvent`, `SoundOnEnter`, `BurstOnHit`, `BurstOnDeath`, `BurstOnEvent`,
+`FlashOnHit`. Guide: [Properties that name other things](workflow/scene-rules.md).
+
+```rust
+impl FromScene for Guards {
+    fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands) {
+        if let Some(whom) = scene.named(value) {
+            entity.insert(Guards { whom, how_near: all.number("HowNear").unwrap_or(3.0) });
+        }
+    }
+}
+```
+
+### `InScene`
+
+What a [`FromScene`](#fromscene) rule is given to look around with.
+
+| Method | |
+|---|---|
+| `named(value: &Value) -> Option<Entity>` | The entity of the object the property's value names; `None` without a word if the value is empty or not text, `None` with a printed line if no object has the name |
+| `entity(name: &str) -> Option<Entity>` | The same for a name from somewhere else (a companion property) |
+| `id() -> SceneId` | The scene the object is in: for an object of a level, the level |
+
+On a copy of a prop, a name the copy's marker set is looked up in the marker's scene
+(the level); a name the prop's own root set, in the prop.
 
 ### `PropertyComponents`
 

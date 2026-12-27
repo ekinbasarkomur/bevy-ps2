@@ -173,6 +173,12 @@ def copy_root(thing):
     return None
 
 
+def beside(entry):
+    """The properties this one belongs beside (its `companion_of`: one name or several)."""
+    of = entry.get("companion_of") or []
+    return [of] if isinstance(of, str) else list(of)
+
+
 def kind_for_fields(thing):
     """The kind whose fields the object shows: its own; for a copy its prop's; for a
     spawner the kind it makes (its other properties are handed to each one made)."""
@@ -572,7 +578,7 @@ def check_scene(scene=None):
         mine = extras(thing)
         mine.pop("InstanceOf", None)
         for problem in props.check_object(mine, known, names):
-            fix = problem.suggestion if problem.name in known.renamed else ""
+            fix = problem.suggestion if known.old_name(problem.name, mine) else ""
             out.append(Finding(problem.level, thing.name, problem.message, problem.name, fix))
         # What a name or a picker's choice points at.
         for name, value in mine.items():
@@ -634,7 +640,7 @@ def fix_renamed(scene=None):
     scene = scene or bpy.context.scene
     known, count = table(), 0
     for thing in scene.objects:
-        for old in [key for key in thing.keys() if key in known.renamed]:
+        for old in [key for key in thing.keys() if known.old_name(key, thing.keys())]:
             new = known.renamed[old]
             if new not in thing.keys():
                 value = thing[old]

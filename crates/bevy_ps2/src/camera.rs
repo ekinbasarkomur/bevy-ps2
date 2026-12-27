@@ -1197,8 +1197,8 @@ fn enlist_rig(mut world: DeferredWorld, _: HookContext) {
 }
 
 /// `app.property_in_scene::<FollowCamera>("FollowCamera")`: on the level's camera
-/// object, the property names the object the camera follows. Beside it: `Distance`
-/// and `Height`, in metres (the usual ones unless set).
+/// object, the property names the object the camera follows. Beside it: `CameraDistance`
+/// and `CameraHeight`, in metres (7 and 3.5 unless set).
 impl crate::FromScene for FollowCamera {
     fn from_scene(
         value: &crate::Value,
@@ -1208,8 +1208,8 @@ impl crate::FromScene for FollowCamera {
     ) {
         if let Some(target) = scene.named(value) {
             let usual = FollowCamera::new(target);
-            let distance = all.number("Distance").unwrap_or(usual.distance);
-            let height = all.number("Height").unwrap_or(usual.height);
+            let distance = all.number("CameraDistance").unwrap_or(usual.distance);
+            let height = all.number("CameraHeight").unwrap_or(usual.height);
             entity.insert(usual.at(distance, height));
         }
     }
@@ -1721,7 +1721,7 @@ mod tests {
                 String::from("FollowCamera"),
                 Value::Text(String::from("Player"))
             ),
-            (String::from("Distance"), Value::Number(7.0)),
+            (String::from("CameraDistance"), Value::Number(9.0)),
         ]);
         place_for_test::<FollowCamera>(
             &mut world,
@@ -1733,7 +1733,7 @@ mod tests {
         let follow = world.get::<FollowCamera>(camera).unwrap();
         let usual = FollowCamera::new(player);
         assert_eq!(follow.target, player);
-        assert_eq!((follow.distance, follow.height), (7.0, usual.height));
+        assert_eq!((follow.distance, follow.height), (9.0, usual.height));
         let other = world.spawn_empty().id();
         place_for_test::<FollowCamera>(&mut world, other, "FollowCamera", &all, &[]);
         assert!(world.get::<FollowCamera>(other).is_none());

@@ -190,6 +190,35 @@ def main():
     core.write(nest, core.table().entry("SpawnCount"), 3)
     check("a spawner shows the fields of the kind it makes, to hand on", core.kind_for_fields(nest) == "Guard" and core.entry_for(nest, "Speed")["unit"] == "metres_per_second")
 
+    # -- What the senses and the hit areas draw in the 3D view. --------------------------
+    import math as _math
+    eye = empty("Eye", yard, (8.0, 0.0, 0.0))
+    select(eye)
+    eye["LineOfSight"] = 2
+    rings, cones, _ = ui.hint_shapes(eye, core.table())
+    check("a viewer with nothing else set shows its usual range and cone",
+          [(radius, label) for radius, _, label in rings] == [(20.0, "Range 20 m")] and [(reach, round(_math.degrees(half))) for reach, half in cones] == [(20.0, 60)])
+    eye["Range"], eye["Cone"] = 12.0, 90.0
+    rings, cones, _ = ui.hint_shapes(eye, core.table())
+    check("its Range is a ring and its Cone a wedge of that reach",
+          [(radius, label) for radius, _, label in rings] == [(12.0, "Range 12 m")] and [(reach, round(_math.degrees(half))) for reach, half in cones] == [(12.0, 90)])
+    del eye["LineOfSight"], eye["Range"], eye["Cone"]
+    eye["Hitbox"], eye["HitLength"] = 0.2, 1.5
+    strokes = ui.hint_shapes_and_strokes(eye, core.table())[3]
+    reach = [max(point[axis] for points, _ in strokes for point in points) for axis in range(3)]
+    check("a hit area is drawn as its capsule: the radius round, the length along Blender's +Y", [round(v, 6) for v in reach] == [0.2, 1.7, 0.2])
+    eye["HitHalf"] = [0.5, 1.0, 0.25]
+    strokes = ui.hint_shapes_and_strokes(eye, core.table())[3]
+    reach = [max(point[axis] for points, _ in strokes for point in points) for axis in range(3)]
+    check("with HitHalf it is drawn as the box", len(strokes) == 6 and reach == [0.5, 1.0, 0.25])
+    check("Mask belongs beside a trigger and beside a hit area", core.beside(core.table().properties["Mask"]) == ["Trigger", "Hitbox"])
+    bpy.ops.bevy_ps2.remove_property(name="Hitbox")
+    check("removing the hit area takes its length and box with it", not [key for key in eye.keys()])
+    eye["GroundProbe"] = 3.0
+    strokes = ui.hint_shapes_and_strokes(eye, core.table())[3]
+    check("a ground probe is a line down from its lift to its reach", strokes[0][0] == [(0.0, 0.0, 0.5), (0.0, 0.0, -2.5)])
+    bpy.data.objects.remove(eye)
+
     # -- The other types: vector, direction, colour with alpha, mesh, asset. ------------
     select(crates[1])
     bpy.ops.bevy_ps2.set_field(name="Spill")
