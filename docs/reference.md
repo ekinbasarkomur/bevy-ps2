@@ -4347,6 +4347,7 @@ have just begun something.
 | `Crouching` | Crouched on the ground, moving or not |
 | `Rising` | In the air, going up |
 | `Falling` | In the air, going down |
+| `Driven` | On the ground and moved by a [`MoveOverride`](#moveoverride), not by its own wish: a dash, a slide, held still. The state for exactly as long as the component is on the entity. Never seen in a game without a `MoveOverride` |
 
 `airborne()` is true for `Rising` and `Falling`, `grounded()` for the other five. A
 `match` on the state needs an arm for `Driven` (or `_`) since 0.13.
@@ -4359,52 +4360,6 @@ fn steps(changed: Query<(Entity, &CharacterState), Changed<CharacterState>>) {
 }
 ```
 
-### `FaceMovement`
-
-Component, beside a [`MoveIntent`](#moveintent): `FaceMovement { turn_speed }` turns
-the entity about the upright axis until its −z points where it wants to go, at
-`turn_speed` radians a second (10.0 by default). Standing, it keeps its facing. Under
-a [`MoveOverride`](#moveoverride) it turns the way the override moves it, unless that
-says `keep_facing()`; a [`MovePush`](#movepush) never turns it.
-
-```rust
-commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
-```
-
-From Blender: `app.property::<FaceMovement>("FaceMovement")` makes one from the property `FaceMovement`: on for the usual speed, or a number of radians a second.
-
-### `MoveRelativeTo`
-
-Component, beside a [`MoveIntent`](#moveintent): `MoveRelativeTo(camera)` reads `wish`
-relative to that entity, so "forwards" is away from the camera along the ground. For a
-[`FollowCamera`](#followcamera) or a [`FirstPerson`](#firstperson) the direction is
-where the camera has been told to be (its place round its target, or its `yaw`), not
-its eased `Transform`; for any other entity it is the way its `Transform` faces. If
-the entity is gone, forwards is the world's −z.
-
-```rust
-commands.entity(player).insert(MoveRelativeTo(camera));
-```
-
-### `Jumped`
-
-Message: `Jumped { entity }`, a character moved by a [`MoveIntent`](#moveintent) left
-the ground in a jump. Written after `Update`; a system in `Update` reads it the frame
-after. This and the two below are made known when the first `MoveIntent` is added; a
-game whose reader can run before that adds them too (`app.add_message::<Jumped>()`).
-| `Driven` | On the ground and moved by a [`MoveOverride`](#moveoverride), not by its own wish: a dash, a slide, held still. The state for exactly as long as the component is on the entity. Never seen in a game without a `MoveOverride` |
-
-### `Landed`
-
-Message: `Landed { entity, speed }`, a character moved by a
-[`MoveIntent`](#moveintent) came down on a floor from a jump or a fall. `speed` is how
-fast it was falling, in metres a second: about 7.5 after a jump on level ground, and
-the plunge's own speed after a [`MoveOverride::plunge`](#moveoverride).
-Walking down steps and slopes sends nothing.
-
-```rust
-fn thud(mut landed: MessageReader<Landed>, mut shakes: Query<&mut CameraShake>) {
-    for landing in landed.read() {
 ### `MoveOverride`
 
 Component, beside a [`MoveIntent`](#moveintent) (it brings one if the entity has
@@ -4498,6 +4453,51 @@ commands.spawn((MoveIntent::default(), Momentum::new(13.0, 26.0)));
 
 From Blender: `app.property::<Momentum>("Momentum")` makes one from the property `Momentum`, with `Acceleration`, `Deceleration` and `AirControl` beside it.
 
+### `FaceMovement`
+
+Component, beside a [`MoveIntent`](#moveintent): `FaceMovement { turn_speed }` turns
+the entity about the upright axis until its −z points where it wants to go, at
+`turn_speed` radians a second (10.0 by default). Standing, it keeps its facing. Under
+a [`MoveOverride`](#moveoverride) it turns the way the override moves it, unless that
+says `keep_facing()`; a [`MovePush`](#movepush) never turns it.
+
+```rust
+commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
+```
+
+From Blender: `app.property::<FaceMovement>("FaceMovement")` makes one from the property `FaceMovement`: on for the usual speed, or a number of radians a second.
+
+### `MoveRelativeTo`
+
+Component, beside a [`MoveIntent`](#moveintent): `MoveRelativeTo(camera)` reads `wish`
+relative to that entity, so "forwards" is away from the camera along the ground. For a
+[`FollowCamera`](#followcamera) or a [`FirstPerson`](#firstperson) the direction is
+where the camera has been told to be (its place round its target, or its `yaw`), not
+its eased `Transform`; for any other entity it is the way its `Transform` faces. If
+the entity is gone, forwards is the world's −z.
+
+```rust
+commands.entity(player).insert(MoveRelativeTo(camera));
+```
+
+### `Jumped`
+
+Message: `Jumped { entity }`, a character moved by a [`MoveIntent`](#moveintent) left
+the ground in a jump. Written after `Update`; a system in `Update` reads it the frame
+after. This and the two below are made known when the first `MoveIntent` is added; a
+game whose reader can run before that adds them too (`app.add_message::<Jumped>()`).
+
+### `Landed`
+
+Message: `Landed { entity, speed }`, a character moved by a
+[`MoveIntent`](#moveintent) came down on a floor from a jump or a fall. `speed` is how
+fast it was falling, in metres a second: about 7.5 after a jump on level ground, and
+the plunge's own speed after a [`MoveOverride::plunge`](#moveoverride).
+Walking down steps and slopes sends nothing.
+
+```rust
+fn thud(mut landed: MessageReader<Landed>, mut shakes: Query<&mut CameraShake>) {
+    for landing in landed.read() {
         if landing.speed > 10.0 {
             shakes.iter_mut().for_each(|mut shake| shake.add(0.4));
         }
