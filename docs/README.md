@@ -124,6 +124,7 @@ page a topic; every page quotes `examples/workflow`.
 | [A reference to an asset](workflow/field-asset.md) | A prop, level, picture, sound, animation, spawn point or kind by name, with a picker that fits |
 | [Lists](workflow/field-list.md) | Several values in one field |
 | [Copies and what they may change](workflow/overrides.md) | A prop's root holds the defaults; a copy sets its own; where a value comes from |
+| [Properties that name other things](workflow/scene-rules.md) | `property_in_scene`: a component that names another object or a sound file, on any object; the engine's own (`LookFor`, `Follow`, `Hurtbox`, the sounds and bursts on a hit) |
 | [The order things happen in](workflow/order.md) | Entities, property rules, copies, references, kinds, `Ready`, `LevelLoaded` |
 | [Spawners and bots](workflow/spawners.md) | A bot is a kind with a `MoveIntent`; `Spawner` makes them over time; keeping the dead dead |
 | [The list file](workflow/list-file.md) | `assets/properties.json`: written from the Rust code by every build, read by the tools |
