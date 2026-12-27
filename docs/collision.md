@@ -1451,7 +1451,8 @@ everyone is and which checks no longer hold).
 #### Common mistakes
 
 - **Reading the state in the frame the override was inserted.** `commands.insert` acts
-  when the system ends, and the engine walks after `Update`. The state is `Driven` from
+  when the system ends, and the engine walks after `Update` (in its jobs,
+  [`Ps2Systems::Jobs`](reference.md#ps2systems)). The state is `Driven` from
   the next frame's `Update` on. The same holds at the end: the override is gone and
   the state is the wish's when the next `Update` begins.
 - **Waiting for `Driven` to end a move in the air.** In the air the state is `Rising`
@@ -1480,7 +1481,21 @@ A game that names none of the three has none of their code: its characters are w
 by exactly the job a `MoveIntent` always had. The first of the three
 that is added swaps that job for one that also looks for them, once, for the whole
 game; from then on every walked character costs one look-up more a frame, and nothing
-is allocated. SIZES_HERE
+is allocated.
+
+Measured on `examples/motor`, release builds, against the engine before these
+components:
+
+| `motor` | Web | Console (file) | Console (RAM) |
+|---|---|---|---|
+| before | 1,975,215 | 3,372,620 | 1,866 KiB |
+| now, as it is (a `MoveIntent` and none of the three) | 1,972,214 | 3,367,076 | 1,861 KiB |
+| now, with one `MovePush::default()` added to its player | 2,009,134 | 3,416,044 | 1,905 KiB |
+
+So a game without them is a little *smaller* than it was (its hook is no longer copied
+into the game's own code), and the first of the three costs about 37 KB on the web and
+48 KB on the console, most of it the second copy of the walking job. `hello`, `quads`
+and `rally`, which have no `MoveIntent`, are the same byte for byte.
 
 `examples/moves` shows all of it with 25 checks: the distances of the dash, the slide
 and the lunge, the beam, the plunge's landing speed and the twin that lands later, the

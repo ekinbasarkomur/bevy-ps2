@@ -1027,11 +1027,12 @@ impl crate::FromProperty for FaceMovement {
 
 /// `app.property::<Momentum>("Momentum")`: the usual rates, changed by the numbers
 /// beside the property: `Acceleration` and `Deceleration` (metres a second each
-/// second) and `AirControl` (the share of both in the air).
+/// second) and `AirControl` (the share of both in the air). Switched off, it makes
+/// nothing.
 impl crate::FromProperty for Momentum {
-    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
         let usual = Momentum::default();
-        Some(Momentum {
+        value.is_on().then_some(Momentum {
             acceleration: all.number("Acceleration").unwrap_or(usual.acceleration),
             deceleration: all.number("Deceleration").unwrap_or(usual.deceleration),
             air: all.number("AirControl").unwrap_or(usual.air),
@@ -1828,6 +1829,7 @@ mod tests {
         for off in [Value::Number(0.0), Value::Text(String::from("off"))] {
             assert_eq!(MoveIntent::from_property(&off, &all), None);
             assert_eq!(FaceMovement::from_property(&off, &all), None);
+            assert_eq!(Momentum::from_property(&off, &all), None);
             assert!(crate::Character::from_property(&off, &all).is_none());
             assert!(crate::AimTarget::from_property(&off, &all).is_none());
         }

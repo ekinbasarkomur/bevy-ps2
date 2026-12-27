@@ -462,9 +462,11 @@ back down again, something no player plays.
 - On a layer (`.on_layer(slot, mask)` with `.driven()`) the layer's animation stands at
   the time: a hand on a lever while the legs walk.
 
-**When the time is read.** Write it in `Update`. The table reads it after `Update` and
-before the frame's pose is mixed, so the pose on screen in a frame is the pose at the
-time written in that frame. (As for a change of state: on an entity with neither an
+**When the time is read.** Write it in `Update`. The table reads it in the engine's
+jobs ([`Ps2Systems::Jobs`](reference.md#ps2systems), in `PostUpdate`), before the
+frame's pose is mixed, so the pose on screen in a frame is the pose at the time written
+in that frame. A system of your own in `PostUpdate` that writes it must say
+`.before(Ps2Systems::Jobs)`. (As for a change of state: on an entity with neither an
 `AnimationBlend` nor `AnimationLayers` it shows a frame later.) The example checks it
 bone for bone: beside the driven figure stands one with a bare `AnimationPlayer` whose
 time is set by hand to the same number, and on every one of 222 frames compared the two
@@ -491,8 +493,9 @@ For a sprite the same word does the same: `StateFrames::range(8, 11).driven()` a
   is not read.
 - *Writing a progress from 0 to 1 as the time.* It is seconds: the animation would
   stand in its first second.
-- *Writing the time in a system that runs after the engine's jobs* (in `PostUpdate`,
-  or in `Last`). It is read for the next frame's pose: one frame late.
+- *Writing the time in a system that runs after the engine's jobs* (in `PostUpdate`
+  without `.before(Ps2Systems::Jobs)`, or in `Last`). It is read for the next frame's
+  pose: one frame late.
 - *Leaving the time where the last move ended.* `time` belongs to the table, not to
   an entry: when the state comes back to a driven entry, the first pose shown is at
   whatever `time` still holds. Write it in the frame you write the state.

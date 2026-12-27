@@ -727,7 +727,7 @@ when the state becomes another, the frames follow in the same frame. The guide i
 | `.with(state, frames)` | In `state`, show `frames`: a pair `(first, last)` or a [`StateFrames`](#stateframes). A second entry for a state replaces the first |
 | `.with_key(key, frames)` | The same by the state's number |
 | `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
-| `time: f32` | The seconds into its frames that a `driven()` entry shows; 0 unless the game writes it |
+| `time: f32` | The seconds into its frames that a `driven()` entry shows; 0 unless the game writes it, in `Update` or `.before(Ps2Systems::Jobs)` |
 | `get(&state)` | The state's entry, if any |
 | `current()` | The number of the state last shown |
 | `restart()` | Starts the current state's frames again next frame |
@@ -2360,7 +2360,7 @@ whole body. The guide is [More for models](models.md#animation-from-a-state-mach
 | `.with_blend(seconds)` | The change takes this long for entries that do not say (0.2 s unless set; 0: at once) |
 | `.on_layer(slot, mask)` | The whole table plays on layer `slot`, on the bones of `mask` |
 | `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
-| `time: f32` | The seconds into its animation that a `driven()` entry shows; 0 unless the game writes it. Read after `Update`, before the frame's pose is made |
+| `time: f32` | The seconds into its animation that a `driven()` entry shows; 0 unless the game writes it. Read by the engine's jobs ([`Ps2Systems::Jobs`](#ps2systems)), before the frame's pose is made: write it in `Update`, or `.before(Ps2Systems::Jobs)` |
 | `set(&state, clip)` | Adds or replaces an entry while the game runs |
 | `get(&state)`, `blend()` | The state's entry, if any; the table's blend time |
 | `animation(&state)` | The number of the animation the state's entry was matched to in the scene (after its first frame) |
@@ -4479,7 +4479,8 @@ as the component is there. The engine walks the character by it on the same coll
 While it is there: the intent's `wish` and `run` are not used, its `crouch` is obeyed,
 its `jump` is taken and not made, and the [`CharacterState`](#characterstate) is
 `Driven` on the ground (`Rising` or `Falling` in the air). `Without<MoveOverride>` asks
-whether a move is over; inserting another replaces the one there. `step(seconds) ->
+whether a move is over (the engine removes it in [`Ps2Systems::Jobs`](#ps2systems), so
+`Update` sees it gone the frame after); inserting another replaces the one there. `step(seconds) ->
 bool` is what the engine calls each frame (the time counted down, the speed slowed;
 true when over).
 
