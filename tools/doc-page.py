@@ -153,7 +153,7 @@ def check_quotes(path, fix=False):
 
 # What each folder's pages are called in its index, and the columns of the index's tables.
 KINDS = {
-    "examples": ("Examples", "| Example | What it shows | Picture |\n|---|---|---|"),
+    "examples": ("Examples", "| Example | What it shows | Run it | Picture |\n|---|---|---|---|"),
     "properties": ("Properties", "| Property or name | Value | On what | What it does | Shown by |\n|---|---|---|---|---|"),
     "features": ("Features", "| Feature | What it is | Example program |\n|---|---|---|"),
 }
@@ -864,7 +864,8 @@ def index(kind, text):
             words = description(name) if kind == "examples" and os.path.isfile(os.path.join(ROOT, "examples", name, "Cargo.toml")) \
                 else first_sentence(body_of(part))
             cells = "| | " if kind == "properties" else ""   # its value and what it is put on: written by hand
-            out.append(f"| [{label}]({part.link(path)}) {cells}| {words.replace('|', chr(92) + '|')} | |")
+            run = f"| `./x pc {name} --run` " if kind == "examples" else ""
+            out.append(f"| [{label}]({part.link(path)}) {cells}| {words.replace('|', chr(92) + '|')} {run}| |")
     return "\n".join(out) + "\n"
 
 
