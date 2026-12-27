@@ -279,7 +279,8 @@ impl Blast {
 
     /// The share of the damage a target takes whose nearest point is `distance` metres
     /// from the middle: 1 up to `inner`, down to `edge` at `radius` as `falloff` says,
-    /// and `None` further out.
+    /// and `None` further out. A tenth of a millimetre counts as touching: the point a
+    /// projectile meets a box at is on the box only up to rounding.
     ///
     /// ```ignore
     /// let blast = Blast::new(6.0, Damage::new(40.0)).with_inner(2.0);
@@ -292,7 +293,7 @@ impl Blast {
         }
         let inner = self.inner.max(0.0);
         let edge = self.edge.clamp(0.0, 1.0);
-        if distance <= inner || self.falloff == Falloff::None {
+        if distance <= inner + 1e-4 || self.falloff == Falloff::None {
             return Some(1.0);
         }
         let part = ((distance - inner) / (self.radius - inner)).clamp(0.0, 1.0);
@@ -1070,6 +1071,8 @@ mod tests {
         assert!(near(smooth.share_at(3.0).unwrap(), 0.84375));
         assert!(near(smooth.share_at(5.0).unwrap(), 0.15625));
         assert_eq!(plain.share_at(3.0), Some(0.75));
+        // On the surface up to rounding: the whole of it.
+        assert_eq!(Blast::new(3.0, FIRE).share_at(2.0e-7), Some(1.0));
         // A quarter is left at the edge: half way out, five eighths.
         assert_eq!(
             shares(plain.with_edge(0.25)),

@@ -45,6 +45,11 @@ and exit with N. Other results:
 | 69 | The console did not answer (is ps2link running? is `PS2HOSTNAME` right?) |
 | 75 | Another console test is running |
 
+On a console `--test` also passes the program the word `self-play`, so a game that hands
+the controller to a player it sees plugged in (`examples/gleamway`) plays its script all
+the same. Running a program with `tools/ps2-test` yourself, add the word:
+`tools/ps2-test target/ps2/release/gleamway.elf self-play`.
+
 ## Running tests
 
 ```sh

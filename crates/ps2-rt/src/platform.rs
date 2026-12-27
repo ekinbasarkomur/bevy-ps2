@@ -25,6 +25,9 @@ mod imp {
     /// `m` = `mass:` (USB) or `mc0:`; 0 if the loader did not say.
     static mut STARTED_FROM: [u8; 2] = [0; 2];
 
+    /// Whether the word `self-play` was passed to the program: see [`self_play`].
+    static mut SELF_PLAY: bool = false;
+
     /// Called once by the entry point with what the loader passed to `main`.
     pub fn start(argc: i32, argv: *const *const u8) {
         unsafe {
@@ -37,8 +40,20 @@ mod imp {
                     (*path).to_ascii_lowercase(),
                     (*path.add(1)).to_ascii_lowercase(),
                 ];
+                for at in 1..argc as usize {
+                    let word = *argv.add(at);
+                    if !word.is_null() && core::ffi::CStr::from_ptr(word.cast()) == c"self-play" {
+                        SELF_PLAY = true;
+                    }
+                }
             }
         }
+    }
+
+    /// True if the program was started with the word `self-play`, as `./x ps2 <game> --test`
+    /// starts it: a test, whether or not a controller is plugged into the console.
+    pub fn self_play() -> bool {
+        unsafe { SELF_PLAY }
     }
 
     /// The device the program's own files are on. A game started over the network reads
@@ -261,11 +276,11 @@ pub use imp::home;
 
 #[cfg(not(target_arch = "mips64"))]
 pub use imp::run;
-#[cfg(target_arch = "mips64")]
-pub use imp::start;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub use imp::{at_exit, game_running, on_main_thread};
 pub use imp::{park, write};
+#[cfg(target_arch = "mips64")]
+pub use imp::{self_play, start};
 
 /// What [`on_exit`] registered. Only touched from the main thread.
 static mut ON_EXIT: Option<fn()> = None;
