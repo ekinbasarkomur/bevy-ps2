@@ -1281,9 +1281,9 @@ Line by line:
   a second, in the world's directions) for `seconds`. At 12 metres a second for a fifth
   of a second it covers 2.4 metres, the stick held or not. Then the engine removes the
   component, and the character is walked by its wish again in the very next frame.
-- **`MoveOverride::slowing(velocity, slowing)`** starts at `velocity` and loses `slowing`
+- **`MoveOverride::slowing(velocity, rate)`** starts at `velocity` and loses `rate`
   metres a second each second. It is over when it stands. From 10 with a slowing of 10
-  it lasts a second and carries 5 metres (`speed² ÷ (2 × slowing)`).
+  it lasts a second and carries 5 metres (`speed² ÷ (2 × rate)`).
 - **`MoveOverride::down(speed)`** takes up and down too: straight down at `speed`,
   whatever gravity says, until the feet are on a floor. The `Landed` message that
   follows carries the plunge's speed, so a hard landing can be told from a soft one.
