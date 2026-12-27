@@ -1,9 +1,18 @@
 //! Lantern Wall: a bat-and-ball game. Put out a wall of paper lanterns hung in staggered rows.
 //!
 //! A complete small 2D game made of nothing but [`Quad`]s, [`Text`] and generated sounds:
-//! no files, no textures. It shows the usual shape of a game on this engine: one resource
-//! for the state of play, one system that reads the controller, one that moves things,
-//! one that keeps the on-screen text up to date.
+//! no files, no textures. It shows the usual shape of a game on this engine:
+//!
+//! - **what the game is doing** is a Bevy state, [`Phase`]: the ball rides on the bat,
+//!   it flies, the game is lost or the wall is cleared. Each system runs in the phases
+//!   it belongs to (`run_if(in_state(..))`), and a new game is set up by the schedule
+//!   that runs when the lost or cleared phase is left (`OnExit`);
+//! - **what the player asks for** is a component on the bat, [`Wish`], as the engine's
+//!   `MoveIntent` is on a character. [`control`] fills it from the bat's actions
+//!   ([`ActionState`], which the engine fills from the controller in port 1 because the
+//!   bat has a [`PlayerInput`]) or, in the first frames, from a script. The systems
+//!   that move things read the wish and cannot tell who wrote it;
+//! - **the score** is a resource, [`Game`]: there is one, and it belongs to no entity.
 //!
 //! Left stick or d-pad: move the bat. ✕: serve the ball. START: play again.
 //! (Keyboard, on the web and in the PC's window: A D or left and right arrows, Space,
@@ -19,11 +28,13 @@ extern crate alloc;
 use alloc::format;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
-use bevy_input::gamepad::{Gamepad, GamepadButton};
+use bevy_input::gamepad::{GamepadAxis, GamepadButton};
 use bevy_math::Vec2;
 use bevy_ps2::{
-    Audio, ClearColor, Color, Display, FrameStats, Ps2Plugin, Quad, Sound, SoundId, Text,
+    Action, ActionState, Actions, Audio, Binding, ClearColor, Color, Display, FrameStats,
+    PlayerInput, Port, Ps2Plugin, Quad, Sound, SoundId, Text,
 };
+use bevy_state::prelude::*;
 use bevy_time::Time;
 use bevy_transform::components::Transform;
 use ps2_gs::readback::Snapshot;
@@ -62,8 +73,22 @@ const LIVES: u32 = 3;
 /// Frame at which the automatic checks run; a script plays until then.
 const CHECK_FRAME: u32 = 300;
 
+/// What the player can do. Each is bound to buttons once, in [`setup`].
+const STEER: Action = Action(0);
+const SERVE: Action = Action(1);
+const AGAIN: Action = Action(2);
+
 #[derive(Component)]
 struct Bat;
+
+/// What the player (or the script) asks of the bat this frame.
+#[derive(Component, Default)]
+struct Wish {
+    /// −1 (left) to 1 (right).
+    steer: f32,
+    serve: bool,
+    again: bool,
+}
 
 #[derive(Component)]
 struct Ball {
@@ -85,33 +110,26 @@ enum Label {
     Message,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// What the game is doing: its state machine. A change asked for with
+/// `NextState<Phase>` is made at the start of the next frame.
+#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Phase {
     /// The ball rides on the bat until it is served.
+    #[default]
     Serve,
     Play,
     Lost,
     Cleared,
 }
 
-/// The state of play.
+/// The score.
 #[derive(Resource)]
 struct Game {
-    phase: Phase,
     score: u32,
     lives: u32,
     broken: u32,
     /// Half the height of the screen: 256 on a PAL console, 224 on an NTSC one.
     half_height: f32,
-}
-
-/// What the player (or the script) asks for this frame.
-#[derive(Resource, Default)]
-struct Intent {
-    /// −1 (left) to 1 (right).
-    steer: f32,
-    serve: bool,
-    restart: bool,
 }
 
 #[derive(Resource)]
@@ -125,19 +143,48 @@ struct Sounds {
 fn main() {
     println!("bricks");
     App::new()
-        .add_plugins(Ps2Plugin)
+        .add_plugins((Ps2Plugin, bevy_state::app::StatesPlugin))
         .insert_resource(ClearColor(NIGHT))
-        .init_resource::<Intent>()
+        .init_state::<Phase>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (control, play, labels).chain())
+        // Leaving either end of a game begins a new one.
+        .add_systems(OnExit(Phase::Lost), new_game)
+        .add_systems(OnExit(Phase::Cleared), new_game)
+        .add_systems(
+            Update,
+            (
+                control,
+                steer,
+                serve.run_if(in_state(Phase::Serve)),
+                fly.run_if(in_state(Phase::Play)),
+                again.run_if(in_state(Phase::Lost).or_else(in_state(Phase::Cleared))),
+                // Both are asked every frame (`or_eager`): each remembers when it last looked.
+                labels.run_if(resource_exists_and_changed::<Game>.or_eager(state_changed::<Phase>)),
+            )
+                .chain(),
+        )
         .add_systems(First, checks)
         .run();
 }
 
-fn setup(mut commands: Commands, display: Res<Display>, mut audio: ResMut<Audio>) {
+fn setup(
+    mut commands: Commands,
+    display: Res<Display>,
+    mut audio: ResMut<Audio>,
+    mut actions: ResMut<Actions>,
+) {
+    // The left stick or the d-pad steers; a worn stick that never rests exactly at the
+    // centre loses to a d-pad that is pressed.
+    actions.bind(STEER, Binding::Axis(GamepadAxis::LeftStickX));
+    actions.bind(
+        STEER,
+        Binding::Pair(GamepadButton::DPadLeft, GamepadButton::DPadRight),
+    );
+    actions.bind(SERVE, Binding::Button(GamepadButton::South));
+    actions.bind(AGAIN, Binding::Button(GamepadButton::Start));
+
     let half_height = display.screen.height as f32 / 2.0;
     commands.insert_resource(Game {
-        phase: Phase::Serve,
         score: 0,
         lives: LIVES,
         broken: 0,
@@ -165,8 +212,11 @@ fn setup(mut commands: Commands, display: Res<Display>, mut audio: ResMut<Audio>
     ));
     build_wall(&mut commands, half_height);
 
+    // The bat is the player's: its actions are those of the controller in port 1.
     commands.spawn((
         Bat,
+        PlayerInput(Port::ONE),
+        Wish::default(),
         Quad {
             size: BAT_SIZE,
             color: BAT,
@@ -230,88 +280,95 @@ fn build_wall(commands: &mut Commands, half_height: f32) {
     }
 }
 
-/// Turns the controller (or, during the first frames, the script) into an [`Intent`].
+/// Turns the bat's actions (or, during the first frames, the script) into its [`Wish`].
 fn control(
     stats: Res<FrameStats>,
-    gamepads: Query<&Gamepad>,
-    bats: Query<&Transform, With<Bat>>,
     balls: Query<&Transform, With<Ball>>,
-    mut intent: ResMut<Intent>,
+    mut bats: Query<(&Transform, &ActionState, &mut Wish), With<Bat>>,
 ) {
-    *intent = Intent::default();
+    let Ok((bat, actions, mut wish)) = bats.single_mut() else {
+        return;
+    };
+    *wish = Wish::default();
     if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
         // The script: serve at once, and keep the bat under the ball. A little to one
         // side, changing every second, so that the ball leaves at different angles.
-        let (Ok(bat), Ok(ball)) = (bats.single(), balls.single()) else {
+        let Ok(ball) = balls.single() else {
             return;
         };
         let aim = ball.translation.x + ((stats.frame / 50) % 3) as f32 * 16.0 - 16.0;
-        intent.steer = ((aim - bat.translation.x) / 8.0).clamp(-1.0, 1.0);
-        intent.serve = stats.frame > 10;
+        wish.steer = ((aim - bat.translation.x) / 8.0).clamp(-1.0, 1.0);
+        wish.serve = stats.frame > 10;
         return;
     }
-    let Some(gamepad) = gamepads.iter().next() else {
-        return;
-    };
-    let mut steer = gamepad.left_stick().x;
-    if steer.abs() < 0.2 {
-        steer = gamepad.dpad().x; // a worn stick never rests exactly at the centre
-    }
-    intent.steer = steer.clamp(-1.0, 1.0);
-    intent.serve = gamepad.just_pressed(GamepadButton::South);
-    intent.restart = gamepad.just_pressed(GamepadButton::Start);
+    wish.steer = actions.value(STEER).clamp(-1.0, 1.0);
+    wish.serve = actions.just_pressed(SERVE);
+    wish.again = actions.just_pressed(AGAIN);
 }
 
-/// Moves the bat and the ball, and settles what the ball hits.
+/// Moves the bat, in every phase.
+fn steer(time: Res<Time>, mut bats: Query<(&Wish, &mut Transform), With<Bat>>) {
+    // A long frame (a memory card write, say) must not throw the bat across the field.
+    let dt = time.delta_secs().min(0.05);
+    let reach = HALF_WIDTH - BAT_SIZE.x / 2.0;
+    for (wish, mut bat) in &mut bats {
+        bat.translation.x = (bat.translation.x + wish.steer * BAT_SPEED * dt).clamp(-reach, reach);
+    }
+}
+
+/// [`Phase::Serve`]: the ball rides on the bat until it is served.
+fn serve(
+    bats: Query<(&Wish, &Transform), With<Bat>>,
+    mut balls: Query<(&mut Transform, &mut Ball), Without<Bat>>,
+    mut next: ResMut<NextState<Phase>>,
+) {
+    let (Ok((wish, bat)), Ok((mut at, mut ball))) = (bats.single(), balls.single_mut()) else {
+        return;
+    };
+    at.translation.x = bat.translation.x;
+    at.translation.y = bat.translation.y + (BAT_SIZE.y + BALL_SIZE) / 2.0;
+    if wish.serve {
+        ball.velocity = Vec2::new(0.45, 1.0).normalize() * BALL_SPEED;
+        // From the next frame on `fly` runs, and this system no longer does.
+        next.set(Phase::Play);
+    }
+}
+
+/// [`Phase::Lost`] and [`Phase::Cleared`]: START leaves the phase, and leaving it sets
+/// up a new game ([`new_game`]).
+fn again(bats: Query<&Wish, With<Bat>>, mut next: ResMut<NextState<Phase>>) {
+    if bats.iter().any(|wish| wish.again) {
+        next.set(Phase::Serve);
+    }
+}
+
+/// Runs when a game that is over is left: the wall is hung again and the score is 0.
+fn new_game(mut commands: Commands, mut game: ResMut<Game>, bricks: Query<Entity, With<Brick>>) {
+    for brick in &bricks {
+        commands.entity(brick).despawn();
+    }
+    build_wall(&mut commands, game.half_height);
+    (game.score, game.lives, game.broken) = (0, LIVES, 0);
+}
+
+/// [`Phase::Play`]: moves the ball, and settles what it hits.
 #[allow(clippy::type_complexity, clippy::too_many_arguments)]
-fn play(
+fn fly(
     mut commands: Commands,
     time: Res<Time>,
-    intent: Res<Intent>,
     mut game: ResMut<Game>,
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
-    mut bats: Query<&mut Transform, With<Bat>>,
+    mut next: ResMut<NextState<Phase>>,
+    bats: Query<&Transform, With<Bat>>,
     mut balls: Query<(&mut Transform, &mut Ball), Without<Bat>>,
     bricks: Query<(Entity, &Transform, &Brick), (Without<Bat>, Without<Ball>)>,
 ) {
-    let (Ok(mut bat), Ok((mut at, mut ball))) = (bats.single_mut(), balls.single_mut()) else {
+    let (Ok(bat), Ok((mut at, mut ball))) = (bats.single(), balls.single_mut()) else {
         return;
     };
     // A long frame (a memory card write, say) must not throw the ball through a wall.
     let dt = time.delta_secs().min(0.05);
-    let reach = HALF_WIDTH - BAT_SIZE.x / 2.0;
-    bat.translation.x = (bat.translation.x + intent.steer * BAT_SPEED * dt).clamp(-reach, reach);
-
-    match game.phase {
-        Phase::Serve => {
-            at.translation.x = bat.translation.x;
-            at.translation.y = bat.translation.y + (BAT_SIZE.y + BALL_SIZE) / 2.0;
-            if intent.serve {
-                ball.velocity = Vec2::new(0.45, 1.0).normalize() * BALL_SPEED;
-                game.phase = Phase::Play;
-            }
-            return;
-        }
-        Phase::Lost | Phase::Cleared => {
-            if intent.restart {
-                for (brick, ..) in &bricks {
-                    commands.entity(brick).despawn();
-                }
-                build_wall(&mut commands, game.half_height);
-                let half_height = game.half_height;
-                *game = Game {
-                    phase: Phase::Serve,
-                    score: 0,
-                    lives: LIVES,
-                    broken: 0,
-                    half_height,
-                };
-            }
-            return;
-        }
-        Phase::Play => {}
-    }
 
     let mut p = at.translation.truncate() + ball.velocity * dt;
     let half_ball = BALL_SIZE / 2.0;
@@ -360,7 +417,7 @@ fn play(
         ball.velocity = ball.velocity.normalize() * speed;
         audio.play(sounds.rows[brick.row], 220);
         if game.broken == LANTERNS {
-            game.phase = Phase::Cleared;
+            next.set(Phase::Cleared);
         }
         break;
     }
@@ -369,26 +426,23 @@ fn play(
         audio.play(sounds.lost, 255);
         game.lives -= 1;
         ball.velocity = Vec2::ZERO;
-        game.phase = if game.lives == 0 {
+        next.set(if game.lives == 0 {
             Phase::Lost
         } else {
             Phase::Serve
-        };
+        });
     }
     at.translation.x = p.x;
     at.translation.y = p.y;
 }
 
-/// Rewrites the text when what it shows has changed.
-fn labels(game: Res<Game>, mut labels: Query<(&Label, &mut Text)>) {
-    if !game.is_changed() {
-        return;
-    }
+/// Rewrites the text. Runs when what it shows has changed: the score or the phase.
+fn labels(game: Res<Game>, phase: Res<State<Phase>>, mut labels: Query<(&Label, &mut Text)>) {
     for (label, mut text) in &mut labels {
         text.text = match label {
             Label::Score => format!("SCORE {:04}", game.score),
             Label::Lives => format!("LIVES {}", game.lives),
-            Label::Message => match game.phase {
+            Label::Message => match phase.get() {
                 Phase::Serve => "X: SERVE".into(),
                 Phase::Play => "".into(),
                 Phase::Lost => "THE NIGHT WINS - START: AGAIN".into(),
@@ -403,6 +457,7 @@ fn checks(
     stats: Res<FrameStats>,
     display: Res<Display>,
     game: Option<Res<Game>>,
+    phase: Res<State<Phase>>,
     bricks: Query<&Brick>,
     balls: Query<(&Transform, &Ball)>,
 ) {
@@ -424,7 +479,7 @@ fn checks(
     t.check("ten points a lantern", game.score == game.broken * 10);
     t.check(
         "the script never lets the ball past",
-        game.lives == LIVES && game.phase == Phase::Play,
+        game.lives == LIVES && *phase.get() == Phase::Play,
     );
     let ball = balls.single().ok();
     t.check(

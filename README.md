@@ -266,7 +266,7 @@ Every example with a ✅ under "Console" has passed its checks on a real PlaySta
 |---|---|:-:|:-:|
 | `rally` | **Pebble Rally**: three laps of a circuit against three computer drivers. Level, collision, props and cars from Blender | 7 | ✅ |
 | `scene` | **Hamlet**: a walk-around on the Blender layout, with an animated character, a flag on bones, collision and custom properties. The starter for `./x new` | 18 | ✅ |
-| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds | 7 | ✅ |
+| `bricks` | **Lantern Wall**: a bat-and-ball game made of quads, text and generated sounds; its phases are a Bevy state, its controls actions | 7 | ✅ (before its phases became a state) |
 | `forage` | **Dew Run**: a top-down collecting game; animated sprites from a sprite sheet drawn in code, a score and a clock | 10 | ✅ |
 | `tiles` | **Tile Trot**: a side-scrolling scene; a tile map with collision, an animated and mirrored sprite, parallax, a HUD with wrapped, aligned and shadowed text in a font from a picture | 29 | not yet |
 | `hopper` | **Pond Hop**: a 3D platform game; jumping on `Collision`, `SpawnPoint`, `Rotate`, pick-ups from `PropSpawn`, level restart | 12 | ✅ |

@@ -16,3 +16,5 @@ bevy_time = { version = "0.20", default-features = false }
 bevy_input = { version = "0.20", default-features = false }
 bevy_transform = { version = "0.20", default-features = false }
 bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: the phase of the game, and the schedules that run when it changes.
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }

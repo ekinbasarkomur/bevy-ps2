@@ -141,15 +141,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example bricks on screen](images/examples/bricks.png)
 
-**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine.
+**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine: its phases (serve, play, lost, cleared) are a Bevy state with a system for each, a new game is set up when a finished one is left (`OnExit`), and the bat is steered by actions read from its own `ActionState`.
 
 | | |
 |---|---|
 | Run | `./x pc bricks --run` (a window), `./x web bricks --run` (a browser), `./x ps2 bricks --release --run` (a console) |
 | Controls | Left stick or d-pad: move the bat. Cross: serve the ball. START: play again. In a test and on a console a script plays the first seconds. |
 | Checks | 7 on a PC (`./x pc bricks --test`) |
-| Console | Passed on a real PlayStation 2 |
-| Guide | [Sounds made in code](audio.md#sounds-made-in-code) |
+| Console | Passed on a real PlayStation 2. Not run there again since its phases became a Bevy state and its controls actions |
+| Guide | [Sounds made in code](audio.md#sounds-made-in-code), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/bricks/src/lib.rs` |
 
 ### `forage`
