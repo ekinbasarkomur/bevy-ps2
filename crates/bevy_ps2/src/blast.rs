@@ -88,7 +88,9 @@ impl BlastWalls {
     pub const OFF: BlastWalls = BlastWalls(None);
     /// A target is spared when the level's collision is in the straight line from the
     /// blast's middle to the middle of the target's collider. The level is the
-    /// [`InLevel`] of the blast's entity, or the one [`Levels`] has in play.
+    /// [`InLevel`] of the blast's entity (for a [`BlastOnHit`] or a [`BlastOnDeath`],
+    /// of the entity that has it), or the one [`Levels`] has in play, or the one
+    /// loaded scene that has collision; with none of them nothing shelters.
     pub const LEVEL: BlastWalls = BlastWalls(Some(wall_between));
 
     /// Whether walls shelter.
@@ -517,8 +519,12 @@ fn apply(
     own: Option<&InLevel>,
     (overlaps, sides, scenes, levels, blast_hits, blasted, found): &mut Applying,
 ) {
+    // The level: the entity's own, the one in play, or the only one there is.
     let level = if blast.walls.is_on() {
-        damage::level_of(scenes, levels, own)
+        damage::level_of(scenes, levels, own).or_else(|| match own {
+            Some(_) => None,
+            None => scenes.only_collision(),
+        })
     } else {
         None
     };
@@ -1326,10 +1332,15 @@ mod tests {
         at(&mut world, centre, (blast.blocked_by_walls(), level));
         frame(&mut world, FRAME);
         assert_eq!((health(&world, open), health(&world, behind)), (20.0, 60.0));
-        // Walls on and no level to ask: nothing shelters.
+        // Walls on and no level named: the only one there is is found.
         at(&mut world, centre, blast.blocked_by_walls());
         frame(&mut world, FRAME);
-        assert_eq!((health(&world, open), health(&world, behind)), (0.0, 20.0));
+        assert_eq!((health(&world, open), health(&world, behind)), (0.0, 60.0));
+        // A second level, and none named: which one is not known, and nothing shelters.
+        wall(&mut world, -50.0);
+        at(&mut world, centre, blast.blocked_by_walls());
+        frame(&mut world, FRAME);
+        assert_eq!(health(&world, behind), 20.0);
         assert!(BlastWalls::LEVEL.is_on() && !BlastWalls::OFF.is_on());
         assert!(BlastWalls::LEVEL != BlastWalls::default());
     }
