@@ -9,7 +9,7 @@ each platform promises, see [Three platforms](PLATFORMS.md).
 game                 your code: no_std, no platform-specific code            (games/, examples/)
 rules                game rules shared by the examples: health, death, teams     (crates/rules; optional)
 bevy_ps2             Bevy plugin: runner, time, gamepad, 2D, 3D, scenes, sound (crates/bevy_ps2)
-bevy_app, bevy_ecs   Bevy's core, unmodified, from crates.io
+bevy_app, bevy_ecs   Bevy's core from crates.io (two crates with a one-line patch: patches/)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
 ps2-rt               runtime: entry, print, heap, panic, f32, atomics        (crates/ps2-rt)
 ps2-sys              declarations of PS2SDK C functions                      (crates/ps2-sys)
@@ -198,7 +198,7 @@ top, down to a mark (`Screen::texture_mark`, `Screen::free_textures_since`). The
 list of free holes on purpose: with 4 MB and textures from 1 KB to 260 KB, holes would
 soon be too small for anything. That is where the rule for unloading comes from: a
 level's things are everything loaded since a mark, and they go together
-(see [Levels and loading](levels.md#3-the-rule-what-is-unloaded)).
+(see [Levels and loading](levels.md#the-rule-what-is-unloaded)).
 
 ## Ids of things that can be unloaded
 

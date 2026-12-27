@@ -2,8 +2,9 @@
 
 What the library of game rules beside the engine has, a heading for each. It is the
 crate `rules` (`crates/rules`), **not the engine**: a game depends on it, or copies the
-files it wants. [Rules are yours](rules.md) teaches it with a game; this page is for
-looking things up. The engine's own list is the [reference](reference.md).
+files it wants. [Rules are yours](rules.md) teaches it with a game, and its chapter has a section for each rule
+([health](rules/health.md), [sides and kinds](rules/sides-and-kinds.md),
+[pushes and deaths](rules/pushes-and-deaths.md)); this page is for looking things up. The engine's own list is the [reference](reference.md).
 
 ```toml
 rules = { path = "../../crates/rules" }
@@ -11,7 +12,8 @@ rules = { path = "../../crates/rules" }
 
 Every rule but `Team` has a plugin, and does nothing in a game that does not add it. No
 plugin adds another's: `BlastOnDeath` without `HealthPlugin` waits for deaths that
-nobody sends. Not run on a console yet.
+nobody sends. `Health`, `Resistance`, `KnockOnHit` and the four that answer a death have run on
+a console (`examples/reactions`, `examples/blast`); the others not yet.
 
 ## Health and death
 
@@ -142,7 +144,7 @@ Component: pushes the entity away from what hit it, by the hit's `Damage::knock`
 
 From Blender: `rules::knock::properties(&mut app)` registers the property `KnockOnHit` (the scale), with `KnockDrag`, `HitKind` and `MinDamage` beside it.
 
-Plugin: `KnockPlugin`. File: `crates/rules/src/knock.rs`. Guide: [Hits: A push](hits.md#a-push).
+Plugin: `KnockPlugin`. File: `crates/rules/src/knock.rs`. Guide: [Hits: A push](rules/pushes-and-deaths.md#a-push-knockonhit).
 
 ### `SoundOnDeath`
 

@@ -1,5 +1,5 @@
-//! The code of the guide "ECS and state machines" (docs/ecs-and-state-machines.md),
-//! compiled.
+//! The code of the guide "ECS and state machines" (docs/ecs-and-state-machines.md,
+//! docs/ecs/the-bot.md and docs/ecs/before-and-after.md), compiled.
 //!
 //! The guide quotes three kinds of code: pieces of real examples (this one, guards,
 //! states, actors, doors, lifecycle, bricks, hopper, bumps, gleamway), the earlier
@@ -727,7 +727,12 @@ fn every_snippet_of_the_guide_is_compiled_code() {
         lines(include_str!("../../gleamway/src/lib.rs")),
         lines(include_str!("../../gleamway/src/world.rs")),
     ];
-    let page = include_str!("../../../docs/ecs-and-state-machines.md");
+    // The chapter is three pages, read as one.
+    let page = concat!(
+        include_str!("../../../docs/ecs-and-state-machines.md"),
+        include_str!("../../../docs/ecs/the-bot.md"),
+        include_str!("../../../docs/ecs/before-and-after.md"),
+    );
     let (mut snippets, mut missing) = (0, Vec::new());
     // Odd pieces between the fences are snippets.
     for (at, snippet) in page.split("```").enumerate() {

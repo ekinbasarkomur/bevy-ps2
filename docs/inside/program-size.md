@@ -234,7 +234,10 @@ that code, but once the list is made, it is in the program: about 400 KB.
 bevy_ps2::small_app().add_plugins(Ps2Plugin).add_systems(Startup, setup).run();
 ```
 
-`gleamway` uses it.
+`gleamway` uses it. (That was the state before [4.1](#41-reflection-off). Since
+reflection became a feature that is off by default, `App::new()` makes no such list,
+and `small_app()` returns `App::new()`: it saves its 400 KB only in a game built with
+the `reflect` feature.)
 
 ### A size guard in CI
 
@@ -413,8 +416,8 @@ note on the setting: that code "runs once or seldom, and is about 40 % smaller s
 
 **The risk.** The code that does run per triangle, per sprite and per vector (packets
 for the GS, `Vec3` maths, `memcpy`) also stops being inlined: a one-instruction helper
-becomes a call each time. On a 294 MHz CPU that may cost frame time. That is the
-measurement the console is doing now.
+becomes a call each time. On a 294 MHz CPU that may cost frame time. That was then
+measured on a console: [What the console measured](#what-the-console-measured).
 
 ### What was tried
 
@@ -532,8 +535,9 @@ find such a thing: leave the new module's job out of its `on_add`, then put its
 parameters back one at a time, building `rally` each time.
 
 **Size everywhere, speed where the frame goes** (`exp/size-opt-z-hot`). The console
-build reads a file of its own, `tools/ps2-profile.toml`, with `"z"` for everything but
-the small crates whose code runs every frame:
+build reads a file of its own (on the branch `tools/ps2-profile.toml`; today
+`tools/build-settings/size-fast-frame.toml`, chosen with `--opt=size-fast-frame`), with
+`"z"` for everything but the small crates whose code runs every frame:
 
 ```toml
 [profile.release]
@@ -550,8 +554,8 @@ opt-level = 2
 ```
 
 and the same for `glam` (vector maths), `bevy_transform` and `compiler_builtins`
-(`memcpy` and friends). In `bevy_ps2` itself, the 22 functions a frame spends its time
-in (drawing, skinning, collision, transforms, animation) are marked one by one:
+(`memcpy` and friends). In `bevy_ps2` itself, the functions a frame spends its time
+in (22 on the branch, 27 today) (drawing, skinning, collision, transforms, animation) are marked one by one:
 
 ```rust
 #[optimize(speed)]
@@ -597,8 +601,10 @@ compile-time assertion in `bevy_ps2` holds the layout on the console target, and
 the same offsets the console target's assertion holds (it has not been run on a
 console with this patch yet).
 
-**Results so far.** +2 KiB. Nothing uses VU0 yet; this prepares for it. VU0 work is
-planned, so this patch is meant to stay.
+**Results so far.** +2 KiB. Nothing used VU0 when this was tried; it prepared for it.
+Since then the engine does use VU0 (transforms passed down to children, skinning and
+meshes cut at the edge of the view: [Vector maths on VU0](../vu0.md#where-the-engine-uses-vu0)), and the transform pass
+loads a `Transform`'s fields in this layout, so the patch stays.
 
 ## 7. All the results
 

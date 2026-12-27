@@ -71,7 +71,7 @@ name, the description or a tag; the tags beside it filter by one tag.
   same module, `web/player.js`. Under the picture: **Restart**, **Pause**, **Play by
   itself** and **Full size**. The game waits for you; **Play by itself** (or F1) starts
   it again playing by itself, as its test does (see
-  [Input](input.md#games-that-play-by-themselves)). The game has the keyboard while its
+  [Input](input/more.md#games-that-play-by-themselves)). The game has the keyboard while its
   picture has the orange frame; click anywhere else and the arrow keys scroll the page
   again. Clicking the picture also takes the mouse, for the right stick; Escape gives it
   back.
@@ -117,7 +117,7 @@ everything it needs already in it, so it reads even with scripts turned off:
 - **A search box** at the top (press `/` to get there): it finds pages and sections by
   their titles, their headings and their first words, and shows where each word was
   found. Arrows choose, Enter opens. The index is a file the site build writes
-  (`docs/search.js`, about 330 KB, loaded the first time the box is used): no server
+  (`docs/search.js`, about 1.2 MB, loaded the first time the box is used): no server
   and no other site is asked.
 - **Light or dark** as your system is set; code coloured as in the examples' pages, with
   a **Copy** button on each sample; tables that scroll sideways on a phone; a `#` beside
@@ -141,6 +141,24 @@ A row for a page in a folder that comes right after another page's row (the rows
 `inside/drawing.md` and its sister pages after `bevy-on-ps2.md`) is a chapter of that
 page: the sidebar shows it indented under it. A diagram in `docs/images/` may be an SVG
 file; it keeps its white background in the dark theme.
+
+**Chapters, and the small games' pages.** The book is chapters by topic: an example, a
+Blender property or a feature is a section of its topic's chapter, not a page
+([Contributing](../CONTRIBUTING.md#chapters-where-examples-features-and-properties-are-explained)).
+The one folder with an index of its own is `docs/examples/`: `docs/README.md` lists its
+index (`examples/README.md`), a table of every example, and the pages in the folder are
+the small complete games. The index says which pages are in the folder the same way
+`docs/README.md` does for the book: each `##` heading with a table is a sub-category,
+each row that links to a page of the folder is that page. On the site the folder is a
+group at the end of the sidebar; its sub-categories fold away, and the one the page is
+in is open. Such a page has a trail above its title (folder › sub-category, both links),
+and its previous and next pages stay inside the folder. A picture in a page of a folder
+is written `../images/<file>`, and a small one in a table as
+`<img src="../images/examples/<name>.png" width="128" alt="<name>">`.
+
+**Old addresses.** A page that was folded into a chapter keeps its address on the site:
+`tools/doc-moves.tsv` lists each old page with where its text went, and the builder
+writes a page at the old address that leads there.
 
 A page that the contents do not list still gets its page, under "More pages" at the
 end of the sidebar; the self-test counts that as a mistake. A row may also name a file

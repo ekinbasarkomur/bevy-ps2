@@ -13,8 +13,8 @@ use. Depend on it, or copy a file into your game and change it.
 
 ![The example thicket on screen](images/examples/thicket.png)
 
-Nothing on this page has been run on a console yet. It is built and checked on a PC
-and in the browser, and it compiles and links for the console
+Thicket has not been run on a console yet; the rules in `reactions` and `blast` have. It is
+built and checked on a PC and in the browser, and it compiles and links for the console
 ([console-todo/rules.md](../console-todo/rules.md) lists what to measure there).
 
 | You want | The engine gives you | The rule is | In the library |
@@ -74,6 +74,8 @@ And a `Damage` is three numbers that the engine carries and never reads:
 
 In thicket the gardener's two attacks are data, written once:
 
+From `examples/thicket/src/kinds/gardener.rs`, lines 31-34:
+
 ```rust
 /// A blow of the hoe: 2, physical (the kind a `Damage` is unless it says otherwise).
 pub const HOE: Damage = Damage::new(2.0);
@@ -96,6 +98,8 @@ rules = { path = "../../crates/rules" }
 
 Each rule is a component (data on the entity it is about) and a small system, and each
 has a plugin that adds the system. A game adds the plugins of the rules it uses:
+
+From `examples/thicket/src/lib.rs`, lines 95-107:
 
 ```rust
 .add_plugins((Ps2Plugin, UiPlugin, LevelFlowPlugin))
@@ -134,6 +138,8 @@ The gardener is a kind (one file, `src/kinds/gardener.rs`; kinds are explained i
 [The workflow](workflow/README.md)). Its `setup` gives every gardener its components.
 The engine's come first, then the rules:
 
+From `examples/thicket/src/kinds/gardener.rs`, lines 108-121:
+
 ```rust
 entity.insert((
     Model::prop("Gardener"),
@@ -153,6 +159,8 @@ entity.insert((
 
 `Health::new(5.0)` is five of five. The whole rule is this system of the library's
 (`health.rs`), which `HealthPlugin` adds:
+
+From `crates/rules/src/health.rs`, lines 176-196:
 
 ```rust
 for hit in hits.read() {
@@ -203,6 +211,8 @@ to 1.
 The bar at the top of the screen is the engine's [`Bar`](ui.md), drawn by its
 `UiPlugin`: a game without that plugin has the component and no picture of it. The game writes the
 gardener's health into it, in a system that runs only for a health that changed:
+
+From `examples/thicket/src/lib.rs`, lines 203-221:
 
 ```rust
 /// The bar shows the gardener's health, written only when the health changes.
@@ -259,6 +269,8 @@ the 0.6, so both count.
 To the engine `Damage::kind` is a number. The library gives two of them names and
 leaves the rest to you:
 
+From `crates/rules/src/resist.rs`, lines 25-30:
+
 ```rust
 pub mod kind {
     /// The kind of a blade, a fist, a fall: 0, what a `Damage` is unless `of_kind`
@@ -270,6 +282,8 @@ pub mod kind {
 
 Thicket adds one of its own:
 
+From `examples/thicket/src/lib.rs`, lines 78-80:
+
 ```rust
 /// A kind of damage of this game's own: spores. The first number the library leaves
 /// to games.
@@ -280,6 +294,8 @@ A `Resistance` on a target says what share of each kind it takes. The beetle's s
 lets a quarter of a blow through, and the mossling takes fire twice. Each is one line
 of its kind's `setup`:
 
+From `examples/thicket/src/kinds/beetle.rs`, lines 98-102:
+
 ```rust
 // The rules.
 Health::new(fields.number("Health")),
@@ -287,6 +303,8 @@ Resistance::NONE.taking(kind::PHYSICAL, fields.number("Shell")),
 Team(side::PESTS),
 DespawnOnDeath::after(0.3),
 ```
+
+From `examples/thicket/src/kinds/mossling.rs`, lines 39-42:
 
 ```rust
 Health::new(fields.number("Health")),
@@ -297,6 +315,8 @@ DespawnOnDeath::after(fields.number("Stays")),
 
 The rule is a system that changes each hit where it lies in the list, before health
 reads it:
+
+From `crates/rules/src/resist.rs`, lines 103-112:
 
 ```rust
 pub fn resist(mut hits: MessageMutator<HitLanded>, resistances: Query<&Resistance>) {
@@ -337,6 +357,8 @@ with the two numbers. `false`: there is no hit. No `HitLanded`, a projectile fli
 through without using up a pierce, and a swing has not counted the target.
 
 The library's `Team` is the smallest rule on it, "the two numbers differ":
+
+From `crates/rules/src/team.rs`, lines 41-54:
 
 ```rust
 /// What a [`Team`]'s [`HitGate`] asks: a hit is sent when the two teams differ.
@@ -383,6 +405,8 @@ library has three, each a component with its plugin:
 Thicket uses the first: a beetle lies for 0.3 seconds, a pod is gone at once. The
 other two are shown by `examples/reactions`:
 
+From `examples/reactions/src/lib.rs`, lines 305-307:
+
 ```rust
 SoundOnDeath::new(groan),
 BurstOnDeath::new(smoke, SMOKE).with_offset(Vec3::Y * 0.2),
@@ -402,6 +426,8 @@ goes when its owner dies.
 A spore pod bursts when it dies. The blast is the engine's: who is in reach, how far
 each is, which wall is in the way. *When* it goes off is the rule, and the rule is one
 loop of the library's (`blast.rs`):
+
+From `crates/rules/src/blast.rs`, lines 92-103:
 
 ```rust
 pub fn blast_on_death(
@@ -423,6 +449,8 @@ place, and sends the same messages a `Blast` on an entity would. A blast for any
 moment of your game (a fuse, a switch) is the same loop over another message.
 
 The pod's `setup`:
+
+From `examples/thicket/src/kinds/sporepod.rs`, lines 40-54:
 
 ```rust
 let burst = Damage::new(fields.number("Burst"))
@@ -460,11 +488,15 @@ The ember jar shows the other half of the line. Where a jar ends, embers hurt
 everything within 2.5 metres, less the further away, and nothing behind a wall. All of
 that is geometry, and all of it is the engine's ([Blasts](blast.md)):
 
+From `examples/thicket/src/kinds/gardener.rs`, lines 35-37:
+
 ```rust
 /// And the embers where it breaks: 3 of fire at the middle, less further out, nothing
 /// past two and a half metres, and nothing behind a wall.
 pub const EMBERS: Blast = Blast::new(2.5, Damage::new(3.0).of_kind(kind::FIRE)).blocked_by_walls();
 ```
+
+From `examples/thicket/src/kinds/gardener.rs`, lines 180-182:
 
 ```rust
 // Where it ends, on a pest or on the ground: the embers, for the
@@ -485,6 +517,8 @@ the mossling behind the hedge was Some(2.3786185) m from the embers
 A dewdrop gives 2 health to the gardener who walks into it. The engine says who
 touches what ([`Overlaps`](collision.md)); the rule is the library's `HealOnTouch`
 (`pickup.rs`):
+
+From `crates/rules/src/pickup.rs`, lines 72-87:
 
 ```rust
 for (entity, mut pickup) in &mut pickups {
@@ -507,6 +541,8 @@ for (entity, mut pickup) in &mut pickups {
 
 Someone whole walks through it and it stays. The dewdrop's kind gives it the rule and
 a shape to be touched by, a trigger that notices the gardener's layer:
+
+From `examples/thicket/src/kinds/dewdrop.rs`, lines 25-32:
 
 ```rust
 entity.insert((
@@ -531,6 +567,8 @@ later the gardener stands at the gate, whole.
 
 `ComeBack` is the rule, and the gardener's `setup` makes it from two of its fields:
 
+From `examples/thicket/src/kinds/gardener.rs`, lines 106-107:
+
 ```rust
 let mut back = ComeBack::after(fields.number("Back"));
 back.at = fields.entity("Gate");
@@ -547,7 +585,7 @@ starts none, and it raises the dead as well: it is a plain addition. That is why
 that happens, however it happened (`revive`, `reset`, or the game writing `now`):
 
 ```text
-the gardener fell at Some(Vec3(-4.9983406, 0.0, -2.2538269)), lay at Some(Vec3(-4.9983406, 0.0, -2.2538269)), revived [(1022, 71v0)], is at Some(Vec3(0.0, 0.0, 5.0)) with Some(5.0)
+the gardener fell at Some(Vec3(-4.9983406, 0.0, -2.2538269)), lay at Some(Vec3(-4.9983406, 0.0, -2.2538269)), revived [(1022, 83v0)], is at Some(Vec3(0.0, 0.0, 5.0)) with Some(5.0)
   ok    dead, the gardener lay where it fell
   ok    a second and a half after dying it stood at the gate, whole
 ```
@@ -557,6 +595,8 @@ for the message to be read.
 
 What "dead" means for everything else is also the game's. In thicket the gardener's
 own system does nothing for a dead gardener, and the beetles stand still:
+
+From `examples/thicket/src/kinds/gardener.rs`, lines 160-163:
 
 ```rust
 if health.is_dead() {
@@ -568,6 +608,8 @@ if health.is_dead() {
 ## Step 11: rules typed in Blender
 
 The scarecrow's kind has no line about rules:
+
+From `examples/thicket/src/kinds/scarecrow.rs`, lines 22-29:
 
 ```rust
 fn setup(entity: &mut EntityCommands, _: &Fields) -> Self {
@@ -585,6 +627,8 @@ Its rules are custom properties on the object, as you would type them in Blender
 with `ResistanceKind` = 1. These are the library's properties, not the engine's, so
 the game registers them. Each rule has a function that does it:
 
+From `examples/thicket/src/lib.rs`, lines 132-139:
+
 ```rust
 // The rules' own Blender properties, for the objects that are set up in the file:
 // each call registers a rule's properties with the game and describes them for the
@@ -597,7 +641,7 @@ rules::death::despawn_properties(&mut app);
 ```
 
 Each call does two things. It tells the game that the property makes the component
-(`app.property::<Health>("Health")`, [Scene rules](workflow/scene-rules.md)). And it
+(`app.property::<Health>("Health")`, [Your own properties](blender-properties.md#properties-that-become-components)). And it
 describes the property (its type, its range, what it is for), which every build
 writes into the game's `assets/properties.json`, where the Blender add-on finds it:
 the properties appear in the add-on's panel under the heading "Rules".
@@ -631,6 +675,8 @@ hit. `HitLanded::collider` names the part. What a part is *worth* is a rule: the
 library's `HurtScale(2.0)` beside the `Hurtbox`, and `HurtScalePlugin`, which
 multiplies each hit by the scale of the part it landed on, before resistance and
 health:
+
+From `crates/rules/src/part.rs`, lines 48-54:
 
 ```rust
 pub fn scale_parts(mut hits: MessageMutator<HitLanded>, scales: Query<&HurtScale>) {
@@ -669,6 +715,8 @@ frame is taken by health this frame, and the game reads `Hurt` and `Died` in its
 The sets are the library's, and public: a system of your own goes between them by
 name.
 
+From `examples/thicket/tests/guide.rs`, lines 81-85:
+
 ```rust
 // After the library's resistance, before its health.
 app.add_systems(
@@ -696,6 +744,8 @@ things make it work:
 3. **Run after `Ps2Systems::LateJobs`**, where the frame's hits are all there.
 
 Health as three hearts, where every hit takes one whatever its amount:
+
+From `examples/thicket/tests/guide.rs`, lines 25-60:
 
 ```rust
 /// How many hearts are left. No fractions, no time without harm.
@@ -739,6 +789,8 @@ pub fn add_hearts(app: &mut App) {
 A rule that changes a hit before another rule reads it uses `MessageMutator`. Armour
 that takes a fixed amount off every blow, placed before the library's health:
 
+From `examples/thicket/tests/guide.rs`, lines 68-78:
+
 ```rust
 #[derive(Component)]
 pub struct Armour(pub f32);
@@ -755,6 +807,8 @@ fn armour(mut hits: MessageMutator<HitLanded>, armours: Query<&Armour>) {
 
 And sides that are not "the numbers differ" are another function for the engine's
 `HitGate`:
+
+From `examples/thicket/tests/guide.rs`, lines 98-108:
 
 ```rust
 /// Guards and townsfolk never hit each other; bandits hit, and are hit by, everyone.
@@ -815,6 +869,14 @@ put the line back when you have seen it.
 | A reaction of your own to `Died` runs a frame late | It reads the message in `Update`, the frame after it was sent | That is the frame the library's own reactions answer in; to be earlier, run in `PostUpdate` after `RuleSet::Health` |
 | A thing with `DespawnOnDeath::after(0.0)` never bursts | Your own death system runs after `RuleSet::CleanUp` | Put it `.in_set(RuleSet::React)` |
 
+## Used in
+
+Every example in which `rules::` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+**None.** No example's code or assets have it.
+
 ## What it costs
 
 **A game without the library pays nothing.** `hello`, `quads` and `rally` are byte for
@@ -871,8 +933,14 @@ console yet: `console-todo/rules.md` says what to measure.
 
 ## Where to read on
 
-- [Hits](hits.md): hit areas, projectiles, shots, and the engine's reactions to a hit.
+- The other pages of this chapter have each rule with its settings, its Blender property,
+  its costs and the examples that use it: [Health, healing and coming
+  back](rules/health.md), [Sides, parts and kinds of damage](rules/sides-and-kinds.md),
+  [Pushes, and what a death does](rules/pushes-and-deaths.md).
+- [The `thicket` example](rules/thicket.md): how to play it, and what its checks prove.
+- [The rules library: every component](rules-reference.md): for looking things up.
+- [Hits](hits.md): hit areas, projectiles, shots, and the engine's
+  [reactions](hits/reactions.md) to a hit.
 - [Blasts](blast.md): damage over an area.
 - [The workflow](workflow/README.md): kinds, fields, and properties from Blender.
 - `crates/rules/src/`: the rules themselves, each a file you can read in a minute.
-- `examples/thicket/`: the game of this page.

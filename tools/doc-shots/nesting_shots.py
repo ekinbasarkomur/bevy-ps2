@@ -1,4 +1,4 @@
-"""Takes the picture of collections inside collections that docs/workflow/addon-roles.md
+"""Takes the picture of collections inside collections that docs/workflow/addon.md
 shows. Run by tools/doc-shots/run.sh.
 
     blender --window-geometry 0 0 1280 800 --python nesting_shots.py -- <out-folder>

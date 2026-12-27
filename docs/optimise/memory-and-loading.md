@@ -24,7 +24,7 @@ the same limits on the PC and the web.
 - **For:** knowing which budget is filling and what fills it.
 - **Our status:** **partly built.** Every budget is enforced on all three platforms
   ([Performance](../performance.md#memory-budgets)). Totals: `ps2_rt::heap::used()` and
-  `peak()` (`crates/ps2-rt/src/heap.rs:61`, `:66`), `Display::free_texture_kb()`, the
+  `peak()` (`crates/ps2-rt/src/heap.rs`, `:66`), `Display::free_texture_kb()`, the
   program's size at every build, the [build report](../performance.md#the-build-report)
   (assets by kind), `tools/size-by-crate.py` (the program by crate). Not built: the heap
   by owner (allocations tagged with who made them) and one view of all three budgets with
@@ -61,7 +61,7 @@ mark at once, like taking plates off the top of a stack.
 - **For:** the second level's memory coming back without holes.
 - **Our status:** **built, not run on a console.** `Levels::switch_to`
   (`crates/bevy_ps2/src/levels.rs:84`), `Scenes::unload_since`
-  (`crates/bevy_ps2/src/scene.rs:1626`), and the same on `Display` and `Meshes`. Round two
+  (`crates/bevy_ps2/src/scene.rs`), and the same on `Display` and `Meshes`. Round two
   levels six times: memory the same to the byte from the third round on, video memory and
   entity counts the same every round *(PC)*. Guide: [Levels and loading](../levels.md).
   Counters: `heap::used()`, `free_texture_kb()`.
@@ -108,10 +108,10 @@ Cut loading into small parts, do one each frame, and draw a frame in between.
 - **Runs on:** main CPU.
 - **For:** the screen freezing while a level loads.
 - **Our status:** **built, not run on a console.** `Loading`
-  (`crates/bevy_ps2/src/scene.rs:919-937`): a part is 64 KB of a file
-  (`scene.rs:766`), one texture decoded and copied to video memory, about 2,000
+  (`crates/bevy_ps2/src/scene.rs`): a part is 64 KB of a file
+  (`scene.rs`), one texture decoded and copied to video memory, about 2,000
   triangles handed to the renderer, or a level's collision. `Levels::progress()` gives
-  0 to 1 for a loading bar ([A loading screen](../levels.md#4-a-loading-screen)). How
+  0 to 1 for a loading bar ([A loading screen](../levels.md#a-loading-screen)). How
   long a part takes from a disc is not measured, and nothing counts it.
 - **Used in:** no sourced example.
 
@@ -157,7 +157,7 @@ mesh, collision, list of objects and bounding ball.
   (`crates/bevy_ps2/src/tiles.rs`). Each tile still has one collision grid of at most
   64 cells a side, whose cells grow to cover a wider one (a 512 m tile: 8 m cells). The
   converter does not cut a level into tiles: they are made in Blender
-  ([From Blender](../BLENDER.md#a-world-in-tiles)). Example `fields`.
+  ([From Blender](../tiles.md#a-world-in-tiles)). Example `fields`.
 - **Used in:** no sourced example of fixed tiles (Jak and Daxter's world is in levels,
   two at a time, see [streaming](#streaming-the-world)).
 

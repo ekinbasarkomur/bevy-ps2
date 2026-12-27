@@ -4,7 +4,7 @@ Part of [the optimisation catalog](README.md). Questions about where things are:
 under my feet, what does this line hit, what overlaps what. Everything here runs on the
 main CPU (EE); the heavy preparation (building the structures) belongs in the converter,
 when the level leaves Blender, so that the console only reads. How to *use* the engine's
-collision is in [Collision and movement](../collision.md); this page is about what makes
+collision is in [Collision](../collision.md); this page is about what makes
 it cheap or dear.
 
 **Status:** of the 13 techniques here, 1 is built and run on a console (the level's
@@ -57,8 +57,8 @@ triangles that reach into it.
 |---|---|
 | Runs on | main CPU; built when the level loads |
 | Our status | **built, run on a console** |
-| Evidence | `Collision` in [`scene.rs`](../../crates/bevy_ps2/src/scene.rs): 4 m cells, at most 64 a side, at most 65,535 triangles; `ground` and `push_out` (0.10.0; the walk-around `scene` ran on a console, [Performance](../performance.md#what-things-cost)); rays walk the grid ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs), `Collision::ray` and `segment`: 0.11.0, **not** run on a console) |
-| Reach for it | "rays and collision are expensive": number of queries and time of one. No counter in the engine, and no count of triangles per cell |
+| Evidence | `Collision` in [`scene.rs`](../../crates/bevy_ps2/src/scene.rs): 4 m cells by default (another size on request, 0.5 to 32 m), at most 64 a side, at most 65,535 triangles; `ground` and `push_out` (0.10.0; the walk-around `scene` ran on a console, [Performance](../performance.md#what-things-cost)); rays walk the grid ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs), `Collision::ray` and `segment`: 0.11.0, **not** run on a console) |
+| Reach for it | "rays and collision are expensive": number of queries and time of one. `CollisionStats` counts the questions, the cells and the triangles tried; the build prints the triangles a cell; no time counter |
 
 **How it works.**
 
@@ -86,7 +86,7 @@ Larger, and many triangles gather in each cell and a query slows down; smaller, 
 triangle is written into many cells: more memory and little gain. Counted in the R5900
 interpreter on a ground of 4 m triangles: going from 4 m cells to 2 m ones made a steep
 ray 20 % faster for 2.6 times the memory. The tables are in
-[Collision and movement: which structure](../collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
+[What collision costs: which structure](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter).
 
 **Limits.** A flat ray crosses many cells and is dear. In a level with floors above each
 other, each cell holds every floor's triangles ([several floors](#levels-with-several-floors)).
@@ -97,11 +97,14 @@ A level that mixes very large and very small triangles was not tried.
 - It keeps one list per cell (`Vec<Vec<u16>>`), not two flat arrays.
 - It builds the grid on the console when the level loads, from the `COL_` collection,
   not in the converter.
-- The cell is fixed at 4 m. That is right for the island, whose ground triangles are
-  about 4 m, and slow for a level of 1 m triangles, by the interpreter's count. The
-  research's improvements: the converter picks the cell from the triangles' median edge
-  (clamped to 1–8 m, with an override) and reports the cell size, the bytes, and the
-  largest and mean number of triangles a cell; one grid per tile of the level.
+- The cell is 4 m unless the game asks otherwise. That is right for the island, whose
+  ground triangles are about 4 m, and slow for a level of 1 m triangles, by the
+  interpreter's count. The converter now picks a cell from the size of the
+  level's triangles, writes it into the `COL_` file and prints it with the number of
+  triangles a cell; a game takes it with `Scenes::use_converter_cells(true)` (off by
+  default), or names a cell itself with `Collision::from_triangles_with_cell`
+  ([Choosing the cell size](../collision/costs.md#choosing-the-cell-size)). Not run on
+  a console. Still missing from the research's list: one grid per tile of the level.
   **A cell size chosen by the converter is built beside the fixed one** (0.12.0 work):
   the converter writes it and `Scenes::use_converter_cells(true)` uses it. Measured on a
   PC, it helps a level of small triangles (The Pond: 1.5 m cells, 30–60 % fewer
@@ -144,7 +147,7 @@ ray misses a box, everything under it is ruled out by that one test.
 half the memory. For a box query (the triangles around a body) it is better than the
 grid: it hands the body 9.7 triangles where a 4 m grid hands 62.8. For rays, a grid with
 cells the size of the triangles is faster
-([the tables](../collision.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter)).
+([the tables](../collision/costs.md#which-structure-for-level-collision-counted-in-the-r5900-interpreter)).
 
 **What the repository does differently.** The trial's tree has float nodes and is built
 at start-up; the trial's own notes say to build it in the converter and lay it out for
@@ -276,7 +279,7 @@ step: step up, move and slide, step down.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | [`Character`](../collision.md#5-the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../collision.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
+| Evidence | [`Character`](../characters.md#the-character-controller) ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)): ball at the waist pushed out of walls, floor point, ceiling point, `step`, `max_slope`, gravity, jump; the sideways move cut into up to 4 pieces no longer than the radius; 0.11.0, not run on a console ([the roadmap](../ROADMAP.md)). Beside it, `CharacterShape::Capsule`: the three stages below with `sweep_capsule`, a ledge guard (`max_drop`) and crouching with a room test ([guide](../characters.md#a-capsule-crouching-and-a-ledge-guard), `examples/walker`); 0.12.0 work, PC about 0.5 µs a walk against the ball's 0.1, console expected, not measured |
 | Reach for it | a character that slides, tips over or creeps down slopes as a physics body; target 0.5 ms a frame (no counter for the controller: it is inside `update_micros`) |
 
 **How it works**, in the three stages of Bullet's controller:
@@ -301,7 +304,7 @@ is pushed out of walls by one ball at the waist, jumps, falls and lands on the f
 under its feet. Its known limits: it does not feel a wall lower than its waist; it
 walks under a low beam whatever its height; it does not stand on colliders, moving
 platforms or other characters; it does not stop at a ledge; and it steps by real time,
-not a fixed step ([Collision: the character controller](../collision.md#5-the-character-controller)).
+not a fixed step ([A character that walks and jumps: the character controller](../characters.md#the-character-controller)).
 Both ways are built; which one feels and costs better is for a console measurement and
 playing to decide.
 
@@ -318,7 +321,7 @@ Keep a third-person camera out of walls: come in at once, ease back out.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | `FollowCamera` with `walls` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs), `keep_out` with `Collision::segment`); [Cameras: keeping it out of walls](../camera.md#2-keeping-it-out-of-walls); `console-todo/camera.md` |
+| Evidence | `FollowCamera` with `walls` ([`camera.rs`](../../crates/bevy_ps2/src/camera.rs), `keep_out` with `Collision::segment`); [Cameras: keeping it out of walls](../camera.md#the-right-stick-and-keeping-out-of-walls); `console-todo/camera.md` |
 | Reach for it | the camera goes into a wall or looks from behind one |
 
 **How it works.** Test from the character's head to where the camera wants to be. If
@@ -343,7 +346,7 @@ Two subtleties:
 margin), not a ball, and eases out with an exponential blend (`lerp` by speed × seconds);
 it comes in at once (the cut is applied after the easing). `.ball(radius)` makes it
 sweep a ball, and `.spring()` eases with a critically damped spring, as described here
-([Cameras](../camera.md#2-keeping-it-out-of-walls), `examples/walker`).
+([Cameras](../camera.md#the-right-stick-and-keeping-out-of-walls), `examples/walker`).
 
 ---
 
@@ -400,7 +403,7 @@ ends.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | `overlaps` in [`collide.rs`](../../crates/bevy_ps2/src/collide.rs): sorted on the low x, swept, 256 pairs; [Collision: costs and limits](../collision.md#6-costs-and-limits) |
+| Evidence | `overlaps` in [`collide.rs`](../../crates/bevy_ps2/src/collide.rs): sorted on the low x, swept, 256 pairs; [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits) |
 | Reach for it | `Overlaps::dropped()` and `pairs().len()`; no time counter for the pass (inside `late_micros`) |
 
 **How it works.** Take each collider's start and end along one axis (x). Sort by start.
@@ -423,7 +426,7 @@ z), all the ranges overlap and it falls back to testing every pair.
 
 **Measured on a PC** (an Apple M-series laptop): 200 colliders spread over the ground,
 11 µs; all in one row, 125 µs. Expected, not measured, on a console: 0.2 to 0.5 ms for
-200 spread colliders ([Collision: costs and limits](../collision.md#6-costs-and-limits)).
+200 spread colliders ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)).
 
 **How it could be better.** Choose the axis along which positions are most spread (the
 largest variance of the three), each frame or now and then, instead of a fixed one.
@@ -446,7 +449,7 @@ and leaving and stops nothing.
 |---|---|
 | Runs on | main CPU; set in Blender (`Trigger`, `Layers`, `Mask` properties) |
 | Our status | **built, not run on a console** |
-| Evidence | `Collider.layers`, `mask`, `trigger` ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)), tested before any geometry; started and ended by comparing sorted lists; [Collision: colliders and layers](../collision.md#3-colliders-and-layers), [triggers from Blender](../collision.md#4-triggers-from-blender) |
+| Evidence | `Collider.layers`, `mask`, `trigger` ([`collide.rs`](../../crates/bevy_ps2/src/collide.rs)), tested before any geometry; started and ended by comparing sorted lists; [Collision: colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers), [triggers from Blender](../collision/colliders-and-triggers.md#trigger-zones) |
 | Reach for it | many things of one kind that need not notice each other: twenty coins are 190 pairs |
 
 **How it works.** Each collider carries two 16-bit numbers: *layers* (what I am) and
@@ -476,7 +479,7 @@ of.
 |---|---|
 | Runs on | main CPU; the converter for the surface type |
 | Our status | **partly built**: the colliders, not the surface type (0.12.0 work, not run on a console) |
-| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../collision.md#3b-hit-queries-shots-aiming-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
+| Evidence | [`hits.rs`](../../crates/bevy_ps2/src/hits.rs): `Overlaps::ray_colliders`, `sweep_ball_colliders`, `first_hit`, `first_ball_hit`, `hits_in_ball`, `hits_in_capsule`, `View::aimed_at`; `examples/targets`; [Collision: hit queries](../aim.md#hit-queries-shots-and-swings). The surface type: searched `surface type`, `material_id`, `SurfaceKind`: nothing; `Hit` holds distance, point and normal |
 | Reach for it | the surface type: a game that needs to know if it hit stone, grass or something climbable; `HitStats` counts the collider questions and the shapes they test |
 
 **How it works.** For colliders, use the same sorted list as the
@@ -495,7 +498,7 @@ Keep a tall building's floors from all being tested by every ground query.
 |---|---|
 | Runs on | main CPU; the converter |
 | Our status | **not built** |
-| Evidence | cells hold every floor's triangles ([`scene.rs`](../../crates/bevy_ps2/src/scene.rs)); `ground` picks the highest floor not above the point plus `step`, which is correct but tests them all; [Collision: costs and limits](../collision.md#6-costs-and-limits) |
+| Evidence | cells hold every floor's triangles ([`scene.rs`](../../crates/bevy_ps2/src/scene.rs)); `ground` picks the highest floor not above the point plus `step`, which is correct but tests them all; [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits) |
 | Reach for it | a level with many floors over each other and slow ground queries; no per-cell count to show it |
 
 **How it works**, one of three ways:

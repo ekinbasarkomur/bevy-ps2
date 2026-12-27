@@ -4,9 +4,14 @@
 not spawn. It **writes down a wish**, and Bevy carries the wishes out a moment later, at
 a known point. In Godot the nearest thing is `call_deferred` and `queue_free`.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md). What
+`Commands` can do (spawn, insert, despawn) is in
+[Bevy in brief: entities and commands](../bevy-in-brief.md#entities-and-commands); this
+page is about *when* it is done.
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 216-221:
 
 ```rust
 fn spawn_coin(mut commands: Commands, coins: Query<(), With<Coin>>) {
@@ -39,6 +44,8 @@ was asked for**. The example checks it: the square spawned by `OnEnter(Game::Pla
 in frame 11 is counted as drawn in frame 11.
 
 ## In the example
+
+From `examples/lifecycle/src/lib.rs`, lines 784-814:
 
 ```rust
 /// `Order::Input`: ✕ catches a star.
@@ -111,6 +118,8 @@ Rules: welcome
 `commands.spawn(..).id()` returns the `Entity` straight away, although the entity is not
 there yet. You may keep it, put it in a component, and give more commands for it:
 
+From `examples/lifecycle/tests/pages.rs`, lines 224-225:
+
 ```rust
 let coin = commands.spawn(Coin).id();
 commands.entity(coin).insert(Transform::from_xyz(10.0, 0.0, 0.0));
@@ -141,9 +150,50 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
   end of the schedule they are done. To do something next frame, see
   [Recipes](recipes.md#do-something-in-the-next-frame).
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `press`, `count`,
-  `welcome`; the checks "a star", "press could not see the star it asked for" and "what
-  a state's OnEnter spawns is drawn in that frame".
+Every example in which `.despawn` or `commands.trigger` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `.despawn` at `examples/bot/tests/guide.rs` line 520 | Only in the old code its guide test keeps |
+| [`bricks`](../examples/bricks.md) | `.despawn` at `examples/bricks/src/lib.rs` line 348 | A brick that is hit |
+| [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `.despawn` at `examples/bumps/src/lib.rs` line 546 | A coin that is taken |
+| [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `.despawn` at `examples/echoes/src/lib.rs` line 299 | The sound that circles, when it is taken away |
+| [`embers`](../particles/examples.md#the-embers-example) | `.despawn` at `examples/embers/src/lib.rs` line 672 | The whole scene, before it measures one emitter alone |
+| [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.despawn` at `examples/extras/src/lib.rs` line 478 | The copies of a prop |
+| [`gallery`](../examples/gallery.md) | `.despawn` at `examples/gallery/src/lib.rs` line 202 | The prop on show, before the next one |
+| [`gleamway`](../examples/gleamway.md) | `.despawn` at `examples/gleamway/src/lib.rs` line 473 | What belonged to the play-through that ended |
+| [`guards`](../sight/guards.md#the-guards-example) | `.despawn` at `examples/guards/src/lib.rs` line 752 | Its cast, when its script starts again |
+| [`hopper`](../examples/hopper.md) | `.despawn` at `examples/hopper/src/lib.rs` line 311 | A gem's marker, and the gem with it |
+| [`lifecycle`](example.md#the-lifecycle-example) | `commands.trigger` at `examples/lifecycle/src/lib.rs` line 837 | An event, answered by its observers |
+| [`menu`](../ui.md#the-menu-example) | `.despawn` at `examples/menu/src/lib.rs` line 305 | What drifted about in the game that ended |
+| [`platformer`](../2d/bodies.md#the-platformer-example) | `.despawn` at `examples/platformer/src/lib.rs` line 481 | Its cast, when its script starts again |
+| [`screens`](../ui/screens.md#the-screens-example) | `.despawn` at `examples/screens/src/lib.rs` line 604 | What belonged to the game that ended |
+| [`sparks`](../particles/examples.md#the-sparks-example) | `.despawn` at `examples/sparks/src/lib.rs` line 159 | The emitters there are too many of |
+| [`stress`](../measuring/time-and-memory.md#the-stress-example) | `.despawn` at `examples/stress/src/lib.rs` line 185 | The turning shapes, when their number changes |
+| [`tweens`](../time/tweens.md#the-tweens-example) | `.despawn` at `examples/tweens/src/lib.rs` line 354 | A shot that has arrived |
+| [`walker`](../characters.md#the-walker-example) | `.despawn` at `examples/walker/src/lib.rs` line 519 | The hidden box, once it was counted |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `.despawn` at `examples/workflow/src/lib.rs` line 286 | The first guard, to see the spawner make another |
+
+Every example spawns with `Commands`; the table lists the ones that also *despawn* by
+hand or trigger an event, where the moment matters most. In `examples/lifecycle` the
+checks to read are "a star", "press could not see the star it asked for" and "what a
+state's OnEnter spawns is drawn in that frame".
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- Commands are kept in a list per system and carried out in order; the list keeps its
+  room from frame to frame. Spawning many entities in one frame costs what the spawns
+  cost, not more for being deferred.
+
+## Related
+
 - [Bevy in brief: entities and commands](../bevy-in-brief.md#entities-and-commands).
+- [Setup and teardown of one object](objects.md): what runs when a command is carried
+  out.

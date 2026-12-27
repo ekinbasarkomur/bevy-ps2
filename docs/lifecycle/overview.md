@@ -8,6 +8,8 @@ it each.
 
 ## The smallest game with every moment in it
 
+From `examples/lifecycle/tests/pages.rs`, lines 55-64:
+
 ```rust
 fn main() {
     App::new()
@@ -22,7 +24,11 @@ fn main() {
 ```
 
 `add_systems(WHEN, WHAT)` is the whole idea: the first argument is a schedule (a
-moment), the second a function or several.
+moment), the second a function or several. Reading the block from the top: the plugins
+come first (the engine, and Bevy's states); `init_state` makes the state and its
+schedules; then four systems are put in four moments. `run()` starts the game and
+does not come back. What an `App` is, and what a plugin adds to it, is in
+[Bevy in brief](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console).
 
 ## What runs when
 
@@ -81,6 +87,8 @@ Run the example and the right-hand list on its screen is this, live.
 
 Every system of the example begins by adding a line to a resource:
 
+From `examples/lifecycle/src/lib.rs`, lines 703-712:
+
 ```rust
 /// `Update`, in every state, paused or not.
 fn always(
@@ -95,6 +103,8 @@ fn always(
 ```
 
 and the checks compare a frame's lines with a list:
+
+From `examples/lifecycle/src/lib.rs`, lines 1153-1156:
 
 ```rust
     t.check(
@@ -119,7 +129,7 @@ it runs once a frame and its query hands it every entity with the right componen
 | `_ready` of one node | A component's `on_add` hook, or a system with `Query<.., Added<T>>` | [One object](objects.md) |
 | `_process(delta)` | A system in `Update` with a query; `Res<Time>` gives `delta_secs()` | [Update systems](update.md) |
 | `_physics_process(delta)` | The engine's frame is already fixed: 50 or 60 a second. For a step of your own, `FixedUpdate` | [Time and the fixed frame](fixed-frame.md) |
-| `_input(event)`, `Input.is_action_just_pressed` | No callback: ask the `Gamepad` in any system, `pad.just_pressed(GamepadButton::South)` | [The engine's place](engine.md#input), [Input](../input.md) |
+| `_input(event)`, `Input.is_action_just_pressed` | No callback: ask the `Gamepad` in any system, `pad.just_pressed(GamepadButton::South)`. Named actions: the action map | [The engine's place](engine.md#input), [Input](../input.md) |
 | `_enter_tree`, `_exit_tree` of a scene | `OnEnter(state)`, `OnExit(state)` | [States](states.md) |
 | `_exit_tree` of one node, `queue_free()` | `on_remove` hook, `RemovedComponents<T>`; `commands.entity(e).despawn()` | [One object](objects.md) |
 | Signals (`emit_signal`, `connect`) | A message (many readers, read in a schedule) or an observer (runs at once) | [Messages and observers](messages.md) |
@@ -128,7 +138,7 @@ it runs once a frame and its query hands it every entity with the right componen
 | Autoload (a singleton) | A resource: `Res<Score>`, `ResMut<Score>` | [Bevy in brief](../bevy-in-brief.md#resources) |
 | `get_tree().paused = true`, `process_mode` | A paused state, `run_if(in_state(..))` on what must stop, and `Time<Virtual>::pause()` | [Sub-states and pausing](pause.md) |
 | `call_deferred`, `await get_tree().process_frame` | `Commands` (applied a moment later); a message read next frame | [Commands](commands.md), [Recipes](recipes.md#do-something-in-the-next-frame) |
-| `Timer` node | Bevy's `Timer` ticked by a system, or the engine's `Delay` and `Cooldown` components | [Time and the fixed frame](fixed-frame.md) |
+| `Timer` node | Bevy's `Timer` ticked by a system, or the engine's `Delay` and `Cooldown` components | [Time and the fixed frame](fixed-frame.md), [Time](../time.md#timers-delays-and-cooldowns) |
 
 ## Try changing
 
@@ -154,7 +164,7 @@ Each row was tried on `examples/lifecycle` by making the change and running
 
 ## See it in
 
-[`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): the checks named "the first
-frame" and "a frame in which nothing happens". Every other example has the same frame;
-[`examples/quads`](../../examples/quads/src/lib.rs) is the shortest one with `Startup`
-and `Update`.
+[`examples/lifecycle`](example.md): the checks named "the first frame" and "a frame in
+which nothing happens". Every other example has the same frame;
+[`examples/quads`](../first-programs.md#the-quads-example) is the shortest one with
+`Startup` and `Update`.

@@ -1,25 +1,40 @@
 # Getting started
 
-This page takes you from a computer with nothing installed to a game running on a PC, in
-a browser and on a PlayStation 2. You need a console only for the last part; everything
-else works without one.
+This chapter takes you from a computer with nothing installed to a game running on a PC,
+in a browser and on a PlayStation 2, and then reads the code of the first two programs
+with you. You need a console only for one part; everything else works without one.
 
-**At the end of this page you will have** the tools installed on macOS, Linux or
+![About 500 small coloured squares on a dark blue screen, a larger yellow square in the middle](images/examples/quads.png)
+*`quads`, the first program with a picture that you will run: 500 bouncing squares and
+one that you steer.*
+
+**At the end of this chapter you will have** the tools installed on macOS, Linux or
 Windows (through WSL); the engine's code on your machine; an example built and checked
 on your computer, played in a window and in a browser, and (if you have a console with a
-network adapter) run on a real PS2; and a game of your own, ready for
-[Your first game](first-game.md).
+network adapter) run on a real PS2; a game of your own, ready for
+[Your first game](first-game.md); and you will have read, line by line, the smallest
+program (`hello`) and the first one that draws (`quads`), and changed both.
 
-It takes about half an hour, most of it waiting for downloads and the first build.
+It takes about half an hour, most of it waiting for downloads and the first build. The
+two tours of code take as long again, and are worth it: every later chapter builds on
+them.
 
-On this page: [the path](#the-path-at-a-glance) · [what you need](#what-you-need) ·
-[installing](#installing-step-by-step) · [get the code](#get-the-code) ·
-[Python packages](#python-packages) · [a PC](#first-run-a-pc) ·
-[a browser](#first-run-a-browser) · [the gallery](#the-examples-in-the-gallery) ·
-[a PlayStation 2](#first-run-a-playstation-2) · [your own game](#your-own-game) ·
-[the six modes](#the-six-modes) · [environment variables](#environment-variables) ·
-[the API documentation](#the-api-documentation) ·
-[if something goes wrong](#if-something-goes-wrong).
+In this chapter:
+
+- [The path at a glance](#the-path-at-a-glance): the seven steps, on one screen.
+- [What you need](#what-you-need) and [installing, step by step](#installing-step-by-step),
+  for macOS, Linux and Windows.
+- [Get the code](#get-the-code) and the [Python packages](#python-packages).
+- The first run on [a PC](#first-run-a-pc), in [a browser](#first-run-a-browser), in
+  [the gallery](#the-examples-in-the-gallery) and on
+  [a PlayStation 2](#first-run-a-playstation-2).
+- [Your own game](#your-own-game): one command.
+- [The `hello` example](first-programs.md#the-hello-example): the smallest program, read line by line.
+- [The `quads` example](first-programs.md#the-quads-example): the first picture, and your first experiments.
+- To look things up: [the six modes](#the-six-modes) of `./x`,
+  [environment variables](#environment-variables),
+  [the API documentation](#the-api-documentation) and
+  [if something goes wrong](#if-something-goes-wrong).
 
 ## The path at a glance
 
@@ -227,6 +242,8 @@ software model of the PS2's graphics chip, inside a PS2's memory limits, and the
 compared the picture's checksum with the one a real console produces. (The work time
 is this machine's, not a console's.) A test opens no window and uses no sound device,
 so it runs the same on a machine that has neither, such as a CI server.
+[The `quads` example](first-programs.md#the-quads-example), further down, reads this program's code with
+you and says what each of the seven checks proves.
 
 To see and play the game, run it:
 
@@ -241,7 +258,7 @@ the arrow keys are the d-pad, Space is ✕, Enter is START (the full table is in
 [Input](input.md#keyboard-and-mouse), and the terminal prints it when the window opens).
 Escape gives the mouse back; Escape again, or closing the window, ends the game. A game
 that plays by itself in its test waits for you here; F1 lets it play by itself (see
-[Input](input.md#games-that-play-by-themselves)). `--run` builds the game with the `window`
+[Input](input/more.md#games-that-play-by-themselves)). `--run` builds the game with the `window`
 feature of `bevy_ps2`, which `--test` and a plain `./x pc <game>` leave out.
 
 Without a display the game still runs, with one line saying that there is no window.
@@ -340,13 +357,14 @@ same `target/ps2/release/` folder) next to the program.
 ## Your own game
 
 ```sh
-./x new mygame             # a name of up to 8 letters, digits, - or _
+./x new mygame             # a name of 1 to 8 of a-z, 0-9, - or _, starting with a letter
 ./x web mygame --run
 ```
 
 That creates `games/mygame/` from a starter you can walk around in. The next page,
 [Your first game](first-game.md), turns it into a small game. To understand the code
-you will find in it first, read [Rust in brief](rust-in-brief.md) and
+you will find in it first, read the two tours below, of [`hello`](first-programs.md#the-hello-example)
+and [`quads`](first-programs.md#the-quads-example), and then [Rust in brief](rust-in-brief.md) and
 [Bevy in brief](bevy-in-brief.md).
 
 `games/` is inside the engine's checkout (git ignores what is in it). To keep the game
@@ -395,7 +413,7 @@ switch of the build is in [Settings and environment variables](settings.md).
 | `PS2HOSTNAME` | `./x ps2 … --test/--run` | The console's address |
 | `PS2DEV_IMAGE` | `./x ps2`, `--iso` | The Docker image with the PS2 toolchain (default `ps2dev-local`) |
 | `PS2_REGION=ntsc` | PC | A 640x448 picture at 60 Hz instead of PAL's 640x512 at 50 Hz |
-| `PS2_CLOCK=frame` | PC | The game's time steps exactly one TV frame per update, so a run repeats to the bit ([Display options](display.md#3-the-clock)) |
+| `PS2_CLOCK=frame` | PC | The game's time steps exactly one TV frame per update, so a run repeats to the bit ([Display options](display.md#a-clock-that-steps-one-tv-frame)) |
 | `PS2_ASPECT=wide` | PC | The picture is drawn for a 16:9 TV and the window takes that shape |
 | `PS2_DUMP=file.ppm` | PC | Writes each frame's picture to that file (the last frame stays); with `PS2_DUMP_FRAME=120` as well, only that frame |
 | `PS2_FAST=1` | PC | Does not wait for real time between frames (tests set it) |
@@ -432,10 +450,14 @@ What most often goes wrong at each step:
 [Troubleshooting](troubleshooting.md) lists every message you may meet and what to do
 about each.
 
-## Where to go next
+## Related chapters
 
 - [Your first game](first-game.md): turn the starter into a small game, step by step.
 - [The PlayStation 2, explained](ps2-explained.md): the machine your game runs on.
 - [Rust in brief](rust-in-brief.md) and [Bevy in brief](bevy-in-brief.md): the language
-  and the engine, as much as a game needs.
+  and the engine, as much as a game needs. Bevy in brief goes on from the tour of
+  `quads` above.
+- [2D games](2d.md): rectangles, pictures, text and tile maps, after `quads`.
+- [Troubleshooting](troubleshooting.md) and
+  [Settings and environment variables](settings.md): every message, every switch.
 - [The book's contents](README.md): every guide.

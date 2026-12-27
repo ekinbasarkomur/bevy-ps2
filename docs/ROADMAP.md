@@ -169,10 +169,12 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   an Emission material in Blender is baked (`Mesh3d::unlit`); `Sun`, `Ambient`, and a
   second vector-unit program for them (`examples/dusk`, `vu1test`).
 - ~~Blob shadows, a sky backdrop~~ Done (0.10.1): `BlobShadow`, on the floor
-  `Collision::ground` finds; `Sky`, three colours that follow the horizon. Still to do:
-  scrolling texture coordinates (water, lava). The vector
-  unit reads a mesh's texture points from where they lie, so scrolling needs either an
-  offset in both of its programs or a copy of the mesh's corners rewritten each frame.
+  `Collision::ground` finds; `Sky`, three colours that follow the horizon. Scrolling
+  texture coordinates (water, lava) were still to do then and are written since: see
+  point 4 below. (The vector
+  unit reads a mesh's texture points from where they lie, so scrolling needed either an
+  offset in its programs or a copy of the mesh's corners rewritten each frame; the
+  offset was chosen.)
 - **Put off to the next version**, in this order. Each needs its arithmetic measured on
   a console and built into the software model first, so that PC and console draw the
   same pixels:
@@ -189,7 +191,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
      `mixes` and `glow`; compare it with this one there before deleting it.)
   2. ~~Particles as an engine feature: an emitter of fixed size, no allocation per
      frame, drawn in one batch.~~ Written (unreleased): the `Emitter` component, in
-     2D and 3D, `examples/embers`, [Effects](effects.md#particles). **Not run on a
+     2D and 3D, `examples/embers`, [Effects](particles.md#emitters). **Not run on a
      console**: its times there are not known (the cost table has an empty column),
      and its particles are added to the picture with the arithmetic of point 1. Left
      for later: particles that turn, a picture that changes through a sheet's frames
@@ -363,7 +365,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list. (`bevy_state` already
   builds and runs off-console in `examples/menu` and `examples/screens`; it has not been
   on a console. It stays a dependency of the games that want it: see the pause pattern
-  in [ui.md](ui.md#5-pause).)
+  in [ui.md](ui/screens.md#pause).)
 
 ### 1.0.0 — Finish
 - ~~A window on the PC build.~~ Done (after 0.10.1): `./x pc <game> --run` shows the

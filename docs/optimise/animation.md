@@ -9,7 +9,7 @@ matrix sums of bending on the vector unit VU0; moving it to VU1 is the next step
 of rigid parts), 2 are partly built (skinning, with its matrix work on VU0 measured on a
 console; mixing two animations), 1 is built but not run on a console (two-bone inverse
 kinematics, 0.12.0 work) and 1 is not built (updating far characters less often). The guides for what exists are
-[More for models](../models.md) and [Vector maths on VU0](../vu0.md).
+[Models, materials and copies](../models.md) and [Vector maths on VU0](../vu0.md).
 
 **Where the numbers come from.** The VU0 skinning figures were **measured on a console**
 ([Vector maths on VU0](../vu0.md#results-on-the-console)). The VU1 skinning figures are a
@@ -27,7 +27,7 @@ the order in which to make it cheaper.
 |---|---|
 | Runs on | main CPU, with the matrix sums on VU0 (macro mode); later VU1 |
 | Our status | **partly built**: bent once per position, two bones a corner, bone sums on VU0 (run on a console); no skinning counter, nothing on VU1, every skinned mesh bent every frame whether seen or not |
-| Evidence | [`skin.rs`](../../crates/bevy_ps2/src/skin.rs) (one bend per position, not per corner: changelog 0.10.0); two bones a corner ([More for models](../models.md#3-mixing-two-animations), "Two bones per corner still"); `ps2_rt::vu0::skin_point_normal` ([`vu0.rs`](../../crates/ps2-rt/src/vu0.rs)), measured on a console: `puppet` 3,970 → 3,434 µs a frame ([Vector maths on VU0](../vu0.md#results-on-the-console), changelog 0.11.0) |
+| Evidence | [`skin.rs`](../../crates/bevy_ps2/src/skin.rs) (one bend per position, not per corner: changelog 0.10.0); two bones a corner ([Mixing animations, events and things held in a hand](../animation/mixing-and-events.md#mixing-and-cross-fading-animations), "Two bones per corner still"); `ps2_rt::vu0::skin_point_normal` ([`vu0.rs`](../../crates/ps2-rt/src/vu0.rs)), measured on a console: `puppet` 3,970 → 3,434 µs a frame ([Vector maths on VU0](../vu0.md#results-on-the-console), changelog 0.11.0) |
 | Reach for it | "animation and hierarchy are expensive": `late_micros`. There is no counter for skinning alone; compare a run with and without the character |
 
 **How it works.** Each corner is tied to one or a few bones, with weights. Its new place:
@@ -80,7 +80,7 @@ is bent.
 |---|---|
 | Runs on | main CPU (moving the parts), VU1 (drawing them as ordinary meshes) |
 | Our status | **built, run on a console** |
-| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../models.md#5-attaching-to-a-bone) (0.11.0, not run on a console). There is no example of a rigid-part character as such |
+| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../animation/mixing-and-events.md#things-attached-to-bones) (0.11.0, not run on a console). There is no example of a rigid-part character as such |
 | Reach for it | skinning is too dear (`late_micros`); counters `late_micros` and `vu1_meshes` (one fixed cost a part) |
 
 **How it works.** Instead of one bent mesh, the character is separate pieces: upper arm,
@@ -107,7 +107,7 @@ knee must be, without any inverse cosine.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** |
-| Evidence | `two_bone_ik` and `FootIk` ([`ik.rs`](../../crates/bevy_ps2/src/ik.rs)), without `acos`; `examples/feet`; [More for models](../models.md); changelog, Unreleased |
+| Evidence | `two_bone_ik` and `FootIk` ([`ik.rs`](../../crates/bevy_ps2/src/ik.rs)), without `acos`; `examples/feet`; [Feet on the ground, hands on points](../ik.md); changelog, Unreleased |
 | Reach for it | a hand that must touch a grip, feet that float above or sink into a slope; no counter |
 
 **How it works.** An arm is two bones (upper arm `a`, forearm `b`) and three points:
@@ -163,7 +163,7 @@ pose made by code can join an animation.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built**: a cross-fade and a held blend of two animations; layers on masks of bones, override or additive (not run on a console) |
-| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [More for models: mixing two animations](../models.md#3-mixing-two-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
+| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [Mixing animations: mixing two animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
 | Reach for it | a pose that jumps in one frame when the animation changes; a pose made by code (climbing) that cannot be mixed with an animation; the cost is inside `late_micros` |
 
 **How it works.** Two poses are mixed bone by bone: positions along a straight line,
@@ -192,7 +192,7 @@ keys.
 |---|---|
 | Runs on | main CPU; the converter for the keys |
 | Our status | **partly built, not run on a console** |
-| Evidence | out of the draw distance a skinned mesh is not bent, if asked for (`DrawDistance::resting_skins`, [`draw_distance.rs`](../../crates/bevy_ps2/src/draw_distance.rs), [Draw distance](../draw-distance.md#7-figures-with-bones)); inside it there is no rate by distance (searched `stagger`): skinned meshes are bent every frame in or out of view ([`skin.rs`](../../crates/bevy_ps2/src/skin.rs)); level of detail is not for boned meshes ([the roadmap](../ROADMAP.md), [More for models: level of detail](../models.md#2-level-of-detail)); `tools/gltf2scene.py` reduces no keys (searched `reduce`, `simplif`, `tolerance`: only palette reduction) |
+| Evidence | out of the draw distance a skinned mesh is not bent, if asked for (`DrawDistance::resting_skins`, [`draw_distance.rs`](../../crates/bevy_ps2/src/draw_distance.rs), [Draw distance](../draw-distance.md#figures-with-bones)); inside it there is no rate by distance (searched `stagger`): skinned meshes are bent every frame in or out of view ([`skin.rs`](../../crates/bevy_ps2/src/skin.rs)); level of detail is not for boned meshes ([the roadmap](../ROADMAP.md), [More for models: level of detail](../lod.md)); `tools/gltf2scene.py` reduces no keys (searched `reduce`, `simplif`, `tolerance`: only palette reduction) |
 | Reach for it | "many characters": `late_micros`; there is no counter per character |
 
 **How it works.**

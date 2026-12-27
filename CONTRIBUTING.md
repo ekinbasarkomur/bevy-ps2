@@ -65,7 +65,7 @@ cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -p rule
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node
 tools/matrix ps2                   # every PS2 program builds (needs Docker)
-python3 tools/check-docs.py        # no dead links; the reference covers every type
+python3 tools/check-docs.py        # no dead links; every type, example, feature and property has its page
 ```
 
 and, if you have a console:
@@ -106,12 +106,13 @@ An example is a small program that shows one thing and checks itself.
    with the script that makes them (`make-*.py`), so their origin is plain.
 5. Keep a frame's work modest (the budget is 20 ms on a 294 MHz CPU), and say in the
    header and the changelog whether it has been run on a console.
-6. Add a row to the README's example table, a section in
-   [docs/examples.md](docs/examples.md) (what it shows, how to run it, its controls,
-   its checks, its guide; `tools/check-docs.py` fails without the two), a section or an
-   example in the guide of its feature, an entry under `[Unreleased]` in
-   `CHANGELOG.md`, and, if it cannot run on some platform, a line with the reason in
-   the skip list at the top of `tools/matrix`.
+6. Add a row to the README's example table and the example's section in the chapter of
+   its topic: `python3 tools/doc-page.py example <name> --chapter=docs/<chapter>.md`
+   writes it from the header and the checks, and you fill in what it marks `TODO`
+   ([Chapters](#chapters-where-examples-features-and-properties-are-explained);
+   `tools/check-docs.py` fails without the two). Add an entry under `[Unreleased]` in
+   `CHANGELOG.md`, and, if it cannot run on some platform, a line with the reason in the
+   skip list at the top of `tools/matrix`.
 7. Run `./x pc <name> --test`, `./x web <name> --test`, `./x ps2 <name> --release`.
 
 ## Commits
@@ -135,24 +136,66 @@ Everything is documented, old and new. The check enforces the parts it can:
 | What | Where it must be |
 |---|---|
 | A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
-| A component, message or set of the rules library (`crates/rules`) | A heading in `docs/rules-reference.md`; its Blender properties in the table of `docs/BLENDER.md` |
-| An example | A row in the README's tables and a section in `docs/examples.md` |
-| A custom property or a name the converter or the loader reads from Blender | The table in [docs/BLENDER.md](docs/BLENDER.md#every-property-and-name-in-one-table) |
+| An example | A row in the README's tables, a row in [docs/examples/README.md](docs/examples/README.md), and its section in the chapter of its topic (a larger game: its page `docs/examples/<name>.md`) |
+| A feature | A row in the README's Features table that links to its section in a chapter, and a row in [docs/features.md](docs/features.md) |
+| A custom property or a name the converter or the loader reads from Blender | Its section in the chapter of its topic, which says which examples use it; a row in [docs/properties.md](docs/properties.md) and in the table of [the Blender guide](docs/blender/in-the-game.md#every-property-and-name-in-one-table) |
+| A component, message or set of the rules library (`crates/rules`) | A heading in [docs/rules-reference.md](docs/rules-reference.md). A Blender property of the library: its section in the [rules chapter](docs/rules.md), a row in [docs/properties.md](docs/properties.md) and in the table of [the Blender guide](docs/blender/in-the-game.md#rules-of-the-game-from-the-library) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
 | A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
 | A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |
 
-A guide's section on a feature has a small example, what it costs, and "not run on a
-console" where that is true.
+### Chapters: where examples, features and properties are explained
 
-**Pictures.** A picture goes in `docs/images/<page>/`, as a PNG of about 200 KB at
-most, with alt text that says what is in it and a caption in italics under it. No
-names of people and no paths of a home folder may be visible in one. The pictures of
-Blender are made by a script, so that they can be made again when Blender or the
-conventions change: `tools/doc-shots/run.sh` opens Blender for half a minute on a small
-scene it builds in memory, with a settings folder of its own, and writes
-`docs/images/blender/`. The pictures in `docs/images/examples/` are each example's
-thumbnail from the gallery: `./x gallery`, then `python3 tools/doc-shots/examples.py`.
+The book is chapters by topic (`docs/<topic>.md`). A chapter explains a topic whole: what
+it is, the smallest code, the Blender side, each Blender property of the topic, the
+examples that show it with a tour of their code, what happens when you change something,
+common mistakes, costs. There is no page per feature or per property. A chapter that
+grows past about 900 lines is cut at its `##` headings into a head page and a few
+sub-pages in a folder of the same name (`docs/collision.md` and `docs/collision/sweeps.md`):
+real units of the topic, never one page per feature. Each new page gets a row in
+[docs/README.md](docs/README.md) right under its head page's row, which is how the site
+nests it.
+
+- **An example** has a section in the chapter of its topic, under a heading
+  ``The `<name>` example``, with these sub-sections one level down: *Run it*, *A tour of
+  the source*, *What it checks*, *Ideas to change*, *Uses*. Start it with
+  `python3 tools/doc-page.py example <name> --chapter=docs/<chapter>.md` and fill in what
+  it marks `TODO`. A whole small game has a page of its own instead
+  (`--page`: `docs/examples/<name>.md`).
+- **A Blender property** has a section under a heading ``The `<Name>` property`` with
+  *Value and default*, *The same from code*, *What the converter and the loader do*, *Try
+  changing* and *Used in*: `python3 tools/doc-page.py property <Name> --chapter=docs/<chapter>.md`.
+- **A feature** is a section of a chapter with a *Try changing* and a *Used in* under it:
+  `python3 tools/doc-page.py feature "<Title>" --chapter=docs/<chapter>.md`.
+
+Three tables at the end of the book list everything with a link to its section:
+[Examples](docs/examples/README.md), [All features](docs/features.md) and
+[All properties](docs/properties.md). `python3 tools/doc-page.py index` keeps them in
+step (a new section's row arrives under "Not sorted yet": move it to its category; the
+"Shown by" column of the properties table is written from each property's *Used in*) and
+writes two things by looking through every example's code and assets:
+
+- under every *Used in*: the table of every example that uses the feature or property,
+  with file and line. The sentence above the table names the words looked for
+  ("Every example in which `Fog` or `NoFog` is found ..."): change the words there. The
+  third column ("What it does there") and the text under the table are yours.
+- under every example's *Uses*: the table of every feature and property found in it.
+
+**Code in the book is quoted from the examples, never made up.** Write a line
+``From `examples/mist/src/lib.rs`, lines 160-166:`` above the code block (line numbers
+are optional). `tools/check-docs.py` fails when the block is no longer in that file;
+`python3 tools/doc-page.py quotes` writes the line numbers again after the code moved.
+
+**A row of a "Try changing" table must be true**: make the change and run the example on
+a PC, or read it from the code and name the function that decides.
+
+When a section's heading changes, its links change: `tools/check-docs.py` names every
+dead one. A page that was folded into a chapter keeps its old address on the site
+through `tools/doc-moves.tsv` (old page, where it went); keep the second column right.
+
+`tools/check-docs.py` fails when an example or a property has no section, when a
+sub-section is missing, when a `TODO` is left, when quoted code is gone, or when a
+table is out of step.
 
 ## Versions and releases
 

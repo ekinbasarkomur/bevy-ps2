@@ -4,9 +4,11 @@ A system in `Startup` runs **once**, in the first frame, before any `Update`. It
 where a game sets itself up: loads files, spawns what stays for the whole game, starts
 the first level. In Godot this is `_ready` of the main scene.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md).
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 71-80:
 
 ```rust
 fn main() {
@@ -37,13 +39,15 @@ the rest run in the same frame ([the whole order](overview.md#what-runs-when)).
 
 ## In the example: two systems in order
 
-From `examples/lifecycle`:
+`examples/lifecycle` sets up in two steps, and says so on the `App`:
 
 ```rust
         .add_systems(PreStartup, says("PreStartup"))
         .add_systems(Startup, (load, build).chain())
         .add_systems(PostStartup, ready)
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 471-494:
 
 ```rust
 /// The first `Startup` system: what the others need.
@@ -103,6 +107,8 @@ And one trap the other way round. In a game with states, **`OnEnter` of the firs
 runs before `Startup`**. The example shows it: `OnEnter(Game::Title)` asks for the
 resource that `load` makes, as an `Option`, and writes down what it found:
 
+From `examples/lifecycle/src/lib.rs`, lines 550-558:
+
 ```rust
 /// `OnEnter(Game::Title)`: the title's text, which goes when the title is left.
 fn open_title(mut commands: Commands, palette: Option<Res<Palette>>, mut log: ResMut<Log>) {
@@ -119,6 +125,8 @@ In frame 0 the log says `NOT there yet`; when the game comes back to the title l
 (frame 71) it says `is there`. So: **what a state's `OnEnter` needs is made on the
 `App`**, with `.insert_resource(..)`, not in `Startup`. The example does that for
 everything its state schedules use:
+
+From `examples/lifecycle/src/lib.rs`, lines 328-333:
 
 ```rust
         // Resources that state schedules use are made here, not in `Startup`: the first
@@ -153,8 +161,8 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 
 ## See it in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `load`, `build`, `ready`,
-  `open_title`; the checks "the first frame" and "Startup found no Gamepad".
+- [`examples/lifecycle`](example.md): `load`, `build`, `ready`, `open_title`; the
+  checks "the first frame" and "Startup found no Gamepad".
 - [`examples/pictures`](../../examples/pictures/src/lib.rs): pictures loaded from files
   in `Startup`.
 - [`examples/levels`](../../examples/levels/src/lib.rs): a character loaded for the

@@ -6,7 +6,8 @@ this is a signal, with one difference: a signal calls its listeners at once, a m
 waits until the reading system's turn comes. When you do want "at once", there is the
 **observer**.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md). The
+short version is in [Bevy in brief: messages](../bevy-in-brief.md#messages).
 
 | | Message | Observer |
 |---|---|---|
@@ -20,6 +21,8 @@ Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
 `EventReader` and `EventWriter`; in 0.20 "event" means what an observer gets.)
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 186-206:
 
 ```rust
 #[derive(Message)]
@@ -56,6 +59,8 @@ as the reader runs every frame.
 
 `examples/lifecycle` has one writer and two readers, on purpose on both sides of it:
 
+From `examples/lifecycle/src/lib.rs`, lines 411-419:
+
 ```rust
                 (early_reader, press).chain().in_set(Order::Input),
                 (
@@ -70,6 +75,8 @@ as the reader runs every frame.
 
 `press` writes `Caught`. `early_reader` is chained before it, `count` is in the set
 after it:
+
+From `examples/lifecycle/src/lib.rs`, lines 769-778:
 
 ```rust
 /// `Order::Input`, before [`press`]: it reads what [`press`] wrote, a frame late.
@@ -112,10 +119,13 @@ after the writer**: [Update systems](update.md#order-nothing-is-promised-unless-
 ## How long a message lives
 
 A message can be read in the frame it was written and in the frame after. Then Bevy
-drops it. That holds while the game is paused too (a check: of two messages written
-in frames 33 and 39 of a pause that ends in frame 40, the rules hear only the second). A reader that runs every frame never notices. One that does not run for a
-while (behind a `run_if`) misses what was written meanwhile. The example has such a
-reader: `late_reader` reads `Caught` for the first time when the game is over.
+drops it. That holds while the game is paused too
+([Messages during a pause](pause.md#messages-during-a-pause)). A reader that runs every
+frame never notices. One that does not run for a while (behind a `run_if`) misses what
+was written meanwhile. The example has such a reader: `late_reader` reads `Caught` for
+the first time when the game is over.
+
+From `examples/lifecycle/src/lib.rs`, lines 894-905:
 
 ```rust
 fn late_reader(
@@ -146,6 +156,8 @@ The engine writes its own messages (`OverlapStarted`, `Landed`, `AnimationEvent`
 star appears in frame 20, the engine finds that it overlaps the catcher late in frame
 20, and `hits` reads the message in frame 21:
 
+From `examples/lifecycle/src/lib.rs`, lines 876-883:
+
 ```rust
 /// `Order::Show`: the engine looks for overlaps after `Update`, so its message about
 /// the star that landed in the catcher is read here a frame after the star appeared.
@@ -161,6 +173,8 @@ To read them **in the frame they are written**, put the reader in `PostUpdate` a
 order it after the engine's work that writes them, by name
 ([`Ps2Systems`](engine.md#ordering-against-the-engine)). The example does:
 
+From `examples/lifecycle/src/lib.rs`, lines 440-441:
+
 ```rust
                 // After the engine has found this frame's overlaps.
                 hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
@@ -171,13 +185,13 @@ the star appeared (a check). `OverlapStarted` and `OverlapEnded` are written by 
 jobs; `Landed`, `Jumped` and the animation events by the jobs before them, so
 `.after(Ps2Systems::Jobs)` is enough for those.
 
-One consequence of the late read, also in the example: the third star is spawned in frame 60 and
-despawned by the state change at the start of frame 61, and its `OverlapStarted` is
-read later in frame 61. **A message can name an entity that is gone.** Look entities
+One consequence of the late read, also in the example: the third star is spawned in
+frame 60 and despawned by the state change at the start of frame 61, and its
+`OverlapStarted` is read later in frame 61. **A message can name an entity that is gone.** Look entities
 up with `query.get(entity)` and skip the ones that are not there.
 
 The exceptions are what the engine does **before** `Update`, in `PreUpdate`: its
-menus, fade and text box ([Menus](../ui.md)), and the level flow. `LevelLoaded`,
+menus, fade and text box ([Menus, HUDs and screens](../ui.md)), and the level flow. `LevelLoaded`,
 `LevelUnloaded`, `LevelExitTaken` and `LevelPhaseChanged` are read by a system in
 `Update` in the same frame; in `examples/doors`, `LevelLoaded` is read in the frame
 the level appears ([Levels in the cycle](levels.md#runs-when)). `LevelLoaded` is also
@@ -189,12 +203,16 @@ so a reader that only runs while the game plays still gets it.
 An observer is a function tied to an event. It runs when the event is triggered, not in
 a schedule:
 
+From `examples/lifecycle/src/lib.rs`, lines 185-188:
+
 ```rust
 /// An event for an observer: "the score went up". The observer runs when the command
 /// that triggers it is carried out, not when a schedule comes round to it.
 #[derive(Event)]
 struct Scored;
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 1045-1048:
 
 ```rust
 /// An observer of the game's own event.
@@ -217,7 +235,7 @@ Bevy also triggers events itself when components come and go: `On<Add<Star>>` ru
 every `Star` put on an entity ([Setup and teardown of one object](objects.md)). The
 engine uses one such observer: when an object from Blender gets its `Properties`, the
 components you registered for them are added
-([Your own properties as components](../BLENDER.md#your-own-properties-as-components)).
+([Your own properties](../blender-properties.md#your-own-properties)).
 
 Prefer messages. An observer runs in the middle of someone else's work, so its place in
 the frame is wherever the trigger happened to be, which is harder to reason about than
@@ -246,13 +264,43 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **Keeping an `Entity` from a message for later** without checking that it still
   exists.
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `Caught`, `press`,
-  `count`, `early_reader`, `late_reader`, `Scored`, `cheer`, `hits`; the checks "a
-  star", "the frame after: the system before the writer" and "a reader that first read
-  when the game was over".
-- [`examples/doors`](../../examples/doors/src/lib.rs): four engine messages read by one
-  system.
-- [`examples/motor`](../../examples/motor/src/lib.rs): `Jumped` and `Landed` counted.
+Every example in which `add_message`, `MessageWriter` or `commands.trigger` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `add_message` at `examples/bot/src/lib.rs` line 152; `MessageWriter` at line 245 | `Spotted`: a bot gives chase |
+| [`city`](../city.md#the-city-example) | `add_message` at `examples/city/src/tour.rs` line 37 | A tile came or went |
+| [`lifecycle`](example.md#the-lifecycle-example) | `add_message` at `examples/lifecycle/src/lib.rs` line 341; `MessageWriter` at line 708; `commands.trigger` at line 837 | A message, one read a frame later, and an event |
+| [`moves`](../characters/moves.md#the-moves-example) | `MessageWriter` at `examples/moves/src/lib.rs` line 662 | A hit without a hitter, sent by hand |
+| [`players`](../input/more.md#the-players-example) | `MessageWriter` at `examples/players/src/lib.rs` line 234 | Asks for rumble |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `add_message` at `examples/projectiles/src/lib.rs` line 148 | What stopped a ball |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `add_message` at `examples/thicket/tests/guide.rs` line 57; `MessageWriter` at line 37 | A message of your own from the guide: `Fainted`, written when the last heart is gone |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `add_message` at `examples/workflow/src/lib.rs` line 190 | What a spawner made |
+
+These are the examples that *write* messages of their own or trigger an event. Nearly
+every example *reads* the engine's messages; two to start with:
+[`examples/doors`](../../examples/doors/src/lib.rs) (four engine messages read by one
+system) and [`examples/motor`](../../examples/motor/src/lib.rs) (`Jumped` and `Landed`
+counted). In `examples/lifecycle` the checks to read are "a star", "the frame after:
+the system before the writer" and "a reader that first read when the game was over".
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- A message type is two lists that swap once a frame; writing one is a push. Nothing
+  is allocated per frame once the lists have grown to the game's busiest frame.
+- An observer is an entity, and a trigger is a command: it runs when the commands are
+  carried out.
+
+## Related
+
 - [Bevy in brief: messages](../bevy-in-brief.md#messages).
+- [The engine's place in the frame](engine.md): when each of the engine's messages is
+  written.
+- [Levels in the cycle](levels.md): `LevelLoaded` and its siblings.

@@ -38,7 +38,7 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **`Shoot`**: one `first_hit` per shot; expected the cost docs/collision.md gives for
   a ray plus the colliders' part.
 
-Write the figures into docs/hits.md, section 13 "Costs and limits", in place of "Not
+Write the figures into docs/hits.md and docs/hits/hit-areas.md, in place of "Not
 run on a console yet" at the top, and into the feature row of README.md.
 
 ## Sizes (Mac, 26 December 2026)

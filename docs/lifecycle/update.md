@@ -5,9 +5,13 @@ on an NTSC one. Nearly all of a game is here. In Godot this is `_process(delta)`
 one difference that changes everything: the system is not on an object. It runs once and
 its query gives it all the objects.
 
-Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
+Part of [How a game runs](README.md). Shown by [`examples/lifecycle`](example.md).
+Queries and system parameters themselves are in
+[Bevy in brief: systems and queries](../bevy-in-brief.md#systems-and-queries).
 
 ## The smallest one
+
+From `examples/lifecycle/tests/pages.rs`, lines 87-99:
 
 ```rust
 #[derive(Component)]
@@ -61,6 +65,8 @@ the engine never runs two at once), but **which one first is Bevy's choice**, an
 choice can change when you add a third system. `examples/lifecycle` has two systems with
 no order between them, and counts:
 
+From `examples/lifecycle/src/lib.rs`, lines 409-410:
+
 ```rust
                 // No order between these two: Bevy may run either first.
                 (left, right).run_if(in_state(Game::Title)),
@@ -74,11 +80,15 @@ There are three ways to give an order.
 
 **1. `.chain()`**, for a few systems that belong together:
 
+From `examples/lifecycle/src/lib.rs`, line 411:
+
 ```rust
                 (early_reader, press).chain().in_set(Order::Input),
 ```
 
 **2. `.before()` and `.after()`**, for one system against another, or against a set:
+
+From `examples/lifecycle/src/lib.rs`, line 404:
 
 ```rust
                 always.before(Order::Input),
@@ -87,6 +97,8 @@ There are three ways to give an order.
 **3. System sets**, for a game with more than a handful of systems. A set is a name for
 a step of the frame; you order the steps once and then say which step each system is in.
 The example has three:
+
+From `examples/lifecycle/src/lib.rs`, lines 127-136:
 
 ```rust
 /// The three steps of `Update`, always in this order.
@@ -100,6 +112,8 @@ enum Order {
     Show,
 }
 ```
+
+From `examples/lifecycle/src/lib.rs`, lines 395-400:
 
 ```rust
         // The three steps of `Update` in order; the first two only while the game runs.
@@ -163,11 +177,36 @@ what the example logged.
   there.** Tweens, animations and characters move after `Update`:
   [The engine's place in the frame](engine.md).
 
-## See it in
+## Used in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): the sets `Order`, the
-  systems `left` and `right`, the checks "a star" and "two systems without an order".
-- [`examples/quads`](../../examples/quads/src/lib.rs): two `Update` systems over 500
-  entities.
-- [`examples/motor`](../../examples/motor/src/lib.rs): a game whose `Update` only writes
-  what characters want; the engine moves them.
+Every example in which `configure_sets`, `SystemSet` or `run_if` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`bot`](../ecs/the-bot.md#the-bot-example) | `run_if` at `examples/bot/src/lib.rs` line 163 | The bots think only while the game is played |
+| [`bricks`](../examples/bricks.md) | `run_if` at `examples/bricks/src/lib.rs` line 158 | Each phase has its systems |
+| [`doors`](../levels/flow.md#the-doors-example) | `run_if` at `examples/doors/src/lib.rs` line 176 | Nobody walks while a level loads |
+| [`gleamway`](../examples/gleamway.md) | `run_if` at `examples/gleamway/src/lib.rs` line 353 | The title screen plays by itself |
+| [`levels`](../levels/example.md#the-levels-example) | `run_if` at `examples/levels/src/lib.rs` line 196 | The loading screen moves only while it shows |
+| [`lifecycle`](example.md#the-lifecycle-example) | `configure_sets` at `examples/lifecycle/src/lib.rs` line 396; `SystemSet` at line 128; `run_if` at line 399 | Three sets in order, and two that rest in a pause |
+| [`menu`](../ui.md#the-menu-example) | `run_if` at `examples/menu/src/lib.rs` line 131 | The menu's keys work only while a menu is open |
+| [`screens`](../ui/screens.md#the-screens-example) | `run_if` at `examples/screens/src/lib.rs` line 298 | The talk runs only on its screen |
+
+Every example has `Update` systems; the table lists the ones that put a *condition* on
+them or order them with sets. Two plain ones to read first:
+[`examples/quads`](../first-programs.md#the-quads-example) (two `Update` systems over 500 entities) and
+[`examples/motor`](../../examples/motor/src/lib.rs) (a game whose `Update` only writes
+what characters want; the engine moves them). In `examples/lifecycle` the checks to
+read are "a star" and "two systems without an order".
+
+## What it costs
+
+- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
+  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
+  the 4096 KiB a program may have).
+- A system that runs and finds nothing costs the call and an empty loop. A run
+  condition is a small system of its own, worked out every frame.
+- The console has one core: systems run one after the other, and no time is spent
+  deciding what may run side by side.

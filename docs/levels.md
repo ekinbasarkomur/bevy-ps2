@@ -1,99 +1,185 @@
 # Levels and loading
 
-A game with more than one level: taking a level away so that its memory comes back,
-bringing the next one in behind a loading screen, and putting enemies and pickups where
-the level says. `examples/levels` does all of it with two levels and is the place to
-copy from; `examples/doors` is the one for doors between levels set up with components
-([step 7](#7-level-flow-by-components-and-messages)):
+A game with more than one level keeps one of them in memory at a time. This chapter is
+about taking a level away so that its memory comes back, bringing the next one in behind
+a loading screen that keeps moving, and putting the player, the enemies and the pickups
+where the level says they go.
+
+![A hamlet with a hut, a windmill and a pond; a line of text reads HAMLET VISIT 3, 873 KB VIDEO FREE](images/examples/levels.png)
+*`examples/levels`: the hamlet on its third visit. The line of text counts the visits
+and the free video memory, which is the same on every one.*
 
 ```sh
-./x pc levels --test      # or: ./x web levels --run, ./x ps2 levels --release --run
+./x pc levels --run       # or: ./x web levels --run, ./x ps2 levels --release --run
 ```
 
-**Not run on a console yet.** Everything on this page passes its checks on a PC and in
-a browser, and compiles for the console. How long a part of a level takes to load from
-a disc has not been measured.
+> **Not run on a console yet.** Switching, unloading and loading by parts pass their
+> checks on a PC and in a browser, and compile for the console. How long a part of a
+> level takes to load from a disc has not been measured. The two Blender properties of
+> this chapter are older: `SpawnPoint` and `PropSpawn` have run on a real PlayStation 2
+> in `examples/scene`.
 
-| Want | Use |
-|---|---|
-| One level for the whole game | `Scenes::load_level`, as before: [step 1](#1-one-level) |
-| Several levels, one at a time | [`Levels`](reference.md#levels): [step 2](#2-switching-levels) |
-| To know what is unloaded and what stays | the rule in [step 3](#3-the-rule-what-is-unloaded) |
-| A picture that moves while a level loads | `Levels::progress`: [step 4](#4-a-loading-screen) |
-| The player's start, enemies, pickups placed in Blender | markers and templates: [step 5](#5-markers-and-templates-from-blender) |
-| The score line, the pause menu, bullets gone with the level | [step 6](#6-what-the-game-spawned-itself) |
-| Doors between levels with no code, the player put on a named spawn point, messages for the game's state machine | `LevelExit`, `Traveller`, `PlaceAtSpawn`, `LevelLoaded`: [step 7](#7-level-flow-by-components-and-messages) |
+In this chapter:
 
-> **Laying a level out in Blender, with parameters.** What each object of a level *is*
-> (a guard, a door, a spawner) and its settings can be chosen in Blender and built by
-> the game without code that knows the level: [From Godot to Blender + bevy-ps2](workflow/README.md).
-> `Ready` is sent for a level before its `LevelLoaded`: [The order things happen in](workflow/order.md).
+- [One level](#one-level): the game that needs none of the rest.
+- [Switching and unloading levels](#switching-and-unloading-levels): one call, the rule
+  for what goes, and what happens to things the game made itself.
+- [A loading screen](#a-loading-screen): a bar that grows while the level comes in.
+- [Spawn points](levels/placing.md#spawn-points) and [the `SpawnPoint` property](levels/placing.md#the-spawnpoint-property):
+  where the player starts.
+- [Markers and templates](levels/placing.md#markers-and-templates) and
+  [the `PropSpawn` property](levels/placing.md#the-propspawn-property): what appears where.
+- [The `levels` example](levels/example.md#the-levels-example), which does all of it with two levels.
+- [Level flow by components](levels/flow.md#level-flow-by-components-and-messages): doors that
+  lead to other levels (the [`LevelExit` property](levels/flow.md#the-levelexit-property)),
+  characters that travel, a fade, a phase and messages, with
+  [the `doors` example](levels/flow.md#the-doors-example).
 
-## 1. One level
+A *level* here is a [scene](BLENDER.md) exported from Blender: the collection
+`LVL_<Name>` (what you see) with `COL_<Name>` (what you walk on and bump into). How to
+lay one out and export it is [From Blender to the PS2](BLENDER.md); this chapter starts
+where the files exist.
 
-Nothing changes for a game with one level, and it pays nothing for what follows: it
-draws as it did, and no faster or slower (see [costs](#8-costs-and-limits)).
+## One level
+
+A game with one level loads it once and never unloads anything. Nothing in this chapter
+changes that, and such a game pays nothing for the rest (see
+[What it costs](#what-it-costs)).
+
+From `examples/scene/src/lib.rs`, lines 76-90:
 
 ```rust
-fn setup(mut commands: Commands, mut scenes: ResMut<Scenes>,
-         mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
-    let level = scenes.load_level("Island", &mut display, &mut meshes)
-        .unwrap_or_else(|error| panic!("could not load the level: {error:?}"));
+fn setup(
+    mut commands: Commands,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+) {
+    // The level is LVL_Hamlet plus COL_Hamlet; its lanterns (PROP_Lantern) come with it.
+    let level = scenes.load_level("Hamlet", &mut display, &mut meshes);
+    let walker = scenes.load("characters/CH_Walker.scn", &mut display, &mut meshes);
+    let (Ok(level), Ok(walker)) = (level, walker) else {
+        // A panic's message is shown on the TV: a game started from a disc has no other
+        // way to say that one of its files is missing or damaged.
+        panic!("could not load the level or the character: {level:?} {walker:?}");
+    };
     scenes.spawn(level, &mut commands);
-}
 ```
 
-To start such a level again, despawn its root and spawn it once more
-(`examples/hopper` does); nothing needs to be unloaded for that.
+`load_level` reads the files and stops the game until it is done; `spawn` makes the
+level's entities under one *root* entity and returns that root. To start such a level
+again, despawn the root and spawn the level once more; nothing needs to be unloaded:
 
-## 2. Switching levels
-
-The [`Levels`](reference.md#levels) resource holds the level in play. One call asks
-for another:
+From `examples/hopper/src/lib.rs`, lines 403-407:
 
 ```rust
-fn setup(mut scenes: ResMut<Scenes>, mut display: ResMut<Display>,
-         mut meshes: ResMut<Meshes>, mut levels: ResMut<Levels>) {
-    // First, what stays for the whole game (see step 3).
-    let hero = scenes.load("characters/CH_Hero.scn", &mut display, &mut meshes).unwrap();
-    // Then the first level.
-    levels.switch_to("Island");
-}
-
-fn at_the_exit(mut levels: ResMut<Levels>) {
-    levels.switch_to("Cave");
-}
+    for level in &levels {
+        commands.entity(level).despawn();
+    }
+    let root = scenes.spawn(run.level, &mut commands);
+    commands.entity(root).insert(Pond);
 ```
 
-What happens then, without more code:
+`Pond` is a marker the game put on the root when it spawned the level, and `levels` is
+`Query<Entity, With<Pond>>`: the root is found by what it is, and no resource has to
+remember it.
 
-1. Before the next frame is drawn, the level in play is despawned (its root and
-   everything under it) and unloaded: its meshes and what was prepared from them for
-   the vector unit, its textures and their video memory, its collision, its animations,
-   its props. The same file will be read again when it is next asked for.
-2. Over the following frames the new level comes in, a part each frame
-   ([step 4](#4-a-loading-screen)). `levels.scene()` is `None` meanwhile and
-   `levels.progress()` says how far it is.
-3. The level is spawned, as `Scenes::spawn` does it. `levels.scene()` and
-   `levels.root()` are set, and `levels.just_loaded()` is true for one frame.
+## Switching and unloading levels
+
+The console has 32 MB of memory and 4 MB of [video memory](glossary.md#hardware) (the
+graphics chip's own, for the screen and for textures). Two levels rarely fit at once, so
+the old one must go before the new one comes. The [`Levels`](reference.md#levels)
+resource, which every game has, does both with one call.
+
+First the game loads what stays for the whole game, then it asks for the first level:
+
+From `examples/levels/src/lib.rs`, lines 213-255:
 
 ```rust
-fn walk(levels: Res<Levels>, scenes: Res<Scenes>) {
-    let Some(level) = levels.scene() else { return };     // none while loading
-    let Some(collision) = scenes.collision(level) else { return };
+    let walker = scenes
+        .load("characters/CH_Walker.scn", &mut display, &mut meshes)
+        .unwrap_or_else(|error| panic!("could not load the character: {error:?}"));
+    let player = commands.spawn((Player, Transform::IDENTITY)).id();
+    scenes.spawn_under(walker, player, &mut commands);
+    commands.insert_resource(Kept { walker });
     // ...
-}
+    // From here on, what is loaded belongs to a level.
+    levels
+        .switch_to(PLACES[0].level)
+        .with_prop(PLACES[0].template);
 ```
 
-`levels.unload()` takes the level away without loading another (back to a title
-screen). If a level cannot be loaded (a missing file), `levels.error()` says why,
-whatever had been loaded of it is unloaded again, and no level is in play.
+`Player` is a marker component: the character stays for the whole game, and every system
+that needs it finds it with `With<Player>`.
 
-## 3. The rule: what is unloaded
+Later, in play, the same call asks for the other level:
 
-**Everything loaded after the first `switch_to` belongs to a level, and goes at the
-next switch.** Not only the level's own files: also a texture, a mesh, a font or a prop
-your code loads while a level is in play.
+From `examples/levels/src/lib.rs`, lines 463-467:
+
+```rust
+    if (scripted && tour.frames_here == STAY) || (!scripted && pressed) {
+        let place = &PLACES[tour.visit % 2];
+        levels.switch_to(place.level).with_prop(place.template);
+        next.set(Game::Loading);
+    }
+```
+
+`switch_to("Pond")` only notes the wish. The work happens without more code:
+
+1. **At the start of the next frame**, before the game's `Update` systems, the level in
+   play is despawned (its root and everything under it) and unloaded: its meshes and
+   what was prepared from them for the vector unit (the console's small processor for
+   triangles), its textures and their video memory, its collision, its animations, its
+   props. That frame is drawn without a level.
+2. **Over the following frames** the new level comes in, a part each frame
+   ([A loading screen](#a-loading-screen)). `levels.scene()` is `None` meanwhile and
+   `levels.progress()` says how far it is.
+3. **The level is spawned**, as `Scenes::spawn` does it, again before `Update`.
+   `levels.scene()` and `levels.root()` are set, and `levels.just_loaded()` is true for
+   that one frame: the moment to place the player.
+
+`with_prop("Gem")` adds a prop (`PROP_Gem`) to the level just asked for; see
+[Templates](levels/placing.md#templates). `next.set(Game::Loading)` is the game's own: a Bevy state that
+says which screen is up ([below](#what-the-game-spawned-itself)).
+
+Every system that needs the level asks for it and returns when there is none:
+
+From `examples/gleamway/src/world.rs`, lines 314-316:
+
+```rust
+    let Some(level) = levels.scene() else {
+        return;
+    };
+```
+
+`levels.unload()` takes the level away without loading another, for the way back to a
+title screen:
+
+From `examples/gleamway/src/lib.rs`, lines 475-477:
+
+```rust
+    if levels.scene().is_some() || levels.is_loading() {
+        levels.unload();
+    }
+```
+
+If a level cannot be loaded (a missing file, mostly), `levels.error()` says why,
+whatever had been loaded of it is unloaded again, and no level is in play. A game on a
+disc can do little but say so:
+
+From `examples/levels/src/lib.rs`, lines 293-295:
+
+```rust
+    if let Some(error) = levels.error() {
+        panic!("could not load the level: {error:?}");
+    }
+```
+
+### The rule: what is unloaded
+
+**Everything loaded after the first switch belongs to a level, and goes at the next
+switch.** Not only the level's own files: also a texture, a mesh, a font or a prop your
+code loads while a level is in play.
 
 So a game loads in this order:
 
@@ -102,12 +188,25 @@ So a game loads in this order:
 2. `levels.switch_to(first level)`.
 3. From then on, only what belongs to the level in play.
 
+(The line is drawn when the first switch is carried out, at the start of the frame after
+the call: `run` in `crates/bevy_ps2/src/levels.rs` takes the *mark* there.)
+
 Why all or nothing? Textures live in the console's 4 MB of video memory, one after
-another, like a stack of plates. Taking one from the middle would leave a hole that
-only a texture of the same size or smaller could fill, and after a few levels the free
-memory would be all holes. Giving back everything above a mark has no holes, ever, and
-costs nothing. Meshes and scenes follow the same rule so that there is one rule to
-remember.
+another, like a stack of plates:
+
+```text
+video memory      before the switch          after it
+                  +------------------+
+                  | pond's textures  |       (free again)
+  the mark  --->  +------------------+       +------------------+
+                  | font, character  |       | font, character  |
+                  +------------------+       +------------------+
+```
+
+Taking one plate from the middle would leave a hole that only a texture of the same size
+or smaller could fill, and after a few levels the free memory would be all holes. Giving
+back everything above a mark has no holes, ever, and costs nothing. Meshes and scenes
+follow the same rule so that there is one rule to remember.
 
 ### Ids of things that are gone
 
@@ -121,474 +220,200 @@ A `SceneId`, `MeshId`, `TextureId` or `FontId` of something that was unloaded is
 - a stale id never comes to name something loaded later.
 
 `scenes.is_loaded(id)`, `meshes.get(id).is_some()` and `display.has_texture(id)` tell
-whether an id is still good.
+whether an id is still good. `examples/levels` keeps stale ids on purpose, on four
+entities that are never despawned, and asks all of these questions at the end:
+
+From `examples/levels/src/lib.rs`, lines 598-608:
+
+```rust
+    let gone = |stale: Option<Stale>| {
+        stale.is_some_and(|stale| {
+            !scenes.is_loaded(stale.scene)
+                && scenes.collision(stale.scene).is_none()
+                && scenes.object_count(stale.scene) == 0
+                && scenes.marker(stale.scene, "Hut").is_none()
+                && meshes.get(stale.mesh).is_none()
+                && !display.has_texture(stale.texture)
+                && display.texture_size(stale.texture) == (0, 0)
+        })
+    };
+```
+
+### What the game spawned itself
+
+The level's own entities go with it. So does every entity a scene was spawned under
+(the root that `spawn_prop` returns, the entity given to `spawn_under`) once that scene
+is unloaded: the plugin despawns every entity that carries the `AnimationPlayer` of a
+scene that is gone, with its children (`despawn_unloaded` in
+`crates/bevy_ps2/src/scene.rs`). What else the game spawned for a level needs one of
+these:
+
+- **Make it a child of the level's root.** Right for things that live in the level's
+  space: enemies, pickups, bullets.
+
+  From `examples/gleamway/src/world.rs`, lines 403-407:
+
+  ```rust
+          commands.spawn((
+              Mesh3d::new(kept.wall, white).textured(kept.wall_picture),
+              Transform::IDENTITY,
+              ChildOf(root),
+          ));
+  ```
+
+  (`root` is `levels.root()`. The wall's mesh and picture were loaded before the first
+  switch, so they stay; only this entity goes with the level.)
+
+- **Tie it to a state.** With Bevy's states (the crate `bevy_state`), whatever is
+  spawned with `DespawnOnExit(Game::Playing)` is despawned when that state is left.
+  Right for the score line, the pause menu, and the loading screen itself.
+
+  From `examples/levels/src/lib.rs`, lines 88-93:
+
+  ```rust
+  #[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+  enum Game {
+      #[default]
+      Loading,
+      Playing,
+  }
+  ```
+
+  A system added with `OnEnter(Game::Loading)` runs once when that state is entered
+  (it puts the loading screen up), one added with `OnEnter(Game::Playing)` once when the
+  level is in (it places things), and `.run_if(in_state(..))` keeps a per-frame system
+  to its state: [the example's `App`](levels/example.md#a-tour-of-the-source) has all three. The
+  dependency line for `bevy_state` is in `examples/levels/Cargo.toml`.
+
+An entity that is forgotten does no harm (its stale ids draw nothing), but it stays in
+the world and is looked at every frame. `examples/levels` counts its entities on every
+visit to show that none are left.
 
 ### Doing it by hand
 
 `Levels` is a few lines over three calls that a game can use directly, for something
-that is not a level (a boss's own pictures, a cut-scene):
+that is not a level (a boss's own pictures, a cut-scene). `examples/levels` does it
+five times before its first frame, to measure:
+
+From `examples/levels/src/lib.rs`, lines 222-249:
 
 ```rust
-let mark = scenes.mark(&display, &meshes);          // what is loaded now
-let boss = scenes.load("characters/CH_Boss.scn", &mut display, &mut meshes)?;
-// ... later:
-scenes.unload_since(mark, &mut display, &mut meshes);   // everything since the mark
+    let mark = scenes.mark(&display, &meshes);
+    for round in 0..5 {
+        tour.empty[round] = (ps2_rt::heap::used(), display.free_texture_kb());
+        let scene = scenes
+            .load_level(PLACES[0].level, &mut display, &mut meshes)
+            .unwrap_or_else(|error| panic!("could not load the level: {error:?}"));
+        let mesh = meshes.add(Mesh::cube(1.0));
+        let texture = display.load_texture(8, 8, &[0x80ff_ffff; 64]);
+        tour.loaded[round] = (ps2_rt::heap::used(), display.free_texture_kb());
+        // ...
+        scenes.unload_since(mark, &mut display, &mut meshes);
+    }
 ```
+
+`mark` notes everything that is loaded now ([`LoadMark`](reference.md#loadmark));
+`unload_since(mark, ..)` unloads everything loaded after it, whoever loaded it: the
+level, and also the cube and the small texture the game made itself.
 
 Marks nest like the stack they stand for: unload the later mark first. Unloading to an
 earlier mark takes the later one's things with it. A 2D game without scenes has the same
 on [`Display`](reference.md#display) alone (`display.mark()`,
 `display.unload_since(mark)`), and `Meshes` has `mark()` and `unload_since` too.
 
-## 4. A loading screen
+### Letting the engine make the calls
 
-A loading screen is ordinary text, quads and sprites; what makes it move is that the
-level comes in a part each frame, and a frame is drawn after each part.
+`switch_to` in a system of the game is the plain way, and a good one to learn from. A game
+whose levels are joined by doors can leave the calls to the engine: a trigger with
+[`LevelExit`](levels/flow.md#the-levelexit-property) set in Blender asks for the next level when
+a character with `Traveller` walks in, `PlaceAtSpawn` puts the character at the right spawn
+point, and messages such as `LevelLoaded` say what happened. Underneath it is this same
+`Levels`: [Level flow by components and messages](levels/flow.md#level-flow-by-components-and-messages).
 
-```rust
-#[derive(Component)]
-struct Bar;
+Two levels in memory at once are possible with marks, as long as they are unloaded in the
+reverse order. The engine's own movers then need to be told which level an entity walks
+on: put a [`WalkOn(level)`](reference.md#walkon) on it (`collision_for` in
+`crates/bevy_ps2/src/level_ref.rs` has the rules). No example does this yet.
 
-fn loading_screen(levels: Res<Levels>, mut bars: Query<(&mut Quad, &mut Transform), With<Bar>>) {
-    let (Some(done), Ok((mut bar, mut at))) = (levels.progress(), bars.single_mut()) else {
-        return;
-    };
-    bar.size.x = 400.0 * done;                     // 0..1
-    at.translation.x = -200.0 + 200.0 * done;      // grows from its left end
-}
-```
+### Settings and defaults
 
-A part is one of:
+There is nothing to set: these are the calls and what they answer.
 
-- 64 KB of a file (the scene, a texture, the collision);
-- one texture decoded and copied into video memory;
-- about 2000 triangles of meshes handed to the renderer;
-- a level's collision put into its lookup grid.
-
-With a [fade](ui.md#4-a-fade-between-screens) round the switch (cover, switch, load,
-uncover) the fade's sprite stays in front of everything up to `Fade::Z`: give the
-loading screen's text and bar a `z` above it, as `examples/gleamway` does, or they are
-loaded behind a black screen.
-
-A small level is a dozen parts, so its loading screen is up for a dozen frames at
-least. The parts are counted as they become known (a level's props are only known once
-its file is read), so the bar can step back a little once.
-
-**What still stops the picture.** A part is not interrupted. Reading 64 KB takes as
-long as the device takes: a disc must first find the file, and the development link
-(`host:`) is slow. A large texture is decoded and copied in one go. During such a part
-the picture stands and music from a file may stutter. The cure is a thread that reads
-ahead while the game draws, as planned for music (see the [roadmap](ROADMAP.md)); it is
-not written. Keep a loading screen calm: a bar and a word, not an animation that shows
-every missed frame.
-
-The same machine without `Levels` is [`Loading`](reference.md#loading):
-`Loading::level("Cave")`, then `loading.step(..)` once a frame until it returns the
-scene.
-
-## 5. Markers and templates from Blender
-
-A level says *where* things are; the game decides *what* they are. In Blender that is
-an **empty** (Add > Empty > Plain Axes) with a name. The naming rules are in
-[From Blender to the PS2](BLENDER.md#markers-and-templates).
-
-### Finding things by name
-
-```rust
-// Where an object is, read from the file: no entity needed.
-let door: Option<Transform> = scenes.marker(level, "Door");
-
-// Every object whose name starts so. Blender names copies Crate, Crate.001, Crate.002.
-for (name, at) in scenes.markers(level, "Crate") { /* ... */ }
-
-// The entity spawned for an object: `player` is the AnimationPlayer on the scene's root.
-fn open(levels: Res<Levels>, scenes: Res<Scenes>, players: Query<&AnimationPlayer>) {
-    let Some(root) = levels.root() else { return };
-    let Ok(player) = players.get(root) else { return };
-    let door: Option<Entity> = scenes.entity_named(player, "Door");
-}
-```
-
-Names are looked up in a sorted list made when the scene was loaded. No entity is
-searched, however many there are.
-
-The places are relative to the scene's root. A level's root is not moved, so they are
-places in the world.
-
-### Spawn points
-
-An object with a `SpawnPoint` custom property is a spawn point. Its name is the
-property's value if that is text (`SpawnPoint` = `north gate`), otherwise the object's
-name:
-
-```rust
-let start = scenes.spawn_point(level, "Start");                 // Option<Transform>
-for (name, at) in scenes.spawn_points(level) { /* all of them, in file order */ }
-```
-
-### Templates
-
-A template is a prop: a collection `PROP_<name>`, exported once
-(`assets/props/PROP_Bat.glb`). `spawn_prop` makes one more copy of it:
-
-```rust
-fn enter_level(mut commands: Commands, levels: Res<Levels>, mut scenes: ResMut<Scenes>,
-               mut display: ResMut<Display>, mut meshes: ResMut<Meshes>) {
-    let (Some(level), Some(root)) = (levels.scene(), levels.root()) else { return };
-    let places: Vec<Transform> = scenes.markers(level, "Bat").map(|(_, at)| at).collect();
-    for at in places {
-        let bat = scenes
-            .spawn_prop("Bat", at, &mut commands, &mut display, &mut meshes)
-            .unwrap();
-        // A child of the level's root: gone when the level goes.
-        commands.entity(bat).insert((Enemy, ChildOf(root)));
-    }
-}
-```
-
-Every copy draws from the same meshes and textures: the file is read once, and a
-hundred bats take the memory of one plus a hundred sets of entities.
-
-The first `spawn_prop` of a prop reads its file, which stops the game for a moment.
-Load it with the level instead:
-
-```rust
-levels.switch_to("Cave").with_prop("Bat").with_prop("Coin");
-```
-
-A prop loaded this way belongs to the level (step 3) and is loaded again with the next
-one that asks for it. A prop every level uses can be loaded once, before the first
-switch, with `scenes.load_prop("Coin", ..)`.
-
-When the level itself should say what appears where, use the `PropSpawn` property
-instead: that needs no code at all (see [BLENDER.md](BLENDER.md#behaviour-custom-properties)).
-
-## 6. What the game spawned itself
-
-The level's own entities go with it. So does every entity a scene was spawned under
-(`spawn_prop`'s root, the entity given to `spawn_under`) once that scene is unloaded.
-What else the game spawned for a level needs one of these:
-
-- **Make it a child of the level's root**: `commands.entity(it).insert(ChildOf(root))`
-  with `root` from `levels.root()`. Right for things that live in the level's space:
-  enemies, pickups, bullets.
-- **Tie it to a state.** With Bevy's states (`bevy_state`, as in `examples/menu`),
-  whatever is spawned with `DespawnOnExit(Game::Playing)` is despawned when that state
-  is left. Right for the score line, the pause menu, and the loading screen itself:
-
-```rust
-#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Game { #[default] Loading, Playing }
-
-fn open_loading_screen(mut commands: Commands) {
-    commands.spawn((Text::new("LOADING", 3, Color(255, 232, 150)),
-                    Transform::from_xyz(0.0, 40.0, 2.0),
-                    DespawnOnExit(Game::Loading)));
-}
-
-fn loading_screen(levels: Res<Levels>, mut next: ResMut<NextState<Game>>) {
-    if levels.progress().is_none() {      // no switch under way: the level is in
-        next.set(Game::Playing);
-    }
-}
-
-fn at_the_exit(mut levels: ResMut<Levels>, mut next: ResMut<NextState<Game>>) {
-    levels.switch_to("Cave");
-    next.set(Game::Loading);
-}
-```
-
-  with `.add_systems(OnEnter(Game::Loading), open_loading_screen)`,
-  `.add_systems(OnEnter(Game::Playing), enter_level)` and
-  `loading_screen.run_if(in_state(Game::Loading))`. The dependency line is in
-  `examples/levels/Cargo.toml`.
-
-An entity that is forgotten does no harm (its stale ids draw nothing), but it stays in
-the world and is looked at every frame. `examples/levels` counts its entities each time
-round to show that none are left.
-
-## 7. Level flow by components and messages
-
-Steps 2 to 6 switch levels by calling `Levels` and asking it every frame how far it
-is. This step does the same with **components put on entities** and **messages that
-say what happened**, so that a door needs no code of its own and the game's state
-machine has something to follow. It sits on top of `Levels`; nothing above changes.
-`examples/doors` walks a character through two levels this way:
-
-```sh
-./x pc doors --test      # or: ./x web doors --run, ./x ps2 doors --release --run
-```
-
-| Want | Put |
-|---|---|
-| A door, a pit, the edge of the map: a way to another level | [`LevelExit`](reference.md#levelexit) on a trigger |
-| To say who may use it | [`Traveller`](reference.md#traveller) on the player |
-| A thing on a named spawn point when a level arrives | [`PlaceAtSpawn`](reference.md#placeatspawn) on it |
-| A fade round the change | the [`LevelFade`](reference.md#levelfade) resource |
-| To know what is going on | [`LevelPhase`](reference.md#levelphase) and the messages below |
-
-### A door
-
-```rust
-// The way out of the hall: a box to walk into, which leads to the level "Yard" and
-// puts whoever took it on that level's spawn point "from hall".
-commands.spawn((
-    LevelExit::new("Yard", "from hall"),
-    Collider::cuboid(Vec3::new(1.0, 1.0, 0.3)).as_trigger(),
-    Transform::from_xyz(0.0, 1.0, -6.0),
-    ChildOf(levels.root().unwrap()),          // goes with its level
-));
-
-// The player: may use exits. Spawned before the first level, so it stays.
-commands.spawn((
-    Player,
-    Traveller,
-    PlaceAtSpawn::new("start"),               // where it stands in the first level
-    Collider::sphere(0.4),
-    Transform::IDENTITY,
-));
-levels.switch_to("Hall");
-```
-
-That is the whole of it. When the player's collider begins to overlap the door's:
-
-1. `LevelExitTaken { exit, traveller }` is sent. The phase is `FadingOut`.
-2. The level is asked for (`levels.switch_to("Yard")`, as you would), and the player
-   gets a `PlaceAtSpawn("from hall")`. The phase is `Loading`; `LevelUnloaded` is sent
-   for the hall.
-3. The yard arrives. `LevelLoaded` is sent, the player is put on the spawn point
-   (place and turn; its scale stays) and the `PlaceAtSpawn` is removed. The phase is
-   `FadingIn`.
-4. The phase is `Idle` again.
-
-Rules worth knowing:
-
-- **Both need a `Collider`**, and their layers and masks must make them a pair
-  ([Colliders and layers](collision.md#3-colliders-and-layers)). The exit is usually a
-  trigger.
-- **Only a `Traveller` takes an exit.** An enemy, a crate or a bullet that overlaps the
-  door does nothing.
-- **An exit fires once**, when the overlap begins, and only in the phase `Idle`. A
-  player who arrives standing inside a door (a spawn point in the doorway) does not go
-  straight back: it has to walk out and in again.
-- **The traveller must not belong to a level**, or it goes with the level it leaves.
-- **A spawn point's name** is the one `Scenes::spawn_point` knows
-  ([step 5](#spawn-points)). An empty name (`LevelExit::new("Yard", "")`,
-  `PlaceAtSpawn::first()`) is the level's first spawn point. If the level has no spawn
-  point of that name, the entity stays where it is and a line is printed.
-
-`PlaceAtSpawn` also works by itself. Put it on anything while a level is in play and
-the thing is moved there after this frame's `Update`; put it on while a level is
-loading and it waits for the level:
-
-```rust
-// Back to the last checkpoint.
-commands.entity(player).insert(PlaceAtSpawn::new("checkpoint 2"));
-```
-
-### Doors made in Blender
-
-A door is an object with three custom properties (an empty scaled to the doorway's
-size does it; see [BLENDER.md](BLENDER.md#behaviour-custom-properties)):
-
-| Property | Value | |
+| Call | Default | What it is |
 |---|---|---|
-| `Trigger` | anything | the engine makes the trigger collider |
-| `LevelExit` | the level's name, as text: `Yard` | where it leads |
-| `SpawnAt` | a spawn point's name, as text: `from hall` | where to arrive; left out: the level's first spawn point |
+| `switch_to(name)` | | Asks for the level `LVL_<name>`; the old one goes at the start of the next frame. Asking for the level in play loads it afresh |
+| `with_prop(name)` | no props | Also loads `PROP_<name>` with the level just asked for. Only right after `switch_to` |
+| `unload()` | | Takes the level away without loading another |
+| `scene()`, `root()`, `name()` | `None` | The level in play; `None` while there is none or one is loading |
+| `just_loaded()` | `false` | True for the first frame in which the game sees a new level |
+| `switches()` | 0 | How many levels have been brought in so far |
+| `error()` | `None` | Why the last switch failed; no level is in play then |
+| `Scenes::mark`, `Scenes::unload_since` | | The same by hand, for something that is not a level |
 
-The game says once that the property makes the component
-([your own properties as components](BLENDER.md#your-own-properties-as-components)),
-and every door of every level becomes a `LevelExit` as its level is spawned:
+In Blender the names are what matters:
+[`LVL_<Name>` collections](blender/names.md#lvl_name-collections) are what `switch_to("Name")`
+loads, [`COL_<Name>` collections](blender/names.md#col_name-collections) the collision loaded
+with it, [`PROP_<Name>` collections](blender/names.md#prop_name-collections) what `with_prop`
+loads.
 
-```rust
-App::new()
-    .add_plugins(Ps2Plugin)
-    .property::<LevelExit>("LevelExit")
-```
+### Try changing
 
-(`LevelExit::from_properties(&properties)` does the same by hand, for a game that
-wants to decide per object.)
+Edits to `examples/levels/src/lib.rs`. `./x pc levels --run` to look (Space switches;
+F1 lets the script play), `./x pc levels --test` for the checks,
+`git checkout examples/levels` to put the file back.
 
-### A fade round the change
-
-Insert one resource, and add `UiPlugin` (the [fade](ui.md#4-a-fade-between-screens) is
-its):
-
-```rust
-app.add_plugins((Ps2Plugin, UiPlugin))
-    .insert_resource(LevelFade { color: Color(0, 0, 0), seconds: 0.3 });
-```
-
-Taking an exit then covers the screen first (the phase stays `FadingOut` until nothing
-of the game can be seen), the level changes behind it, and the screen clears in the
-phase `FadingIn`. Without the resource the level changes at once and those two phases
-last a frame each. The fade is only put round a `LevelExit`: a switch your code asks
-for with `levels.switch_to` is yours to cover. A loading screen that should be seen
-during the change needs a `translation.z` above `Fade::Z`, as in
-[step 4](#4-a-loading-screen).
-
-### The phase and the messages
-
-[`LevelPhase`](reference.md#levelphase) is a resource to read:
-
-```rust
-fn walk(phase: Res<LevelPhase>) {
-    if *phase != LevelPhase::Idle {
-        return;                    // a level is on its way: nobody moves
-    }
-    // ...
-}
-```
-
-| Phase | Meaning | Left when |
+| Change | What you see | What the checks report |
 |---|---|---|
-| `Idle` | a level is in play (or none was asked for); exits are open | an exit is taken, or `switch_to` is called |
-| `FadingOut` | an exit was taken; the screen is being covered | the screen is covered (one frame without a fade) |
-| `Loading` | the old level is gone, the new one is coming in; `levels.progress()` says how far | the level has arrived (or failed: `levels.error()`) |
-| `FadingIn` | the level is in, things are on their spawn points; the screen clears | the fade has finished (one frame without a fade) |
+| Break a level's name: `level: "Pond",` becomes `level: "Pool",` | The hamlet plays its 40 frames, the loading screen comes up, and the program stops with `could not load the level: File(Error(-1))` | No check line is printed: the test ends as a crash |
+| Load the character after the mark: move the line `let mark = scenes.mark(&display, &meshes);` in `setup` up, above `let walker = scenes` | Both levels come and go as before, without the character: the first unload by hand took its scene, and the plugin despawned the entity it hung under | 19 passed, 1 failed: "what was loaded before the first level is still there" |
+| In `setup`, delete `scenes.unload_since(mark, &mut display, &mut meshes);` | The hamlet loaded by hand now counts as loaded before the first switch and stays for good: it "arrives" in 4 frames instead of 15 because nothing is read, and it is never unloaded. A white square stands in the middle of the screen: the sprite of `setup`, whose texture should have been stale | 12 passed, 8 failed, among them both "by hand" checks, "ids from before the first unload name nothing now" and "a sprite with an unloaded texture is not drawn" |
+| Take `DespawnOnExit(Game::Playing),` off the line of text in `arrive` | Every visit leaves its line of text behind, one on top of the other, and the line no longer shows the free video memory (`play` asks for the one caption, finds several and changes none) | 18 passed, 2 failed: "memory in use is the same to the byte, three rounds running", "no entity is left behind by a level" |
+| Delete `commands.entity(copy).insert(ChildOf(root));` | Nothing changes: the copies still leave with the level. Their prop was loaded with the level, so its scene is unloaded with it, and the plugin despawns each copy's root | All 20 checks still pass |
 
-The phases always come in this order, and each lasts at least one frame. A switch asked
-for with `levels.switch_to` goes `Idle` → `Loading` → `FadingIn` → `Idle`.
+### Common mistakes
 
-| Message | Sent when | Fields |
+- **The character (or the font, or a picture of the user interface) is gone after the
+  first change of level**: it was loaded after the first switch, so it belonged to the
+  level. Load it in `Startup`, before `switch_to`.
+- **A panic in the frames after `switch_to`**: a system used
+  `levels.scene().unwrap()`. There is no level while one loads: return early, as above.
+- **The game plays in an empty world after a failed load**: the loading screen waited
+  only for `progress()` to be `None`. Look at `levels.error()` first, as
+  `examples/levels` does, or ask for `levels.scene().is_some()` as well, as
+  `examples/gleamway` does.
+- **`with_prop` does nothing**: it was called in a later frame than its `switch_to`.
+  It adds to a switch that has been asked for and not begun (`Levels::with_prop` in
+  `crates/bevy_ps2/src/levels.rs`).
+- **The score line of the last level is still on screen**: it was neither a child of the
+  level's root nor tied to a state.
+- **Less memory is free after every level**: the game loads its sounds again for each
+  level. Sounds are not unloaded (see below).
+
+### Used in
+
+Every example in which `Levels` or `LoadMark` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
+
+| Example | Where | What it does there |
 |---|---|---|
-| [`LevelExitTaken`](reference.md#levelexittaken) | a traveller has walked into an exit | `exit`, `traveller` |
-| [`LevelUnloaded`](reference.md#levelunloaded) | the level in play has gone | `level` (its name) |
-| [`LevelLoaded`](reference.md#levelloaded) | a level has arrived and things are on their spawn points | `level`, `scene`, `root` |
-| [`LevelPhaseChanged`](reference.md#levelphasechanged) | the phase has changed | `from`, `to` |
-
-```rust
-/// A level has arrived: put its enemies in.
-fn enter_level(mut loaded: MessageReader<LevelLoaded>, scenes: Res<Scenes>,
-               mut commands: Commands) {
-    for level in loaded.read() {
-        for (_, at) in scenes.markers(level.scene, "Bat") {
-            commands.spawn((Enemy, at, ChildOf(level.root)));
-        }
-    }
-}
-```
-
-**How long they stay.** `LevelExitTaken`, `LevelUnloaded` and `LevelPhaseChanged` are
-ordinary messages: there for the frame they were sent in and the one after.
-`LevelLoaded` stays **until its level goes**, and each reader gets it once. So a system
-that does not run while a level comes in still learns of it when it runs again:
-
-```rust
-// Runs only while the game plays, which begins a frame or more after the level arrived.
-app.add_systems(Update, greet.run_if(in_state(Game::Playing)));
-
-fn greet(mut loaded: MessageReader<LevelLoaded>, mut hud: ResMut<Banner>) {
-    for level in loaded.read() {
-        hud.show(&level.level);     // once for each level, in its first frame of play
-    }
-}
-```
-
-(The other three are over in two frames whoever was not looking: read those in a system
-without a condition, as `follow` is.)
-
-**When they arrive.** The level flow runs before the game's `Update` systems (in
-`PreUpdate`), right after `Levels` has done its part of the frame. A message it writes
-is read by a system in `Update` in the same frame, and `LevelPhase` never changes in the
-middle of `Update`. The frame a level arrives, things are already on its spawn points
-when the game's `Update` systems run: there is no frame in which `levels.scene()` is
-the new level but nothing has been placed. A `PlaceAtSpawn` the game inserts in
-`Update` is done at the start of the next frame.
-
-**The messages need registering.** The first `LevelExit` or `PlaceAtSpawn` of a game
-registers the four messages and inserts `LevelPhase`. A system that reads them before
-that (or a game that uses neither component and only wants the messages for its own
-`switch_to` calls) adds the plugin, which does the same when the app is built:
-
-```rust
-app.add_plugins((Ps2Plugin, LevelFlowPlugin));
-```
-
-### The game's own state machine follows
-
-Which screen a game is on is a Bevy `States` enum of the game's ([Menus and HUDs,
-"Pause"](ui.md#5-pause) has the dependency line). The engine does not know that type, and
-`bevy_ps2` does not depend on `bevy_state`. The game maps the phase to its states in
-one system:
-
-```rust
-use bevy_state::prelude::*;
-
-#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Game {
-    #[default]
-    Loading,
-    Arriving,
-    Playing,
-    Leaving,
-}
-
-fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextState<Game>>) {
-    for change in changes.read() {
-        next.set(match change.to {
-            LevelPhase::FadingOut => Game::Leaving,
-            LevelPhase::Loading => Game::Loading,
-            LevelPhase::FadingIn => Game::Arriving,
-            LevelPhase::Idle => Game::Playing,
-        });
-    }
-}
-
-app.add_plugins((Ps2Plugin, LevelFlowPlugin, bevy_state::app::StatesPlugin))
-    .init_state::<Game>()
-    .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
-    .add_systems(OnEnter(Game::Loading), open_loading_screen)   // DespawnOnExit(Game::Loading)
-    .add_systems(OnEnter(Game::Playing), start_music)
-    .add_systems(Update, walk.run_if(in_state(Game::Playing)));
-```
-
-`follow` is in `PreUpdate` because Bevy changes states between `PreUpdate` and
-`Update`, and `.after(Ps2Systems::EarlyJobs)` puts it after the level flow, which is one
-of the engine's early jobs ([`Ps2Systems`](reference.md#ps2systems)): the game's
-`Update` systems then run in the new state in the very frame the phase changed.
-(Without the order, or in `Update`, it works too, one frame later.)
-The frames of a level change one by one are in
-[Levels in the cycle](lifecycle/levels.md); when states change, in
-[States](lifecycle/states.md#when-does-the-change-happen).
-
-A game with fewer states maps fewer arms, or follows one message only:
-
-```rust
-#[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
-enum Game { #[default] Loading, Playing }
-
-fn follow(mut taken: MessageReader<LevelExitTaken>, mut loaded: MessageReader<LevelLoaded>,
-          mut next: ResMut<NextState<Game>>) {
-    if taken.read().last().is_some() {
-        next.set(Game::Loading);
-    }
-    if loaded.read().last().is_some() {
-        next.set(Game::Playing);
-    }
-}
-```
-
-And a game without `bevy_state` reads `Res<LevelPhase>` where it would have asked for
-its state, as in `walk` above.
+| [`doors`](levels/flow.md#the-doors-example) | `Levels` at `examples/doors/src/lib.rs` line 189 | Asks for the first level once; from then on the doors do |
+| [`gleamway`](examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 | A whole game in two levels: switches behind a fade, unloads on the way back to the title |
+| [`levels`](levels/example.md#the-levels-example) | `Levels` at `examples/levels/src/lib.rs` line 210 | Two levels switched back and forth twelve times, with the memory in use compared each time round |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Levels` at `examples/lifecycle/tests/pages.rs` line 256 | In a page's snippet, compiled as a test: `switch_to` in `Startup` |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Levels` at `examples/thicket/src/lib.rs` line 151 | One level, the garden, asked for in `setup` |
+| [`workflow`](workflow/example.md#the-workflow-example) | `Levels` at `examples/workflow/src/lib.rs` line 210 | Switches to the yard, then reads which level is in play |
 
 ### What it costs
 
-One job, in the program only if the game names `LevelExit`, `PlaceAtSpawn` or
-`LevelFlowPlugin`: `hello`, `quads` and `rally`, which name none of them, did not grow
-(the size guard). Each
-frame it compares a counter, looks at the frame's new overlaps and at the entities
-that carry a `PlaceAtSpawn` (none, mostly). Nothing is allocated per frame: the names
-in `LevelLoaded` and `LevelUnloaded` are copied when a level comes or goes.
-
-## 8. Costs and limits
+Console status: **built for the console, not run on one yet**. No time on a console has
+been measured for any of this. What the PC and web runs of `examples/levels` show:
 
 - **A game that never unloads** pays nothing per mesh or per sprite. Until the first
-  unload an id is the place in a list, exactly as before, and the renderer finds a mesh
-  or a texture with the same single lookup. Two small systems are added to every game:
-  the one that switches levels and the one that cleans up after an unload. Each looks
-  at one number and returns.
+  unload an id is the place in a list, and the renderer finds a mesh or a texture with
+  one lookup. The code that switches levels and the code that cleans up after an unload
+  are not even part of its program: each is a job that is put on the engine's list at
+  the first call of `switch_to` or `unload_since` (`crates/bevy_ps2/src/jobs.rs`).
 - **After the first unload**, things loaded from then on have ids of a second kind. The
   first lookup misses, and a second one compares a number kept with the thing: a few
   instructions more for each mesh drawn. Not measured on a console.
@@ -606,6 +431,194 @@ in `LevelLoaded` and `LevelUnloaded` are copied when a level comes or goes.
 - An id kept through 32 767 unloads could be taken for a new one. No game gets there.
 - At most 65 536 meshes, and as many textures and scenes, can be loaded at once after
   the first unload.
-- One level at a time. Two levels in memory at once (streaming a world) is possible by
-  hand with marks, as long as they are unloaded in the reverse order.
-- Sounds are not unloaded.
+- `Levels` holds one level at a time.
+- Sounds are not unloaded: [`Audio`](reference.md#audio) has no call for it. Load the
+  sounds of all levels once, before the first switch.
+
+## A loading screen
+
+While a level loads, the player should see that the game is alive. Here that needs no
+special screen: the level comes in *a part each frame*, a frame is drawn after each
+part, and `levels.progress()` is a number from 0 to 1. So a loading screen is ordinary
+text and rectangles that the game keeps drawing.
+
+![The word LOADING over a bar a third full, on a dark background](images/levels/loading-screen.png)
+*The loading screen of `examples/levels`, eight frames into the first level.*
+
+The screen is put up when the game enters its loading state:
+
+From `examples/levels/src/lib.rs`, lines 260-284:
+
+```rust
+fn open_loading_screen(mut commands: Commands, mut clear: ResMut<ClearColor>) {
+    clear.0 = PAPER;
+    commands.spawn((
+        Text::new("LOADING", 3, BRIGHT),
+        Transform::from_xyz(0.0, 40.0, 2.0),
+        DespawnOnExit(Game::Loading),
+    ));
+    // ...
+    commands.spawn((
+        Bar,
+        Quad {
+            size: Vec2::new(0.0, 20.0),
+            color: BRIGHT,
+        },
+        Transform::from_xyz(-200.0, -20.0, 2.0),
+        DespawnOnExit(Game::Loading),
+    ));
+}
+```
+
+A word, and a [rectangle](2d.md#rectangles) of no width with the game's own `Bar`
+component to find it by. (The lines left out spawn a darker rectangle behind it as a
+frame.) `DespawnOnExit(Game::Loading)` takes all of it away when the state is left.
+Then, every frame of that state:
+
+From `examples/levels/src/lib.rs`, lines 296-308:
+
+```rust
+    let Some(done) = levels.progress() else {
+        // No switch under way any more: the level is in play.
+        if levels.just_loaded() {
+            tour.arrivals += 1;
+        }
+        next.set(Game::Playing);
+        return;
+    };
+    // The bar grows from its left end.
+    if let Ok((mut bar, mut at)) = bars.single_mut() {
+        bar.size.x = 400.0 * done;
+        at.translation.x = -200.0 + 200.0 * done;
+    }
+```
+
+`progress()` is `Some` while a switch is asked for or under way. The bar's width is 400
+pixels times that. A rectangle's place is its middle, so the second line moves the
+middle right by half of what the width grew: the left end stays put. When `progress()`
+is `None` the level is in, and the game goes to its playing state.
+
+A part is one of:
+
+- 64 KB of a file (the scene, a texture, the collision);
+- one texture decoded and copied into video memory;
+- about 2000 triangles of meshes handed to the renderer;
+- a level's collision put into its lookup grid.
+
+A small level is a dozen parts, so its loading screen is up for a dozen frames at
+least: in `examples/levels` 15 frames for the hamlet and 10 for the pond. The parts are
+counted as they become known (a level's props are only known once its file is read), so
+the bar can step back a little once.
+
+### Behind a fade
+
+With a [fade](ui/screens.md#fades-between-screens) round the switch (cover, switch, load,
+uncover) the fade's sprite stays in front of everything up to `Fade::Z`, which is 1000.
+Give the loading screen's text and bar a `z` above it, or they are drawn behind a black
+screen:
+
+From `examples/gleamway/src/lib.rs`, lines 69-713:
+
+```rust
+const Z_LOADING: f32 = Fade::Z + 1.0;
+// ...
+    commands.spawn((
+        LoadingBar,
+        Bar::new(Vec2::new(400.0, 16.0), GOLD, Color(60, 64, 100)).value(0.0),
+        Anchor::CENTRE.offset(0.0, -20.0),
+        Transform::from_xyz(0.0, 0.0, Z_LOADING),
+        DespawnOnExit(Screen::Loading),
+    ));
+```
+
+`gleamway` uses the engine's own [`Bar`](ui/hud.md#panels-bars-and-icons) here, which is
+given a value from 0 to 1 and does the arithmetic itself.
+
+### What still stops the picture
+
+A part is not interrupted. Reading 64 KB takes as long as the device takes: a disc must
+first find the file, and the development link (`host:`) is slow. A large texture is
+decoded and copied in one go. During such a part the picture stands and music from a
+file may stutter. The cure is a thread that reads ahead while the game draws, as planned
+for music (see the [roadmap](ROADMAP.md)); it is not written. Keep a loading screen
+calm: a bar and a word, not an animation that shows every missed frame.
+
+### Settings and defaults
+
+The size of a part is fixed (`PIECE` and `BATCH` in `crates/bevy_ps2/src/scene.rs`).
+
+| Setting | Default | What it is |
+|---|---|---|
+| `Levels::progress()` | `None` | 0 to 1 while a switch is asked for or under way |
+| `Levels::is_loading()` | `false` | Whether a switch is asked for or under way |
+| A part of a file | 64 KB | Of the scene, a texture or the collision |
+| A part of textures | one texture | Decoded and copied into video memory |
+| A part of meshes | about 2000 triangles | Handed to the renderer (whole meshes, until 2048 triangles are passed) |
+| A part of collision | one level's | Put into its lookup grid |
+| `Loading::level(name)`, `Loading::scene(path)`, `Loading::prop(name)` | | The same machine without `Levels`: call `step(..)` once a frame until it returns the scene |
+
+No example steps a [`Loading`](reference.md#loading) itself; the reference has a sketch.
+
+### Try changing
+
+Edits to `examples/levels/src/lib.rs`, as [above](#try-changing).
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| Delete `at.translation.x = -200.0 + 200.0 * done;` | The bar grows both ways from the frame's left end and sticks out of it (first pair of pictures) | All 20 checks still pass: they count frames and steps, not pixels |
+| Take `DespawnOnExit(Game::Loading),` off the word (the first `spawn` of `open_loading_screen`) | The word LOADING stays over every level (last picture), one more copy on each visit | 18 passed, 2 failed: "memory in use is the same to the byte, three rounds running", "no entity is left behind by a level" |
+| Remove both `.with_prop(..)` (in `setup` and in `play`) | The screen is up for 12 and 7 frames instead of 15 and 10: the prop is no longer loaded part by part, but read in one go when `arrive` spawns its first copy | 19 passed, 1 failed: "the copies share the template's meshes and textures" |
+| Delete `clear.0 = PAPER;` | From the second switch on, the loading screen stands on the sky's blue: `arrive` set the background and nothing sets it back | Not run: follows from `open_loading_screen` and `arrive`; no check looks at the background |
+| In `examples/gleamway/src/lib.rs`: `const Z_LOADING: f32 = Fade::Z + 1.0;` becomes `Fade::Z - 1.0` | The word and the bar are behind the fade's black sprite, which is drawn at `Fade::Z`: a black screen while each level loads (the order follows from `crates/bevy_ps2/src/ui/fade.rs`; the screen was not looked at) | All 33 checks of `gleamway` still pass: none looks at the loading screen's pixels |
+
+![The loading screen: the bar starts at the left end of its frame](images/levels/loading-screen.png)
+![The same without the line that moves the bar: it sticks out of the frame on the left](images/levels/loading-bar-middle.png)
+*The bar moved as it grows (above) and only widened (below), both at the eighth frame.*
+
+![The hamlet in play with the word LOADING across the middle of the picture](images/levels/loading-word-stays.png)
+*The word without `DespawnOnExit(Game::Loading)`: it stays when the state is left.*
+
+### Common mistakes
+
+- **The screen is black while the level loads, then the level appears**: the loading
+  screen is behind a fade. Give it a `z` above `Fade::Z`.
+- **The bar jumps back once**: the level's props became known. It is at most once per
+  level and small; do not drive anything but a bar from `progress()`.
+- **The loading screen stays over the level**: its entities carry no
+  `DespawnOnExit(..)` of the loading state, or the state is never left.
+- **The picture stands still for a moment while loading**: one slow part
+  ([above](#what-still-stops-the-picture)).
+
+### Used in
+
+Every example in which `Loading` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`doors`](levels/flow.md#the-doors-example) | `Loading` at `examples/doors/src/lib.rs` line 80 | A state of the game's own, `Loading`: the word on screen goes with it |
+| [`gleamway`](examples/gleamway.md) | `Loading` at `examples/gleamway/src/demo.rs` line 319 | A loading screen in front of a fade: its word and its bar (the engine's `Bar`) at a `z` above `Fade::Z` |
+| [`levels`](levels/example.md#the-levels-example) | `Loading` at `examples/levels/src/lib.rs` line 97 | A word and a rectangle that grows, shown through a Bevy state and removed with `DespawnOnExit` |
+
+### What it costs
+
+Console status: **built for the console, not run on one yet**. How long a part takes to
+load from a disc has not been measured. On a PC the 20 checks of `examples/levels` see
+the screen up for 10 to 15 frames per level and the bar grow 8 to 10 times.
+
+## Related chapters
+
+- [Moving between levels](levels/flow.md): doors, travellers, phases and messages.
+- [From Blender to the PS2](BLENDER.md): laying out and exporting a level, the `LVL_`,
+  `COL_` and `PROP_` collections.
+- [Properties in Blender, components in the game](blender-properties.md): how any custom
+  property becomes a component, and your own.
+- [The `scene` game](examples/scene.md), [`hopper`](examples/hopper.md) and
+  [`gleamway`](examples/gleamway.md): whole small games on these levels.
+- [Screens, menus and fades](ui.md): the fade round a switch, and bars.
+- [Collision](collision.md): walking on the level that was loaded.
+- [Distances: load, spawn, draw](distances.md): what is in memory, what exists, what is
+  drawn.
+- [Reference](reference.md#levels-and-loading): every call of `Levels`, `Loading` and
+  `LoadMark`.

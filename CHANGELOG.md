@@ -51,7 +51,7 @@ files coming through the network**, not from a disc or a USB stick.
   console off during a write then costs that write, not the save before it. Opt-in, for
   every way of saving; saves of released games load as before. A unit test cuts the write
   at every step and byte, and `examples/slots` has three checks for it (24).
-  ([When the power goes off](docs/saves.md#step-7-when-the-power-goes-off).) **Not run on a
+  ([When the power goes off](docs/saves.md#when-the-power-goes-off).) **Not run on a
   console yet.**
 - **Settings written in the background**: `SettingsPlugin::new("settings").in_background()`,
   in `examples/gleamway`. Opt-in. **Not run on a console yet.**
@@ -61,7 +61,7 @@ files coming through the network**, not from a disc or a USB stick.
   a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
   line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
   none of it. What they gave on a console is in the guides, and the table "Starting
-  values" of [The three distances](docs/distances.md#10-starting-values) rests on it.
+  values" of [The three distances](docs/distances.md#starting-values) rests on it.
 - **Saves written in the background.** A memory card takes 0.7 to 0.9 seconds for the
   smallest save, and `Saves::store` stops the game for it.
   `Autosave::default().in_background()` writes the autosave while the game goes on, and
@@ -74,7 +74,7 @@ files coming through the network**, not from a disc or a USB stick.
   writes 20,000 bytes in 79 frames, with 2.9 ms of work in the longest of them. `slots`,
   `launches` and `gleamway` have not run on a console since. On a PC
   and the web a file is still written at once. ([Writing while the game goes
-  on](docs/saves.md#step-6-writing-while-the-game-goes-on).)
+  on](docs/saves.md#writing-while-the-game-goes-on).)
 - `ps2_rt::card`: the memory card's own service, for work that goes on while the game
   runs. `Snapshot::row` reads one row of the picture back instead of all of it.
 - **A library of game rules beside the engine: `crates/rules`.** What a hit means,
@@ -419,7 +419,7 @@ files coming through the network**, not from a disc or a USB stick.
   8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
   510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
   mesh out of its range is marked and none in range is, the piece under the camera is
-  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  always drawn, and a frame has 407 to 679 triangles from one end to the other. Movers
   and an animated, skinned reed go on while not drawn; hovering at the edge changes
   nothing; distances of an entity's own hold both ways, from code and from Blender;
   what the game hid stays hidden in range. **Not run on a console yet.**
@@ -537,7 +537,7 @@ files coming through the network**, not from a disc or a USB stick.
   a collection with every object of the collections inside it. A plain collection
   inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
   collection inside a level is exported into the level's file as well.
-  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  docs/workflow/addon.md states it with an Outliner picture; the add-on's Role
   line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
   each nesting that will not do what it looks like. The add-on's test exports every
   case and reads the files.
@@ -601,7 +601,7 @@ files coming through the network**, not from a disc or a USB stick.
   with another port hands the entity over. `Actions`, `ActionMap` and the fixed
   keyboard layout are unchanged. New file `action_state.rs`; a game without the
   components has none of the code (`hello`, `quads` and `rally` pass the size guard).
-  Guide: docs/input.md, "Input as a component: ActionState". **Not run on a console
+  Guide: docs/input/more.md, "Input as a component: ActionState". **Not run on a console
   yet.**
 - **Characters and players from Blender properties.** `Character` (`Radius`, `Height`,
   `Step`, `Jump`), `MoveIntent` (`WalkSpeed`, `RunSpeed`, `CrouchSpeed`),
@@ -835,7 +835,7 @@ files coming through the network**, not from a disc or a USB stick.
   that names none of them has none of the code. It runs in `PreUpdate`, right after
   `Levels`' own job, so a level's things are on their spawn points the frame it
   arrives and `Update` reads the messages the same frame. ([Levels and
-  loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
+  loading](docs/levels/flow.md#level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
   Blender would export them, a door in each; a recorded stick walks a character hall,
@@ -867,7 +867,7 @@ files coming through the network**, not from a disc or a USB stick.
   another feature's component, so a game has the code of the kinds it uses only
   (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
   answer a hit in the frame after it landed. Guide:
-  [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
+  [Hits, section 14](docs/hits/reactions.md#reactions-to-a-hit),
   with short sections in the audio and effects guides. (The push of a hit
   and what a death does are the rules library's.) **Not run on a console yet.**
 - **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
@@ -905,7 +905,7 @@ files coming through the network**, not from a disc or a USB stick.
   ragdoll of the game FFNano, made general, with three additions that let a body come to
   rest on steps: touching points held outside their surface in every round, a grip, and
   a smoothed stillness with extra damping once nearly still. Guide:
-  [Ragdolls, ropes and chains](docs/collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks).
+  [Ragdolls, ropes and chains](docs/collision/ragdolls.md#points-and-sticks-ragdoll).
 - **`examples/ragdoll`**: a figure of boxes (made by `examples/ragdoll/make-assets.py`,
   which also writes its rest points) goes limp at the top of four steps, tumbles down,
   comes to rest, is dragged up by its head with R2 and the right stick, let go, and
@@ -916,6 +916,29 @@ files coming through the network**, not from a disc or a USB stick.
   the console, without the call the compiler makes of `a * b` in a loop.
 
 ### Documentation
+- **The book is chapters by topic.** A chapter explains one topic whole, in the same
+  order everywhere: what it is, the smallest code (quoted from an example), the Blender
+  side, each Blender property of the topic, the examples that show it with their checks,
+  what happens when you change something, common mistakes, costs. New chapters:
+  `docs/characters.md`, `docs/climbing.md`, `docs/animation.md`, `docs/ik.md`,
+  `docs/aim.md`, `docs/particles.md`, `docs/blender-properties.md`, `docs/measuring.md`
+  (their text was in `collision.md`, `models.md`, `BLENDER.md` and `effects.md`).
+  `docs/examples.md` (one long page) is gone: every example has a section in its
+  topic's chapter, the small games have a page each in `docs/examples/`, and three
+  tables list everything with a link to its section: [Examples](docs/examples/README.md),
+  [All features](docs/features.md), [All properties](docs/properties.md). Under every
+  feature and property is a table "Used in": every example that uses it, with file and
+  line, found by `tools/doc-page.py index` in the examples' code and assets; every
+  example has the reverse table. Code in the book is quoted from the examples under a
+  line "From `examples/...`", and `tools/check-docs.py` fails when it is no longer in
+  that file. `tools/doc-page.py example|property|feature <name> --chapter=docs/<chapter>.md`
+  starts a section; `tools/check-docs.py` fails when an example or a property has none.
+  Every chapter was then written whole against the code: each feature with the smallest
+  code quoted from an example, a table "Try changing" whose rows were tried in a run on
+  a PC (or name the function that decides), its Blender properties with screenshots of
+  Blender, and a tour of each example's source. Long chapters are a head page with a few
+  sub-pages (`docs/collision/`, `docs/animation/`, `docs/audio/`, `docs/ui/` and others).
+  The eight larger examples have a full tour each in `docs/examples/`.
 - **README and docs brought into line with the code.** Check counts as the examples
   run them: `selftest` 28 (it said 25), `vu1test` 20 on a PC and 28 on a console (the
   examples page said 18 and 22), `shades` 1 and `texels` 2 (the README had a dash),
@@ -962,7 +985,7 @@ files coming through the network**, not from a disc or a USB stick.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
-- Levels guide, step 7: level flow by components and messages, doors made in Blender,
+- A page of the levels guide, [docs/levels/flow.md](docs/levels/flow.md): level flow by components and messages, doors made in Blender,
   and a game's own `States` following `LevelPhase`.
 - **Automatic levels of detail in the asset converter.** Give it a high-detail model
   and it makes the console's versions: the top version cut down to a triangle budget
@@ -987,6 +1010,18 @@ files coming through the network**, not from a disc or a USB stick.
   takes them all (up to `_LOD31` from names) and shows each version's own smaller
   texture. Guide:
   [Automatic levels of detail](docs/lod.md).
+- **Four examples for Blender properties and names that no example showed.**
+  `examples/surfaces`: a level whose objects carry `Blend`, `ScrollU`, `ScrollV` and
+  `NoFog`; the game checks the components they became and the colours on screen, 21
+  checks (2,000 KiB of RAM on the console).
+  `examples/fullcolour`: one gradient of 16,384 colours as `gradient.full.png` (kept
+  whole, 64 KB of video memory) and as an ordinary `.png` (reduced to a palette, 17 KB),
+  side by side, 12 checks. `examples/grabs`: `NoGrab` and `Ledge` on the objects of a
+  `COL_` collection decide which edges become grab points; the edges found are drawn,
+  15 checks. `examples/lod-props`: `LodTopTriangles`, `LodTopTexture`, `LodLevels`,
+  `LodTextures`, `LodColours` and `NoAutoLod` as custom properties of four identical
+  urns, read back from what the converter made, 12 checks. All pass on PC and web and
+  build for the console (1,602, 2,038 and 2,037 KiB of RAM); none has run on a console.
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
@@ -1006,7 +1041,7 @@ files coming through the network**, not from a disc or a USB stick.
   moves are written, and only when they change; nothing is allocated per frame once
   every layer has played. A job: a game without `AnimationLayers` has none of its code,
   and players without it are moved as before. **Not run on a console yet.** Guide:
-  [More for models](docs/models.md#layers-another-animation-on-part-of-the-body).
+  [More for models](docs/animation/layers.md#animation-layers).
 - **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
   ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
@@ -1034,7 +1069,7 @@ files coming through the network**, not from a disc or a USB stick.
   chip's mix for its distance), passing on the PC and the web; links for the console,
   not run on one.
 - **Everything documented, and a check that keeps it so.** New pages:
-  [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
+  [Every example](docs/examples/README.md) (all 65: what it shows, a picture, how to run it,
   its controls, its checks, whether it has run on a console) and
   [Settings and environment variables](docs/settings.md) (every option of `./x`, key of
   `[package.metadata.ps2]`, environment variable, option in a web page's address, cargo
@@ -1079,7 +1114,7 @@ files coming through the network**, not from a disc or a USB stick.
   The other three messages of the level flow are as they were. Nothing for a game
   without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
   `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
-  Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
+  Guide: [Levels: the phase and the messages](docs/levels/flow.md#level-flow-by-components-and-messages).
 - **Older examples moved to the engine's components, where that shows something.**
   What each shows, and every check, is as before.
   - `bricks`: the phases (serve, play, lost, cleared) are a Bevy state with a system
@@ -1262,7 +1297,7 @@ files coming through the network**, not from a disc or a USB stick.
   if properties.on("Lit") { /* there, and not switched off */ }
   ```
 
-  Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
+  Guide: [Switches: on and off](docs/blender-properties.md#switches-on-and-off).
 - **`ps2-gs`: `Snapshot::pixel` with an `x` past the width read from the next row.**
   It panics now, as it did for a row past the last. And **`Packet::len` was 0 for a
   packet that was not empty** (it counted register writes, so a packet of image data
@@ -1317,7 +1352,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   `DebugDraw::first_hit` and `DebugDraw::capsule_between`. The overlap pass now also
   forgets where its colliders were when the last one goes while touching nothing. The
   surface type of a level hit (stone, grass) is not built: it waits for a game that
-  needs it. Guide: [Collision](docs/collision.md#3b-hit-queries-shots-aiming-and-swings).
+  needs it. Guide: [Collision](docs/aim.md#hit-queries-shots-and-swings).
 - **`examples/targets`**: a crosshair that turns red over a target; shots that skip the
   shooter's own collider (which the camera's line passes through), pass a trigger and a
   friend on a layer the shot does not see, and stop at the wall in front of the third
@@ -1340,7 +1375,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   crouched stands up first or is not made. Measured on a PC (Apple M4, release, a
   twelve-triangle level, `what_a_walk_costs`): about 0.1 µs a walk for the ball, 0.5 µs
   for the capsule; on the console expected, not measured. Guide:
-  [Collision](docs/collision.md#a-capsule-crouching-and-a-ledge-guard).
+  [Collision](docs/characters.md#a-capsule-crouching-and-a-ledge-guard).
 - **`FollowCamera` tilts, aims over the shoulder, keeps out of walls with a ball, and
   eases with a spring.** New fields, all off by default (the camera's existing tests
   pass unchanged): `tilt_speed` (`.tilt(speed)`) lets the right stick's up and down
@@ -1386,7 +1421,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   unchanged, `quads` 5,705 and `rally` 6,287 bytes smaller (the compiler's layout
   after the jobs' ranks changed; nothing of the IK is in them). Its cost on a console is expected
   to be a few hundred float operations a character a frame, not measured. Guide:
-  [More for models](docs/models.md#7-feet-on-the-ground).
+  [More for models](docs/ik.md#feet-on-the-ground).
 - **`examples/feet`**: a figure of boxes on nine bones (made by
   `examples/feet/make-assets.py`, with "Stand" and "March") across a slope and on
   stairs made in code. 11 checks, passing on the PC and the web: both soles within 3 cm
@@ -1417,7 +1452,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   unchanged, `quads` +177 and `rally` −2,031 bytes, none of it grab code (no symbol of
   it is in them: the compiler's layout moved with one more module). The converted
   `COL_` files of the examples grow by 0 to 1.9 KB. Guide:
-  [Grab points and vaulting](docs/collision.md#2d-grab-points-and-vaulting).
+  [Grab points and vaulting](docs/climbing.md#grab-points-and-vaulting).
 - **`examples/ledges`**: a character walks along a row of blocks made in code, vaults a
   fence (0.8 m) and a block (1.1 m), grabs a 2.1 m block, hangs and pulls itself up
   (✕), lets go with □ or ○, and finds no ledge on a block under a low roof. 11 checks,
@@ -1449,13 +1484,13 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   and stopping at its end, up and over, letting go, the same at 50 and 60 frames a
   second). Measured on a PC (Apple M-series, release, not a console): at most 8 µs a
   frame in `examples/climb`; on a console expected well under 0.1 ms, not measured.
-  Guide: [Climbing](docs/collision.md#2e-climbing-the-body-on-a-spring).
+  Guide: [Climbing](docs/climbing/climb.md#climbing).
 - **Hands on points: `HandIk`.** Arms turned at the shoulder and elbow
   (`two_bone_ik`) so each hand reaches a point the game sets each frame (`targets`),
   the elbows bending backwards and out; arms named with `Leg` (an arm without a hand
   bone: `Leg::without_foot(upper, fore, hand_length)`). A job ranked with `FootIk`
   after the animations: a game without one has none of its code. Guide:
-  [More for models](docs/models.md#8-hands-on-points).
+  [More for models](docs/ik.md#hands-on-points).
 - **`examples/climb`**: a figure of boxes on thirteen bones (made by
   `examples/climb/make-assets.py`, arms without hand bones, no climbing animation)
   grabs a shelf on a wall made in code, lets go, grabs it again, moves along it across
@@ -1599,7 +1634,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   page) or **Play by itself** (page and gallery) starts the game again playing by itself
   exactly as its test does, and F1 again gives it back to the player.
   `bevy_ps2::self_play_asked()` says the player asked for that.
-  [Input](docs/input.md#games-that-play-by-themselves).
+  [Input](docs/input/more.md#games-that-play-by-themselves).
 - **Bevy's vector maths on the vector unit VU0.** On a console every function gives
   exactly the FPU's result (selftest 28 of 28), each runs 3 to 18 times faster than on
   the FPU, and a frame's work went down by 12.8 % in `puppet` (3 970 to 3 434 µs, three
@@ -1657,7 +1692,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
 - **Particles.** Not run on a console yet: everything here passes on a PC and on the
   web and compiles for the console, and its times there are not known. A new example,
   `embers` (34 checks on PC and web), and a new section,
-  [Particles](docs/effects.md#particles).
+  [Particles](docs/particles.md#emitters).
   - `Emitter`, a component that holds a fixed number of particles in an array made
     once: no entity per particle, nothing allocated while it runs. A rate (so many a
     second) and bursts (`emitter.burst(n)`), a lifetime, a start velocity with a
@@ -2280,7 +2315,7 @@ IK, ledges, climbing on a spring and hit queries. Built and checked on a PC and 
   does the same). The converter writes such a material as unlit with the emission's
   colour and texture; before, it came out black. `Mesh3d::unlit` already existed and is
   what it sets; meshes with vertex colours and a Principled BSDF are lit on top of their
-  colours, as before. Guide: [docs/BLENDER.md](docs/BLENDER.md#baked-light).
+  colours, as before. Guide: [docs/BLENDER.md](docs/lighting.md#in-blender-an-emission-material).
 - **Coloured lights for what moves**: `Sun` (a component: colour, brightness, shining
   along its entity's −z; up to three are used) and `Ambient` (a resource: one colour
   from the sky above, one from the ground below). Inserting `Ambient` switches lit

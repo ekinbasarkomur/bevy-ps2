@@ -19,29 +19,28 @@ Everything on this page can be run and changed in **`examples/rope`**:
 cable between two posts, the loose rope over the crate, and the rope under the
 trolley.*
 
-## Contents
+## In this chapter
 
-- [`Rope` or a `Ragdoll` body?](#rope-or-a-ragdoll-body)
-- [The smallest rope](#the-smallest-rope)
-- [What the engine does each frame](#what-the-engine-does-each-frame)
-- [What holds the ends: pins](#what-holds-the-ends-pins)
-  - [A cable between two posts](#a-cable-between-two-posts)
-  - [A rope on something that moves](#a-rope-on-something-that-moves)
-  - [Letting go and pinning again](#letting-go-and-pinning-again)
-- [Lying on the level](#lying-on-the-level)
-- [A rope made in Blender](#a-rope-made-in-blender)
-- [Reading and pushing the points](#reading-and-pushing-the-points)
-- [Bigger uses](#bigger-uses)
-- [Try changing](#try-changing)
-- [Common mistakes](#common-mistakes)
-- [What it costs](#what-it-costs)
-- [Limits](#limits)
+- [Ropes by component](#ropes-by-component)
+  - [`Rope` or a `Ragdoll` body?](#rope-or-a-ragdoll-body)
+  - [The smallest rope](#the-smallest-rope)
+  - [What the engine does each frame](#what-the-engine-does-each-frame)
+  - [What holds the ends: pins](#what-holds-the-ends-pins)
+  - [Lying on the level](#lying-on-the-level)
+  - [Reading and pushing the points](#reading-and-pushing-the-points)
+  - [Bigger uses](#bigger-uses)
+  - [Try changing](#try-changing), [Common mistakes](#common-mistakes),
+    [What it costs](#what-it-costs), [Limits](#limits)
+- [The `Rope`, `RopeSegments`, `RopeRadius` and `RopeCollide` properties](#the-rope-ropesegments-roperadius-and-ropecollide-properties)
+- [The `rope` example](#the-rope-example)
 
-## `Rope` or a `Ragdoll` body?
+## Ropes by component
+
+### `Rope` or a `Ragdoll` body?
 
 The engine has two things made of points held at their distances, and both can be a
 rope or a chain. [`Ragdoll`](reference.md#ragdoll) is the general one
-([Collision, section 2f](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks),
+([Ragdolls, chains and nets](collision/ragdolls.md),
 `examples/ragdoll`); `Rope` is this page.
 
 | You want | Use | Why |
@@ -54,9 +53,11 @@ rope or a chain. [`Ragdoll`](reference.md#ragdoll) is the general one
 | Points of different sizes | `Ragdoll` | Each point of a `RagdollBody` has its own size; a `Rope` has one `radius` |
 | A chain already in a game that has ragdolls | either | The ragdoll's code is in the game already; a `Rope` adds 34 KiB or more of its own |
 
-## The smallest rope
+### The smallest rope
 
 Two components on one entity: the `Rope`, and an `Instances` to draw it with.
+
+In outline (not from an example):
 
 ```rust
 use bevy_ps2::{Color, Instances, Mesh, Mesh3d, Meshes, Rope};
@@ -78,7 +79,7 @@ Line by line:
   point by the entity it is on and free at the other end. So it hangs from
   (0, 4, 0), the entity's `Transform`.
 - **`Instances::new(mesh, 12)`** is the engine's "one mesh at many places"
-  ([Many copies](models.md#6-many-copies)). When a rope's entity has one, the engine
+  ([Many copies](models/billboards-and-copies.md#many-copies-of-one-mesh)). When a rope's entity has one, the engine
   puts one copy along each segment every frame the rope moves: its middle at the
   segment's middle, its y axis along the segment, stretched along y to the segment's
   length. That is why the mesh is **one unit tall**: stretched by a segment's 0.25 m
@@ -92,6 +93,8 @@ Line by line:
 The example's version of this is the rope under the trolley
 (`examples/rope/src/lib.rs`, in `setup`):
 
+From `examples/rope/src/lib.rs`:
+
 ```rust
     // One mesh for every rope: a little longer than a unit, so that the copies
     // overlap where the rope bends.
@@ -99,6 +102,8 @@ The example's version of this is the rope under the trolley
     commands.insert_resource(Link(link));
     let drawn = |color: Color, segments: usize| Instances::new(Mesh3d::new(link, color), segments);
 ```
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
         .with_child((
@@ -119,7 +124,7 @@ rope that arrives later from the level. The fields are all public with sensible
 defaults, so `Rope { length: 3.2, segments: 16, collide: RopeCollide::LEVEL, ..Rope::default() }`
 names only what differs.
 
-## What the engine does each frame
+### What the engine does each frame
 
 After the game's `Update` systems, and after every other engine job that moves things
 (animations, tweens, characters, foot placement), each rope that is awake is moved one
@@ -155,6 +160,8 @@ hang something of the game's own on a rope, say), put the system in `PostUpdate`
 the engine's jobs, by their public name ([`Ps2Systems`](reference.md#ps2systems)); the
 rope's is the last of them:
 
+In outline (not from an example):
+
 ```rust
 app.add_systems(
     PostUpdate,
@@ -173,7 +180,7 @@ or a crane is exactly where that thing is in the same frame: in the example the 
 point of the trolley's rope is never even a tenth of a millimetre off the trolley
 (check 5).
 
-## What holds the ends: pins
+### What holds the ends: pins
 
 `Rope::start` holds the first point and `Rope::end` the last. Each is a `RopePin`:
 
@@ -192,7 +199,9 @@ Three constructors cover the usual cases, and `..Rope::default()` the rest:
 | `Rope::between(start, end, length)` | as given | as given |
 | `Rope::loose(length, lay)` | `Free` | `Free` |
 
-### A cable between two posts
+#### A cable between two posts
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
     // The cable: from a point of the world to a place on an entity (the second
@@ -222,10 +231,12 @@ never moves; `Entity` follows the entity, so the same line of code ties a rope t
 door, a boat or a character's hand bone (a bone is an entity:
 [`Scenes::entity_named`](reference.md#scenes)).
 
-### A rope on something that moves
+#### A rope on something that moves
 
 The rope under the trolley is a **child** of the trolley with the default pin,
 `Here`. The system that moves the trolley knows nothing of ropes:
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
 /// Moves the trolley along its rail. Nothing here knows of the rope: it is a child of
@@ -250,9 +261,11 @@ behind it. `RopePin::Entity(trolley, Vec3::new(0.0, -0.15, 0.0))` on a rope that
 *not* a child does the same; a child is less to write and is despawned with its
 parent.
 
-### Letting go and pinning again
+#### Letting go and pinning again
 
 Every field of a `Rope` may be changed at any time. Letting go is one field:
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
 /// ✕ lets the hook rope go, or pins it again. Letting go is one field; pinning again
@@ -308,7 +321,7 @@ off the level, and its *highest* point is under 20 cm.
 So every run that passes the check now would have passed it then, and not the other
 way round. The run prints "0 points off the floor, the highest 0.041 up".
 
-## Lying on the level
+### Lying on the level
 
 With `collide: RopeCollide::LEVEL` (or `.colliding()`, which sets it) the level stops
 the rope's points. (It is a value of its own and not `true`, so that the code which
@@ -319,6 +332,8 @@ is a small ball of `radius` (4 cm unless you say otherwise) swept through the le
 a character's walk asks. Which level? The one a character on the same entity would
 walk on: the level in play, or the only one loaded, or the one a
 [`WalkOn`](reference.md#walkon) on the rope's entity names.
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
     // The loose rope, and its twin: the same rope at the same place, not drawn.
@@ -353,73 +368,7 @@ The twin is there for the checks: two ropes with the same parameters at the same
 place are the same bit for bit in every frame (check 15), which is what "the same
 every run" means for a recorded demo or a replay.
 
-## A rope made in Blender
-
-The bell rope on the left is not spawned by the example's code at all. The level has
-an empty named `Bell rope` at the end of the gallows' arm, with custom properties:
-
-| Property | Value | Becomes |
-|---|---|---|
-| `Rope` | 3.5 | the component, `length` 3.5 m; it hangs from the object (`start: Here`) |
-| `RopeSegments` | 14 | `segments` |
-| `RopeRadius` | 0.05 | `radius` |
-| `RopeCollide` | (not set here) on | `collide: RopeCollide::LEVEL` |
-
-In Blender: select the object, Object Properties (the orange square), Custom
-Properties, New, and name the property `Rope`
-([Your own properties as components](BLENDER.md#your-own-properties-as-components)).
-`examples/rope/make-assets.py` writes the same thing without Blender:
-
-```python
-    nodes.append(
-        {
-            "name": "Bell rope",
-            "translation": [-5.5, 4.8, 0.0],
-            "extras": {"Rope": 3.5, "RopeSegments": 14, "RopeRadius": 0.05},
-        }
-    )
-```
-
-The game says once that the property is the component:
-
-```rust
-        // An object of the level with the custom property `Rope` gets a `Rope`.
-        .property::<Rope>("Rope")
-```
-
-and gives such a rope something to be drawn with, since a property cannot name a
-mesh:
-
-```rust
-fn dress(
-    mut commands: Commands,
-    link: Res<Link>,
-    mut log: ResMut<Log>,
-    made: Query<(Entity, &Rope), Without<Which>>,
-) {
-    for (entity, rope) in &made {
-        // ...
-        commands.entity(entity).insert((
-            Which::Bell,
-            Instances::new(
-                Mesh3d::new(link.0, Color(225, 215, 190)),
-                Rope::MAX_SEGMENTS,
-            ),
-        ));
-    }
-}
-```
-
-Room for `Rope::MAX_SEGMENTS` (31) copies means whatever `RopeSegments` the level
-asks for is drawn in full. In your own game the query would be
-`Query<Entity, (With<Rope>, Without<Instances>)>`.
-
-Change the level, not the code: edit `"Rope": 3.5` to `2.0` in `make-assets.py`, run
-`python3 examples/rope/make-assets.py` and `./x pc rope --run`: the bell rope is two
-metres long. (The first check then fails, since it expects the 3.5 the script wrote:
-that check is how the example proves the number came from the level.)
-
-## Reading and pushing the points
+### Reading and pushing the points
 
 `RopePoints` is the rope as it is now.
 
@@ -441,6 +390,8 @@ that check is how the example proves the number came from the level.)
 The example pushes in two places. The bell rope would hang still, so it is pushed
 once, as soon as it has points (a rope has none until its first frame):
 
+From `examples/rope/src/lib.rs`:
+
 ```rust
 fn breeze(mut pushed: Local<bool>, mut ropes: Query<(&Which, &mut RopePoints)>) {
     for (which, mut points) in &mut ropes {
@@ -455,6 +406,8 @@ fn breeze(mut pushed: Local<bool>, mut ropes: Query<(&Which, &mut RopePoints)>) 
 
 Its end goes off at 3 m/s, the rope sways for some seconds and sleeps (check 2).
 And ○ is a gust on three ropes at once:
+
+From `examples/rope/src/lib.rs`:
 
 ```rust
         if matches!(which, Which::Bell | Which::Cable | Which::Hook) {
@@ -471,12 +424,14 @@ A system in `Update` reads the points as the **last** frame left them, since rop
 move after `Update`. For the HUD and for game logic that is what you want. For a
 thing that must sit exactly on the rope while it swings fast, see the lantern below.
 
-## Bigger uses
+### Bigger uses
 
-These are sketches on the same API, not part of the example.
+These are sketches on the same API. They are not part of the example and were not run.
 
 **A lantern on the end of a rope.** The rope does not carry weights; hang the thing on
 the rope's end instead:
+
+In outline (not from an example):
 
 ```rust
 fn lantern(ropes: Query<&RopePoints, With<LanternRope>>, mut lanterns: Query<&mut Transform, With<Lantern>>) {
@@ -491,6 +446,8 @@ a second. Make the lantern's mesh overlap the rope's end by that much.
 
 **A crane that reels in.** `length` may change while the rope hangs. Change it a
 little each frame:
+
+In outline (not from an example):
 
 ```rust
 fn reel(time: Res<Time>, pads: Query<&Gamepad>, mut ropes: Query<&mut Rope, With<CraneRope>>) {
@@ -515,7 +472,7 @@ jump, started with the point's speed. The engine has no opinion on any of it.
 ropes between the same two pairs of posts, with planks placed by the game at
 `points.segment(i)`.
 
-## Try changing
+### Try changing
 
 Each row is one change to `examples/rope/src/lib.rs`, tried on a PC with
 `./x pc rope --test`; the numbers are from the lines that run prints. A check that
@@ -575,14 +532,8 @@ asleep with 16 points on the level; every rope asleep at frame 677; 18 checks pa
 | add `let loose = Rope { radius: 0.2, ..loose };` | It lies 20 cm off the crate and the floor, as a thick hawser would if its mesh were that thick | Its end at y 0.20; its worst segment was 9 per cent long instead of 33; all 18 pass |
 | `Vec3::X` → `Vec3::Z` in `Rope::loose` | Laid out towards the camera instead of across the crate: it hangs over the crate's near side and over the front edge of the floor | Its end at y −1.76 (below the floor's level, past its edge at z 5); checks 12 and 14 fail |
 
-**The bell rope** (`examples/rope/make-assets.py`; run the script again after each
-change):
-
-| Change | What you see | What the run prints |
-|---|---|---|
-| `"Rope": 3.5` → `2.0` | A shorter bell rope | 2.043 m long, its end at y 2.76 instead of 1.26; check 1 fails (it expects 3.5) |
-| `"Rope": 6.0, "RopeCollide": 1, "RopeSegments": 24` | Longer than the gallows is high: the rope's last metre lies on the floor | "6 points on the level"; check 1 fails |
-| `"Rope"` misspelt (`"Ropee"`) | No bell rope at all: the property is not the one the game registered | Checks 1, 2 and 17 fail |
+The rows for **the bell rope** are edits to its Blender properties:
+[under the properties](#try-changing-1).
 
 **The point that rests off the floor.** In eight of the rows above the let-go rope
 comes to rest with exactly one point in the air, between 11 and 40 cm up, and check 10
@@ -605,7 +556,7 @@ What the rows add up to:
 - **`damping` is how soon it calms down**, not how it hangs.
 - **`collide` only matters when the rope can reach something.**
 
-## Common mistakes
+### Common mistakes
 
 | What you see | Why | Do |
 |---|---|---|
@@ -623,7 +574,17 @@ What the rows add up to:
 | The rope lies on the wrong level, or on none | Several levels with collision are loaded | `WalkOn(level)` on the rope's entity |
 | The rope never sleeps | Something changes it every frame: a pin that moves, a field written with a new value, a push | Nothing, if that is meant; else stop writing |
 
-## What it costs
+### Used in
+
+Every example in which `Rope`, `RopePin` or `RopePoints` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`rope`](#the-rope-example) | `Rope` at `examples/rope/src/lib.rs` line 185; `RopePin` at line 224; `RopePoints` at line 324 | A cable, a rope under a trolley, a loose rope, and a breeze |
+
+### What it costs
 
 Measured with `examples/rope` and with the two programs the size guard watches.
 
@@ -753,7 +714,7 @@ What the work is made of:
 frame 677 and stays so until the gust. A rope on something that never stops (a
 trolley that always moves) never sleeps.
 
-## Limits
+### Limits
 
 - **31 segments** a rope (32 points): the points are in the component itself, so
   nothing is allocated, ever. A longer rope has longer segments, or is two ropes: the
@@ -777,5 +738,361 @@ trolley that always moves) never sleeps.
 - **Run on a PAL console** (18 of 18 checks); not on an NTSC one, and nobody has yet
   steered the trolley there by hand: `console-todo/rope.md`.
 
-Reference: [`Rope`](reference.md#rope), [`RopePin`](reference.md#ropepin),
-[`RopePoints`](reference.md#ropepoints). Back to the [index](README.md).
+## The `Rope`, `RopeSegments`, `RopeRadius` and `RopeCollide` properties
+
+### What it does
+
+`Rope` on an object of a level makes it a rope that hangs from there. The other three
+say how fine it is, how thick, and whether the level stops it. The bell rope on the left
+of the example is made this way: none of its code spawns it.
+
+### Where to put it in Blender
+
+On an **empty** where the rope is to hang (Shift A → Empty → Plain Axes): Object
+Properties (the orange square) → Custom Properties → New. The rope is made in the world
+from the object's place; its turn and scale do not count, since a rope's points are
+places in the world.
+
+### Value and default
+
+| Property | Value | Default | What it sets |
+|---|---|---|---|
+| `Rope` | a number: metres | 3 when it is on without a number, zero or less | `length`. The object holds the first point (`start: RopePin::Here`), the other end is free |
+| `RopeSegments` | a whole number | 12 | `segments`, held between 1 and 31 |
+| `RopeRadius` | a number: metres | 0.04 | `radius`: how far its points stay off the level. Below 0 counts as 0 |
+| `RopeCollide` | on or off | off | On is `collide: RopeCollide::LEVEL` |
+
+### What it becomes in the game
+
+A [`Rope`](reference.md#rope) on the object's entity, once the game has registered it:
+
+From `examples/rope/src/lib.rs`:
+
+```rust
+        // An object of the level with the custom property `Rope` gets a `Rope`.
+        .property::<Rope>("Rope")
+```
+
+It has nothing to be drawn with, since a property cannot name a mesh. The game gives it
+that:
+
+From `examples/rope/src/lib.rs`:
+
+```rust
+fn dress(
+    mut commands: Commands,
+    link: Res<Link>,
+    mut log: ResMut<Log>,
+    made: Query<(Entity, &Rope), Without<Which>>,
+) {
+    for (entity, rope) in &made {
+        // ...
+        commands.entity(entity).insert((
+            Which::Bell,
+            Instances::new(
+                Mesh3d::new(link.0, Color(225, 215, 190)),
+                Rope::MAX_SEGMENTS,
+            ),
+        ));
+    }
+}
+```
+
+`Without<Which>` finds it: every rope the code made has the example's label, and the one
+from the level has none yet. Room for `Rope::MAX_SEGMENTS` (31) copies means whatever
+`RopeSegments` the level asks for is drawn in full. In your own game the query would be
+`Query<Entity, (With<Rope>, Without<Instances>)>`.
+
+### Example
+
+`examples/rope/make-assets.py` writes the empty as Blender's export would, without
+Blender:
+
+From `examples/rope/make-assets.py`:
+
+```python
+    nodes.append(
+        {
+            "name": "Bell rope",
+            "translation": [-5.5, 4.8, 0.0],
+            "extras": {"Rope": 3.5, "RopeSegments": 14, "RopeRadius": 0.05},
+        }
+    )
+```
+
+### The same from code
+
+The fields have the properties' names without `Rope`. This is the rope under the trolley:
+
+From `examples/rope/src/lib.rs`:
+
+```rust
+            Rope {
+                length: 3.2,
+                segments: 16,
+                collide: RopeCollide::LEVEL,
+                ..Rope::default()
+            },
+```
+
+### What the converter and the loader do
+
+`properties_of` in `tools/gltf2scene.py` writes the four into the scene file as they
+are. When the object is spawned, `Rope::from_property` in `crates/bevy_ps2/src/rope.rs`
+reads them:
+
+From `crates/bevy_ps2/src/rope.rs`:
+
+```rust
+        let mut rope = Rope::default();
+        if let Some(length) = value.number().filter(|&length| length > 0.0) {
+            rope.length = length;
+        }
+        if let Some(segments) = all.number("RopeSegments") {
+            rope.segments = segments.clamp(1.0, MAX_SEGMENTS as f32) as u8;
+        }
+```
+
+### Try changing
+
+Change the level, not the code: edit `"Rope": 3.5` to `2.0` in `make-assets.py`, run
+`python3 examples/rope/make-assets.py` and `./x pc rope --run`: the bell rope is two
+metres long. (The first check then fails, since it expects the 3.5 the script wrote:
+that check is how the example proves the number came from the level.)
+
+More edits of the same line; run the script again after each:
+
+| Change | What you see | What the run prints |
+|---|---|---|
+| `"Rope": 3.5` → `2.0` | A shorter bell rope | 2.043 m long, its end at y 2.76 instead of 1.26; check 1 fails (it expects 3.5) |
+| `"Rope": 6.0, "RopeCollide": 1, "RopeSegments": 24` | Longer than the gallows is high: the rope's last metre lies on the floor | "6 points on the level"; check 1 fails |
+| `"Rope"` misspelt (`"Ropee"`) | No bell rope at all: the property is not the one the game registered | Checks 1, 2 and 17 fail |
+
+### Common mistakes
+
+- **No rope**: the game did not register the property (`.property::<Rope>("Rope")`), or
+  the name is misspelt. Nothing is printed for a property nobody asked for.
+- **The rope is there and is not seen**: it has no `Instances`. Give it one, as `dress`
+  does.
+- **It hangs through the floor**: `RopeCollide` is off unless it is set.
+
+### Used in
+
+Every example in which `"Rope"`, `"RopeSegments"`, `"RopeRadius"` or `"RopeCollide"` is
+found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
+asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`rope`](#the-rope-example) | `"Rope"` at `examples/rope/make-assets.py` line 14; `"RopeSegments"` at line 103; `"RopeRadius"` at line 103 | The bell rope: 3.5 m in 14 pieces |
+
+### Limits and messages
+
+- A property makes only the hanging kind. A cable between two objects, or a rope held by
+  nothing, is made in code ([pins](#what-holds-the-ends-pins)).
+- Console status: the examples that use it have run on a real PlayStation 2.
+
+## The `rope` example
+
+### What it shows
+
+Four ropes side by side, each a `Rope` component with other numbers: the bell rope made
+by a property of the level, the cable pinned at both ends, the rope under the trolley
+that the stick drives, and the loose rope over the crate.
+
+![A bell rope, a cable between two posts, a rope under a trolley, a loose rope over a crate](images/examples/rope.png)
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc rope --run` |
+| In a browser | `./x web rope --run` |
+| On a console | `./x ps2 rope --release --run` |
+| Its checks | `./x pc rope --test`, `./x web rope --test`, `./x ps2 rope --release --test` |
+
+### Controls
+
+| Controller | PC keys | What it does |
+|---|---|---|
+| Left stick, d-pad | A and D | Moves the trolley |
+| ✕ | Space | Lets the trolley's rope go, or pins it again |
+| ○ | V | A gust of wind |
+| | F1 | Starts the game again with the recording |
+
+### Its assets
+
+One level, `assets/levels/LVL_Rig.glb`, written by `make-assets.py`: the floor, the
+crate, the gallows, two posts and the rail to see; the floor and the crate once more with
+a [`ColliderMarker`](collision.md#the-collidermarker-property) for the ropes to lie on;
+and the empty `Bell rope`. The link mesh and the trolley are made in code.
+
+### A tour of the source
+
+**The program** steps one TV frame an update, so that a run is the same on every
+machine, registers one property and runs one chain of systems:
+
+From `examples/rope/src/lib.rs`:
+
+```rust
+        .add_systems(
+            Update,
+            (watch, dress, breeze, drive, let_go, gust, hud).chain(),
+        )
+        .add_systems(First, checks)
+```
+
+**`setup`** loads the level and spawns the other ropes:
+[the cable](#a-cable-between-two-posts),
+[the trolley with its rope](#a-rope-on-something-that-moves) and
+[the loose rope with its twin](#lying-on-the-level). When nobody plays, it also records
+what the controller does:
+
+From `examples/rope/src/lib.rs`:
+
+```rust
+        let script = Recording::new()
+            .wait(20)
+            .stick(1.0, 0.0, 60) // 20: the trolley runs right
+            .stick(-1.0, 0.0, 90) // 80: left
+            .stick(1.0, 0.0, 40) // 170: right, and stops
+            .wait(LET_GO - 210)
+            .hold(South, 1) // lets the hook rope go
+            .wait(PIN_AGAIN - LET_GO - 1)
+            .hold(South, 1) // pins it again
+            .wait(GUST - PIN_AGAIN - 1)
+            .hold(East, 1); // a gust of wind
+```
+
+**`dress`** gives the level's rope a mesh
+([above](#what-it-becomes-in-the-game)). **`breeze`** pushes it once and **`gust`** pushes
+three ropes on ○ ([pushing the points](#reading-and-pushing-the-points)). **`drive`**
+moves the trolley and knows of no rope; **`let_go`** changes one field
+([letting go](#letting-go-and-pinning-again)).
+
+**`watch`** runs first, so it sees where the last frame left every rope, and writes down
+the worst it has seen: how far a pin was missed, how long a rope got, how low a point
+went. A game does not need it. **`hud`** prints each rope's length and state.
+
+**`checks`** runs once, at frame 830 of the recording.
+
+### What it checks
+
+18 checks in its source (`./x pc rope --test` runs them and prints each with `ok` or
+`FAIL`).
+
+The property, and the pins:
+
+- the Rope property in the level made a rope with its length, segments and radius
+- the bell rope stayed on its object, swayed and came to rest
+- both ends of the cable stayed on their pins, every frame
+- the cable sags about a metre between its posts
+- the hook rope's first point stayed on the moving trolley, every frame
+- and its end swung out behind the trolley
+
+That the segments keep their length:
+
+- no rope was ever more than 8 per cent longer than its length
+- asleep, the three that hang are within 2.5 per cent of their length
+- no segment was ever more than 40 per cent too long (the worst: across the crate's edge)
+
+Letting go and pinning again:
+
+- let go, the hook rope fell, came to rest and lies flat on the floor
+- pinned again, it hangs straight down from the trolley at its length
+
+The level:
+
+- no point of a colliding rope ever went below the floor
+- no point of the loose rope was ever inside the crate
+- the loose rope lies over the crate and on the floor, asleep
+
+That it repeats, sleeps and wakes:
+
+- the loose rope and its twin were the same bit for bit, every frame
+- with every rope asleep the level was asked nothing for ten frames
+- the gust woke the three ropes it blew on
+- the ropes were drawn
+
+### Ideas to change
+
+The table under [Try changing](#try-changing) has over thirty edits, rope by rope. Five
+to begin with:
+
+| Change | What happens |
+|---|---|
+| The trolley's rope: `segments: 16` → `4` | A folding ruler: four stiff rods. All 18 checks pass |
+| The trolley's rope: add `iterations: 1,` | A rubber band, 33 per cent too long at worst. 5 checks fail |
+| `const CABLE: f32 = 4.6;` → `6.0` | The cable hangs 2 m deep. 1 check fails |
+| The loose rope: remove `.colliding()` | It falls through the crate and the floor for ever. 4 checks fail |
+| `"Rope": 3.5` → `2.0` in `make-assets.py`, and run it | A shorter bell rope, with no change to the code. 1 check fails |
+
+### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 274 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/properties.json` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 154 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 185 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 197 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Rig.glb` |
+| [The `ColliderMarker` property](collision.md#the-collidermarker-property) | `"ColliderMarker"` at `make-assets.py` line 92 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 410 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 150 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 151 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 334; `GamepadButton` at line 368 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 292 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 281; `self_play` at line 279 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 214; `Camera3d` at line 264 |
+| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 214 |
+| [Ropes by component](#ropes-by-component) | `Rope` at `src/lib.rs` line 185; `RopePin` at line 224; `RopePoints` at line 324 |
+| [The `Rope`, `RopeSegments`, `RopeRadius` and `RopeCollide` properties](#the-rope-ropesegments-roperadius-and-ropecollide-properties) | `"Rope"` at `make-assets.py` line 14; `"RopeSegments"` at line 103; `"RopeRadius"` at line 103 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 602 |
+
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Clock`](reference.md#clock),
+  [`CollisionStats`](reference.md#collisionstats), [`Color`](reference.md#color),
+  [`Controllers`](reference.md#controllers), [`Display`](reference.md#display),
+  [`DisplaySettings`](reference.md#displaysettings),
+  [`FrameStats`](reference.md#framestats), [`Instances`](reference.md#instances),
+  [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
+  [`MeshId`](reference.md#meshid), [`Meshes`](reference.md#meshes),
+  [`Port`](reference.md#port), [`PropertyApp`](reference.md#propertyapp),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Recording`](reference.md#recording),
+  [`Rope`](reference.md#rope), [`RopeCollide`](reference.md#ropecollide),
+  [`RopePin`](reference.md#ropepin), [`RopePoints`](reference.md#ropepoints),
+  [`Scenes`](reference.md#scenes), [`Text`](reference.md#text). Crates: `ps2-rt`,
+  `bevy_ps2`.
+
+### Console status
+
+Its 18 checks passed on a real PlayStation 2 on 27 December 2026; the times are under
+[What it costs](#what-it-costs). What is still to be looked at there is in
+[console-todo/rope.md](../console-todo/rope.md).
+
+### Files
+
+- `examples/rope/src/lib.rs`: the program
+- `examples/rope/make-assets.py`: the script that makes its assets (run it again to
+  change them)
+- `examples/rope/assets/`: what the game reads by name; `properties.json`; `levels/`:
+  `LVL_Rig.glb`
+
+### See also
+
+- [`ragdoll`](collision/ragdolls.md#the-ragdoll-example): points and sticks of your own
+  shape, a chain among them.
+- [`extras`](models/billboards-and-copies.md#the-extras-example): `Instances`, what draws
+  a rope.
+- [The examples' gallery](gallery.md) runs it in a web page with its code beside it.
+
+## Related chapters
+
+- [Collision](collision.md): what a rope lies on.
+- [Ragdolls, chains and nets](collision/ragdolls.md): the general body of points and
+  sticks.
+- [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh).
+- [Properties that become components](workflow/fields.md).
+- Reference: [`Rope`](reference.md#rope), [`RopePin`](reference.md#ropepin),
+  [`RopeCollide`](reference.md#ropecollide), [`RopePoints`](reference.md#ropepoints).

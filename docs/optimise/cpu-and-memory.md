@@ -133,7 +133,7 @@ ball cannot be tuned without seeing them. Four tools draw them on the TV.
 |---|---|
 | Runs on | main CPU, and the graphics chip to draw |
 | Our status | **built, not run on a console** |
-| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug/); changelog 0.11.0 ("Not run on a console yet") |
+| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug); changelog 0.11.0 ("Not run on a console yet") |
 | Reach for it | tuning anything spatial; catching a bug that lasts one frame |
 
 - **The overlay** draws the frame counters as bars, with a line for the frame's budget
@@ -316,7 +316,7 @@ Keep the code a loop runs every frame within the 16 KB instruction cache.
 |---|---|
 | Runs on | main CPU; decided at build time |
 | Our status | **partly built** |
-| Evidence | 22 frame functions marked `#[optimize(speed)]` ([Build settings](../build-settings.md)); hot loops kept inline on purpose and rare paths `#[inline(never)]` (for example in [`render3d.rs`](../../crates/bevy_ps2/src/render3d.rs)); a game has code only for the features it uses ([`jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)) |
+| Evidence | 27 frame functions marked `#[optimize(speed)]` ([Build settings](../build-settings.md)); hot loops kept inline on purpose and rare paths `#[inline(never)]` (for example in [`render3d.rs`](../../crates/bevy_ps2/src/render3d.rs)); a game has code only for the features it uses ([`jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)) |
 | Reach for it | a solver, collision test or skinning loop that is slow for its size; there is no counter for instruction-cache misses in the engine |
 
 The *hot path* is the loop that runs many times every frame: the physics solver, the
@@ -420,7 +420,7 @@ while the game plays.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** (the rule, and the engine's fixed-size parts) |
-| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision.md#6-costs-and-limits)), `DebugDraw`, particle emitters ([Effects](../effects.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
+| Evidence | the rule: [Performance: game code](../performance.md#game-code); fixed capacity: `Overlaps` ([Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw`, particle emitters ([Particles](../particles.md#what-particles-cost)), the frame log; `examples/sparks` keeps a pool by hand |
 | Reach for it | "now and then a long frame" (the worst frame); a heap that fills over a long session: `ps2_rt::heap::used()` and `peak()` ([`heap.rs`](../../crates/ps2-rt/src/heap.rs)), shown by the overlay |
 
 **How it works.** Allocating (`Vec::new`, `format!`, `Box::new`) walks the allocator's
@@ -524,7 +524,7 @@ the time that passed.
 |---|---|
 | Runs on | main CPU |
 | Our status | **built, not run on a console** (as a choice; it is not the default) |
-| Evidence | `Clock::Frame` in [`options.rs`](../../crates/bevy_ps2/src/options.rs) (one TV frame per update); changelog 0.11.0; [Time: fixed steps](../time.md#3-fixed-steps) for Bevy's own `FixedUpdate` |
+| Evidence | `Clock::Frame` in [`options.rs`](../../crates/bevy_ps2/src/options.rs) (one TV frame per update); changelog 0.11.0; [Time: fixed steps](../time.md#fixed-steps) for Bevy's own `FixedUpdate` |
 | Reach for it | "a fast body passes through a wall" (how far it moves in one step; no counter); physics that behaves differently at another frame rate |
 
 **How it works.** There are two ways to advance game time. One multiplies by the time
@@ -541,7 +541,7 @@ constants set apart, or scaled by the step.
 **What the repository does differently.** It has both ways, and the default is real
 time: [Performance](../performance.md#game-code) says "move by time"
 (`delta_secs`, clamped to 0.05 s), and `Character::walk` takes the seconds that passed,
-clamped to a twentieth ([Collision](../collision.md#5-the-character-controller)). The
+clamped to a twentieth ([Collision](../characters.md#the-character-controller)). The
 research's plan says physics and the character take a fixed step and visual things keep
 real time. The two are written down side by side; which a game should use is the
 user's choice, and a measurement of a fast body against a wall can show the difference.
@@ -592,7 +592,7 @@ so.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built** |
-| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision.md#6-costs-and-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Effects](../effects.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
+| Evidence | `Overlaps::dropped()` (256 pairs, [Collision: costs and limits](../collision/costs.md#what-collision-costs-and-its-limits)), `DebugDraw::dropped()`, particle emitters' capacity ([Particles](../particles.md#what-particles-cost)); not run on a console. A physics budget does not exist (there is no engine physics) |
 | Reach for it | a scene that grows slower without anyone noticing why |
 
 **How it works.** When full, the system does not take the new one, and adds one to a

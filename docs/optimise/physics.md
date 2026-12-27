@@ -251,7 +251,7 @@ other.
 **What the repository does differently.** For the character, the engine avoids the same
 problem by other means: `Character` cuts its move into up to four pieces no longer than
 its radius, and counts a long frame as a twentieth of a second
-([Collision: the character controller](../collision.md#5-the-character-controller)). The
+([Collision: the character controller](../characters.md#the-character-controller)). The
 guard needs a [ball sweep](collision.md#sphere-and-capsule-sweep), which is now built.
 
 **Used in:** Bullet's `m_ccdMotionThreshold` ("Don't do continuous collision detection
@@ -300,8 +300,8 @@ Verlet's method, instead of rigid bodies with joints.
 | | |
 |---|---|
 | Runs on | main CPU first; its regular shape suits VU0 later |
-| Our status | **built, run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn. A step of 17 points: 0.8 ms, 5.3 ms before the level's triangles were gathered once a step ([where it goes](../collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks)) |
-| Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
+| Our status | **built, run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn. A step of 17 points: 0.8 ms, 5.3 ms before the level's triangles were gathered once a step ([where it goes](../collision/ragdolls.md#points-and-sticks-ragdoll)) |
+| Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision/ragdolls.md#points-and-sticks-ragdoll) |
 | Reach for it | a body that goes limp, a rope or a chain; `Ragdoll::speed()`, `stretch()` and the step's time (`examples/ragdoll` prints it) |
 | The rope alone | **built, run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
 | Evidence for it | `examples/rope` (18 checks on all three platforms); guide: [Ropes, chains and cables](../rope.md) |

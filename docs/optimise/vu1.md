@@ -72,7 +72,7 @@ first.
 
 **How the repository differs.** The catalog describes the CPU waiting for VU1 before it
 sends each next batch. Here the CPU queues every batch of the frame into one DMA chain
-and waits once, at the end (`crates/bevy_ps2/src/render3d.rs:1868-1872`). Both ways
+and waits once, at the end (`crates/bevy_ps2/src/render3d.rs`). Both ways
 are written here; only a measurement of a frame with many batches would tell which
 waits less on this engine.
 
@@ -84,7 +84,7 @@ the CPU only says where they are.
 - **Runs on:** the data path (DMA reads main memory by itself) and the main CPU.
 - **For:** every mesh; it keeps the CPU and its 8 KB data cache out of moving corners.
 - **Our status:** **built, run on a console.** The DMA chain names each mesh's corners
-  with a reference tag (`REF`, `crates/ps2-gs/src/vu1.rs:952`); a mesh is prepared once
+  with a reference tag (`REF`, `crates/ps2-gs/src/vu1.rs`); a mesh is prepared once
   (`Mesh::prepare_for_vu1`, 144 bytes a triangle).
 - **Used in:** Ratchet & Clank: "Static data can be left in memory between frames" ([Wrench docs](https://github.com/chaoticgd/wrench/blob/master/docs/renderers.md)).
 
@@ -174,7 +174,7 @@ Rules for the artist that keep meshes off the CPU's cutting path.
 - **For:** `cpu_micros` high.
 - **Our status:** **partly built.** The rules are written
   ([Performance](../performance.md#3d), [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take),
-  [Effects](../effects.md#4-cut-long-surfaces-into-pieces)) and the counters exist; the
+  [Fog by distance](../effects/fog.md#cut-long-surfaces-into-pieces)) and the counters exist; the
   converter does not cut the ground into tiles itself.
 - **Used in:** no sourced example.
 
@@ -195,7 +195,7 @@ fixed cost.
 - **Runs on:** Blender or the converter; in code, `Mesh::repeated`.
 - **For:** many small meshes: `collect_micros`, `vu1_queue_micros`, `vu1_meshes` high.
 - **Our status:** **partly built.** By hand in Blender; `Mesh::repeated` joins copies of
-  one mesh into one (`crates/bevy_ps2/src/render3d.rs:568`; 500 crates as one mesh
+  one mesh into one (`crates/bevy_ps2/src/render3d.rs`; 500 crates as one mesh
   105 µs against 417 µs as entities *(PC)*); the converter splitting a level into
   view-sized pieces is not built.
 - **Used in:** no sourced example.
@@ -205,7 +205,7 @@ fixed cost.
 headers alone *(console)*.
 
 **The balance.** Do not make everything one mesh, or culling stops working. Merge "what
-is seen together at one glance". [More for models](../models.md#6-many-copies) shows
+is seen together at one glance". [Billboards, copies and hiding](../models/billboards-and-copies.md#many-copies-of-one-mesh) shows
 `Mesh::repeated`.
 
 **How the repository differs.** The catalog only knows merging in Blender; the
@@ -219,7 +219,7 @@ fills the other.
 - **Runs on:** VU1 and the data path.
 - **For:** the CPU or the data path waiting for VU1 between batches.
 - **Our status:** **not built.** Every batch goes to address 0, with no second buffer
-  (`crates/ps2-gs/src/vu1.rs:980-982`). Planned "when the vector unit becomes the limit"
+  (`crates/ps2-gs/src/vu1.rs`). Planned "when the vector unit becomes the limit"
   ([Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
 - **When to reach for it:** `vu1_wait_micros` above about 1 ms in a frame with many
   triangles. The counter exists.
@@ -250,7 +250,7 @@ the graphics chip draw.
 - **Runs on:** main CPU, VU1 and the graphics chip, side by side.
 - **For:** the CPU idle while the frame is drawn.
 - **Our status:** **not built.** The engine sends the frame and waits for it inside the
-  same frame (`crates/bevy_ps2/src/render3d.rs:1868`). Planned ("Start drawing while the
+  same frame (`crates/bevy_ps2/src/render3d.rs`). Planned ("Start drawing while the
   CPU is still busy", [Roadmap](../ROADMAP.md#0100--the-vector-unit-does-it-all)).
 - **When to reach for it:** a large `vu1_wait_micros` while the game's systems are also
   large. There is no counter for overlap across two frames.
@@ -303,7 +303,7 @@ only what it needs.
 - **Our status:** **partly built.** Two programs are assembled and run on a console:
   `mesh` (70 cycles a triangle) and `mesh_lit` (82). Two more, `mesh_fog` and
   `mesh_lit_fog`, are assembled and loaded only by a game with fog
-  (`Vu1::load_fog_programs`, `crates/ps2-gs/src/vu1.rs:1304`), not run on a console;
+  (`Vu1::load_fog_programs`, `crates/ps2-gs/src/vu1.rs`), not run on a console;
   their cost is 73 and 85 cycles *(on a model of VU1, `crates/ps2-gs/src/vu1_model.rs`,
   which gives the first two their console-verified 70 and 82)*. No counter for cycles a
   triangle while a game runs.
@@ -324,7 +324,7 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
 - **Runs on:** main CPU (level 1); VU1 (level 2).
 - **For:** many copies of the same thing: trees, crates, rocks.
 - **Our status:** **partly built.** Level 1 is built and not run on a console:
-  `Scenes::spawn_prop` (`crates/bevy_ps2/src/scene.rs:1652`), the `Instances` component
+  `Scenes::spawn_prop` (`crates/bevy_ps2/src/scene.rs`), the `Instances` component
   (`crates/bevy_ps2/src/instances.rs:38`) and `Mesh::repeated`. Level 2 is not built: it
   "needs a vector-unit program that takes several matrices per batch"
   ([Roadmap](../ROADMAP.md#more-for-models-unreleased-not-run-on-a-console-yet)).
@@ -341,7 +341,7 @@ keeping its corners in VU1 and sending only a new matrix for each copy.
 
 **How the repository differs.** The catalog does not know `Instances`: one entity that
 holds many copies, with a fixed capacity, each copy culled on its own
-([More for models](../models.md#6-many-copies)). It saves entities, not the hand-off to
+([Billboards, copies and hiding](../models/billboards-and-copies.md#many-copies-of-one-mesh)). It saves entities, not the hand-off to
 VU1 per copy.
 
 ## Smaller vertex data
@@ -352,7 +352,7 @@ path widen them to floats on the way into VU1.
 - **Runs on:** the converter (packing), the data path (widening), VU1 (scaling).
 - **For:** meshes filling the heap and the data path (144 bytes a triangle today).
 - **Our status:** **not built.** Only the 32-bit unpack (`UNPACK_V4_32`) is used
-  (`crates/ps2-gs/src/vu1.rs:986`, `:1092`, `:1146`). Counters: `ps2_rt::heap::used()`
+  (`crates/ps2-gs/src/vu1.rs`). Counters: `ps2_rt::heap::used()`
   and the [build report](../performance.md#the-build-report) give the totals, not a
   figure per vertex format.
 - **Used in:** Sony's 2003 talk: "Pack the geometry – e.g. V3_16 for vertex data" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slide 24); Jak and Daxter's level data is widened by the data path's unpack modes ([OpenGOAL notes](https://opengoal.dev/docs/porting-info/drawable_and_tfrag/porting_tfrag)).
@@ -383,7 +383,7 @@ the version drawn.
   one material, not for boned meshes. The versions can be made by the converter
   (`tools/lod.py`: quadric error simplification, smaller textures, by settings;
   [Automatic levels of detail](../lod.md), `examples/auto-lod`). Counter: `FrameStats::lod_reduced`. Guide:
-  [More for models](../models.md#2-level-of-detail).
+  [Levels of detail](../lod.md#level-of-detail-by-distance).
 - **Used in:** [Jak and Daxter](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-) ("several complex level-of-detail (LOD) schemes"); [Shadow of the Colossus](https://glitterberri.com/extended-developer-interview/the-graphic-designers-tell-it-straight-2/) ("The further away from the player a model is, the less polygons it has"); Grand Theft Auto: Vice City loaded the detailed versions of buildings only when the player was not flying, by its technical director's account ([80.lv](https://80.lv/articles/gta-3-developer-explained-why-he-had-to-slow-players-down/)).
 
 **Why it works on this console.** VU1 spends the same 70 cycles on a triangle whether it
@@ -413,7 +413,7 @@ camera.
 - **Our status:** **partly built.** `Billboard` (`crates/bevy_ps2/src/billboard.rs:51`),
   a picture that faces the camera, with frames from a sheet; not run on a console.
   Pictures of a model taken from one or eight angles are not built. Counter:
-  `FrameStats::billboards`. Guide: [More for models](../models.md#1-billboards).
+  `FrameStats::billboards`. Guide: [Billboards, copies and hiding](../models/billboards-and-copies.md#billboards).
 - **Used in:** no sourced example of flat pictures for far objects.
 
 **How it works.** Take a picture of the object ahead of time and put it on a rectangle
@@ -474,7 +474,7 @@ camera.
   (`crates/bevy_ps2/src/particles.rs:100`): the CPU moves each particle and sends a run of
   graphics-chip sprites, three register writes each (five with a picture). Counters:
   `FrameStats::particles`, `particle_step_micros`, `particle_draw_micros`. Guide:
-  [Effects](../effects.md#particles).
+  [Particles](../particles.md#emitters).
 - **Used in:** Jak and Daxter draws its sprites with a VU1 program of its own ([OpenGOAL source](https://github.com/open-goal/jak-project), `engine/gfx/sprite/sprite.gc`).
 
 **How it works (the catalog's way).** A particle is a position, a size and a colour.
@@ -494,12 +494,15 @@ Which way is cheaper on a console is not measured.
 Add a small offset to the texture coordinates each frame, so the picture slides over the
 surface: water, lava, clouds.
 
-- **Runs on:** VU1 in the plan; the main CPU on a console today.
+- **Runs on:** VU1 in a game that has fog; the main CPU on a console in a game without.
 - **For:** surfaces that should flow.
-- **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs:1087`)
-  works on a PC and the web. On a console a scrolled mesh is drawn by the main CPU,
-  because the two VU1 programs with the offset are not assembled
-  ([Effects](../effects.md#water-and-other-moving-textures)). Scrolled meshes are counted
+- **Our status:** **partly built.** `UvScroll` (`crates/bevy_ps2/src/render3d.rs`)
+  works on a PC and the web. The offset is in the two VU1 programs that also do fog
+  (`mesh_fog.vsm`, `mesh_lit_fog.vsm`: assembled, checked on a model of the vector
+  unit, not run on a console). Only a game's first `Fog` loads them, so on a console a
+  scrolled mesh goes to the vector unit in a game with fog and is drawn by the main CPU
+  in a game without
+  ([Textures that move](../effects/moving-textures.md#textures-that-move)). There it is counted
   in `cpu_meshes` and `cpu_reasons[1]`, shared with mirrored meshes.
 - **Used in:** no sourced example.
 
@@ -516,7 +519,7 @@ ones.
 - **For:** wrong-looking fog and light over long surfaces; wasted VU1 time on tiny
   triangles.
 - **Our status:** **partly built.** The rule is written (4 m ground pieces in
-  [Effects](../effects.md#4-cut-long-surfaces-into-pieces), 10 to 20 m tiles in
+  [Fog by distance](../effects/fog.md#cut-long-surfaces-into-pieces), 10 to 20 m tiles in
   [From Blender](../BLENDER.md#budgets-what-a-ps2-can-take)); the converter has no step
   for it. No counter.
 - **Used in:** Sony's 2003 talk: VU1 "often stalls on big polygons – Subdivide when possible"; "Keep polygons GS friendly – 32 pixels wide" ([Sony 2003](https://retrocdn.net/images/8/81/HowFarHaveWeGot.pdf), slides 20, 27).

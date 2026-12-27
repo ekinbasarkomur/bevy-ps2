@@ -75,12 +75,12 @@ bevy_transform = { version = "0.20", default-features = false, features = ["crit
 bevy_math = { version = "0.20", default-features = false, features = ["alloc", "libm"] }
 ```
 
-| Runs on the console, as published | What it does |
+| Runs on the console (as published, but for two one-line patches to `bevy_input` and `bevy_transform`: see [What is patched in Bevy](../bevy-on-ps2.md#what-is-patched-in-bevy-and-the-rule)) | What it does |
 |---|---|
 | `bevy_ecs` | Entities, components, systems, resources, queries, messages |
 | `bevy_app` | `App`, plugins, schedules |
-| `bevy_time` | `Time`, timers, `FixedUpdate` |
-| `bevy_input` (its `gamepad` part) | `Gamepad`, buttons, sticks, rumble requests |
+| `bevy_time` | `Time`, timers, `FixedUpdate`. Its types and systems are used; the plugin sets them up itself instead of adding Bevy's `TimePlugin` ([section 5](#5-ps2plugin-what-it-adds-to-an-app)) |
+| `bevy_input` (its `gamepad` part) | `Gamepad`, buttons, sticks, rumble requests. Its types are used; Bevy's `InputPlugin` is not |
 | `bevy_transform` | `Transform`, `GlobalTransform`, parents and children |
 | `bevy_math`, `bevy_curve` | Vectors, matrices, easing curves (vectors come from the `glam` crate) |
 | `bevy_platform` | The pieces of a platform Bevy needs: time, locks, hash maps |

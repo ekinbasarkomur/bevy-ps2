@@ -1,9 +1,8 @@
 # Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, …)
 
-Built and checked on a PC and the web; linked for the console (no forbidden
-instructions). Ran on a PAL console, which put out 60 Hz, on 2026-12-27: first 18 of 19, then 19 of 19
-(the one-shot sound's entity was gone at frame 14; 5 voices at most). The guide is
-[docs/hits.md, section 14](../docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component).
+Ran on a PAL console, which put out 60 Hz, on 27 December 2026: first 18 of 19, then
+19 of 19 (the one-shot sound's entity was gone at frame 14; 5 voices at most). What is left is listening and the measurements. The guide is
+[Reactions to a hit](../docs/hits/reactions.md#reactions-to-a-hit).
 
 ## Run
 
@@ -48,7 +47,7 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **Sparks**: a burst is started by `Emitter::step` with no time; check on the console
   that a burst of 8 shows on the frame after the hit and is not delayed a frame more.
 
-Write the figures into docs/hits.md, "What reactions cost", and into the feature row
+Write the figures into docs/hits/reactions.md, and into the feature row
 of README.md.
 
 ## Sizes (Mac, 27 December 2026)

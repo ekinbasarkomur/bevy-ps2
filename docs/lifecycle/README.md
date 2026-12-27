@@ -7,8 +7,12 @@ which order, what runs when the game goes from the title screen to play, and whe
 engine's own work (the controller, movement, animation, collision, drawing) falls
 between them.
 
-Every page is built on one program, `examples/lifecycle`: a tiny game that writes down
-the order in which its own code runs, shows it on screen, and checks it.
+Every page is built on one program, [`examples/lifecycle`](example.md): a tiny game
+that writes down the order in which its own code runs, shows it on screen, and checks
+it. The code on these pages is quoted from it (or from `examples/doors` and
+`examples/workflow`), with the file and the lines above each block. The smallest
+snippet of each page is quoted from `examples/lifecycle/tests/pages.rs`, a test file
+that is compiled with the example, so nothing printed here was typed into a page alone.
 
 ```sh
 ./x pc lifecycle --run     # a window: Enter is START, Space is ✕, C is □, F is △
@@ -22,7 +26,9 @@ the order in which its own code runs, shows it on screen, and checks it.
 playing to over, line by line. Right: the frame before this one.*
 
 **You need** [Rust in brief](../rust-in-brief.md) and [Bevy in brief](../bevy-in-brief.md):
-what an entity, a component, a system, a resource and a query are.
+what an entity, a component, a system, a resource and a query are. That chapter also
+has the short version of this one
+([Schedules: when a system runs](../bevy-in-brief.md#schedules-when-a-system-runs)).
 
 **Not run on a console yet.** The orders on these pages were checked on a PC and in a
 browser, where `examples/lifecycle` passes its 35 checks; the example links for the
@@ -47,6 +53,7 @@ Read them in order the first time; each one is short and stands alone afterwards
 | [Time and the fixed frame](fixed-frame.md) | How long is a frame, what is `FixedUpdate`, what happens when a frame is slow or the game is paused? |
 | [Levels in the cycle](levels.md) | When is a level there, and where do I put the code that runs once when it starts? |
 | [Recipes](recipes.md) | Menu → game → pause → game over; once when a level starts; every N frames; only while something exists; next frame |
+| [The `lifecycle` example](example.md) | How do I run the program all these pages quote, what does it check, and what can I change in it? |
 
 ## The one idea to keep
 
@@ -54,6 +61,8 @@ In Godot a script sits on a node, and the engine calls `_ready` and `_process` *
 node**. Here there is **no code per object**. An object is only data: an entity with
 components. A system is one function that runs once and goes over **every** entity that
 has the components it asks for:
+
+From `examples/lifecycle/tests/pages.rs`, lines 39-44:
 
 ```rust
 /// Runs once a frame, for all coins at once: there is no `Coin::_process`.
@@ -82,8 +91,8 @@ schedule is the system in** (these pages), and **which entities does its query f
 
 ## See it in
 
-- [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): everything on these pages,
-  with the order checked.
+- [`examples/lifecycle`](example.md): everything on these pages, with the order
+  checked.
 - [`examples/menu`](../../examples/menu/src/lib.rs): four screens as states, with the
   engine's menus.
 - [`examples/doors`](../../examples/doors/src/lib.rs): a game state that follows level

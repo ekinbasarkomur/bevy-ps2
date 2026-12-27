@@ -17,7 +17,7 @@
 //!   one set of meshes, and are children of the level's root, so they leave with it.
 //!
 //! This example switches by calling [`Levels`] and asking it every frame how far it is:
-//! it is the example of those calls (steps 2 to 6 of `docs/levels.md`), and stays that
+//! it is the example of those calls (`docs/levels.md`), and stays that
 //! way on purpose. The same by components and messages (`LevelExit`, `Traveller`,
 //! `PlaceAtSpawn`, `LevelLoaded`) is `examples/doors`.
 //!

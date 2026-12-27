@@ -153,7 +153,7 @@ place things. `ps2-gs` does it:
   game and 0.9 MB in a 3D one.
 - Textures are a stack: each is placed after the last, and memory comes back only from
   the top, down to a mark. That is where the rule for unloading a level comes from
-  ([Levels and loading](../levels.md#3-the-rule-what-is-unloaded)).
+  ([Levels and loading](../levels.md#the-rule-what-is-unloaded)).
 - A picture with at most 256 colours is stored with one byte a pixel and a palette: a
   quarter of the memory. The build does that by itself.
 

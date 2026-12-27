@@ -1,0 +1,17 @@
+[package]
+name = "grabs"
+description = "Grab points by property: a yard from Blender whose collision objects say which edges can be grabbed; a block's top edges are grab points unless it says NoGrab, a plank of one face has none unless it says Ledge; the edges found are drawn as yellow bars."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+ps2-gs.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

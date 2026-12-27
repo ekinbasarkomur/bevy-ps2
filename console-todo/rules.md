@@ -38,4 +38,4 @@ each frame, whether it finds work or not.
 ## Then
 
 - `docs/rules.md`, "What it costs": add the console's times.
-- `docs/examples.md` and `README.md`: the `thicket` rows' console column.
+- `docs/examples/README.md` and `README.md`: the `thicket` rows' console column.
