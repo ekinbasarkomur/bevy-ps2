@@ -2247,6 +2247,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rules"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
