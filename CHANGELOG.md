@@ -1123,6 +1123,11 @@ files coming through the network**, not from a disc or a USB stick.
   unit).
 
 ### Fixed
+- **The Blender add-on exports a collection around its Instance Offset**
+  (`tools/blender`). It wrote every file around the middle of the .blend, so a prop
+  modelled anywhere else came out beside its copies, though Blender drew them right. A
+  `COL_` collection without an offset takes that of its `LVL_`. A file whose collections
+  have no offset is exported as before.
 - **A tile coming in no longer makes a frame late over the network.** On its first
   console run `fields` spent 26.3 ms of one frame loading (`streaming` 11.9 ms, the city
   43.4 ms), against a budget of 4 ms and one part over. Measured: about nine tenths was

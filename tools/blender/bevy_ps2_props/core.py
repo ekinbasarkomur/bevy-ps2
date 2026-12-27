@@ -717,6 +717,33 @@ def fix_renamed(scene=None):
 
 
 # -- The export --------------------------------------------------------------------------
+def origin_of(collection):
+    """The point of the .blend that is the zero of the collection's file: Blender's own
+    "Instance Offset" of a collection (Properties, Collection tab, Instancing), which is also
+    the point a collection instance is drawn from. Collision without one lies where its
+    level does."""
+    offset = collection.instance_offset.copy()
+    if collection.name.startswith("COL_") and offset.length_squared == 0.0:
+        level = bpy.data.collections.get("LVL_" + collection.name[4:])
+        offset = level.instance_offset.copy() if level else offset
+    return offset
+
+
+def export_one(collection, path, options):
+    """Writes the collection's file, around its own origin: things modelled side by side
+    in one .blend each come out at zero, as the copies in Blender show them."""
+    origin = origin_of(collection)
+    moved = [thing for thing in collection.all_objects if thing.parent is None] if origin.length_squared else []
+    kept = [thing.location.copy() for thing in moved]
+    try:
+        for thing in moved:
+            thing.location -= origin
+        bpy.ops.export_scene.gltf(filepath=path, collection=collection.name, use_active_collection=False, **options)
+    finally:
+        for thing, place in zip(moved, kept):
+            thing.location = place
+
+
 def export_all(scene=None, folder=None):
     """Exports every collection that has a role as the converter expects it, each to
     its folder in the game's assets: assets/levels/LVL_Yard.glb and so on. Returns the
@@ -734,7 +761,7 @@ def export_all(scene=None, folder=None):
             continue
         os.makedirs(os.path.join(folder, sub), exist_ok=True)
         path = os.path.join(folder, sub, collection.name + ".glb")
-        bpy.ops.export_scene.gltf(filepath=path, collection=collection.name, use_active_collection=False, **options)
+        export_one(collection, path, options)
         written.append(path)
     return written
 
