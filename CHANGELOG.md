@@ -650,6 +650,17 @@ on a console yet**.
   an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ### Changed
+- **Web `quads` is back under its recorded size.** It had been 202 bytes over since the
+  tiles came in, in a game that streams nothing. Of those, 46 are the test in the one
+  function every texture upload goes through, for a stretch of video memory set by
+  `Tiles` (`Screen::take_blocks`): they stay, since taking them out means a second way
+  to upload. The reuse test in the stores, the stores skipping freed places, and the
+  two tests for kept grab points in the level loaders cost nothing (each was taken out
+  alone and the program measured: the same size to the byte). The other 156 were not
+  found. The fix for messages under a pause removed a system of Bevy's from every game,
+  which is far more: web `hello` 28329 (+0), `quads` 1615374 (3841 under the recorded
+  1619215), `rally` 2105842 (3384 under); console `hello` 208969 (+0), `quads` 1556413
+  (1920 under), `rally` 2003909 (768 under). The recorded figures are unchanged.
 - **`LevelLoaded` stays until its level goes.** It was dropped after two frames like
   any message, so a reader that only runs while the game plays never saw it: the
   message is written while the level comes in, and play begins a frame or more later.
