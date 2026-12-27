@@ -1046,7 +1046,8 @@ on a console yet**.
   less heap (`fields`: 60,864 B a tile, was 74,232), and it takes more frames: a
   175 KB tile about 40 over the network. New in `TileStats`: `most_device_micros` and
   `most_part_micros`; in `ps2_rt::fs::File`: `seek_end`; in `ps2-image`: `Decoder` and
-  `Indexer`. Games without tiles load as before. The city's tour waits, with the game's clock
+  `Indexer`. Games without tiles load as before (`hello` and
+  `quads` are the same size to the byte; `rally` is 128 bytes smaller on the console, 495 larger on the web). The city's tour waits, with the game's clock
   standing, until the world round its start is in.
   ([What loading costs](docs/tiles.md#what-loading-costs-on-the-console).)
 - **A game with property rules and no kinds carried the kinds' code.** Since kinds

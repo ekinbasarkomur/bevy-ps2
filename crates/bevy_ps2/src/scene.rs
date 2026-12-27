@@ -638,6 +638,8 @@ impl<'a> Reader<'a> {
     fn vec3(&mut self) -> Result<Vec3, SceneError> {
         Ok(Vec3::new(self.f32()?, self.f32()?, self.f32()?))
     }
+    // (A copy in each of its six callers is 0.6 KB more of a console program.)
+    #[inline(never)]
     fn text(&mut self) -> Result<String, SceneError> {
         let length = self.u8()? as usize;
         core::str::from_utf8(self.bytes(length)?)

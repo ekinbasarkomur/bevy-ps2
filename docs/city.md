@@ -214,7 +214,8 @@ clock, are then where they are on a machine that loads fast.
 The tour also prints what is not a check: what it found for billboards and 2D sprites
 off the sides of the screen, the estimate of what is hidden behind buildings, and one
 number made of all the counts, which is the same in every run on the same machine
-(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#13-what-the-city-measured)
+(`0x8367b610` on a PC; in a browser too, or `0xab699243` when the first props come in a frame
+later). [The three distances](distances.md#13-what-the-city-measured)
 has them.
 
 ## Experiments
