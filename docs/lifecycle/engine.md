@@ -127,7 +127,7 @@ A game does not set ranks and cannot change them. What follows from them:
 ## Hits and overlaps
 
 Overlaps are found by a late job, once every entity's place is known, so their messages
-are for the next frame's `Update` ([Messages](messages.md#the-engines-messages-come-a-frame-later)):
+are for the next frame's `Update` ([Messages](messages.md#when-the-engines-messages-arrive)):
 
 ```text
 frame 20   Input: press            asks for a star inside the catcher

@@ -272,12 +272,12 @@ impl Properties {
     /// ```
     /// # use bevy_ps2::{Properties, Value};
     /// let properties = Properties(vec![
-    ///     ("Lit".into(), Value::Number(1.0)),
-    ///     ("Locked".into(), Value::Text("off".into())),
+    ///     ("Trigger".into(), Value::Number(1.0)),
+    ///     ("NoFog".into(), Value::Text("off".into())),
     /// ]);
-    /// assert!(properties.on("Lit"));
-    /// assert!(!properties.on("Locked") && properties.has("Locked"));
-    /// assert!(!properties.on("Open"));
+    /// assert!(properties.on("Trigger"));
+    /// assert!(!properties.on("NoFog") && properties.has("NoFog"));
+    /// assert!(!properties.on("SpawnPoint"));
     /// ```
     pub fn on(&self, name: &str) -> bool {
         switched_on(&self.0, name)

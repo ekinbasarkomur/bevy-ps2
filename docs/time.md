@@ -81,6 +81,11 @@ fn pause(mut clock: ResMut<Time<Virtual>>) {
 }
 ```
 
+A paused clock stops what moves by `Time` (tweens, delays, cooldowns, animations,
+`Rotate`, `FixedUpdate`). It does not stop your own systems, and it does not keep
+messages: one written during a pause is gone after two frames, as always. The whole
+recipe, with states: [Pausing a game](lifecycle/pause.md#pausing-a-game).
+
 ## 2. Timers
 
 A Bevy `Timer` counts up to a length of time, once or again and again. It is a plain

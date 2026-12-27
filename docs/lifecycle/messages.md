@@ -138,7 +138,7 @@ frame 60, the frame before (a check).
 If something must not be missed, do not keep it in a message: change a resource or a
 component (the score itself), which stays until someone changes it again.
 
-## The engine's messages: a frame later in `Update`, at once after its work
+## When the engine's messages arrive
 
 The engine writes its own messages (`OverlapStarted`, `Landed`, `AnimationEvent`,
 `LevelLoaded`, `MenuChosen`). Most are written by its jobs, which run **after**

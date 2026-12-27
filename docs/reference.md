@@ -4334,7 +4334,7 @@ entity a `Character::default()`, a [`CharacterState`](#characterstate) and a
 |---|---|---|
 | `wish` | `Vec2::ZERO` | Where it wants to go, as a stick says it: `x` right, `y` forwards; length 1 is full speed, more counts as 1. Forwards is the world's −z unless the entity has a [`MoveRelativeTo`](#moverelativeto) |
 | `run` | false | At `run_speed` rather than `walk_speed` |
-| `jump` | false | Start a jump if the feet are on the ground. Taken by the engine: false again after the frame's move |
+| `jump` | false | Start a jump if the feet are on the ground. Taken by the engine: false again after the frame's move. Also made in the character's first frame: `MoveIntent { jump: true, ..default() }` on a character spawned on a floor jumps at once |
 | `crouch` | false | Crouch; when it is let go the character stands up where there is room |
 | `walk_speed` | 4.0 | Metres a second at full stick |
 | `run_speed` | 6.5 | ... with `run` |
@@ -4654,7 +4654,8 @@ Guide: [From Blender to the PS2: Behaviour: custom properties](BLENDER.md#behavi
 
 | Method | |
 |---|---|
-| `has(name) -> bool` | |
+| `has(name) -> bool` | Whether the property is there, whatever its value |
+| `on(name) -> bool` | Whether the switch is there and on: not 0, not an unticked box, not `off`, `no` or `false` ([Switches](BLENDER.md#switches-on-and-off)). `properties.on("Lit")` |
 | `number(name) -> Option<f32>` | The property as a number, if it is one (a switch arrives as 1 or 0) |
 | `text(name) -> Option<&str>` | The property as text, if it is text |
 | `get(name) -> Option<&Value>` | The property's value, whatever its kind |
@@ -4685,8 +4686,11 @@ for (name, value) in &properties.0 {
 }
 ```
 
-`number()` and `text()` give it if it is that kind; `is_on()` is true for a number other
-than 0 and for text other than "" and "false".
+`number()` and `text()` give it if it is that kind; `is_on()` reads it as a switch:
+false for the number 0 and for the texts `off`, `no`, `false`, `0` and "" (in any
+capitals), true for anything else. The engine's own switches (`SpawnPoint`,
+`ColliderMarker`, `Trigger`, `NoFog`) are read with it:
+[Switches: on and off](BLENDER.md#switches-on-and-off).
 
 ### `PropertyApp`
 

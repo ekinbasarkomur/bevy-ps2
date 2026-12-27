@@ -278,8 +278,8 @@ impl FromProperty for Points {
 }
 ```
 
-`Value` has `number()`, `text()` and `is_on()` (a switch, a number other than 0, or
-text other than "" and "false"). A marker with nothing in it returns `Some(Marker)`
+`Value` has `number()`, `text()` and `is_on()` (the [switch rule](#switches-on-and-off): not 0,
+and not `off`, `no` or `false`). A marker with nothing in it returns `Some(Marker)`
 whatever the value. `property_with` takes a function instead of the trait: for a
 component from another crate, or one made two ways from two properties.
 
