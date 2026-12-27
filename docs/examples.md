@@ -61,6 +61,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`launches`](#launches) | One feature | A save that counts how often the program started | [When the save changes: versions](saves.md#when-the-save-changes-versions) |
 | [`layers`](#layers) | One feature | Animation layers: legs walk while the body aims | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | [`ledges`](#ledges) | One feature | Grab points and vaulting on a row of blocks | [Grab points and vaulting](collision.md#2d-grab-points-and-vaulting) |
+| [`lifecycle`](#lifecycle) | One feature | The order a game's code runs in, written down by the game and checked | [How a game runs](lifecycle/README.md) |
 | [`levels`](#levels) | One feature | Two levels switched behind a loading screen | [Levels and loading](levels.md) |
 | [`lod`](#lod) | One feature | Versions by distance: a prop in four files, a `Lod` of six meshes | [Versions by distance](tiles.md#3-versions-by-distance) |
 | [`menu`](#menu) | One feature | Screens as Bevy states: title, options, game, pause | [A menu](ui.md#1-a-menu) |
@@ -1067,6 +1068,20 @@ Bodies on a tile map moved by components alone: a hero whose `Move2d` is written
 | Console | Not run on a console yet |
 | Guide | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
 | Files | `examples/platformer/src/lib.rs` |
+### `lifecycle`
+
+![The example lifecycle on screen](images/examples/lifecycle.png)
+
+How a game's code runs, shown by the game itself: a tiny game with states (title, playing, paused as a sub-state, over) in which every system, state schedule, hook and observer writes a line when it runs. The screen shows the last frame in which a state changed and the frame before this one; the checks compare chosen frames with what they must be, line by line.
+
+| | |
+|---|---|
+| Run | `./x pc lifecycle --run` (a window), `./x web lifecycle --run` (a browser), `./x ps2 lifecycle --release --run` (a console) |
+| Controls | START: begin, pause, resume, back to the title. Cross: catch a star (three end the game). On the title, Square asks for the state the game is in with `set`, Triangle with `set_if_different`. In a test and on a console a recording presses them for the first 80 frames. |
+| Checks | 29 on a PC (`./x pc lifecycle --test`) |
+| Console | Not run on a console yet |
+| Guide | [How a game runs](lifecycle/README.md) |
+| Files | `examples/lifecycle/src/lib.rs` |
 ### `rope`
 
 ![The example rope on screen](images/examples/rope.png)

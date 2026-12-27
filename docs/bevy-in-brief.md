@@ -204,6 +204,9 @@ Systems in one schedule run in an order Bevy picks, unless you say. `.chain()` s
 so that coins first fall, then are caught, then cheered. Without it, `catch` could
 look at coins before or after they moved this frame.
 
+The whole order of a frame, what runs once and what runs when the game goes from one
+screen to another, has a chapter of its own: [How a game runs](lifecycle/README.md).
+
 ## Messages
 
 A **message** is a struct with `#[derive(Message)]`:

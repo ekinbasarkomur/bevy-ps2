@@ -21,6 +21,7 @@ trolley.*
 
 ## Contents
 
+- [`Rope` or a `Ragdoll` body?](#rope-or-a-ragdoll-body)
 - [The smallest rope](#the-smallest-rope)
 - [What the engine does each frame](#what-the-engine-does-each-frame)
 - [What holds the ends: pins](#what-holds-the-ends-pins)
@@ -35,6 +36,23 @@ trolley.*
 - [Common mistakes](#common-mistakes)
 - [What it costs](#what-it-costs)
 - [Limits](#limits)
+
+## `Rope` or a `Ragdoll` body?
+
+The engine has two things made of points held at their distances, and both can be a
+rope or a chain. [`Ragdoll`](reference.md#ragdoll) is the general one
+([Collision, section 2f](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks),
+`examples/ragdoll`); `Rope` is this page.
+
+| You want | Use | Why |
+|---|---|---|
+| A rope, chain, cable or vine: one line of points | `Rope` | One component with numbers; nothing to write but its length and pins. From Blender by a property. Drawn by an `Instances` with no code |
+| An end tied to an entity that moves (a hook, a hand) | `Rope` | `RopePin::Entity` follows it each frame. A `Ragdoll`'s pinned point stays where it is until the game moves it with `set_point` |
+| A rope that hangs and never touches anything | `Rope` | Without `RopeCollide::LEVEL` the code that asks the level is not in the game ([What it costs](#what-it-costs)) |
+| A character that goes limp, with bones, a trunk and hinges | `Ragdoll` | A `Rope` has no bones and no joints with limits |
+| A shape that is not a line: a net, a rope ladder, a chain with a weight that has size, sticks across | `Ragdoll` | Its body is your data: any points and any sticks, up to 48 points and 96 sticks. A `Rope` is 2 to 32 points in a row, each joined to the next |
+| Points of different sizes | `Ragdoll` | Each point of a `RagdollBody` has its own size; a `Rope` has one `radius` |
+| A chain already in a game that has ragdolls | either | The ragdoll's code is in the game already; a `Rope` adds 34 KiB or more of its own |
 
 ## The smallest rope
 

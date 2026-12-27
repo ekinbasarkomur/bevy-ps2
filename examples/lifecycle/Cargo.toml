@@ -1,0 +1,19 @@
+[package]
+name = "lifecycle"
+description = "How a game's code runs: a tiny game with states that writes down, on screen and for its checks, the order in which its systems, state schedules, hooks, observers and messages run in a frame."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+# Bevy's states: the game's state machine, and the schedules that run when it changes.
+bevy_state = { version = "0.20", default-features = false, features = ["bevy_app", "critical-section"] }

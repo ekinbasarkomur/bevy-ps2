@@ -307,6 +307,9 @@ full-screen sprite.
 ## 5. Pause
 
 Pausing is Bevy's own: a *state* that the game's systems are tied to, and the clock.
+(What a state is, when it changes, and a pause that is a sub-state of the game so that
+it does not end the round: [States](lifecycle/states.md) and
+[Sub-states and pausing](lifecycle/pause.md).)
 `bevy_state` is not part of the engine's dependencies; a game that wants it adds it:
 
 ```toml

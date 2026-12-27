@@ -75,6 +75,10 @@ jobs:
       # the console, and the test harness's parallel threads trip it up.
       - name: cargo test
         run: cargo test -p ps2-gs -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+      # docs/lifecycle ("How a game runs"): the pages' small snippets are compiled, and
+      # every Rust snippet in the chapter is code of that file or of an example.
+      - name: The snippets of the chapter on how a game runs
+        run: cargo test -p lifecycle --test pages
 
   pc:
     name: Examples on PC

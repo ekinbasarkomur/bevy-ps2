@@ -16,6 +16,9 @@ first run to a disc image, assuming you know none of them.
   [Bevy in brief](bevy-in-brief.md): just enough to read and change the examples.
 - **Want to make a game?** Start with [Getting started](getting-started.md), then build
   [Your first game](first-game.md).
+- **Coming from Godot or Unity, and asking "where does my code go"?** Read
+  [How a game runs](lifecycle/README.md): startup, every frame, states, pausing, and
+  where the engine's own work falls, with one example that writes the order down.
 - **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
@@ -50,6 +53,24 @@ first run to a disc image, assuming you know none of them.
 | [Three platforms](PLATFORMS.md) | What is the same on PS2, PC and web, what is not, and the memory limits each one keeps |
 | [Performance](performance.md) | How much time a frame has, how to measure it, and what is cheap or dear on this console |
 | [Vector maths on VU0](vu0.md) | The console's vector unit 0 doing Bevy's matrix and vector maths, why the same sum can come out different on two processors, and using it in a game |
+
+## How a game runs
+
+| Page | What is in it |
+|---|---|
+| [How a game runs](lifecycle/README.md) | When a game's code runs: the pages of this chapter, the one idea to keep (no code per object), the words |
+| [One frame, from start to end](lifecycle/overview.md) | The whole order as a diagram and a table, the log of a real frame, and Godot's `_ready`, `_process`, signals, groups and autoloads with what to write here instead |
+| [Startup systems](lifecycle/startup.md) | Setting up once: `Startup`, order with `.chain()`, loading, and what is not there yet (the controller, a level, time; the first state's `OnEnter` runs earlier still) |
+| [Update systems](lifecycle/update.md) | The code of every frame: queries, resources, `Time`; saying which system runs first with `.chain()`, `.before`, `.after` and sets; what order is not promised |
+| [States](lifecycle/states.md) | Title, game, game over: `OnEnter`, `OnExit`, `OnTransition`, `in_state`, `NextState`, exactly when a change happens, cleaning up with `DespawnOnExit` |
+| [Sub-states and pausing](lifecycle/pause.md) | A pause that does not end the game: a sub-state, what stops and what goes on, the game's clock, computed states |
+| [Setup and teardown of one object](lifecycle/objects.md) | `_ready` and `_exit_tree` for one object: `on_add` and `on_remove` hooks, `Added<T>`, `RemovedComponents<T>`, observers, and where kinds will fit |
+| [Messages and observers](lifecycle/messages.md) | One system telling another: same frame or next frame, how long a message lives, the engine's messages, observers that run at once |
+| [Commands, and when changes apply](lifecycle/commands.md) | Why a query does not find what was just spawned, and when it will |
+| [The engine's place in the frame](lifecycle/engine.md) | When the controller is read, things move, overlaps are found and the picture is drawn; where a game's system goes for each need |
+| [Time and the fixed frame](lifecycle/fixed-frame.md) | 50 or 60 frames a second, `delta`, the three clocks, a slow frame, `FixedUpdate`, a timer of the game's own |
+| [Levels in the cycle](lifecycle/levels.md) | When a level is there, frame by frame, and where the code goes that runs once when it starts |
+| [Recipes](lifecycle/recipes.md) | Menu → game → pause → game over; once when a level starts; every N seconds; only while something exists; in the next frame |
 
 ## Making a game
 
