@@ -557,7 +557,7 @@ Every kind of camera the engine has: one that follows a character and stays out 
 
 ![The example levels on screen](images/examples/levels.png)
 
-Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers.
+Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers. It switches by calling `Levels` and asking it every frame how far it is, on purpose: it is the example of those calls (steps 2 to 6 of the guide). The same by components and messages is [`doors`](#doors).
 
 | | |
 |---|---|
