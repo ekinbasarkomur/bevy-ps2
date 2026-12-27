@@ -26,8 +26,18 @@ What is carried over:
     value is a time or a list of times in seconds into that animation. (Also a custom
     property of an action, by the event's name alone, where the exporter writes those:
     it does in its "Actions" animation mode, not in "NLA Tracks".)
-  - custom properties of objects (numbers, on/off, text): the game reads them to give
-    objects behaviour. The engine itself knows a few (docs/BLENDER.md): among them
+  - custom properties of objects (numbers, on/off, text; a list of numbers as text with
+    spaces between, a list of names with commas between, a pointer to an object or a
+    collection as its name): the game reads them to give objects behaviour. With the
+    game's list of them (`--properties=<assets>/properties.json`, which tools/assets.py
+    passes when the file is there; tools/props.py, docs/workflow/) every object's
+    properties are checked: an unknown name, a value of the wrong type or out of its
+    range is a warning, a `Kind` the game does not have stops the build
+    (`--unknown-kind=warn` makes that a warning too).
+  - copies of props placed as collection instances: an empty with a `PropSpawn` property
+    (or `InstanceOf` = the collection's whole name, which is not kept) keeps its place
+    and properties and loses the copy of the collection's objects under it (the game
+    spawns the prop there). The engine itself knows a few (docs/BLENDER.md): among them
     `ScrollU` and `ScrollV` (numbers: a texture that moves) and `NoFog`
   - armatures: bones and each corner's two strongest bone weights
   - levels of detail (tools/lod.py, docs/lod.md): a mesh over its triangle budget is
@@ -47,7 +57,7 @@ The file format is described in crates/bevy_ps2/src/scene.rs, which reads it.
 import io, json, math, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lod, qoi
+import lod, props, qoi
 
 VERSION = 3
 COMPONENT = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
@@ -145,32 +155,124 @@ class Gltf:
         return rows
 
 
-def properties_of(node, notes):
-    """An object's custom properties as (name, value) pairs: values are numbers or text."""
+def properties_of(node, notes, table=None):
+    """An object's custom properties as (name, value) pairs: values are numbers or text.
+    `table` is the game's list of properties, if it has one (tools/props.py): it says
+    which lists of numbers are vectors and which names lose a collection's prefix."""
     out = []
     extras = node.get("extras")
     if not isinstance(extras, dict):
         return out
+    kind = props.plain(extras.get(table.kind_property)) if table else None
     for key, value in extras.items():
         # `Event.<animation>.<name>` is an animation event, not a property of the object.
         if key.startswith("Event.") and key.count(".") >= 2:
             continue
-        # The level-of-detail settings are for the converter (tools/lod.py), not the game.
-        if key in lod.KEYS or key in lod.OTHER_KEYS:
+        # The level-of-detail settings are for the converter (tools/lod.py), not the game;
+        # so is the note of which collection an instance is a copy of.
+        if key in lod.KEYS or key in lod.OTHER_KEYS or key == "InstanceOf":
             continue
-        # A property written as a small table with one entry ({"speed": 2}) counts as
-        # that entry's value: `Rotate` = {"speed": 2} is the same as `Rotate` = 2.
-        if isinstance(value, dict) and len(value) == 1:
-            value = next(iter(value.values()))
-        if isinstance(value, bool):
-            value = 1.0 if value else 0.0
-        if isinstance(value, (int, float)):
-            out.append(text(key) + struct.pack("<Bf", 0, float(value)))
-        elif isinstance(value, str):
-            out.append(text(key) + struct.pack("<B", 1) + text(value))
+        # A number, an on/off switch or text as it is. A property written as a small
+        # table with one entry ({"speed": 2}) counts as that entry's value. A list of
+        # numbers (a vector, a colour) is kept as text with spaces between, a list of
+        # names with commas between, and a pointer to an object or a collection as
+        # its name (crates/bevy_ps2/src/fields.rs has the rules).
+        entry = table.entry(key, kind if isinstance(kind, str) else None) if table else None
+        kept = props.stored(key, value, entry)
+        if isinstance(kept, float):
+            out.append(text(key) + struct.pack("<Bf", 0, kept))
+        elif isinstance(kept, str):
+            out.append(text(key) + struct.pack("<B", 1) + text(kept))
         else:
-            notes.append(f"object '{node.get('name')}': property '{key}' is neither a number nor text, left out")
+            notes.append(f"object '{node.get('name')}': property '{key}' is neither a number, text nor a list of them, left out")
     return out[:255]
+
+
+def check_properties(nodes, order, table, stem, options):
+    """Checks every object's custom properties against the game's list (tools/props.py,
+    docs/workflow/validation.md). Prints a warning for each problem; a `Kind` the game
+    does not have stops the build, unless `--unknown-kind=warn` was given."""
+    names = {nodes[index].get("name", "") for index in order}
+    errors = 0
+    for index in order:
+        node = nodes[index]
+        for problem in props.check_object(node.get("extras"), table, names):
+            stop = problem.level == "error" and options.get("unknown-kind", "fail") != "warn"
+            errors += stop
+            print(f"gltf2scene:   {'ERROR' if stop else 'warning'}: {stem}: object '{node.get('name')}': {problem.message}")
+    if errors:
+        fail(f"{stem}: {errors} object{'s name' if errors > 1 else ' names'} a kind the game does not have (see above). "
+             "Fix the name in Blender, add the kind in the game, or build with unknown_kind = \"warn\" (docs/workflow/validation.md)")
+
+
+def drop_instance_copies(doc, path, notes):
+    """A collection instance in Blender (Add > Collection Instance) is exported as an
+    empty with a whole copy of the collection's objects under it, and nothing that says
+    which collection it was. So the empty says it itself, in a custom property: either
+    `PropSpawn` (the game spawns that prop there) or `InstanceOf` with the collection's
+    whole name (the Blender add-on writes both; so can a person). The copy is then left
+    out: the empty's children that are named like the top-level objects of the
+    collection's own file. Returns whether anything was dropped."""
+    nodes = doc.get("nodes", [])
+    dropped = False
+    for node in nodes:
+        extras = node.get("extras")
+        if not isinstance(extras, dict) or not node.get("children"):
+            continue
+        whole = props.stored("InstanceOf", extras.get("InstanceOf"), None)
+        prop = props.stored("PropSpawn", extras.get("PropSpawn"), None)
+        if not isinstance(whole, str):
+            if not isinstance(prop, str):
+                continue
+            whole = f"PROP_{prop}"
+        tops = top_names(path, whole)
+        if tops is None:
+            notes.append(f"object '{node.get('name')}': {whole} was not found beside this file, so the objects under it are kept as they are")
+            continue
+        kept = [child for child in node["children"] if nodes[child].get("name") not in tops]
+        if len(kept) != len(node["children"]):
+            dropped = True
+            node["children"] = kept
+            if not kept:
+                del node["children"]
+    return dropped
+
+
+def top_names(path, collection):
+    """The names of the top-level objects of a prop or character collection, read from
+    its exported file: in its folder beside this file's folder, or in this file's own."""
+    here = os.path.dirname(os.path.abspath(path))
+    home = "characters" if collection.startswith("CH_") else "props"
+    for folder in (os.path.join(os.path.dirname(here), home), here):
+        for ending in (".glb", ".gltf"):
+            file = os.path.join(folder, collection + ending)
+            if os.path.isfile(file):
+                doc = Gltf(file).doc
+                nodes = doc.get("nodes", [])
+                scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+                children = {child for node in nodes for child in node.get("children", [])}
+                roots = scene.get("nodes", [i for i in range(len(nodes)) if i not in children])
+                return {nodes[index].get("name") for index in roots}
+    return None
+
+
+def used_by_scene(doc):
+    """The meshes and materials that the objects of the exported scene use."""
+    nodes = doc.get("nodes", [])
+    children = {child for node in nodes for child in node.get("children", [])}
+    scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
+    todo = list(scene.get("nodes", [i for i in range(len(nodes)) if i not in children]))
+    meshes, materials = set(), set()
+    while todo:
+        node = nodes[todo.pop()]
+        todo += node.get("children", [])
+        if "mesh" in node:
+            meshes.add(node["mesh"])
+    for mesh in meshes:
+        for primitive in doc["meshes"][mesh]["primitives"]:
+            if "material" in primitive:
+                materials.add(primitive["material"])
+    return meshes, materials
 
 
 def events_of(name, extras, number, duration, notes):
@@ -494,6 +596,11 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     stem = os.path.splitext(os.path.basename(path))[0]
     notes = []
     options = options or {}
+    # The game's list of properties and kinds, if it has one.
+    table = props.Table.load(options["properties"]) if os.path.isfile(options.get("properties") or "") else None
+    # Copies of props under collection instances are left out, and with them the meshes
+    # and materials that nothing else uses.
+    used = used_by_scene(doc) if drop_instance_copies(doc, path, notes) else None
 
     # Textures: only the ones a material uses as its base colour.
     texture_files, texture_of_image, texture_wrap = [], {}, []
@@ -501,7 +608,12 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     # For the smaller textures of the automatic levels of detail: each material's
     # (colour, texture, flags, cutoff), and each texture's picture and repeat.
     material_info, texture_source = [], []
-    for material in doc.get("materials", []):
+    for number, material in enumerate(doc.get("materials", [])):
+        if used and number not in used[1]:
+            # (Kept as an entry, so that the others keep their numbers.)
+            materials_out.append(struct.pack("<4BhBB", 255, 255, 255, 255, -1, 0, 128))
+            material_info.append(([255, 255, 255, 255], -1, 0, 128))
+            continue
         pbr = material.get("pbrMetallicRoughness", {})
         color = pbr.get("baseColorFactor", [1, 1, 1, 1])
         picture = pbr.get("baseColorTexture")
@@ -555,9 +667,9 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     # coarser versions before they are written. Each glTF primitive becomes one mesh; a
     # glTF mesh is a run of them.
     read = []
-    for mesh in doc.get("meshes", []):
+    for number, mesh in enumerate(doc.get("meshes", [])):
         parts = []
-        for primitive in mesh["primitives"]:
+        for primitive in mesh["primitives"] if not used or number in used[0] else []:
             if primitive.get("mode", 4) != 4:
                 notes.append(f"mesh '{mesh.get('name')}': a part that is not triangles was left out")
                 continue
@@ -688,6 +800,8 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
     for root in roots:
         visit(root)
 
+    if table:
+        check_properties(nodes, order, table, stem, options)
     lights = doc.get("extensions", {}).get("KHR_lights_punctual", {}).get("lights", [])
     nodes_out = []
     for index in order:
@@ -731,7 +845,7 @@ def convert(path, out_folder, max_size=256, prefix="", options=None):
             *node.get("scale", [1, 1, 1]),
             *extra,
         )
-        properties = properties_of(node, notes)
+        properties = properties_of(node, notes, table)
         out += struct.pack("<B", len(properties)) + b"".join(properties)
         nodes_out.append(out)
 

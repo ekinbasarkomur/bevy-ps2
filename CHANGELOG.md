@@ -144,6 +144,143 @@ on a console yet**.
   and an animated, skinned reed go on while not drawn; hovering at the edge changes
   nothing; distances of an entity's own hold both ways, from code and from Blender;
   what the game hid stays hidden in range. **Not run on a console yet.**
+- **Kinds: what an object from Blender is, said once in Rust.** A kind is a type
+  (`impl Kind for Guard`: `NAME`, `FIELDS`, `setup`, `systems`, `info`), added with
+  `app.add_kind::<Guard>()`, or a closure (`app.kind("Crate", fields, |entity, fields| ..)`).
+  Every object whose custom property `Kind` names it (`app.kind_property` changes the
+  name) is set up by the kind when its scene is spawned: `setup` reads the object's
+  typed `Fields` and inserts components and children; the kind's systems then run over
+  all of them. Kinds and `app.property` rules both apply to an object. `KindOf` marks
+  what a kind was built on; a name nobody registered leaves `UnknownKind` and prints a
+  line. `commands.spawn_kind(name, transform, properties)` makes one in code, and the
+  `Model` component (`Model::prop`, `Model::character`, `Model::collection`) loads a
+  prop or character file under an entity, which is how a kind gives an empty its figure.
+- **Typed fields.** `Field::number`, `whole`, `switch`, `text`, `multiline`, `choice`,
+  `flags`, `color`, `color_alpha`, `vector2`, `vector3`, `angle`, `direction`,
+  `object`, `objects`, `mesh`, `asset` (a prop, character, level, texture, sound,
+  music, animation, spawn point or kind by name), `marker`, and `.list()`; read with
+  `fields.number`, `choice` (an index), `flags` (bits), `color`, `vector3`, `list`,
+  `entity`, `entities`. `Value` gains `numbers`, `color`, `color_alpha`, `vector2`,
+  `vector3`, `flags` and `list`. A scene file still holds only numbers and text: a
+  colour or vector is the text of its numbers, a reference the other object's name.
+  A `vector3` or `direction` is written in Blender in Blender's axes (z up) and turned
+  to the game's (y up) by the converter, as an object's place is.
+  `app.property_object` and `app.property_objects` turn a property that names other
+  objects of the scene into a component made from their entities.
+- **Copies of a prop may change its values.** The properties on a `PROP_` collection's
+  root object are the defaults of every copy; a property on a copy's marker that the
+  prop also has (on its root, or as a field of its kind) is that copy's value and
+  reaches the root's `Properties`, components and kind. A value comes from the copy,
+  then the prop's root, then the game-wide `app.property_default(name, value)`, then
+  the field's declared default. A rule whose component the prop's value made and the
+  copy's value does not (`from_property` gives `None`) leaves that copy without it. The
+  same holds for a scene spawned under an entity with `Properties` (a `Model`) and for
+  a prop that arrives later under its marker (streamed by `Tiles`).
+- **`Ready`, bottom-up.** A scene's objects are spawned parents first and get their
+  property rules at once; when all exist, each copy's prop is settled first, then
+  references are found and kinds built, and `Ready { root, scene }` is sent (the root
+  also gets `SceneReady`): a copy's before its level's, a level's before its
+  `LevelLoaded`. Done by two observers that the first registration adds; a game that
+  registers nothing has none of it, and the loader itself is unchanged.
+- **`Spawner`: a place that makes objects of a kind over time**, bots mostly (a bot is
+  a kind whose setup adds `MoveIntent` and the game's own state).
+  `Spawner { kind, count, every, max_alive, radius, respawn }`, from Blender the
+  property `Spawner` with `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter`
+  and `SpawnRespawn`; the spawner's other properties are handed to each one it makes.
+  `Spawned` and `SpawnedGone` messages, `SpawnedBy` on what it made, `made`, `gone`,
+  `alive()` and `finished()` on the spawner. One job, enlisted by the first `Spawner`.
+  A spawner whose kind is not registered makes nothing: it gets `UnknownKind` itself,
+  with one printed line, and begins if the kind turns up.
+- **The list of a game's kinds and properties, written from its Rust code.** Every
+  `./x` build of a game that registers kinds or properties first writes
+  `assets/properties.json` when the registrations changed (`./x props <game>` does only
+  that; `--no-props` skips it): the game is built for the PC with the new cargo feature
+  `describe` and run with `PS2_PROPS=<file>`, and the result is joined with the
+  engine's own table, `tools/engine-properties.json` (69 properties, with types,
+  ranges, groups and which branch brings those not merged yet). Descriptions
+  (`.about`, `.range`, `.step`, `.unit`, `.group`, `.renamed_from`, `KindInfo` with a
+  shape, colour and model) are compiled only with `describe`: nothing of them is in a
+  game. If the step cannot run it says so and keeps the old file.
+- **The converter checks custom properties against that list.** An unknown name is a
+  warning with the closest known name, a renamed one says its new name, a wrong type,
+  a value out of range, a choice that is not offered, a reference to an object the file
+  does not have are warnings; a `Kind` (or `Spawner`) the game does not have is an
+  error that stops the build, or a warning with `unknown_kind = "warn"` under
+  `[package.metadata.ps2]`. Without the file nothing changes. A list of numbers on an
+  object (a colour, a vector) is now kept, as text, where it used to be left out; a
+  pointer to another object is kept as its name.
+- **Collection instances as copies of a prop.** Blender exports an instance as an empty
+  with a full copy of the collection's objects under it and nothing that names the
+  collection. An empty that says so itself (`PropSpawn`, or `InstanceOf` with the
+  collection's whole name; the add-on writes both) loses that copy in the converter,
+  with the meshes and materials nothing else uses, and the game spawns the shared prop.
+- **A Blender add-on: one panel for everything a game reads from a .blend**
+  (`tools/blender/bevy_ps2_props`, Blender 4.2 and later, plain Python;
+  `tools/blender/build-addon.sh` makes the zip). It finds the game's list by walking up
+  from the .blend and reads it again by itself when a build rewrites it. For the
+  selected objects: the kind as a dropdown, the kind's fields and the engine's
+  properties under folding headings with an editor for each type (number with range,
+  step and unit, checkbox, text, choice, flag toggles, colour, vector, angle in
+  degrees, pickers for objects, props, levels, files, animations, spawn points and
+  kinds, lists), the value that applies to an unset field and where it comes from,
+  reset, search, wrong or unknown properties in red with the name meant; roles from
+  collection names with buttons; the converter's level-of-detail settings as rows with
+  their sources and a preview; the material's settings read-only. For the file: one
+  export button, a check of the whole scene whose entries select their objects, and
+  "Fix renamed". In the 3D view: distances as rings, references as lines, kinds as
+  labels, and Add → bevy-ps2 → a kind. It writes only ordinary custom properties.
+  `tools/blender/test-addon.sh` drives it in a Blender without a window, through export
+  and conversion (not in CI: the CI machines have no Blender).
+- **Properties that name other things: `app.property_in_scene`.** A rule that waits
+  until every object of the scene exists (`FromScene`, with `InScene` to find objects
+  by the names they have in Blender), for a component that names another object or
+  needs the world to be made. The engine's components that were "not yet from a
+  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
+  `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
+  `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
+  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
+  mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
+  `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
+  test, a row in docs/BLENDER.md's table and an entry in the list the add-on reads;
+  `examples/workflow` uses `LookFor`. A game that registers none has none of the code
+  (`hello`, `quads` and `rally` are the size they were). **Not run on a console yet.**
+- **The engine's table of properties is complete for hits, senses, characters and
+  reactions** (`tools/engine-properties.json`, 117 entries, none marked as waiting for
+  a branch), and `tools/check-docs.py` now reads every `impl FromProperty` and
+  `impl FromScene` of the engine, however it is written. In Blender's 3D view the
+  add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
+  probe's line down.
+- **Collections inside collections: the rule, and a check.** Blender's exporter writes
+  a collection with every object of the collections inside it. A plain collection
+  inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
+  collection inside a level is exported into the level's file as well.
+  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
+  each nesting that will not do what it looks like. The add-on's test exports every
+  case and reads the files.
+- **A kind's place in the frame, measured.** `examples/workflow` records when a lamp's
+  kind is set up and what the frame's `Update` can read: all in the frame the level
+  arrives in, the setup before `Update`. docs/lifecycle/objects.md has the kinds
+  section it was waiting for, and docs/lifecycle/engine.md's table the row; the
+  workflow pages point there instead of keeping a second account.
+- **`examples/workflow`.** A yard made by `make-assets.py` as Blender would export it:
+  the kinds `Guard`, `Crate`, `Lamp` and `Door`, one file each; a prop with defaults on
+  its root and two copies, one with values of its own; a door that names another
+  object; a spawner; the guards' figure a character with bones (`CH_Guard`, made by the
+  script, with `Walk` and `Idle`), every guard animated by its own player; every type of
+  field used by some kind; a second level with a mistake in every object. 38 checks.
+  **Not run on a console yet.**
+- **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
+  bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for
+  each field type, copies, the order, spawners, the list file and the checks, to the
+  add-on's panel part by part, with pictures of the panel made by
+  `tools/doc-shots/run.sh`. `tools/check-docs.py` now also fails when a property the
+  loader, the converter or an engine component reads is missing from
+  `tools/engine-properties.json`, or the table lists one the Blender guide lacks.
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and

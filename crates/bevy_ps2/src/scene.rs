@@ -134,6 +134,13 @@ pub enum SceneError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneId(u32);
 
+#[cfg(test)]
+impl SceneId {
+    pub(crate) const fn for_test(number: u32) -> SceneId {
+        SceneId(number)
+    }
+}
+
 struct Material {
     color: Color,
     opacity: u8,
@@ -173,6 +180,46 @@ impl Object {
             armature: None,
             bounds: None,
         }
+    }
+}
+
+/// An object of a scene made by hand for a test: its name, its parent's place in the
+/// list, and its properties.
+#[cfg(test)]
+pub(crate) type TestObject<'a> = (&'a str, Option<usize>, &'a [(&'a str, Value)]);
+
+#[cfg(test)]
+impl Scenes {
+    /// A scene made by hand for a test: each object's name, parent and properties,
+    /// and which of its objects are markers of which prop scenes.
+    pub(crate) fn scene_for_test(
+        &mut self,
+        objects: &[TestObject],
+        props: &[(usize, SceneId)],
+    ) -> SceneId {
+        let objects: Vec<Object> = objects
+            .iter()
+            .map(|(name, parent, properties)| Object {
+                properties: properties
+                    .iter()
+                    .map(|(name, value)| (String::from(*name), value.clone()))
+                    .collect(),
+                ..Object::for_test(String::from(*name), *parent)
+            })
+            .collect();
+        let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
+        SceneId(self.scenes.push(SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects,
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: None,
+            props: props.to_vec(),
+            by_name,
+            ledges: None,
+        }))
     }
 }
 

@@ -420,6 +420,23 @@ pub(crate) mod testing {
     }
 }
 
+/// `app.property_in_scene::<Hurtbox>("Hurtbox")`: the property names the owner, an
+/// object of the same scene (the body a head belongs to), and `HurtScale` beside it is
+/// what the damage is multiplied by (1 unless set). The object needs a `Collider`.
+impl crate::FromScene for Hurtbox {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(owner) = scene.named(value) {
+            let scale = all.number("HurtScale").unwrap_or(1.0);
+            entity.insert(Hurtbox::of(owner).scaled(scale));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::testing::{frame, sent, world};
@@ -525,5 +542,35 @@ mod tests {
         );
         assert!(Team::from_property(&Value::Number(300.0), &all).is_none());
         assert!(Team::from_property(&text, &all).is_none());
+    }
+
+    #[test]
+    fn a_hurtbox_names_its_owner() {
+        use crate::properties::place_for_test;
+        use alloc::string::String;
+        let mut world = World::new();
+        let (body, head, hand) = (
+            world.spawn_empty().id(),
+            world.spawn_empty().id(),
+            world.spawn_empty().id(),
+        );
+        let all = Properties(alloc::vec![
+            (String::from("Hurtbox"), Value::Text(String::from("Body"))),
+            (String::from("HurtScale"), Value::Number(2.0)),
+        ]);
+        place_for_test::<Hurtbox>(&mut world, head, "Hurtbox", &all, &[("Body", body)]);
+        assert_eq!(
+            world.get::<Hurtbox>(head),
+            Some(&Hurtbox::of(body).scaled(2.0))
+        );
+        // A name that no object has gives nothing; alone, the damage is as it is.
+        let alone = Properties(alloc::vec![(
+            String::from("Hurtbox"),
+            Value::Text(String::from("Body"))
+        )]);
+        place_for_test::<Hurtbox>(&mut world, hand, "Hurtbox", &alone, &[]);
+        assert!(world.get::<Hurtbox>(hand).is_none());
+        place_for_test::<Hurtbox>(&mut world, hand, "Hurtbox", &alone, &[("Body", body)]);
+        assert_eq!(world.get::<Hurtbox>(hand), Some(&Hurtbox::of(body)));
     }
 }

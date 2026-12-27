@@ -45,6 +45,11 @@ debug = []
 # named by `PS2_FRAME_LOG=FROM..TO` when the game is built (default 100..700), prints
 # them as one block and ends the program. Off, nothing of it is compiled in.
 frame-log = []
+# For the tools, not for games: keeps what `Field` and `KindInfo` say about properties
+# and kinds (descriptions, ranges, units, groups), and lets a PC build write them to
+# the file `PS2_PROPS` names in place of running the game. `./x props <game>` and every
+# `./x` build switch it on for that one step. Off, none of it is compiled in.
+describe = []
 # Bevy's reflection (types that can be looked into at run time, `App::register_type`),
 # off by default: it is about 430 KiB of a console program that nothing in the engine
 # uses. With it, `App::new()` makes a list of reflected types and `small_app` is the

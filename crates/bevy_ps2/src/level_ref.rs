@@ -79,6 +79,21 @@ pub fn register_message<M: Message>(world: &mut DeferredWorld) {
     });
 }
 
+/// `app.property_in_scene::<WalkOn>("WalkOn")`: the object walks on, and looks through,
+/// the level it is placed in, whatever level is in play. Off (0) gives none.
+impl crate::FromScene for WalkOn {
+    fn from_scene(
+        value: &crate::Value,
+        _: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if value.is_on() {
+            entity.insert(WalkOn(scene.id()));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,5 +153,23 @@ mod tests {
         world.spawn(Pinger);
         world.flush();
         assert_eq!(world.resource::<Messages<Ping>>().len(), 1);
+    }
+
+    #[test]
+    fn walking_on_the_level_the_object_is_in() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        let (walker, other) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let set =
+            |value: f32| Properties(alloc::vec![(String::from("WalkOn"), Value::Number(value))]);
+        place_for_test::<WalkOn>(&mut world, walker, "WalkOn", &set(1.0), &[]);
+        assert_eq!(
+            world.get::<WalkOn>(walker).map(|on| on.0),
+            Some(SceneId::for_test(7))
+        );
+        place_for_test::<WalkOn>(&mut world, other, "WalkOn", &set(0.0), &[]);
+        assert!(world.get::<WalkOn>(other).is_none());
     }
 }

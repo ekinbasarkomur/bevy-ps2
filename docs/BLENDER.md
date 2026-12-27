@@ -39,6 +39,13 @@ it is and where it goes:
 A level is the pair with the same name: `LVL_Island` and `COL_Island`. The collision
 collection is optional (`examples/gallery` has none).
 
+Collections may be nested for tidiness, with one rule: a collection is exported with
+everything in the collections inside it. A plain collection inside `LVL_Island` is
+fine (its objects are the level's); a `PROP_`, `COL_` or `DEV_` collection inside it
+is not what it looks like, because its objects go into the level's file too. Keep the
+collections that have a prefix at the top:
+[Collections inside collections](workflow/addon-roles.md#collections-inside-collections).
+
 ![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
 
 *Blender's Outliner for a small level. `LVL_Yard` is what you see and `COL_Yard` what you
@@ -134,6 +141,12 @@ the way a Bevy camera looks), and their code turns them from there.
 
 ## Behaviour: custom properties
 
+> **There is a panel for this.** The Blender add-on in `tools/blender/` shows every
+> property below with an editor that fits it, the game's own kinds and their fields,
+> and what is wrong in a file: [From Godot to Blender + bevy-ps2](workflow/README.md).
+> It writes the same custom properties this page describes; typing them by hand works
+> as before.
+
 A custom property on an **object** (Object properties tab → Custom Properties → New)
 arrives with it. These are understood by the engine and become components:
 
@@ -194,11 +207,19 @@ actions, which stay in code), `MoveRelativeTo` (it names a camera) and `WalkOn`.
 | `GroundProbe` | a number: how far down to look, in metres | [`GroundProbe`](reference.md#groundprobe): the ground under the object is kept in its `Ground` | `Lift` (metres) |
 
 The model's front is its −Y in Blender (−z in the game): that is the way a
-`LineOfSight` looks. **Not yet from a property:** a `LineOfSight` that looks for one
-object by its name (text gives no component; use `LineOfSight::of(entity)` in code),
-and `Follow` (a [`SpringFollow`](reference.md#springfollow) or a `FollowCamera` that
-trails a named object): both need the named object looked up once the whole scene is
-spawned. A game can read the name itself from `Properties` and spawn the component.
+`LineOfSight` looks. A property that **names another object** (`LookFor` = `Door`, a
+`LineOfSight` that looks for one object; `Follow` = `Hand`, a
+[`SpringFollow`](reference.md#springfollow); `FollowCamera` = `Hero`) is registered with
+`app.property_in_scene` instead of `app.property`: the name is looked up once every
+object of the scene exists. See
+[Properties that name other things](workflow/scene-rules.md).
+
+```rust
+app.property::<LineOfSight>("LineOfSight")            // LineOfSight = 2: layers
+    .property_in_scene::<LineOfSight>("LookFor")      // LookFor = "Door": one object
+    .property_in_scene::<SpringFollow>("Follow")
+    .property_in_scene::<FollowCamera>("FollowCamera");
+```
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
@@ -253,6 +274,10 @@ component from another crate, or one made two ways from two properties.
 | `Character` = on, `Height` = 1.2 | `.property::<Character>("Character")` | a `Character` 1.2 m tall ([Collision](collision.md#moving-by-intent-components)) |
 | `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
 | `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
+| `Hurtbox` = `Guard`, `HurtScale` = 2 | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(guard).scaled(2.0)`: the name becomes the entity of the object called `Guard` ([Properties that name other things](workflow/scene-rules.md)) |
+| `SoundOnHit` = `sounds/clang` | `.property_in_scene::<SoundOnHit>("SoundOnHit")` | `SoundOnHit::new(clang)`, the file `sounds/clang.wav` loaded once for all the objects that name it |
+| `BurstOnHit` = `Sparks`, `HitBurstCount` = 12 | `.property_in_scene::<BurstOnHit>("BurstOnHit")` | `BurstOnHit::new(sparks, 12)` |
+| `LookFor` = `Door`, `Range` = 12 | `.property_in_scene::<LineOfSight>("LookFor")` | `LineOfSight::of(door).range(12.0)` |
 | `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
 | `LineOfSight` = 2, `Range` = 12, `Cone` = 90 | `.property::<LineOfSight>("LineOfSight")` | `LineOfSight::of_layers(2).range(12.0)` seeing a quarter turn to each side ([Seeing and sensing](sight.md)) |
 | `GroundProbe` = 5, `Lift` = 0.25 | `.property::<GroundProbe>("GroundProbe")` | `GroundProbe::new(5.0).lift(0.25)` |
@@ -419,6 +444,15 @@ on a collection, a mesh or a material is not carried over.
 | `LodColours` | a mesh object | a number or a Float Array: at most 255 | `[255]`, then the same | Each coarser version's number of texture colours | Smaller palettes | `LodColours` = `[255, 64]` |
 | `LodDistances` | a mesh object | a number or a Float Array: metres | `[15]`, then twice the one before | From how far each coarser version is shown | The versions' `LodDistance` | `LodDistances` = `[10, 20]` |
 | `NoAutoLod` | a mesh object | on or off | off | Nothing automatic for this object | The object as it was exported | `NoAutoLod` = on |
+| `Kind` | any object; the root object of a `PROP_` or `CH_` collection for every copy of it | text: the name of a kind the game registered | (a plain object) | The object becomes one of that kind: the game's code for it sets it up, with the object's other properties as its settings. The name `Kind` itself can be changed by the game | What the kind's `setup` inserts, and [`KindOf`](reference.md#kindof); [Kinds](workflow/kinds.md) | `Kind` = `Guard` |
+| `Model` | any object, in a game that registers it (`app.property::<Model>("Model")`) | text: a collection's whole name | (nothing appears) | That prop or character is loaded and spawned as the object's child. A kind usually inserts it itself | [`Model`](reference.md#model) | `Model` = `CH_Guard` |
+| `Spawner` | any object, usually an empty, in a game that registers it (`app.property::<Spawner>("Spawner")`) | text: the name of a kind | (nothing is made) | Makes objects of that kind there over time; the object's other properties are handed to each one | [`Spawner`](reference.md#spawner); [Spawners and bots](workflow/spawners.md) | `Spawner` = `Guard` |
+| `SpawnCount` | an object with `Spawner` | a whole number; 0 for no end | 1 | How many it makes in all | `Spawner::count` | `SpawnCount` = `6` |
+| `SpawnEvery` | an object with `Spawner` | a number: seconds | 0 (one a frame) | The pause between two | `Spawner::every` | `SpawnEvery` = `2.0` |
+| `SpawnMaxAlive` | an object with `Spawner` | a whole number; 0 for no limit | 0 | How many may be alive at once | `Spawner::max_alive` | `SpawnMaxAlive` = `3` |
+| `SpawnScatter` | an object with `Spawner` | a number: metres | 0 (on the spawner) | They appear within this distance | `Spawner::radius` | `SpawnScatter` = `4.0` |
+| `SpawnRespawn` | an object with `Spawner` | on or off | off | Whether one that is gone is made again | `Spawner::respawn` | `SpawnRespawn` = on |
+| `InstanceOf` | a collection instance | text: the collection's whole name | | Says which collection the instance is a copy of, which the export leaves out. The Blender add-on writes it; the converter then leaves the exported copy of the collection's objects out of the file | Nothing: it is not kept. [Placing copies](workflow/addon-copies.md) | `InstanceOf` = `PROP_Lamp` |
 | `DrawCell` | a mesh object | a number: metres; 0 for none | 0 | The converter cuts the mesh into pieces over a grid of this size, so that the draw distance and the edge of the view can leave pieces out one by one. Not for meshes with bones, animated objects or objects with levels of detail | One mesh per piece: the first on the object's entity, the others on children. See [Draw distance](draw-distance.md#4-large-meshes-cut-them-into-pieces) | `DrawCell` = `32` |
 | `DrawDistance` | any object, once the game has registered it: `.property::<DrawWithin>("DrawDistance")` | a number: metres; 0 for always | (the game's `DrawDistance`) | How far away the object and what is under it are still drawn | [`DrawWithin`](reference.md#drawwithin) | `DrawDistance` = `400` |
 | `DrawRadius` | an object with `DrawDistance` | a number: metres | 0 | The object's size around its origin, taken off the distance measured; for an object without a mesh | `DrawWithin::radius` | `DrawRadius` = `20` |
@@ -430,35 +464,67 @@ on a collection, a mesh or a material is not carried over.
 | `Damage` | an object with `Hitbox` | a number | 1 | How much health each hit takes | `Damage::amount` | `Damage` = `10` |
 | `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: the game gives the number its meaning | `Damage::kind` | `DamageKind` = `1` |
 | `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
+| `HitHalf` | an object with `Hitbox` | three numbers: metres each way | (a capsule) | The hit area is a box round the empty instead; the radius and `HitLength` are then not used | `HitShape::Box` | `HitHalf` = `0.5, 1, 0.25` |
+| `HitOwner` | an object with `Hitbox`, when the game registers `Hitbox` with `.property_in_scene::<Hitbox>("Hitbox")` | another object (its name) | (its own entity attacks) | The character the hit area attacks for; it is never hit by it, and its `Team` is the one looked at | `Hitbox::owner` | `HitOwner` = `Guard` |
 | `HitboxWindow` | an object with `Hitbox`, when the game registers it | on, or text: the animation event that switches the hit area on | `hit_on` | The hit area is on only between two animation events | [`HitboxWindow`](reference.md#hitboxwindow), with `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow` = on |
 | `HitboxWindowOff` | an object with `HitboxWindow` | text: the animation event that switches the hit area off | `hit_off` | Names the other event | `HitboxWindow::off` | `HitboxWindowOff` = `cut_end` |
+| `HitboxFrom`, `HitboxTo` | an object with `HitboxWindow` | numbers: seconds after the attack starts | 0, 0 (the events are used) | With `HitboxTo` after `HitboxFrom` the window is timed: on for that stretch after each `HitboxWindow::start`, whatever the animation says | `HitboxWindow::time` | `HitboxTo` = `0.3` |
 | `KnockOnHit` | an object with a collider, when the game registers it | a number: how much of each hit's knock pushes it | (not pushed) | Hits push the object, and it slows to rest | [`KnockOnHit`](reference.md#knockonhit), with `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit` = `1.0` |
 | `KnockDrag` | an object with `KnockOnHit` | a number: the share of its speed lost a second | 8 | How soon the push dies away | `KnockOnHit::drag` | `KnockDrag` = `4` |
 | `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
 | `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
 | `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
+| `Hurtbox` | an object with a collider that is a part of something else, when the game registers it | another object (its name): the owner | (the object itself is hit) | A hit on this collider is a hit on the owner: a head, a shield | [`Hurtbox`](reference.md#hurtbox), with `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox` = `Guard` |
+| `HurtScale` | an object with `Hurtbox` | a number | 1 | What the damage is multiplied by | `Hurtbox::scale` | `HurtScale` = `2` |
+| `SoundOnHit`, `SoundOnDeath`, `SoundOnEnter` | an object with a collider (with `Health` for the death), when the game registers each | a sound file of the game's assets, without `.wav` | (no sound) | The sound is played at every hit on the object, when it dies, each time something begins to overlap its collider | [`SoundOnHit`](reference.md#soundonhit) and the others, with `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | `SoundOnHit` = `sounds/clang` |
+| `SoundOnEvent`, `SoundEvent` | an animated object, when the game registers `SoundOnEvent` | a sound file; text: the animation event | (no sound); without `SoundEvent`, none | The sound is played at that animation event: a footstep | [`SoundOnEvent`](reference.md#soundonevent), with `.property_in_scene::<SoundOnEvent>("SoundOnEvent")` | `SoundOnEvent` = `sounds/step`, `SoundEvent` = `step` |
+| `HitSoundVolume`, `DeathSoundVolume`, `EventSoundVolume`, `EnterSoundVolume` | an object with the sound of that name | a whole number, 0 to 255 | 255 | How loud that sound is | `Cue::volume` | `HitSoundVolume` = `128` |
+| `BurstOnHit`, `BurstOnDeath` | an object with a collider (with `Health` for the death), when the game registers each | another object (its name): the one with the particle emitter | (no burst) | The emitter throws a burst where the object was hit, or where it stood when it died | [`BurstOnHit`](reference.md#burstonhit), [`BurstOnDeath`](reference.md#burstondeath), with `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | `BurstOnHit` = `Sparks` |
+| `BurstOnEvent`, `BurstEvent` | an animated object, when the game registers `BurstOnEvent` | the emitter's object; text: the animation event | (no burst); without `BurstEvent`, none | The emitter throws a burst at that animation event: dust at a landing | [`BurstOnEvent`](reference.md#burstonevent), with `.property_in_scene::<BurstOnEvent>("BurstOnEvent")` | `BurstOnEvent` = `Dust`, `BurstEvent` = `land` |
+| `HitBurstCount`, `DeathBurstCount`, `EventBurstCount` | an object with the burst of that name | a whole number | 8 | How many particles each burst has | `BurstOnHit::count` and the others | `HitBurstCount` = `12` |
+| `FlashOnHit` | an object with a collider, when the game registers it | a colour (three numbers, 0 to 1) | (no flash) | Every mesh of the object and of what is under it turns that colour for a moment at each hit on the object | [`FlashOnHit`](reference.md#flashonhit), with `.property_in_scene::<FlashOnHit>("FlashOnHit")` | `FlashOnHit` = `1, 0, 0` |
+| `FlashSeconds` | an object with `FlashOnHit` | a number: seconds | 0.1 | How long a flash lasts | `FlashOnHit::seconds` | `FlashSeconds` = `0.25` |
+| `DespawnWhenFinished` | an object with a particle emitter (or a sound, a sprite animation, a delay), when the game registers it | on | (stays) | The object is removed once what it has is over | [`DespawnWhenFinished`](reference.md#despawnwhenfinished), with `.property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished")` | `DespawnWhenFinished` = on |
 | `Character` | an empty where a character stands, when the game registers it | anything | (no character) | A character the game or the engine walks on the level | [`Character`](reference.md#character), with `.property::<Character>("Character")` | `Character` = on |
 | `Radius`, `Height`, `Step`, `Jump` | an object with `Character` | numbers: metres, and metres a second for `Jump` | 0.35, 1.7, 0.3, 7.5 | The character's half width, its height, the ledge it steps onto, how fast a jump starts | Fields of the `Character` | `Height` = `1.2` |
 | `MoveIntent` | the same empty, when the game registers it | anything | (not walked by the engine) | The engine walks the character by what the component says it wants | [`MoveIntent`](reference.md#moveintent), with `.property::<MoveIntent>("MoveIntent")` | `MoveIntent` = on |
 | `WalkSpeed`, `RunSpeed`, `CrouchSpeed` | an object with `MoveIntent` | numbers: metres a second | 4, 6.5, 2.5 | How fast it walks, runs and moves crouched | Fields of the `MoveIntent` | `RunSpeed` = `8` |
 | `FaceMovement` | an object with `MoveIntent`, when the game registers it | on, or a number: radians a second | (does not turn); on: 10 | The character turns the way it goes | [`FaceMovement`](reference.md#facemovement), with `.property::<FaceMovement>("FaceMovement")` | `FaceMovement` = `6` |
 | `Player` | an object a controller drives, when the game registers it | 1 or 2 | (no controller) | The controller in that port fills the object's `ActionState` | [`PlayerInput`](reference.md#playerinput), with `.property::<PlayerInput>("Player")` | `Player` = `1` |
+| `MoveRelativeTo` | an object with `MoveIntent`, when the game registers it | another object (its name): a camera, mostly | (the world's axes) | "Forwards" on the stick is away from that object | [`MoveRelativeTo`](reference.md#moverelativeto), with `.property_in_scene::<MoveRelativeTo>("MoveRelativeTo")` | `MoveRelativeTo` = `Camera` |
+| `WalkOn` | an object of a level, when the game registers it | on | (the level in play) | The object walks on, and looks through, the level it is placed in, whatever level is in play | [`WalkOn`](reference.md#walkon), with `.property_in_scene::<WalkOn>("WalkOn")` | `WalkOn` = on |
 | `LineOfSight` | an object that looks, when the game registers it | a whole number: the collider layers to look for | (sees nothing) | The object sees anything on those layers in front of it; its `Seen` holds the answer | [`LineOfSight`](reference.md#lineofsight), with `.property::<LineOfSight>("LineOfSight")` | `LineOfSight` = `2` |
 | `Range`, `Cone`, `EyeHeight` | an object with `LineOfSight` | numbers: metres, degrees to each side of straight ahead, metres | 20, 60, 1.6 | How far it sees, how wide (180 is all round), how high its eye is | Fields of the `LineOfSight` | `Cone` = `90` |
 | `Memory`, `Every`, `Blockers` | an object with `LineOfSight` | numbers: seconds, frames, a layer mask | 0, 1, 0 | How long it remembers, how often it looks, which colliders block the view as walls do | Fields of the `LineOfSight` | `Every` = `4` |
+| `LookFor` | an object that looks, when the game registers it | another object (its name) | (sees nothing) | The object looks for that one object, instead of `LineOfSight`'s layers; the same `Range`, `Cone`, `EyeHeight`, `Memory`, `Every`, `Blockers` beside it | [`LineOfSight::of`](reference.md#lineofsight), with `.property_in_scene::<LineOfSight>("LookFor")` | `LookFor` = `Door` |
 | `GroundProbe` | any object, when the game registers it | a number: metres | (no probe) | The ground under the object is looked for that far down and kept in its `Ground` | [`GroundProbe`](reference.md#groundprobe), with `.property::<GroundProbe>("GroundProbe")` | `GroundProbe` = `5` |
 | `Lift` | an object with `GroundProbe` | a number: metres | 0.5 | How far above the object the line down starts | `GroundProbe::lift` | `Lift` = `0.25` |
+| `Follow` | any object, when the game registers it | another object (its name) | (stays) | The object trails that one on a spring, keeping the offset the two have in Blender | [`SpringFollow`](reference.md#springfollow), with `.property_in_scene::<SpringFollow>("Follow")` | `Follow` = `Hand` |
+| `Stiffness`, `Damping` | an object with `Follow` | numbers | 8, 1 | How hard the spring pulls; 1 settles without swinging, less swings | Fields of the `SpringFollow` | `Damping` = `0.4` |
+| `Follow2d`, `FollowSpeed` | a 2D camera, when the game registers `Follow2d` | another object (its name); a number: pixels a second | (stays); any speed | The camera keeps that object in the middle of the screen | [`Follow2d`](reference.md#follow2d), with `.property_in_scene::<Follow2d>("Follow2d")` | `Follow2d` = `Hero` |
+| `FollowCamera` | the level's camera, when the game registers it | another object (its name) | (stays) | The camera follows that object from behind and above | [`FollowCamera`](reference.md#followcamera), with `.property_in_scene::<FollowCamera>("FollowCamera")` | `FollowCamera` = `Hero` |
+| `CameraDistance`, `CameraHeight` | an object with `FollowCamera` | numbers: metres | 7, 3.5 | How far from the object along the ground, and how far above its origin | `FollowCamera::at` | `CameraDistance` = `9` |
+| `Rope` | any object, when the game registers it | a number: metres; on alone is 3 | (no rope) | A rope hangs from the object | [`Rope`](reference.md#rope), with `.property::<Rope>("Rope")` ([Ropes](rope.md#a-rope-made-in-blender)) | `Rope` = `3.5` |
+| `RopeSegments`, `RopeCollide`, `RopeRadius` | an object with `Rope` | a whole number, 1 to 31; on; a number: metres | 12, off, 0.04 | How many pieces it is made of, whether the level stops it, how thick it is for that | Fields of the `Rope` | `RopeCollide` = on |
 | `LevelExit` | an object with `Trigger`, when the game registers it | text: a level's name | (no door) | A door to that level for whoever has a `Traveller` | [`LevelExit`](reference.md#levelexit), with `.property::<LevelExit>("LevelExit")` | `LevelExit` = `Cellar` |
 | `SpawnAt` | an object with `LevelExit` | text: a spawn point's name | the level's first spawn point | Where whoever took the door is put in the new level | `LevelExit::at` | `SpawnAt` = `stairs` |
 | `AimTarget` | anything that may be aimed at, when the game registers it | on, or a number: the priority | (not a target) | Aim assist helps onto the object; a higher priority wins inside the cone | [`AimTarget`](reference.md#aimtarget), with `.property::<AimTarget>("AimTarget")` | `AimTarget` = `2` |
 | `AimHeight` | an object with `AimTarget` | a number: metres | 0 | How far above the object's origin the point aimed at is | `AimTarget::offset` | `AimHeight` = `1.6` |
-| any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
+| any other name | any object | a number, an on/off switch or text; a list of numbers (a colour, a vector) arrives as text, the numbers with spaces between; a pointer to another object arrives as that object's name | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:
 
-- A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list
-  arrives only for `Event.…` and the `Lod…` settings; any other list is left out with
-  a note in the build's output.
+- A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list of
+  numbers (Blender's Float Array: a colour, a vector) arrives as text, the numbers
+  with spaces between: `1 0.5 0.25`. Three numbers that the game's list knows as a
+  vector or a direction are turned from Blender's axes (z up) to the game's (y up) on
+  the way ([Vector fields](workflow/field-vector.md)). A property that points at
+  another object arrives as that object's name. `Event.…` and the `Lod…` settings are lists read by
+  the converter. [Fields and their types](workflow/fields.md) has what each type is
+  stored as.
+- If the game has a list of its properties (`assets/properties.json`, written by the
+  build of a game that registers kinds or properties), every property is checked
+  against it: [Checks](workflow/validation.md).
 - "Anything" means the engine only looks at whether the property is there: `SpawnPoint`
   = 0 is still a spawn point. Remove the property to switch it off. (`NoGrab` and
   `Ledge` are the exception: 0 or off counts as not there.)
@@ -795,7 +861,7 @@ Notes follow it when something was left out, and a few problems stop the build:
 | Message | Meaning, and what to do |
 |---|---|
 | `assets: note: props/LVL_X.glb is a LVL_ collection; it belongs in levels/` | The file is in the wrong folder for its prefix. `load_level` looks in `levels/` and `collision/` |
-| `note: object 'X': property 'Y' is neither a number nor text, left out` | Arrays and nested tables are not carried over; use a number, a switch or text |
+| `note: object 'X': property 'Y' is neither a number nor text, left out` | Nested tables and lists of anything but numbers are not carried over; use a number, a switch, text or a list of numbers |
 | `note: material 'X': normalTexture left out` (also `occlusionTexture`, `emissiveTexture`) | Harmless: the console has no use for them |
 | `note: material 'X': texture has no plain image, skipped` | The texture uses an image format extension; use PNG or JPEG |
 | `note: mesh 'X': a part that is not triangles was left out` | Loose edges or points in the mesh |

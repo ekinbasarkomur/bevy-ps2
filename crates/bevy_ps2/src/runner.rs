@@ -7,6 +7,9 @@ use bevy_app::{App, AppExit};
 /// PS2 and PC: loop until the game asks to exit.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn run(mut app: App) -> AppExit {
+    // For the tools: the list of what the game has registered, in place of the game.
+    #[cfg(all(feature = "describe", not(target_arch = "mips64")))]
+    crate::describe::write_if_asked(&app);
     app.finish();
     app.cleanup();
     loop {

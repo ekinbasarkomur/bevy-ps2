@@ -115,8 +115,14 @@ mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 extern crate std;
 
+#[cfg(all(
+    feature = "describe",
+    not(any(target_arch = "mips64", target_arch = "wasm32"))
+))]
+pub mod describe;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod fields;
 mod follow;
 mod grab;
 mod hands;
@@ -126,6 +132,7 @@ mod ik;
 mod input;
 mod instances;
 mod jobs;
+mod kinds;
 mod layers;
 mod level_flow;
 mod level_ref;
@@ -152,6 +159,7 @@ mod sheet;
 mod sight;
 mod skin;
 mod small_app;
+mod spawner;
 mod spring;
 mod store;
 mod sweep;
@@ -190,6 +198,7 @@ pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
     draw_hit_areas,
 };
+pub use fields::{Asset, Field, FieldType, Fields, KindInfo, KindShape, Unit};
 pub use follow::{Follow2d, SpringFollow, spring_toward};
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
@@ -202,6 +211,7 @@ pub use hits::{
 pub use ik::{Ankle, FootIk, Leg, turn_in_parent, two_bone_ik};
 pub use input::{Controllers, DeadZone, Port};
 pub use instances::Instances;
+pub use kinds::{Kind, KindCommands, KindOf, Model, Ready, SceneReady, UnknownKind};
 pub use layers::{AnimationLayers, BoneMask, Layer, LayerMode, MASK_NAMES, MAX_LAYERS, Pick};
 pub use level_flow::{
     LevelExit, LevelExitTaken, LevelFade, LevelFlowPlugin, LevelLoaded, LevelPhase,
@@ -218,7 +228,7 @@ pub use particles::{Emitter, Particle, Spread};
 pub use projectile::{
     Launch, Magazine, OnHit, Projectile, ProjectileStopped, Shoot, Shot, StoppedBy,
 };
-pub use properties::{FromProperty, PropertyApp, PropertyComponents};
+pub use properties::{FromProperty, FromScene, InScene, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
@@ -253,6 +263,7 @@ pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
 pub use sight::{Ground, GroundProbe, LineOfSight, Seen, SightChanged, SightTarget, sees};
 pub use skin::Skin;
 pub use small_app::small_app;
+pub use spawner::{Spawned, SpawnedBy, SpawnedGone, Spawner};
 pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
