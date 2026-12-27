@@ -44,7 +44,7 @@ use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
     Bar, Blasted, Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, FrameStats,
     HitGate, HitLanded, KindOf, LevelFlowPlugin, LevelLoaded, Levels, Mesh, Meshes, MoveIntent,
-    PropertyApp, Ps2Plugin, Region, Spawner, Text,
+    PropertyApp, Ps2Plugin, Quad, Region, Spawner, Text, UiPlugin,
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
@@ -91,7 +91,8 @@ fn main() {
         clock: Clock::Frame,
         ..DisplaySettings::default()
     })
-    .add_plugins((Ps2Plugin, LevelFlowPlugin))
+    // (The UI kit draws the health bar.)
+    .add_plugins((Ps2Plugin, UiPlugin, LevelFlowPlugin))
     // The rules this game uses, each one a plugin of the library's. A rule that is
     // not added here is not in the program.
     .add_plugins((
@@ -537,13 +538,14 @@ type Ending<'w, 's> = (
     Query<'w, 's, &'static Health, With<Mossling>>,
     Query<'w, 's, &'static Spawner>,
     Query<'w, 's, (&'static Health, &'static Resistance), With<Beetle>>,
-    Query<'w, 's, &'static Bar, With<HealthBar>>,
+    Query<'w, 's, (Entity, &'static Bar), With<HealthBar>>,
+    Query<'w, 's, (&'static Quad, &'static ChildOf)>,
 );
 
 fn checks(
     stats: Res<FrameStats>,
     mut story: ResMut<Story>,
-    (gardeners, mosslings, spawners, beetles, bars): Ending,
+    (gardeners, mosslings, spawners, beetles, bars, quads): Ending,
 ) {
     if story.reported || story.check_at.is_none_or(|at| stats.frame < at) {
         return;
@@ -841,7 +843,17 @@ fn checks(
     println!("the bar showed {:?}", story.bar);
     t.check(
         "the bar showed every step: 0.8, 0.6, 0.2, 0.6, 0 and 1",
-        story.bar == [0.8, 0.6, 0.2, 0.6, 0.0, 1.0] && bars.iter().all(|bar| bar.value == 1.0),
+        story.bar == [0.8, 0.6, 0.2, 0.6, 0.0, 1.0] && bars.iter().all(|(_, bar)| bar.value == 1.0),
+    );
+    // (The kit draws a bar as two rectangles, its children: the back, and the filled part.)
+    let drawn: Vec<f32> = quads
+        .iter()
+        .filter(|(_, parent)| bars.contains(parent.parent()))
+        .map(|(quad, _)| quad.size.x)
+        .collect();
+    t.check(
+        "the bar is on the screen: its back, and in front of it as much as is filled, all of it now",
+        drawn == [BAR.x, BAR.x],
     );
 
     // -- The burrow ----------------------------------------------------------------------

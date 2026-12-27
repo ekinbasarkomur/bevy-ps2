@@ -98,7 +98,7 @@ Each rule is a component (data on the entity it is about) and a small system, an
 has a plugin that adds the system. A game adds the plugins of the rules it uses:
 
 ```rust
-.add_plugins((Ps2Plugin, LevelFlowPlugin))
+.add_plugins((Ps2Plugin, UiPlugin, LevelFlowPlugin))
 // The rules this game uses, each one a plugin of the library's. A rule that is
 // not added here is not in the program.
 .add_plugins((
@@ -200,7 +200,8 @@ to 1.
 
 ## Step 2: showing it
 
-The bar at the top of the screen is the engine's [`Bar`](ui.md). The game writes the
+The bar at the top of the screen is the engine's [`Bar`](ui.md), drawn by its
+`UiPlugin`: a game without that plugin has the component and no picture of it. The game writes the
 gardener's health into it, in a system that runs only for a health that changed:
 
 ```rust

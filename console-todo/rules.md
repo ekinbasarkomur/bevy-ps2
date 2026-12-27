@@ -9,7 +9,7 @@ instructions); never run on one. The guide is [docs/rules.md](../docs/rules.md).
 ./x ps2 thicket --release --test
 ```
 
-- Expect 28 checks passed. The example asks for the frame clock at 60 Hz, like
+- Expect 29 checks passed. The example asks for the frame clock at 60 Hz, like
   `hitboxes` (see [hits.md](hits.md) for what to do on a PAL console that will not take
   it): at 50 Hz the frame counts in the checks are different.
 - The frames to compare with a PC's run are printed: the beetle hurt on 65 (twice),

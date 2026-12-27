@@ -71,7 +71,7 @@ on a console yet**.
   whose shell takes a quarter of a blow, mosslings that take fire twice (a hedge
   shelters one), pods that burst when they die and go up a frame apart, a dewdrop that
   heals, a scarecrow on the gardener's side set up in Blender alone, dying, and coming
-  back at the gate. One kind a file; plays itself by a script; 28 checks on a PC and
+  back at the gate. One kind a file; plays itself by a script; 29 checks on a PC and
   the web. **Not run on a console yet.**
 - **Blasts: damage over an area that falls off with distance.** `Blast { radius, damage,
   falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life, despawn

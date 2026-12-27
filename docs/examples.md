@@ -1077,7 +1077,7 @@ A small game seen from above, whose every rule is the game's own. A gardener wit
 |---|---|
 | Run | `./x pc thicket --run` (a window), `./x web thicket --run` (a browser), `./x ps2 thicket --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Square: swing the hoe. Circle: throw an ember jar. (Keyboard: W A S D, C, F.) In a test and on a console a script plays it through. |
-| Checks | 28 on a PC (`./x pc thicket --test`) |
+| Checks | 29 on a PC (`./x pc thicket --test`) |
 | Console | Not run on a console yet |
 | Guide | [Rules are yours: health, damage and death](rules.md) |
 | Files | `examples/thicket/src/lib.rs`, `examples/thicket/src/kinds/`, `examples/thicket/make-assets.py`, `examples/thicket/tests/guide.rs`; the rules in `crates/rules/src/` |
