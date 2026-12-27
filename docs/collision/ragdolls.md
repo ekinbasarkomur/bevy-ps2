@@ -6,7 +6,7 @@ about [`Ragdoll`](../reference.md#ragdoll), the component that moves them, and i
 example, in which a figure tumbles down four steps, is dragged up by its head and gets
 back on its feet.
 
-![A figure of boxes lies at the foot of four steps; beside the steps a chain hangs from a pin](../images/examples/ragdoll.png)
+![A figure of boxes tumbles down a flight of steps; beside the steps a chain hangs from a pin, its end on the ground](../images/examples/ragdoll.png)
 
 ```sh
 ./x pc ragdoll --run     # F: go limp, and get up; right mouse button: drag
@@ -268,7 +268,11 @@ Edits of `examples/ragdoll/src/lib.rs`, each run with `./x pc ragdoll --release 
 
 | Change | What you see | What the checks report |
 |---|---|---|
-RAGROWS
+| `hinges: &HINGES` → `hinges: &[]` | Knees and elbows bend either way, and in one frame a point is inside the level | 9 passed, 1 failed: "no point went into the level (1 cm)" |
+| `trunk: &TRUNK` → `trunk: &[]` | Nothing keeps the body's box a box: it folds, takes 256 frames to settle in place of 156, and its sticks are 2.22 % off at rest | 7 passed, 3 failed: "no point went into the level (1 cm)", "lying at rest, the rigid sticks kept their lengths (1 %)", "lying at rest, the bones were on the points (2 cm)" |
+| `Ragdoll::new(&BODY).in_level(level)` → `Ragdoll::new(&BODY)` | It falls through the ground: its pelvis is 1,072 m down at the end | 4 passed, 6 failed: "it went limp, fell down the steps and settled in time", "no point went into the level (1 cm)", "lying at rest, the bones were on the points (2 cm)", "dragged by the head, it came up at least half a metre" and 2 more |
+| `chain.rounds = 24` → `6` | The chain stretches: its links are 3.56 % too long instead of 0.75 % | 9 passed, 1 failed: "the chain hung from its pin, its links kept (1 %), its ..." |
+| `chain.pin(0, true);` taken out | Nothing holds its upper end: the chain falls down | 9 passed, 1 failed: "the chain hung from its pin, its links kept (1 %), its ..." |
 
 ### Common mistakes
 
@@ -415,7 +419,8 @@ chain hangs with its links kept.
 
 | Change | What happens |
 |---|---|
-RAGIDEAS
+| `THROWN` `(2.5, 1.0, 0.0)` → `(8.0, 2.0, 0.0)` | Thrown harder, it flies over the steps and lies on the ground: its pelvis comes down to 0.14 m, not 0.54. All checks pass |
+| `PULL_FRAMES` 20 → 3 | Pulled up in three frames it has no time to get there: 0.41 m from the pose when the animation takes over. 1 check fails |
 
 ### Uses
 
