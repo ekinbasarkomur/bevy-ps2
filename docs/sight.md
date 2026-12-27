@@ -162,8 +162,9 @@ To know the moment sight is lost, before the memory runs out, read `Seen`:
 
 A guard's behaviour is a *state machine*: at any moment it is doing one of a few
 things, and something makes it change from one to another. In this engine a state
-machine for an entity is a component that is an enum, and three small systems. This is
-the whole of `examples/guards`:
+machine for an entity is a component that is an enum, and three small systems
+([ECS and state machines](ecs-and-state-machines.md) builds one up from nothing, step
+by step). This is the whole of `examples/guards`:
 
 ```rust
 /// What a guard is doing. A component: each guard has its own.

@@ -30,6 +30,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`bigvram`](#bigvram) | Measuring | More video memory than a PS2 has, for experiments | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
 | [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
 | [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
+| [`bot`](#bot) | One feature | A state machine in five steps: a bot that notices, chases and searches; the game's own state beside it | [ECS and state machines](ecs-and-state-machines.md) |
 | [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bumps`](#bumps) | One feature | Every kind of collision: a character, triggers, overlaps, rays | [Collision and movement](collision.md) |
 | [`cameras`](#cameras) | One feature | Every kind of camera round one character and one wall | [Cameras](camera.md) |
@@ -1096,6 +1097,21 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Console | Not run on a console yet |
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
+
+### `bot`
+
+![The example bot on screen](images/examples/bot.png)
+
+The worked example of the guide "ECS and state machines". Two bots, each with its own state in a component (`enum Bot { Idle, Notice, Chase, Search }`), and three systems that are the whole machine: `decide` (the only one that changes the state), `enter` (once on entering, found with `Changed<Bot>`), `act` (every frame). A `Delay` ends the states that end by themselves, a `Spotted` message tells when a bot gives chase, and a Bevy state for the whole game (`Playing`, `Caught`) stops the machine and shows its words with `OnEnter` and `DespawnOnExit`. The guide builds it in five steps; this is the fifth.
+
+| | |
+|---|---|
+| Run | `./x pc bot --run` (a window), `./x web bot --run` (a browser), `./x ps2 bot --release --run` (a console) |
+| Controls | Left stick or d-pad: move. START, once caught: play again. In a test and on a console a recording plays the first 8.6 seconds. |
+| Checks | 14 on a PC (`./x pc bot --test`) |
+| Console | Not run on a console yet |
+| Guide | [ECS and state machines](ecs-and-state-machines.md) |
+| Files | `examples/bot/src/lib.rs`; `examples/bot/tests/guide.rs` holds the guide's earlier steps and its other snippets, compiled |
 
 ## Measuring and diagnosing
 

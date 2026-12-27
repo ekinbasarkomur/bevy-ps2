@@ -358,5 +358,7 @@ left that the PS2's CPU cannot run.
   [Performance](performance.md).
 - Read a complete small game: `examples/bricks` (2D), `examples/hopper` (3D) or
   `examples/rally`.
+- Give things behaviour of their own (an enemy that notices, chases and gives up):
+  [ECS and state machines](ecs-and-state-machines.md).
 - See menus, a save, two levels, a pause and sound put together in one game:
   [A whole small game](showcase.md), a tour of `examples/gleamway`.

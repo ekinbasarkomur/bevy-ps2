@@ -118,6 +118,7 @@ Then the rest, in any order:
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
 | [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 29 checks of `examples/lifecycle`, at 50 and at 60 Hz |
+| [examples-ecs.md](examples-ecs.md) | Older examples moved to states, actions, `MoveIntent` and properties as components (`bricks` and `hopper` had passed here before), and the new `examples/bot` |
 | [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
