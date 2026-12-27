@@ -13,9 +13,12 @@ guide is `docs/distances.md`, the tour of the example `docs/city.md`.
 - Expect 25 checks passed.
 - The tour's waits are in seconds and its speeds in metres a second, so PAL and NTSC
   walk the same street; the frame numbers differ. The check that a car "came back
-  into sight in its place" depends on the tour reaching the corner at 5.6 s: if it
-  fails on one region only, note which. It wants the car's `Ahead` (in
-  `make-city.py`) moved, not a change in the engine.
+  into sight in its place" depends on the game's clock at the corner (5.6 s). Over the
+  network the first tiles take seconds, and with small loading parts it failed; the
+  tour now stops the clock (`Time<Virtual>`) until the first tile is in, and again at
+  the first stop until nothing is being loaded. **That last change has not run on a
+  console yet.** If the check still fails on one region only, note which: it wants the
+  car's `Ahead` (in `make-city.py`) moved, not a change in the engine.
 - The triangle counts at the corner should be the PC's, or near (a car or pedestrian
   may be a frame off): 2,875 without a draw distance; 1,170 at 80 m with pieces of
   32 m; 1,937 with 64 m; 932 with 16 m; 1,586 at 120 m; 986 at 60 m; 836 at 40 m.

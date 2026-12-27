@@ -18,7 +18,7 @@ use crate::render3d::MeshMaking;
 use ps2_image::{Decoder, Image, Indexer};
 
 /// Bytes of a scene file made into meshes in one part. (A mesh is not cut: one of 3000
-/// triangles takes about 5 ms on the console.)
+/// triangles would take about 6 ms on the console.)
 const PARSE: usize = 24 * 1024;
 /// Triangles put into the scene's space for its collision in one part.
 const PLACED: usize = 384;
@@ -66,11 +66,14 @@ impl Default for Link {
 impl Link {
     /// Whether a question begun `spent` microseconds into a frame's loading would, by the
     /// last ones, be answered early enough: at most half the budget over it. (The rest up
-    /// to twice the budget is for an answer later than the last ones.) Of a
-    /// kind that has not been put yet, nothing is known: it does not fit.
+    /// to twice the budget is for an answer later than the last ones.) One of a kind that
+    /// has not been put yet is taken to need the whole budget.
     pub fn fits(&self, ask: Ask, spent: u32, budget: u32) -> bool {
-        let (most, expected) = (budget as u64 * 3 / 2, self.expected[ask as usize]);
-        expected > 0 && spent as u64 + expected as u64 <= most
+        let expected = match self.expected[ask as usize] {
+            0 => budget,
+            known => known,
+        };
+        spent as u64 + expected as u64 <= budget as u64 * 3 / 2
     }
 
     /// Notes how long a question took; `whole` for a read of a whole piece, which sets
@@ -607,7 +610,7 @@ mod tests {
         // A network: about 1.4 ms a question and 0.5 ms a kilobyte.
         let network = |bytes: usize| 1400 + bytes as u32 / 2;
         let mut link = Link::default();
-        assert!(!link.fits(Ask::Read, 1, 4000));
+        assert!(link.fits(Ask::Read, 2000, 4000) && !link.fits(Ask::Read, 2001, 4000));
         for _ in 0..20 {
             let micros = network(link.piece);
             assert!(micros <= 5500);
@@ -626,7 +629,7 @@ mod tests {
         assert!(link.fits(Ask::Read, 900, 4000));
         // The other questions have times of their own.
         link.took(Ask::Seek, 1200, false, 4000);
-        assert!(link.fits(Ask::Seek, 4800, 4000) && !link.fits(Ask::Open, 0, 4000));
+        assert!(link.fits(Ask::Seek, 4800, 4000) && !link.fits(Ask::Open, 2300, 4000));
         // A quick device: up to 64 KB, but the short end of a file says nothing.
         let mut link = Link::default();
         link.took(Ask::Read, 5, false, 4000);

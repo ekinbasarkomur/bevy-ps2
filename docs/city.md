@@ -188,7 +188,10 @@ In reading order:
 
 A script takes the player 310 m east along the long street at 50 m a second (fast, so
 that the test is short) and stops four times. On the way a system in `First` notes
-what happened; at the end 25 checks look at the notes.
+what happened; at the end 25 checks look at the notes. Where the files come slowly (a
+console reading through the network), the game's clock stands until the first tile is in,
+and at the first stop until everything round the player is: the cars, which go by the
+clock, are then where they are on a machine that loads fast.
 
 | Check | What it proves |
 |---|---|
