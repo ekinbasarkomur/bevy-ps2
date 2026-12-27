@@ -28,7 +28,7 @@ use bevy_ps2::{
     Mesh, Mesh3d, Meshes, MoveIntent, MoveRelativeTo, OutOfDrawRange, PieceDespawned, PieceSpawned,
     Scenes, Sprite, TileCoord, TileLoaded, TileUnloaded, Tiles, View,
 };
-use bevy_time::Time;
+use bevy_time::{Time, Virtual};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_rt::{println, test::Checks};
 
@@ -54,8 +54,8 @@ enum Stop {
     Pass,
     /// Stands for so many seconds.
     Look(f32),
-    /// The same, and until the world round the player is in: over a slow device (a
-    /// console that reads through the network) that takes longer.
+    /// The same, and then with the clock standing until the world round the player is in:
+    /// a console that reads through the network takes seconds.
     Load(f32),
     /// Counts the triangles with each of [`MEASURES`].
     Measure,
@@ -106,6 +106,7 @@ fn tour(
     stats: Res<FrameStats>,
     counts: Res<Counts>,
     tiles: Res<Tiles>,
+    mut clock: ResMut<Time<Virtual>>,
     glow: Res<GlowTexture>,
     mut story: ResMut<Story>,
     mut settings: ResMut<Settings>,
@@ -169,12 +170,19 @@ fn tour(
     let over = match stop {
         Stop::Pass => true,
         Stop::Look(seconds) => waited >= *seconds,
-        // (A tile that has just come in asks for its props a frame later.)
-        Stop::Load(seconds) => waited >= *seconds && story.quiet >= 5,
+        Stop::Load(seconds) => {
+            // (A tile that has just come in asks for its props a frame later.)
+            let ready = waited >= *seconds && story.quiet >= 5;
+            // The game's clock stands while it waits, as behind a loading screen: the
+            // cars, which go by it, are then where they are on a machine that loads fast.
+            match waited >= *seconds && !ready {
+                true => clock.pause(),
+                false => clock.unpause(),
+            }
+            ready
+        }
         Stop::Measure => measure(&mut story, &mut settings, &counts),
-        // (The cars go by the clock: which one comes past, and when, depends on how long
-        // the world took to load.)
-        Stop::Car => story.car_back.is_some() || waited >= 12.0,
+        Stop::Car => story.car_back.is_some() || waited >= 5.0,
     };
     if over {
         if !matches!(stop, Stop::Car) {
