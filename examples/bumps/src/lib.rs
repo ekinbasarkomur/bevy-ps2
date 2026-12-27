@@ -19,12 +19,12 @@
 //!   while nothing is in the way ([`watch`]), and the camera comes forward rather
 //!   than look through a wall ([`follow`]).
 //!
-//! The walking here is by hand on purpose: [`walk`] calls [`Character::walk`] itself,
-//! and [`watch`] and [`follow`] are chained after it, so the watcher and this
-//! example's own camera see where the player is in the same frame. A character moved
-//! by a `MoveIntent` is walked by the engine after `Update`, which suits the engine's
-//! cameras and not a camera of the game's own (`examples/motor` and `examples/hopper`
-//! walk that way).
+//! The walking here is by hand on purpose: this is the example of the collision calls,
+//! so [`walk`] calls [`Character::walk`] itself, and [`watch`] and [`follow`] are
+//! chained after it and see where the player is in the same frame. A character moved by
+//! a `MoveIntent` is walked by the engine after `Update`; a system that must see the
+//! result goes in `PostUpdate`, `.after(Ps2Systems::Jobs)` (`examples/motor` and
+//! `examples/hopper` walk that way).
 //!
 //! The scene file was written by hand, as text, because this example was made without
 //! Blender: it is what Blender's glTF export writes for two objects with custom
