@@ -11,6 +11,92 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **Blasts: damage over an area that falls off with distance.** `Blast { radius,
+  damage, falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life,
+  despawn }` on an entity with a `Transform` hits every collider its filter sees
+  within `radius`, once, by `damage × share` for the distance to the nearest point of
+  the collider's shape: whole within `inner`, then down to `edge` at the radius in a
+  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
+  (`Damage::knock`) falls off the same way and points away from the middle, so a
+  `KnockOnHit` on a target throws it outwards. It is applied once and its entity
+  despawned, or again and again (`Blast::burning(every, life)`: a patch of fire). The
+  owner and its `Team` are spared unless told otherwise; a body of `Hurtbox` parts
+  counts once, by the part that takes most; with `.blocked_by_walls()`
+  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
+  middle to it. Each target gets the usual `HitLanded`, so `Health` and every reaction
+  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
+  share; each application sends a `Blasted` (the place for the flash and the sound).
+  Two components set a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a
+  `Projectile` or a `Shoot`, at the point of each hit and where a projectile ends, in
+  the frame of the contact (a burning blade is the plain blade plus this one
+  component; a rocket is a projectile plus it), and **`BlastOnDeath`** on something
+  with `Health`, in the frame after it died, so a row of barrels goes up one frame a
+  link. From Blender: the properties `Blast`, `BlastOnHit` and `BlastOnDeath` (the
+  radius) with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
+  `BlastFalloff`, `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and
+  `BlastLife` beside them. With the `debug` feature, `draw_blasts` and
+  `DebugDraw::blast` show them. The jobs are enlisted by the first component of each
+  kind: a game without one has none of the code (`hello`, `quads` and `rally` are byte
+  for byte as they were, on the console and the web). The first blast adds 68 KiB to
+  a console program that already has hit areas and health, 87 KiB to one with neither
+  (measured in `hitboxes` and `quads`); about half of it is Bevy's code for making
+  three messages known. `BlastOnDeath` alone adds 61 KiB, `BlastOnHit` alone 70, all
+  three together 103; walls add 0.5 to 5.
+  ([Blasts](docs/blast.md).) **Not run on a console yet.**
+- **Kinds of damage, and resistance.** `Damage::PHYSICAL` (0, what a `Damage` is
+  unless told otherwise), `Damage::FIRE` (1) and `Damage::OWN` (4, the first number
+  that is a game's to name) for `Damage::kind`, and `Resistance` on a target: the
+  share it takes of each of eight kinds (`Resistance::NONE.taking(Damage::FIRE,
+  0.5)`), applied to every hit's amount before `Health` takes it, whatever sent the
+  hit. From Blender: `Resistance` (the share) with `ResistanceKind`. A game without a
+  `Resistance` has none of the code and its hits are untouched; the first one adds
+  6 KiB to a console program. ([Kinds of damage](docs/blast.md#kinds-of-damage).)
+  **Not run on a console yet.**
+- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7
+  metres away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is
+  sheltered; one is pushed 15 cm straight away; the owner is not hurt), a patch that
+  burns five times where it went off, a burning blade beside a plain one (10 and 12
+  of fire on the one it touches, 7.4 on the one beside, half on one with a
+  `Resistance`), a rocket that bursts on a dummy and one at a wall, and three barrels
+  made by Blender properties that go up a frame apart. Twenty-six checks, on a PC and
+  the web. **Not run on a console yet.**
+- **Occluders: what stands behind a large solid thing is not drawn.** `Occluder` on an
+  entity is a box, in the entity's own space, that nothing can be seen through from any
+  side: the box of the entity's mesh (`Occluder::from_mesh()`, with `.margin(metres)`
+  for parts that stick out and `.only()` for a box that is never drawn itself) or one
+  given by its half sizes (`Occluder::new`). With the resource `Occlusion { max_occluders,
+  min_screen_size, every, from }` in the game, each frame the few occluders that cover
+  most of the picture are taken (eight unless told otherwise, sixteen at most), and
+  every mesh in view whose ball is wholly behind one of them is left out before any of
+  its corners are worked on: inside a plane through the camera and each edge of the
+  box's outline, and wholly past one of the box's far sides. It stays spawned and goes
+  on moving, animating and colliding, and carries the marker `Occluded` for the game to
+  read; `OcclusionStats` counts what was used, tested and left out. Covered: every
+  `Mesh3d` (a skinned one by the ball of its pose) and each copy of an `Instances`; not
+  billboards, shadows or particles. An occluder that is not drawn itself (the game's
+  `Hidden`, out of the draw distance), or that the camera is inside or nearer to than
+  its near plane, hides nothing. One occluder at a time: two never work together. No
+  hysteresis: a thing is drawn the frame any of its ball shows. From Blender: the
+  custom property `Occluder`, with `OccluderMargin` and `OccluderOnly`
+  (`app.property::<Occluder>("Occluder")`). `OccluderBox` and `HiddenVolume` are the
+  box in the world and what it hides from a place, for a game's own questions.
+  `Mesh::corner_box()` gives a mesh's box. With the `debug` feature,
+  `draw_occluders` draws each box and a line from everything left out to what hides
+  it. Two jobs, enlisted by the first `Occlusion` or `Occluder`: a game with neither
+  has none of this code (`hello`, `quads` and `rally` are the same size to the byte,
+  for the web and for the console). The draw distance's job now runs one place before
+  the last, so that the occluders' job reads what it left out. (`docs/occluders.md`.)
+  **Not run on a console yet.**
+- **`examples/occluders`.** A street between two rows of six tall blocks, each an
+  occluder by a property in the level, with 588 crates, 90 copies of a bollard, two
+  sliding crates and a swaying reed in the yards behind them: 22 checks. On a walk of
+  185 m everything left out is looked at from the camera (more than 100,000 things) and
+  none could be seen. At eleven places the same view is drawn with occlusion on and
+  off and the two pictures have the same checksum, among them: past a roof that sticks
+  out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
+  with a block the game has hidden, with a draw distance, from a roof and from 400 m
+  above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
+  (82 % fewer). Linked for the console: 2,425 KiB of RAM. **Not run on a console yet.**
 - **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
   own systems had no public names, so a game could not write `.before(..)` or
   `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or

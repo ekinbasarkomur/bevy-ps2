@@ -765,6 +765,38 @@
    "from": "engine"
   },
   {
+   "name": "Occluder",
+   "type": "marker",
+   "about": "Nothing can be seen through the box of the object's mesh: what stands wholly behind it is not drawn. Not for anything with a hole.",
+   "group": "Distances",
+   "reads": "game",
+   "register": "app.property::<Occluder>(\"Occluder\")",
+   "on": "a mesh object that is a box, or nearly",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "OccluderMargin",
+   "type": "number",
+   "default": 0.0,
+   "about": "Taken off every side of the occluder's box, for what sticks out of the body.",
+   "group": "Distances",
+   "min": 0,
+   "max": 10000,
+   "unit": "metres",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
+   "name": "OccluderOnly",
+   "type": "switch",
+   "default": false,
+   "about": "The object only gives the occluder's box and is never drawn.",
+   "group": "Distances",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
    "name": "AimTarget",
    "type": "number",
    "default": 0.0,
@@ -1272,6 +1304,239 @@
    "on": "an object with an emitter",
    "from": "engine",
    "registered": false
+  },
+  {
+   "name": "Blast",
+   "type": "number",
+   "default": 3.0,
+   "about": "Damage over an area at the object, from the moment it is spawned: how far it reaches. With BlastEvery beside it, an area that goes on hurting; without, it goes off once.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Blast>(\"Blast\")",
+   "on": "an empty",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BlastOnHit",
+   "type": "number",
+   "default": 2.5,
+   "about": "Each hit of the hit area sets a blast off at the point of contact: how far it reaches.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<BlastOnHit>(\"BlastOnHit\")",
+   "on": "an object with Hitbox",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BlastOnDeath",
+   "type": "number",
+   "default": 2.5,
+   "about": "It bursts when it dies, hurting everything in reach by its distance: how far the blast reaches.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<BlastOnDeath>(\"BlastOnDeath\")",
+   "on": "an object with Health",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BlastDamage",
+   "type": "number",
+   "default": 1.0,
+   "about": "The damage at the middle of the blast.",
+   "group": "Hits",
+   "min": 0,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastKind",
+   "type": "whole",
+   "default": 0,
+   "about": "Which kind of damage: 0 physical, 1 fire, 4 and up the game's own.",
+   "group": "Hits",
+   "min": 0,
+   "max": 255,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastKnock",
+   "type": "number",
+   "default": 0.0,
+   "about": "How hard the blast pushes at its middle, away from it.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres a second",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastInner",
+   "type": "number",
+   "default": 0.0,
+   "about": "Within this distance of the middle the damage is whole.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastEdge",
+   "type": "number",
+   "default": 0.0,
+   "about": "The share of the damage left at the edge: 0 falls to nothing, 1 is the same everywhere.",
+   "group": "Hits",
+   "min": 0,
+   "max": 1,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastFalloff",
+   "type": "choice",
+   "default": "linear",
+   "about": "How the damage goes down from the inner radius to the edge.",
+   "group": "Hits",
+   "choices": [
+    "none",
+    "linear",
+    "smooth"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastMask",
+   "type": "flags",
+   "default": 65535,
+   "about": "Which collision layers the blast hits. Without it: every layer.",
+   "group": "Hits",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastWalls",
+   "type": "switch",
+   "default": false,
+   "about": "The level's walls shelter from the blast.",
+   "group": "Hits",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit",
+    "BlastOnDeath"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastSpareHit",
+   "type": "switch",
+   "default": false,
+   "about": "The one the blade hit is left out of the blast.",
+   "group": "Hits",
+   "companion_of": "BlastOnHit",
+   "from": "engine"
+  },
+  {
+   "name": "BlastEvery",
+   "type": "number",
+   "default": 0.5,
+   "about": "The blast is applied again every so often: a patch that burns.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast",
+   "from": "engine"
+  },
+  {
+   "name": "BlastLife",
+   "type": "number",
+   "default": 2.0,
+   "about": "For how long a blast with BlastEvery goes on. Without it: until the object is removed.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast",
+   "from": "engine"
+  },
+  {
+   "name": "Resistance",
+   "type": "number",
+   "default": 0.5,
+   "about": "The share it takes of one kind of damage: 1 as it comes, 0 none, 2 twice.",
+   "group": "Hits",
+   "min": 0,
+   "reads": "game",
+   "register": "app.property::<Resistance>(\"Resistance\")",
+   "on": "an object with Health",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "ResistanceKind",
+   "type": "whole",
+   "default": 1,
+   "about": "Which kind of damage the resistance is to: 0 physical, 1 fire, 4 and up the game's own.",
+   "group": "Hits",
+   "min": 0,
+   "max": 7,
+   "companion_of": "Resistance",
+   "from": "engine"
   },
   {
    "name": "LineOfSight",

@@ -575,8 +575,8 @@ print the same: the example ends with one number made of all its counts,
 
 ### Hidden behind buildings
 
-For later work on occluders (boxes that hide what is behind them; the engine has
-none): at each stop of the tour, of the meshes drawn, how many are wholly behind
+For occluders (boxes that hide what is behind them: [Occluders](occluders.md); this
+city has none, and was measured before the engine had them): at each stop of the tour, of the meshes drawn, how many are wholly behind
 buildings? A mesh counts as hidden if five lines from the camera, to the middle of
 its ball and to four points of its rim, all meet a building's collision box before
 they reach the ball. It is an estimate on the generous side.

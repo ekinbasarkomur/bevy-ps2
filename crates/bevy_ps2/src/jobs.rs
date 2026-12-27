@@ -84,7 +84,7 @@ pub enum Step {
 pub type Request = Option<Job>;
 
 /// The rank of most jobs: they run in the order their components first appeared.
-const LAST: u8 = u8::MAX - 2;
+const LAST: u8 = u8::MAX - 3;
 /// Ranks of the jobs that others build on, which run first whenever they were listed:
 /// animations pose the objects of scenes, then `Rotate` turns them, and only then do
 /// tweens, attachments and cameras move things (the order these had as systems).

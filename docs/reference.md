@@ -26,7 +26,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
 | [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) · [`TileBody`](#tilebody) · [`Move2d`](#move2d) · [`TileKinds`](#tilekinds) · [`TileContact`](#tilecontact) · [`TileSide`](#tileside) · [`TileJumped`](#tilejumped) · [`TileLanded`](#tilelanded) · [`TileBumped`](#tilebumped) · [`sweep_tiles`](#sweep_tiles) · [`TileSweep`](#tilesweep) · [`TileHit`](#tilehit) |
-| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
+| [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`Occlusion`](#occlusion) · [`Occluder`](#occluder) · [`Occluded`](#occluded) · [`OcclusionStats`](#occlusionstats) · [`OccluderBox`](#occluderbox) · [`HiddenVolume`](#hiddenvolume) · [`MAX_OCCLUDERS`](#max_occluders) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
 | [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) · [`SpringFollow`](#springfollow) · [`spring_toward`](#spring_toward) · [`Follow2d`](#follow2d) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
@@ -122,7 +122,11 @@ run between the first and the second.
 | | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik); and [`Rope`](#rope)s, whose pins are then where this frame put them |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
-| | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
+| | then | What a hit sets off in its own frame: every [`Blast`](#blast) that is due, and the blasts of [`BlastOnHit`](#blastonhit) |
+| | then | [`Resistance`](#resistance) scales the frame's hits |
+| | then, last of what hits do | [`Health`](#health) takes the frame's hits |
+| | last but one of what is drawn | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
+| | last of what is drawn | An [`Occlusion`](#occlusion) takes out what stands wholly behind an [`Occluder`](#occluder), from where the camera is this frame |
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
@@ -1510,6 +1514,127 @@ the last frame.
 
 `stats.undrawn()` is the list of those entities, in the order of their numbers.
 
+### `Occlusion`
+
+Resource: what stands wholly behind an [`Occluder`](#occluder), as the camera sees it,
+is not drawn. It stays spawned and goes on moving, animating and colliding; only its
+drawing stops, before any of its corners are worked on. Insert it to switch occlusion
+on, insert it again to change it, remove it to switch it off (everything is drawn
+again in the same frame). Nothing happens without an `Occluder`. A game that uses
+neither has none of its code. **Not run on a console yet.** Guide:
+[Occluders](occluders.md).
+
+| Field | Default | |
+|---|---|---|
+| `max_occluders: u8` | 8 | How many occluders a frame uses at most: those that cover most of the picture. Every mesh in view is tested against each. At most [`MAX_OCCLUDERS`](#max_occluders) |
+| `min_screen_size: f32` | 0.02 | The share of the picture (0 to 1) an occluder must cover to be used at all |
+| `every: u8` | 1 | The occluders are chosen once in this many frames; in between the same ones are used from where they and the camera are now |
+| `from: DrawFrom` | `Camera` | Where things are hidden from: see [`DrawFrom`](#drawfrom). Anything but the camera leaves out what the camera can see: it is for looking, from a second camera, at what the game's own would leave out |
+
+`Occlusion::new()` has the defaults; `.max_occluders(count)`, `.min_screen_size(share)`,
+`.every(frames)` and `.from(DrawFrom)` set one field each.
+
+It covers every [`Mesh3d`](#mesh3d) (a skinned one by the ball of its pose this frame)
+and every copy of an [`Instances`](#instances) by itself; not billboards, shadows,
+particles or lights. The game's own [`Hidden`](#hidden) and the draw distance's
+[`OutOfDrawRange`](#outofdrawrange) are left alone. A thing is left out only when its
+whole ball is behind **one** occluder: two occluders never work together. It is the last of
+the late jobs ([`Ps2Systems::LateJobs`](#ps2systems)): a system that must read this
+frame's [`Occluded`](#occluded) runs in `PostUpdate` after them.
+
+```rust
+commands.insert_resource(Occlusion::new());
+```
+
+### `Occluder`
+
+Component: a box, in the entity's own space, that nothing can be seen through from any
+side. It moves, turns and grows with the entity. From Blender: the custom property
+`Occluder` (switched on: the box of the object's mesh) with `OccluderMargin` and
+`OccluderOnly` beside it, once the game has registered it with
+`app.property::<Occluder>("Occluder")`. Guide:
+[Occluders](occluders.md#3-what-makes-a-good-occluder).
+
+| Field | |
+|---|---|
+| `half: Vec3` | Half the box's size along the entity's own x, y and z, before the entity's scale |
+| `centre: Vec3` | The middle of the box, in the entity's own space |
+| `margin: f32` | Metres taken off each side of the box, in the world: so that thin parts that stick out (eaves, a sign) hide nothing |
+
+| Method | |
+|---|---|
+| `Occluder::new(half)` | A box of these half sizes around the entity's origin |
+| `Occluder::from_mesh()` | The box that holds every corner of the entity's own mesh, measured once, the first time the engine looks at it (it hides nothing in its first frame) |
+| `.at(centre)`, `.margin(metres)` | Set one of the fields |
+| `.only()` | For `from_mesh`: once measured, the [`Mesh3d`](#mesh3d) is taken off the entity, so it is never drawn. For a plain box modelled inside something that is not a box |
+| `.measured()` | Whether the box is known yet |
+| `.in_world(&global_transform)` | The box where it is in the world, margin taken off: an [`OccluderBox`](#occluderbox) |
+
+An occluder is not used while its own entity is not drawn: with [`Hidden`](#hidden) on
+it or above it, with [`OutOfDrawRange`](#outofdrawrange), or while the camera is inside
+it or nearer to it than the corners of the camera's near plane.
+
+```rust
+commands.spawn((Mesh3d::new(tower, GREY), place, Occluder::from_mesh()));
+commands.spawn((Transform::from_xyz(0.0, 4.0, -60.0), Occluder::new(Vec3::new(30.0, 4.0, 12.0))));
+```
+
+### `Occluded`
+
+Component, a marker: on an entity with a [`Mesh3d`](#mesh3d) that is not drawn because
+it is wholly behind an [`Occluder`](#occluder). The engine puts it on and takes it off;
+the game reads it (`Without<Occluded>`, `Added<Occluded>`). It is looked at again every
+frame the entity is in view and in range; out of view or out of the draw distance the
+entity is not tested and keeps the marker it had. Guide:
+[Occluders](occluders.md#5-what-the-game-can-read).
+
+### `OcclusionStats`
+
+Resource, inserted by the engine the first time a game uses an
+[`Occlusion`](#occlusion) or an [`Occluder`](#occluder): what the last frame did.
+
+| Field | |
+|---|---|
+| `used: u32` | Occluders used |
+| `known: u32` | Occluders looked at the last time they were chosen from |
+| `tested: u32` | Meshes and copies tested: those in view and in range |
+| `hidden: u32` | Entities left out |
+| `copies: u32` | Copies of [`Instances`](#instances) left out |
+
+`stats.occluders()` is the list of the occluders used, the one that covers most of the
+picture first; `stats.volumes()` what each of them hid, in the same order
+([`HiddenVolume`](#hiddenvolume)); `stats.undrawn()` the entities left out, in the
+order of their numbers.
+
+### `OccluderBox`
+
+An [`Occluder`](#occluder)'s box where it is in the world, from
+`occluder.in_world(&global_transform)`: `centre: Vec3A`, and `half: [Vec3A; 3]`, from
+the middle to the middle of the sides at +x, +y and +z of the entity. `corners()` is
+its eight corners. `hidden_from(eye, clearance)` is what it hides from a place, a
+[`HiddenVolume`](#hiddenvolume), or `None` when it hides nothing: the eye is inside the
+box, or nearer to it than `clearance` metres.
+
+### `HiddenVolume`
+
+What a box hides from one place: the part of the world wholly behind it. It is a set
+of planes, one through the eye and each edge of the box's outline, and the box's far
+sides. `volume.hides(centre, radius)` says whether a ball is wholly in it. The engine
+uses it for every mesh; a game can ask it anything else ("can the player see this
+point?" for one large wall, without a ray).
+
+```rust
+let wall = Occluder::new(Vec3::new(5.0, 3.0, 0.5)).in_world(&GlobalTransform::IDENTITY);
+let volume = wall.hidden_from(Vec3::new(0.0, 1.0, 10.0), 0.1).unwrap();
+assert!(volume.hides(Vec3::new(0.0, 1.0, -10.0), 1.0));   // behind the wall
+assert!(!volume.hides(Vec3::new(0.0, 1.0, 5.0), 1.0));    // in front of it
+```
+
+### `MAX_OCCLUDERS`
+
+A constant, 16: the most occluders a frame can use, whatever
+`Occlusion::max_occluders` says.
+
 ### `UvScroll`
 
 Component, beside a textured [`Mesh3d`](#mesh3d) whose texture repeats: the texture
@@ -1577,7 +1702,7 @@ Triangles in space, shared by any number of [`Mesh3d`](#mesh3d) entities.
 | `.with_corner_colors(Vec<Color>)` | A colour per position (vertex painting), multiplied in too |
 | `.with_bone_weights(Vec<[u8; 3]>)` | For a mesh bent by bones; scenes set this up themselves |
 
-`mesh.triangle_count()` says how many triangles it has. `mesh.ball()` is the ball that holds every corner (its centre in the mesh's own space, and its radius): what the view and the [draw distance](#drawdistance) measure a mesh by.
+`mesh.triangle_count()` says how many triangles it has. `mesh.ball()` is the ball that holds every corner (its centre in the mesh's own space, and its radius): what the view and the [draw distance](#drawdistance) measure a mesh by. `mesh.corner_box()` is the lowest and the highest corner of the box that holds every corner (worked out each time it is asked for): what an [`Occluder`](#occluder) made from its mesh is measured by.
 
 ### `Meshes`
 
@@ -3803,7 +3928,7 @@ What a hit does, carried by a [`Hitbox`](#hitbox), a [`Projectile`](#projectile)
 | Field | Default | |
 |---|---|---|
 | `amount` | | How much [`Health`](#health) it takes |
-| `kind: u8` | 0 | Which kind of damage: a number the game gives meaning to |
+| `kind: u8` | 0 | Which kind of damage: `Damage::PHYSICAL` (0), `Damage::FIRE` (1), or a number of the game's own from `Damage::OWN` (4) on. A [`Resistance`](#resistance) on the target scales by it |
 | `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply |
 
 `Damage::new(amount)`, `.of_kind(kind)`, `.with_knock(knock)`; all `const`.
@@ -4251,6 +4376,168 @@ commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::soun
 Trait: `fn finished(&self) -> bool`, for a component that plays once and is then over.
 Implemented for `SoundEmitter`, `Emitter`, `SpriteAnimation` and `Delay`; implement it
 for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenfinished).
+
+### Blasts and kinds of damage
+
+Damage over an area that falls off with distance, what sets one off, and a target's
+resistance to kinds of damage. The guide is [Blasts](blast.md); `examples/blast` uses
+all of them. A game that uses none has none of their code. Not run on a console yet.
+
+#### `Blast`
+
+Component, on an entity with a `Transform`: after the frame's `Update`, every
+[`Collider`](#collider) its `filter` sees within `radius` of the entity's place is hit
+once, by `damage × share` for its distance (to the nearest point of its shape), and the
+entity is despawned. Each target gets a [`HitLanded`](#hitlanded) and a
+[`BlastHit`](#blasthit); each application sends a [`Blasted`](#blasted).
+
+| Field | Default | |
+|---|---|---|
+| `radius` | | How far it reaches, metres |
+| `damage: Damage` | | What it does at the middle: the amount and the knock fall off, the kind is kept |
+| `falloff: Falloff` | `Linear` | How it goes down from `inner` to `radius` |
+| `inner` | 0.0 | Within this many metres the damage is whole |
+| `edge` | 0.0 | The share left at `radius`, 0 to 1 |
+| `filter: HitFilter` | `ALL` | Which colliders it hits |
+| `owner: Option<Entity>` | `None` | Who attacks; it and its [`Team`](#team) are not hurt. Without: the blast's own entity |
+| `hurts_owner` | `false` | Whether the owner is hurt too |
+| `spare: Option<Entity>` | `None` | One target that is not hurt |
+| `walls: BlastWalls` | `OFF` | Whether the level's walls shelter |
+| `every` | 0.0 | Seconds between two applications; 0: applied once |
+| `life` | without end | With `every`: for how many seconds it goes on |
+| `despawn` | `true` | Whether the entity is despawned when it is over; off: only the component goes |
+
+| Method | |
+|---|---|
+| `Blast::new(radius, damage)` | Applied once, falling in a straight line to nothing at the edge |
+| `.with_falloff(falloff)`, `.with_inner(metres)`, `.with_edge(share)` | The shape of the way down |
+| `.with_filter(filter)`, `.owned_by(entity)`, `.hurting_owner()`, `.sparing(entity)` | Whom it hurts |
+| `.blocked_by_walls()` | Sets `walls` to `BlastWalls::LEVEL` |
+| `.burning(every, life)` | Applied at once and then every `every` seconds while no more than `life` have passed |
+| `.kept()` | The entity stays when it is over |
+| `share_at(distance) -> Option<f32>` | The share at that distance: 1 up to `inner`, down to `edge` at `radius`, `None` further out |
+| `targets(centre, source, &overlaps, &sides, level, &mut out)` | What the jobs do: the [`BlastHit`](#blasthit)s of a blast with its middle at `centre`, without sending anything |
+
+All the builders are `const`: a blast can be a constant of the game.
+
+```rust
+commands.spawn((
+    Blast::new(6.0, Damage::new(60.0).of_kind(Damage::FIRE).with_knock(6.0)).with_inner(1.0).owned_by(thrower),
+    Transform::from_translation(place),
+));
+```
+
+From Blender: `app.property::<Blast>("Blast")` makes one from the property `Blast` (the
+radius), with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
+`BlastFalloff` (`none`, `linear`, `smooth`), `BlastMask`, `BlastWalls`, `BlastEvery` and
+`BlastLife` beside it; the object stays when the blast is over.
+
+#### `Falloff`
+
+How a [`Blast`](#blast)'s damage goes down between `inner` and `radius`: `None` (it
+does not), `Linear` (a straight line; the default) or `Smooth` (an S, flat at both
+ends: 3t² − 2t³).
+
+#### `BlastWalls`
+
+Whether a level's walls shelter from a [`Blast`](#blast): `BlastWalls::OFF` (the
+default) or `BlastWalls::LEVEL`: a target is spared when the level's collision is in
+the line from the blast's middle to the middle of the target's collider. The level is
+the [`InLevel`](#inlevel) of the blast's entity, or the one [`Levels`](#levels) has in
+play, or the one loaded scene with collision. `is_on()`. A value of its own and not a
+`bool`, so that the code that asks the level is in a game only if the game names
+`LEVEL` (`.blocked_by_walls()` does).
+
+#### `BlastOnHit`
+
+Component, beside a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a
+[`Shoot`](#shoot): each [`HitLanded`](#hitlanded) whose `source` is this entity sets
+`blast` off at the hit's point, in the same frame; a projectile also where it ends
+([`ProjectileStopped`](#projectilestopped)), once, despawned or not.
+
+| Field | Default | |
+|---|---|---|
+| `blast: Blast` | | The blast, applied once (`every`, `life` and `despawn` are not looked at). Without an owner of its own it attacks for the hit's attacker |
+| `spare_hit` | `false` | Whether the target of the contact is left out of the blast |
+| `when_time_is_up` | `true` | Whether a projectile whose time runs out bursts there |
+
+`BlastOnHit::new(blast)`, `.sparing_the_one_hit()`, `.only_on_contact()`.
+
+```rust
+commands.entity(blade_edge).insert(BlastOnHit::new(Blast::new(2.5, Damage::new(12.0).of_kind(Damage::FIRE))));
+```
+
+From Blender: `app.property::<BlastOnHit>("BlastOnHit")` makes one from the property
+`BlastOnHit` (the radius), with the `Blast…` properties and `BlastSpareHit` beside it.
+
+#### `BlastOnDeath`
+
+Component, on an entity with a [`Health`](#health): when it dies ([`Died`](#died)) it
+sets `blast` off at its place, in the frame after, before a
+[`DespawnOnDeath`](#despawnondeath) removes it. Without an owner of its own the blast
+attacks for the entity itself: every side is hurt.
+
+`BlastOnDeath::new(blast)`, `.with_offset(offset)` (the blast's middle from the
+entity's place).
+
+```rust
+commands.spawn((Health::new(10.0), Collider::sphere(0.45), BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0))), Transform::from_translation(place)));
+```
+
+From Blender: `app.property::<BlastOnDeath>("BlastOnDeath")` makes one from the property
+`BlastOnDeath` (the radius), with the `Blast…` properties beside it.
+
+#### `BlastHit`
+
+Message: a [`Blast`](#blast) hit a target. Sent beside the [`HitLanded`](#hitlanded) of
+the same hit.
+
+| Field | |
+|---|---|
+| `source` | The entity with the `Blast`, or the one whose `BlastOnHit` or `BlastOnDeath` set it off |
+| `attacker` | The blast's owner, or `source` |
+| `target`, `collider` | Who was hit, and the entity whose collider was in the area |
+| `damage` | The blast's damage times `share` (and the hurtbox's scale) |
+| `point` | The point of the target's collider nearest to the middle |
+| `normal` | From the target's middle towards the blast's, length 1: the push is the other way |
+| `centre` | The blast's middle |
+| `distance` | Metres from the middle to `point` |
+| `share` | The share of the damage for that distance, 0 to 1 |
+
+`landed()` is the `HitLanded` sent for it.
+
+#### `Blasted`
+
+Message: a [`Blast`](#blast) was applied, also when nothing was in it. `source`,
+`attacker`, `centre`, `radius`, `damage` (at the middle) and `hit` (how many targets).
+The place for the flash, the smoke and the sound.
+
+#### `Resistance`
+
+Component, on a target: the share it takes of each kind of damage. Each
+[`HitLanded`](#hitlanded) on the entity has its `damage.amount` multiplied by the share
+for its `damage.kind` before [`Health`](#health) takes it; [`Hurt`](#hurt) carries the
+result. The knock is not scaled. Looked for on the hit's `target` (a
+[`Hurtbox`](#hurtbox)'s owner, not the part).
+
+| | |
+|---|---|
+| `shares: [f32; 8]` | The share of each of kinds 0 to 7: 1 as it comes, 0 none, 2 twice. A kind past them is taken as it comes |
+| `Resistance::NONE` | Everything as it comes; the default |
+| `.taking(kind, share)` | The same with that share of that kind (`const`) |
+| `share_of(kind)` | The share taken of a kind |
+| `Resistance::KINDS` | 8 |
+
+The kinds are numbers in [`Damage::kind`](#damage): `Damage::PHYSICAL` (0, what a
+`Damage` is unless told otherwise), `Damage::FIRE` (1), and a game's own from
+`Damage::OWN` (4) on.
+
+```rust
+commands.entity(salamander).insert(Resistance::NONE.taking(Damage::FIRE, 0.5).taking(ICE, 2.0));
+```
+
+From Blender: `app.property::<Resistance>("Resistance")` makes one from the property
+`Resistance` (the share), with `ResistanceKind` beside it (1, fire, unless set).
 
 ### `OverlapStarted`
 
@@ -6267,6 +6554,29 @@ and grey while off, and every [`Projectile`](#projectile) in flight.
 
 ```rust
 app.add_systems(Update, bevy_ps2::draw_hit_areas);
+```
+
+#### `draw_occluders`
+
+A system (with the `debug` feature): draws every [`Occluder`](#occluder)'s box, green
+while it is one of those in use and grey while it is not, and for every mesh left out
+a red cross and a line to the occluder that hides it. A red cross on something you can
+see means that box is not solid there. `debug.occluder(&occluder.in_world(&at), color)`
+draws one box. Guide: [Occluders](occluders.md#6-seeing-what-it-does).
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_occluders);
+```
+
+#### `draw_blasts`
+
+A system (with the `debug` feature): draws every [`Blast`](#blast) that goes on as an
+orange ball of lines with its inner radius inside, and every blast that was applied
+([`Blasted`](#blasted)) for a third of a second, yellow and fading.
+`debug.blast(&blast, centre, color)` draws one.
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_blasts);
 ```
 
 ### `DebugOverlay`

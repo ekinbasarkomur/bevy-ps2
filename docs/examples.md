@@ -28,6 +28,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`auto-lod`](#auto-lod) | One feature | A 20,160-triangle statue cut down by the converter | [Automatic levels of detail](lod.md) |
 | [`beep`](#beep) | One feature | A test tone, then notes and noises on the buttons | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bigvram`](#bigvram) | Measuring | More video memory than a PS2 has, for experiments | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
+| [`blast`](#blast) | One feature | A bomb, a burning blade, rockets and a chain of barrels: damage over an area that falls off with distance | [Blasts](blast.md) |
 | [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
 | [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
 | [`bot`](#bot) | One feature | A state machine in five steps: a bot that notices, chases and searches; the game's own state beside it | [ECS and state machines](ecs-and-state-machines.md) |
@@ -72,6 +73,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
 | [`motor`](#motor) | One feature | Characters moved by intent: a player and a scripted walker share one component | [Moving by intent](collision.md#moving-by-intent-components) |
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
+| [`occluders`](#occluders) | One feature | What stands behind a block of a street is not drawn; the picture is the same with it on and off | [Occluders](occluders.md) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
 | [`platformer`](#platformer) | One feature | Bodies on a tile map: a hero with a forgiving jump, an enemy, things that fall | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
@@ -1035,6 +1037,21 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 | Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
 
+### `blast`
+
+![The example blast on screen](images/examples/blast.png)
+
+Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with a `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
+
+| | |
+|---|---|
+| Run | `./x pc blast --run` (a window), `./x web blast --run` (a browser), `./x ps2 blast --release --run` (a console) |
+| Controls | Cross: a bomb. Square: both blades swing. Circle: the rockets. Triangle: a shot at the first barrel. R1: everything whole again. In a test and on a console a script does each once in the first five seconds. |
+| Checks | 26 on a PC (`./x pc blast --test`) |
+| Console | Not run on a console yet |
+| Guide | [Blasts: damage over an area, and kinds of damage](blast.md) |
+| Files | `examples/blast/src/lib.rs`, `examples/blast/make-assets.py` |
+
 ### `ragdoll`
 
 A ragdoll of points and sticks: a figure goes limp at the top of four steps, tumbles down and comes to rest, is dragged up by its head, let go, and pulled back to its feet where its animation takes over. Beside the steps a chain swings down from a pin and hangs: the same engine with other data. The body (points, sticks, a rigid trunk, one-way knees and elbows, the bones the points turn) is the game's own data.
@@ -1142,6 +1159,21 @@ The worked example of the guide "ECS and state machines". Two bots, each with it
 | Console | Not run on a console yet |
 | Guide | [ECS and state machines](ecs-and-state-machines.md) |
 | Files | `examples/bot/src/lib.rs`; `examples/bot/tests/guide.rs` holds the guide's earlier steps and its other snippets, compiled |
+
+### `occluders`
+
+![The example occluders on screen](images/examples/occluders.png)
+
+Occluders: a street between two rows of tall blocks, with two yards of crates behind them. Each block is an `Occluder` by a custom property in the level; what stands wholly behind one is not drawn, and goes on moving and animating. The camera walks the street, then stops at eleven places where the same view is drawn with occlusion on and off: the two pictures are the same to the pixel, and at street level 82 % fewer triangles are drawn (2,920 instead of 15,508 over six places).
+
+| | |
+|---|---|
+| Run | `./x pc occluders --run` (a window), `./x web occluders --run` (a browser), `./x ps2 occluders --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Right stick: look. Cross: occlusion off and on. Triangle: up above the street and down. Square: the occluders as lines, and a line from everything left out to what hides it. R1 held: run. In a test and on a console the camera walks by itself. |
+| Checks | 22 on a PC (`./x pc occluders --test`) |
+| Console | Not run on a console yet |
+| Guide | [Occluders](occluders.md) |
+| Files | `examples/occluders/src/lib.rs`; `assets/` holds the street and the reed, made by `make-assets.py` |
 
 ## Measuring and diagnosing
 
