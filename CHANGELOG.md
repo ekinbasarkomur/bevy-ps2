@@ -490,6 +490,21 @@ on a console yet**.
   on one.
 
 ### Documentation
+- **Without `StatesPlugin`: what happens, and why the engine does not add it.** A game
+  that uses Bevy's states adds `bevy_state` and its plugin itself:
+
+  ```rust
+  app.add_plugins((Ps2Plugin, bevy_state::app::StatesPlugin)).init_state::<Game>();
+  ```
+
+  Left out, the program stops while the app is built, and the message names what is
+  missing: "The `StateTransition` schedule is missing. Did you forget to add
+  StatesPlugin or DefaultPlugins before calling init_state?". That message is Bevy's,
+  so nothing was added for it; a test now keeps the pages' claim true
+  (`cargo test -p lifecycle --test pages`). The engine does not add the plugin for
+  you: it would make `bevy_state` a dependency of every game and put a schedule and a
+  system into games that have no states, and a game without states must cost nothing
+  for them. [States](docs/lifecycle/states.md#common-mistakes) says so.
 - New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
   collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
