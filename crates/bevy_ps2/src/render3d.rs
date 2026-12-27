@@ -2371,6 +2371,20 @@ impl Mesh {
     pub fn ball(&self) -> (Vec3, f32) {
         (self.centre, self.radius)
     }
+
+    /// The lowest and the highest corner of the box that holds every corner of the
+    /// mesh, in the mesh's own space. Worked out each time it is asked for: what an
+    /// [`Occluder`](crate::Occluder) made from its mesh is measured by, once.
+    #[inline]
+    pub fn corner_box(&self) -> (Vec3, Vec3) {
+        if self.positions.is_empty() {
+            return (Vec3::ZERO, Vec3::ZERO);
+        }
+        self.positions.iter().fold(
+            (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)),
+            |(low, high), corner| (low.min(*corner), high.max(*corner)),
+        )
+    }
 }
 
 #[cfg(test)]

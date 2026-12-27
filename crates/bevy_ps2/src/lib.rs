@@ -436,6 +436,14 @@ impl Plugin for Ps2Plugin {
 mod draw_distance;
 pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 
+// Occluders, down here for the same reason.
+mod occluders;
+#[cfg(feature = "debug")]
+pub use debug::draw_occluders;
+pub use occluders::{
+    HiddenVolume, MAX_OCCLUDERS, Occluded, Occluder, OccluderBox, Occlusion, OcclusionStats,
+};
+
 // Last in the file, so that turning it off leaves every line number above (which panic
 // messages carry) as it was: a build without it is byte for byte the same.
 #[cfg(any(feature = "frame-log", test))]

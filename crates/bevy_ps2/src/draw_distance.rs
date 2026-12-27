@@ -329,11 +329,13 @@ fn ball_in_world(at: &GlobalTransform, (centre, radius): (Vec3, f32)) -> (Vec3A,
 }
 
 /// The first [`DrawDistance`] or [`DrawWithin`] of a game puts the two jobs on the
-/// plugin's late list: one before the others, one after them all.
+/// plugin's late list: one before the others, one after them all (but the occluders').
 #[inline]
 fn enlist(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late_first::<OutOfDrawRange>(&mut world, jobs::BEND, clear);
-    jobs::enlist_late_first::<DrawDistance>(&mut world, u8::MAX, limit);
+    // (One less than the last rank there is: the occluders' job, `occluders.rs`, runs
+    // after this one and reads what it has left out.)
+    jobs::enlist_late_first::<DrawDistance>(&mut world, u8::MAX - 1, limit);
 }
 
 /// Empties the renderer's list of what is not drawn, before the job of
