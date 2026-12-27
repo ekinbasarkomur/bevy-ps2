@@ -28,7 +28,7 @@ use bevy_ps2::{
     Mesh, Mesh3d, Meshes, MoveIntent, MoveRelativeTo, OutOfDrawRange, PieceDespawned, PieceSpawned,
     Scenes, Sprite, TileCoord, TileLoaded, TileUnloaded, Tiles, View,
 };
-use bevy_time::Time;
+use bevy_time::{Time, Virtual};
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_rt::{println, test::Checks};
 
@@ -61,11 +61,13 @@ enum Stop {
 }
 
 /// Where to (x and z), and what happens there.
-const ROUTE: [(f32, f32, Stop); 7] = [
+const ROUTE: [(f32, f32, Stop); 8] = [
     (START.x, START.z, Stop::Look(0.6)),
     (88.0, 5.0, Stop::Pass),
     (96.0, 18.0, Stop::Look(0.4)),
     (106.0, 5.0, Stop::Pass),
+    // (Until the camera has come to rest behind the player.)
+    (215.0, 5.0, Stop::Look(1.5)),
     (215.0, 5.0, Stop::Measure),
     (215.0, 5.0, Stop::Car),
     (310.0, 5.0, Stop::Look(0.4)),
@@ -100,6 +102,7 @@ struct Measured {
 fn tour(
     mut commands: Commands,
     time: Res<Time>,
+    mut clock: ResMut<Time<Virtual>>,
     stats: Res<FrameStats>,
     counts: Res<Counts>,
     glow: Res<GlowTexture>,
@@ -164,7 +167,18 @@ fn tour(
     let over = match stop {
         Stop::Pass => true,
         Stop::Look(seconds) => waited >= *seconds,
-        Stop::Measure => measure(&mut story, &mut settings, &counts),
+        Stop::Measure => {
+            // The game's clock stands still meanwhile, so that every count is of the
+            // same view and the same world: a piece of ground at the edge would come and
+            // go with the camera, and a pedestrian walk out of range.
+            let done = measure(&mut story, &mut settings, &counts);
+            if done {
+                clock.unpause();
+            } else if !clock.is_paused() {
+                clock.pause();
+            }
+            done
+        }
         Stop::Car => story.car_back.is_some() || waited >= 5.0,
     };
     if over {

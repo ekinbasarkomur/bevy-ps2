@@ -17,9 +17,10 @@
 //!   [`Momentum`]: it takes half a second to reach its speed and a quarter to lose it.
 //!   The light one has none: full speed at once, as a `MoveIntent` always moved;
 //! - **the struck** (green) and **the crate**: a trap hits both. Each has a
-//!   [`KnockOnHit`]. The character's push is handed to the engine in a [`MovePush`]
-//!   by three lines (`carry`), so the wall behind it stops it. The crate is moved by
-//!   the reaction itself, through the wall.
+//!   [`KnockOnHit`] (a rule from the library beside the engine, `crates/rules`). The
+//!   character's push is handed to the engine in a [`MovePush`] by three lines
+//!   (`carry`), so the wall behind it stops it. The crate is moved by the reaction
+//!   itself, through the wall.
 //!
 //! Left stick or d-pad: walk. ✕: jump. ○: dash. □: slide. △ in the air: plunge.
 //! (Keyboard, on the web and in the PC's window: W A S D walk, Space is ✕, V is ○,
@@ -39,12 +40,14 @@ use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
     Camera3d, Character, CharacterShape, CharacterState, ClearColor, Clock, Collision, Color,
     Controllers, Damage, Display, DisplaySettings, FaceMovement, FrameStats, HitLanded, Jumped,
-    KnockOnHit, Landed, Mesh, Mesh3d, Meshes, Momentum, MoveIntent, MoveOverride, MovePush, Port,
-    Ps2Plugin, Recording, Region, Scenes, Text,
+    Landed, Mesh, Mesh3d, Meshes, Momentum, MoveIntent, MoveOverride, MovePush, Port, Ps2Plugin,
+    Recording, Region, Scenes, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
+// The push of a hit is a rule of the game, not the engine's: from the library beside it.
 use ps2_rt::{println, test::Checks};
+use rules::{KnockOnHit, KnockPlugin};
 
 ps2_rt::entry!(main);
 
@@ -243,11 +246,11 @@ fn main() {
             clock: Clock::Frame,
             ..Default::default()
         })
-        .add_plugins(Ps2Plugin)
+        // (The plugin also makes the message of a hit known: the trap writes hits itself,
+        // perhaps before anything that sends one exists.)
+        .add_plugins((Ps2Plugin, KnockPlugin))
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
-        // The trap writes hits itself, perhaps before anything that listens exists.
-        .add_message::<HitLanded>()
         .add_systems(Startup, setup)
         .add_systems(
             Update,

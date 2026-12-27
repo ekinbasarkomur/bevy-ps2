@@ -617,17 +617,35 @@ pub(crate) fn clip_to_rect(a: Vec2, b: Vec2, low: Vec2, high: Vec2) -> Option<(f
 /// pixel from the top left of the screen, in order round it. The ends reach half the
 /// width past `a` and `b`, so that lines that meet leave no gap at a corner.
 pub(crate) fn ribbon(a: Vec2, b: Vec2, width: f32) -> [(i32, i32); 4] {
-    let half = width / 2.0;
-    let along = (b - a).try_normalize().unwrap_or(Vec2::X) * half;
-    let side = Vec2::new(-along.y, along.x);
+    ribbon_towards(a, b, (b - a).try_normalize().unwrap_or(Vec2::X), width)
+}
+
+/// [`ribbon`] for a line whose direction, a vector of length 1, is known.
+///
+/// The two ends and the half width become sixteenths each on their own, to the nearest
+/// one, and only then are they added. So a level line one pixel wide is 16 sixteenths
+/// high whatever the last bit of `direction` is. It has to be: a shape of 15 can lie
+/// between two rows of pixels and draw nothing. (The console's floats give
+/// 0.99999994 for the length of some directions where the PC's give 1.)
+fn ribbon_towards(a: Vec2, b: Vec2, direction: Vec2, width: f32) -> [(i32, i32); 4] {
+    // To the nearest whole number: moved up to where all are positive, since a cast
+    // cuts towards zero, and back.
+    let nearest = |v: f32| (v + 4096.5) as i32 - 4096;
+    let sixteenths = |v: Vec2| (nearest(v.x * 16.0), nearest(v.y * 16.0));
+    let along = sixteenths(direction * (width / 2.0));
+    let side = (-along.1, along.0);
     // The chip draws the pixels whose top left corner is inside a shape. Half a pixel
     // up and left (less a sixteenth) puts the pixel a point is in under the line.
-    let fine = |at: Vec2| ((at.x * 16.0) as i32 - 7, (at.y * 16.0) as i32 - 7);
+    let fine = |at: Vec2| {
+        let (x, y) = sixteenths(at);
+        (x - 7, y - 7)
+    };
+    let (a, b) = (fine(a), fine(b));
     [
-        fine(a - along + side),
-        fine(a - along - side),
-        fine(b + along - side),
-        fine(b + along + side),
+        (a.0 - along.0 + side.0, a.1 - along.1 + side.1),
+        (a.0 - along.0 - side.0, a.1 - along.1 - side.1),
+        (b.0 + along.0 - side.0, b.1 + along.1 - side.1),
+        (b.0 + along.0 + side.0, b.1 + along.1 + side.1),
     ]
 }
 
@@ -708,6 +726,30 @@ mod tests {
         // And it reaches half a pixel past each end.
         let xs = corners.map(|corner| corner.0);
         assert_eq!(xs.iter().max().unwrap() - xs.iter().min().unwrap(), 11 * 16);
+    }
+
+    #[test]
+    fn the_last_bit_of_a_line_does_not_move_it() {
+        // What a console made of (1, 0) and (0, -1), and of whole numbers of pixels: a
+        // line that lost a sixteenth of its width there was not drawn at all.
+        let less = |v: f32| f32::from_bits(v.to_bits() - 1);
+        let (a, b) = (Vec2::new(20.0, 456.0), Vec2::new(120.0, 456.0));
+        let level = ribbon(a, b, 1.0);
+        assert_eq!(
+            level,
+            [(305, 7297), (305, 7281), (1921, 7281), (1921, 7297)]
+        );
+        assert_eq!(ribbon_towards(a, b, Vec2::new(less(1.0), 0.0), 1.0), level);
+        assert_eq!(ribbon(a.map(less), b.map(less), 1.0), level);
+        let (a, b) = (Vec2::new(320.0, 192.9455), Vec2::new(320.0, 152.5505));
+        let upright = ribbon_towards(a, b, Vec2::NEG_Y, 1.0);
+        assert_eq!(
+            ribbon_towards(a, b, Vec2::new(0.0, -less(1.0)), 1.0),
+            upright
+        );
+        // Off the screen, where the numbers are negative, it is as wide.
+        let corners = ribbon(Vec2::new(-2.0, -1.3), Vec2::new(9.0, -1.3), 1.0);
+        assert_eq!(corners[0].1 - corners[1].1, 16);
     }
 
     #[test]

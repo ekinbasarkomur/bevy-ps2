@@ -54,7 +54,7 @@ are targets, not measurements. Where each technique stands today is in the
 | | 5. *A body on a spring*: a critically damped spring and a pendulum; one dynamic capsule with gravity and level collision, held to a grab point. | Climbing hand over hand works and stays steady at 50 and 60 Hz. |
 | | 6. *Hit queries*: a ray that also says which entity it hit; a capsule sweep for a blade between two frames. | A shot at the centre of the screen and a swing find their targets. |
 | After 1 | **Only when a measurement calls for it**, each with its counter: double buffering in VU1 memory and the early kick (`vu1_wait_micros` over 1 ms); levels of detail and impostors for open maps (`triangles`, `vu1_wait_micros`); skinning on VU1 (bones over budget after VU0); more users of VU0. | Each one shows a gain on a console, before and after, or is taken out again. |
-| 2 | **Physics bodies and ragdolls.** Rigid bodies with sleeping and a budget of awake bodies per level, joints, then ragdolls, rope and cloth made of points and sticks (ragdolls, ropes and chains are built, `Ragdoll`, not yet run on a console; cloth and rigid bodies are not). | The bodies a level allows stay inside their time on a console, and all are asleep soon after they come to rest. |
+| 2 | **Physics bodies and ragdolls.** Rigid bodies with sleeping and a budget of awake bodies per level, joints, then ragdolls, rope and cloth made of points and sticks (ragdolls, ropes and chains are built, `Ragdoll`, and run on a console; cloth and rigid bodies are not). | The bodies a level allows stay inside their time on a console, and all are asleep soon after they come to rest. |
 | 3 | **An open world.** The level cut into tiles, each with its mesh, collision, grab points and objects, streamed in by a reader thread as the player moves. | A world larger than memory is crossed on a console without a loading screen. |
 
 ## Next
@@ -272,8 +272,8 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   `View`, which turns a point of the world into a point of the screen (a name over a
   head) and a point of the screen into a ray (picking), from the renderer's own matrix.
   `examples/scene`, `examples/hopper` and the starter from `./x new` use the follow
-  camera now. **Not run on a console yet**: the example's checks, how the shake and the
-  glide look on a TV and what a frame costs are still to be taken there.
+  camera now. 17 of the example's 20 checks passed on a console and the causes of
+  the rest are fixed; that run again, how the shake and the glide look on a TV and what a frame costs are still to be taken there.
 - **Split screen** is not built. Today a frame is one clear of the whole screen, one
   pass over the meshes from one camera and one pass over 2D, and the graphics chip's
   scissor and origin (`SCISSOR_1`, `XYOFFSET_1`) are set once, when the screen is
@@ -294,8 +294,9 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   web: `DebugPlugin` behind the `debug` feature, with debug drawing (`DebugDraw`),
   a collider and level collision view, a frame time overlay (`DebugOverlay`), a fly
   camera and pause, single frames and slow motion; see [debugging.md](debugging.md)
-  and `examples/debugs`. Still to do: run it on a console (what a screen of debug
-  lines and the overlay cost there; whether thin-quad lines look right on a tube TV).
+  and `examples/debugs`, whose 41 checks pass on a console, where the overlay costs
+  0.64 ms. Still to do: what a screen of debug lines costs there, and whether thin-quad
+  lines look right on a tube TV.
   Not done: time per system (Bevy's diagnostics are not in its `no_std` part, and it
   would mean wrapping every system), the graphics chip's own line primitive (to be
   measured on a console first), boxes turned with their entity.
@@ -311,9 +312,9 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - ~~**2D for whole games.**~~ Written (after 0.10.1), checked on PC and web: mirrored
   sprites, sprite sheets and animation, tile maps with collision, a 2D camera with
   parallax, laid-out text and fonts from a picture; see [2d.md](2d.md) and
-  `examples/tiles`. Still to do: run it on a console (whether a mirrored sprite is the
-  exact mirror there is the open question: the chip's rounding of texture coordinates
-  that run backwards has not been measured), and measure a screen of tiles. Not done:
+  `examples/tiles`, run on a console with 28 of 29 checks (a mirrored sprite is the exact
+  mirror there). Still to do: run it again now that its picture is fixed, and measure a
+  screen of tiles. Not done:
   rotated sprites, smooth scaling, animated tiles, Tiled's JSON.
 - ~~**Menus and HUDs.**~~ Written (after 0.10.1), checked on PC and web: `UiPlugin`
   with d-pad menus (buttons, toggles, sliders, scrolling lists), nine-slice panels,
@@ -335,11 +336,11 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
   to do: look
   at the save in the console's browser, try it on OPL's virtual card, a date on a
   save from the console's clock, an icon of the game's own, and the card in slot 2.
-- **More of sound** (after 0.10.1, **not run on a console yet**): volume controls for
+- **More of sound** (after 0.10.1): volume controls for
   master, music, effects and voice; fades and music crossfades; sounds placed in the
-  world, heard by distance and from their side (`examples/echoes`, 18 checks on PC and
-  web). The mixer makes a second stream for frames with a panned sound and is unchanged
-  for the others. To do on a console: run `echoes`, time a mono and a stereo frame and
+  world, heard by distance and from their side (`examples/echoes`, 18 checks on PC,
+  web and console). The mixer makes a second stream for frames with a panned sound and is unchanged
+  for the others. To do on a console: time a mono and a stereo frame and
   a crossfade (two files read per frame), and listen for the moment the driver goes
   from one channel to two.
 - **Compressed sounds: to decide after that measurement.** Sounds in memory take

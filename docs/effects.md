@@ -414,7 +414,7 @@ commands.entity(hero).insert(BurstOnEvent::new("Step", dust, 4).at(left_foot));
 |---|---|---|
 | [`BurstOnHit`](reference.md#burstonhit) | the entity is hit | at the point of the hit, thrown off the surface |
 | [`BurstOnEvent`](reference.md#burstonevent) | its animation plays through an event of that name | where it is, or at another entity (a foot) |
-| [`BurstOnDeath`](reference.md#burstondeath) | its health reaches zero | where it stands, plus an offset |
+| [`BurstOnDeath`](rules-reference.md#burstondeath) | its health reaches zero | where it stands, plus an offset |
 
 One emitter entity holds the particles of every burst of its kind, wherever they start:
 nothing is spawned for a burst. [`burst_at`](reference.md#burst_at) is the same for a

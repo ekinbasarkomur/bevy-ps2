@@ -1,6 +1,9 @@
 # Console checklist: feat/debug (DebugPlugin: debug drawing, overlay, fly camera, clock)
 
-Nothing here has run on a console. Delete this file after the run.
+`debugs` ran on a PAL console on 2026-12-27: first 39 of 41, then 41 of 41. Found and fixed: a line
+on a whole pixel lost a sixteenth of its width there and was not drawn. The overlay cost
+637 to 641 us (`cost_micros`), one frame with it took 2.8 ms in all. The looks and
+the other times below are still owed.
 
 ## Run
 

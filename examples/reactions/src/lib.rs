@@ -35,16 +35,22 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec3};
 use bevy_ps2::{
-    AnimationEvent, AnimationEvents, AnimationPlayer, Audio, BurstOnDeath, BurstOnEvent,
-    BurstOnHit, Camera3d, ClearColor, Clock, Collider, Color, Cue, Damage, Delay, DespawnOnDeath,
-    DespawnWhenFinished, Died, Display, DisplaySettings, Emitter, FlashOnHit, FrameStats, Health,
-    HitFilter, HitLanded, HitWhen, Hitbox, KnockOnHit, Launch, Magazine, Mesh, Mesh3d, Meshes,
-    OverlapStarted, Projectile, Ps2Plugin, Region, Scenes, Sound, SoundEmitter, SoundOnDeath,
-    SoundOnEnter, SoundOnEvent, SoundOnHit, Spread, Text,
+    AnimationEvent, AnimationEvents, AnimationPlayer, Audio, BurstOnEvent, BurstOnHit, Camera3d,
+    ClearColor, Clock, Collider, Color, Cue, Damage, Delay, DespawnWhenFinished, Display,
+    DisplaySettings, Emitter, FlashOnHit, FrameStats, HitFilter, HitLanded, HitWhen, Hitbox,
+    Launch, Magazine, Mesh, Mesh3d, Meshes, OverlapStarted, Projectile, Ps2Plugin, Region, Scenes,
+    Sound, SoundEmitter, SoundOnEnter, SoundOnEvent, SoundOnHit, Spread, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use core::f32::consts::{FRAC_1_SQRT_2, FRAC_PI_2};
 use ps2_rt::{println, test::Checks};
+// Health, what a death does and the push of a hit are rules of the game's, from the
+// library beside the engine. The reactions to a hit, an animation event and a trigger
+// are the engine's.
+use rules::{
+    BurstOnDeath, BurstOnDeathPlugin, DespawnOnDeath, DespawnOnDeathPlugin, Died, Health,
+    HealthPlugin, KnockOnHit, KnockPlugin, SoundOnDeath, SoundOnDeathPlugin,
+};
 
 ps2_rt::entry!(main);
 
@@ -196,6 +202,13 @@ fn main() {
         ..Default::default()
     })
     .add_plugins(Ps2Plugin)
+    .add_plugins((
+        HealthPlugin,
+        KnockPlugin,
+        SoundOnDeathPlugin,
+        BurstOnDeathPlugin,
+        DespawnOnDeathPlugin,
+    ))
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
     .add_systems(Startup, setup)

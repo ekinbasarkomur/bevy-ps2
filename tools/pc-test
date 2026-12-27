@@ -7,18 +7,25 @@ set -u
 T=60
 [ "${1:-}" = "-t" ] && { T=$2; shift 2; }
 BIN=$(realpath "${1:?usage: pc-test [-t seconds] <binary>}")
-DIR=$(mktemp -d); trap 'rm -rf "$DIR"' EXIT
+DIR=$(mktemp -d); PIPE=$(mktemp -d); PID=
+# The program goes on after its result, as a game does: stop it, or it would keep a core busy
+# until its time is up.
+finish() { [ -n "$PID" ] && { kill "$PID"; wait "$PID"; } 2>/dev/null; rm -rf "$DIR" "$PIPE"; }
+trap finish EXIT
 [ -d "${2:-}" ] && cp -r "$2"/. "$DIR"/
 cd "$DIR"                               # host: files land here
 status=124
 # PS2_FAST: do not wait for real time between frames; the game's own clock still ticks per frame.
+mkfifo "$PIPE/out"
+PS2_FAST=1 timeout "$T" "$BIN" >"$PIPE/out" 2>&1 &
+PID=$!
 while IFS= read -r line; do
     echo "$line"
     if [[ $line == *"PS2TEST"*"status="* ]]; then
         status=${line##*status=}; status=${status%%[^0-9]*}
         break
     fi
-done < <(PS2_FAST=1 timeout "$T" "$BIN" 2>&1)
+done <"$PIPE/out"
 case $status in
     0)   echo "pc-test: PASS $(basename "$BIN")" ;;
     124) echo "pc-test: TIMEOUT or crash before a result" ;;

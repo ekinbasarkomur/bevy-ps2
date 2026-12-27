@@ -540,51 +540,6 @@
    "companion_of": "LevelExit"
   },
   {
-   "name": "Health",
-   "type": "number",
-   "default": 30.0,
-   "about": "Hits wear it down; messages say when it is hurt and when it dies.",
-   "group": "Hits",
-   "min": 0,
-   "reads": "game",
-   "register": "app.property::<Health>(\"Health\")",
-   "on": "an object with a collider"
-  },
-  {
-   "name": "Invulnerable",
-   "type": "number",
-   "default": 0.0,
-   "about": "No hit counts for that long after one that did.",
-   "group": "Hits",
-   "min": 0,
-   "unit": "seconds",
-   "companion_of": "Health"
-  },
-  {
-   "name": "DespawnOnDeath",
-   "type": "number",
-   "default": 0.0,
-   "about": "The object is removed that long after it died.",
-   "group": "Hits",
-   "min": 0,
-   "unit": "seconds",
-   "reads": "game",
-   "register": "app.property::<DespawnOnDeath>(\"DespawnOnDeath\")",
-   "on": "an object with Health"
-  },
-  {
-   "name": "Team",
-   "type": "whole",
-   "default": 0,
-   "about": "The same team does not hit itself.",
-   "group": "Hits",
-   "min": 0,
-   "max": 255,
-   "reads": "game",
-   "register": "app.property::<Team>(\"Team\")",
-   "on": "an attacker or a target"
-  },
-  {
    "name": "Hitbox",
    "type": "number",
    "default": 0.1,
@@ -611,7 +566,7 @@
    "name": "Damage",
    "type": "number",
    "default": 1.0,
-   "about": "How much health each hit takes.",
+   "about": "How much each hit carries: a number the game's rules give meaning to (the health it takes, in a game with health).",
    "group": "Hits",
    "companion_of": "Hitbox"
   },
@@ -696,61 +651,14 @@
    "companion_of": "HitboxWindow"
   },
   {
-   "name": "KnockOnHit",
-   "type": "number",
-   "default": 1.0,
-   "about": "Hits push the object: how much of each hit's knock.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property::<KnockOnHit>(\"KnockOnHit\")",
-   "on": "an object with a collider"
-  },
-  {
-   "name": "KnockDrag",
-   "type": "number",
-   "default": 8.0,
-   "about": "The share of its speed lost a second.",
-   "group": "Hits",
-   "min": 0,
-   "companion_of": "KnockOnHit"
-  },
-  {
-   "name": "HitKind",
-   "type": "whole",
-   "default": 0,
-   "about": "Only hits of that kind of damage count.",
-   "group": "Hits",
-   "min": 0,
-   "max": 255,
-   "companion_of": "KnockOnHit"
-  },
-  {
-   "name": "MinDamage",
-   "type": "number",
-   "default": 0.0,
-   "about": "Only hits of at least that much damage count.",
-   "group": "Hits",
-   "min": 0,
-   "companion_of": "KnockOnHit"
-  },
-  {
    "name": "Hurtbox",
    "type": "object",
    "default": "",
-   "about": "A part of something else: a hit on this object's collider is a hit on the object named here (a head, a shield).",
+   "about": "A part of something else: a hit on this object's collider is a hit on the object named here (a head, a shield). The hit says which part was met.",
    "group": "Hits",
    "reads": "game",
    "register": "app.property_in_scene::<Hurtbox>(\"Hurtbox\")",
    "on": "an object with a collider"
-  },
-  {
-   "name": "HurtScale",
-   "type": "number",
-   "default": 1.0,
-   "about": "What the damage is multiplied by: 2 for a head, 0 for a shield.",
-   "group": "Hits",
-   "companion_of": "Hurtbox",
-   "min": 0
   },
   {
    "name": "SoundOnHit",
@@ -770,27 +678,6 @@
    "about": "How loud: 0 to 255.",
    "group": "Hits",
    "companion_of": "SoundOnHit",
-   "min": 0,
-   "max": 255
-  },
-  {
-   "name": "SoundOnDeath",
-   "type": "asset",
-   "default": "",
-   "about": "A sound file of the game's assets, played when the object dies.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property_in_scene::<SoundOnDeath>(\"SoundOnDeath\")",
-   "on": "an object with Health",
-   "asset": "sound"
-  },
-  {
-   "name": "DeathSoundVolume",
-   "type": "whole",
-   "default": 255,
-   "about": "How loud: 0 to 255.",
-   "group": "Hits",
-   "companion_of": "SoundOnDeath",
    "min": 0,
    "max": 255
   },
@@ -861,26 +748,6 @@
    "about": "How many particles each burst has.",
    "group": "Hits",
    "companion_of": "BurstOnHit",
-   "min": 0,
-   "max": 10000
-  },
-  {
-   "name": "BurstOnDeath",
-   "type": "object",
-   "default": "",
-   "about": "The object with the particle emitter: it throws a burst when the object dies, where it stands.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property_in_scene::<BurstOnDeath>(\"BurstOnDeath\")",
-   "on": "an object with Health"
-  },
-  {
-   "name": "DeathBurstCount",
-   "type": "whole",
-   "default": 8,
-   "about": "How many particles each burst has.",
-   "group": "Hits",
-   "companion_of": "BurstOnDeath",
    "min": 0,
    "max": 10000
   },
@@ -971,18 +838,6 @@
    "on": "an object with Hitbox"
   },
   {
-   "name": "BlastOnDeath",
-   "type": "number",
-   "default": 2.5,
-   "about": "It bursts when it dies, hurting everything in reach by its distance: how far the blast reaches.",
-   "group": "Hits",
-   "min": 0,
-   "unit": "metres",
-   "reads": "game",
-   "register": "app.property::<BlastOnDeath>(\"BlastOnDeath\")",
-   "on": "an object with Health"
-  },
-  {
    "name": "BlastDamage",
    "type": "number",
    "default": 1.0,
@@ -991,8 +846,7 @@
    "min": 0,
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1005,8 +859,7 @@
    "max": 255,
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1019,8 +872,7 @@
    "unit": "metres a second",
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1033,8 +885,7 @@
    "unit": "metres",
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1047,8 +898,7 @@
    "max": 1,
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1064,8 +914,7 @@
    ],
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1094,8 +943,7 @@
    ],
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1106,8 +954,7 @@
    "group": "Hits",
    "companion_of": [
     "Blast",
-    "BlastOnHit",
-    "BlastOnDeath"
+    "BlastOnHit"
    ]
   },
   {
@@ -1137,27 +984,6 @@
    "min": 0,
    "unit": "seconds",
    "companion_of": "Blast"
-  },
-  {
-   "name": "Resistance",
-   "type": "number",
-   "default": 0.5,
-   "about": "The share it takes of one kind of damage: 1 as it comes, 0 none, 2 twice.",
-   "group": "Hits",
-   "min": 0,
-   "reads": "game",
-   "register": "app.property::<Resistance>(\"Resistance\")",
-   "on": "an object with Health"
-  },
-  {
-   "name": "ResistanceKind",
-   "type": "whole",
-   "default": 1,
-   "about": "Which kind of damage the resistance is to: 0 physical, 1 fire, 4 and up the game's own.",
-   "group": "Hits",
-   "min": 0,
-   "max": 7,
-   "companion_of": "Resistance"
   },
   {
    "name": "LineOfSight",

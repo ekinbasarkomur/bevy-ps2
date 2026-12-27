@@ -1,7 +1,6 @@
-# Blasts and kinds of damage (`Blast`, `blast.rs`; `Resistance`, `resist.rs`)
+# Blasts (`Blast`, `BlastOnHit`, `Blasts`: `crates/bevy_ps2/src/blast.rs`)
 
-Built and checked on a PC and the web; linked for the console (no forbidden
-instructions); never run on one.
+Run on a console on 27 December 2026: 26 checks pass, the times are in `docs/blast.md`.
 
 ## Run
 
@@ -31,26 +30,8 @@ instructions); never run on one.
   straight away from the bomb; the barrels going up left to right, not all at once;
   nothing happening to the dummy behind the wall.
 
-## Measure
+## Left to do
 
-- The `work ... us` of the frame the bomb goes off in (frame 59) against the frames
-  round it: one blast with walls among 22 colliders. On a PC finding the
-  targets of one blast takes between half a microsecond and three, among 20, 100 and
-  500 colliders with 19 to 32 of them in reach (`cargo test -p bevy_ps2 --release --
-  --ignored --nocapture what_a_blast_costs`); nothing is known for the console. The work for each collider in the blast's box is one nearest-point sum and,
-  inside the radius, one square root; with walls, one ray through the level for each
-  collider in reach.
-- The same for frames 242 to 244 (a `BlastOnDeath` each), and for a frame with the
-  patch's application (frame 91).
-- A frame with a `Resistance` in the game and no hit: the job reads an empty list and
-  should not show.
-- A worst case worth one run: change the script to put ten bombs down in one frame
-  among the same dummies, and read the frame's work.
-- The program: `./x ps2 blast --release` printed "program uses 2566 KiB of RAM" on
-  the Mac's link. `hello`, `quads` and `rally` were byte for byte unchanged.
-
-## Then
-
-- `docs/blast.md`, "What it costs": add the console's times beside the PC's.
-- `docs/examples.md` and `README.md`: the `blast` rows' console column.
-- `docs/optimise/status.md`: row 6, "not run on a console" for blasts.
+- By hand (the last point above).
+- The frames of the barrels' `BlastOnDeath` (242 to 244) and of the patch (91) were not
+  timed by themselves.

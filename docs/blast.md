@@ -13,12 +13,17 @@ Everything on this page can be run and changed in **`examples/blast`**:
 ./x pc blast --test      # the same yard played by a script, then 26 checks
 ```
 
-Nothing on this page has been run on a console yet. It is built and checked on a PC
-and in the browser, and it links for the console
-([console-todo/blast.md](../console-todo/blast.md) lists what to measure there).
+The example passes its 26 checks on a PC, the web and a console; the times on this page
+say where they were taken.
 
-If you have not met `Health`, `Damage` and hit areas yet, read [Hits](hits.md) first:
-this page builds on it.
+If you have not met `Damage`, `HitLanded` and hit areas yet, read [Hits](hits.md)
+first: this page builds on it.
+
+**The blast is the engine's; what it means to be hurt by one is the game's.** The
+engine finds who is in reach and sends the hits. Health, death, resistance to a kind,
+the push and "it bursts when it dies" are rules, and the example takes them from the
+library `rules` beside the engine ([Rules are yours](rules.md)). They are shown on this
+page where they belong, each marked as the library's.
 
 ## Contents
 
@@ -54,15 +59,15 @@ separate things, and you set each one by itself:
 |---|---|---|---|
 | 1. The attack is data | How strong, which kind, how much push, and when is it on? | A [`Damage`](reference.md#damage) (`amount`, `kind`, `knock`) and a [`HitboxWindow`](reference.md#hitboxwindow) | Numbers: in a table of the game's attacks, or in Blender |
 | 2. Contact says who | Whom did it meet? | A [`Hitbox`](reference.md#hitbox), a [`Projectile`](reference.md#projectile) or a [`Shoot`](reference.md#shoot). Once a swing for each target | A shape on the blade; it does not decide how much |
-| 3. Effects are born | What does the hit set off? | A [`Blast`](reference.md#blast) at the point of contact ([`BlastOnHit`](reference.md#blastonhit)), at a death ([`BlastOnDeath`](reference.md#blastondeath)), or wherever the game spawns one. Also the [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): a sound, sparks, a push | Components beside the contact, or on the target |
+| 3. Effects are born | What does the hit set off? | A [`Blast`](reference.md#blast) at the point of contact ([`BlastOnHit`](reference.md#blastonhit)), at a death (the library's [`BlastOnDeath`](rules-reference.md#blastondeath)), or wherever the game spawns one. Also the [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): a sound, sparks, a push | Components beside the contact, or on the target |
 
 The contact never decides the amount: it only finds the target and the point. The
 amount comes from the attack's `Damage`. What happens round that point is a third
 thing, added or left out without touching the other two. The burning blade in the
 example is the plain blade plus one component.
 
-A target takes each hit through its own settings too: its
-[`Resistance`](reference.md#resistance) to the hit's kind, then its `Health`
+A target takes each hit through the game's rules: with the library's, its
+[`Resistance`](rules-reference.md#resistance) to the hit's kind, then its `Health`
 ([Kinds of damage](#kinds-of-damage)).
 
 ## The smallest blast: a bomb
@@ -83,13 +88,12 @@ Then the entity is despawned. You do not write a system for any of it.
 The example's bomb is the same with more said. Its numbers are one constant:
 
 ```rust
-const BOMB: Blast = Blast::new(
-    6.0,
-    Damage::new(60.0).of_kind(Damage::FIRE).with_knock(6.0),
-)
-.with_inner(1.0)
-.with_filter(BOTH)
-.blocked_by_walls();
+use rules::kind; // the library's names for the kinds: PHYSICAL is 0, FIRE is 1
+
+const BOMB: Blast = Blast::new(6.0, Damage::new(60.0).of_kind(kind::FIRE).with_knock(6.0))
+    .with_inner(1.0)
+    .with_filter(BOTH)
+    .blocked_by_walls();
 ```
 
 and the bomb itself is a ball with a fuse, which is the game's own (a component with a
@@ -116,15 +120,17 @@ fn burn_fuses(
 Line by line:
 
 - `Blast::new(6.0, ..)`: it reaches 6 metres from the entity's place.
-- `Damage::new(60.0).of_kind(Damage::FIRE).with_knock(6.0)`: what it does **at the
-  middle**: 60 health, of the kind fire, with a push of 6 metres a second. The amount
+- `Damage::new(60.0).of_kind(kind::FIRE).with_knock(6.0)`: what it does **at the
+  middle**: an amount of 60 (health, with the library's `Health` on the targets), of
+  the kind the game calls fire, with a push of 6 metres a second. The amount
   and the push fall off with distance; the kind stays.
 - `.with_inner(1.0)`: within 1 metre the damage is whole.
 - `.with_filter(BOTH)`: which collider layers it hits (`BOTH` is the example's
   dummies and barrels). Without it: every collider that is not a trigger.
 - `.blocked_by_walls()`: the level's walls shelter.
 - `.owned_by(yard.owner)`: the blast attacks for that entity: it is not hurt, and
-  neither is anyone of its `Team`.
+  neither is anyone its [`HitGate`](reference.md#hitgate) refuses (with the library's
+  `Team`: its own side).
 - `commands.entity(bomb).insert(..)`: the ball becomes the blast. The engine applies
   it after this `Update` and despawns the entity, so the ball vanishes with it.
 
@@ -195,14 +201,20 @@ asked). The rules are the ones every other hit follows:
 | Only some layers | `.with_filter(HitFilter::mask(ENEMY \| CRATE))` |
 | It attacks for someone | `.owned_by(player)`: named as the hits' attacker |
 | The owner is not hurt | By default. `.hurting_owner()` turns that off (a grenade at your own feet) |
-| The owner's side is not hurt | Things with the same [`Team`](reference.md#team) as the attacker are never hit, `hurting_owner` or not. With no owner the blast's own entity is the attacker: give *it* a `Team` |
+| The owner's side is not hurt | Whom the attacker's [`HitGate`](reference.md#hitgate) refuses is never hit, `hurting_owner` or not: with the library's [`Team`](rules-reference.md#team), things of the attacker's team. With no owner the blast's own entity is the attacker: give *it* a `Team` (or a gate) |
 | One target left out | `.sparing(entity)` |
-| A body made of parts | Colliders with a [`Hurtbox`](reference.md#hurtbox) count for their owner, with the part's `scale`. One target is hit once however many of its parts are in the area: by the part that takes the most |
+| A body made of parts | Colliders with a [`Hurtbox`](reference.md#hurtbox) count for their owner. One target is hit once however many of its parts are in the area: by the **nearest** part, which is named in `HitLanded::collider`. The library's `HurtScale` on that part then scales the hit, as it does a blade's |
 | Each target once | Once for each application. A blast that is applied once hits each target once |
 
-A thing without `Health` in the area still gets its `HitLanded`: a crate with a
-[`KnockOnHit`](reference.md#knockonhit) is pushed although it cannot be hurt. A dead
-target is met and not hurt: no `Hurt`, no second `Died`.
+**Changed with the move of the rules out of the engine:** before, the part that
+counted was the one that took the most after its scale (a head further off could win
+over a foot nearer by). Now the engine knows no scale: the nearest part counts, and
+the scale of that part is applied afterwards, by the library.
+
+The engine sends the `HitLanded` whatever the target has: a crate without the
+library's `Health` and with its [`KnockOnHit`](rules-reference.md#knockonhit) is pushed
+although it cannot be hurt. A dead target is met and, by the library's `Health`, not
+hurt: no `Hurt`, no second `Died`.
 
 ## Walls that shelter
 
@@ -238,11 +250,11 @@ does ([What it costs](#what-it-costs)).
 | [`Blasted`](reference.md#blasted) | Once for each application, even when nothing was in it | `centre`, `radius`, `damage` at the middle, how many it `hit` |
 
 Because the first is the usual `HitLanded`, everything that listens to hits works with
-no change: `Health` goes down and sends `Hurt` and `Died`, `SoundOnHit` sounds,
-`FlashOnHit` blinks, `DespawnOnDeath` removes.
+no change: the engine's `SoundOnHit` sounds and `FlashOnHit` blinks; the library's
+`Health` goes down and sends `Hurt` and `Died`, and its `DespawnOnDeath` removes.
 
 **The push.** A hit's `normal` points from the target towards what hit it, and
-[`KnockOnHit`](reference.md#knockonhit) pushes the other way. A blast's `normal`
+the library's [`KnockOnHit`](rules-reference.md#knockonhit) pushes the other way. A blast's `normal`
 points from the target's middle towards the blast's middle, so things fly away from
 the middle, and by less the further they stood. In the example the dummy 5 metres out
 has a `KnockOnHit::new(1.0)`; the bomb's push is 6 metres a second at the middle, a
@@ -283,7 +295,7 @@ blast (`.kept()` leaves the entity and takes only the component off).
 The example leaves a patch where its bomb went off:
 
 ```rust
-const PATCH: Blast = Blast::new(1.6, Damage::new(3.0).of_kind(Damage::FIRE))
+const PATCH: Blast = Blast::new(1.6, Damage::new(3.0).of_kind(kind::FIRE))
     .with_falloff(Falloff::None)
     .with_filter(BOTH)
     .burning(0.5, 2.0);
@@ -339,7 +351,7 @@ The example has two blades that are the same but for one line:
 
 ```rust
 const CUT: Damage = Damage::new(10.0);
-const FLAME: Blast = Blast::new(2.5, Damage::new(12.0).of_kind(Damage::FIRE)).with_filter(BOTH);
+const FLAME: Blast = Blast::new(2.5, Damage::new(12.0).of_kind(kind::FIRE)).with_filter(BOTH);
 ```
 
 The three layers, in that code:
@@ -362,15 +374,15 @@ the burning blade touched at Vec3(0.05000007, 1.0, -0.18660256): the one it touc
 - The dummy near it, which the blade never touched, took 7.4 of fire: its near side
   is 0.95 metres from the point of contact, and 0.95 of 2.5 metres takes 38 per cent
   off 12.
-- The one on the other side stands as near and takes half, 3.9: it has a
-  `Resistance` to fire ([Kinds of damage](#kinds-of-damage)).
+- The one on the other side stands as near and takes half, 3.9: it has the
+  library's `Resistance` to fire ([Kinds of damage](#kinds-of-damage)).
 - The far one is out of reach.
 - The plain blade: 10 on the one it touched. Nothing else.
 
 Things to know:
 
 - **Who attacks.** The blast attacks for the hit's attacker (here the arm, the hit
-  area's `owner`), so the attacker and its `Team` are not burnt by their own sword.
+  area's `owner`), so the attacker and whom its gate refuses (its `Team`) are not burnt by their own sword.
   Give the blast its own `.owned_by(..)` to say otherwise.
 - **The one that was touched takes both.** To leave it out of the blast (the fire is
   for the bystanders only): `BlastOnHit::new(FLAME).sparing_the_one_hit()`.
@@ -380,7 +392,7 @@ Things to know:
 - **The blast is applied once.** Its `every` and `life` are not looked at here. For a
   blade that leaves fire on the ground, read `Blasted` and spawn a `Blast::burning`
   there, as the bomb's patch does.
-- **A time without harm cuts the second hit off.** A target with
+- **A time without harm cuts the second hit off.** A target with the library's
   `Health::invulnerable_for(..)` takes the blade's hit, is safe from that moment, and
   the fire of the same frame does not count ([Common mistakes](#common-mistakes)).
 
@@ -431,24 +443,65 @@ The rocket's own `Damage` can be 0: then the contact only finds the place.
 
 ## Born of a death: a barrel
 
-[`BlastOnDeath`](reference.md#blastondeath) on something with `Health`: it bursts when
-its health reaches zero.
+"When it dies" needs to know what dying is, so this one is the library's:
+[`BlastOnDeath`](rules-reference.md#blastondeath) on something with `Health`, and
+`BlastOnDeathPlugin` in the game. It bursts when its health reaches zero.
 
 ```rust
+use rules::{BlastOnDeath, BlastOnDeathPlugin, DespawnOnDeath, Health, HealthPlugin, kind};
+
+app.add_plugins((HealthPlugin, BlastOnDeathPlugin));
+
 commands.spawn((
     Health::new(10.0),
     Collider::sphere(0.45),
-    BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0).of_kind(Damage::FIRE))),
-    DespawnOnDeath::after(0.0),
+    BlastOnDeath::new(Blast::new(2.5, Damage::new(30.0).of_kind(kind::FIRE))),
+    DespawnOnDeath::after(0.0), // with DespawnOnDeathPlugin
     Transform::from_translation(place),
 ));
 ```
+
+The rule is one loop, and the engine's part of it is the system parameter
+[`Blasts`](reference.md#blasts): `set_off` applies a blast at once, from a system,
+without spawning anything, and sends the same messages a `Blast` on an entity sends.
+This is the whole of it, from `crates/rules/src/blast.rs`:
+
+```rust
+pub fn blast_on_death(
+    mut deaths: MessageReader<Died>,
+    on_deaths: Query<(&BlastOnDeath, &GlobalTransform, Option<&InLevel>)>,
+    mut blasts: Blasts,
+) {
+    for died in deaths.read() {
+        if let Ok((on_death, at, level)) = on_deaths.get(died.entity) {
+            let centre = at.transform_point(on_death.offset);
+            blasts.set_off(&on_death.blast, centre, died.entity, level);
+        }
+    }
+}
+```
+
+`set_off(&blast, centre, source, level)`: the blast, where its middle is, who is named
+as the hits' source (and as the attacker unless the blast has an owner), and which
+level's walls shelter (`None`: the one in play). It returns whom it hit. A blast for
+any other moment of your game (a fuse, a switch, the end of a spell) is the same loop
+over another message. Change the third argument to `died.by` in a copy of it and the
+one who killed the barrel is named as the source of what it does, and is spared by it.
+
+A game whose only blasts come from `Blasts` says once that their messages are to be
+known, because no `Blast` or `BlastOnHit` will ever be spawned to do it:
+
+```rust
+bevy_ps2::expect_blasts(app.world_mut());
+```
+
+(`BlastOnDeathPlugin` does.)
 
 The example's three barrels are not in its code at all: they are boxes of the level
 file with custom properties ([From Blender](#from-blender)).
 
 **It bursts in the frame after it died**, and that is on purpose. The frame a thing
-dies in, `Health` is the last to act: only then is it known who is dead. The barrel
+dies in, the library's `Health` is the last to act: only then is it known who is dead. The barrel
 answers in the next frame. So a row of barrels goes up one after the other:
 
 ```
@@ -470,29 +523,39 @@ Things to know:
 - **It does not hurt itself**, and a dead barrel beside it is met and not hurt, so a
   chain does not run backwards.
 - **`DespawnOnDeath::after(0.0)` is safe beside it**: the burst comes first in that
-  frame, the despawn after.
+  frame (`RuleSet::React`), the despawn after (`RuleSet::CleanUp`).
 - **A barrel brought back bursts again**: each death is answered, so heal it
   (`health.heal(..)`) and the next death is a new one.
 - The blast's middle is the entity's place; `.with_offset(..)` moves it.
 
 ## Kinds of damage
 
-`Damage::kind` is a number, and the engine names the first two:
+`Damage::kind` is a number. The engine carries it from the attack to the message and
+gives it no meaning: `Damage::new(4.0).of_kind(1)` is all it knows. Which number is
+fire is the game's to say. The library names the first two and where a game's own
+begin (`rules::kind`):
 
 | Constant | Number | For |
 |---|---|---|
-| `Damage::PHYSICAL` | 0 | A blade, a fist, a fall. What a `Damage` is unless told otherwise |
-| `Damage::FIRE` | 1 | Fire |
-| `Damage::OWN` | 4 | The first number that is your game's to name: `const ICE: u8 = Damage::OWN;`, `const POISON: u8 = Damage::OWN + 1;` |
+| `kind::PHYSICAL` | 0 | A blade, a fist, a fall. What a `Damage` is unless told otherwise |
+| `kind::FIRE` | 1 | Fire |
+| `kind::OWN` | 4 | The first number that is your game's to name: `const ICE: u8 = kind::OWN;`, `const POISON: u8 = kind::OWN + 1;` |
 
-A target with a [`Resistance`](reference.md#resistance) takes a share of each kind:
+A target with the library's [`Resistance`](rules-reference.md#resistance) takes a share of
+each kind, in a game with `ResistancePlugin`:
+
+```rust
+use rules::{Resistance, ResistancePlugin, kind};
+
+app.add_plugins(ResistancePlugin);
+```
 
 ```rust
             // Takes half of fire, and everything else as it comes.
             "fire proof" => {
                 commands
                     .entity(dummy)
-                    .insert(Resistance::NONE.taking(Damage::FIRE, 0.5));
+                    .insert(Resistance::NONE.taking(kind::FIRE, 0.5));
             }
 ```
 
@@ -503,8 +566,8 @@ A target with a [`Resistance`](reference.md#resistance) takes a share of each ki
 | 0 | None: immune |
 | 2 | Twice: weak to it |
 
-The engine multiplies each hit's `amount` by the target's share for the hit's kind
-**before** `Health` takes it, whatever sent the hit: a blade, a shot, a blast, or a
+The rule multiplies each hit's `amount` by the target's share for the hit's kind
+**before** `Health` takes it (`RuleSet::Resist`, then `RuleSet::Health`), whatever sent the hit: a blade, a shot, a blast, or a
 `HitLanded` your game wrote. `Hurt` carries the amount after resistance, and so does
 the `HitLanded` your systems and the reactions read in the next frame. The push
 (`knock`) is not scaled.
@@ -524,20 +587,24 @@ A `Resistance` has room for kinds 0 to 7. A kind past that is taken as it comes.
 It is looked for on the hit's target: for a body made of parts, on the owner the
 `Hurtbox`es name.
 
-A game that names no kind and has no `Resistance` pays nothing for any of this and
-behaves as before there were kinds.
+A game that names no kind and does not add `ResistancePlugin` has none of this code
+and behaves as before there were kinds.
 
 ## When things happen in a frame
 
 | Step | What runs | For blasts |
 |---|---|---|
 | 1 | The game's `Update` | It spawns a `Blast`, puts one on a bomb, starts a swing, fires a rocket |
-| 2 | The engine's jobs, before places are worked out | Projectiles fly: a rocket that ends sends `ProjectileStopped` and is despawned. Reactions answer last frame's messages. **`BlastOnDeath` answers last frame's `Died`: its blast is applied now.** After them, `DespawnOnDeath` removes what is due |
+| 2 | The engine's jobs, before places are worked out; then the library's reactions | Projectiles fly: a rocket that ends sends `ProjectileStopped` and is despawned. Reactions answer last frame's messages. **The library's `BlastOnDeath` answers last frame's `Died`: its blast is applied now.** After them, its `DespawnOnDeath` removes what is due |
 | 3 | Every entity's place in the world is worked out | |
 | 4 | Overlaps are found; hit areas are tested; `Launch` and `Shoot` fire | The contact's `HitLanded` |
 | 5 | **Blasts** | Every `Blast` that is due is applied. `BlastOnHit` answers this frame's `HitLanded` and `ProjectileStopped`: its blast is applied now |
-| 6 | **Resistance** | Each `HitLanded` of the frame is scaled for its target |
-| 7 | `Health` | Takes every hit of the frame, in the order sent: `Hurt`, `Died` |
+| 6 | The library's `HurtScale`, then its **`Resistance`** | Each `HitLanded` of the frame is scaled for the part that was met, then for its target |
+| 7 | The library's `Health` | Takes every hit of the frame, in the order sent: `Hurt`, `Died` |
+
+Steps 4 and 5 are the engine's late jobs (`Ps2Systems::LateJobs`): after them every
+hit of the frame has been sent. Steps 6 and 7 are the game's rules, which run after
+that set ([Rules: when the rules run](rules.md#when-the-rules-run)).
 
 So:
 
@@ -547,7 +614,8 @@ So:
   then the fire, both taken by `Health` in step 7 of the same frame.
 - **A blast born of a death lands the frame after the death** (step 2 of the next
   frame), and what it kills dies in that frame's step 7.
-- Steps 5 and 6 are always in that order, whichever component a game used first.
+- Steps 5 and 6 are always in that order, whichever component a game used first: the
+  rules are ordered after the engine's late jobs by name.
 - In step 2 the targets are where they stood at the end of the frame before; in step 5,
   where they are now.
 
@@ -555,23 +623,29 @@ The whole frame is in [The engine's frame](lifecycle/engine.md).
 
 ## From Blender
 
-Three of the components can come from custom properties, once the game has registered
-them ([Your own properties as components](BLENDER.md#your-own-properties-as-components)).
-The example registers two, and its barrels are made by them:
+The engine's two components can come from custom properties once the game has
+registered them
+([Your own properties as components](BLENDER.md#your-own-properties-as-components)),
+and the library's two once the game has called their functions. The example's barrels
+are made by the library's:
 
 ```rust
-    // What an object of the level is, is said in Blender: these two custom
-    // properties become the engine's components of the same names.
-    .property::<Health>("Health")
-    .property::<BlastOnDeath>("BlastOnDeath")
+    // What an object of the level is, is said in Blender: these two custom properties
+    // become the rules' components of the same names.
+    rules::health::properties(&mut app);
+    rules::blast::properties(&mut app);
 ```
+
+Each function registers its properties and describes them, so that the build writes
+them into the game's `assets/properties.json` and the add-on lists them beside the
+engine's.
 
 On each barrel object, in Blender (Object Properties, Custom Properties, New):
 
 | Property | Value | Means |
 |---|---|---|
-| `Health` | 10 | Its health |
-| `BlastOnDeath` | 2.5 | It bursts when it dies; the number is the radius in metres |
+| `Health` | 10 | Its health (the library's) |
+| `BlastOnDeath` | 2.5 | It bursts when it dies; the number is the radius in metres (the library's) |
 | `BlastDamage` | 30 | The damage at the middle (1 unless set) |
 | `BlastKind` | 1 | The kind: fire |
 | `BlastKnock` | 4 | The push at the middle, metres a second |
@@ -590,10 +664,25 @@ The others, beside any of the three:
 
 | Registered with | On | The object gets |
 |---|---|---|
-| `.property::<BlastOnDeath>("BlastOnDeath")` | An object with `Health` | `BlastOnDeath`: a barrel |
-| `.property::<BlastOnHit>("BlastOnHit")` | An empty with `Hitbox` under a blade | `BlastOnHit`: a burning blade |
-| `.property::<Blast>("Blast")` | An empty | A `Blast` from the moment it is spawned. Give it `BlastEvery`: a patch that burns. (Without, it goes off once as the level starts.) The object stays when the blast is over |
-| `.property::<Resistance>("Resistance")` | An object with `Health` | The number is the share taken of one kind; `ResistanceKind` says which (1, fire, unless set). Several kinds: in code |
+| `app.property::<BlastOnHit>("BlastOnHit")` | An empty with `Hitbox` under a blade | `BlastOnHit`: a burning blade |
+| `app.property::<Blast>("Blast")` | An empty | A `Blast` from the moment it is spawned. Give it `BlastEvery`: a patch that burns. (Without, it goes off once as the level starts.) The object stays when the blast is over |
+| `rules::blast::properties(&mut app)` | An object with `Health` | The library's `BlastOnDeath`: a barrel |
+| `rules::resist::properties(&mut app)` | An object with `Health` | The library's `Resistance`. The number is the share taken of one kind; `ResistanceKind` says which (1, fire, unless set). Several kinds: in code |
+
+The rows of the table above (`BlastDamage` to `BlastWalls`) are the engine's, and one
+function reads them all: `Blast::from_properties(radius, &properties)`. A property of
+your game's that holds a blast uses it, as the library's does:
+
+```rust
+impl FromProperty for BlastOnDeath {
+    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        Some(BlastOnDeath::new(Blast::from_properties(
+            value.number()?,
+            all,
+        )))
+    }
+}
+```
 
 What properties do not give: a `Collider` to be hit by. The example adds it to
 whatever came with a `BlastOnDeath`:
@@ -657,7 +746,7 @@ no targets if it should only bounce off the level.)
 ```rust
 commands.spawn((
     Hitbox::capsule(hilt, tip, 0.08, Damage::new(10.0)).owned_by(player),
-    BlastOnHit::new(Blast::new(2.5, Damage::new(12.0).of_kind(Damage::FIRE))),
+    BlastOnHit::new(Blast::new(2.5, Damage::new(12.0).of_kind(kind::FIRE))),
     HitboxWindow::events("hit_on", "hit_off"),
     Transform::IDENTITY,
     ChildOf(blade),
@@ -669,8 +758,8 @@ To light the sword and put it out, insert and remove the `BlastOnHit`.
 **A rocket.** Above: a `Projectile` with a `BlastOnHit` whose blast is `.owned_by` the
 one who fired.
 
-**A barrel that goes up.** `Health`, a `Collider`, `BlastOnDeath`, and a
-`DespawnOnDeath::after(0.0)` if it should be gone.
+**A barrel that goes up.** The library's `Health`, a `Collider`, its `BlastOnDeath`,
+and its `DespawnOnDeath::after(0.0)` if it should be gone.
 
 **A mine.** A trigger the game watches, and a blast when something steps in:
 
@@ -685,12 +774,12 @@ fn mines(mut entered: MessageReader<OverlapStarted>, mines: Query<&Transform, Wi
 }
 ```
 
-**A patch that burns.** `Blast::new(1.6, Damage::new(3.0).of_kind(Damage::FIRE)).with_falloff(Falloff::None).burning(0.5, 2.0)`
+**A patch that burns.** `Blast::new(1.6, Damage::new(3.0).of_kind(kind::FIRE)).with_falloff(Falloff::None).burning(0.5, 2.0)`
 with a `Transform`. For one that never goes out, give `f32::INFINITY` as the life and
 despawn the entity when the fire should end.
 
-**A healing spring.** A blast of negative damage does not heal: `Health` never goes up
-from a hit. Read `BlastHit` and call `health.heal(..)` for its targets yourself.
+**A healing spring.** A blast of negative damage does not heal: the library's `Health`
+never goes up from a hit. Read `BlastHit` and call `health.heal(..)` for its targets yourself.
 
 **An attack whose blast comes at a moment of the animation, not at contact** (a
 ground slam): no hit area at all. Read the animation event and spawn the blast at the
@@ -756,9 +845,9 @@ checks passed.
 | `Blast::new(2.5, ..)` → `4.0` | The fire reaches the far dummy, and one of the plain blade's too | near 9.15, the resistant one 4.69, far 2.96; the plain blade's neighbour, four metres from the contact, 1.97. 23 blast hits; 4 checks fail |
 | `Blast::new(2.5, ..)` → `1.0` | The fire barely leaves the blade | near 0.59, the resistant one 0.74 (it stands a hair nearer the contact); the touched one still 10 + 12. 2 checks fail |
 | `BlastOnHit::new(FLAME)` → `BlastOnHit::new(FLAME).sparing_the_one_hit()` | The touched dummy takes the blade only | It took `[(93, 10.0, 0)]`; the others as before. 20 blast hits; 2 checks fail |
-| `taking(Damage::FIRE, 0.5)` → `0.0` | The resistant dummy does not go red | It took `(93, 0.0, 1)`: the hit still arrives, with nothing in it. 1 check fails |
+| `taking(kind::FIRE, 0.5)` → `0.0` | The resistant dummy does not go red | It took `(93, 0.0, 1)`: the hit still arrives, with nothing in it. 1 check fails |
 | → `2.0` | It is hurt most of the three | 15.59, twice what its place gives. 1 check fails |
-| `taking(Damage::FIRE, 0.5)` → `taking(Damage::PHYSICAL, 0.5)` | It burns like the others | 7.79: resistance to blades does nothing against fire. 1 check fails |
+| `taking(kind::FIRE, 0.5)` → `taking(kind::PHYSICAL, 0.5)` | It burns like the others | 7.79: resistance to blades does nothing against fire. 1 check fails |
 
 **The rockets** (`const BURST`, and `act`):
 
@@ -779,18 +868,20 @@ numbers are given for them.
 | Nothing is hurt | The targets have no `Collider`, or the blast's filter does not see their layer | A `Collider` on everything that can be hurt; `HitFilter::mask(..)` with their layers |
 | The blast went off at the world's origin | The entity had no `Transform`, or it was inserted on an entity that had not been given a place yet | Spawn it with `Transform::from_translation(..)` |
 | A target at the edge takes almost nothing | That is the falloff | `.with_edge(0.25)` for a least share, `.with_inner(..)` for a wider middle, or `Falloff::None` |
-| The burning blade's fire does nothing to the one it touched | The target has `Health::invulnerable_for(..)`: the blade's hit made it safe, and the fire of the same frame did not count | Let the fire carry all the damage and the blade 0; or use `.sparing_the_one_hit()` and accept it; or drop the safe time |
+| The burning blade's fire does nothing to the one it touched | The target has the library's `Health::invulnerable_for(..)`: the blade's hit made it safe, and the fire of the same frame did not count | Let the fire carry all the damage and the blade 0; or use `.sparing_the_one_hit()` and accept it; or drop the safe time |
 | The one who threw it is hurt | The blast has no owner | `.owned_by(thrower)`. For a rocket: on the blast inside the `BlastOnHit`, so that it holds at a wall too |
 | The one who threw it is *not* hurt and should be | An owner is spared | `.hurting_owner()` |
-| Friends of the thrower are hurt | They have no `Team`, or another one | The same `Team` on the owner and its friends |
+| Friends of the thrower are hurt | They have no `HitGate` (with the library: no `Team`), or another one | The same `Team` on the owner and its friends |
 | A wall does not shelter | Walls are off unless asked; or the level has no collision; or several levels are loaded | `.blocked_by_walls()`; `ColliderMarker` objects or a `COL_` collection ([Collision](collision.md)); `InLevel(level)` on the blast's entity |
 | A wall shelters something that sticks out past it | The line goes to the middle of the target's collider | Nothing in the engine: it is one line. Put the collider's middle where it should count |
 | A rocket's blast is sheltered by the wall it hit | It is not: the blast's middle is the ball's radius off the wall. With a radius of 0 it is on the wall | Give the projectile a radius |
 | The barrels all go up, but one frame apart | On purpose ([Born of a death](#born-of-a-death-a-barrel)) | |
 | A barrel does not set the next one off | The next is out of reach, or takes less than its health at that distance, or the blast's filter does not see barrels | Nearer, a larger `radius` or `inner`, the barrels' layer in the mask |
-| Bevy refuses to run my system that reads `Blasted` or `BlastHit` | The engine makes each message known when the first component that sends it is added; your system ran before that | `app.add_message::<Blasted>()` and `app.add_message::<BlastHit>()` when you build the app. It does no harm beside the engine's own |
+| Bevy refuses to run my system that reads `Blasted` or `BlastHit` | The engine makes each message known when the first component that sends it is added; your system ran before that | `bevy_ps2::expect_blasts(app.world_mut())` when you build the app: it makes `HitLanded`, `BlastHit` and `Blasted` known, and does no harm beside the engine's own |
 | The patch hurts 5 times, I wanted 4 | The first is at once, and the one at `life` counts | `burning(0.5, 1.9)` |
-| The `BlastOnDeath` property in Blender does nothing | The game did not register it | `app.property::<BlastOnDeath>("BlastOnDeath")` |
+| The `BlastOnDeath` property in Blender does nothing | The game did not register it, or did not add the plugin | `rules::blast::properties(&mut app)` and `BlastOnDeathPlugin` |
+| A `BlastOnDeath`, a `Resistance` or a `KnockOnHit` in code does nothing | They are the library's, and its plugin is not in the game | `app.add_plugins((BlastOnDeathPlugin, ResistancePlugin, KnockPlugin))`: the ones you use |
+| A system of mine with `Blasts` fails in a game that never spawns a `Blast` | The blast's messages were never made known | `bevy_ps2::expect_blasts(app.world_mut())` once, when you build the app |
 | A resistance does nothing | It is on a part (`Hurtbox`), not on the owner; or the kind is 8 or more | Put it on the owner; keep kinds below `Resistance::KINDS` |
 | A sword with `BlastOnHit` bursts at every enemy it passes | One blast for each contact | That is the rule. For one blast a swing, spawn the `Blast` yourself at the first `HitLanded` |
 
@@ -801,7 +892,14 @@ Measured with `examples/blast`, and by adding one line to two other examples.
 **A game without them pays nothing.** `hello`, `quads` and `rally` are byte for byte
 the size they were before blasts existed, on the console and on the web. Each job is
 put on the engine's list by the first component of its kind, so without one it is not
-in the program; and a hit in a game without a `Resistance` is not touched by anything.
+in the program; and a hit in a game without a rule is not touched by anything.
+
+The numbers in this table and the next were measured when health, `BlastOnDeath` and
+`Resistance` were still in the engine. Those two now come with plugins of the rules
+library and cost more: 45 KiB for `BlastOnDeathPlugin` in `hitboxes` before one is
+spawned, 8 KiB for `ResistancePlugin`
+([Rules: what it costs](rules.md#what-it-costs)). The rows about the engine's own
+`Blast` and `BlastOnHit` were not measured again.
 
 **The first blast adds 68 KiB to a console program that already has hit areas and
 health, and 87 KiB to one that has neither.** One line added to another example,
@@ -845,14 +943,34 @@ in the program only if the game names `BlastWalls::LEVEL` somewhere
 casts a ray through a level is there already.
 
 The example itself, which uses everything on this page with projectiles, shots,
-properties and text on the screen, links for the console as "program uses 2566 KiB of
-RAM" of the 4096 there are; `hitboxes`, without any of it, is 2238 KiB.
+properties and text on the screen, links for the console as "program uses 2611 KiB of
+RAM" of the 4096 there are; `hitboxes`, without any of it, is 2266 KiB.
 
 **Time**, on a PC (`cargo test -p bevy_ps2 --release -- --ignored --nocapture
 what_a_blast_costs`): finding the targets of one blast of 6 metres takes between half
 a microsecond and three, among 20, 100 and 500 colliders with 19 to 32 of them in
-reach, walls on or off (the level there is one wall). Nothing is known for the console
-yet. What the work is:
+reach, walls on or off (the level there is one wall).
+
+**Time, on a console** (PAL, 50 Hz, a release build, 27 December 2026; the mean of 25
+blasts each, in microseconds): the whole work of the frame a blast goes off in, against
+the quiet frames between two of them. The blast is the example's bomb, among the
+example's 22 colliders.
+
+| What goes off | Targets hit | Its frame | A quiet frame | The blast |
+|---|---|---|---|---|
+| Nothing | 0 | 3,233 | 3,241 | 0 |
+| One blast, walls shelter | 5 | 3,684 | 3,259 | 425 |
+| One blast, walls do not | 6 | 3,462 | 3,261 | 201 |
+| Ten blasts at once, walls shelter | 50 | 5,912 | 3,269 | 2,643 |
+| Ten at once, walls do not | 60 | 4,090 | 3,260 | 830 |
+
+So a blast is a fifth to under a half of a millisecond, half of it the rays when walls
+shelter, and ten at once still fit a frame. The first one of a run takes longer (the
+slowest frame of the second row was 5,995). The frame after a blast, in which the game
+reads its hits, takes 30 to 150 more than a quiet one. To repeat it:
+`./x ps2 blast --release --features=measure --test` (`examples/blast/src/measure.rs`).
+
+What the work is:
 
 - The colliders are kept sorted by where they begin along x (the same list the
   overlap pass uses), and a blast walks only those whose x range its ball crosses.
@@ -875,20 +993,25 @@ yet. What the work is:
   ([Collision, section 3](collision.md#3-colliders-and-layers)). Distances are
   measured to those shapes.
 - **One kind a hit**, and room for eight kinds in a `Resistance`.
-- **`BlastOnHit` and `BlastOnDeath` apply their blast once.** A burning area is a
+- **`BlastOnHit`, the library's `BlastOnDeath` and `Blasts::set_off` apply their blast once.** A burning area is a
   `Blast` entity of its own.
 - **Sixteen `BlastOnHit` entities may be despawned in one frame** and still be
   answered (rockets that end together); the rest of that frame's end without a blast.
 - **A blast applied in step 2 of the frame** (`BlastOnDeath`) measures to where the
   colliders stood at the end of the frame before.
-- **Resistance scales the amount only**, not the push, and a hit scaled to nothing is
+- **Of the parts of one target, the nearest counts**, whatever a game's rule makes
+  each part worth.
+- **The library's resistance scales the amount only**, not the push, and a hit scaled to nothing is
   still a hit. The same for a target exactly at a blast's edge with `edge` 0: it is
   met, with a share of 0.
-- **Not run on a console yet.** It links for the console and passes on a PC and the
-  web; what remains to be measured there is in `console-todo/blast.md`.
+- **A blast within a tenth of a millimetre of a target is on it.** One born of a hit has
+  its middle on the target's surface, give or take a rounding: such a target takes the
+  whole.
 
 Reference: [`Blast`](reference.md#blast), [`Falloff`](reference.md#falloff),
 [`BlastWalls`](reference.md#blastwalls), [`BlastOnHit`](reference.md#blastonhit),
-[`BlastOnDeath`](reference.md#blastondeath), [`BlastHit`](reference.md#blasthit),
-[`Blasted`](reference.md#blasted), [`Resistance`](reference.md#resistance). Back to
+[`BlastHit`](reference.md#blasthit), [`Blasted`](reference.md#blasted),
+[`Blasts`](reference.md#blasts); and the library's
+[`BlastOnDeath`](rules-reference.md#blastondeath) and
+[`Resistance`](rules-reference.md#resistance), taught in [Rules are yours](rules.md). Back to
 the [index](README.md).

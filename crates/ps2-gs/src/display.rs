@@ -480,7 +480,9 @@ impl Screen {
         }
     }
 
-    /// Waits for the start of the next vertical blank (once per TV field).
+    /// Waits for the start of the next vertical blank (once per TV field). Blanks that
+    /// passed before the call do not count: after a frame that took too long, or after
+    /// loading, the next one is as long as any other.
     ///
     /// The thread sleeps until the vertical-blank interrupt wakes it, so other threads get to
     /// run meanwhile. That matters: a loop that only spins would starve ps2link, and the
@@ -489,7 +491,11 @@ impl Screen {
         #[cfg(target_arch = "mips64")]
         unsafe {
             let sema = vsync::sema();
-            kernel::PollSema(sema); // forget a vertical blank that already happened
+            // Forget the vertical blanks that already happened, however many: the kernel
+            // goes on counting past the semaphore's `max_count` (six were waiting after
+            // a program had loaded its drivers). With one left over the wait below would
+            // return at once, and the frame would end in the middle of a picture.
+            while kernel::PollSema(sema) >= 0 {}
             kernel::WaitSema(sema);
         }
         // PC and web: whoever shows the picture decides what a frame is (see `host::set_vsync`).

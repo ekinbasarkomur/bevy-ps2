@@ -31,7 +31,12 @@
 //! Nothing here reads the controller: the camera's flight is a function of the frame.
 //! In the tests the checks come at the end; in the PC's window and on the web page
 //! the flight goes on.
+//!
+//! Built with `--features=measure`, the camera stands still instead and the run prints
+//! the microseconds of a frame for each draw distance and size of piece
+//! (`src/measure.rs`).
 #![no_std]
+#![cfg_attr(feature = "measure", allow(dead_code, unused_imports))]
 extern crate alloc;
 use alloc::format;
 use bevy_app::prelude::*;
@@ -45,6 +50,9 @@ use bevy_ps2::{
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_rt::{println, test::Checks};
+
+#[cfg(feature = "measure")]
+mod measure;
 
 ps2_rt::entry!(main);
 
@@ -185,22 +193,28 @@ struct Story {
 
 fn main() {
     println!("draw-distance");
-    App::new()
+    let mut app = App::new();
+    app
         // The frame clock: the flight is the same frame by frame on every machine.
         .insert_resource(DisplaySettings {
             clock: Clock::Frame,
             ..Default::default()
         })
         .add_plugins(Ps2Plugin)
-        // The custom property `DrawDistance` of an object in Blender becomes its
-        // `DrawWithin` (with `DrawRadius` beside it).
-        .property::<DrawWithin>("DrawDistance")
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (script, fly, slide, sway, hud))
-        .add_systems(First, (note, checks).chain())
-        .run();
+        .add_systems(Update, (slide, sway));
+    #[cfg(not(feature = "measure"))]
+    // The custom property `DrawDistance` of an object in Blender becomes its
+    // `DrawWithin` (with `DrawRadius` beside it).
+    app.property::<DrawWithin>("DrawDistance")
+        .add_systems(Update, (script, fly, hud))
+        .add_systems(First, (note, checks).chain());
+    // (For the times in the documentation only: see `src/measure.rs`.)
+    #[cfg(feature = "measure")]
+    app.add_plugins(measure::plugin);
+    app.run();
 }
 
 fn setup(
@@ -246,11 +260,14 @@ fn setup(
             },
         ));
     }
-    // Crates with a distance of their own, between the rows of the grid.
+    // Crates with a distance of their own, between the rows of the grid. (The timing
+    // run has nothing with a distance of its own: see `src/measure.rs`.)
     let blue = Color(70, 110, 230);
-    commands.spawn((Part::Far, crate_at(8.0, 40.0, blue), DrawWithin::new(150.0)));
-    commands.spawn((Part::Near, crate_at(8.0, -8.0, blue), DrawWithin::new(10.0)));
-    commands.spawn((Part::Always, crate_at(250.0, 8.0, blue), DrawWithin::ALWAYS));
+    if cfg!(not(feature = "measure")) {
+        commands.spawn((Part::Far, crate_at(8.0, 40.0, blue), DrawWithin::new(150.0)));
+        commands.spawn((Part::Near, crate_at(8.0, -8.0, blue), DrawWithin::new(10.0)));
+        commands.spawn((Part::Always, crate_at(250.0, 8.0, blue), DrawWithin::ALWAYS));
+    }
     // And two the game itself hides.
     let grey = Color(90, 90, 90);
     commands.spawn((Part::HiddenNear, crate_at(215.0, 8.0, grey), Hidden));
@@ -287,9 +304,10 @@ fn setup(
         .spawn((
             Reed,
             Transform::from_xyz(170.0, 0.0, 6.0).with_scale(Vec3::splat(2.0)),
-            DrawWithin::new(RADIUS),
         ))
         .id();
+    #[cfg(not(feature = "measure"))]
+    commands.entity(root).insert(DrawWithin::new(RADIUS));
     scenes.spawn_under(reed, root, &mut commands);
 
     commands.spawn((

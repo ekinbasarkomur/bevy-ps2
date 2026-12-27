@@ -717,7 +717,9 @@ fn hud(chicks: Query<&Chick>, mut labels: Query<&mut Text, With<Walked>>, mut sh
     let (Ok(chick), Ok(mut label)) = (chicks.single(), labels.single_mut()) else {
         return;
     };
-    let walked = chick.walked as u32;
+    // To the nearest pixel: hundreds of steps of 3 pixels add up to 801 on one machine and
+    // to 800.996 on a console, whose sums are cut off instead of rounded.
+    let walked = (chick.walked + 0.5) as u32;
     if *shown != walked {
         *shown = walked;
         label.text = format!("Walked {:04}", walked % 10_000);

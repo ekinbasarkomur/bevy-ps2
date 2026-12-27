@@ -11,8 +11,9 @@ volume controls, the fades, the crossfade and a sound placed in the world.
 
 > Volume groups, fades, crossfades, panning and sounds in the world (everything from
 > [Volume controls](#volume-controls-master-music-effects-voice) to
-> [One speaker or two](#one-speaker-or-two)) pass their checks on a PC and in a browser.
-> **They have not been run on a console yet.**
+> [One speaker or two](#one-speaker-or-two)) pass their checks on a PC, in a browser and
+> on a console (`examples/echoes`, 18 checks of what is mixed). Nobody has listened to
+> them on a console yet.
 
 ## Sounds made in code
 
@@ -276,7 +277,9 @@ A game with no emitters pays for none of this: the system returns at its first l
 
 Many sounds belong to something that happens to a thing: it is hit, it dies, its foot
 lands, something walks into it. For these you do not need a system that reads a message
-and calls `audio.play`. Put a component on the thing:
+and calls `audio.play`. Put a component on the thing. (`SoundOnDeath` is not the engine's, which knows no death:
+it is a rule from the library beside it, added with `HealthPlugin` and
+`SoundOnDeathPlugin`: [Rules are yours](rules.md).)
 
 ```rust
 commands.entity(enemy).insert((
@@ -290,7 +293,7 @@ commands.spawn((Collider::sphere(1.5).with_layers(0, PLAYER).as_trigger(), Sound
 | Component | Plays when |
 |---|---|
 | [`SoundOnHit`](reference.md#soundonhit) | the entity is hit (or lands a hit) |
-| [`SoundOnDeath`](reference.md#soundondeath) | its health reaches zero |
+| [`SoundOnDeath`](rules-reference.md#soundondeath) | its health reaches zero (the rules library's: `use rules::SoundOnDeath`) |
 | [`SoundOnEvent`](reference.md#soundonevent) | its animation plays through an event of that name |
 | [`SoundOnEnter`](reference.md#soundonenter) | something begins to overlap its collider |
 
@@ -375,7 +378,8 @@ with a real game's sounds (see the [roadmap](ROADMAP.md)).
 | | |
 |---|---|
 | PS2 | The driver `audsrv.irx` is loaded at start-up from next to the program: `host:` under ps2link, the disc, or the USB stick. `./x` puts it in `target/ps2/<profile>/` and on disc images. If it is missing the game runs silent, `Audio::available()` is false, and the reason is printed |
-| PS2, two speakers | The driver is opened with one channel. At the first frame mixed for two speakers it is asked for two, and keeps them. Not run on a console yet: whether that change is heard (a blip is expected, once) is on the list for the next console run |
+| PS2, two speakers | The driver is opened with one channel. At the first frame mixed for two speakers it is asked for two, and keeps them. The change works on a console; whether it is heard (a blip is expected, once) nobody has listened for yet |
+| PS2, the first sound | What the game mixes is heard about a twentieth of a second later: up to three frames wait in the driver's buffer, so that a late frame is not heard. The driver is started with a hundredth of a second of silence when the sound opens, in the first frame, and takes samples in blocks of 256, so a frame mixes 256 or 512 of them and not always the same number |
 | Web | Browsers only allow sound after a key press or a click, so nothing is heard until then. A frame for two speakers is played on two channels. (The page still gets every frame through the `ps2_audio` import as one sample per moment, and asks the game's export `ps2_audio_pairs` whether there is a left and a right: a page from before that plays such frames on one channel and everything else as it did) |
 | PC, in a window (`./x pc <game> --run`) | Played by the default sound device. The mixer's 24,000 samples a second are stretched to the device's own rate; a frame for one speaker goes to each of the device's channels alike, a frame for two to its left and right. Between the game and the device is a buffer kept about three frames full, as on the console, so a late frame is not heard. If there is no device, or it cannot be opened, one line says so and the game runs silent |
 | PC, in a test or a plain build | Silent: no sound device is touched |

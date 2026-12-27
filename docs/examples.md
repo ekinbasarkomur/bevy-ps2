@@ -101,6 +101,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
 | [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
 | [`texels`](#texels) | Measuring | Textured triangles dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| [`thicket`](#thicket) | Game | A garden cleared with a hoe and fire: health, shells, bursting pods and coming back, all rules of the game's own | [Rules are yours](rules.md) |
 | [`threads`](#threads) | Measuring | Lists the console's threads and their priorities | [Running tests](testing.md#running-tests) |
 | [`tiles`](#tiles) | Game | A side-scrolling scene: tile map, parallax, laid-out text | [2D games](2d.md) |
 | [`trial-bullet`](#trial-bullet) | Measuring | The physics trial on `bullet-physics`, a Rust port of Bullet | [The physics trial](physics-trial.md) |
@@ -184,7 +185,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Run | `./x pc tiles --run` (a window), `./x web tiles --run` (a browser), `./x ps2 tiles --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Cross: jump. In a test and on a console a script plays the first seconds. |
 | Checks | 29 on a PC (`./x pc tiles --test`) |
-| Console | Not run on a console yet |
+| Console | Ran on a real PlayStation 2: 28 of 29, its picture a pixel off in places. That is fixed and not run there again yet |
 | Guide | [2D games](2d.md) |
 | Files | `examples/tiles/src/lib.rs`, and `level.csv` beside it: the tile map |
 
@@ -568,7 +569,7 @@ Every kind of camera the engine has: one that follows a character and stays out 
 | Run | `./x pc cameras --run` (a window), `./x web cameras --run` (a browser), `./x ps2 cameras --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Right stick: look round. Triangle: the next camera. Cross: shake. In a test and on a console a script plays the first seconds. |
 | Checks | 20 on a PC (`./x pc cameras --test`) |
-| Console | Not run on a console yet |
+| Console | Ran on a real PlayStation 2: 17 of 20. The causes are fixed and not run there again yet |
 | Guide | [Cameras](camera.md) |
 | Files | `examples/cameras/src/lib.rs` |
 
@@ -643,7 +644,7 @@ The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, 
 | Run | `./x pc debugs --run` (a window), `./x web debugs --run` (a browser), `./x ps2 debugs --release --run` (a console) |
 | Controls | SELECT + L1 + R1: the overlay. SELECT + L1 + Square: colliders. SELECT + L2 + R2: the fly camera (left stick moves, right stick looks, L1 and R1 down and up, R2 faster). SELECT + START: pause. SELECT + d-pad right: one frame. SELECT + d-pad down: slow motion. In a test and on a console a recording plays the first seconds. |
 | Checks | 41 on a PC (`./x pc debugs --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Debugging a running game](debugging.md) |
 | Files | `examples/debugs/src/lib.rs`, and `script.rs` beside it: the recording and the checks |
 
@@ -688,7 +689,7 @@ The three distances at work: a small city of eight tiles laid out in Blender, wh
 | Run | `./x pc city --run` (a window), `./x web city --run` (a browser), `./x ps2 city --release --run` (a console) |
 | Controls | Left stick: walk. R1 held: run. Right stick: look round. Cross: jump. D-pad left and right: the draw distance (40, 60, 80, 120 m, off). D-pad up: the ground's pieces (64, 32, 16 m). D-pad down: fog. F1, a test and a console: the tour. |
 | Checks | 25 on a PC and in a browser (`./x pc city --release --test`, `./x web city --release --test`) |
-| Console | Not run on a console yet (linked: 3,003 KiB of RAM of 4,096) |
+| Console | Passes its 25 checks (27 December 2026); 3,004 KiB of RAM of 4,096; 14.4 ms of work a frame at the street corner |
 | Guide | [The three distances](distances.md); [the tour of the example](city.md) |
 | Files | `examples/city/src/lib.rs`, `examples/city/src/kinds/` (one file a kind), `examples/city/src/tour.rs` (the tour and the checks), `examples/city/make-city.py` and `make-city.sh` (the city as a Blender file, `art/City.blend`, and its export) |
 
@@ -703,7 +704,7 @@ Draw distance: a camera flies 400 m across a ground of 512 m, and only what is w
 | Run | `./x pc draw-distance --run` (a window), `./x web draw-distance --run` (a browser), `./x ps2 draw-distance --release --run` (a console) |
 | Controls | None: it runs by itself |
 | Checks | 23 on a PC (`./x pc draw-distance --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 23 checks (27 December 2026); the times by distance and piece size are in the guide |
 | Guide | [Draw distance](draw-distance.md) |
 | Files | `examples/draw-distance/src/lib.rs`; `assets/` holds `lod.toml` (the converter's `DrawCell`) and the level and the reed, made by `make-assets.py` |
 
@@ -941,7 +942,7 @@ Sound with controls: volume groups set from a menu, a sound and music that fade,
 | Run | `./x pc echoes --run` (a window), `./x web echoes --run` (a browser), `./x ps2 echoes --release --run` (a console) |
 | Controls | D-pad up and down: pick a volume control. D-pad left and right: change it. Cross: the other tune. Square: the hum on and off. In a test and on a console a script plays the first seconds. |
 | Checks | 18 on a PC (`./x pc echoes --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | Files | `examples/echoes/src/lib.rs`; `assets/` holds two tunes, made by `make-tunes.py` |
 
@@ -1014,7 +1015,7 @@ Level flow by components: two small levels with a door in each. A character walk
 
 ### `hitboxes`
 
-Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
+Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with the rules library's `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
 
 | | |
 |---|---|
@@ -1047,7 +1048,7 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 | Run | `./x pc reactions --run` (a window), `./x web reactions --run` (a browser), `./x ps2 reactions --release --run` (a console) |
 | Controls | Square: the blade swings. Cross: the muzzles fire. In a test and on a console a script swings and fires for the first seconds. |
 | Checks | 19 on a PC (`./x pc reactions --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
 
@@ -1055,16 +1056,31 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 
 ![The example blast on screen](images/examples/blast.png)
 
-Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with a `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
+Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with the library's `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with the rules library's `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
 
 | | |
 |---|---|
 | Run | `./x pc blast --run` (a window), `./x web blast --run` (a browser), `./x ps2 blast --release --run` (a console) |
 | Controls | Cross: a bomb. Square: both blades swing. Circle: the rockets. Triangle: a shot at the first barrel. R1: everything whole again. In a test and on a console a script does each once in the first five seconds. |
 | Checks | 26 on a PC (`./x pc blast --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 26 checks (27 December 2026) |
 | Guide | [Blasts: damage over an area, and kinds of damage](blast.md) |
 | Files | `examples/blast/src/lib.rs`, `examples/blast/make-assets.py` |
+
+### `thicket`
+
+![The example thicket on screen](images/examples/thicket.png)
+
+A small game seen from above, whose every rule is the game's own. A gardener with five health clears a walled garden with a hoe and with thrown ember jars. The beetle's shell takes a quarter of a blow, and fire goes through it. A mossling takes fire twice; the one behind the hedge is sheltered from it. One blow at the first of three spore pods sets off the row, a frame apart, and the gardener who stands too near is hurt once and safe for the next 0.6 seconds. A dewdrop heals. The hoe passes through the scarecrow, a friend, whose rules are typed in Blender. The deathcap's burst kills the gardener, who stands at the gate again a second and a half later. The engine finds who was touched; health, kinds of damage, sides, bursting, healing and coming back are from the library beside it, `crates/rules`, and each thing in the garden is one file in `src/kinds/`.
+
+| | |
+|---|---|
+| Run | `./x pc thicket --run` (a window), `./x web thicket --run` (a browser), `./x ps2 thicket --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Square: swing the hoe. Circle: throw an ember jar. (Keyboard: W A S D, C, F.) In a test and on a console a script plays it through. |
+| Checks | 29 on a PC (`./x pc thicket --test`) |
+| Console | Not run on a console yet |
+| Guide | [Rules are yours: health, damage and death](rules.md) |
+| Files | `examples/thicket/src/lib.rs`, `examples/thicket/src/kinds/`, `examples/thicket/make-assets.py`, `examples/thicket/tests/guide.rs`; the rules in `crates/rules/src/` |
 
 ### `ragdoll`
 
@@ -1075,7 +1091,7 @@ A ragdoll of points and sticks: a figure goes limp at the top of four steps, tum
 | Run | `./x pc ragdoll --run` (a window), `./x web ragdoll --run` (a browser), `./x ps2 ragdoll --release --run` (a console) |
 | Controls | Triangle: go limp, or get up. R2 held: take the point nearest the middle of the screen and move it with the right stick. In a test and on a console a script plays the first seconds. |
 | Checks | 10 on a PC (`./x pc ragdoll --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | Files | `examples/ragdoll/src/lib.rs`, `examples/ragdoll/src/rest.rs`, `examples/ragdoll/make-assets.py` |
 
@@ -1155,7 +1171,7 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Run | `./x pc rope --run` (a window), `./x web rope --run` (a browser), `./x ps2 rope --release --run` (a console) |
 | Controls | Left stick or d-pad: move the trolley. Cross: let the trolley's rope go, or pin it again. Circle: a gust of wind. In a test and on a console a recording plays the first seconds. |
 | Checks | 18 on a PC (`./x pc rope --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
 
@@ -1185,7 +1201,7 @@ Occluders: a street between two rows of tall blocks, with two yards of crates be
 | Run | `./x pc occluders --run` (a window), `./x web occluders --run` (a browser), `./x ps2 occluders --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Right stick: look. Cross: occlusion off and on. Triangle: up above the street and down. Square: the occluders as lines, and a line from everything left out to what hides it. R1 held: run. In a test and on a console the camera walks by itself. |
 | Checks | 22 on a PC (`./x pc occluders --test`) |
-| Console | Not run on a console yet |
+| Console | Passes its 22 checks (27 December 2026), the picture the same to the pixel at all eleven places |
 | Guide | [Occluders](occluders.md) |
 | Files | `examples/occluders/src/lib.rs`; `assets/` holds the street and the reed, made by `make-assets.py` |
 

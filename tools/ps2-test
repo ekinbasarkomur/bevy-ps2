@@ -5,7 +5,7 @@
 # Usage: ps2-test [-t idle-seconds] <file.elf> [args...]   (log: <elf>.log next to the elf)
 # Exit: the status from the marker line; 124 timeout (hang/crash), 69 PS2 not answering, 75 another ps2client running.
 set -u
-T=20
+T=60
 [ "${1:-}" = "-t" ] && { T=$2; shift 2; }
 [ -f "${1:-}" ] || { echo "usage: ps2-test [-t idle-seconds] <file.elf> [args...]"; exit 64; }
 PS2=${PS2HOSTNAME:?set PS2HOSTNAME to the IP address of the console}

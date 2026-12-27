@@ -33,7 +33,11 @@
 //!
 //! On the console and in the tests, for the first [`CHECK_FRAME`] frames a script
 //! presses, so that the automatic checks see the same thing on every machine.
+//!
+//! Built with `--features=measure`, blasts go off one after another instead and the run
+//! prints the microseconds of the frame each goes off in (`src/measure.rs`).
 #![no_std]
+#![cfg_attr(feature = "measure", allow(dead_code))]
 extern crate alloc;
 use alloc::{format, vec::Vec};
 use bevy_app::prelude::*;
@@ -41,13 +45,22 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec3};
 use bevy_ps2::{
-    Blast, BlastHit, BlastOnDeath, BlastOnHit, Blasted, Camera3d, ClearColor, Clock, Collider,
-    Color, Damage, Died, Display, DisplaySettings, Falloff, FrameStats, Health, HitFilter,
-    HitLanded, Hitbox, HitboxWindow, Hurt, InLevel, KnockOnHit, Mesh, Mesh3d, MeshId, Meshes,
-    Projectile, PropertyApp, Ps2Plugin, Region, Resistance, Scenes, Shoot, Text,
+    Blast, BlastHit, BlastOnHit, Blasted, Camera3d, ClearColor, Clock, Collider, Color, Damage,
+    Display, DisplaySettings, Falloff, FrameStats, HitFilter, HitLanded, Hitbox, HitboxWindow,
+    InLevel, Mesh, Mesh3d, MeshId, Meshes, Projectile, Ps2Plugin, Region, Scenes, Shoot, Text,
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
+// Health, the names of kinds of damage, a target that takes less of one, the push of a
+// hit and a thing that bursts when it dies are rules of the game's, from the library
+// beside the engine. The blast itself is the engine's.
+use rules::{
+    BlastOnDeath, BlastOnDeathPlugin, Died, Health, HealthPlugin, Hurt, KnockOnHit, KnockPlugin,
+    Resistance, ResistancePlugin, kind,
+};
+
+#[cfg(feature = "measure")]
+mod measure;
 
 ps2_rt::entry!(main);
 
@@ -62,7 +75,7 @@ const BOTH: HitFilter = HitFilter::mask(DUMMY | BARREL);
 /// metre, falling in a straight line to nothing at 6; a push of 6 metres a second at
 /// the middle; walls shelter.
 const BOMB_AT: Vec3 = Vec3::new(-8.0, 1.0, -1.0);
-const BOMB: Blast = Blast::new(6.0, Damage::new(60.0).of_kind(Damage::FIRE).with_knock(6.0))
+const BOMB: Blast = Blast::new(6.0, Damage::new(60.0).of_kind(kind::FIRE).with_knock(6.0))
     .with_inner(1.0)
     .with_filter(BOTH)
     .blocked_by_walls();
@@ -70,7 +83,7 @@ const BOMB: Blast = Blast::new(6.0, Damage::new(60.0).of_kind(Damage::FIRE).with
 const FUSE: u32 = 30;
 /// What the bomb leaves: 3 of fire to everything within 1.6 metres, at once and every
 /// half second for two seconds.
-const PATCH: Blast = Blast::new(1.6, Damage::new(3.0).of_kind(Damage::FIRE))
+const PATCH: Blast = Blast::new(1.6, Damage::new(3.0).of_kind(kind::FIRE))
     .with_falloff(Falloff::None)
     .with_filter(BOTH)
     .burning(0.5, 2.0);
@@ -80,7 +93,7 @@ const PATCH: Blast = Blast::new(1.6, Damage::new(3.0).of_kind(Damage::FIRE))
 const FIRE_ARM: Vec3 = Vec3::new(0.0, 1.0, 1.0);
 const PLAIN_ARM: Vec3 = Vec3::new(4.5, 1.0, 1.0);
 const CUT: Damage = Damage::new(10.0);
-const FLAME: Blast = Blast::new(2.5, Damage::new(12.0).of_kind(Damage::FIRE)).with_filter(BOTH);
+const FLAME: Blast = Blast::new(2.5, Damage::new(12.0).of_kind(kind::FIRE)).with_filter(BOTH);
 const BLADE: f32 = 1.2;
 /// An arm's turn, in degrees, frame by frame from the one its swing starts on.
 const SWING: [f32; 5] = [-60.0, -30.0, 0.0, 30.0, 60.0];
@@ -91,7 +104,7 @@ const MUZZLES: [Vec3; 2] = [Vec3::new(9.0, 1.0, 3.0), Vec3::new(14.0, 1.0, 3.0)]
 const ROCKET: Damage = Damage::new(8.0);
 const ROCKET_RADIUS: f32 = 0.15;
 const BURST: Blast =
-    Blast::new(3.0, Damage::new(30.0).of_kind(Damage::FIRE).with_knock(4.0)).with_filter(BOTH);
+    Blast::new(3.0, Damage::new(30.0).of_kind(kind::FIRE).with_knock(4.0)).with_filter(BOTH);
 /// The near face of the wall the second rocket meets (`Backstop` in the level).
 const BACKSTOP: f32 = -5.0;
 
@@ -207,16 +220,27 @@ fn main() {
         ..Default::default()
     })
     .add_plugins(Ps2Plugin)
+    // The game's rules, each one it uses.
+    .add_plugins((
+        HealthPlugin,
+        ResistancePlugin,
+        KnockPlugin,
+        BlastOnDeathPlugin,
+    ))
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
-    // What an object of the level is, is said in Blender: these two custom
-    // properties become the engine's components of the same names.
-    .property::<Health>("Health")
-    .property::<BlastOnDeath>("BlastOnDeath")
-    .add_systems(Startup, setup)
-    .add_systems(Update, (dress, act, burn_fuses, swing, record, hud).chain())
-    .add_systems(First, checks);
-    #[cfg(feature = "debug")]
+    .add_systems(Startup, setup);
+    // What an object of the level is, is said in Blender: these two custom properties
+    // become the rules' components of the same names.
+    rules::health::properties(&mut app);
+    rules::blast::properties(&mut app);
+    #[cfg(not(feature = "measure"))]
+    app.add_systems(Update, (dress, act, burn_fuses, swing, record, hud).chain())
+        .add_systems(First, checks);
+    // (For the times in the documentation only: see `src/measure.rs`.)
+    #[cfg(feature = "measure")]
+    app.add_systems(Update, dress).add_plugins(measure::plugin);
+    #[cfg(all(feature = "debug", not(feature = "measure")))]
     {
         app.add_plugins(bevy_ps2::DebugPlugin)
             .add_systems(Update, (bevy_ps2::draw_blasts, bevy_ps2::draw_hit_areas));
@@ -263,7 +287,7 @@ fn setup(
             "fire proof" => {
                 commands
                     .entity(dummy)
-                    .insert(Resistance::NONE.taking(Damage::FIRE, 0.5));
+                    .insert(Resistance::NONE.taking(kind::FIRE, 0.5));
             }
             _ => {}
         }
@@ -677,7 +701,7 @@ fn checks(
                 close(hit.distance, metres as f32)
                     && close(hit.share, 1.2 - 0.2 * metres as f32)
                     && hit.centre == BOMB_AT
-                    && hit.damage.kind == Damage::FIRE
+                    && hit.damage.kind == kind::FIRE
             })
         }),
     );
@@ -744,7 +768,7 @@ fn checks(
         burned.len() == 5
             && burned
                 .iter()
-                .all(|&(_, amount, kind)| amount == 3.0 && kind == Damage::FIRE)
+                .all(|&(_, amount, kind)| amount == 3.0 && kind == kind::FIRE)
             && close(taken("1 m"), 75.0)
             && close(taken("owner"), 0.0)
             && close(taken("2 m"), 48.0),
@@ -788,8 +812,8 @@ fn checks(
         "the burning blade: its 10 and the whole 12 of the fire on the dummy it touched, in one frame",
         touched.len() == 2
             && touched[0].0 == touched[1].0
-            && (touched[0].1, touched[0].2) == (10.0, Damage::PHYSICAL)
-            && (touched[1].1, touched[1].2) == (12.0, Damage::FIRE)
+            && (touched[0].1, touched[0].2) == (10.0, kind::PHYSICAL)
+            && (touched[1].1, touched[1].2) == (12.0, kind::FIRE)
             && (SWING_ON + 1..=SWING_ON + 4).contains(&touched[0].0),
     );
     t.check(
@@ -825,7 +849,7 @@ fn checks(
         hurts("plain touched")
             .iter()
             .map(|hurt| (hurt.1, hurt.2))
-            .eq([(10.0, Damage::PHYSICAL)])
+            .eq([(10.0, kind::PHYSICAL)])
             && met("plain near") == 0
             && met("plain other") == 0
             && blasts_of(edge(Edge::Plain)).is_empty(),
@@ -851,8 +875,8 @@ fn checks(
             && first[0].1.centre.distance(Vec3::new(9.0, 1.0, -2.5)) < 0.01
             && struck.len() == 2
             && struck[0].0 == struck[1].0
-            && (struck[0].1, struck[0].2) == (8.0, Damage::PHYSICAL)
-            && (struck[1].1, struck[1].2) == (30.0, Damage::FIRE),
+            && (struck[0].1, struck[0].2) == (8.0, kind::PHYSICAL)
+            && (struck[1].1, struck[1].2) == (30.0, kind::FIRE),
     );
     // The dummy beside is 1.5 m to the side and 0.5 m further on: 1.081 m from the
     // point to its near side, so 0.64 of 30.
@@ -900,7 +924,7 @@ fn checks(
                 health.max == 10.0
                     && on_death.blast.radius == 2.5
                     && on_death.blast.damage
-                        == Damage::new(30.0).of_kind(Damage::FIRE).with_knock(4.0)
+                        == Damage::new(30.0).of_kind(kind::FIRE).with_knock(4.0)
                     && on_death.blast.filter == BOTH
             }),
     );
@@ -924,7 +948,7 @@ fn checks(
         hurts("bystander")
             .iter()
             .map(|hurt| (hurt.0, hurt.2))
-            .eq([(SHOT_ON + 4, Damage::FIRE)])
+            .eq([(SHOT_ON + 4, kind::FIRE)])
             && close(taken("bystander"), 12.0),
     );
     t.check(

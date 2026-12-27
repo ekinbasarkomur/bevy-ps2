@@ -43,6 +43,10 @@ mod imp {
         converted: Vec<i16>,
     }
 
+    /// Samples of silence that start the driver: one of the blocks it feeds the sound
+    /// chip with, a hundredth of a second.
+    const START: usize = 256;
+
     /// Asks the driver for a format; true if it accepts.
     fn set_format(freq: c_int, channels: c_int) -> bool {
         let mut format = Format {
@@ -91,12 +95,20 @@ mod imp {
                 for (freq, channels) in [(rate, 1), (rate, 2), (rate * 2, 2)] {
                     if set_format(freq, channels) {
                         audsrv_set_volume(100); // the driver's maximum
-                        return Some(Output {
+                        let mut output = Output {
                             faster: (freq / rate) as usize,
                             channels: channels as usize,
                             asked_for_stereo: channels == 2,
                             converted: Vec::new(),
-                        });
+                        };
+                        // The driver begins to play, and so to empty its buffer, when it is
+                        // first handed samples, but says from the start that half of the
+                        // buffer (1280 of our samples) is waiting. That is more than the
+                        // three frames `wanted` keeps queued at 60 frames a second (1200):
+                        // without this block of silence nothing would ever be wanted, and
+                        // the game would stay silent.
+                        output.queue(&[0; START]);
+                        return Some(output);
                     }
                 }
                 printf(c"audio: the sound driver accepted none of the formats tried\n".as_ptr());

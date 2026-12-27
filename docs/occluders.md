@@ -21,8 +21,9 @@ level 82 % fewer triangles are drawn.
 
 ![The example on screen: a street between two rows of blocks](images/examples/occluders.png)
 
-Not run on a console yet: the numbers on this page are from a PC, where the counts of
-meshes and triangles are the same as a console's and the times are not.
+Run on a console: it leaves out the same meshes there as on a PC, and the picture is the
+same to the pixel at all eleven places. The job costs 2 to 5 ms a frame there, so it pays
+only where much stands behind your occluders ([What it costs](#what-it-costs)).
 
 ## Contents
 
@@ -494,8 +495,8 @@ places.
 - **The engine cannot check your boxes.** One that is not solid leaves out what can
   be seen.
 - **At most 16 occluders a frame.**
-- **Not run on a console.** What it costs there has not been measured;
-  [`console-todo/occluders.md`](../console-todo/occluders.md) says what to measure.
+- **On a console it can cost more than it saves.** See the table below: measure your own
+  level with it on and off.
 
 ## What it costs
 
@@ -537,8 +538,32 @@ So on a PC it costs some tens of microseconds and spares the renderer 511 meshes
 draws in software, where the time goes to pixels, and hidden things have few (the
 whole frame took 13.4 ms with occlusion and 13.6 ms without). On a console the work
 saved is real work, turning and lighting every corner of every hidden mesh and
-sending it to the graphics chip, and the job itself will be slower than here.
+sending it to the graphics chip, and the job itself is slower than here.
 
-**Not run on a console.** Neither the cost nor the saving has been measured there.
-[`console-todo/occluders.md`](../console-todo/occluders.md) lists what to measure
-first. Until it has been, treat the 82 % as triangles and not as time.
+**Time, on a console** (PAL, 50 Hz, a release build, 27 December 2026; the mean of 50
+frames at each place, in microseconds; a frame has 20,000). "The job" is what the
+engine's work before drawing takes more with occlusion on.
+
+| Place | Whole frame, off | On | Saved | The job | Drawing 3D, off | On | Triangles, off | On |
+|---|---|---|---|---|---|---|---|---|
+| Along the street | 17,831 | 11,799 | **6,032** | 4,197 | 15,350 | 5,069 | 6,745 | 601 |
+| Into an alley | 12,096 | 11,498 | 598 | 2,763 | 9,569 | 6,247 | 2,428 | 380 |
+| Facing a block | 11,608 | 11,284 | 324 | 2,555 | 9,121 | 6,247 | 2,146 | 370 |
+| Across a corner | 10,961 | 11,602 | −641 | 2,440 | 8,465 | 6,657 | 1,649 | 490 |
+| Past the eaves | 11,870 | 12,314 | −444 | 2,623 | 9,349 | 7,199 | 2,103 | 735 |
+| Through the arch | 8,168 | 10,139 | −1,971 | 1,851 | 5,657 | 5,786 | 425 | 365 |
+| From a roof | 15,949 | 16,345 | −396 | 4,666 | 13,422 | 9,183 | 5,586 | 3,008 |
+| From above, 400 m | 18,676 | 18,823 | −147 | 146 | 16,146 | 16,147 | 8,980 | 8,980 |
+| 60 m up, looking down | 16,893 | 15,287 | 1,606 | 4,785 | 14,406 | 8,009 | 6,450 | 2,606 |
+
+- **It pays in the dear views and costs in the cheap ones.** It evens frames out: the
+  longest frame at street level goes from 17.8 ms to 12.3. If your worst view already
+  fits the frame, leave it off.
+- **The job is a list of everything first**: 1.9 ms with 13 meshes to test, 4.2 ms with
+  533 and 90 copies. So it costs least in a level of few entities.
+- **`max_occluders(4)` is not worth it here**: it takes 0.1 ms off at most street-level
+  places, and loses 0.7 ms in the alley and 2.0 ms from the roof, where the boxes given
+  up were hiding something. Keep the default of 8.
+
+To repeat it: `./x ps2 occluders --release --features=measure --test` prints the whole
+table (`examples/occluders/src/measure.rs`). A normal build has none of that.

@@ -30,13 +30,15 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::Vec3;
 use bevy_ps2::{
-    Camera3d, ClearColor, Clock, Collider, Collision, Color, Damage, Died, Display,
-    DisplaySettings, FirstHit, FrameStats, Health, Hidden, HitFilter, HitLanded, Hurt, InLevel,
-    Launch, Magazine, Mesh, Mesh3d, Meshes, OnHit, Projectile, ProjectileStopped, Ps2Plugin,
-    Region, Scenes, Shoot, Shot, StoppedBy, Team, Text,
+    Camera3d, ClearColor, Clock, Collider, Collision, Color, Damage, Display, DisplaySettings,
+    FirstHit, FrameStats, Hidden, HitFilter, HitLanded, InLevel, Launch, Magazine, Mesh, Mesh3d,
+    Meshes, OnHit, Projectile, ProjectileStopped, Ps2Plugin, Region, Scenes, Shoot, Shot,
+    StoppedBy, Text,
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
+// Health and teams are rules of the game's, from the library beside the engine.
+use rules::{Died, Health, HealthPlugin, Hurt, Team};
 
 ps2_rt::entry!(main);
 
@@ -134,6 +136,7 @@ fn main() {
         ..Default::default()
     })
     .add_plugins(Ps2Plugin)
+    .add_plugins(HealthPlugin)
     .insert_resource(ClearColor(SKY))
     .insert_resource(Story {
         bounce_low: f32::MAX,
