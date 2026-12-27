@@ -510,8 +510,38 @@ fn enlist_layers(mut world: DeferredWorld, context: HookContext) {
 #[inline]
 fn release_layers(mut world: DeferredWorld, context: HookContext) {
     let blended = world.get::<AnimationBlend>(context.entity).is_some();
-    if let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) {
-        player.driven = if blended { BLEND } else { FREE };
+    let Some(mut player) = world.get_mut::<AnimationPlayer>(context.entity) else {
+        return;
+    };
+    player.driven = if blended { BLEND } else { FREE };
+    // The bones that only the layers moved go back to how they stand in the file, as
+    // they do when one layer goes out ([`Layer::leave`]): nothing else will write them
+    // again, and they would keep the last layered pose. The bones the base moves too
+    // are posed by the player from the next frame on.
+    let scene = player.scene;
+    let mut object = 0;
+    loop {
+        let moved = world
+            .get::<AnimationLayers>(context.entity)
+            .and_then(|layers| layers.poses.get(object))
+            .map(|pose| pose.1);
+        let Some(moved) = moved else {
+            break;
+        };
+        if moved == 4
+            && let Some(bone) = world
+                .get::<AnimationPlayer>(context.entity)
+                .and_then(|player| player.entities.get(object).copied())
+            && let Some(rest) = world
+                .get_resource::<Scenes>()
+                .and_then(|scenes| scenes.objects_of(scene).get(object))
+                .map(|object| object.transform)
+            && let Some(mut transform) = world.get_mut::<Transform>(bone)
+            && *transform != rest
+        {
+            *transform = rest;
+        }
+        object += 1;
     }
 }
 
@@ -758,6 +788,50 @@ mod tests {
         let same = add(&base, &rest, &rest, 1.0);
         assert!(same.rotation.angle_between(base.rotation) < 1e-5);
         assert_eq!(same.scale, base.scale);
+    }
+
+    #[test]
+    fn removing_the_layers_puts_back_the_bones_they_alone_moved() {
+        use crate::scene::{FREE, LAYERS};
+        let mut world = World::new();
+        let mut scenes = Scenes::default();
+        let scene = scenes.add_objects_for_test(
+            ["Hips", "Arm", "Torso"]
+                .map(|name| Object::for_test(name.into(), None))
+                .into(),
+        );
+        world.insert_resource(scenes);
+        // Three bones, each somewhere a layered pose left it.
+        let posed = Transform::from_xyz(5.0, 0.0, 0.0);
+        let bones: Vec<Entity> = (0..3).map(|_| world.spawn(posed).id()).collect();
+        let figure = world
+            .spawn((
+                AnimationPlayer {
+                    scene,
+                    entities: bones.clone(),
+                    animation: None,
+                    time: 0.0,
+                    speed: 1.0,
+                    repeat: true,
+                    fresh: false,
+                    span: Default::default(),
+                    driven: FREE,
+                },
+                AnimationLayers {
+                    // Last frame: the base alone moved the hips, a layer alone the
+                    // arm, both the torso.
+                    poses: alloc::vec![(posed, 1), (posed, 4), (posed, 5)],
+                    ..AnimationLayers::default()
+                },
+            ))
+            .id();
+        assert_eq!(world.get::<AnimationPlayer>(figure).unwrap().driven, LAYERS);
+        world.entity_mut(figure).remove::<AnimationLayers>();
+        let at = |bone: usize| *world.get::<Transform>(bones[bone]).unwrap();
+        // The arm is back as it stands in the file; the player poses the other two.
+        assert_eq!(at(1), Transform::IDENTITY);
+        assert_eq!((at(0), at(2)), (posed, posed));
+        assert_eq!(world.get::<AnimationPlayer>(figure).unwrap().driven, FREE);
     }
 
     #[test]

@@ -31,9 +31,11 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`blast`](#blast) | One feature | A bomb, a burning blade, rockets and a chain of barrels: damage over an area that falls off with distance | [Blasts](blast.md) |
 | [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
 | [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
+| [`bot`](#bot) | One feature | A state machine in five steps: a bot that notices, chases and searches; the game's own state beside it | [ECS and state machines](ecs-and-state-machines.md) |
 | [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bumps`](#bumps) | One feature | Every kind of collision: a character, triggers, overlaps, rays | [Collision and movement](collision.md) |
 | [`cameras`](#cameras) | One feature | Every kind of camera round one character and one wall | [Cameras](camera.md) |
+| [`city`](#city) | One feature | The three distances in a small city: tiles loaded, things spawned and things drawn by distance, each kind with its own; buildings in three levels of detail | [The three distances](distances.md), [the tour](city.md) |
 | [`climb`](#climb) | One feature | Climbing along a ledge, up and over a wall | [Climbing: the body on a spring](collision.md#2e-climbing-the-body-on-a-spring) |
 | [`cubes`](#cubes) | One feature | 3D: lit cubes, a camera, a depth buffer | [Performance: 3D](performance.md#3d) |
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
@@ -105,6 +107,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`tweens`](#tweens) | One feature | Easing curves, delays, cooldowns, fixed steps, seeded random numbers | [Time, tweens and random numbers](time.md) |
 | [`vu1test`](#vu1test) | Measuring | The vector unit's programs compared with the Rust reference | [Architecture](ARCHITECTURE.md) |
 | [`walker`](#walker) | One feature | A capsule character and a third-person camera | [A capsule, crouching and a ledge guard](collision.md#a-capsule-crouching-and-a-ledge-guard), [Keeping it out of walls](camera.md#2-keeping-it-out-of-walls) |
+| [`workflow`](#workflow) | One feature | Kinds, every type of field, copies of a prop with their own values, `Ready`, a spawner, bots with bones; the list file and the checks | [From Godot to Blender + bevy-ps2](workflow/README.md) |
 
 ## Small complete games
 
@@ -142,15 +145,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example bricks on screen](images/examples/bricks.png)
 
-**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine.
+**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine: its phases (serve, play, lost, cleared) are a Bevy state with a system for each, a new game is set up when a finished one is left (`OnExit`), and the bat is steered by actions read from its own `ActionState`.
 
 | | |
 |---|---|
 | Run | `./x pc bricks --run` (a window), `./x web bricks --run` (a browser), `./x ps2 bricks --release --run` (a console) |
 | Controls | Left stick or d-pad: move the bat. Cross: serve the ball. START: play again. In a test and on a console a script plays the first seconds. |
 | Checks | 7 on a PC (`./x pc bricks --test`) |
-| Console | Passed on a real PlayStation 2 |
-| Guide | [Sounds made in code](audio.md#sounds-made-in-code) |
+| Console | Passed on a real PlayStation 2. Not run there again since its phases became a Bevy state and its controls actions |
+| Guide | [Sounds made in code](audio.md#sounds-made-in-code), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/bricks/src/lib.rs` |
 
 ### `forage`
@@ -187,15 +190,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example hopper on screen](images/examples/hopper.png)
 
-**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again.
+**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again. No system of the game moves the hopper: it has a `MoveIntent` and a `FaceMovement` and the engine walks it; a script writes the intent first, and then the hopper is handed to the controller by two components (`PlayerInput`, `MoveFromAction`). The gems and the goal are components made from the level's properties (`app.property`).
 
 | | |
 |---|---|
 | Run | `./x pc hopper --run` (a window), `./x web hopper --run` (a browser), `./x ps2 hopper --release --run` (a console) |
 | Controls | Left stick or d-pad: move. Cross: jump. START: start again. In a test and on a console a script plays the first seconds. |
 | Checks | 12 on a PC (`./x pc hopper --test`) |
-| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character` |
-| Guide | [The character controller](collision.md#5-the-character-controller) |
+| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character`, and then to a `MoveIntent` |
+| Guide | [The character controller](collision.md#5-the-character-controller), [Moving by intent](collision.md#moving-by-intent-components), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/hopper/src/lib.rs`; `assets/` holds the pond, its collision, the hopper and the gem; `art/Pond.blend` is the source |
 
 ### `gleamway`
@@ -211,7 +214,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Checks | 33 on a PC (`./x pc gleamway --test`) |
 | Console | Not run on a console yet |
 | Guide | [A whole small game](showcase.md) |
-| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
+| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level; the character and the camera found by marker, the pond's `Pickup` and `Goal` properties as components) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
 
 ## One feature each
 
@@ -412,7 +415,7 @@ Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built fro
 
 ![The example bumps on screen](images/examples/bumps.png)
 
-What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays.
+What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays. What the two triggers mean is decided in the scene file: their properties `Opens` and `Finish` become components (`app.property`). The walk is `Character::walk` called by the game, on purpose: the example's own camera and its watcher run after the walk in the same frame, which a system of a game cannot do after the engine's `MoveIntent` job ([`motor`](#motor) walks by intent).
 
 | | |
 |---|---|
@@ -442,7 +445,7 @@ Collision for things that move: a ball bounced round a small level and a capsule
 
 ![The example walker on screen](images/examples/walker.png)
 
-A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head.
+A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head. The game calls `Character::crouch` and `Character::walk` itself, on purpose: this is the example of those calls. [`motor`](#motor) walks the same way by a `MoveIntent` component, with no system of the game.
 
 | | |
 |---|---|
@@ -495,6 +498,19 @@ Aim assist by property: a small range made by a script the way Blender would exp
 | Console | Not run on a console yet |
 | Guide | [Your own properties as components](BLENDER.md#your-own-properties-as-components), [Aim assist by property](collision.md#aim-assist-by-property) |
 | Files | `examples/aim-targets/src/lib.rs`, `examples/aim-targets/make-assets.py` |
+
+### `workflow`
+
+A yard laid out as Blender would export it and set up by **kinds**, the way a scene of nodes with scripts is in Godot: `Guard`, `Crate`, `Lamp` and `Door` are one Rust type and one file each, an object says which it is with the property `Kind`, and its fields are custom properties with defaults in the code. A prop's root holds its copies' defaults and one copy changes two of them; a door names another object and gets its entity; `Ready` comes for the copies before the level; a spawner makes three guards, two at a time. A guard's figure is a character with bones and two animations, and every guard, placed or spawned, walks or looks about in its own time. Between them the kinds use every type of field. A second level has a mistake in every object, which the build reports and the game shows the effect of. One post looks for the door by its name (`LookFor`, a property made a component by a rule that waits for the whole scene: [Properties that name other things](workflow/scene-rules.md)), and the example measures when a kind is set up in the frame its level arrives in ([Setup and teardown of one object](lifecycle/objects.md#when-setup-runs)).
+
+| | |
+|---|---|
+| Run | `./x pc workflow --run` (a window), `./x web workflow --run` (a browser), `./x ps2 workflow --release --run` (a console) |
+| Controls | None: the guard walks its round |
+| Checks | 38 on a PC (`./x pc workflow --test`); `python3 tools/props.py --self-test` checks the converter on its two levels; `tools/blender/test-addon.sh` builds a scene like it in Blender |
+| Console | Not run on a console yet |
+| Guide | [From Godot to Blender + bevy-ps2](workflow/README.md), and every page of that folder |
+| Files | `examples/workflow/src/lib.rs`, `examples/workflow/src/kinds/` (one file a kind), `examples/workflow/make-assets.py`, `examples/workflow/assets/properties.json` (written by the build) |
 
 ### `fog`
 
@@ -558,7 +574,7 @@ Every kind of camera the engine has: one that follows a character and stays out 
 
 ![The example levels on screen](images/examples/levels.png)
 
-Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers.
+Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers. It switches by calling `Levels` and asking it every frame how far it is, on purpose: it is the example of those calls (steps 2 to 6 of the guide). The same by components and messages is [`doors`](#doors).
 
 | | |
 |---|---|
@@ -658,6 +674,21 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 | Console | Not run on a console yet |
 | Guide | [Automatic levels of detail](lod.md) |
 | Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `city`
+
+![The example city on screen](images/examples/city.png)
+
+The three distances at work: a small city of eight tiles laid out in Blender, where what is in memory (the load radius), what exists (the spawn radius) and what is drawn (the draw distance) are each decided by how far the player is. Every kind of thing has its own distances and is one Rust file: buildings exist from 220 m and are always drawn, in three levels of detail made three ways; cars exist from 120 m, are drawn within 40 m and drive on unseen; bins exist within 40 m and are drawn within 30 m, except one copy that says otherwise on its marker; a lamp's glow gets its distance in code; pedestrians come from spawners and rest their bones while not drawn. Fog, the draw distance and the size of the ground's pieces change at a key press, with the counts on screen. A tour of 310 m measures all of it.
+
+| | |
+|---|---|
+| Run | `./x pc city --run` (a window), `./x web city --run` (a browser), `./x ps2 city --release --run` (a console) |
+| Controls | Left stick: walk. R1 held: run. Right stick: look round. Cross: jump. D-pad left and right: the draw distance (40, 60, 80, 120 m, off). D-pad up: the ground's pieces (64, 32, 16 m). D-pad down: fog. F1, a test and a console: the tour. |
+| Checks | 25 on a PC and in a browser (`./x pc city --release --test`, `./x web city --release --test`) |
+| Console | Not run on a console yet (linked: 3,051 KiB of RAM of 4,096) |
+| Guide | [The three distances](distances.md); [the tour of the example](city.md) |
+| Files | `examples/city/src/lib.rs`, `examples/city/src/kinds/` (one file a kind), `examples/city/src/tour.rs` (the tour and the checks), `examples/city/make-city.py` and `make-city.sh` (the city as a Blender file, `art/City.blend`, and its export) |
 
 ### `draw-distance`
 
@@ -774,7 +805,7 @@ Animation layers: five copies of one figure. The legs walk while a layer holds a
 |---|---|
 | Run | `./x pc layers --run` (a window), `./x web layers --run` (a browser), `./x ps2 layers --release --run` (a console) |
 | Controls | Cross: ease the first copy's aim layer out, or in again. Square: the fifth copy's breathing off or on |
-| Checks | 9 on a PC (`./x pc layers --test`) |
+| Checks | 10 on a PC (`./x pc layers --test`) |
 | Console | Not run on a console yet |
 | Guide | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
@@ -961,7 +992,7 @@ Level flow by components: two small levels with a door in each. A character walk
 |---|---|
 | Run | `./x pc doors --run` (a window), `./x web doors --run` (a browser), `./x ps2 doors --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. In a test and on a console a recording holds the stick forward. |
-| Checks | 13 on a PC (`./x pc doors --test`) |
+| Checks | 16 on a PC (`./x pc doors --test`) |
 | Console | Not run on a console yet |
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
@@ -1094,7 +1125,7 @@ How a game's code runs, shown by the game itself: a tiny game with states (title
 |---|---|
 | Run | `./x pc lifecycle --run` (a window), `./x web lifecycle --run` (a browser), `./x ps2 lifecycle --release --run` (a console) |
 | Controls | START: begin, pause, resume, back to the title. Cross: catch a star (three end the game). On the title, Square asks for the state the game is in with `set`, Triangle with `set_if_different`. In a test and on a console a recording presses them for the first 80 frames. |
-| Checks | 29 on a PC (`./x pc lifecycle --test`) |
+| Checks | 35 on a PC (`./x pc lifecycle --test`) |
 | Console | Not run on a console yet |
 | Guide | [How a game runs](lifecycle/README.md) |
 | Files | `examples/lifecycle/src/lib.rs` |
@@ -1113,6 +1144,21 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
 
+### `bot`
+
+![The example bot on screen](images/examples/bot.png)
+
+The worked example of the guide "ECS and state machines". Two bots, each with its own state in a component (`enum Bot { Idle, Notice, Chase, Search }`), and three systems that are the whole machine: `decide` (the only one that changes the state), `enter` (once on entering, found with `Changed<Bot>`), `act` (every frame). A `Delay` ends the states that end by themselves, a `Spotted` message tells when a bot gives chase, and a Bevy state for the whole game (`Playing`, `Caught`) stops the machine and shows its words with `OnEnter` and `DespawnOnExit`. The guide builds it in five steps; this is the fifth.
+
+| | |
+|---|---|
+| Run | `./x pc bot --run` (a window), `./x web bot --run` (a browser), `./x ps2 bot --release --run` (a console) |
+| Controls | Left stick or d-pad: move. START, once caught: play again. In a test and on a console a recording plays the first 8.6 seconds. |
+| Checks | 14 on a PC (`./x pc bot --test`) |
+| Console | Not run on a console yet |
+| Guide | [ECS and state machines](ecs-and-state-machines.md) |
+| Files | `examples/bot/src/lib.rs`; `examples/bot/tests/guide.rs` holds the guide's earlier steps and its other snippets, compiled |
+
 ## Measuring and diagnosing
 
 ### `selftest`
@@ -1123,7 +1169,7 @@ Checks that the basics behave on the real console: 64-bit and 128-bit integers, 
 |---|---|
 | Run | `./x pc selftest --test`, `./x web selftest --test`, `./x ps2 selftest --release --test` (a console). There is no picture |
 | Controls | None: it prints its lines and ends |
-| Checks | 25 on a PC (`./x pc selftest --test`) |
+| Checks | 28 on a PC (`./x pc selftest --test`) |
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Writing checks](testing.md#writing-checks) |
 | Files | `examples/selftest/src/lib.rs` |
@@ -1196,7 +1242,7 @@ The vector unit step by step: it runs both of the unit's programs (one white lig
 |---|---|
 | Run | `./x pc vu1test --test`, `./x web vu1test --test`, `./x ps2 vu1test --release --test` (a console). On a PC and the web the reference is the program, so only the console run compares the two |
 | Controls | None: it runs its steps and ends |
-| Checks | 18 on a PC (`./x pc vu1test --test`), 22 on a console |
+| Checks | 20 on a PC (`./x pc vu1test --test`), 28 on a console |
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Architecture](ARCHITECTURE.md) |
 | Files | `examples/vu1test/src/lib.rs` |

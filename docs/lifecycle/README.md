@@ -13,7 +13,7 @@ the order in which its own code runs, shows it on screen, and checks it.
 ```sh
 ./x pc lifecycle --run     # a window: Enter is START, Space is ✕, C is □, F is △
 ./x web lifecycle --run    # the same in a browser
-./x pc lifecycle --test    # its 29 checks
+./x pc lifecycle --test    # its 35 checks
 ```
 
 ![The example lifecycle on screen: on the left what ran in the last frame in which a state changed, on the right what ran in the frame before this one](../images/lifecycle-screen.png)
@@ -25,7 +25,7 @@ playing to over, line by line. Right: the frame before this one.*
 what an entity, a component, a system, a resource and a query are.
 
 **Not run on a console yet.** The orders on these pages were checked on a PC and in a
-browser, where `examples/lifecycle` passes its 29 checks; the example links for the
+browser, where `examples/lifecycle` passes its 35 checks; the example links for the
 console (2304 KiB of the 4096 KiB a program may have). The game's code and Bevy's
 scheduler are the same on all three, but nobody has watched it on a TV.
 
@@ -90,3 +90,7 @@ schedule is the system in** (these pages), and **which entities does its query f
   loading.
 - [`examples/tweens`](../../examples/tweens/src/lib.rs): `FixedUpdate` at a rate of its
   own.
+
+**Next:** this chapter says *when* code runs. [ECS and state machines](../ecs-and-state-machines.md)
+says how to cut a game into components, systems and states, with a bot built in five
+steps ([`examples/bot`](../../examples/bot/src/lib.rs)).

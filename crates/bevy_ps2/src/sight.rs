@@ -630,10 +630,34 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
 /// ([`LineOfSight::of_layers`]). Beside it: `Range` (metres), `Cone` (degrees to each
 /// side of straight ahead; 180 is all round), `EyeHeight` (metres), `Memory` (seconds),
 /// `Every` (frames) and `Blockers` (a layer mask). Text (a name to look for) gives
-/// none: looking for one named object is set in code, with [`LineOfSight::of`].
+/// none here: looking for one named object is the rule below.
 impl crate::FromProperty for LineOfSight {
     fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
-        let mut sight = LineOfSight::of_layers(value.number()? as u16);
+        Some(LineOfSight::of_layers(value.number()? as u16).with_properties(all))
+    }
+}
+
+/// `app.property_in_scene::<LineOfSight>("LookFor")`: the property names one object of
+/// the same scene, and the object it is on looks for that one ([`LineOfSight::of`]).
+/// The same numbers beside it as for the layers: `Range`, `Cone`, `EyeHeight`,
+/// `Memory`, `Every`, `Blockers`.
+impl crate::FromScene for LineOfSight {
+    fn from_scene(
+        value: &crate::Value,
+        all: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(target) = scene.named(value) {
+            entity.insert(LineOfSight::of(target).with_properties(all));
+        }
+    }
+}
+
+impl LineOfSight {
+    /// The same, with what the companion properties set.
+    fn with_properties(self, all: &crate::Properties) -> LineOfSight {
+        let mut sight = self;
         let number = |name| all.number(name);
         sight.range = number("Range").unwrap_or(sight.range);
         if let Some(degrees) = number("Cone") {
@@ -643,7 +667,7 @@ impl crate::FromProperty for LineOfSight {
         sight.memory = number("Memory").unwrap_or(sight.memory);
         sight.every = number("Every").map_or(sight.every, |frames| frames.max(1.0) as u8);
         sight.blockers = number("Blockers").map_or(sight.blockers, |layers| layers as u16);
-        Some(sight)
+        sight
     }
 }
 
@@ -1117,5 +1141,30 @@ mod tests {
         let usual = GroundProbe::from_property(&Value::Number(5.0), &Properties::default());
         assert_eq!(usual, Some(GroundProbe::new(5.0)));
         assert!(GroundProbe::from_property(&name, &all).is_none());
+    }
+
+    #[test]
+    fn looking_for_one_object_by_its_name() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        let (guard, player) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let all = Properties(alloc::vec![
+            (String::from("LookFor"), Value::Text(String::from("Player"))),
+            (String::from("Range"), Value::Number(12.0)),
+            (String::from("Cone"), Value::Number(90.0)),
+        ]);
+        place_for_test::<LineOfSight>(&mut world, guard, "LookFor", &all, &[("Player", player)]);
+        let sight = world.get::<LineOfSight>(guard).unwrap();
+        assert_eq!(sight.target, SightTarget::Entity(player));
+        assert_eq!(sight.range, 12.0);
+        assert!((sight.half_angle - PI / 2.0).abs() < 1e-6);
+        // A number is the other rule's, and a name nobody has gives nothing.
+        let other = world.spawn_empty().id();
+        place_for_test::<LineOfSight>(&mut world, other, "LookFor", &all, &[]);
+        let layers = Properties(alloc::vec![(String::from("LookFor"), Value::Number(2.0))]);
+        place_for_test::<LineOfSight>(&mut world, other, "LookFor", &layers, &[("Player", player)]);
+        assert!(world.get::<LineOfSight>(other).is_none());
     }
 }

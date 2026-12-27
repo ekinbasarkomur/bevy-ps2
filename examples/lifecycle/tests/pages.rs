@@ -1,7 +1,7 @@
 //! The small snippets of the chapter "How a game runs" (docs/lifecycle), compiled.
 //!
 //! The pages quote two kinds of code: pieces of real examples (examples/lifecycle,
-//! examples/doors), and for each page a smallest snippet written for the page. The
+//! examples/doors, examples/workflow), and for each page a smallest snippet written for the page. The
 //! second kind lives here, one module a page, laid out as the page prints it, so that
 //! it is compiled with the workspace. The test at the end reads the pages and fails if
 //! a Rust snippet in them is in neither place: a snippet that was edited in a page
@@ -336,11 +336,27 @@ fn lines(text: &str) -> Vec<&str> {
 /// Every Rust snippet of the chapter is code that is compiled: a run of lines of one of
 /// the examples it quotes, or of this file. (A line of three dots in a snippet stands
 /// for lines left out: the pieces on either side are looked for one by one.)
+/// The pages say that a game with states and no `StatesPlugin` stops while it is built,
+/// with a message that names the plugin. Bevy writes that message; this keeps it true.
+#[test]
+#[should_panic(expected = "Did you forget to add StatesPlugin")]
+fn states_without_the_plugin_stop_with_a_message_that_names_it() {
+    #[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    enum Game {
+        #[default]
+        Title,
+    }
+    App::new().init_state::<Game>();
+}
+
 #[test]
 fn every_snippet_of_the_chapter_is_compiled_code() {
     let sources = [
         lines(include_str!("../src/lib.rs")),
         lines(include_str!("../../doors/src/lib.rs")),
+        // (The page on one object quotes the kinds of examples/workflow.)
+        lines(include_str!("../../workflow/src/lib.rs")),
+        lines(include_str!("../../workflow/src/kinds/lamp.rs")),
         lines(include_str!("pages.rs")),
     ];
     let pages = [

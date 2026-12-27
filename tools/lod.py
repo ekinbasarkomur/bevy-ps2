@@ -37,6 +37,29 @@ import hashlib, heapq, math, os, struct, sys
 # Bumped whenever the simplifier's output could change: old cache entries are then unused.
 SIMPLIFIER_VERSION = 1
 
+# -- Switches --------------------------------------------------------------------------
+#
+# A custom property that is a switch (`NoGrab`, `Ledge`, `NoAutoLod` here; `Trigger`,
+# `ColliderMarker`, `NoFog`, `SpawnPoint` in the game) is read the same way everywhere.
+# The game's side of the rule is `Value::is_on` in crates/bevy_ps2/src/scene.rs.
+OFF_WORDS = ("", "0", "off", "no", "false")
+
+
+def switch_on(value):
+    """Whether a switch with this value is on. Off: the number 0, an unticked box, and
+    the texts "off", "no", "false", "0" and "" (capitals and spaces around them do not
+    matter). On: everything else. A property that is not there at all is off too."""
+    if isinstance(value, dict) and len(value) == 1:
+        value = next(iter(value.values()))
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return value.strip().lower() not in OFF_WORDS
+    if isinstance(value, (bool, int, float)):
+        return value != 0
+    return True
+
+
 # -- Settings --------------------------------------------------------------------------
 #
 # Triangles: a number up to 1.0 is a share (of the source for the top version, of the top
@@ -133,7 +156,7 @@ def clean(table, where, notes):
                 continue
             value = [float(v) for v in value]
         elif key == "NoAutoLod":
-            value = bool(value)
+            value = switch_on(value)
         elif isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
             notes.append(f"{where}: '{key}' must be a number, left out")
             continue
@@ -605,6 +628,14 @@ def self_test():
     o = s.of({"LodLevels": 3, "LodDistances": [10, 25], "LodTriangles": 0.3, "Speed": 2, "LodTextures": "x"}, "Rock", notes)
     check("an object's properties win", o["LodLevels"] == 3 and o["LodDistances"] == [10.0, 25.0] and o["LodTriangles"] == [0.3])
     check("a wrong value is left out with a note", o["LodTextures"] == [] and any("LodTextures" in n for n in notes))
+    offs = (0, 0.0, False, "", "0", "off", "Off", " no ", "false", "FALSE", None)
+    ons = (1, 0.5, -1, True, "on", "yes", "1", "true", "sphere", "north gate")
+    check("a switch is off for 0, an unticked box and the words off, no, false", not any(switch_on(v) for v in offs))
+    check("a switch is on for anything else", all(switch_on(v) for v in ons))
+    check(
+        "NoAutoLod is read as a switch: the text off leaves the object automatic",
+        [s.of({"NoAutoLod": v}, "Rock", notes)["NoAutoLod"] for v in ("off", "false", 0, "on", 1, True)] == [False, False, False, True, True, True],
+    )
     ladder = expand(o, 256)
     check(
         "a short list goes on by the rule",

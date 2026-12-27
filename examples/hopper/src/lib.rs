@@ -14,14 +14,25 @@
 //! What the level's custom properties do here:
 //! - `SpawnPoint` on an empty: where the hopper starts, and returns to after a splash;
 //! - `PropSpawn = "Gem"` on five empties: a gem appears at each. They also carry a
-//!   property of this game's own, `Pickup`, which the code reads through [`Properties`];
+//!   property of this game's own, `Pickup`. `app.property::<Pickup>("Pickup")` makes it a
+//!   component of this game ([`Pickup`]), and the code finds the gems with a query;
 //! - `Rotate` on the beacon's vane, and on the gem inside its prop: they turn by themselves;
-//! - `Goal`, another property of this game's own, on an empty at the far bank.
+//! - `Goal`, another property of this game's own, on an empty at the far bank: the
+//!   component [`Goal`], by the same rule.
 //!
-//! How the hopper moves ([`hop`]) is the engine's [`Character`]: a ball at waist height
+//! No system here moves the hopper. It has a [`MoveIntent`] (where it wants to go and
+//! whether to jump) and the engine walks its [`Character`] by it: a ball at waist height
 //! is kept out of walls, gravity pulls, and the floor under the feet carries it, a small
-//! step up or down included. The game says where it wants to go and whether to jump.
-//! Falling in the water costs nothing but time.
+//! step up or down included. [`FaceMovement`] turns it the way it goes. Who writes the
+//! intent changes: the script ([`script`]) for the first frames, and then the player's
+//! controller, through [`PlayerInput`] and [`MoveFromAction`], which the hopper is
+//! given when the script ends ([`hand_over`]). What the game adds is its own rules:
+//! the water ([`splash`]), the gems and the goal ([`collect`]), and a sound for each
+//! jump, which the engine tells with a [`Jumped`] message. Falling in the water costs
+//! nothing but time.
+//!
+//! (The same walk with `Character::walk` called by the game itself is in
+//! `examples/scene` and `examples/walker`.)
 //!
 //! Left stick or d-pad: move. ✕: jump. START: start again.
 //! (Keyboard, on the web and in the PC's window: W A S D or arrows, Space, Enter.)
@@ -36,11 +47,13 @@ extern crate alloc;
 use alloc::format;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
-use bevy_input::gamepad::{Gamepad, GamepadButton};
-use bevy_math::{Quat, Vec2, Vec3};
+use bevy_input::gamepad::GamepadButton;
+use bevy_math::{Vec2, Vec3};
 use bevy_ps2::{
-    Audio, Camera3d, Character, ClearColor, Collision, Color, Display, FollowCamera, FrameStats,
-    Meshes, PropSpawn, Properties, Ps2Plugin, Rotate, SceneId, Scenes, Sound, SoundId, Swing, Text,
+    Action, ActionState, Actions, Audio, Binding, Camera3d, Character, ClearColor, Collision,
+    Color, Display, FaceMovement, FollowCamera, FrameStats, FromProperty, Jumped, Meshes,
+    MoveFromAction, MoveIntent, PlayerInput, Port, Properties, PropertyApp, Ps2Plugin, Rotate,
+    SceneId, Scenes, Sound, SoundId, Swing, Text, Value,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -52,6 +65,8 @@ ps2_rt::entry!(main);
 const SKY: Color = Color(150, 200, 235);
 /// Metres a second on the ground and in the air.
 const SPEED: f32 = 4.5;
+/// How quickly the hopper turns to face its way, in radians a second.
+const TURN: f32 = 12.0;
 /// Metres a second upwards when a jump starts, and metres a second lost each second.
 const JUMP: f32 = 7.5;
 const GRAVITY: f32 = 20.0;
@@ -70,15 +85,17 @@ const CAMERA: Vec3 = Vec3::new(0.0, 3.4, 6.5);
 /// Frame at which the automatic checks run; a script plays until then.
 const CHECK_FRAME: u32 = 350;
 
+/// What the player can do. Each is bound to buttons once, in [`setup`].
+const MOVE: Action = Action(0);
+const HOP: Action = Action(1);
+const AGAIN: Action = Action(2);
+
 /// What `setup` loaded and how the crossing is going.
 #[derive(Resource)]
 struct Run {
     level: SceneId,
     hopper: SceneId,
-    /// The entity all of the level hangs under: despawning it removes the level.
-    level_root: Entity,
     start: Vec3,
-    goal: Vec3,
     gems: u32,
     splashes: u32,
     seconds: f32,
@@ -88,6 +105,31 @@ struct Run {
 /// The player. How it stands and falls is in its [`Character`].
 #[derive(Component)]
 struct Hopper;
+
+/// The entity all of the level hangs under: despawning it removes the level.
+#[derive(Component)]
+struct Pond;
+
+/// Something to take, from the level's `Pickup` property. Its number is the place in
+/// the order the script takes them in.
+#[derive(Component)]
+struct Pickup(f32);
+
+impl FromProperty for Pickup {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        Some(Pickup(value.number()?))
+    }
+}
+
+/// Where the crossing ends, from the level's `Goal` property.
+#[derive(Component)]
+struct Goal;
+
+impl FromProperty for Goal {
+    fn from_property(_: &Value, _: &Properties) -> Option<Self> {
+        Some(Goal)
+    }
+}
 
 /// The hopper's size and strength, standing still.
 fn character() -> Character {
@@ -105,15 +147,6 @@ fn character() -> Character {
 #[derive(Component)]
 struct Hud;
 
-/// What the player (or the script) asks for this frame.
-#[derive(Resource, Default)]
-struct Intent {
-    /// x: right, y: away from the camera; no longer than 1.
-    walk: Vec2,
-    jump: bool,
-    restart: bool,
-}
-
 #[derive(Resource)]
 struct Sounds {
     jump: SoundId,
@@ -127,9 +160,21 @@ fn main() {
     App::new()
         .add_plugins(Ps2Plugin)
         .insert_resource(ClearColor(SKY))
-        .init_resource::<Intent>()
+        // What is set in Blender arrives as components of this game.
+        .property::<Pickup>("Pickup")
+        .property::<Goal>("Goal")
         .add_systems(Startup, setup)
-        .add_systems(Update, (control, restart, hop, collect, hud).chain())
+        // The engine walks the hopper after `Update`. So the game's rules come first
+        // in a frame, and look at where the last frame's walk ended; then the intent
+        // for this frame's walk is written.
+        .add_systems(
+            Update,
+            (
+                one_camera, splash, collect, tick, script, hand_over, restart, stretch, jump_sound,
+                hud,
+            )
+                .chain(),
+        )
         .add_systems(First, checks)
         .run();
 }
@@ -140,38 +185,51 @@ fn setup(
     mut display: ResMut<Display>,
     mut meshes: ResMut<Meshes>,
     mut audio: ResMut<Audio>,
+    mut actions: ResMut<Actions>,
 ) {
+    actions.bind(MOVE, Binding::LeftStick);
+    actions.bind(MOVE, Binding::Dpad);
+    actions.bind(HOP, Binding::Button(GamepadButton::South));
+    actions.bind(AGAIN, Binding::Button(GamepadButton::Start));
+
     // LVL_Pond with COL_Pond, and the gems its PropSpawn objects ask for.
     let level = scenes.load_level("Pond", &mut display, &mut meshes);
     let hopper = scenes.load("characters/CH_Hopper.scn", &mut display, &mut meshes);
     let (Ok(level), Ok(hopper)) = (level, hopper) else {
         panic!("could not load the level or the character: {level:?} {hopper:?}");
     };
-    // Where things are, read from the level's objects by their properties.
-    let marked = |property: &str| {
-        scenes
-            .objects(level)
-            .find(|(_, _, properties)| properties.has(property))
-            .map(|(_, at, _)| at.translation)
+    // Where the hopper starts: the level's spawn point.
+    let Some((_, start)) = scenes.spawn_points(level).next() else {
+        panic!("the level needs an object with SpawnPoint");
     };
-    let (Some(start), Some(goal)) = (marked("SpawnPoint"), marked("Goal")) else {
-        panic!("the level needs an object with SpawnPoint and one with Goal");
-    };
-    let level_root = scenes.spawn(level, &mut commands);
+    let start = start.translation;
+    let root = scenes.spawn(level, &mut commands);
+    commands.entity(root).insert(Pond);
     commands.insert_resource(Run {
         level,
         hopper,
-        level_root,
         start,
-        goal,
         gems: 0,
         splashes: 0,
         seconds: 0.0,
         finished: false,
     });
+    // The hopper: an intent, a character of its own size for the engine to walk by it,
+    // and a turn towards where it goes. The level's collision is the only one there
+    // is, so the engine finds it by itself.
     let player = commands
-        .spawn((Hopper, character(), Transform::from_translation(start)))
+        .spawn((
+            Hopper,
+            MoveIntent::default().speeds(SPEED, SPEED, SPEED),
+            FaceMovement { turn_speed: TURN },
+            character(),
+            Transform::from_translation(start),
+        ))
         .id();
+    if !bevy_ps2::self_play() {
+        // No script: the hopper is the player's from the first frame.
+        commands.entity(player).insert(by_controller());
+    }
     scenes.spawn_under(hopper, player, &mut commands);
     // The engine's follow camera, always on the same side of the hopper.
     let mut follows = FollowCamera::new(player)
@@ -200,121 +258,39 @@ fn setup(
     });
 }
 
-/// Turns the controller (or, during the first frames, the script) into an [`Intent`].
-#[allow(clippy::too_many_arguments)]
-fn control(
-    stats: Res<FrameStats>,
-    scenes: Res<Scenes>,
-    run: Res<Run>,
-    gamepads: Query<&Gamepad>,
-    hoppers: Query<(&Transform, &Character), With<Hopper>>,
-    gems: Query<(&GlobalTransform, &Properties), With<PropSpawn>>,
-    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
+/// What makes the hopper the player's: the controller in port 1 fills its actions, and
+/// its actions are written into its `MoveIntent`. The stick's "up" is the world's −z,
+/// which is away from the camera here: the camera stays on one side.
+fn by_controller() -> (PlayerInput, MoveFromAction) {
+    (PlayerInput(Port::ONE), MoveFromAction::new(MOVE).jump(HOP))
+}
+
+/// The level brings a camera of its own (handy for looking at it in Blender); the game
+/// uses the one that follows the hopper.
+fn one_camera(
     mut commands: Commands,
-    mut intent: ResMut<Intent>,
+    level_cameras: Query<Entity, (With<Camera3d>, Without<FollowCamera>)>,
 ) {
-    // The level brings a camera of its own (handy for looking at it in Blender); the
-    // game uses the one that follows the hopper.
     for camera in &level_cameras {
         commands.entity(camera).remove::<Camera3d>();
     }
-    *intent = Intent::default();
-    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
-        // The script: head for the gem with the lowest `Pickup` number, or the goal when
-        // none is left, and jump wherever the floor ahead is not the floor underfoot.
-        let (Ok((at, hopper)), Some(collision)) = (hoppers.single(), scenes.collision(run.level))
-        else {
-            return;
-        };
-        let next_gem = gems
-            .iter()
-            .filter_map(|(at, properties)| Some((properties.number("Pickup")?, at.translation())))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        let target = next_gem.map_or(run.goal, |(_, place)| place);
-        let way = (target - at.translation).with_y(0.0).normalize_or_zero();
-        intent.walk = Vec2::new(way.x, -way.z);
-        let ahead = collision.ground(at.translation + way * 0.9 + Vec3::Y * 2.0, 0.0);
-        intent.jump = hopper.grounded
-            && stats.frame > 20
-            && ahead.is_none_or(|floor| (floor - at.translation.y).abs() > 0.05);
-        return;
-    }
-    let Some(gamepad) = gamepads.iter().next() else {
-        return;
-    };
-    let mut walk = gamepad.left_stick();
-    if walk.length_squared() < 0.04 {
-        walk = gamepad.dpad(); // a worn stick never rests exactly at the centre
-    }
-    intent.walk = walk.clamp_length_max(1.0);
-    intent.jump = gamepad.just_pressed(GamepadButton::South);
-    intent.restart = gamepad.just_pressed(GamepadButton::Start);
 }
 
-/// START: the level is taken away and spawned again (which brings the gems back), and
-/// the hopper returns to the start.
-fn restart(
-    mut commands: Commands,
-    intent: Res<Intent>,
-    scenes: Res<Scenes>,
-    mut run: ResMut<Run>,
-    mut hoppers: Query<(&mut Transform, &mut Character), With<Hopper>>,
-) {
-    if !intent.restart {
-        return;
-    }
-    commands.entity(run.level_root).despawn();
-    run.level_root = scenes.spawn(run.level, &mut commands);
-    (run.gems, run.splashes, run.seconds, run.finished) = (0, 0, 0.0, false);
-    if let Ok((mut at, mut hopper)) = hoppers.single_mut() {
-        at.translation = run.start;
-        *hopper = character();
-    }
-}
-
-/// Moves the hopper: walking, walls, jumping, falling, landing, and the water.
-fn hop(
-    time: Res<Time>,
-    intent: Res<Intent>,
-    scenes: Res<Scenes>,
+/// The water: a hopper that has fallen in is back at the start.
+fn splash(
     mut run: ResMut<Run>,
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
     mut hoppers: Query<(&mut Transform, &mut Character), With<Hopper>>,
 ) {
-    let (Ok((mut at, mut hopper)), Some(collision)) =
-        (hoppers.single_mut(), scenes.collision(run.level))
-    else {
-        return;
-    };
-    // A long frame counts as a twentieth of a second, as it does for the character.
-    let dt = time.delta_secs().min(0.05);
-    if !run.finished {
-        run.seconds += dt;
+    for (mut at, mut hopper) in &mut hoppers {
+        if at.translation.y < DROWNED {
+            audio.play(sounds.splash, 255);
+            run.splashes += 1;
+            at.translation = run.start;
+            hopper.rising = 0.0;
+        }
     }
-    // Sideways: the stick's "up" is away from the camera, which looks along −z.
-    let velocity = Vec3::new(intent.walk.x, 0.0, -intent.walk.y) * SPEED;
-    let step = velocity * dt;
-    if intent.jump && hopper.grounded {
-        audio.play(sounds.jump, 200);
-    }
-    // Walls, gravity, the jump and the floor (a ledge within a step of the feet counts,
-    // so the rim of a stone is climbed, not bumped) are the character's business.
-    let mut feet = hopper.walk(collision, at.translation, velocity, intent.jump, dt);
-    if feet.y < DROWNED {
-        audio.play(sounds.splash, 255);
-        run.splashes += 1;
-        feet = run.start;
-        hopper.rising = 0.0;
-    }
-    at.translation = feet;
-    // Face the way it goes (the character faces −z), and stretch a little with the jump.
-    if step.length_squared() > 0.0 {
-        let facing = Quat::from_rotation_arc(Vec3::NEG_Z, step.normalize());
-        at.rotation = at.rotation.slerp(facing, (12.0 * dt).min(1.0));
-    }
-    let stretch = (hopper.rising * 0.03).clamp(-0.2, 0.25);
-    at.scale = Vec3::new(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5);
 }
 
 /// Takes the gems the hopper reaches, and notices the goal.
@@ -324,21 +300,131 @@ fn collect(
     mut audio: ResMut<Audio>,
     sounds: Res<Sounds>,
     hoppers: Query<&Transform, With<Hopper>>,
-    gems: Query<(Entity, &GlobalTransform, &Properties), With<PropSpawn>>,
+    gems: Query<(Entity, &GlobalTransform), With<Pickup>>,
+    goals: Query<&Transform, With<Goal>>,
 ) {
     let Ok(hopper) = hoppers.single() else { return };
     let middle = hopper.translation + Vec3::Y * WAIST;
-    for (marker, at, properties) in &gems {
-        if properties.has("Pickup") && at.translation().distance(middle) < REACH {
+    for (marker, at) in &gems {
+        if at.translation().distance(middle) < REACH {
             // The gem is the marker's child: it goes with it.
             commands.entity(marker).despawn();
             run.gems += 1;
             audio.play(sounds.gem, 230);
         }
     }
-    if !run.finished && hopper.translation.distance(run.goal) < 1.4 {
+    // (The goal's own `Transform`: it is an object of the level, and the level stands
+    // at the world's origin.)
+    let at_goal = goals
+        .iter()
+        .any(|goal| hopper.translation.distance(goal.translation) < 1.4);
+    if !run.finished && at_goal {
         run.finished = true;
         audio.play(sounds.done, 255);
+    }
+}
+
+/// The clock of the crossing.
+fn tick(time: Res<Time>, mut run: ResMut<Run>) {
+    if !run.finished {
+        // A long frame counts as a twentieth of a second, as it does for the character.
+        run.seconds += time.delta_secs().min(0.05);
+    }
+}
+
+/// During the first frames: the script writes the hopper's intent. It heads for the gem
+/// with the lowest `Pickup` number, or the goal when none is left, and jumps wherever
+/// the floor ahead is not the floor underfoot.
+fn script(
+    stats: Res<FrameStats>,
+    scenes: Res<Scenes>,
+    run: Res<Run>,
+    mut hoppers: Query<(&Transform, &Character, &mut MoveIntent), With<Hopper>>,
+    gems: Query<(&GlobalTransform, &Pickup)>,
+    goals: Query<&Transform, With<Goal>>,
+) {
+    if stats.frame > CHECK_FRAME || !bevy_ps2::self_play() {
+        return;
+    }
+    let (Ok((at, hopper, mut intent)), Some(collision)) =
+        (hoppers.single_mut(), scenes.collision(run.level))
+    else {
+        return;
+    };
+    let next_gem = gems
+        .iter()
+        .map(|(at, pickup)| (pickup.0, at.translation()))
+        .min_by(|a, b| a.0.total_cmp(&b.0));
+    let goal = goals.iter().next().map(|goal| goal.translation);
+    let Some(target) = next_gem.map(|(_, place)| place).or(goal) else {
+        return;
+    };
+    let way = (target - at.translation).with_y(0.0).normalize_or_zero();
+    // `way` is a unit vector already; written as the wish it is (x to the right, y
+    // forwards, which is -z).
+    intent.wish = Vec2::new(way.x, -way.z);
+    let ahead = collision.ground(at.translation + way * 0.9 + Vec3::Y * 2.0, 0.0);
+    intent.jump = hopper.grounded
+        && stats.frame > 20
+        && ahead.is_none_or(|floor| (floor - at.translation.y).abs() > 0.05);
+}
+
+/// The script is over: the hopper stops and is handed to the player.
+#[allow(clippy::type_complexity)]
+fn hand_over(
+    mut commands: Commands,
+    stats: Res<FrameStats>,
+    mut hoppers: Query<(Entity, &mut MoveIntent), (With<Hopper>, Without<PlayerInput>)>,
+) {
+    if stats.frame <= CHECK_FRAME && bevy_ps2::self_play() {
+        return;
+    }
+    for (hopper, mut intent) in &mut hoppers {
+        intent.stop();
+        commands.entity(hopper).insert(by_controller());
+    }
+}
+
+/// START: the level is taken away and spawned again (which brings the gems back), and
+/// the hopper returns to the start.
+fn restart(
+    mut commands: Commands,
+    scenes: Res<Scenes>,
+    mut run: ResMut<Run>,
+    levels: Query<Entity, With<Pond>>,
+    mut hoppers: Query<(&ActionState, &mut Transform, &mut Character), With<Hopper>>,
+) {
+    let Ok((actions, mut at, mut hopper)) = hoppers.single_mut() else {
+        return;
+    };
+    if !actions.just_pressed(AGAIN) {
+        return;
+    }
+    for level in &levels {
+        commands.entity(level).despawn();
+    }
+    let root = scenes.spawn(run.level, &mut commands);
+    commands.entity(root).insert(Pond);
+    (run.gems, run.splashes, run.seconds, run.finished) = (0, 0, 0.0, false);
+    at.translation = run.start;
+    *hopper = character();
+}
+
+/// The hopper stretches a little with the jump, by how fast it rises or falls.
+fn stretch(mut hoppers: Query<(&mut Transform, &Character), With<Hopper>>) {
+    for (mut at, hopper) in &mut hoppers {
+        let stretch = (hopper.rising * 0.03).clamp(-0.2, 0.25);
+        let scale = Vec3::new(1.0 - stretch * 0.5, 1.0 + stretch, 1.0 - stretch * 0.5);
+        if at.scale != scale {
+            at.scale = scale;
+        }
+    }
+}
+
+/// A sound for each jump the engine made last frame.
+fn jump_sound(mut jumped: MessageReader<Jumped>, mut audio: ResMut<Audio>, sounds: Res<Sounds>) {
+    for _ in jumped.read() {
+        audio.play(sounds.jump, 200);
     }
 }
 
@@ -372,7 +458,7 @@ fn checks(
     scenes: Res<Scenes>,
     run: Option<Res<Run>>,
     hoppers: Query<(&Transform, &Character), With<Hopper>>,
-    gems: Query<&Properties, With<PropSpawn>>,
+    gems: Query<(), With<Pickup>>,
     turning: Query<&Rotate>,
     cameras: Query<&Camera3d>,
     mut highest: Local<f32>,
@@ -438,7 +524,7 @@ fn checks(
     t.check("the script jumps", *highest > 1.0);
     t.check(
         "the script takes gems, and a taken gem is gone",
-        run.gems >= 2 && gems.iter().filter(|p| p.has("Pickup")).count() as u32 == GEMS - run.gems,
+        run.gems >= 2 && gems.iter().count() as u32 == GEMS - run.gems,
     );
     t.check(
         "the hopper is out of the water",

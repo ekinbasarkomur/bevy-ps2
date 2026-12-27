@@ -930,7 +930,7 @@ fn from_properties(radius: f32, all: &Properties) -> Blast {
     if let Some(mask) = number("BlastMask") {
         blast.filter = HitFilter::mask(mask as u16);
     }
-    if all.get("BlastWalls").is_some_and(Value::is_on) {
+    if all.on("BlastWalls") {
         blast.walls = BlastWalls::LEVEL;
     }
     blast
@@ -973,7 +973,7 @@ impl crate::FromProperty for BlastOnHit {
     #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
         let mut on_hit = BlastOnHit::new(from_properties(value.number()?, all));
-        on_hit.spare_hit = all.get("BlastSpareHit").is_some_and(Value::is_on);
+        on_hit.spare_hit = all.on("BlastSpareHit");
         Some(on_hit)
     }
 }

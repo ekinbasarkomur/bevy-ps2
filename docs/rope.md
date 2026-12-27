@@ -145,6 +145,24 @@ The points live in a second component, `RopePoints`, which the engine adds besid
 `Rope` and the game may read. They are places **in the world**, whatever the entity's
 own `Transform` is.
 
+A system in `Update` reads the points of the frame before. To read this frame's (to
+hang something of the game's own on a rope, say), put the system in `PostUpdate` after
+the engine's jobs, by their public name ([`Ps2Systems`](reference.md#ps2systems)); the
+rope's is the last of them:
+
+```rust
+app.add_systems(
+    PostUpdate,
+    hang_lamp.after(Ps2Systems::Jobs).before(TransformSystems::Propagate),
+);
+
+fn hang_lamp(ropes: Query<&RopePoints>, mut lamp: Single<&mut Transform, With<Lamp>>) {
+    if let Some(end) = ropes.iter().next().and_then(|rope| rope.points().last()) {
+        lamp.translation = Vec3::from(*end);
+    }
+}
+```
+
 Because ropes run after everything else that moves, a rope tied to a trolley, a hand
 or a crane is exactly where that thing is in the same frame: in the example the first
 point of the trolley's rope is never even a tenth of a millimetre off the trolley

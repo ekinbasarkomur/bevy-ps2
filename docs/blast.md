@@ -271,7 +271,7 @@ fn bang(mut blasted: MessageReader<Blasted>, mut cameras: Query<&mut CameraShake
 ```
 
 A game system reads all three in `Update`, the frame after they were sent, like every
-message of the engine ([Messages](lifecycle/messages.md#the-engines-messages-come-a-frame-later)).
+message of the engine ([Messages](lifecycle/messages.md#when-the-engines-messages-arrive)).
 
 ## A blast that goes on: a burning patch
 
@@ -845,7 +845,7 @@ in the program only if the game names `BlastWalls::LEVEL` somewhere
 casts a ray through a level is there already.
 
 The example itself, which uses everything on this page with projectiles, shots,
-properties and text on the screen, links for the console as "program uses 2523 KiB of
+properties and text on the screen, links for the console as "program uses 2589 KiB of
 RAM" of the 4096 there are; `hitboxes`, without any of it, is 2237 KiB.
 
 **Time**, on a PC (`cargo test -p bevy_ps2 --release -- --ignored --nocapture

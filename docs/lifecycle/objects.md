@@ -149,14 +149,114 @@ how the engine itself starts its per-frame work only in games that need it: the 
 | To react from another part of the game without touching the component's definition | An observer |
 | The component to turn up on objects made in Blender | Register the property once: [Your own properties as components](../BLENDER.md#your-own-properties-as-components). The hooks, observers and `Added<T>` above then run for those objects exactly as for ones spawned in code |
 
-### Kinds
+## Kinds: the `_ready` of an object made in Blender
 
-A *kind* (a garbage bin, a guard, a door: one Rust type per kind of object, with its own
-`setup` function that runs when an object of that kind is spawned, chosen in Blender)
-**arrives with the Blender workflow** and is not part of the engine yet. Until then, a
-kind is written with the tools on this page: a marker component for the kind, the
-property registered so that Blender objects get it, and one `Added<Bin>` system as its
-setup.
+A *kind* is one Rust type per kind of object: a lamp, a guard, a door. The object says
+which it is in Blender, with the custom property `Kind` = `Lamp`. The type's `setup`
+runs **once for each such object, when its scene is spawned**, and what it returns is
+put on the object's entity. This is the nearest thing to a script's `_ready`.
+
+From [`examples/workflow`](../../examples/workflow/src/kinds/lamp.rs), the lamp:
+
+```rust
+impl Kind for Lamp {
+    const NAME: &'static str = "Lamp";
+    ...
+    fn setup(_: &mut EntityCommands, fields: &Fields) -> Self {
+        Lamp {
+            brightness: fields.number("Brightness"),
+            tint: fields.color("Tint"),
+            lit: fields.switch("Lit"),
+            glow: fields.color_alpha("Glow"),
+        }
+    }
+
+    fn systems(app: &mut App) {
+        app.add_systems(Update, shine);
+    }
+```
+
+and the game registers it once:
+
+```rust
+        .add_kind::<Guard>()
+        .add_kind::<Crate>()
+        .add_kind::<Lamp>()
+        .add_kind::<Door>()
+```
+
+`setup` is handed the object's `fields` (its custom properties, with the defaults the
+kind declares) and its entity's commands, for adding more components and children. It
+is **not** handed the world: it cannot read another entity's components, a resource or
+the time. `systems` is where the kind's every-frame code is added: `shine` is the
+lamp's `_process`, one system for all lamps. The whole of it, with fields, copies of
+props and spawners, is the chapter [From Godot to Blender + bevy-ps2](../workflow/README.md);
+[Kinds](../workflow/kinds.md) is its page on this.
+
+### When `setup` runs
+
+The same example measures it. An observer notes the moment the `Lamp` is put on its
+entity (which is right after `setup` returned it, and the moment an `on_add` hook of
+`Lamp` would run), and the first of the game's `Update` systems notes what it can
+read:
+
+```rust
+fn lamp_inserted(_: On<Add<Lamp>>, mut order: ResMut<Order>) {
+    order.note("Lamp inserted (its setup has run; on_add hooks and Add observers run)");
+}
+```
+
+```rust
+    order.after = "Update";
+    if !new.is_empty() {
+        order.note("Added<Lamp> matches in Update");
+    }
+    if ready.read().next().is_some() {
+        order.note("Ready is read in Update");
+    }
+    if loaded.read().next().is_some() {
+        order.note("LevelLoaded is read in Update");
+    }
+```
+
+It prints, for the yard (asked for in `Startup`, read from the disc over a few frames):
+
+```
+order: frame 8, after First and before Update: Lamp inserted (its setup has run; on_add hooks and Add observers run)
+order: frame 8, in Update: Added<Lamp> matches in Update
+order: frame 8, in Update: Ready is read in Update
+order: frame 8, in Update: LevelLoaded is read in Update
+```
+
+So, in the one frame a level arrives:
+
+| Order | What | Where |
+|---|---|---|
+| 1 | The level's objects become entities; each property rule's component is inserted (its hooks and observers run then) | `PreUpdate`, as the level is spawned |
+| 2 | For each object with a `Kind`: `setup` runs, its component is inserted, and that component's `on_add` hook and `On<Add<T>>` observers run | the same moment, object by object; a copy of a prop before the level it stands in |
+| 3 | `Ready` is written for each scene, then `LevelLoaded` for the level | still `PreUpdate` |
+| 4 | The game's `Update` systems: `Added<T>` matches the new objects; `Ready` and `LevelLoaded` are read | `Update` of **the same frame** |
+| 5 | The engine moves and draws them | `PostUpdate`, `Last` of the same frame |
+
+There is no frame in which an object of a level is on screen and its kind has not been
+set up. The example checks it ("a kind is set up before Update of the frame its level
+arrives in, where Added, Ready and LevelLoaded are all read").
+
+A scene spawned later (a guard made by a `Spawner`, `commands.spawn_kind(..)` in an
+`Update` system, a prop streamed in) is set up the same way at the moment its spawn
+command is carried out ([Commands](commands.md)); `Added<T>` then matches in the next
+system that runs after it. The order of the steps inside one scene, and between a
+level and its copies, has its own page:
+[The order things happen in](../workflow/order.md).
+
+### Which of the four for an object from Blender
+
+| You want | Use |
+|---|---|
+| To build the object from its properties: components, children, a model | The kind's `setup` |
+| To do something to every new object of the kind that needs the world (read a resource, find the player) | An `Update` system with `Added<Lamp>` |
+| To act once when the whole level, or one copy of a prop, is complete | A system reading `LevelLoaded` or `Ready` |
+| Something that must hold the instant the component exists | An `on_add` hook on the kind's component, as for any component |
 
 ## Try changing
 
@@ -188,5 +288,7 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
   frame after: the sub-state exits first".
 - [`examples/aim-targets`](../../examples/aim-targets/src/lib.rs): components that
   arrive from Blender properties.
+- [`examples/workflow`](../../examples/workflow/src/lib.rs): kinds; `lamp_inserted`,
+  `update_begins` and the check on the order above.
 - [`examples/motor`](../../examples/motor/src/lib.rs): `Changed<CharacterState>` to act
   once when a character's state changes.

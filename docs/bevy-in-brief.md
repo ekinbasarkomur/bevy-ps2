@@ -487,6 +487,8 @@ faster as the score grows; end the game at ten with a `Text` that says so
 
 - [Getting started](getting-started.md): install the tools and run the examples.
 - [Your first game](first-game.md): a 3D game made from the starter, step by step.
+- [ECS and state machines](ecs-and-state-machines.md): how to cut a game into
+  components, systems and states, coming from Godot or from one big update function.
 - [Reference](reference.md): every component and resource of `bevy_ps2`.
 - [Bevy on the PS2](bevy-on-ps2.md): how Bevy was made to run on the console.
 - Bevy's own [Quick Start](https://bevyengine.org/learn/quick-start/introduction/) and

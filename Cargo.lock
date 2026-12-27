@@ -530,6 +530,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "bot"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_state",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+]
+
+[[package]]
 name = "bricks"
 version = "0.12.0"
 dependencies = [
@@ -538,6 +553,7 @@ dependencies = [
  "bevy_input",
  "bevy_math",
  "bevy_ps2",
+ "bevy_state",
  "bevy_time",
  "bevy_transform",
  "ps2-gs",
@@ -671,6 +687,20 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "city"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+]
 
 [[package]]
 name = "climb"
@@ -3194,6 +3224,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "workflow"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
 ]
 
 [[package]]

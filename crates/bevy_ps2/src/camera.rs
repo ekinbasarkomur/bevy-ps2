@@ -1196,6 +1196,25 @@ fn enlist_rig(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist_late::<RigJob>(&mut world, rig);
 }
 
+/// `app.property_in_scene::<FollowCamera>("FollowCamera")`: on the level's camera
+/// object, the property names the object the camera follows. Beside it: `CameraDistance`
+/// and `CameraHeight`, in metres (7 and 3.5 unless set).
+impl crate::FromScene for FollowCamera {
+    fn from_scene(
+        value: &crate::Value,
+        all: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(target) = scene.named(value) {
+            let usual = FollowCamera::new(target);
+            let distance = all.number("CameraDistance").unwrap_or(usual.distance);
+            let height = all.number("CameraHeight").unwrap_or(usual.height);
+            entity.insert(usual.at(distance, height));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1687,5 +1706,36 @@ mod tests {
         }
         assert!((49..=51).contains(&shown), "{shown}");
         assert!((last.1.translation - to.1.translation).length() < 0.5);
+    }
+
+    #[test]
+    fn a_follow_camera_names_its_target() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        world.insert_resource(jobs::Jobs::default());
+        let (camera, player) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let all = Properties(alloc::vec![
+            (
+                String::from("FollowCamera"),
+                Value::Text(String::from("Player"))
+            ),
+            (String::from("CameraDistance"), Value::Number(9.0)),
+        ]);
+        place_for_test::<FollowCamera>(
+            &mut world,
+            camera,
+            "FollowCamera",
+            &all,
+            &[("Player", player)],
+        );
+        let follow = world.get::<FollowCamera>(camera).unwrap();
+        let usual = FollowCamera::new(player);
+        assert_eq!(follow.target, player);
+        assert_eq!((follow.distance, follow.height), (9.0, usual.height));
+        let other = world.spawn_empty().id();
+        place_for_test::<FollowCamera>(&mut world, other, "FollowCamera", &all, &[]);
+        assert!(world.get::<FollowCamera>(other).is_none());
     }
 }

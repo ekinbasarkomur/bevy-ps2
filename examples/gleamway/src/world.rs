@@ -13,9 +13,9 @@ use bevy_ps2::tween::Scale;
 use bevy_ps2::{
     Actions, Anchor, AnimationPlayer, Audio, Autosave, Bar, BlobShadow, Camera3d, CameraBlend,
     CameraPriority, CameraShake, Character, ClearColor, Collider, Collision, Color, Cooldown,
-    Delay, Ease, Fade, FixedCamera, FollowCamera, Levels, Mesh, Mesh3d, NineSlice, OverlapStarted,
-    Overlaps, Port, Properties, Repeat, Rng, SaveData, Scenes, SoundEmitter, SoundListener, Swing,
-    Text, Tween, View,
+    Delay, Ease, Fade, FixedCamera, FollowCamera, FromProperty, Levels, Mesh, Mesh3d, NineSlice,
+    OverlapStarted, Overlaps, Port, Properties, Repeat, Rng, SaveData, Scenes, SoundEmitter,
+    SoundListener, Swing, Text, Tween, Value, View,
 };
 use bevy_state::prelude::*;
 use bevy_time::Time;
@@ -75,6 +75,27 @@ pub struct Player;
 /// Something to collect.
 #[derive(Component)]
 pub struct Glint;
+
+/// What a level's file marks with the custom property `Pickup`: a thing to take. The
+/// pond's gems carry it, and [`furnish`] makes each of them a [`Glint`].
+#[derive(Component)]
+pub struct Pickup;
+
+impl FromProperty for Pickup {
+    fn from_property(_: &Value, _: &Properties) -> Option<Self> {
+        Some(Pickup)
+    }
+}
+
+/// What a level's file marks with the custom property `Goal`: where the game ends.
+#[derive(Component)]
+pub struct Goal;
+
+impl FromProperty for Goal {
+    fn from_property(_: &Value, _: &Properties) -> Option<Self> {
+        Some(Goal)
+    }
+}
 
 /// A glint that has been collected and is popping.
 #[derive(Component)]
@@ -287,8 +308,8 @@ pub fn arrive(
     mut tune: ResMut<Tune>,
     mut audio: ResMut<Audio>,
     mut autosave: ResMut<Autosave>,
-    mut players: Query<(&mut Transform, &mut Character), Without<FollowCamera>>,
-    mut cameras: Query<(&mut Transform, &mut FollowCamera)>,
+    mut players: Query<(Entity, &mut Transform, &mut Character), With<Player>>,
+    mut cameras: Query<(&mut Transform, &mut FollowCamera), Without<Player>>,
 ) {
     let Some(level) = levels.scene() else {
         return;
@@ -303,15 +324,15 @@ pub fn arrive(
     (run.start, run.glints, run.total, run.needed) = (start, 0, 0, 0);
     (run.gate_open, run.leaving) = (false, false);
 
-    let player = match run.player {
-        Some(player) => {
-            if let Ok((mut at, mut character)) = players.get_mut(player) {
-                *at = Transform::from_translation(start);
-                character.rising = 0.0;
-            }
+    // The character and its camera stay from level to level: they are found by what
+    // they are (a `Player`, a `FollowCamera`), and made if there is none yet.
+    let player = match players.single_mut() {
+        Ok((player, mut at, mut character)) => {
+            *at = Transform::from_translation(start);
+            character.rising = 0.0;
             player
         }
-        None => {
+        Err(_) => {
             let player = commands
                 .spawn((
                     Player,
@@ -329,41 +350,37 @@ pub fn arrive(
                 ))
                 .id();
             scenes.spawn_under(kept.walker, player, &mut commands);
-            run.player = Some(player);
             player
         }
     };
-    match run.camera.and_then(|camera| cameras.get_mut(camera).ok()) {
-        Some((mut at, mut follow)) => {
+    match cameras.single_mut() {
+        Ok((mut at, mut follow)) => {
             // Where the camera is is its `Transform` and nothing else; the walls it
             // minds are the new level's.
             *at = Transform::from_translation(behind);
             follow.walls = Some(level);
             follow.yaw = 0.0;
         }
-        None => {
+        Err(_) => {
             let follow = FollowCamera::new(player)
                 .at(CAMERA_DISTANCE, CAMERA_HEIGHT)
                 .swing(Swing::Fixed)
                 .walls(level);
-            let camera = commands
-                .spawn((
-                    Camera3d {
-                        fov_degrees: 55.0,
-                        near: 0.5,
-                        far: 80.0,
-                    },
-                    // Above the camera the level's file brings along.
-                    CameraPriority(1),
-                    follow,
-                    CameraShake::default(),
-                    // The view glides back here from the camera over the gate.
-                    CameraBlend::new(0.6),
-                    Session,
-                    Transform::from_translation(behind),
-                ))
-                .id();
-            run.camera = Some(camera);
+            commands.spawn((
+                Camera3d {
+                    fov_degrees: 55.0,
+                    near: 0.5,
+                    far: 80.0,
+                },
+                // Above the camera the level's file brings along.
+                CameraPriority(1),
+                follow,
+                CameraShake::default(),
+                // The view glides back here from the camera over the gate.
+                CameraBlend::new(0.6),
+                Session,
+                Transform::from_translation(behind),
+            ));
         }
     }
     if run.save_due {
@@ -392,9 +409,10 @@ pub fn furnish(
     kept: Res<Kept>,
     sounds: Res<Sounds>,
     mut run: ResMut<Run>,
-    marked: Query<(Entity, &Properties, &Transform)>,
+    pickups: Query<(Entity, &Transform), With<Pickup>>,
+    goals: Query<&Transform, With<Goal>>,
 ) {
-    let (Some(level), Some(root)) = (levels.scene(), levels.root()) else {
+    let Some(root) = levels.root() else {
         return;
     };
     let white = Color(255, 255, 255);
@@ -468,24 +486,23 @@ pub fn furnish(
         (run.total, run.needed) = (GLINTS.len() as u32, NEEDED);
     } else {
         // The pond: the level's file says where things are. Its gems are `PropSpawn`
-        // objects with a `Pickup` property of the level's own, and they turn by the
-        // prop's `Rotate` property; the game makes them glints that bob.
-        for (entity, properties, at) in &marked {
-            if properties.has("Pickup") {
-                let (low, high) = (at.translation, at.translation + Vec3::Y * 0.25);
-                commands.entity(entity).insert((
-                    Glint,
-                    things(Collider::sphere(0.55)),
-                    Tween::translate(low, high, 0.8)
-                        .ease(Ease::QuadraticInOut)
-                        .repeat(Repeat::PingPong),
-                ));
-                run.total += 1;
-            }
+        // objects with a `Pickup` property of the level's own (here the component
+        // `Pickup`), and they turn by the prop's `Rotate` property; the game makes them
+        // glints that bob.
+        for (entity, at) in &pickups {
+            let (low, high) = (at.translation, at.translation + Vec3::Y * 0.25);
+            commands.entity(entity).insert((
+                Glint,
+                things(Collider::sphere(0.55)),
+                Tween::translate(low, high, 0.8)
+                    .ease(Ease::QuadraticInOut)
+                    .repeat(Repeat::PingPong),
+            ));
+            run.total += 1;
         }
-        // The end is at the object called "Goal": a trigger around the beacon, which
-        // hums.
-        if let Some(goal) = scenes.marker(level, "Goal") {
+        // The end is at the object with the `Goal` property: a trigger around the
+        // beacon, which hums.
+        for goal in &goals {
             commands.spawn((
                 WayOn,
                 things(Collider::cuboid(Vec3::new(1.3, 1.5, 1.0))).as_trigger(),
@@ -600,8 +617,7 @@ pub fn walk(
     ) else {
         return;
     };
-    let Some((mut follow, mut shake)) = run.camera.and_then(|camera| cameras.get_mut(camera).ok())
-    else {
+    let Ok((mut follow, mut shake)) = cameras.single_mut() else {
         return;
     };
     let seconds = time.delta_secs();

@@ -162,8 +162,9 @@ To know the moment sight is lost, before the memory runs out, read `Seen`:
 
 A guard's behaviour is a *state machine*: at any moment it is doing one of a few
 things, and something makes it change from one to another. In this engine a state
-machine for an entity is a component that is an enum, and three small systems. This is
-the whole of `examples/guards`:
+machine for an entity is a component that is an enum, and three small systems
+([ECS and state machines](ecs-and-state-machines.md) builds one up from nothing, step
+by step). This is the whole of `examples/guards`:
 
 ```rust
 /// What a guard is doing. A component: each guard has its own.
@@ -483,6 +484,27 @@ properties ([Your own properties as components](BLENDER.md#your-own-properties-a
 `LineOfSight = 2` on an object makes it a viewer of every collider on layer 2
 (`LineOfSight::of_layers(2)`), and the numbers `Range`, `Cone` (degrees, the half
 angle), `EyeHeight`, `Memory`, `Every` and `Blockers` on the same object set the rest.
-`GroundProbe = 5` adds a probe with that reach, and `Lift` its lift. Not yet: looking
-for one object by name (`LineOfSight = "Player"` gives no component), and following
-by name; spawn those in code at a [spawn point](levels.md).
+`GroundProbe = 5` adds a probe with that reach, and `Lift` its lift.
+
+Looking for **one object by its name**, and following one, are registered with
+`property_in_scene`, because the name can only be looked up once every object of the
+scene exists ([Properties that name other things](workflow/scene-rules.md)):
+
+```rust
+app.property_in_scene::<LineOfSight>("LookFor")
+    .property_in_scene::<SpringFollow>("Follow")
+    .property_in_scene::<Follow2d>("Follow2d")
+    .property_in_scene::<FollowCamera>("FollowCamera");
+```
+
+| Property on the object | Becomes |
+|---|---|
+| `LookFor = Door` (with `Range`, `Cone` and the others, as for the layers) | `LineOfSight::of(door)`. [`examples/workflow`](examples.md#workflow) has it on a post |
+| `Follow = Hand` (and `Stiffness = 12`, `Damping = 0.4`) | `SpringFollow::new(hand)` with those numbers and with the offset the two objects have in Blender, along the world's axes: the object stays where you put it relative to the other |
+| `Follow2d = Hero` (and `FollowSpeed = 90`) on a 2D camera | `Follow2d::new(hero).speed(90.0)` |
+| `FollowCamera = Hero` (and `CameraDistance = 9`, `CameraHeight = 4`) on the level's camera | `FollowCamera::new(hero).at(9.0, 4.0)` |
+
+`LineOfSight = Door` (text where the layers' number is expected) still gives no
+component: the name goes in `LookFor`. A player made in code at a
+[spawn point](levels.md) is not an object of the scene and cannot be named this way:
+give those viewers their target in code.

@@ -46,7 +46,7 @@ instructions); never run on one.
   should not show.
 - A worst case worth one run: change the script to put ten bombs down in one frame
   among the same dummies, and read the frame's work.
-- The program: `./x ps2 blast --release` printed "program uses 2523 KiB of RAM" on
+- The program: `./x ps2 blast --release` printed "program uses 2589 KiB of RAM" on
   the Mac's link. `hello`, `quads` and `rally` were byte for byte unchanged.
 
 ## Then
