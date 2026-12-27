@@ -384,7 +384,10 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](examples.md#the-auto-lod-example) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163; the file `examples/auto-lod/assets/lod.toml` | The whole game's settings in `lod.toml` (every list given); one object, `Column`, with settings of its own and a version made by hand |
+| [`city`](../city.md#the-city-example) | `"LodLevels"` in `examples/city/assets/props/PROP_Rotunda.glb` | The round hall: two versions made from one model |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | the file `examples/draw-distance/assets/lod.toml` | `lod.toml` is there for the pieces: the triangles are left as they are |
 | [`lod-props`](examples.md#the-lod-props-example) | `"LodLevels"` at `examples/lod-props/make-assets.py` line 33; the file `examples/lod-props/assets/lod.toml` | A two-line `lod.toml`, and four identical urns that differ only in their properties |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"LodLevels"` at `examples/workflow/src/lib.rs` line 707 | Its test looks for the name in the engine's list |
 
 Try it in `lod-props`: open `examples/lod-props/assets/lod.toml`, change
 `LodTopTriangles = 600` to `60`, run `./x pc lod-props --run`. You see the two urns in
@@ -548,7 +551,9 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](examples.md#the-auto-lod-example) | `"LodLevels"` at `examples/auto-lod/make-assets.py` line 163 | 2 on `Column`, over the game's 3; one level is made by hand, so only `Column_LOD2` is made |
+| [`city`](../city.md#the-city-example) | `"LodLevels"` in `examples/city/assets/props/PROP_Rotunda.glb` | Two versions of the round hall |
 | [`lod-props`](examples.md#the-lod-props-example) | `"LodLevels"` at `examples/lod-props/make-assets.py` line 33 | 0 on `UrnTop` and 2 on `UrnLevels`, both over the file's 1 |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `"LodLevels"` at `examples/workflow/src/lib.rs` line 707 | Its test looks for the name in the engine's list |
 
 ### The `LodTopTriangles` property
 
@@ -606,6 +611,8 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](examples.md#the-auto-lod-example) | `"LodTopTriangles"` at `examples/auto-lod/assets/lod.toml` line 7 | In the file, for the whole game: 2,000, which cuts the statue from 20,160 |
+| [`city`](../city.md#the-city-example) | `"LodTopTriangles"` in `examples/city/assets/props/PROP_Rotunda.glb` | The round hall keeps its triangles up close |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `"LodTopTriangles"` at `examples/draw-distance/assets/lod.toml` line 7 | 0: nothing is cut down |
 | [`lod-props`](examples.md#the-lod-props-example) | `"LodTopTriangles"` at `examples/lod-props/make-assets.py` line 33 | 1500 as a property of `UrnTop`, over the file's 600 |
 
 ### The `LodTopTexture` property
@@ -726,6 +733,7 @@ in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](examples.md#the-auto-lod-example) | `"LodTriangles"` at `examples/auto-lod/make-assets.py` line 163 | `[0.25, 0.01]` on `Column`; the file has `[0.25, 0.08, 0.02]` for the statue |
+| [`city`](../city.md#the-city-example) | `"LodTriangles"` in `examples/city/assets/props/PROP_Rotunda.glb` | How many are left in each version of the hall |
 | [`lod-props`](examples.md#the-lod-props-example) | `"LodTriangles"` at `examples/lod-props/src/lib.rs` line 103 | Only as a name in the list of settings that must not reach the game; no urn sets it |
 
 ### The `LodTextures` property
@@ -915,6 +923,7 @@ in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](examples.md#the-auto-lod-example) | `"LodDistances"` at `examples/auto-lod/make-assets.py` line 163 | `[10.0, 20.0]` on `Column`; the file has `[8, 16, 30]` for the statue |
+| [`city`](../city.md#the-city-example) | `"LodDistances"` in `examples/city/assets/props/PROP_Rotunda.glb` | Where the hall's versions take over |
 | [`lod-props`](examples.md#the-lod-props-example) | `"LodDistances"` at `examples/lod-props/src/lib.rs` line 106 | Only as a name in the list of settings that must not reach the game; no urn sets it |
 
 ### The `NoAutoLod` property
@@ -928,7 +937,7 @@ cuts the object down to its triangle budget nor makes coarser versions of it.
 
 | | |
 |---|---|
-| Value | On or off (type **Boolean**). A number other than 0 is on; so is any text that is not empty, even `"off"` (`clean` in `tools/lod.py`), so use a Boolean |
+| Value | On or off (type **Boolean**). A number other than 0 is on; so is any text but `off`, `no`, `false`, `0` and none at all |
 | Default | Off: the object follows the game's settings |
 
 #### Example

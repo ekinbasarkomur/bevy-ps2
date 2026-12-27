@@ -18,13 +18,15 @@ bottom are the textures of the seven versions it wrote.*
 2. [Level of detail by distance](#level-of-detail-by-distance): how the engine switches
    (the `Lod` component, the one-line system `lods_from_names`), and coarser versions
    made by hand in Blender (the [`_LOD` names](#name_lod1-_lod2-_lod3-object-names) and
-   the [`LodDistance`](#the-loddistance-property) property).
+   the [`LodDistance`](#the-loddistance-property) and [`LodHide`](#the-lodhide-property)
+   properties).
 3. [Automatic levels of detail](lod/automatic.md#automatic-levels-of-detail): the converter makes the
    versions while the game is built, by the file `assets/lod.toml`.
 4. [The converter's settings as Blender properties](lod/automatic.md#the-converters-settings-as-blender-properties):
    the same settings on one object, one short section each.
-5. The examples: [`auto-lod`](lod/examples.md#the-auto-lod-example) and
-   [`lod-props`](lod/examples.md#the-lod-props-example).
+5. The examples: [`auto-lod`](lod/examples.md#the-auto-lod-example),
+   [`lod-props`](lod/examples.md#the-lod-props-example) and
+   [`lod`](lod/examples.md#the-lod-example).
 6. [Related chapters](#related-chapters).
 
 ## The settings at a glance
@@ -36,8 +38,8 @@ There are two groups of names, and they are read at different times.
 | Name | Where you write it | What it is | Default |
 |---|---|---|---|
 | [`<name>_LOD1`, `_LOD2`, `_LOD3`](#name_lod1-_lod2-_lod3-object-names) | the name of an object in Blender | This object is a coarser version of the object `<name>` | none: the object is always drawn as it is |
-| [`LodDistance`](#the-loddistance-property) | custom property of a `_LOD` object | From how many metres that version is shown | 20, 40, 60 for `_LOD1`, `_LOD2`, `_LOD3` |
-| `Lod::new(mesh).then(mesh, distance)` | Rust | The same thing made in code: up to three coarser meshes | no `Lod`: one mesh always |
+| [`LodDistance`](#the-loddistance-property) | custom property of a `_LOD` object | From how many metres that version is shown | 20, 40, 60 for `_LOD1`, `_LOD2`, `_LOD3`, and 20 more for each after |
+| `Lod::new(mesh).then(mesh, distance)` | Rust | The same thing made in code: any number of coarser meshes | no `Lod`: one mesh always |
 | `Lod::hysteresis` | Rust | How far past a distance the switch happens, as a share of it | 0.1 |
 | `lods_from_names` | Rust, one line | The system that turns the `_LOD` names of every spawned scene into `Lod`s | not added: every version is drawn |
 
@@ -68,10 +70,11 @@ the same rock at your feet, and shows nothing for it. With a level of detail the
 rock is 20 triangles.
 
 **How:** an entity with a `Mesh3d` (a mesh that is drawn) gets a second component beside
-it, [`Lod`](reference.md#lod). The `Lod` holds up to four meshes, the finest first, and
+it, [`Lod`](reference.md#lod). The `Lod` holds a list of meshes, the finest first, and
 for each coarser one the distance in metres from which it is shown. Every frame the
 engine measures how far the entity is from the camera and puts the right mesh into the
-`Mesh3d`. Nothing else changes: the colour, the texture and the material stay.
+`Mesh3d`. The colour and the material stay. The texture stays too, unless the versions have
+textures of their own, as the converter's automatic ones do: then it changes with the mesh.
 
 ![The same four urns far away, small on the ground; the line at the top says 43 M, LEVELS 2, PLAIN 1](images/lod/urns-far.png)
 *`lod-props` at its far end, 44 metres: the second urn is drawn with its 37-triangle
@@ -95,7 +98,7 @@ The game adds the system
 [`lods_from_names`](reference.md#lods_from_names) and spawns the model as it would
 spawn any other.
 
-From `examples/auto-lod/src/lib.rs`, lines 82-98:
+From `examples/auto-lod/src/lib.rs`, lines 84-100:
 
 ```rust
 fn main() {
@@ -117,7 +120,7 @@ fn main() {
 }
 ```
 
-From `examples/auto-lod/src/lib.rs`, lines 122-131:
+From `examples/auto-lod/src/lib.rs`, lines 124-133:
 
 ```rust
     let model = scenes
@@ -152,11 +155,13 @@ What happens, in order:
 This is the engine's own code for step 4. It is the best picture of what a `Lod` is,
 because it builds one exactly as you would in your own code.
 
-From `crates/bevy_ps2/src/scene.rs`, lines 1578-1604:
+From `crates/bevy_ps2/src/scene.rs`, lines 1748-1793:
 
 ```rust
-            let mut lod = crate::Lod::new(data.meshes[object.meshes.start].0);
-            for level in 1..crate::Lod::LEVELS {
+            let finest = data.part(&data.meshes[object.meshes.start]);
+            let mut lod = crate::Lod::new(finest.mesh);
+            // ...
+            for level in 1..=crate::lod::MOST_VERSIONS {
                 let name = format!("{}_LOD{level}", object.name);
                 let Some(coarser) = self.object_named(player.scene, &name) else {
                     break;
@@ -170,49 +175,80 @@ From `crates/bevy_ps2/src/scene.rs`, lines 1578-1604:
                         _ => None,
                     })
                     .unwrap_or(20.0 * level as f32);
-                lod = lod.then(data.meshes[other.meshes.start].0, distance);
+                let part = data.part(&data.meshes[other.meshes.start]);
+                lod = lod.then(part.mesh, distance);
+                textures.push(part.texture);
                 if let Some(coarser) = player.entity(coarser) {
                     commands.entity(coarser).remove::<Mesh3d>();
                 }
             }
-            if lod.levels().len() > 1 {
+            if textures.iter().any(|texture| *texture != finest.texture) {
+            // ...
+            let hide = object
+                .properties
+                .iter()
+                .find_map(|(name, value)| match value {
+                    Value::Number(metres) if name == "LodHide" => Some(*metres),
+                    _ => None,
+                });
+            // ...
+            if let Some(hide) = hide {
+                lod = lod.hide_beyond(hide);
+            }
+            if lod.levels().len() > 1 || hide.is_some() {
                 commands.entity(entity).insert(lod);
                 made += 1;
-            }
 ```
 
 - `Lod::new(mesh)` starts with the finest mesh.
-- The loop asks for `<name>_LOD1`, then `_LOD2`, then `_LOD3`, and **stops at the first
-  one that is missing**: a `Rock_LOD2` without a `Rock_LOD1` is never used.
+- The loop asks for `<name>_LOD1`, then `_LOD2`, `_LOD3` and so on (up to `_LOD31`,
+  `MOST_VERSIONS`), and **stops at the first one that is missing**: a `Rock_LOD2` without a `Rock_LOD1` is never used.
 - The distance is the `_LOD` object's `LodDistance` if that is a number; otherwise 20
-  metres times the level (20, 40, 60).
+  metres times the level (20, 40, 60, 80, ...).
 - `.then(mesh, distance)` adds the next coarser mesh.
-- The `Lod` is only inserted when at least one coarser mesh was found.
+- `textures` collects each version's own texture, so that a smaller one can be shown with a
+  coarser mesh.
+- A [`LodHide`](#the-lodhide-property) property on the finest object becomes `hide_beyond`:
+  past that distance nothing is drawn.
+- The `Lod` is only inserted when at least one coarser mesh was found, or a `LodHide`.
 
 ### A `Lod` in your own code
 
 When the meshes do not come from a scene file (you built them in code, or you want to
-choose them yourself), spawn the `Lod` beside the `Mesh3d`. No example does this yet, so
-this block is a sketch and not quoted code. In outline:
+choose them yourself), spawn the `Lod` beside the `Mesh3d`. `examples/lod` does it for a
+pillar of six meshes, each a little lower than the one before:
+
+From `examples/lod/src/lib.rs`, lines 118-129:
 
 ```rust
-commands.spawn((
-    Mesh3d::new(tree, Color(255, 255, 255)),
-    // From 15 m on the 60-triangle tree, from 40 m on the 12-triangle one.
-    Lod::new(tree).then(tree_coarse, 15.0).then(tree_coarsest, 40.0),
-    Transform::from_xyz(4.0, 0.0, -30.0),
-));
+    // The pillar: six meshes, each a little lower than the one before, all in memory.
+    let finest = meshes.add(Mesh::cuboid(Vec3::new(1.0, 6.0, 1.0)));
+    let mut lod = Lod::new(finest);
+    for (n, distance) in PILLAR_STEPS.iter().enumerate() {
+        let mesh = meshes.add(Mesh::cuboid(Vec3::new(1.0, 5.0 - n as f32 * 0.5, 1.0)));
+        lod = lod.then(mesh, *distance);
+    }
+    commands.spawn((
+        Pillar,
+        Mesh3d::new(finest, Color(120, 120, 200)),
+        lod.hide_beyond(PILLAR_HIDE),
+        Transform::from_translation(PILLAR + Vec3::Y * 3.0),
 ```
 
-`tree`, `tree_coarse` and `tree_coarsest` are three mesh numbers (`MeshId`), for example
-from `meshes.add(...)`. Compared with the engine's code above, the only difference is
-where the meshes and the distances come from. No system needs to be added for this: the
-engine starts choosing meshes when the first `Lod` appears, and costs nothing before.
+- `PILLAR_STEPS` is `[25.0, 40.0, 60.0, 85.0, 115.0]`: the distances in metres at which the
+  five coarser meshes take over.
+- `meshes.add(..)` answers a mesh number (`MeshId`), and `.then(mesh, distance)` adds it to
+  the list. There is no limit to their number.
+- `.hide_beyond(PILLAR_HIDE)`: past 160 m the pillar is not drawn at all.
+
+Compared with the engine's code above, the only difference is where the meshes and the
+distances come from. No system needs to be added for this: the engine starts choosing
+meshes when the first `Lod` appears, and costs nothing before.
 
 Reading a `Lod` is the same however it was made. `auto-lod` shows on screen which
 version of the statue is drawn and how many triangles it has:
 
-From `examples/auto-lod/src/lib.rs`, lines 176-180:
+From `examples/auto-lod/src/lib.rs`, lines 178-182:
 
 ```rust
     let level = lod.level();
@@ -231,7 +267,7 @@ If the switch happened exactly at the distance, a thing standing right there wou
 flicker between two meshes. So the switch to a coarser mesh happens a little **beyond**
 the distance, and the switch back a little **inside** it. This is the whole rule:
 
-From `crates/bevy_ps2/src/lod.rs`, lines 101-110:
+From `crates/bevy_ps2/src/lod.rs`, lines 151-160:
 
 ```rust
 pub(crate) fn level_at(starts: &[f32], current: usize, distance: f32, hysteresis: f32) -> usize {
@@ -281,7 +317,7 @@ either is right: it depends on which way the rock is moving.
 ### Made by hand in Blender
 
 A coarser version of an object is another object in the same collection, with the same
-name and `_LOD1`, `_LOD2` or `_LOD3` after it:
+name and `_LOD1`, `_LOD2` and so on after it:
 
 | Object | Custom property | Shown |
 |---|---|---|
@@ -298,9 +334,9 @@ The steps:
    copy is a quick way to make it coarser (the exporter applies modifiers). Halving the
    triangles each step is too little to matter: a quarter is a good step.
 2. Leave the copy at the same place as the fine one, with the same parent.
-3. Keep one material per object, and the same one on all of them: the coarser meshes
-   are drawn with the fine object's material and texture, so unwrap them onto the same
-   texture.
+3. Keep one material per object, and the same one on all of them: unwrap the coarser meshes
+   onto the fine object's texture. (A version whose material has another texture, a smaller
+   one for example, shows that one.)
 4. Give the copy a custom property `LodDistance` (Object Properties → Custom Properties
    → New; the exporter's Include → Custom Properties must be on, as for every
    property). Without one the distances are 20, 40 and 60 metres.
@@ -335,11 +371,13 @@ over an automatic one ([Versions made by hand](lod/automatic.md#versions-made-by
 | Setting | Default | What it is |
 |---|---|---|
 | `Lod::new(finest)` | | Starts with the mesh shown up close |
-| `.then(mesh, distance)` | none | A coarser mesh, shown from `distance` metres on; up to three, in rising order. Past four meshes (`Lod::LEVELS`) nothing is added |
+| `.then(mesh, distance)` | none | A coarser mesh, shown from `distance` metres on; as many as you like, in rising order |
+| `.hide_beyond(distance)` | never hidden | Past this distance nothing is drawn |
+| `.textures(&[..])` | the `Mesh3d`'s texture stays | A texture for each mesh, finest first; call it after the last `.then` |
 | `hysteresis` | 0.1 | How far past a distance the switch happens, as a share of it |
 | `levels()` | | The meshes with their distances, finest first |
-| `level()` | 0 | The mesh showing now; 0 is the finest |
-| `LodDistance` on `_LOD1`, `_LOD2`, `_LOD3` | 20, 40, 60 m | The distance of a version named in Blender |
+| `level()` | 0 | The mesh showing now; 0 is the finest, `levels().len()` means hidden |
+| `LodDistance` on `_LOD1`, `_LOD2`, `_LOD3`, ... | 20, 40, 60, ... m | The distance of a version named in Blender |
 | `FrameStats::lod_reduced` | | How many entities are showing a coarser mesh this frame |
 
 Good to know:
@@ -354,7 +392,7 @@ Good to know:
   faces the camera) instead of a mesh, but that swap is yours to write: there is no
   automatic one.
 - How levels of detail sit inside the load, spawn and draw distances of a large world is
-  on its own page: [Distances](distances.md#with-levels-of-detail).
+  on its own page: [Distances](distances.md#big-things-always-drawn-in-fewer-triangles).
 
 ### Try changing
 
@@ -386,15 +424,14 @@ being drawn: 7,082 triangles.*
 - **`Rock_LOD2` is never shown:** there is no `Rock_LOD1`. The levels must follow on;
   the engine stops at the first one that is missing.
 - **A coarser version is never shown, or two are skipped at once:** the distances do
-  not rise. Give `_LOD1` the smallest distance and `_LOD3` the largest. Two versions
+  not rise. Give `_LOD1` the smallest distance and the last version the largest. Two versions
   with the same distance (easy to do by leaving one `LodDistance` out: the default is
   20, 40, 60) hide the first of them.
 - **`Rock_lod1` is drawn all the time:** the name must be exactly
-  `_LOD` in capitals and then 1, 2 or 3 (`coarser_name` in
-  `crates/bevy_ps2/src/lod.rs`). `_LOD0`, `_LOD4` and `_LODx` are ordinary objects to
-  the engine.
-- **The coarser version has the wrong colours:** it is drawn with the fine object's
-  material and texture. Unwrap it onto the same texture.
+  `_LOD` in capitals and then a number from 1 on (`coarser_name` in
+  `crates/bevy_ps2/src/lod.rs`). `_LOD0` and `_LODx` are ordinary objects to the engine.
+- **The coarser version has the wrong colours:** it is drawn with the fine object's colour
+  and settings, and with the texture of its own material. Unwrap it onto that texture.
 - **An object with two materials never changes:** by name, only objects with one
   material get a `Lod`. Split it into two objects, or build the `Lod`s in code.
 
@@ -406,26 +443,28 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Lod` at `examples/auto-lod/src/lib.rs` line 154; `lods_from_names` at line 95 | Switches a statue through four versions and a column through three, and reads `level()` and `levels()` for the line on screen and for the checks |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Lod` at `examples/auto-lod/src/lib.rs` line 156; `lods_from_names` at line 97 | Switches a statue through four versions and a column through three, and reads `level()` and `levels()` for the line on screen and for the checks |
+| [`city`](city.md#the-city-example) | `Lod` at `examples/city/src/tour.rs` line 494; `lods_from_names` at `examples/city/src/lib.rs` line 175 | The city's blocks get their coarser versions by name; the tour reads the `Lod`s for its checks |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Lod` at `examples/extras/src/lib.rs` line 422; `lods_from_names` at line 191 | A rock with two versions made by hand in Blender slides away; the checks hold the switches to 12 and 24 m, 10% past and inside |
+| [`lod`](lod/examples.md#the-lod-example) | `Lod` at `examples/lod/src/lib.rs` line 120 | A pillar made in code: six meshes and `hide_beyond` |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Lod` at `examples/lod-props/src/lib.rs` line 319; `lods_from_names` at line 177 | Two of four urns get a `Lod` (three versions and two); the other two have no coarser version and so no `Lod` |
 
 ### What it costs
 
 - Console status: **built for the console, not run on one yet**.
-- Four meshes at most (`Lod::LEVELS`), the finest included.
 - The choosing is a job that is enlisted when the first `Lod` appears: a game without a
   `Lod` pays nothing. With one, each `Lod` costs one distance and a comparison a frame;
   a mesh is written into the `Mesh3d` only when it changes.
-- Only the mesh is swapped: colour, texture and material stay the fine object's.
+- Only the mesh is swapped, and the texture where the versions have their own; the colour
+  and the other settings stay the fine object's.
 - Every version's mesh is in memory the whole time, whichever is drawn.
 
 ### `<name>_LOD1`, `_LOD2`, `_LOD3` object names
 
 #### What it does
 
-An object named after another one with `_LOD1`, `_LOD2` or `_LOD3` at the end is a
-coarser version of it, shown instead from further away. `Rock_LOD1` belongs to `Rock`.
+An object named after another one with `_LOD1`, `_LOD2`, `_LOD3` (and so on, up to `_LOD31`)
+at the end is a coarser version of it, shown instead from further away. `Rock_LOD1` belongs to `Rock`.
 The steps are in [Made by hand in Blender](#made-by-hand-in-blender).
 
 #### Where to put it in Blender
@@ -441,7 +480,7 @@ object, in its collection.*
 
 | | |
 |---|---|
-| Value | The fine object's exact name, then `_LOD` and 1, 2 or 3 |
+| Value | The fine object's exact name, then `_LOD` and a number from 1, with no gap; up to 31 |
 | Default | No such objects: the object is always drawn as it is. The distance of each version is its [`LodDistance`](#the-loddistance-property) property |
 
 #### What it becomes in the game
@@ -509,7 +548,7 @@ From `examples/extras/src/lib.rs`, lines 190-191:
 |---|---|---|
 | `auto-lod`: name `Column_LOD1` `Column_lod1` | `Column_lod1` is no longer a version of `Column` but an object of its own, drawn on top of it all the time. The converter now treats `Column` as any other model: it cuts it to 2,000 triangles and makes `Column_LOD1` (500) and `Column_LOD2` (20) itself. It also makes three versions of `Column_lod1`: 11 objects in the file instead of 7 | "the column keeps its versions made by hand and gets one automatic version" fails; 7 pass |
 | A `Rock_LOD2` with no `Rock_LOD1` | `Rock` never changes and `Rock_LOD2` is drawn on top of it all the time: `apply_lods` (`crates/bevy_ps2/src/scene.rs`) stops at the first missing level | not run: read from the code |
-| `Rock_LOD4` beside `_LOD1` to `_LOD3` | `Rock_LOD4` is an ordinary object, always drawn: `coarser_name` (`crates/bevy_ps2/src/lod.rs`) knows levels 1 to 3 only. The converter's fourth and fifth versions end the same way | `auto-lod` with `LodLevels = 5`: "no _LOD object is drawn by itself" fails; 7 pass |
+| `Rock_LOD4` beside `_LOD1` to `_LOD3` | `Rock_LOD4` is the fourth coarser version, shown from its `LodDistance` or 80 m on (`MOST_VERSIONS` in `crates/bevy_ps2/src/lod.rs` is 31) | `auto-lod` with `LodLevels = 5`: "no _LOD object is drawn by itself" fails; 7 pass |
 | The `_LOD` object under a different parent, or moved | It is still found (by name alone) and its mesh is drawn at the **fine** object's place: only the mesh is taken from it (`apply_lods`) | not run: read from the code |
 
 #### Common mistakes
@@ -525,16 +564,19 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 282; `lods_from_names` at line 95 | `Column_LOD1` is made by hand in its script; the converter adds `Column_LOD2` and the statue's three. A check makes sure no `_LOD` object is drawn by itself |
+| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 291; `lods_from_names` at line 97 | `Column_LOD1` is made by hand in its script; the converter adds `Column_LOD2` and the statue's three. A check makes sure no `_LOD` object is drawn by itself |
+| [`city`](city.md#the-city-example) | `"_LOD` at `examples/city/make-city.py` line 351; `lods_from_names` at `examples/city/src/lib.rs` line 175 | Its script writes the towers in three versions; the converter makes the blocks' |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `"_LOD` at `examples/extras/src/lib.rs` line 776; `lods_from_names` at line 191 | `Rock`, `Rock_LOD1` and `Rock_LOD2` made by hand in Blender; the same check |
+| [`fields`](tiles/examples.md#the-fields-example) | `"_LOD` at `examples/fields/make-assets.py` line 263 | Its script writes a beacon in three files, `PROP_Beacon` to `_LOD2`, for the tiles to choose from |
+| [`lod`](lod/examples.md#the-lod-example) | `"_LOD` at `examples/lod/make-assets.py` line 42 | The tower's versions as files of their own, `PROP_Tower` to `PROP_Tower_LOD3` |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `"_LOD` at `examples/lod-props/src/lib.rs` line 192; `lods_from_names` at line 177 | Splits each object's name at `_LOD` to know which urn and which version it is |
 
 #### Limits and messages
 
-- Only `_LOD1` to `_LOD3` are used. The converter says so when it makes more:
-  `note: object 'X': the engine's Lod uses up to _LOD3 today; the versions after it are
-  drawn as objects of their own`
-- Only the mesh is swapped. An object with several materials is left as it is. Not for
+- `_LOD1` to `_LOD31` are used. The converter says so when it makes more:
+  `note: object 'X': the engine's Lod reads up to _LOD31 from names; the versions after it
+  are drawn as objects of their own`
+- The mesh is swapped, and its texture if the versions have their own. An object with several materials is left as it is. Not for
   boned meshes.
 
 ### The `LodDistance` property
@@ -542,7 +584,7 @@ words looked for are the ones in this sentence):
 #### What it does
 
 Says from how far away a coarser version of an object is shown. It goes on the coarser
-version, the object named `<name>_LOD1`, `_LOD2` or `_LOD3`, not on the fine one.
+version, the object named `<name>_LOD1`, `_LOD2` and so on, not on the fine one.
 
 #### Where to put it in Blender
 
@@ -556,7 +598,7 @@ on the versions it makes, from [`LodDistances`](lod/automatic.md#the-loddistance
 | | |
 |---|---|
 | Value | A number (Float or Int): metres from the camera to the object's origin |
-| Default | 20 for `_LOD1`, 40 for `_LOD2`, 60 for `_LOD3` |
+| Default | 20 for `_LOD1`, 40 for `_LOD2`, 60 for `_LOD3`, and 20 more for each after |
 
 #### What it becomes in the game
 
@@ -585,10 +627,10 @@ From `examples/lod-props/src/lib.rs`, lines 207-207:
 The second argument of `.then`. This is the line of the engine that turns the property
 into it:
 
-From `crates/bevy_ps2/src/scene.rs`, lines 1596-1596:
+From `crates/bevy_ps2/src/scene.rs`, line 1771:
 
 ```rust
-                lod = lod.then(data.meshes[other.meshes.start].0, distance);
+                lod = lod.then(part.mesh, distance);
 ```
 
 #### What the converter and the loader do
@@ -628,6 +670,7 @@ in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `"LodDistance"` at `examples/auto-lod/make-assets.py` line 165 | 10.0 on `Column_LOD1`, made by hand; the converter writes it on `Column_LOD2` (20) and the statue's versions (8, 16, 30) |
+| [`city`](city.md#the-city-example) | `"LodDistance"` in `examples/city/assets/props/PROP_Block.glb` | On the coarser versions of the block |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `"LodDistance"` in `examples/extras/assets/props/PROP_Rock.glb` | 12.0 on `Rock_LOD1` and 24.0 on `Rock_LOD2`, set by hand in Blender |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `"LodDistance"` at `examples/lod-props/src/lib.rs` line 207 | Read from the loaded scene, without spawning, to show and check each version's distance |
 
@@ -637,6 +680,98 @@ in this sentence):
 - Nothing happens without `lods_from_names`.
 - The converter prints each automatic version's distance at the end of its line:
   `_LOD1      500 triangles (target 500)  texture 128x128       13,892 bytes  from 15 m`
+
+### The `LodHide` property
+
+#### What it does
+
+The distance beyond which an object is not drawn at all: the step after its coarsest
+version.
+
+#### Where to put it in Blender
+
+On the finest object, the one without `_LOD` in its name, or on the marker of a streamed
+prop (the empty with `PropSpawn`): Object Properties → Custom Properties → New, type
+Float.
+
+#### Value and default
+
+| | |
+|---|---|
+| Value | A number: metres from the camera (for a streamed prop: from the point the tiles are centred on) |
+| Default | Not there: drawn at any distance, or as far as `.lod_hide(m)` on the tiles says |
+
+#### What it becomes in the game
+
+`Lod::hide_beyond(m)` on the object's [`Lod`](reference.md#lod). For a streamed prop,
+beyond it no version of the prop is even in memory.
+
+#### Example
+
+The tower of the `lod` example:
+
+From `examples/lod/make-assets.py`:
+
+```python
+glb.node("Tower", None, (0.0, 0.0, 8.0), {"PropSpawn": "Tower", "LodHide": 150.0})
+```
+
+#### The same from code
+
+From `examples/lod/src/lib.rs`:
+
+```rust
+        lod.hide_beyond(PILLAR_HIDE),
+```
+
+#### What the converter and the loader do
+
+The converter writes it into the scene file as a number, like every property it does not
+know. For an object, `Scenes::apply_lods` in `crates/bevy_ps2/src/scene.rs` reads it when
+the object's `Lod` is made:
+
+From `crates/bevy_ps2/src/scene.rs`:
+
+```rust
+            if let Some(hide) = hide {
+                lod = lod.hide_beyond(hide);
+            }
+```
+
+For a prop placed in a tile, `crates/bevy_ps2/src/tiles.rs` reads it from the marker when
+the tile is loaded.
+
+#### Try changing
+
+Edits of `examples/lod/make-assets.py`; run it again, then
+`./x pc lod --release --test` (8 checks).
+
+| Change | What you see | What the checks report |
+|---|---|---|
+LODHIDEROWS
+
+#### Common mistakes
+
+- **On a `_LOD1` object**: only the finest object's is read.
+- **Mixed up with `DrawDistance`**: that is a [draw distance](draw-distance.md), for any
+  object, and marks it `OutOfDrawRange`. `LodHide` belongs to the versions, and for a
+  streamed prop it also frees the memory.
+
+#### Used in
+
+Every example in which `"LodHide"` is found (looked for by `tools/doc-page.py index` in
+every example's code, asset scripts and asset files; the words looked for are the ones in
+this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`lod`](lod/examples.md#the-lod-example) | `"LodHide"` at `examples/lod/make-assets.py` line 34 | 150 on the tower's place: farther away no version is drawn, and none is in memory |
+
+#### Limits and messages
+
+- Text instead of a number is ignored, without a message.
+- For an object of a scene it works only where `lods_from_names` runs.
+- The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Related chapters
 

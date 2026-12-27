@@ -18,21 +18,28 @@ The draw distance is one of three distances that decide what a large world costs
 [The three distances](distances.md) shows it beside the load radius and the spawn
 radius in one example, a small city.
 
-## Contents
+## In this chapter
 
-1. [Switch it on](#1-switch-it-on)
-2. [One thing nearer or farther](#2-one-thing-nearer-or-farther)
-3. [From Blender](#3-from-blender)
-4. [Large meshes: cut them into pieces](#4-large-meshes-cut-them-into-pieces)
-5. [Hide the edge with fog](#5-hide-the-edge-with-fog)
-6. [What the game can read](#6-what-the-game-can-read)
-7. [Figures with bones](#7-figures-with-bones)
-8. [The rules](#the-rules)
-9. [What it covers](#what-it-covers)
-10. [Beside the other ways of not drawing](#beside-the-other-ways-of-not-drawing)
-11. [What it costs](#what-it-costs)
+- [Draw distance: only what is near is drawn](#draw-distance-only-what-is-near-is-drawn)
+  - [Switch it on](#switch-it-on)
+  - [One thing nearer or farther](#one-thing-nearer-or-farther)
+  - [Large meshes: cut them into pieces](#large-meshes-cut-them-into-pieces)
+  - [Hide the edge with fog](#hide-the-edge-with-fog)
+  - [What the game can read](#what-the-game-can-read)
+  - [Figures with bones](#figures-with-bones)
+  - [The rules](#the-rules)
+  - [What it covers](#what-it-covers)
+  - [Beside the other ways of not drawing](#beside-the-other-ways-of-not-drawing)
+  - [Try changing](#try-changing), [Common mistakes](#common-mistakes),
+    [What it costs](#what-it-costs)
+- [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](#the-drawdistance-drawradius-and-drawcell-properties)
+- [The `draw-distance` example](#the-draw-distance-example)
 
-## 1. Switch it on
+## Draw distance: only what is near is drawn
+
+### Switch it on
+
+In outline (not from an example):
 
 ```rust
 commands.insert_resource(DrawDistance::new(60.0));   // metres
@@ -51,9 +58,11 @@ resource at any time (insert it again); remove it to switch the limit off.
 
 Each has a builder method: `DrawDistance::new(60.0).flat().every(4)`.
 
-## 2. One thing nearer or farther
+### One thing nearer or farther
 
 `DrawWithin` on an entity is that entity's own distance, instead of the game's:
+
+In outline (not from an example):
 
 ```rust
 commands.spawn((tower, DrawWithin::new(400.0)));      // a landmark: seen from afar
@@ -68,21 +77,7 @@ Without a `DrawDistance` resource, only what carries a `DrawWithin` (or is under
 something that does) is limited. That is the way to limit a few things and leave the
 rest alone.
 
-## 3. From Blender
-
-Give an object the custom property `DrawDistance`, a number of metres; 0 means always.
-`DrawRadius` beside it is the object's size, for an object without a mesh. The game
-says once that the property is this component:
-
-```rust
-App::new()
-    .add_plugins(Ps2Plugin)
-    .property::<DrawWithin>("DrawDistance")
-```
-
-([Your own properties as components](BLENDER.md#your-own-properties-as-components).)
-
-## 4. Large meshes: cut them into pieces
+### Large meshes: cut them into pieces
 
 The distance is measured to the nearest point of a mesh's **ball** (the ball that
 holds all of its corners), not to its origin. Standing on a ground of 512 m you are
@@ -137,11 +132,13 @@ The whole ground costs its 8,192 triangles either way. During the flight with 32
 pieces, a frame has 407 to 667 triangles, the same from one end of the ground to the
 other.
 
-## 5. Hide the edge with fog
+### Hide the edge with fog
 
 Things appear and disappear at the distance, and a ground in pieces ends in a ragged
-line. [Fog](effects.md#fog) that has closed a little before the draw distance hides
+line. [Fog](effects/fog.md#fog-by-distance) that has closed a little before the draw distance hides
 both: what leaves is already the colour of the fog.
+
+In outline (not from an example):
 
 ```rust
 commands.insert_resource(DrawDistance::new(60.0));
@@ -150,14 +147,16 @@ commands.insert_resource(Fog::new(SKY, 30.0, 52.0));   // closed before 54 m
 
 Put the fog's end inside the distance at which things come back (the distance less
 the hysteresis: 54 m here), and give the sky the fog's colour at the horizon
-([Make the horizon join](effects.md#2-make-the-horizon-join)). Fog is measured
+([Make the horizon join](effects/fog.md#make-the-horizon-join)). Fog is measured
 straight ahead of the camera and the draw distance all round it, so leave a few metres
 between the two.
 
-## 6. What the game can read
+### What the game can read
 
 What is not drawn for being too far carries the marker `OutOfDrawRange`. The engine
 puts it on and takes it off; the game reads it:
+
+In outline (not from an example):
 
 ```rust
 // Enemies nobody sees think less often.
@@ -177,7 +176,7 @@ entity a `DrawWithin` (the root is then measured by its own place, less its `rad
 `DrawDistanceStats` counts what was left out of the last frame: `entities`, `copies`,
 `billboards`, `shadows`, `emitters`, and `undrawn()` lists the entities.
 
-## 7. Figures with bones
+### Figures with bones
 
 A skinned mesh out of range is not drawn, like any other. Its animation goes on: the
 bones move, the `AnimationPlayer` keeps its time and sends its events, and what is
@@ -185,6 +184,8 @@ attached to a bone follows.
 
 Bending the mesh to its bones is the costly part of a figure, and by default it still
 happens. To skip it too:
+
+In outline (not from an example):
 
 ```rust
 commands.insert_resource(DrawDistance::new(60.0).resting_skins());
@@ -194,7 +195,7 @@ While a figure rests, its mesh entity has no `Skin` (the engine keeps it aside a
 puts it back), so `Skin::bounds` cannot be asked. It is drawn again one frame after it
 comes back into range, once it has been bent.
 
-## The rules
+### The rules
 
 - **Measured to the ball.** From where the distance is measured to the nearest point
   of the mesh's ball; 0 inside it. Each mesh by itself, so the meshes of one prop may
@@ -212,7 +213,7 @@ comes back into range, once it has been bent.
 - **Spawned out of range.** A thing is looked at in the frame it is spawned: one made
   far away is never drawn first.
 
-## What it covers
+### What it covers
 
 | Thing | |
 |---|---|
@@ -223,7 +224,7 @@ comes back into range, once it has been bent.
 | `PointLight`, `Sun` | Not covered: a light out of range goes on lighting what is in range |
 | 2D things (`Sprite`, `Quad`, `Text`, tile maps) | Not covered: they are not in the world |
 
-## Beside the other ways of not drawing
+### Beside the other ways of not drawing
 
 | | What it is for |
 |---|---|
@@ -231,10 +232,42 @@ comes back into range, once it has been bent.
 | Draw distance | The engine decides by distance: it exists, and is not drawn |
 | The camera's far distance (`Camera3d::far`) | The end of the view straight ahead. A mesh wholly beyond it is skipped by the renderer anyway; one that crosses it is drawn with its depth held there. It is a plane in front of the camera, not a distance all round, and it sets how fine depth is. Keep it beyond the draw distance |
 | [Occluders](occluders.md) | The engine decides by what is in front: a thing wholly behind a large solid thing is not drawn, and the picture is the same. [The three side by side](occluders.md#three-ways-of-not-drawing-side-by-side) |
-| [Level of detail](models.md#2-level-of-detail) | Fewer triangles from far away, still drawn. Use both: coarser versions up to the draw distance, nothing past it |
+| [Level of detail](lod.md) | Fewer triangles from far away, still drawn. Use both: coarser versions up to the draw distance, nothing past it |
 | A streamed level's spawn radius | Whether a thing exists at all. Draw distance is for what exists and need not be seen. The pieces here are inside a loaded level |
 
-## What it costs
+### Try changing
+
+Edits of `examples/draw-distance/src/lib.rs`, each run with
+`./x pc draw-distance --release --test`. Unchanged, all 23 checks pass and the flight
+draws 407 to 667 triangles a frame.
+
+| Change | What you see | What the checks report |
+|---|---|---|
+DDROWS
+
+### Common mistakes
+
+| What you see | Why | Do |
+|---|---|---|
+| The ground is drawn whole, however small the distance | It is one mesh and you stand in its ball | [Cut it into pieces](#large-meshes-cut-them-into-pieces) |
+| Things pop in and out at the edge | Nothing hides the distance | [Fog](#hide-the-edge-with-fog) that is closed a little before it |
+| A landmark disappears like everything else | It has no distance of its own | `DrawWithin::new(400.0)` on it, or `DrawDistance` in Blender |
+| `With<OutOfDrawRange>` never finds the character | The marker is on its mesh, a child | A `DrawWithin` on the character's own entity |
+| Enemies out of range still cost time | Only drawing stops | Read the marker and let them think less |
+
+### Used in
+
+Every example in which `DrawDistance`, `DrawWithin` or `OutOfDrawRange` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`city`](city.md#the-city-example) | `DrawDistance` at `examples/city/src/lib.rs` line 156; `DrawWithin` at line 156; `OutOfDrawRange` at line 373 | 80 m for the game, own distances for props, copies and the lamps' glow |
+| [`draw-distance`](#the-draw-distance-example) | `DrawDistance` at `examples/draw-distance/src/lib.rs` line 197; `DrawWithin` at line 197; `OutOfDrawRange` at line 469 | Every way to set a distance, and what goes on beyond it |
+| [`occluders`](occluders.md#the-occluders-example) | `DrawDistance` at `examples/occluders/src/lib.rs` line 88; `DrawWithin` at line 297; `OutOfDrawRange` at line 732 | A silo with a distance of its own, beside occlusion |
+
+### What it costs
 
 A game without a `DrawDistance` and without a `DrawWithin` has none of this code.
 
@@ -243,3 +276,361 @@ one square root and a walk up to its parents), and the renderer looks each mesh 
 the list of what is left out. What it saves is everything after that for a mesh out of
 range: the test against the view and all of its corners. The cost on a console has not
 been measured; `console-todo/draw-distance.md` says what to measure.
+
+## The `DrawDistance`, `DrawRadius` and `DrawCell` properties
+
+### What it does
+
+`DrawDistance` is an object's own draw distance; `DrawRadius` its size, for an object
+without a mesh. `DrawCell` cuts a large mesh into pieces while the game is built, so that
+a distance can leave out part of it.
+
+### Where to put it in Blender
+
+On the object: Object Properties → Custom Properties → New, type Float. `DrawCell` may
+also stand in `assets/lod.toml`, for a file or a folder at once
+([cutting](#large-meshes-cut-them-into-pieces)).
+
+### Value and default
+
+| Property | Value | Default | What it does |
+|---|---|---|---|
+| `DrawDistance` | a number: metres | not there: the game's `DrawDistance` holds | The object, and all under it, is drawn within this many metres. 0 or less: always |
+| `DrawRadius` | a number: metres | 0 | Taken off the distance of an object without a mesh. Read only beside `DrawDistance` |
+| `DrawCell` | a number: metres | 0: not cut | The size of a square of the grid the mesh is cut over |
+
+### What it becomes in the game
+
+The first two become a [`DrawWithin`](reference.md#drawwithin) on the object's entity,
+once the game has said so:
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+        // The custom property `DrawDistance` of an object in Blender becomes its
+        // `DrawWithin` (with `DrawRadius` beside it).
+        .property::<DrawWithin>("DrawDistance")
+```
+
+`DrawCell` never reaches the game: the pieces do.
+
+### Example
+
+The example's level has four copies of its ground, cut differently, a tower seen from
+afar, four pebbles seen only up close and a beacon that is always drawn:
+
+From `examples/draw-distance/make-assets.py`:
+
+```python
+    for name, cell in (("Ground0", 0), ("Ground64", 64), ("Ground32", None), ("Ground16", 16)):
+        meshes.append(glb.mesh(name, field, 0))
+        node = {"name": name, "mesh": len(meshes) - 1}
+        if cell is not None:
+            node["extras"] = {"DrawCell": cell}
+        nodes.append(node)
+```
+
+| Object | Properties |
+|---|---|
+| `Tower` | `DrawDistance` = 400, `DrawRadius` = 20 |
+| `Pebble1` to `Pebble4` | `DrawDistance` = 15 |
+| `Beacon` | `DrawDistance` = 0 |
+
+`Ground32` says nothing, and gets the 32 m its file has in `assets/lod.toml`:
+
+From `examples/draw-distance/assets/lod.toml`:
+
+```toml
+["LVL_Plain"]
+DrawCell = 32
+```
+
+### The same from code
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+    commands.spawn((Part::Far, crate_at(8.0, 40.0, blue), DrawWithin::new(150.0)));
+    commands.spawn((Part::Near, crate_at(8.0, -8.0, blue), DrawWithin::new(10.0)));
+    commands.spawn((Part::Always, crate_at(250.0, 8.0, blue), DrawWithin::ALWAYS));
+```
+
+`.with_radius(20.0)` is `DrawRadius`. Cutting has no call: it is the converter's.
+
+### What the converter and the loader do
+
+`DrawCell` is read by `tools/gltf2scene.py`, which cuts the mesh and prints a line for
+each it cut. The other two travel in the scene file with the object's other properties,
+and `DrawWithin::from_property` in `crates/bevy_ps2/src/draw_distance.rs` reads them when
+the object is spawned:
+
+From `crates/bevy_ps2/src/draw_distance.rs`:
+
+```rust
+        let distance = value.number()?;
+        let within = if distance > 0.0 {
+            DrawWithin::new(distance)
+        } else {
+            DrawWithin::ALWAYS
+        };
+        Some(within.with_radius(all.number("DrawRadius").unwrap_or(0.0)))
+```
+
+### Try changing
+
+Edits of `examples/draw-distance/make-assets.py` (run it again after each) and of
+`assets/lod.toml`:
+
+| Change | What you see | What the checks report |
+|---|---|---|
+DDPROP
+
+### Common mistakes
+
+- **Text instead of a number**: no component; the object follows the game's distance.
+- **`DrawRadius` alone**: it is read only beside `DrawDistance`.
+- **`DrawCell` on an animated object, one bent by bones or one with levels of detail**: it
+  stays whole, and the build prints a note.
+- **The property does nothing**: the game did not register `DrawWithin`.
+
+### Used in
+
+Every example in which `"DrawDistance"`, `"DrawRadius"` or `"DrawCell"` is found (looked
+for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
+the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`city`](city.md#the-city-example) | `"DrawDistance"` in `examples/city/assets/levels/LVL_City_1x0.glb`; `"DrawCell"` in `examples/city/assets/levels/LVL_City_0x0.glb` | On the props, on some copies, and the ground's pieces |
+| [`draw-distance`](#the-draw-distance-example) | `"DrawDistance"` at `examples/draw-distance/make-assets.py` line 142; `"DrawRadius"` at line 142; `"DrawCell"` at line 139 | A tower at 400 m, and the ground's pieces |
+| [`occluders`](occluders.md#the-occluders-example) | `"DrawDistance"` at `examples/occluders/make-assets.py` line 213 | The silo: 60 m |
+
+### Limits and messages
+
+- The build prints one line for each mesh it cut
+  ([above](#large-meshes-cut-them-into-pieces)).
+- Not run on a console yet.
+
+## The `draw-distance` example
+
+### What it shows
+
+A camera flies 400 m across a ground of 512 m, and only what is within 60 m of it is
+drawn. Around it stand 217 crates; others slide from side to side whether drawn or not, a
+reed sways, and a few things have a distance of their own. The words on the screen count
+the meshes and triangles drawn.
+
+![The field with a distance of 60 m: 68 of 486 things are in range](images/examples/draw-distance.png)
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc draw-distance --run` |
+| In a browser | `./x web draw-distance --run` |
+| On a console | `./x ps2 draw-distance --release --run` |
+| Its checks | `./x pc draw-distance --test`, `./x web draw-distance --test`, `./x ps2 draw-distance --release --test` |
+
+### Controls
+
+None: the flight is a function of the frame. In the window and on the page it goes round
+and round.
+
+### Its assets
+
+Two files written by `make-assets.py`: the level `LVL_Plain.glb` (four grounds in one
+place, the tower, the pebbles and the beacon) and `CH_Reed.glb`, two boxes on two bones
+with the animation "Sway". `assets/lod.toml` tells the converter to cut the level's
+meshes into pieces of 32 m. The crates, posts, bushes and smoke are made in code.
+
+### A tour of the source
+
+**The program** registers `DrawWithin` and has four small systems:
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+        .add_systems(Update, (script, fly, slide, sway, hud))
+        .add_systems(First, (note, checks).chain())
+```
+
+**`setup`** spawns the level and one of everything the draw distance knows: crates with a
+[`Mesh3d`](reference.md#mesh3d), three with a shadow, three with a `DrawWithin`, two that
+the game itself hides, a hundred posts from one `Instances`, a row of billboards and an
+emitter. The reed is spawned under a root of the game's own, which carries the distance so
+that the game can read the marker there:
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+    let root = commands
+        .spawn((
+            Reed,
+            Transform::from_xyz(170.0, 0.0, 6.0).with_scale(Vec3::splat(2.0)),
+            DrawWithin::new(RADIUS),
+        ))
+        .id();
+    scenes.spawn_under(reed, root, &mut commands);
+```
+
+**`script`** decides which ground shows and what the distance is. Each frame it works out
+the `DrawDistance` it wants, and touches the resource only when that differs:
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+        DrawDistance::new(metres)
+            .hysteresis(SLACK)
+            .every(every)
+            .resting_skins()
+```
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+        (Some(wanted), None) => commands.insert_resource(wanted),
+        (None, Some(_)) => commands.remove_resource::<DrawDistance>(),
+```
+
+The run: eight measurements (each ground without and with the distance), the flight over
+the ground in 32 m pieces, two hovers at the edge of one crate's range, then the distance
+shrinks from 60 to 20 m.
+
+**`slide`** moves three crates and **`sway`** starts the reed's animation. Neither asks
+whether anything is drawn: that is the point.
+
+From `examples/draw-distance/src/lib.rs`:
+
+```rust
+fn slide(stats: Res<FrameStats>, mut movers: Query<(&Mover, &mut Transform)>) {
+    for (mover, mut place) in &mut movers {
+        place.translation = Vec3::new(mover.0, 1.0, mover_z(stats.frame));
+    }
+}
+```
+
+**`note`** looks at every mesh of the frame before and compares the engine's markers with
+the distance it works out itself. A game does not need it.
+
+### What it checks
+
+23 checks in its source (`./x pc draw-distance --test` runs them and prints each with `ok`
+or `FAIL`):
+
+- the converter cut the ground into 64, 256 and 1,024 pieces, and left one whole
+- small objects of the level stayed whole
+- the Blender property sets the distance: tower 400 m with its radius, pebbles 15 m,
+  beacon always
+- the whole ground is one piece: drawn whole with the distance on, the camera standing on it
+- in pieces, the draw distance leaves most of the ground's triangles out
+- the smaller the pieces, the fewer triangles are drawn
+- without a draw distance the pieces cost no more triangles than the whole
+- in flight, every mesh out of its range is marked and every mesh in range is not
+- nothing out of range is drawn: the frame's triangles fit in what is in range
+- the piece of ground under the camera is always drawn
+- triangles drawn stay about the same all the way across the ground
+- each post of the Instances is kept or left out by itself
+- billboards out of range are marked and left out
+- shadows and particles out of range are left out
+- a mover goes on moving while it is not drawn
+- and comes back where its rule puts it
+- the reed's animation and bones go on while it is not drawn
+- its skin rested meanwhile, and is back now that it is in range
+- hovering at the edge changes nothing: out stays out, one step nearer comes in, in stays in
+- a farther, a nearer and an unlimited distance of an entity's own all hold
+- what the game hid stayed hidden when it came into range
+- taking the game's Hidden off shows the crate in range, and not the one out of range
+- triangles fall as the distance shrinks
+
+In groups: the first three are the converter's cutting and the Blender properties; the next
+four [the table of piece sizes](#large-meshes-cut-them-into-pieces); the four after them
+the flight, in which every marker is right in every frame; then each other thing that is
+left out (copies, billboards, shadows, smoke); then that a thing goes on living while it
+is not drawn, that nothing flickers at the edge, and that the game's own `Hidden` stays
+the game's.
+
+### Ideas to change
+
+The tables under [Try changing](#try-changing) and [the properties'](#try-changing-1) have
+the rest.
+
+| Change | What happens |
+|---|---|
+DDIDEAS
+
+### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 297 |
+| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 379; `.animation` at line 382 |
+| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 382 |
+| [Bones and skins](animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 556 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/lod.toml` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 194 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 197 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 208 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Plain.glb` |
+| [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Reed.glb` |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 359 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 190 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 191 |
+| [Draw distance: only what is near is drawn](#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 197; `DrawWithin` at line 197; `OutOfDrawRange` at line 469 |
+| [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](#the-drawdistance-drawradius-and-drawcell-properties) | `"DrawDistance"` at `make-assets.py` line 142; `"DrawRadius"` at line 142; `"DrawCell"` at line 139 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 563 |
+| [Blob shadows](lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/lib.rs` line 243 |
+| [Automatic levels of detail](lod/automatic.md) | the file `assets/lod.toml` |
+| [The `LodTopTriangles` property](lod/automatic.md#the-lodtoptriangles-property) | `"LodTopTriangles"` at `assets/lod.toml` line 7 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 231; `Camera3d` at line 215 |
+| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/lib.rs` line 271 |
+| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 261 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 256 |
+| [Emitters](particles.md#emitters) | `Emitter` at `src/lib.rs` line 277 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 762 |
+
+- **Engine types:** [`AnimationPlayer`](reference.md#animationplayer),
+  [`Billboard`](reference.md#billboard), [`BlobShadow`](reference.md#blobshadow),
+  [`Camera3d`](reference.md#camera3d), [`ClearColor`](reference.md#clearcolor),
+  [`Clock`](reference.md#clock), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`DisplaySettings`](reference.md#displaysettings),
+  [`DrawDistance`](reference.md#drawdistance),
+  [`DrawDistanceStats`](reference.md#drawdistancestats),
+  [`DrawWithin`](reference.md#drawwithin), [`Emitter`](reference.md#emitter),
+  [`FrameStats`](reference.md#framestats), [`Hidden`](reference.md#hidden),
+  [`Instances`](reference.md#instances), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`OutOfDrawRange`](reference.md#outofdrawrange),
+  [`PropertyApp`](reference.md#propertyapp), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Scenes`](reference.md#scenes), [`Skin`](reference.md#skin),
+  [`Text`](reference.md#text). Crates: `ps2-rt`, `bevy_ps2`.
+
+### Console status
+
+Not run on a console yet. It links for the console (2,292 KiB of RAM with its level); what
+to run and measure there is in
+[console-todo/draw-distance.md](../console-todo/draw-distance.md).
+
+### Files
+
+- `examples/draw-distance/src/lib.rs`: the program
+- `examples/draw-distance/make-assets.py`: the script that makes its assets (run it again
+  to change them)
+- `examples/draw-distance/assets/`: what the game reads by name; `lod.toml`,
+  `properties.json`; `characters/`: `CH_Reed.glb`; `levels/`: `LVL_Plain.glb`
+
+### See also
+
+- [`city`](city.md#the-city-example): a draw distance beside a load radius, a spawn
+  radius, levels of detail and fog.
+- [`occluders`](occluders.md#the-occluders-example): leaving out what is hidden.
+- [`streaming`](tiles/examples.md#the-streaming-example): whether a thing exists at all.
+- [The examples' gallery](gallery.md) runs it in a web page with its code beside it.
+
+## Related chapters
+
+- [The three distances](distances.md): load, spawn and draw, with values to start from.
+- [Levels of detail](lod.md) and [Occluders](occluders.md).
+- [Fog](effects/fog.md#fog-by-distance).
+- Reference: [`DrawDistance`](reference.md#drawdistance),
+  [`DrawWithin`](reference.md#drawwithin), [`OutOfDrawRange`](reference.md#outofdrawrange),
+  [`DrawDistanceStats`](reference.md#drawdistancestats).

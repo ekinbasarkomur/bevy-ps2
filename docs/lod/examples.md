@@ -1,8 +1,9 @@
-# Levels of detail: the two examples
+# Levels of detail: the three examples
 
-Two programs to run and change: `auto-lod`, where the converter cuts a statue of 20,160
-triangles to the console's budget, and `lod-props`, where four identical urns become
-four different things by the custom properties on them.
+Three programs to run and change: `auto-lod`, where the converter cuts a statue of 20,160
+triangles to the console's budget; `lod-props`, where four identical urns become
+four different things by the custom properties on them; and `lod`, where a tower comes in
+four files of which only the near ones are in memory.
 
 ## The `auto-lod` example
 
@@ -60,7 +61,7 @@ finished and can be looked at).
 
 **`slide`** moves the root, and with it both models, by the frame number alone:
 
-From `examples/auto-lod/src/lib.rs`, lines 139-150:
+From `examples/auto-lod/src/lib.rs`, lines 141-152:
 
 ```rust
 /// How far out the model is at a frame: out to `REACH` and back, at an even pace, and
@@ -87,7 +88,7 @@ never builds a `Lod` itself.
 **`versions`** finds an object's `Lod` by the object's name, with its distance from
 the camera. Every entity of a spawned scene has a `Name`, the object's name in Blender:
 
-From `examples/auto-lod/src/lib.rs`, lines 153-161:
+From `examples/auto-lod/src/lib.rs`, lines 155-163:
 
 ```rust
 fn versions<'a>(
@@ -113,7 +114,7 @@ triangles drawn the first time each version of the statue is seen
 into "ladders" of (triangles, distance) and compares them with what `lod.toml` and the
 column's properties ask for:
 
-From `examples/auto-lod/src/lib.rs`, lines 262-269:
+From `examples/auto-lod/src/lib.rs`, lines 271-278:
 
 ```rust
     // Within a tenth of each target, as the converter promises (it warns past that).
@@ -172,18 +173,19 @@ What they prove:
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 134 |
+| [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 81 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 136 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/lod.toml` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 90 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 102 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 92 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 104 |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Statue.glb` |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 146 |
-| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 86 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 87 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 189 |
-| [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 123 |
-| [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 154; `lods_from_names` at line 95 |
-| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 282; `lods_from_names` at line 95 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 148 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 88 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 89 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 191 |
+| [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 125 |
+| [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 156; `lods_from_names` at line 97 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 291; `lods_from_names` at line 97 |
 | [The `LodDistance` property](../lod.md#the-loddistance-property) | `"LodDistance"` at `make-assets.py` line 165 |
 | [Automatic levels of detail](automatic.md) | `"LodLevels"` at `make-assets.py` line 163; the file `assets/lod.toml` |
 | [The `LodLevels` property](automatic.md#the-lodlevels-property) | `"LodLevels"` at `make-assets.py` line 163 |
@@ -193,8 +195,8 @@ What they prove:
 | [The `LodTextures` property](automatic.md#the-lodtextures-property) | `"LodTextures"` at `assets/lod.toml` line 14 |
 | [The `LodColours` property](automatic.md#the-lodcolours-property) | `"LodColours"` at `assets/lod.toml` line 15 |
 | [The `LodDistances` property](automatic.md#the-loddistances-property) | `"LodDistances"` at `make-assets.py` line 163 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 116; `Camera3d` at line 107 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 241 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 118; `Camera3d` at line 109 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 250 |
 
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Clock`](../reference.md#clock),
@@ -557,4 +559,177 @@ run on one yet.
 - [`auto-lod`](#the-auto-lod-example): the same settings for a whole game, in
   `lod.toml`, and a version made by hand.
 - [`extras`](../models/billboards-and-copies.md#the-extras-example): versions made by hand in Blender.
+- [The examples' gallery](../gallery.md) runs it in a web page with its code beside it.
+
+## The `lod` example
+
+### What it shows
+
+A runner goes 200 m to a tower and back. The tower is four files, from a round top of
+24 by 16 squares to a plain box; the one drawn is chosen by its distance, only the
+versions near that distance are in memory, and beyond 150 m there is no tower at all.
+Beside it stands a pillar with six meshes made in code, switched by a
+[`Lod`](../reference.md#lod).
+
+![The start: the tower is 200 m away and not drawn, as the words say; the runner stands on the grass](../images/examples/lod.png)
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc lod --run` |
+| In a browser | `./x web lod --run` |
+| On a console | `./x ps2 lod --release --run` |
+| Its checks | `./x pc lod --test`, `./x web lod --test`, `./x ps2 lod --release --test` |
+
+### Controls
+
+| Controller | PC keys | What it does |
+|---|---|---|
+| Left stick | W A S D | Run |
+
+On a console and in the tests a script runs for the first 1,900 frames.
+
+### Its assets
+
+One level, its collision, and the tower as four props: `PROP_Tower`, `PROP_Tower_LOD1`,
+`_LOD2` and `_LOD3`. `make-assets.py` writes them. In the level the tower is an empty:
+
+From `examples/lod/make-assets.py`:
+
+```python
+glb.node("Tower", None, (0.0, 0.0, 8.0), {"PropSpawn": "Tower", "LodHide": 150.0})
+```
+
+[`PropSpawn`](../levels/placing.md#the-propspawn-property) says which prop,
+[`LodHide`](../lod.md#the-lodhide-property) how far it is drawn. The distances of the
+versions are the game's.
+
+### A tour of the source
+
+**The world** is one level streamed by distance. One line names the tower's distances:
+
+From `examples/lod/src/lib.rs`:
+
+```rust
+            Tiles::level("Lookout")
+                .load_radius(250.0)
+                .spawn_radius(170.0)
+                .hysteresis(MARGIN)
+                .prop_lods("Tower", &VERSIONS)
+                .prop_budget(3, 4, 96),
+```
+
+`VERSIONS` is 20, 45 and 90 m; `prop_budget(3, ..)` allows three prop files in memory at
+once, so the tower's four never fit together ([versions by distance](../tiles/radii.md#versions-by-distance)).
+
+**`setup`** makes the pillar. A `Lod` takes as many meshes as you give it:
+
+From `examples/lod/src/lib.rs`:
+
+```rust
+    let mut lod = Lod::new(finest);
+    for (n, distance) in PILLAR_STEPS.iter().enumerate() {
+        let mesh = meshes.add(Mesh::cuboid(Vec3::new(1.0, 5.0 - n as f32 * 0.5, 1.0)));
+        lod = lod.then(mesh, *distance);
+    }
+```
+
+**`run`** moves the runner by the script or the stick, tells the tiles where the middle of
+the world is, and walks on the collision of whatever is loaded:
+
+From `examples/lod/src/lib.rs`:
+
+```rust
+    tiles.center_on(feet);
+    if !tiles.is_loaded(LEVEL) {
+        return;
+    }
+```
+
+**`watch`** writes down which version of the tower shows
+(`tiles.prop_shown(LEVEL, object)`), which are in memory (`tiles.prop_loaded("Tower", v)`)
+and which mesh the pillar has (`lod.level()`).
+
+### What it checks
+
+8 checks in its source (`./x pc lod --test` runs them and prints each with `ok` or `FAIL`):
+
+- the runner went to the tower and back
+- the tower went through its versions in and out again: none, 3, 2, 1, 0, 1, 2, 3, none
+- standing at 45 m and swaying 3 m, the version did not flicker
+- far away (200 m, beyond its 150 m) no version was in memory
+- at 120 m only the coarsest version was in memory, never the finest
+- never more than three versions in memory, in their budgets
+- the pillar's Lod went through all six meshes and was hidden far away
+- something was drawn
+
+The first two are the whole journey. The third is why there is a margin: the runner sways
+3 m to and fro exactly where the version changes. The next three are about memory: nothing
+of the tower far away, only the box at 120 m, never more than three files. The seventh is
+the pillar's.
+
+### Ideas to change
+
+| Change | What happens |
+|---|---|
+LODIDEAS
+
+### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 141 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/collision/COL_Lookout.glb` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 86 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 154 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Lookout.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Lookout.glb` |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Tower.glb` |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 55 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 197 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 155 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 157 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 169 |
+| [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` at `make-assets.py` line 34 |
+| [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 120 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `make-assets.py` line 42 |
+| [The `LodHide` property](../lod.md#the-lodhide-property) | `"LodHide"` at `make-assets.py` line 34 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 114; `Camera3d` at line 132 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 268 |
+| [A world in tiles](../tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 89 |
+| [Memory: slots and budgets](../tiles.md#memory-slots-and-budgets) | `.prop_budget` at `src/lib.rs` line 94; `.stats` at line 267 |
+| [Two radii: loaded, then spawned](../tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 91; `.load_radius` at line 90 |
+| [Versions by distance](../tiles/radii.md#versions-by-distance) | `.prop_lods` at `src/lib.rs` line 93; `.prop_shown` at line 219; the file `assets/props/PROP_Tower_LOD1.glb` |
+
+- **Engine types:** [`Camera3d`](../reference.md#camera3d),
+  [`Character`](../reference.md#character), [`ClearColor`](../reference.md#clearcolor),
+  [`Color`](../reference.md#color), [`Display`](../reference.md#display),
+  [`FrameStats`](../reference.md#framestats), [`Lod`](../reference.md#lod),
+  [`Mesh`](../reference.md#mesh), [`Mesh3d`](../reference.md#mesh3d),
+  [`Meshes`](../reference.md#meshes), [`Ps2Plugin`](../reference.md#ps2plugin),
+  [`Scenes`](../reference.md#scenes), [`Text`](../reference.md#text),
+  [`TileCoord`](../reference.md#tilecoord), [`Tiles`](../reference.md#tiles). Crates: `ps2-rt`,
+  `bevy_ps2`.
+
+### Console status
+
+Not run on a console yet.
+
+### Files
+
+- `examples/lod/src/lib.rs`: the program
+- `examples/lod/make-assets.py`: the script that makes its assets (run it again to change
+  them)
+- `examples/lod/assets/`: what the game reads by name; `collision/`: `COL_Lookout.glb`;
+  `levels/`: `LVL_Lookout.glb`; `props/`: `PROP_Tower.glb`, `PROP_Tower_LOD1.glb`,
+  `PROP_Tower_LOD2.glb`, `PROP_Tower_LOD3.glb`
+
+### See also
+
+- [`auto-lod`](#the-auto-lod-example): versions the converter makes.
+- [`fields`](../tiles/examples.md#the-fields-example): versions of a beacon in a world of
+  tiles.
+- [`city`](../city.md#the-city-example): three sorts of building, each with its versions
+  made another way.
 - [The examples' gallery](../gallery.md) runs it in a web page with its code beside it.
