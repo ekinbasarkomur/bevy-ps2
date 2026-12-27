@@ -679,7 +679,7 @@ words looked for are the ones in this sentence):
 | [`hopper`](../examples/hopper.md) | `self_play` at `examples/hopper/src/lib.rs` line 222 | A script heads for each gem and jumps the gaps (quoted above) |
 | [`jukebox`](../audio.md#the-jukebox-example) | `self_play` at `examples/jukebox/src/lib.rs` line 183 | A script starts each sound at its frame |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `self_play` at `examples/lantern/src/lib.rs` line 418 | The checks run only in self-play |
-| [`layers`](../animation.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 201 | The buttons are ignored until the checks are done |
+| [`layers`](../animation/layers.md#the-layers-example) | `self_play` at `examples/layers/src/lib.rs` line 201 | The buttons are ignored until the checks are done |
 | [`ledges`](../climbing.md#the-ledges-example) | `self_play` at `examples/ledges/src/lib.rs` line 288 | A script walks right and presses ✕ whenever there is something to do |
 | [`levels`](../levels/example.md#the-levels-example) | `self_play` at `examples/levels/src/lib.rs` line 450 | A script changes level a few times |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `self_play` at `examples/lod-props/src/lib.rs` line 351 | The camera's ride and the checks run only in self-play |
@@ -687,7 +687,7 @@ words looked for are the ones in this sentence):
 | [`mist`](../effects/fog.md#the-mist-example) | `self_play` at `examples/mist/src/lib.rs` line 281 | The checks run only in self-play |
 | [`motor`](../characters/intent.md#the-motor-example) | `Recording` at `examples/motor/src/lib.rs` line 119; `self_play` at line 389 | A recording walks, crouches, runs and jumps the character |
 | [`players`](#the-players-example) | `Recording` at `examples/players/src/lib.rs` line 94; `self_play` at line 161 | Two recordings play both controllers; one is recorded back and compared |
-| [`puppet`](../animation.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
+| [`puppet`](../animation/bones.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
 | [`screens`](../ui.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
 | [`stress`](../measuring.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |

@@ -192,13 +192,13 @@ this sentence):
 | [`grabs`](climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` |  |
 | [`hopper`](examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` |  |
 | [`jukebox`](audio.md#the-jukebox-example) | the file `examples/jukebox/assets/drift.wav` |  |
-| [`layers`](animation.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
+| [`layers`](animation/layers.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` |  |
 | [`levels`](levels/example.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/lod.toml` |  |
 | [`music`](audio.md#the-music-example) | the file `examples/music/assets/stereo.wav` |  |
 | [`oops`](troubleshooting.md#the-oops-example) | the file `examples/oops/assets/oops.txt` |  |
 | [`pictures`](2d/pictures.md#the-pictures-example) | the file `examples/pictures/assets/hills.qoi` |  |
-| [`puppet`](animation.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |  |
+| [`puppet`](animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` |  |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` |  |
 | [`scene`](examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` |  |
 | [`surfaces`](effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` |  |

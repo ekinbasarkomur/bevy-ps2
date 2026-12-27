@@ -297,7 +297,7 @@ words looked for are the ones in this sentence):
 | [`jukebox`](../audio.md#the-jukebox-example) | `Text` at `examples/jukebox/src/lib.rs` line 142 | The title, a status line and small lines of help |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `Text` at `examples/lantern/src/lib.rs` line 318 | The example's name in a corner |
 | [`launches`](../assets.md#the-launches-example) | `Text` at `examples/launches/src/lib.rs` line 138 | A list of lines spawned from one table, and a line of help |
-| [`layers`](../animation.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 146 | One read-out line at the top |
+| [`layers`](../animation/layers.md#the-layers-example) | `Text` at `examples/layers/src/lib.rs` line 146 | One read-out line at the top |
 | [`ledges`](../climbing.md#the-ledges-example) | `Text` at `examples/ledges/src/lib.rs` line 265 | One read-out line at the top |
 | [`levels`](../levels/example.md#the-levels-example) | `Text` at `examples/levels/src/lib.rs` line 253 | "LOADING" on the loading screen, removed when the state changes |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `Text` at `examples/lod-props/src/lib.rs` line 294 | Small lines under the textures, and a read-out line |
@@ -309,7 +309,7 @@ words looked for are the ones in this sentence):
 | [`music`](../audio.md#the-music-example) | `Text` at `examples/music/src/lib.rs` line 51 | The title in the middle |
 | [`pictures`](pictures.md#the-pictures-example) | `Text` at `examples/pictures/src/lib.rs` line 107 | A title and the names of the three files |
 | [`players`](../input/more.md#the-players-example) | `Text` at `examples/players/src/lib.rs` line 181 | A counter for each player, in the player's colour |
-| [`puppet`](../animation.md#the-puppet-example) | `Text` at `examples/puppet/src/lib.rs` line 120 | A name line and a line of details, filled in while it runs |
+| [`puppet`](../animation/bones.md#the-puppet-example) | `Text` at `examples/puppet/src/lib.rs` line 120 | A name line and a line of details, filled in while it runs |
 | [`rally`](../examples/rally.md) | `Text` at `examples/rally/src/lib.rs` line 223 | Its HUD, through a closure that makes white texts |
 | [`saves`](../saves.md#the-saves-example) | `Text` at `examples/saves/src/lib.rs` line 32 | The word SAVING in the middle of the screen |
 | [`scene`](../examples/scene.md) | `Text` at `examples/scene/src/lib.rs` line 93 | A line of help under the scene |

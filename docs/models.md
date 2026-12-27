@@ -478,7 +478,7 @@ words looked for are the ones in this sentence):
 | [`grabs`](climbing.md#the-grabs-example) | `Mesh3d` at `examples/grabs/src/lib.rs` line 188; `Camera3d` at line 217 | One cube stretched into a thin bar along every edge that can be grabbed |
 | [`hopper`](examples/hopper.md) | `Camera3d` at `examples/hopper/src/lib.rs` line 183 | A follow camera with a 55 degree view; the meshes come from Blender |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Mesh3d` at `examples/lantern/src/lib.rs` line 197; `Camera3d` at line 312 | Unlit boxes with a colour per face, as baked light |
-| [`layers`](animation.md#the-layers-example) | `Mesh3d` at `examples/layers/src/lib.rs` line 117; `Camera3d` at line 136 | A ground for the animated figure to stand on |
+| [`layers`](animation/layers.md#the-layers-example) | `Mesh3d` at `examples/layers/src/lib.rs` line 117; `Camera3d` at line 136 | A ground for the animated figure to stand on |
 | [`ledges`](climbing.md#the-ledges-example) | `Mesh3d` at `examples/ledges/src/lib.rs` line 213; `Camera3d` at line 253 | Boxes for the row of blocks and the fence |
 | [`levels`](levels/example.md#the-levels-example) | `Mesh3d` at `examples/levels/src/lib.rs` line 230 | A `Mesh3d` kept on purpose after its mesh and texture were unloaded: the ids are stale and it is not drawn |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Mesh3d` at `examples/lod-props/src/lib.rs` line 232; `Camera3d` at line 223 | An unlit ground under four urns |

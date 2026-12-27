@@ -490,7 +490,7 @@ words looked for are the ones in this sentence):
 | [`jukebox`](audio.md#the-jukebox-example) | `FrameStats` at `examples/jukebox/src/lib.rs` line 181 |  |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `FrameStats` at `examples/lantern/src/lib.rs` line 412 |  |
 | [`launches`](assets.md#the-launches-example) | `FrameStats` at `examples/launches/src/lib.rs` line 150 |  |
-| [`layers`](animation.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 |  |
+| [`layers`](animation/layers.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `FrameStats` at `examples/ledges/src/lib.rs` line 314 |  |
 | [`levels`](levels/example.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 |  |
@@ -501,7 +501,7 @@ words looked for are the ones in this sentence):
 | [`motor`](characters/intent.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 |  |
 | [`music`](audio.md#the-music-example) | `FrameStats` at `examples/music/src/lib.rs` line 69 |  |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 |  |
-| [`puppet`](animation.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 |  |
+| [`puppet`](animation/bones.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 |  |
 | [`quads`](first-programs.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 |  |
 | [`rally`](examples/rally.md) | `FrameStats` at `examples/rally/src/lib.rs` line 531 |  |
 | [`saves`](saves.md#the-saves-example) | `FrameStats` at `examples/saves/src/lib.rs` line 37 |  |

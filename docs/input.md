@@ -307,14 +307,14 @@ words looked for are the ones in this sentence):
 | [`hopper`](examples/hopper.md) | `Gamepad` at `examples/hopper/src/lib.rs` line 209; `GamepadButton` at line 250 | Stick or d-pad walks, ✕ jumps, START starts again (quoted above) |
 | [`jukebox`](audio.md#the-jukebox-example) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 | Face buttons start sounds; R1 held is a siren bent by the stick; d-pad is the volume |
 | [`launches`](assets.md#the-launches-example) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 | ✕ counts a press and saves; △ starts the count again |
-| [`layers`](animation.md#the-layers-example) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 | ✕ and □ ease animation layers out and in |
+| [`layers`](animation/layers.md#the-layers-example) | `Gamepad` at `examples/layers/src/lib.rs` line 198; `GamepadButton` at line 209 | ✕ and □ ease animation layers out and in |
 | [`ledges`](climbing.md#the-ledges-example) | `Gamepad` at `examples/ledges/src/lib.rs` line 286; `GamepadButton` at line 308 | Stick or d-pad walks; ✕ vaults, grabs, pulls up; □ or ○ lets go |
 | [`levels`](levels/example.md#the-levels-example) | `Gamepad` at `examples/levels/src/lib.rs` line 424; `GamepadButton` at line 453 | ✕ goes to the other level |
 | [`menu`](ui.md#the-menu-example) | `Gamepad` at `examples/menu/src/lib.rs` line 349; `GamepadButton` at line 358 | START pauses the game; the menus read the controller themselves |
 | [`motor`](characters/intent.md#the-motor-example) | `Gamepad` at `examples/motor/src/lib.rs` line 436; `GamepadButton` at line 449 | Stick or d-pad walks, R1 runs, ✕ jumps, ○ crouches |
 | [`music`](audio.md#the-music-example) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 | ✕ plays a sound effect over the music |
 | [`players`](input/more.md#the-players-example) | `Gamepad` at `examples/players/src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 | Two gamepads found by their port; a dead zone on player 2's sticks; pressure asked for |
-| [`puppet`](animation.md#the-puppet-example) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 | The d-pad picks an animation and its speed; ✕ pauses; the stick turns the fish |
+| [`puppet`](animation/bones.md#the-puppet-example) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 | The d-pad picks an animation and its speed; ✕ pauses; the stick turns the fish |
 | [`quads`](first-programs.md#the-quads-example) | `Gamepad` at `examples/quads/src/lib.rs` line 123; `GamepadButton` at line 141 | Stick or d-pad moves a square, ✕ colours it (quoted above) |
 | [`rally`](examples/rally.md) | `Gamepad` at `examples/rally/src/lib.rs` line 267; `GamepadButton` at line 275 | The stick or d-pad steers; ✕ is the throttle, □ or ○ the brake; START a new race |
 | [`scene`](examples/scene.md) | `Gamepad` at `examples/scene/src/lib.rs` line 175; `GamepadButton` at line 196 | Reads the left stick axis by axis with `get(GamepadAxis::…)`, and the d-pad |

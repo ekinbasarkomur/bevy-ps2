@@ -62,7 +62,7 @@ They run once, 40 frames in, and then the program ends.
 | [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [Aim assist](../aim.md#aim-assist-1) | `FollowCamera` at `src/lib.rs` line 144 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 156; `.animation` at line 163 |
-| [Bones and skins](../animation.md#bones-and-skins) | `Skin` at `src/lib.rs` line 255 |
+| [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 255 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 163 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 68 |

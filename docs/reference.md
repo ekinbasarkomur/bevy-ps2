@@ -1559,7 +1559,7 @@ Component, given by `Scenes::spawn` to every mesh that has an armature in Blende
 makes the mesh follow its bones, which are ordinary entities that animations move.
 Nothing is set up by hand. `bone_count()` and `bounds()` (the box around the bent mesh
 this frame, in the mesh's own space; `None` before the first frame) are there for
-checks and for curiosity. See [Bones](animation.md#bones-the-blender-side) for the modelling rules.
+checks and for curiosity. See [Bones](animation/bones.md#in-blender-an-armature) for the modelling rules.
 
 ### `Collision`
 
@@ -1713,7 +1713,7 @@ Does not combine with [`Lod`](#lod) or [`Skin`](#skin).
 Component, on the entity with the [`AnimationPlayer`](#animationplayer). Mixes a second
 animation into the one the player plays.
 
-Guide: [Animation: Mixing two animations](animation.md#mixing-two-animations).
+Guide: [Animation: Mixing two animations](animation/mixing-and-events.md#mixing-and-cross-fading-animations).
 
 | Member | |
 |---|---|
@@ -1744,7 +1744,7 @@ Positions and scales are mixed along a straight line, rotations the shorter way 
 Component, on the entity with the [`AnimationPlayer`](#animationplayer) (beside an
 [`AnimationBlend`](#animationblend) or not). Up to `MAX_LAYERS` (8) more animations over
 what the player (and the blend) play, each on the bones of a [`BoneMask`](#bonemask). The
-guide is [More for models](animation.md#layers-another-animation-on-part-of-the-body).
+guide is [More for models](animation/layers.md#animation-layers).
 
 | Member | |
 |---|---|
@@ -1788,7 +1788,7 @@ Which bones a layer moves, by their names in Blender. `Copy`, made without alloc
 (can be a `const`); matched against the scene once. Up to `MASK_NAMES` (8) names besides
 a `bones` list.
 
-Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation/layers.md#animation-layers).
 
 | Member | |
 |---|---|
@@ -1809,7 +1809,7 @@ animation does not move stands as in the file. `Additive`: what the layer's anim
 changes from the rest pose (the file's) is added, times the weight; bones it does not
 move are left alone.
 
-Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation/layers.md#animation-layers).
 
 ### `Pick`
 
@@ -1823,7 +1823,7 @@ Guide: [Models, materials and copies](models.md).
 Constant, 8: how many layers one [`AnimationLayers`](#animationlayers) holds (slots
 `0..MAX_LAYERS`).
 
-Guide: [Animation: Layers: another animation on part of the body](animation.md#layers-another-animation-on-part-of-the-body).
+Guide: [Animation: Layers: another animation on part of the body](animation/layers.md#animation-layers).
 
 ### `MASK_NAMES`
 
@@ -1840,12 +1840,12 @@ each time the animation plays through one of its events. With an
 [`AnimationBlend`](#animationblend) too, the events are those of whichever animation
 has more than half the weight.
 
-Guide: [Animation: Events at a frame of an animation](animation.md#events-at-a-frame-of-an-animation).
+Guide: [Animation: Events at a frame of an animation](animation/mixing-and-events.md#animation-events).
 
 ### `AnimationEvent`
 
 Message. An animation has played through one of its events (from
-[Blender](animation.md#animation-events) or `Scenes::add_animation_event`).
+[Blender](animation/mixing-and-events.md#animation-events) or `Scenes::add_animation_event`).
 
 | Field | |
 |---|---|
@@ -1871,7 +1871,7 @@ Component. Makes its entity a child of a bone (or any named object) of a spawned
 the first frame that object can be found; the entity's `Transform` is then relative to
 the bone, whose own y axis runs along it.
 
-Guide: [Animation: Attaching to a bone](animation.md#attaching-to-a-bone).
+Guide: [Animation: Attaching to a bone](animation/mixing-and-events.md#things-attached-to-bones).
 
 | Member | |
 |---|---|

@@ -506,7 +506,7 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Climber.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 350; `.animation` at line 469 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 469 |
-| [Bone names](../animation.md#bone-names) | `.entity_named` at `src/lib.rs` line 544 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 544 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Climber.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 159 |
 | [Grab points and vaulting](../climbing.md#grab-points-and-vaulting) | `Ledges` at `src/lib.rs` line 102; `vault_check` at line 361; `Grab` at line 285; `LedgeRules` at line 213 |

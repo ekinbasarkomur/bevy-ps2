@@ -72,8 +72,8 @@ Where to begin reading.
 
 | Example | What it shows | Picture |
 |---|---|---|
-| [`puppet`](../animation.md#the-puppet-example) | A character on bones: a lantern fish bent by a five-bone armature from Blender, with three animations to switch between, faster, slower, backwards and paused | <img src="../images/examples/puppet.png" width="128" alt="puppet"> |
-| [`layers`](../animation.md#the-layers-example) | Animation layers: five copies of one figure | <img src="../images/examples/layers.png" width="128" alt="layers"> |
+| [`puppet`](../animation/bones.md#the-puppet-example) | A character on bones: a lantern fish bent by a five-bone armature from Blender, with three animations to switch between, faster, slower, backwards and paused | <img src="../images/examples/puppet.png" width="128" alt="puppet"> |
+| [`layers`](../animation/layers.md#the-layers-example) | Animation layers: five copies of one figure | <img src="../images/examples/layers.png" width="128" alt="layers"> |
 | [`feet`](../ik.md#the-feet-example) | Feet on the ground: a character on stairs and a slope, each foot put on the floor under it, the hips lowered and the knees bending forwards | <img src="../images/examples/feet.png" width="128" alt="feet"> |
 
 ## Collision and movement

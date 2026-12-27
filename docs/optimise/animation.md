@@ -27,7 +27,7 @@ the order in which to make it cheaper.
 |---|---|
 | Runs on | main CPU, with the matrix sums on VU0 (macro mode); later VU1 |
 | Our status | **partly built**: bent once per position, two bones a corner, bone sums on VU0 (run on a console); no skinning counter, nothing on VU1, every skinned mesh bent every frame whether seen or not |
-| Evidence | [`skin.rs`](../../crates/bevy_ps2/src/skin.rs) (one bend per position, not per corner: changelog 0.10.0); two bones a corner ([More for models](../animation.md#mixing-two-animations), "Two bones per corner still"); `ps2_rt::vu0::skin_point_normal` ([`vu0.rs`](../../crates/ps2-rt/src/vu0.rs)), measured on a console: `puppet` 3,970 → 3,434 µs a frame ([Vector maths on VU0](../vu0.md#results-on-the-console), changelog 0.11.0) |
+| Evidence | [`skin.rs`](../../crates/bevy_ps2/src/skin.rs) (one bend per position, not per corner: changelog 0.10.0); two bones a corner ([More for models](../animation/mixing-and-events.md#mixing-and-cross-fading-animations), "Two bones per corner still"); `ps2_rt::vu0::skin_point_normal` ([`vu0.rs`](../../crates/ps2-rt/src/vu0.rs)), measured on a console: `puppet` 3,970 → 3,434 µs a frame ([Vector maths on VU0](../vu0.md#results-on-the-console), changelog 0.11.0) |
 | Reach for it | "animation and hierarchy are expensive": `late_micros`. There is no counter for skinning alone; compare a run with and without the character |
 
 **How it works.** Each corner is tied to one or a few bones, with weights. Its new place:
@@ -80,7 +80,7 @@ is bent.
 |---|---|
 | Runs on | main CPU (moving the parts), VU1 (drawing them as ordinary meshes) |
 | Our status | **built, run on a console** |
-| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../animation.md#attaching-to-a-bone) (0.11.0, not run on a console). There is no example of a rigid-part character as such |
+| Evidence | object animation through `AnimationPlayer` (0.9.0, `examples/scene` verified on a console, changelog 0.9.0); the advice in [Performance: 3D](../performance.md#3d) ("a character made of rigid parts animated as objects costs no bending"); [`BoneAttachment`](../animation/mixing-and-events.md#things-attached-to-bones) (0.11.0, not run on a console). There is no example of a rigid-part character as such |
 | Reach for it | skinning is too dear (`late_micros`); counters `late_micros` and `vu1_meshes` (one fixed cost a part) |
 
 **How it works.** Instead of one bent mesh, the character is separate pieces: upper arm,
@@ -163,7 +163,7 @@ pose made by code can join an animation.
 |---|---|
 | Runs on | main CPU |
 | Our status | **partly built**: a cross-fade and a held blend of two animations; layers on masks of bones, override or additive (not run on a console) |
-| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [More for models: mixing two animations](../animation.md#mixing-two-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
+| Evidence | `AnimationBlend` ([`animation.rs`](../../crates/bevy_ps2/src/animation.rs)); `AnimationLayers` and `BoneMask` ([`layers.rs`](../../crates/bevy_ps2/src/layers.rs), `examples/layers`, 0.13.0 work); [More for models: mixing two animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations); not run on a console ([the roadmap](../ROADMAP.md)) |
 | Reach for it | a pose that jumps in one frame when the animation changes; a pose made by code (climbing) that cannot be mixed with an animation; the cost is inside `late_micros` |
 
 **How it works.** Two poses are mixed bone by bone: positions along a straight line,

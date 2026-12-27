@@ -958,13 +958,13 @@ More are under [Try changing](#try-changing) (billboards) and
 | [`PROP_<Name>` collections](../BLENDER.md#prop_name-collections) | the file `assets/props/PROP_Crate.glb` |
 | [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
-| [Bones and skins](../animation.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
-| [Mixing and cross-fading animations](../animation.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |
-| [Animation events](../animation.md#animation-events-1) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
-| [Things attached to bones](../animation.md#things-attached-to-bones) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
+| [Mixing and cross-fading animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |
+| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
+| [Things attached to bones](../animation/mixing-and-events.md#things-attached-to-bones) | `BoneAttachment` at `src/lib.rs` line 310 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 295 |
-| [Bone names](../animation.md#bone-names) | `BoneAttachment` at `src/lib.rs` line 310 |
-| [The `Event.<animation>.<name>` property](../animation.md#the-eventanimationname-property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
+| [Bone names](../animation/bones.md#bone-names) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [The `Event.<animation>.<name>` property](../animation/mixing-and-events.md#the-eventanimationname-property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 186 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 397; `View` at line 396 |

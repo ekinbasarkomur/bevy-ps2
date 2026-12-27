@@ -99,6 +99,9 @@ it costs on the console.
 | [Ledges, grabbing and climbing](climbing.md) | Grab points found on the level's edges, vaulting, climbing with the body on a spring; `NoGrab` and `Ledge` from Blender |
 | [Climbing](climbing/climb.md) | Hanging from a ledge and moving along it hand over hand, with the body on a spring; the `climb` example |
 | [Animation](animation.md) | Animations and bones from Blender, mixing and cross-fading, events at a frame, layers, things attached to a bone |
+| [Bones, skins and the `puppet` example](animation/bones.md) | A skeleton made in Blender and the skin that follows it, bone names the game can ask for, and a skinned fish that plays its animations |
+| [Mixing animations, events and things held in a hand](animation/mixing-and-events.md) | Cross-fades between animations, the frame a foot lands (the `Event` property), a thing attached to a bone |
+| [Animation layers](animation/layers.md) | Another animation on part of the body: a wave over a walk, a breath over everything; the `layers` example |
 | [Feet on the ground, hands on points](ik.md) | Two-bone inverse kinematics: legs that stand on uneven ground, hands that reach a point |
 | [Shots, swings and aiming](aim.md) | What a shot or a swing hits, aim assist, and marking in Blender what can be aimed at |
 | [Input](input.md) | Reading the controller: buttons, sticks, dead zones, pressure; the keys and mouse that stand in for it on a PC and in a browser; the `gamepad` example |

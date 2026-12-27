@@ -25,7 +25,7 @@ docs/examples/hello.md	docs/first-programs.md#the-hello-example
 docs/examples/jukebox.md	docs/audio.md#the-jukebox-example
 docs/examples/lantern.md	docs/lighting/examples.md#the-lantern-example
 docs/examples/launches.md	docs/assets.md#the-launches-example
-docs/examples/layers.md	docs/animation.md#the-layers-example
+docs/examples/layers.md	docs/animation/layers.md#the-layers-example
 docs/examples/ledges.md	docs/climbing.md#the-ledges-example
 docs/examples/levels.md	docs/levels/example.md#the-levels-example
 docs/examples/menu.md	docs/ui.md#the-menu-example
@@ -37,7 +37,7 @@ docs/examples/music.md	docs/audio.md#the-music-example
 docs/examples/oops.md	docs/troubleshooting.md#the-oops-example
 docs/examples/pictures.md	docs/2d/pictures.md#the-pictures-example
 docs/examples/players.md	docs/input/more.md#the-players-example
-docs/examples/puppet.md	docs/animation.md#the-puppet-example
+docs/examples/puppet.md	docs/animation/bones.md#the-puppet-example
 docs/examples/quads.md	docs/first-programs.md#the-quads-example
 docs/examples/saves.md	docs/saves.md#the-saves-example
 docs/examples/screens.md	docs/ui.md#the-screens-example
@@ -62,9 +62,9 @@ docs/features/README.md	docs/features.md
 docs/features/action-map.md	docs/input/more.md#an-action-map
 docs/features/aim-assist.md	docs/aim.md#aim-assist-1
 docs/features/aim-targets.md	docs/aim.md#aim-assist-by-property-1
-docs/features/animation-blends.md	docs/animation.md#mixing-and-cross-fading-animations
-docs/features/animation-events.md	docs/animation.md#animation-events-1
-docs/features/animation-layers.md	docs/animation.md#animation-layers
+docs/features/animation-blends.md	docs/animation/mixing-and-events.md#mixing-and-cross-fading-animations
+docs/features/animation-events.md	docs/animation/mixing-and-events.md#animation-events
+docs/features/animation-layers.md	docs/animation/layers.md#animation-layers
 docs/features/animations.md	docs/animation.md#animations-from-blender
 docs/features/assets.md	docs/assets.md#assets-by-name
 docs/features/automatic-lod.md	docs/lod/automatic.md#automatic-levels-of-detail
@@ -74,8 +74,8 @@ docs/features/bevy-app.md	docs/bevy-in-brief.md#bevys-app-and-ecs-on-the-console
 docs/features/billboards.md	docs/models/billboards-and-copies.md#billboards
 docs/features/blend-modes.md	docs/effects/blend-modes.md#blend-modes-glow-and-shade
 docs/features/blob-shadows.md	docs/lighting/shadows-and-sky.md#blob-shadows
-docs/features/bone-attachments.md	docs/animation.md#things-attached-to-bones
-docs/features/bones.md	docs/animation.md#bones-and-skins
+docs/features/bone-attachments.md	docs/animation/mixing-and-events.md#things-attached-to-bones
+docs/features/bones.md	docs/animation/bones.md#bones-and-skins
 docs/features/camera-2d.md	docs/2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax
 docs/features/camera-blends.md	docs/camera/more-cameras.md#several-cameras-and-glides-between-them
 docs/features/camera-shake.md	docs/camera/more-cameras.md#camera-shake
@@ -159,7 +159,7 @@ docs/properties/CH.md	docs/BLENDER.md#ch_name-collections
 docs/properties/COL.md	docs/BLENDER.md#col_name-collections
 docs/properties/ColliderMarker.md	docs/collision.md#the-collidermarker-property
 docs/properties/DEV.md	docs/BLENDER.md#dev_name-collections
-docs/properties/Event.md	docs/animation.md#the-eventanimationname-property
+docs/properties/Event.md	docs/animation/mixing-and-events.md#the-eventanimationname-property
 docs/properties/LOD-names.md	docs/lod.md#name_lod1-_lod2-_lod3-object-names
 docs/properties/LVL.md	docs/BLENDER.md#lvl_name-collections
 docs/properties/Layers.md	docs/collision/colliders-and-triggers.md#the-layers-property
@@ -185,7 +185,7 @@ docs/properties/ScrollV.md	docs/effects/moving-textures.md#the-scrollv-property
 docs/properties/SpawnPoint.md	docs/levels/placing.md#the-spawnpoint-property
 docs/properties/Trigger.md	docs/collision/colliders-and-triggers.md#the-trigger-property
 docs/properties/animation-names.md	docs/animation.md#animation-names-the-names-of-nla-tracks
-docs/properties/bone-names.md	docs/animation.md#bone-names
+docs/properties/bone-names.md	docs/animation/bones.md#bone-names
 docs/properties/full-png.md	docs/2d/pictures.md#picturefullpng-file-names
 docs/properties/marker-names.md	docs/BLENDER.md#marker-names-name-name001-name002
 docs/properties/your-own.md	docs/blender-properties.md#your-own-properties

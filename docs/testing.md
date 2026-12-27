@@ -436,7 +436,7 @@ sentence):
 | [`jukebox`](audio.md#the-jukebox-example) | `Checks` at `examples/jukebox/src/lib.rs` line 376 |  |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Checks` at `examples/lantern/src/lib.rs` line 121 |  |
 | [`launches`](assets.md#the-launches-example) | `Checks` at `examples/launches/src/lib.rs` line 247 |  |
-| [`layers`](animation.md#the-layers-example) | `Checks` at `examples/layers/src/lib.rs` line 337 |  |
+| [`layers`](animation/layers.md#the-layers-example) | `Checks` at `examples/layers/src/lib.rs` line 337 |  |
 | [`ledges`](climbing.md#the-ledges-example) | `Checks` at `examples/ledges/src/lib.rs` line 542 |  |
 | [`levels`](levels/example.md#the-levels-example) | `Checks` at `examples/levels/src/lib.rs` line 493 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Checks` at `examples/lod-props/src/lib.rs` line 414 |  |
@@ -448,7 +448,7 @@ sentence):
 | [`music`](audio.md#the-music-example) | `Checks` at `examples/music/src/lib.rs` line 75 |  |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 |  |
 | [`players`](input/more.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 |  |
-| [`puppet`](animation.md#the-puppet-example) | `Checks` at `examples/puppet/src/lib.rs` line 258 |  |
+| [`puppet`](animation/bones.md#the-puppet-example) | `Checks` at `examples/puppet/src/lib.rs` line 258 |  |
 | [`quads`](first-programs.md#the-quads-example) | `Checks` at `examples/quads/src/lib.rs` line 168 |  |
 | [`rally`](examples/rally.md) | `Checks` at `examples/rally/src/lib.rs` line 544 |  |
 | [`saves`](saves.md#the-saves-example) | `Checks` at `examples/saves/src/lib.rs` line 42 |  |

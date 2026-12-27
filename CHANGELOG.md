@@ -167,7 +167,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   moves are written, and only when they change; nothing is allocated per frame once
   every layer has played. A job: a game without `AnimationLayers` has none of its code,
   and players without it are moved as before. **Not run on a console yet.** Guide:
-  [More for models](docs/animation.md#layers-another-animation-on-part-of-the-body).
+  [More for models](docs/animation/layers.md#animation-layers).
 - **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
   ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,

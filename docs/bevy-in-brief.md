@@ -750,7 +750,7 @@ words looked for are the ones in this sentence):
 | [`jukebox`](audio.md#the-jukebox-example) | `Ps2Plugin` at `examples/jukebox/src/lib.rs` line 115 | Runs a sound playground with a level meter |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ps2Plugin` at `examples/lantern/src/lib.rs` line 127 | Runs a night scene with a sky picture, a shadow and a light |
 | [`launches`](assets.md#the-launches-example) | `Ps2Plugin` at `examples/launches/src/lib.rs` line 112 | Runs a program that counts its own starts in a save |
-| [`layers`](animation.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
+| [`layers`](animation/layers.md#the-layers-example) | `Ps2Plugin` at `examples/layers/src/lib.rs` line 100 | Runs five figures that show animation layers side by side |
 | [`ledges`](climbing.md#the-ledges-example) | `Ps2Plugin` at `examples/ledges/src/lib.rs` line 168 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a character that vaults and grabs ledges |
 | [`levels`](levels/example.md#the-levels-example) | `Ps2Plugin` at `examples/levels/src/lib.rs` line 167 | In a tuple with Bevy's `StatesPlugin`: two levels and a loading screen as states |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Ps2Plugin` at `examples/lod-props/src/lib.rs` line 171 | Added after a `DisplaySettings` with the frame clock, so the slide past the urns repeats exactly |
@@ -762,7 +762,7 @@ words looked for are the ones in this sentence):
 | [`music`](audio.md#the-music-example) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 | Runs music streamed from a file with a sound over it |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 | Runs a picture-only test: pictures loaded in `Startup`, checked in `First` |
 | [`players`](input/more.md#the-players-example) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 | Runs two squares for two controllers; all four systems chained in `Update` |
-| [`puppet`](animation.md#the-puppet-example) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 | Runs a fish on bones with three animations |
+| [`puppet`](animation/bones.md#the-puppet-example) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 | Runs a fish on bones with three animations |
 | [`quads`](first-programs.md#the-quads-example) | `Ps2Plugin` at `examples/quads/src/lib.rs` line 42 | The smallest app with a picture: `setup` in `Startup`, `bounce` and `steer` in `Update`, `checks` in `First` |
 | [`rally`](examples/rally.md) | `Ps2Plugin` at `examples/rally/src/lib.rs` line 99 | Runs a whole small 3D racing game |
 | [`saves`](saves.md#the-saves-example) | `Ps2Plugin` at `examples/saves/src/lib.rs` line 22 | Runs a memory card test with no `Update` system: the card is written and read back by the checks, in `First` |

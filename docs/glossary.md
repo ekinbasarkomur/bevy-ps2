@@ -99,11 +99,11 @@ pages it links to. A word missing here is likely explained where it is first use
 
 | Term | Meaning | Explained in |
 |---|---|---|
-| Bone | One piece of a character's skeleton | [From Blender to the PS2](animation.md#bones-the-blender-side) |
+| Bone | One piece of a character's skeleton | [From Blender to the PS2](animation/bones.md#in-blender-an-armature) |
 | Skinning | Moving a mesh's corners with its bones | [Animation and characters](optimise/animation.md#skinning-and-moving-it-off-the-cpu) |
 | Inverse kinematics (IK) | Finding where the elbow or knee must be from where the hand or foot must go | [Animation and characters](optimise/animation.md#two-bone-inverse-kinematics) |
-| Animation blending | Joining two poses by a weight | [More for models](animation.md#mixing-two-animations) |
-| Keyframe | A moment where an animation's pose is stored | [From Blender to the PS2](animation.md#animations-the-blender-side) |
+| Animation blending | Joining two poses by a weight | [More for models](animation/mixing-and-events.md#mixing-and-cross-fading-animations) |
+| Keyframe | A moment where an animation's pose is stored | [From Blender to the PS2](animation.md#in-blender-tracks-become-animations) |
 
 ## Memory and loading
 

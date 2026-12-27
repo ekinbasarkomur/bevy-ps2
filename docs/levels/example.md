@@ -248,7 +248,7 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 | [`CH_<Name>` collections](../BLENDER.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [Marker names: `<name>`, `<name>.001`, `<name>.002`](../BLENDER.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348 |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 326 |
-| [Bone names](../animation.md#bone-names) | `.entity_named` at `src/lib.rs` line 384 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 384 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |

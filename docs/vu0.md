@@ -481,7 +481,7 @@ None: this is set in code.
 
 - [`selftest`](testing.md#the-selftest-example): compares every function with the ordinary maths
   over the same inputs, and times both on a console.
-- [`puppet`](animation.md#the-puppet-example), [`rally`](examples/rally.md): the two programs
+- [`puppet`](animation/bones.md#the-puppet-example), [`rally`](examples/rally.md): the two programs
   whose frames were timed with and without VU0.
 
 #### Used in
@@ -513,5 +513,5 @@ sentence):
   [the optimisation catalog](optimise/vu0.md)
 - Reference: `ps2_rt::vu0` is part of `ps2-rt`, not of the plugin: see the
   [API documentation](getting-started.md#the-api-documentation)
-- Related features: [Bones and skins](animation.md#bones-and-skins), [Frame counters](debugging.md#frame-counters),
+- Related features: [Bones and skins](animation/bones.md#bones-and-skins), [Frame counters](debugging.md#frame-counters),
   [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console)
