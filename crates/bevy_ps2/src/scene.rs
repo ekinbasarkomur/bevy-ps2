@@ -530,6 +530,35 @@ struct RawMesh {
     triangles: Vec<[u16; 3]>,
 }
 
+impl RawMesh {
+    #[inline]
+    fn into_mesh(mut self) -> Mesh {
+        let (positions, triangles) = (
+            core::mem::take(&mut self.positions),
+            core::mem::take(&mut self.triangles),
+        );
+        self.dress(Mesh::new(positions, triangles))
+    }
+
+    /// Gives the mesh made of these positions and triangles all the rest.
+    #[inline]
+    fn dress(self, mut mesh: Mesh) -> Mesh {
+        if !self.normals.is_empty() {
+            mesh = mesh.with_normals(self.normals);
+        }
+        if !self.uvs.is_empty() {
+            mesh = mesh.with_uvs(self.uvs);
+        }
+        if !self.colors.is_empty() {
+            mesh = mesh.with_corner_colors(self.colors);
+        }
+        if !self.weights.is_empty() {
+            mesh = mesh.with_bone_weights(self.weights);
+        }
+        mesh
+    }
+}
+
 /// An armature: its bones' objects, and for each the matrix that takes a corner from
 /// the mesh's rest pose into that bone's own space.
 struct Armature {
@@ -620,6 +649,28 @@ impl<'a> Reader<'a> {
 /// Reads a scene file. Every length and index is checked: a damaged file is an error.
 fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
     let mut r = Reader(file);
+    let (mut parsed, counts) = parse_head(&mut r)?;
+    for _ in 0..counts.meshes {
+        let mesh = parse_mesh(&mut r, parsed.materials.len())?;
+        parsed.meshes.push(mesh);
+    }
+    parse_rest(&mut r, &mut parsed, counts)?;
+    Ok(parsed)
+}
+
+/// How many of each thing a scene file says it has, after its head.
+#[derive(Clone, Copy)]
+struct Counts {
+    meshes: usize,
+    objects: usize,
+    clips: usize,
+    skins: usize,
+}
+
+/// The start of a scene file: the counts, the textures and the materials. The meshes
+/// come next, one by one ([`parse_mesh`]), then all the rest ([`parse_rest`]).
+#[inline]
+fn parse_head(r: &mut Reader) -> Result<(Parsed, Counts), SceneError> {
     if r.bytes(4)? != b"P2SC" || r.u16()? != 3 {
         return Err(SceneError::Format);
     }
@@ -650,63 +701,88 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
         materials.push((color, opacity, texture, r.u8()?, r.u8()?));
     }
 
-    let mut meshes = Vec::with_capacity(mesh_count);
-    for _ in 0..mesh_count {
-        let material = r.u16()? as usize;
-        let (corners, triangle_count) = (r.u16()? as usize, r.u16()? as usize);
-        let has = r.u8()?;
-        r.u8()?;
-        r.f32()?; // radius: worked out again from the positions
-        if material >= materials.len() {
+    let parsed = Parsed {
+        textures,
+        materials,
+        meshes: Vec::with_capacity(mesh_count),
+        objects: Vec::new(),
+        clips: Vec::new(),
+        armatures: Vec::new(),
+        cell: None,
+    };
+    let counts = Counts {
+        meshes: mesh_count,
+        objects: object_count,
+        clips: clip_count,
+        skins: skin_count,
+    };
+    Ok((parsed, counts))
+}
+
+/// The next mesh of a scene file with `materials` materials.
+#[inline]
+fn parse_mesh(r: &mut Reader, materials: usize) -> Result<RawMesh, SceneError> {
+    let material = r.u16()? as usize;
+    let (corners, triangle_count) = (r.u16()? as usize, r.u16()? as usize);
+    let has = r.u8()?;
+    r.u8()?;
+    r.f32()?; // radius: worked out again from the positions
+    if material >= materials {
+        return Err(SceneError::Format);
+    }
+    let mut mesh = RawMesh {
+        material,
+        positions: Vec::with_capacity(corners),
+        normals: Vec::new(),
+        uvs: Vec::new(),
+        colors: Vec::new(),
+        weights: Vec::new(),
+        triangles: Vec::with_capacity(triangle_count),
+    };
+    for _ in 0..corners {
+        mesh.positions.push(r.vec3()?);
+    }
+    if has & 1 != 0 {
+        mesh.normals.reserve_exact(corners);
+        for _ in 0..corners {
+            mesh.normals.push(r.vec3()?);
+        }
+    }
+    if has & 2 != 0 {
+        mesh.uvs.reserve_exact(corners);
+        for _ in 0..corners {
+            mesh.uvs.push(Vec2::new(r.f32()?, r.f32()?));
+        }
+    }
+    if has & 4 != 0 {
+        mesh.colors.reserve_exact(corners);
+        for _ in 0..corners {
+            let rgba = r.bytes(4)?;
+            mesh.colors.push(Color(rgba[0], rgba[1], rgba[2]));
+        }
+    }
+    if has & 8 != 0 {
+        mesh.weights.reserve_exact(corners);
+        for _ in 0..corners {
+            let pull = r.bytes(4)?;
+            mesh.weights.push([pull[0], pull[1], pull[2]]);
+        }
+    }
+    for _ in 0..triangle_count {
+        let triangle = [r.u16()?, r.u16()?, r.u16()?];
+        if triangle.iter().any(|&i| i as usize >= corners) {
             return Err(SceneError::Format);
         }
-        let mut mesh = RawMesh {
-            material,
-            positions: Vec::with_capacity(corners),
-            normals: Vec::new(),
-            uvs: Vec::new(),
-            colors: Vec::new(),
-            weights: Vec::new(),
-            triangles: Vec::with_capacity(triangle_count),
-        };
-        for _ in 0..corners {
-            mesh.positions.push(r.vec3()?);
-        }
-        if has & 1 != 0 {
-            mesh.normals.reserve_exact(corners);
-            for _ in 0..corners {
-                mesh.normals.push(r.vec3()?);
-            }
-        }
-        if has & 2 != 0 {
-            mesh.uvs.reserve_exact(corners);
-            for _ in 0..corners {
-                mesh.uvs.push(Vec2::new(r.f32()?, r.f32()?));
-            }
-        }
-        if has & 4 != 0 {
-            mesh.colors.reserve_exact(corners);
-            for _ in 0..corners {
-                let rgba = r.bytes(4)?;
-                mesh.colors.push(Color(rgba[0], rgba[1], rgba[2]));
-            }
-        }
-        if has & 8 != 0 {
-            mesh.weights.reserve_exact(corners);
-            for _ in 0..corners {
-                let pull = r.bytes(4)?;
-                mesh.weights.push([pull[0], pull[1], pull[2]]);
-            }
-        }
-        for _ in 0..triangle_count {
-            let triangle = [r.u16()?, r.u16()?, r.u16()?];
-            if triangle.iter().any(|&i| i as usize >= corners) {
-                return Err(SceneError::Format);
-            }
-            mesh.triangles.push(triangle);
-        }
-        meshes.push(mesh);
+        mesh.triangles.push(triangle);
     }
+    Ok(mesh)
+}
+
+/// What comes after the meshes: objects, animations, armatures, events and the cell.
+#[inline]
+fn parse_rest(r: &mut Reader, parsed: &mut Parsed, counts: Counts) -> Result<(), SceneError> {
+    let meshes = &parsed.meshes;
+    let (object_count, clip_count, skin_count) = (counts.objects, counts.clips, counts.skins);
 
     let mut objects = Vec::with_capacity(object_count);
     for index in 0..object_count {
@@ -841,19 +917,12 @@ fn parse(file: &[u8]) -> Result<Parsed, SceneError> {
                 .add_event(time, name);
         }
     }
-    let cell = match r.0 {
+    parsed.cell = match r.0 {
         [b'C', b'E', b'L', b'L', a, b, c, d, ..] => Some(f32::from_le_bytes([*a, *b, *c, *d])),
         _ => None,
     };
-    Ok(Parsed {
-        textures,
-        materials,
-        meshes,
-        objects,
-        clips,
-        armatures,
-        cell,
-    })
+    (parsed.objects, parsed.clips, parsed.armatures) = (objects, clips, armatures);
+    Ok(())
 }
 
 impl Clip {
@@ -897,6 +966,26 @@ impl SceneData {
 }
 
 impl Parsed {
+    /// A trigger with a mesh is as large as the box around that mesh.
+    #[inline]
+    fn size_triggers(&mut self) {
+        for object in &mut self.objects {
+            if !is_trigger(object) {
+                continue;
+            }
+            let (mut low, mut high) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
+            for corner in self.meshes[object.meshes.clone()]
+                .iter()
+                .flat_map(|mesh| &mesh.positions)
+            {
+                (low, high) = (low.min(*corner), high.max(*corner));
+            }
+            if low.x <= high.x {
+                object.bounds = Some(((low + high) * 0.5, (high - low) * 0.5));
+            }
+        }
+    }
+
     /// Where each object is in the scene: its own transform after all its parents'.
     fn world_matrices(&self) -> Vec<Mat4> {
         let mut world: Vec<Mat4> = Vec::with_capacity(self.objects.len());
@@ -964,6 +1053,10 @@ fn is_trigger(object: &Object) -> bool {
 fn is_unseen(object: &Object) -> bool {
     is_collider(object) || is_trigger(object)
 }
+
+/// Loading for streaming.
+mod arrive;
+pub(crate) use arrive::{Arriving, Link};
 
 /// Bytes of a file read in one part of a [`Loading`].
 const PIECE: usize = 64 * 1024;
@@ -1069,25 +1162,16 @@ impl Job {
     /// Takes the scene file once it has been read. Returns how many parts are left to
     /// do for it: one per texture, the batches of meshes, and putting it together.
     fn accept(&mut self, mut parsed: Parsed) -> u32 {
-        // A trigger with a mesh is as large as the box around that mesh.
-        for object in &mut parsed.objects {
-            if !is_trigger(object) {
-                continue;
-            }
-            let (mut low, mut high) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
-            for corner in parsed.meshes[object.meshes.clone()]
-                .iter()
-                .flat_map(|mesh| &mesh.positions)
-            {
-                (low, high) = (low.min(*corner), high.max(*corner));
-            }
-            if low.x <= high.x {
-                object.bounds = Some(((low + high) * 0.5, (high - low) * 0.5));
-            }
-        }
+        parsed.size_triggers();
         if self.level.is_some() {
             parsed.triangles(is_collider, &mut self.own);
         }
+        self.take_over(parsed)
+    }
+
+    /// The second half of [`Job::accept`], once nothing needs the meshes' corners any more.
+    #[inline]
+    fn take_over(&mut self, mut parsed: Parsed) -> u32 {
         // Meshes of collision-only objects and of triggers are never drawn: they are not
         // handed over.
         self.drawn = alloc::vec![false; parsed.meshes.len()];
@@ -1119,6 +1203,42 @@ impl Job {
         self.parsed = Some(parsed);
         self.stage = Stage::Textures;
         parts
+    }
+
+    /// The scene, once its textures, meshes and props are loaded.
+    #[inline]
+    fn scene_data(&mut self) -> SceneData {
+        let parsed = self.parsed.take().unwrap();
+        let textures = &self.textures;
+        let materials = parsed
+            .materials
+            .iter()
+            .map(|&(color, opacity, texture, flags, cutoff)| Material {
+                color,
+                opacity,
+                texture: (texture >= 0).then(|| textures[texture as usize]),
+                unlit: flags & 1 != 0,
+                double_sided: flags & 2 != 0,
+                alpha_mode: match flags >> 2 & 3 {
+                    0 => AlphaMode::Opaque,
+                    1 => AlphaMode::Cutout(cutoff),
+                    _ => AlphaMode::Blend,
+                },
+            })
+            .collect();
+        let mut by_name: Vec<u16> = (0..parsed.objects.len() as u16).collect();
+        by_name.sort_unstable_by(|&a, &b| name_order(&parsed.objects, a, b));
+        SceneData {
+            materials,
+            meshes: core::mem::take(&mut self.meshes),
+            objects: parsed.objects,
+            clips: parsed.clips,
+            armatures: parsed.armatures,
+            collision: None,
+            props: core::mem::take(&mut self.props),
+            by_name,
+            ledges: None,
+        }
     }
 }
 
@@ -1177,21 +1297,6 @@ impl Loading {
             Some(format!("levels/LVL_{name}.scn")),
             Some(String::from(name)),
         ))
-    }
-
-    /// A level without the props of its `PropSpawn` objects: a tile's, whose props are
-    /// loaded by distance.
-    pub(crate) fn level_alone(name: &str) -> Loading {
-        let mut loading = Loading::level(name);
-        loading.jobs[0].with_props = false;
-        loading
-    }
-
-    /// A prop without the props its own `PropSpawn` objects ask for (streamed props).
-    pub(crate) fn prop_alone(name: &str) -> Loading {
-        let mut loading = Loading::prop(name);
-        loading.jobs[0].with_props = false;
-        loading
     }
 
     /// Starts loading the prop `PROP_<name>`; see [`Scenes::load_prop`].
@@ -1265,26 +1370,13 @@ impl Loading {
                         };
                         filled += raw.triangles.len().max(1);
                         let drawn = job.drawn[job.meshes.len()];
-                        let has_normals = !raw.normals.is_empty();
-                        let mut mesh = if drawn {
-                            Mesh::new(raw.positions, raw.triangles)
+                        let (material, has_normals) = (raw.material, !raw.normals.is_empty());
+                        let mesh = if drawn {
+                            raw.into_mesh()
                         } else {
                             Mesh::new(Vec::new(), Vec::new())
                         };
-                        if drawn && has_normals {
-                            mesh = mesh.with_normals(raw.normals);
-                        }
-                        if drawn && !raw.uvs.is_empty() {
-                            mesh = mesh.with_uvs(raw.uvs);
-                        }
-                        if drawn && !raw.colors.is_empty() {
-                            mesh = mesh.with_corner_colors(raw.colors);
-                        }
-                        if drawn && !raw.weights.is_empty() {
-                            mesh = mesh.with_bone_weights(raw.weights);
-                        }
-                        job.meshes
-                            .push((meshes.add(mesh), raw.material, has_normals));
+                        job.meshes.push((meshes.add(mesh), material, has_normals));
                     }
                     if filled == 0 {
                         (job.stage, job.next) = (Stage::Props, 0);
@@ -1305,37 +1397,7 @@ impl Loading {
                     continue;
                 }
                 Stage::Finish => {
-                    let parsed = job.parsed.take().unwrap();
-                    let textures = &job.textures;
-                    let materials = parsed
-                        .materials
-                        .iter()
-                        .map(|&(color, opacity, texture, flags, cutoff)| Material {
-                            color,
-                            opacity,
-                            texture: (texture >= 0).then(|| textures[texture as usize]),
-                            unlit: flags & 1 != 0,
-                            double_sided: flags & 2 != 0,
-                            alpha_mode: match flags >> 2 & 3 {
-                                0 => AlphaMode::Opaque,
-                                1 => AlphaMode::Cutout(cutoff),
-                                _ => AlphaMode::Blend,
-                            },
-                        })
-                        .collect();
-                    let mut by_name: Vec<u16> = (0..parsed.objects.len() as u16).collect();
-                    by_name.sort_unstable_by(|&a, &b| name_order(&parsed.objects, a, b));
-                    let scene = SceneId(scenes.scenes.push(SceneData {
-                        materials,
-                        meshes: core::mem::take(&mut job.meshes),
-                        objects: parsed.objects,
-                        clips: parsed.clips,
-                        armatures: parsed.armatures,
-                        collision: None,
-                        props: core::mem::take(&mut job.props),
-                        by_name,
-                        ledges: None,
-                    }));
+                    let scene = SceneId(scenes.scenes.push(job.scene_data()));
                     if let Some(path) = job.path.take() {
                         scenes.by_path.push((path, scene));
                     }
@@ -2566,7 +2628,16 @@ impl Collision {
     /// level wider than 64 cells the cells are made as large as it takes to cover it
     /// (a level 1536 m across gets cells of 24 m whatever is asked), so every question
     /// still finds its triangles, only more slowly. Cut such a level into tiles.
-    pub fn from_triangles_with_cell(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
+    pub fn from_triangles_with_cell(triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
+        let mut collision = Collision::with_empty_cells(triangles, cell);
+        collision.fill_cells(0..collision.triangles.len());
+        collision
+    }
+
+    /// The first part of [`Collision::from_triangles_with_cell`]: the grid, with no triangle
+    /// in it yet.
+    #[inline]
+    fn with_empty_cells(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
         // (Also catches a cell that is not a number.)
         let asked = if cell >= 0.5 { cell.min(32.0) } else { CELL };
         triangles.truncate(u16::MAX as usize);
@@ -2586,25 +2657,32 @@ impl Collision {
         let cell_size = asked.max(widest / 64.0);
         let cell = |v: f32| ((v / cell_size) as usize).min(63);
         let size = (cell(high.x - low.x) + 1, cell(high.y - low.y) + 1);
-        let mut cells = alloc::vec![Vec::new(); size.0 * size.1];
-        for (number, triangle) in triangles.iter().enumerate() {
+        Collision {
+            triangles,
+            cells: alloc::vec![Vec::new(); size.0 * size.1],
+            origin: low,
+            size,
+            cell: cell_size,
+            pieces: None,
+        }
+    }
+
+    /// Puts the triangles with these numbers in the cells they touch.
+    #[inline]
+    fn fill_cells(&mut self, numbers: core::ops::Range<usize>) {
+        let (low, size, cell_size) = (self.origin, self.size, self.cell);
+        let cell = |v: f32| ((v / cell_size) as usize).min(63);
+        for number in numbers {
+            let triangle = &self.triangles[number];
             let xs = triangle.map(|c| c.x - low.x);
             let zs = triangle.map(|c| c.z - low.y);
             let least = |v: [f32; 3]| v[0].min(v[1]).min(v[2]).max(0.0);
             let most = |v: [f32; 3]| v[0].max(v[1]).max(v[2]).max(0.0);
             for z in cell(least(zs))..=cell(most(zs)).min(size.1 - 1) {
                 for x in cell(least(xs))..=cell(most(xs)).min(size.0 - 1) {
-                    cells[z * size.0 + x].push(number as u16);
+                    self.cells[z * size.0 + x].push(number as u16);
                 }
             }
-        }
-        Collision {
-            triangles,
-            cells,
-            origin: low,
-            size,
-            cell: cell_size,
-            pieces: None,
         }
     }
 

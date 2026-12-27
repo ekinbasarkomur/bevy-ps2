@@ -312,6 +312,21 @@ impl Display {
         TextureId(self.textures.push((texture, image.width, image.height)))
     }
 
+    /// The second half of [`Display::load_image`] for a picture whose palette was found
+    /// piece by piece while streaming: `size` is the picture's, `canvas` the texture's
+    /// (powers of two).
+    pub(crate) fn load_indexed(
+        &mut self,
+        size: (u32, u32),
+        canvas: (u32, u32),
+        found: &ps2_image::Indexer,
+    ) -> TextureId {
+        let texture =
+            self.screen
+                .upload_indexed(canvas.0, canvas.1, &found.indices, &found.palette);
+        TextureId(self.textures.push((texture, size.0, size.1)))
+    }
+
     /// Reads a QOI image file (for example `host:hero.qoi` or `mass:/art/hero.qoi`) and loads
     /// it as a texture. Convert images to QOI with `tools/img2qoi.py`.
     pub fn load_image_file(&mut self, path: &str) -> Result<TextureId, ImageError> {

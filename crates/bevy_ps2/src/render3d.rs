@@ -548,6 +548,20 @@ impl Mesh {
         (self.centre, self.radius)
     }
 
+    /// Whether two meshes are the same to the last bit.
+    #[cfg(test)]
+    pub(crate) fn same_as(&self, other: &Mesh) -> bool {
+        self.positions == other.positions
+            && self.triangles == other.triangles
+            && self.normals == other.normals
+            && self.centre == other.centre
+            && self.radius == other.radius
+            && self.corner_normals == other.corner_normals
+            && self.uvs == other.uvs
+            && self.corner_colors.len() == other.corner_colors.len()
+            && self.bone_weights == other.bone_weights
+    }
+
     /// How many triangles the mesh has.
     pub fn triangle_count(&self) -> usize {
         self.triangles.len()
@@ -829,6 +843,106 @@ impl Meshes {
     /// for the vector unit. Their [`MeshId`]s are stale from now on.
     pub fn unload_since(&mut self, mark: MeshMark) {
         self.0.unload_since(mark.0);
+    }
+}
+
+/// A mesh being worked out a stretch at a time, for streaming (see [`crate::Tiles`]):
+/// what [`Mesh::new`] does in one go, with the same numbers. If the mesh comes with
+/// its own shading directions, those of [`Mesh::new`], which they would replace, are not
+/// worked out at all.
+pub(crate) struct MeshMaking {
+    mesh: Mesh,
+    low: Vec3,
+    high: Vec3,
+    own_normals: bool,
+    /// Which of the passes over the triangles or the positions it is in, and how far.
+    pass: u32,
+    at: usize,
+}
+
+impl MeshMaking {
+    pub fn new(positions: Vec<Vec3>, triangles: Vec<[u16; 3]>, own_normals: bool) -> MeshMaking {
+        let mut mesh = Mesh::new(Vec::new(), Vec::new());
+        mesh.normals = Vec::with_capacity(triangles.len());
+        if !own_normals {
+            mesh.corner_normals = alloc::vec![Vec3::ZERO; positions.len()];
+        }
+        (mesh.positions, mesh.triangles) = (positions, triangles);
+        MeshMaking {
+            mesh,
+            low: Vec3::splat(f32::MAX),
+            high: Vec3::splat(f32::MIN),
+            own_normals,
+            pass: 0,
+            at: 0,
+        }
+    }
+
+    /// Goes over at most `work` triangles or positions, taking them off it. The mesh once
+    /// it is complete.
+    pub fn step(&mut self, work: &mut usize) -> Option<Mesh> {
+        let mesh = &mut self.mesh;
+        loop {
+            let over_triangles = matches!(self.pass, 0 | 3);
+            let count = match over_triangles {
+                true => mesh.triangles.len(),
+                false => mesh.positions.len(),
+            };
+            let end = count.min(self.at + *work);
+            let part = self.at..end;
+            *work -= part.len();
+            match self.pass {
+                0 => {
+                    let positions = &mesh.positions;
+                    let normals = mesh.triangles[part].iter().map(|t| {
+                        let [a, b, c] = t.map(|i| positions[i as usize]);
+                        (b - a).cross(c - a).normalize_or_zero()
+                    });
+                    mesh.normals.extend(normals);
+                }
+                1 => {
+                    for p in &mesh.positions[part] {
+                        (self.low, self.high) = (self.low.min(*p), self.high.max(*p));
+                    }
+                    if end == count && count > 0 {
+                        mesh.centre = (self.low + self.high) * 0.5;
+                    }
+                }
+                2 => {
+                    let centre = mesh.centre;
+                    mesh.radius = mesh.positions[part]
+                        .iter()
+                        .map(|p| (*p - centre).length_squared())
+                        .fold(mesh.radius, f32::max);
+                    if end == count {
+                        mesh.radius = ps2_rt::float::sqrt(mesh.radius);
+                    }
+                }
+                3 => {
+                    for (triangle, normal) in
+                        mesh.triangles[part.clone()].iter().zip(&mesh.normals[part])
+                    {
+                        for &i in triangle {
+                            mesh.corner_normals[i as usize] += *normal;
+                        }
+                    }
+                }
+                _ => {
+                    for normal in &mut mesh.corner_normals[part] {
+                        *normal = normal.normalize_or_zero();
+                    }
+                }
+            }
+            self.at = end;
+            if end < count {
+                return None;
+            }
+            (self.pass, self.at) = (self.pass + 1, 0);
+            if self.pass == if self.own_normals { 3 } else { 5 } {
+                let empty = Mesh::new(Vec::new(), Vec::new());
+                return Some(core::mem::replace(mesh, empty));
+            }
+        }
     }
 }
 

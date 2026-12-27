@@ -167,6 +167,17 @@ mod imp {
                 .map_err(|_| Error(-1))
         }
 
+        /// Goes to the end of the file and returns its length in bytes: with
+        /// `seek(0)`, the two halves of [`File::size`] for reading from the start, each
+        /// one question to the device.
+        pub fn seek_end(&mut self) -> Result<u32, Error> {
+            use std::io::Seek;
+            self.0
+                .seek(std::io::SeekFrom::End(0))
+                .map(|size| size as u32)
+                .map_err(|_| Error(-1))
+        }
+
         /// Continues reading at `position` bytes from the start of the file.
         pub fn seek(&mut self, position: u32) -> Result<(), Error> {
             use std::io::Seek;
@@ -373,6 +384,14 @@ mod imp {
             Ok(self.data.len() as u32)
         }
 
+        /// Goes to the end of the file and returns its length in bytes: with
+        /// `seek(0)`, the two halves of [`File::size`] for reading from the start, each
+        /// one question to the device.
+        pub fn seek_end(&mut self) -> Result<u32, Error> {
+            self.at = self.data.len();
+            Ok(self.at as u32)
+        }
+
         /// Continues reading at `position` bytes from the start of the file.
         pub fn seek(&mut self, position: u32) -> Result<(), Error> {
             self.at = (position as usize).min(self.data.len());
@@ -440,6 +459,18 @@ mod imp {
                 return Err(Error(-1));
             }
             Ok(size as u32)
+        }
+
+        /// Goes to the end of the file and returns its length in bytes: with
+        /// `seek(0)`, the two halves of [`File::size`] for reading from the start, each
+        /// one question to the device.
+        pub fn seek_end(&mut self) -> Result<u32, Error> {
+            let size = unsafe { libc::lseek(self.0, 0, 2) };
+            if size < 0 {
+                Err(Error(size))
+            } else {
+                Ok(size as u32)
+            }
         }
 
         /// Continues reading at `position` bytes from the start of the file.
