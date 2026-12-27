@@ -401,6 +401,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`blast`](example.md#the-blast-example) | `"BlastDamage"` at `examples/blast/make-assets.py` line 39 | The barrels of its yard |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Blast"` at `examples/playground/make-assets.py` line 231; `"BlastDamage"` at line 231 | The thorns: 0.7 metres, 1 of damage every half second, only for the hero's layer |
 
 ### Limits and messages
 

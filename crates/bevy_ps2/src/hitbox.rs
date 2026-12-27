@@ -584,8 +584,27 @@ type Opening<'w, 's> = (
     Query<'w, 's, &'static ChildOf>,
 );
 
-/// How far up its parents a window looks for the entity an animation event is about.
+/// How far up its parents a thing looks for the entity an animation event is about.
 const PARENTS: usize = 16;
+
+/// Whether `entity` is `figure`, or stands somewhere under it. An animation's events
+/// are about the entity with the player, and in a scene that is the root the scene was
+/// spawned under: every object of the scene, and all a file from Blender can put a
+/// property on, is under it.
+#[inline]
+pub(crate) fn is_under(entity: Entity, figure: Entity, parents: &Query<&ChildOf>) -> bool {
+    let mut at = entity;
+    for _ in 0..PARENTS {
+        if at == figure {
+            return true;
+        }
+        let Ok(parent) = parents.get(at) else {
+            return false;
+        };
+        at = parent.parent();
+    }
+    at == figure
+}
 
 /// The job of a game with a [`HitboxWindow`]: switches hitboxes on and off.
 fn open_windows(world: &mut World, state: &mut State, delta: Duration) {
@@ -618,19 +637,7 @@ fn open_windows(world: &mut World, state: &mut State, delta: Duration) {
                     }
                     let listens = match window.player {
                         Some(player) => player == event.entity,
-                        None => {
-                            let mut at = entity;
-                            let mut found = at == event.entity;
-                            for _ in 0..PARENTS {
-                                if found {
-                                    break;
-                                }
-                                let Ok(parent) = parents.get(at) else { break };
-                                at = parent.parent();
-                                found = at == event.entity;
-                            }
-                            found
-                        }
+                        None => is_under(entity, event.entity, &parents),
                     };
                     if !listens {
                         continue;

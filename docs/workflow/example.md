@@ -258,6 +258,7 @@ the checks that count on the old value to fail.
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Wrong.glb` |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Lamp.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Guard.glb` |
+| [Set up in Blender alone](../blender/playground.md#set-up-in-blender-alone) | `property_in_scene` at `src/lib.rs` line 184 |
 | [The `MoveIntent`, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` properties](../characters/from-blender.md#the-moveintent-walkspeed-runspeed-and-crouchspeed-properties) | `"WalkSpeed"` at `make-assets.py` line 285 |
 | [Characters moved by intent](../characters/intent.md) | `MoveIntent` at `src/lib.rs` line 331; `FaceMovement` at `src/kinds/guard.rs` line 71 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` at `make-assets.py` line 247 |

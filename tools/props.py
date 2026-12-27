@@ -276,7 +276,14 @@ def check_value(name, value, entry, table):
                 warn(f"'{name}' should be a whole number, and is {one:g}")
             shown = math.degrees(one) if kind == "angle" else one
             if low is not None and one < low - 1e-6 or high is not None and one > high + 1e-6:
-                warn(f"'{name}' is {shown:g}, outside {entry['min']:g} to {entry['max']:g}")
+                # An entry may have one end only: a radius has a smallest and no largest.
+                least, most = entry.get("min"), entry.get("max")
+                if most is None:
+                    warn(f"'{name}' is {shown:g}, below {least:g}")
+                elif least is None:
+                    warn(f"'{name}' is {shown:g}, above {most:g}")
+                else:
+                    warn(f"'{name}' is {shown:g}, outside {least:g} to {most:g}")
             if entry.get("power_of_two") and one and (int(one) & (int(one) - 1) or one != int(one)):
                 warn(f"'{name}' is {one:g}, which is not a power of two")
         elif kind == "switch":
@@ -431,6 +438,7 @@ def self_test():
     check("nothing close", "did you mean" not in message({"Zzzzqq": 2}))
     check("a wrong type", "should be a number" in message({"Speed": "fast"}) and "should be text" in message({"PropSpawn": 3}))
     check("out of range", "outside 0 to 4" in message({"Brightness": 9}) and "outside 0 to 100" in message({"Points": -1}))
+    check("a range with one end", "is -1, below 0" in message({"Radius": -1}) and message({"Radius": 100}) == "")
     check("an angle's range is in degrees", message({"Beam": math.radians(90)}) == "" and "outside 0 to 180" in message({"Beam": math.radians(200)}))
     check("not whole", "whole number" in message({"Points": 2.5}))
     check("a choice", "not one of calm, alert" in message({"Mood": "angry"}) and "did you mean 'alert'" in message({"Mood": "alerts"}))

@@ -251,6 +251,7 @@ words looked for are the ones in this sentence):
 | [`motor`](../characters/intent.md#the-motor-example) | `Scenes` at `examples/motor/src/lib.rs` line 292 | No file: a level of boxes made in code, handed to `add_collision` |
 | [`moves`](../characters/moves.md#the-moves-example) | `Scenes` at `examples/moves/src/lib.rs` line 324 | A floor and walls made in code |
 | [`occluders`](../occluders.md#the-occluders-example) | `Scenes` at `examples/occluders/src/lib.rs` line 334 | The street |
+| [`playground`](playground.md#the-playground-example) | `Scenes` at `examples/playground/src/lib.rs` line 168 | Two levels; the props come by `PropSpawn` |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Scenes` at `examples/projectiles/src/lib.rs` line 189 | Walls made in code |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `Scenes` at `examples/puppet/src/lib.rs` line 98; `SceneId` at line 55 | A level without collision and the boned fish `CH_Lumen` |
 | [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `Scenes` at `examples/ragdoll/src/lib.rs` line 370; `SceneId` at line 234 | The figure; the steps are made in code |
@@ -301,7 +302,7 @@ A property on a collection, a mesh or a material is not carried over.
 | For | Properties |
 |---|---|
 | Placing things | [`SpawnPoint`](../levels/placing.md#the-spawnpoint-property) · [`PropSpawn`](../levels/placing.md#the-propspawn-property) · [`Rotate`](../blender-properties.md#the-rotate-property) |
-| Collision and triggers | [`ColliderMarker`](../collision.md#the-collidermarker-property) · [`Trigger`](../collision/colliders-and-triggers.md#the-trigger-property) · [`Layers`](../collision/colliders-and-triggers.md#the-layers-property) · [`Mask`](../collision/colliders-and-triggers.md#the-mask-property) |
+| Collision and triggers | [`ColliderMarker`](../collision.md#the-collidermarker-property) · [`Trigger`](../collision/colliders-and-triggers.md#the-trigger-property) · [`Collider`](../collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties) · [`ColliderHalf`](../collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties) · [`Layers`](../collision/colliders-and-triggers.md#the-layers-property) · [`Mask`](../collision/colliders-and-triggers.md#the-mask-property) |
 | Grab points, in a `COL_` collection | [`NoGrab`](../climbing.md#the-nograb-property) · [`Ledge`](../climbing.md#the-ledge-property) |
 | How an object is drawn | [`Blend`](../effects/blend-modes.md#the-blend-property) · [`ScrollU`](../effects/moving-textures.md#the-scrollu-property) · [`ScrollV`](../effects/moving-textures.md#the-scrollv-property) · [`NoFog`](../effects/fog.md#the-nofog-property) |
 | Animation | [`Event.<animation>.<name>`](../animation/mixing-and-events.md#the-eventanimationname-property) |

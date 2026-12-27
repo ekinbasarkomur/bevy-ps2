@@ -55,14 +55,18 @@ not turn with the target), `stiffness` and `damping` from the two numbers.
 
 ### Example
 
-No example has it in a level yet. On a lantern that hangs beside a hand it would read:
+The drone of [`examples/playground`](../blender/playground.md). It keeps the place it has
+beside the hero in Blender:
 
-```text
-Lantern:   Follow = Hand    Stiffness = 12    Damping = 0.4
+From `examples/playground/make-assets.py`, lines 218-220:
+
+```python
+level.box("Drone", (-0.2, -0.1, -0.2), (0.2, 0.1, 0.2), (240, 200, 70), at=(-0.8, 1.9, 2.4), extras={
+    "Follow": "Hero", "Stiffness": 5.0, "Damping": 0.3, "GroundProbe": 5.0, "WalkOn": True,
+})
 ```
 
-(The engine's own test of the rule, `following_an_object_by_its_name` in
-`crates/bevy_ps2/src/follow.rs`, uses exactly these three values.)
+![The add-on's panel for the drone: Follow Hero, Stiffness 5, Damping 0.3, GroundProbe 5, WalkOn](../images/playground/drone.png)
 
 ### The same from code
 
@@ -105,18 +109,24 @@ from where the two objects stand. `.settling(0.8)` sets the stiffness that arriv
 
 ### Try changing
 
-These follow from `SpringFollow::from_scene` and `spring_toward` in `follow.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the drone, which has `Stiffness` 5 and `Damping` 0.3. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `Follow` names an object that is not in the file | No component: `scene.named` finds nothing. The engine's test checks this ("A name nobody has: nothing") |
-| `Follow = 3` (a number) | No component: a name is text |
-| `Stiffness` and `Damping` missing | 8 and 1: a soft, sure follow with no swing |
-| `Damping = 0.4` | It swings past and back before it settles |
-| `Damping = 0` | It never comes to rest: it swings about its place for ever |
-| `Stiffness = 0` | No spring: the object stays where it is (`spring_toward` only lets it drift at the speed it has) |
-| The object is a child of the one it follows, or of anything that moves or turns | It ends up in the wrong place: the spring job writes the follower's own `Transform` as if it were its place in the world (`spring` in `follow.rs`). Right for an object directly in a level that stands at the origin |
-| `Follow` on the root of a prop, naming a part of the same prop | Each copy of the prop follows its own part: a name is looked up in the file it was written in |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"Follow": "Heroo"`, a name no object has | No component: the drone stays where it is. The build warns, and the game prints `Follow: there is no object called 'Heroo'` | 22 passed, 1 failed: "the drone swung past its place on its loose spring, and settled there" |
+| `"Follow": 3` | No component. The build warns `LVL_Playground: object 'Drone': 'Follow' should be text, and is 3`. | The same one |
+| `Stiffness` and `Damping` taken out | 8 and 1: a soft, sure follow that never swings past | The same one |
+| `"Damping": 0` | It never comes to rest: it swings 1.7 metres past its place, and again | 21 passed, 2 failed: the same one and its height over the ground |
+| `"Stiffness": 0` | No spring: the drone stays behind | 22 passed, 1 failed: "the drone swung past its place on its loose spring, and settled there" |
+
+Two rules that no row shows:
+
+- An object that is a child of the one it follows, or of anything that moves or turns, ends
+  up in the wrong place: the spring writes the follower's own `Transform` as if it were its
+  place in the world. Keep it directly in a level that stands at the origin.
+- On the root of a prop, naming a part of the same prop, each copy follows its own part.
 
 ### Common mistakes
 
@@ -136,9 +146,9 @@ Every example in which `"Follow"`, `"Stiffness"` or `"Damping"` is found (looked
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Follow"` at `examples/playground/make-assets.py` line 219; `"Stiffness"` at line 219; `"Damping"` at line 219 | The drone beside the hero, on a loose spring |
 
 ### Limits and messages
 
@@ -178,10 +188,15 @@ moved: the [`Camera2d`](../reference.md#camera2d) resource is.
 
 ### Example
 
-No example has it in a level yet. It would read:
+The strip at the bottom of the screen in [`examples/playground`](../blender/playground.md):
+an empty goes round a hub, and a second empty follows it with the 2D camera.
 
-```text
-Camera:   Follow2d = Hero    FollowSpeed = 90
+From `examples/playground/make-assets.py`, lines 225-227:
+
+```python
+hub = level.node("Hub", (0, 0, 0), extras={"Rotate": 0.8})
+level.node("Pin", (60, 0, 0), parent=hub)
+level.node("StripCamera", (0, 0, 0), extras={"Follow2d": "Pin", "FollowSpeed": 30.0})
 ```
 
 ### The same from code
@@ -213,17 +228,20 @@ From `examples/guards/src/lib.rs`, lines 620-625:
 
 ### Try changing
 
-These follow from `Follow2d::from_scene` and `Follow2d::step` in `follow.rs`; the last
-row was run on `examples/guards`.
+Each row is a change in `examples/playground/make-assets.py` to
+`StripCamera`, whose `FollowSpeed` is 30. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `Follow2d` names an object that is not in the file | No component; the camera stays where it is |
-| `FollowSpeed` missing | Any speed: the target is always in the middle |
-| `FollowSpeed = 0`, or negative | The camera never moves: `step` allows a move of at most `speed × seconds`, and takes at least 0 |
-| `FollowSpeed = fast` (text) | As if missing |
-| Two objects with `Follow2d` | Each moves the one camera in turn, every frame: the later one wins. Use one |
-| In `examples/guards`: `RADAR_DEAD_ZONE` 9.0 → 0.0, which is what the property gives | The radar scrolls with every step of the player. 1 check fails |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"Follow2d": "Pni"`, a name no object has | No component; the strip stands still. The build warns, and the game prints `Follow2d: there is no object called 'Pni'` | 22 passed, 1 failed: "the strip's camera went after its pin at 30 pixels a second, never faster" |
+| `FollowSpeed` taken out | Any speed: the target is always in the middle. The strip jumps 60 pixels in its first frame | The same one |
+| `"FollowSpeed": 0` | The camera never moves: a move is at most `speed × seconds` | The same one |
+| `"FollowSpeed": "fast"` | As if missing. The build warns `LVL_Playground: object 'StripCamera': 'FollowSpeed' should be a number, and is the text 'fast'`. | The same one |
+
+In `examples/guards`, whose radar has the component in code, `RADAR_DEAD_ZONE` 9.0 → 0.0 is
+what the property gives: the radar scrolls with every step of the player, and 1 check fails.
+Two objects with `Follow2d` each move the one camera, and the later one wins: use one.
 
 ### Common mistakes
 
@@ -238,9 +256,9 @@ Every example in which `"Follow2d"` or `"FollowSpeed"` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Follow2d"` at `examples/playground/make-assets.py` line 227; `"FollowSpeed"` at line 227 | The strip's 2D camera after a pin that goes round, 30 pixels a second at most |
 
 ### Limits and messages
 

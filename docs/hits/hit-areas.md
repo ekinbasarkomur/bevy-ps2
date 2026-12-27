@@ -217,6 +217,7 @@ files; the words looked for are the ones in this sentence):
 |---|---|---|
 | [`blast`](../blast/example.md#the-blast-example) | `Hitbox` at `examples/blast/src/lib.rs` line 318; `.owned_by` at line 320 | A burning blade and a plain one |
 | [`hitboxes`](#the-hitboxes-example) | `Hitbox` at `examples/hitboxes/src/lib.rs` line 210; `PlacedHitbox` at line 346; `.with_sweep` at line 212; `.owned_by` at line 266 | The fencer's blade, and a flail with and without the sweep |
+| [`playground`](../blender/playground.md#the-playground-example) | `Hitbox` at `examples/playground/src/lib.rs` line 100 | Registered as a property: a blade and a ram |
 | [`reactions`](reactions.md#the-reactions-example) | `Hitbox` at `examples/reactions/src/lib.rs` line 361 | The blade that sets everything off |
 | [`thicket`](../rules/thicket.md#the-thicket-example) | `Hitbox` at `examples/thicket/src/kinds/beetle.rs` line 79; `.owned_by` at line 85 | A beetle's bite, a ball before its head; the hoe is a capsule from the hands to the blade |
 
@@ -374,6 +375,7 @@ this sentence):
 |---|---|---|
 | [`blast`](../blast/example.md#the-blast-example) | `HitboxWindow` at `examples/blast/src/lib.rs` line 321 | On by time: 0.15 seconds from each start |
 | [`hitboxes`](#the-hitboxes-example) | `HitboxWindow` at `examples/hitboxes/src/lib.rs` line 213 | On by animation events for the fencer, by time for the flail |
+| [`playground`](../blender/playground.md#the-playground-example) | `HitboxWindow` at `examples/playground/src/lib.rs` line 101 | The same: one window by two events, one by time, which `ram` starts |
 | [`thicket`](../rules/thicket.md#the-thicket-example) | `HitboxWindow` at `examples/thicket/src/kinds/beetle.rs` line 86 | The bite is on for a tenth of a second, a swing of the hoe for a fifth |
 
 ### What it costs
@@ -436,10 +438,32 @@ the entity gets what this would make in code:
 A [`HitboxWindow`](#the-hitboxwindow-hitboxwindowoff-hitboxfrom-and-hitboxto-properties)
 property beside it, or the game, switches it on.
 
+### Example
+
+The blade's edge in [`examples/playground`](../blender/playground.md), an empty under the
+arm that swings, and the ram's area beside it:
+
+From `examples/playground/make-assets.py`, lines 257-260:
+
+```python
+swinger.node("Edge", (0, 0, -0.15), parent=arm, extras={
+    "Hitbox": 0.05, "HitLength": 1.2, "Damage": 2.0, "Knock": 0.8, "HitOwner": "Swinger", "Mask": TARGET,
+    "HitboxWindow": "cut_on", "HitboxWindowOff": "cut_off",
+})
+```
+
+From `examples/playground/make-assets.py`, lines 188-191:
+
+```python
+level.node("RamArea", (-3.5, 0.5, -2.4), extras={
+    "Hitbox": 1.0, "HitHalf": [0.5, 0.8, 0.4], "Damage": 1.0, "DamageKind": 1, "Knock": 1.5, "Mask": TARGET,
+    "HitboxWindow": "timed", "HitboxFrom": 0.2, "HitboxTo": 0.5,
+})
+```
+
 ### The same from code
 
-No example sets these properties yet. The component they make is the one `hitboxes`
-spawns in code:
+The component they make is the one `hitboxes` spawns in code:
 
 From `examples/hitboxes/src/lib.rs`:
 
@@ -469,22 +493,22 @@ Blender the capsule always starts at the empty, so place the empty at the hilt.
 
 ### Try changing
 
-Not run: no example has these properties. Each row follows from
-`Hitbox::from_property` and `Hitbox::from_scene` in `crates/bevy_ps2/src/hitbox.rs`,
-whose unit test `blender_properties_make_a_hitbox_and_its_window` covers the first rows.
+Each row is a change in `examples/playground/make-assets.py` to
+`Edge`, the hit area of the swinging blade, or `RamArea`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `Hitbox` as text (`"wide"`) | No hit area: `value.number()?` gives up |
-| `Hitbox = 0` with `HitLength = 1` | A capsule of no thickness: a line. It still hits what the line touches |
-| `HitLength` missing | A ball of the radius round the empty |
-| `HitLength` negative | The capsule runs the other way, along the empty's +z (Blender's −Y) |
-| `HitHalf` present | A box round the empty; `Hitbox`'s number is still needed (any number) but not used |
-| `Damage` missing | Each hit takes 1 |
-| `DamageKind = 300` or `-1` | Becomes 255 or 0: the number is cut to what a byte holds |
-| `Mask = 0` | The hit area sees no layer and hits nothing |
-| `HitOwner = Gaurd` (no such object) | Prints `Hitbox: there is no object called 'Gaurd'`; the hit area is made, without an owner (`InScene::entity`) |
-| `HitOwner` set, but registered with `app.property` | The hit area is made, without an owner: `from_property` does not read `HitOwner` |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `Edge`: `"Hitbox": "wide"`, text | No hit area. The build warns `PROP_Swinger: object 'Edge': 'Hitbox' should be a number, and is the text 'wide'`. | 19 passed, 4 failed: "the blade met the guard's head, a part of the guard, and never its own machine", and the three that follow from it (its death at the third cut, the groan and the smoke, its coming back) |
+| `Edge`: `"Hitbox": 0` | A capsule of no thickness, a line 1.2 m long. It still cuts what the line touches | All 23 pass |
+| `Edge`: `HitLength` taken out | A ball of 5 cm at the empty, beside the post: it reaches nobody | The same four fail |
+| `Edge`: `"HitLength": -1.2` | The capsule runs the other way, along the empty's +z (Blender's −Y). The build warns `'HitLength' is -1.2, below 0`. | The same four fail: the blade is on the other side of the post |
+| `RamArea`: `HitHalf` taken out | A ball of `Hitbox`'s radius, 1 m, in place of the box | All 23 pass: the ball meets the crate as well |
+| `Edge`: `Damage` taken out | Each cut takes 1, times the head's 2 | 22 passed, 1 failed: "its 2 of damage counted twice there: the third cut killed a guard with 10". It dies at the fifth |
+| `RamArea`: `"DamageKind": 300`, or `-1` | Kind 255, or 0: the number is cut to what a byte holds. The build warns `'DamageKind' is 300, outside 0 to 255`. | 22 passed, 1 failed: "it is a box, and its blows are of kind 1 with 1 of damage" |
+| `Edge`: `"Mask": 0` | The hit area sees no layer and hits nothing | The same four as in the first row |
+| `Edge`: `"HitOwner": "Swnger"` | The hit area is made without an owner, and cuts the machine's own post too. The build warns, and the game prints `Hitbox: there is no object called 'Swnger'` | 22 passed, 1 failed: "the blade met the guard's head, a part of the guard, and never its own machine" |
+| `src/lib.rs`: `property_in_scene::<Hitbox>` becomes `property::<Hitbox>` | The same, without a word: `from_property` does not read `HitOwner` | The same one |
 
 ### Common mistakes
 
@@ -504,9 +528,9 @@ Every example in which `"Hitbox"`, `"HitLength"`, `"HitHalf"`, `"DamageKind"`, `
 or `"HitOwner"` is found (looked for by `tools/doc-page.py index` in every example's code,
 asset scripts and asset files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Hitbox"` at `examples/playground/make-assets.py` line 189; `"HitLength"` at line 258; `"HitHalf"` at line 189; `"DamageKind"` at line 189; `"Knock"` at line 189; `"HitOwner"` at line 258 | The machine's `Edge`, a capsule 1.2 m long, and `RamArea`, a box |
 
 ### Limits and messages
 
@@ -550,9 +574,25 @@ The events themselves are [`Event.<animation>.<name>`](../animation/mixing-and-e
 properties, which the converter reads with no registering. A timed window still
 waits for the game to call `start()` when the attack begins.
 
+### Example
+
+The two objects are quoted [above](#example): `Edge` has `"HitboxWindow": "cut_on"` and
+`"HitboxWindowOff": "cut_off"`, `RamArea` has `"HitboxFrom": 0.2` and `"HitboxTo": 0.5`. The
+events are properties of the arm, `Event.Swing.cut_on` = 0.4 and `Event.Swing.cut_off` =
+0.7 seconds. A system starts the ram:
+
+From `examples/playground/src/lib.rs`, lines 266-269:
+
+```rust
+for mut window in windows.iter_mut().filter(|window| window.to > 0.0) {
+    window.start();
+    story.rammed.push(stats.frame);
+}
+```
+
 ### The same from code
 
-No example sets these properties yet. `hitboxes` makes both kinds of window in code:
+`hitboxes` makes both kinds of window in code:
 `HitboxWindow::events("hit_on", "hit_off")` on the fencer's blade
 ([the code above](#the-smallest-working-code)) and, on the flail:
 
@@ -571,19 +611,18 @@ scene file → the entity's `Properties` → `HitboxWindow::from_property` in
 
 ### Try changing
 
-Not run: no example has these properties. Each row follows from
-`HitboxWindow::from_property` in `crates/bevy_ps2/src/hitbox.rs` (unit test
-`blender_properties_make_a_hitbox_and_its_window`).
+Each row is a change in `examples/playground/make-assets.py` to
+`Edge`, whose window waits for two events of the swing, or `RamArea`, whose window is timed. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `HitboxWindow = 0` or the checkbox off | Still a window on `hit_on` and `hit_off`: only the property's presence and its text are looked at |
-| `HitboxWindowOff` missing | `hit_off` |
-| `HitboxWindowOff = 3` (a number) | `hit_off`: only text is taken |
-| `HitboxTo = 0.3`, no `HitboxFrom` | `HitboxWindow::time(0.0, 0.3)` |
-| `HitboxFrom = 0.3`, `HitboxTo = 0.1` | The events are used: `HitboxTo` must be after `HitboxFrom` |
-| `HitboxTo` set and an event name in `HitboxWindow` | A timed window: the name is not used |
-| On an object without `Hitbox` | The component is made and does nothing: the window's work looks for both on one entity (`open_windows`) |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `Edge`: `"HitboxWindow": False`, a checkbox that is off | Still a window, now on the events `hit_on` and `hit_off`, which this animation does not have: only the property's presence and its text are looked at. The build warns `'HitboxWindow' should be text, and is off`. | 19 passed, 4 failed: "the blade met the guard's head, a part of the guard, and never its own machine", and the three that follow from it (its death at the third cut, the groan and the smoke, its coming back) |
+| `Edge`: `HitboxWindowOff` taken out, or `3` | It waits for `hit_off`, which never comes: the hit area stays on after the first cut. For the number the build warns | All 23 pass: the blade meets the guard once a swing either way |
+| `RamArea`: `HitboxFrom` taken out | On from the start: `HitboxWindow::time(0.0, 0.5)` | 22 passed, 1 failed: "the ram's hit area was on from 0.2 to 0.5 seconds after each start" |
+| `RamArea`: `"HitboxFrom": 0.5, "HitboxTo": 0.2` | No stretch of time: it waits for the event `timed`, and the ram never hurts | 19 passed, 4 failed: the ram's time, its blows, the push of the crate and the crate's coming back |
+| `Edge`: `"HitboxTo": 0.3` added | A timed window: the event's name is not used. The example starts every timed window with its ram, so the blade is on at the wrong moments | 18 passed, 5 failed: the blade never meets the guard, and the hit areas are on at other times |
+| `RamArea`: `Hitbox` taken out | A window with nothing to open | 19 passed, 4 failed: as when it has no stretch of time |
 
 ### Common mistakes
 
@@ -598,9 +637,9 @@ Every example in which `"HitboxWindow"`, `"HitboxWindowOff"`, `"HitboxFrom"` or
 `"HitboxTo"` is found (looked for by `tools/doc-page.py index` in every example's code,
 asset scripts and asset files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"HitboxWindow"` at `examples/playground/make-assets.py` line 190; `"HitboxWindowOff"` at line 259; `"HitboxFrom"` at line 190; `"HitboxTo"` at line 190 | `Edge` is on between two events of the swing, `RamArea` from 0.2 to 0.5 seconds |
 
 ### Limits and messages
 

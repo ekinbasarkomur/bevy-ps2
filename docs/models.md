@@ -497,6 +497,7 @@ words looked for are the ones in this sentence):
 | [`motor`](characters/intent.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 | Characters built from two boxes each, as children of the entity that moves |
 | [`moves`](characters/moves.md#the-moves-example) | `Mesh3d` at `examples/moves/src/lib.rs` line 308; `Camera3d` at line 424; `Light` at line 184 | Its shapes, made in code, and its camera |
 | [`occluders`](occluders.md#the-occluders-example) | `Mesh3d` at `examples/occluders/src/lib.rs` line 361; `Camera3d` at line 339 | Its shapes, made in code, and its camera |
+| [`playground`](blender/playground.md#the-playground-example) | `Mesh3d` at `examples/playground/src/lib.rs` line 473; `Camera3d` at line 591 | The guard's colour tells the checks when he blinks; the camera of the level is looked up by its component |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Mesh3d` at `examples/projectiles/src/lib.rs` line 203; `Camera3d` at line 252 | Its shapes, made in code, and its camera |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Mesh3d` at `examples/ragdoll/src/lib.rs` line 377; `Camera3d` at line 430 | Its shapes, made in code, and its camera |
 | [`rally`](examples/rally.md) | `Mesh3d` at `examples/rally/src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 | Repaints each car's body from Blender; a brighter light (`ambient` 0.45) and `far` 150 |

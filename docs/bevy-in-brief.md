@@ -784,6 +784,7 @@ words looked for are the ones in this sentence):
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 | Runs a picture-only test: pictures loaded in `Startup`, checked in `First` |
 | [`platformer`](2d/bodies.md#the-platformer-example) | `Ps2Plugin` at `examples/platformer/src/lib.rs` line 242 | Runs bodies on a tile map, moved by their components |
 | [`players`](input/more.md#the-players-example) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 | Runs two squares for two controllers; all four systems chained in `Update` |
+| [`playground`](blender/playground.md#the-playground-example) | `Ps2Plugin` at `examples/playground/src/lib.rs` line 73 | Added with the rules library's plugins, one for each rule it uses |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Ps2Plugin` at `examples/projectiles/src/lib.rs` line 138 | Added after a `DisplaySettings` with the frame clock, in an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Ps2Plugin` at `examples/puppet/src/lib.rs` line 88 | Runs a fish on bones with three animations |
 | [`quads`](first-programs.md#the-quads-example) | `Ps2Plugin` at `examples/quads/src/lib.rs` line 42 | The smallest app with a picture: `setup` in `Startup`, `bounce` and `steer` in `Update`, `checks` in `First` |

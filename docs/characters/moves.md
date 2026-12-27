@@ -457,6 +457,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`moves`](#the-moves-example) | `Momentum` at `examples/moves/src/lib.rs` line 375 | On the dark one of a pair that wish the same in the same frames: it trails by half a metre |
+| [`playground`](../blender/playground.md#the-playground-example) | `Momentum` at `examples/playground/src/lib.rs` line 114 | Registered as a property; the checks read its speed |
 
 ### What it costs
 

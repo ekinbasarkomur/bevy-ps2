@@ -623,7 +623,7 @@ On a PC, and the same on the web page except where said.
 | Memory | Tiles 284 KB of heap (may: 512); 8 prop files, 165 KB of heap (may: 256) and 2 KB of textures; never over a budget |
 | Console program | 3,004 KiB of RAM of 4,096; all 25 checks pass there |
 
-On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half
+On the web page the heap figures are smaller (244 KB and 101 KB: pointers are half
 the size). Every other number is the same there, and two runs on the same machine
 print the same: the example ends with one number made of all its counts,
 `0xbe9f7232` on a PC and in a browser, `0x414053cd` on a console (two runs: the same). The

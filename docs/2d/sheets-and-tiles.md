@@ -652,6 +652,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`guards`](../sight/guards.md#the-guards-example) | `Camera2d` at `examples/guards/src/lib.rs` line 482; `Parallax` at line 527 | The camera of its radar; words held still with `Parallax::FIXED` |
+| [`playground`](../blender/playground.md#the-playground-example) | `Camera2d` at `examples/playground/src/lib.rs` line 477; `Parallax` at line 189 | The strip's camera is moved by the property `Follow2d`; the marks scroll with it, the texts do not |
 | [`screens`](../ui/screens.md#the-screens-example) | `Parallax` at `examples/screens/src/lib.rs` line 485 | Holds a heart icon of its HUD in place with `Parallax::FIXED` |
 | [`tiles`](../examples/tiles.md) | `Camera2d` at `examples/tiles/src/lib.rs` line 700; `Parallax` at line 446 | The camera follows the chick along the meadow; hills at half speed, clouds at a quarter, and the whole HUD fixed |
 

@@ -561,6 +561,7 @@ this sentence):
 | [`hopper`](../examples/hopper.md) | `"PropSpawn"` in `examples/hopper/assets/levels/LVL_Pond.glb` | `PropSpawn` = `Gem` on five empties, which also carry the game's own `Pickup` property (a component by `.property`) |
 | [`levels`](example.md#the-levels-example) | `"PropSpawn"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | Two lanterns and a flag in the hamlet, five gems in the pond, gone and back with each switch |
 | [`lod`](../lod/examples.md#the-lod-example) | `"PropSpawn"` at `examples/lod/make-assets.py` line 34 | The tower, on an empty that also carries `LodHide` |
+| [`playground`](../blender/playground.md#the-playground-example) | `"PropSpawn"` at `examples/playground/make-assets.py` line 172 | The machine: the empty `Machine` puts the prop `Swinger` there |
 | [`rally`](../examples/rally.md) | `"PropSpawn"` in `examples/rally/assets/levels/LVL_Circuit.glb` | 89 empties place the posts, the trees and the sign around the circuit |
 | [`scene`](../examples/scene.md) | `"PropSpawn"` in `examples/scene/assets/levels/LVL_Hamlet.glb` | Two lanterns and a flag appear on three empties |
 | [`streaming`](../tiles/examples.md#the-streaming-example) | `"PropSpawn"` at `examples/streaming/make-assets.py` line 48 | A line of crates; one of them has a `SpawnRadius` of its own |

@@ -157,6 +157,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `Field` at `examples/city/src/kinds/bin.rs` line 25; `Fields` at line 28 | The city's kinds declare what an object may set: a bin its weight, a car and a pedestrian how they move |
+| [`playground`](../blender/playground.md#the-playground-example) | `Field` at `examples/playground/src/lib.rs` line 133 | Describes `Puff` for the add-on: a colour |
 | [`thicket`](../rules/thicket.md#the-thicket-example) | `Field` at `examples/thicket/src/kinds/beetle.rs` line 48; `Fields` at line 72 | Each kind's health, speed and bite, with ranges and units, and the gate as an object to pick |
 | [`workflow`](example.md#the-workflow-example) | `Field` at `examples/workflow/src/lib.rs` line 186; `Fields` at `examples/workflow/src/kinds/crate_.rs` line 37 | The four kinds use every type of field between them; `Points` is described for a property rule |
 

@@ -402,35 +402,7 @@
    "name": "Layers",
    "type": "flags",
    "default": 1,
-   "about": "What the trigger is: the collision layers it is on.",
-   "group": "Collision",
-   "choices": [
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "10",
-    "11",
-    "12",
-    "13",
-    "14",
-    "15",
-    "16"
-   ],
-   "companion_of": "Trigger",
-   "reads": "engine",
-   "from": "engine"
-  },
-  {
-   "name": "Mask",
-   "type": "flags",
-   "default": 1,
-   "about": "What the trigger notices, or what the hit area hits: collision layers. A hit area without it hits every layer.",
+   "about": "What the trigger or the collider is: the collision layers it is on.",
    "group": "Collision",
    "choices": [
     "1",
@@ -452,9 +424,70 @@
    ],
    "companion_of": [
     "Trigger",
+    "Collider"
+   ],
+   "reads": "engine",
+   "from": "engine"
+  },
+  {
+   "name": "Mask",
+   "type": "flags",
+   "default": 1,
+   "about": "What the trigger or the collider notices, or what the hit area hits: collision layers. A hit area without it hits every layer.",
+   "group": "Collision",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ],
+   "companion_of": [
+    "Trigger",
+    "Collider",
     "Hitbox"
    ],
    "reads": "engine",
+   "from": "engine"
+  },
+  {
+   "name": "Collider",
+   "type": "number",
+   "default": 0.5,
+   "about": "Something solid that hits, shots and triggers can meet: a ball of this radius round the object's origin. (It does not stop a character: that is the level's collision.)",
+   "group": "Collision",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Collider>(\"Collider\")",
+   "on": "any object",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "ColliderHalf",
+   "type": "vector3",
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "about": "A box instead: how far it reaches each way from the object's origin. The radius is then not used.",
+   "group": "Collision",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": "Collider",
    "from": "engine"
   },
   {

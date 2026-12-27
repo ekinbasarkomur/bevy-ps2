@@ -501,6 +501,7 @@ sentence):
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 | 11 `.check(` calls; ends with `report()`, and the game plays on |
 | [`platformer`](2d/bodies.md#the-platformer-example) | `Checks` at `examples/platformer/src/lib.rs` line 786 | 10 `.check(` calls, one of them in a loop over what the script's parts noted on the way; ends with `report()`. It looks at jumps, landings and falls on tiles |
 | [`players`](input/more.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 | 15 `.check(` calls; ends with `report()`, and the game plays on |
+| [`playground`](blender/playground.md#the-playground-example) | `Checks` at `examples/playground/src/lib.rs` line 662 | 23 checks of what the properties made happen, not of what was read |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Checks` at `examples/projectiles/src/lib.rs` line 421 | 17 `.check(` calls; ends with `report()`. It looks at what each shot hit |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Checks` at `examples/puppet/src/lib.rs` line 258 | 10 `.check(` calls; ends with `report()`, and the game plays on |
 | [`quads`](first-programs.md#the-quads-example) | `Checks` at `examples/quads/src/lib.rs` line 168 | 8 `.check(` calls; ends with `report()`, and the game plays on |

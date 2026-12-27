@@ -45,6 +45,17 @@ files coming through the network**, not from a disc or a USB stick.
   `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
+- **A game set up in Blender alone.** `examples/playground`: a machine that cuts a guard, a
+  character with its camera and its drone, thorns, a door that chimes, a drop that heals,
+  each by the custom properties of its object, with 23 checks of what the properties do.
+  The page [A playground set up in Blender alone](docs/blender/playground.md) shows where to
+  click and what to type. **Not run on a console yet.**
+- **`Collider` from Blender**: `Collider` = a radius makes an object a solid ball that
+  blades, shots and blasts meet, `ColliderHalf` beside it a box, with `Layers` and `Mask`
+  as for a `Trigger`. Before, only a trigger could come from Blender, and hits pass
+  through triggers. Opt-in: `app.property::<Collider>("Collider")`.
+  ([The section](docs/collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties).)
+  **Not run on a console yet.**
 - **Saves that outlive a write cut short.** `Saves::new(..).in_two_copies()` keeps every
   save in two files; a write goes to the one that is not the newest whole copy, and
   loading takes the newest whole one (a number and a checksum in each). Switching the
@@ -1158,6 +1169,12 @@ files coming through the network**, not from a disc or a USB stick.
   unit).
 
 ### Fixed
+- **`SoundOnEvent` and `BurstOnEvent` set in Blender never did anything.** They waited for
+  events of their own object, and events are sent for the figure's root. Without `.of(..)`
+  they now answer the events of the figure they are part of, from any object of it; what
+  is set in code works as before.
+- **The build stopped with `KeyError: 'max'`** at a number below the smallest allowed where
+  there is no largest (`Radius` = -1, `HitLength` = -1.2). It warns now, as for the rest.
 - **A tile coming in no longer makes a frame late over the network.** On its first
   console run `fields` spent 26.3 ms of one frame loading (`streaming` 11.9 ms, the city
   43.4 ms), against a budget of 4 ms and one part over. Measured: about nine tenths was

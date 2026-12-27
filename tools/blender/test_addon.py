@@ -211,7 +211,7 @@ def main():
     strokes = ui.hint_shapes_and_strokes(eye, core.table())[3]
     reach = [max(point[axis] for points, _ in strokes for point in points) for axis in range(3)]
     check("with HitHalf it is drawn as the box", len(strokes) == 6 and reach == [0.5, 1.0, 0.25])
-    check("Mask belongs beside a trigger and beside a hit area", core.beside(core.table().properties["Mask"]) == ["Trigger", "Hitbox"])
+    check("Mask belongs beside a trigger, a collider and a hit area", core.beside(core.table().properties["Mask"]) == ["Trigger", "Collider", "Hitbox"])
     bpy.ops.bevy_ps2.remove_property(name="Hitbox")
     check("removing the hit area takes its length and box with it", not [key for key in eye.keys()])
     eye["GroundProbe"] = 3.0

@@ -489,6 +489,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `.property_in_scene` at `examples/playground/src/lib.rs` line 99 | Every property that names another object or a file |
 | [`workflow`](example.md#the-workflow-example) | `.property_in_scene` at `examples/workflow/src/lib.rs` line 184 | Makes the post's `LookFor` = `Door` the engine's `LineOfSight`, looking for the door's entity |
 
 ## The `InstanceOf` property

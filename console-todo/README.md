@@ -112,6 +112,7 @@ Everything so far came through the network. A real game does not.
 | ☐ | `play guards`, then `play bot` | Sneak up behind the blue guard, get seen, run away | It chases, searches, goes home; the drone hangs still over you | It sees you from behind; the drone bobs | [sight](sight.md), [examples-ecs](examples-ecs.md) | 7 |
 | ☐ | `play platformer` | Tap and hold ✕; jump late off the pit's edge; ladder; down and ✕ on a plank | Two jump heights; the late jump still works | Stuck in a tile; shaking on the ladder | [tile-body](tile-body.md) | 5 |
 | ☐ | `play thicket` (**never run on a console**), 60 Hz | Watch 18 s; □ hoe, ○ jar; die and come back | Playable from end to end | Anything odd: it is the first time | [rules](rules.md) | 8 |
+| ☐ | `play playground` (**never run on a console**), 60 Hz | Walk with the left stick, ○ runs, ✕ jumps, □ sets off the ram; go to every object | The text at the top names the nearest object; each does what it says | An object that does nothing; anything odd: it is the first time | [playground](playground.md) | 6 |
 | ☐ | `play blast`, `play hitboxes`, `play projectiles`, 60 Hz | Every button, twice | The barrels go up one after the other; the red capsule only during the cut | The dummy behind the wall is hit | [blast](blast.md), [hits](hits.md) | 8 |
 | ☐ | `play rope` | Watch 17 s; move the trolley, ✕, ○ | A dropped rope falls flat and lies still | Trembling; gaps where it bends; a rope that stands on its end | [rope](rope.md) | 5 |
 | ☐ | `play embers`, best on a **tube TV** | Left stick, ✕ | Round soft dots, a glowing fire | Hard squares; white blocks; strong flicker of the smallest sparks (say how bad) | [particles](particles.md) | 4 |
@@ -180,6 +181,7 @@ the place to look first. Do not change a number before knowing why.
 | ☐ | `tiles` | 29 | **must be 0xce0df874** | 28 the last time (0x3cd5d037). The 2D fix was made for it |
 | ☐ | `cameras` | 20 | | 17 the last time. Dead zone and angles mended |
 | ☐ | `thicket` | 29 | | Never run. 60 Hz |
+| ☐ | `playground` | 23 | | Never run. 60 Hz; everything set up in Blender |
 | ☐ | `gleamway` | 33 | | 32 the last time: a frame of play was too long. Saves and settings are in the background now; the hamlet's 24 ms may still fail ([showcase](showcase.md)) |
 | ☐ | `slots`, twice | 24 | | 21 before; three checks of two copies are new |
 | ☐ | `saves` | 12 | | Passed, then changed (exit, reading) |
