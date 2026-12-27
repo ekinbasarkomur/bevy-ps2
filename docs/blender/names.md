@@ -96,17 +96,27 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | the file `examples/aim-targets/assets/levels/LVL_Range.glb` | `LVL_Range`, written by a script as Blender would export it |
+| [`blast`](../blast/example.md#the-blast-example) | the file `examples/blast/assets/levels/LVL_Yard.glb` | The yard |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | the file `examples/bumps/assets/levels/LVL_Bumps.gltf` | `LVL_Bumps`, a `.gltf` written by hand and loaded by its path |
+| [`city`](../city.md#the-city-example) | the file `examples/city/assets/levels/LVL_City_0x0.glb` | Eight tiles, `City_0x0` to `City_3x1` |
+| [`doors`](../levels/flow.md#the-doors-example) | the file `examples/doors/assets/levels/LVL_Hall.glb` | The hall and what is behind its door |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | the file `examples/draw-distance/assets/levels/LVL_Plain.glb` | The plain, whole and cut into pieces |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/levels/LVL_Yard.glb` | `LVL_Yard`, a level with baked light |
+| [`fields`](../tiles/examples.md#the-fields-example) | the file `examples/fields/assets/levels/LVL_Field_10x20.glb` | The tiles of the field |
 | [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/levels/LVL_Gallery.glb` | `LVL_Gallery`, a room with no `COL_` collection |
 | [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/levels/LVL_Hamlet.glb` | `LVL_Hamlet` and `LVL_Pond`, the two places of the game |
 | [`grabs`](../climbing.md#the-grabs-example) | the file `examples/grabs/assets/levels/LVL_Grabs.glb` | `LVL_Grabs`, written by a script beside its `COL_Grabs` |
 | [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/levels/LVL_Pond.glb` | `LVL_Pond`, a platform level with its gems |
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` | `LVL_Hamlet` and `LVL_Pond`, switched between while the game runs |
+| [`lod`](../lod/examples.md#the-lod-example) | the file `examples/lod/assets/levels/LVL_Lookout.glb` | The hill |
+| [`occluders`](../occluders.md#the-occluders-example) | the file `examples/occluders/assets/levels/LVL_Street.glb` | The street |
 | [`puppet`](../animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/levels/LVL_Tank.glb` | `LVL_Tank`, a level with no `COL_` collection |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` | `LVL_Circuit`, a race track |
+| [`rope`](../rope.md#the-rope-example) | the file `examples/rope/assets/levels/LVL_Rig.glb` | The floor and the frame of the bell rope |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` | `LVL_Hamlet`, the starter level, with `COL_Hamlet` |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/levels/LVL_Meadow.glb` | The meadow |
 | [`surfaces`](../effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` | `LVL_Surfaces`, written by a script, with the drawing properties on its objects |
+| [`workflow`](../workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/levels/LVL_Wrong.glb` | The yard, and one wrong on purpose |
 
 ### Limits and messages
 
@@ -160,7 +170,7 @@ with three mesh objects: `Floor`, `Blocks` and `Edge`, 40 triangles in all.
 
 A level's collision can be made in code instead, from triangles, with no file at all:
 
-From `examples/walker/src/lib.rs`, lines 245-254:
+From `examples/walker/src/lib.rs`, lines 251-260:
 
 ```rust
     let mut triangles = Vec::new();
@@ -216,13 +226,17 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](../city.md#the-city-example) | the file `examples/city/assets/collision/COL_City_0x0.glb` | One for each tile |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | the file `examples/dusk/assets/collision/COL_Yard.glb` | `COL_Yard`, the floor the blob shadows lie on |
+| [`fields`](../tiles/examples.md#the-fields-example) | the file `examples/fields/assets/collision/COL_Field_10x20.glb` | One for each tile |
 | [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/collision/COL_Hamlet.glb` | `COL_Hamlet` and `COL_Pond`, loaded and unloaded with their levels |
 | [`grabs`](../climbing.md#the-grabs-example) | the file `examples/grabs/assets/collision/COL_Grabs.glb` | `COL_Grabs`, whose objects carry `NoGrab` and `Ledge` |
 | [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/collision/COL_Pond.glb` | `COL_Pond`, the stones a character jumps between |
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/collision/COL_Hamlet.glb` | `COL_Hamlet` and `COL_Pond`, loaded and unloaded with their levels |
+| [`lod`](../lod/examples.md#the-lod-example) | the file `examples/lod/assets/collision/COL_Lookout.glb` | The hill |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/collision/COL_Circuit.glb` | `COL_Circuit`, the track's ground |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/collision/COL_Hamlet.glb` | `COL_Hamlet`, which the walker stands on and is stopped by |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/collision/COL_Meadow.glb` | The meadow |
 
 ### Limits and messages
 
@@ -282,7 +296,7 @@ The level names them without the prefix, in the `PropSpawn` property of three em
 
 One more copy of a prop at a place, by its name without the prefix:
 
-From `examples/levels/src/lib.rs`, lines 351-361:
+From `examples/levels/src/lib.rs`, lines 360-370:
 
 ```rust
     for at in &markers {
@@ -340,14 +354,19 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | the file `examples/auto-lod/assets/props/PROP_Statue.glb` | `PROP_Statue`, a high-detail model the converter cuts down |
+| [`city`](../city.md#the-city-example) | the file `examples/city/assets/props/PROP_Bin.glb` | Buildings, a car, a bin and a lamp |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/props/PROP_Crate.glb` | `PROP_Rock` and `PROP_Crate`, with `load_prop` and `spawn_prop` |
+| [`fields`](../tiles/examples.md#the-fields-example) | the file `examples/fields/assets/props/PROP_Beacon.glb` | A post, and a beacon in three versions |
 | [`gallery`](../examples/gallery.md) | the file `examples/gallery/assets/props/PROP_Buoy.glb` | Five props shown one at a time, loaded by path |
 | [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/props/PROP_Flag.glb` | The lanterns, the flag and the gems of its levels |
 | [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/props/PROP_Gem.glb` | `PROP_Gem`, five copies placed by `PropSpawn` |
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` | `PROP_Lantern` and `PROP_Gem`, copied onto markers with `spawn_prop` |
+| [`lod`](../lod/examples.md#the-lod-example) | the file `examples/lod/assets/props/PROP_Tower.glb` | A tower in four versions |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/props/PROP_Urns.glb` | `PROP_Urns`, urns with level-of-detail properties |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` | `PROP_PostRed`, `PROP_PostWhite`, `PROP_Tree` and `PROP_Sign`, 89 copies around the track |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` | `PROP_Lantern` and `PROP_Flag`, placed by `PropSpawn` |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/props/PROP_Barrel.glb` | Barrels and other things of the meadow |
+| [`workflow`](../workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/props/PROP_Lamp.glb` | The lamp, whose copies may differ |
 
 ### Limits and messages
 
@@ -456,16 +475,24 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`city`](../city.md#the-city-example) | the file `examples/city/assets/characters/CH_Walker.glb` | The walker: the player and the pedestrians |
 | [`climb`](../climbing/climb.md#the-climb-example) | the file `examples/climb/assets/characters/CH_Climber.glb` | `CH_Climber`, a boned figure written by a script |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | the file `examples/draw-distance/assets/characters/CH_Reed.glb` | A reed that sways |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | the file `examples/extras/assets/characters/CH_Lumen.glb` | `CH_Lumen`, a fish of 200 triangles on 5 bones |
 | [`feet`](../ik.md#the-feet-example) | the file `examples/feet/assets/characters/CH_Strider.glb` | `CH_Strider`, a boned figure written by a script |
 | [`gleamway`](../examples/gleamway.md) | the file `examples/gleamway/assets/characters/CH_Walker.glb` | `CH_Walker`, the player |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | the file `examples/hitboxes/assets/characters/CH_Fencer.glb` | The fencer |
 | [`hopper`](../examples/hopper.md) | the file `examples/hopper/assets/characters/CH_Hopper.glb` | `CH_Hopper`, the player |
 | [`layers`](../animation/layers.md#the-layers-example) | the file `examples/layers/assets/characters/CH_Layered.glb` | `CH_Layered`, a boned figure written by a script |
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/characters/CH_Walker.glb` | `CH_Walker`, who stays while the levels change |
+| [`occluders`](../occluders.md#the-occluders-example) | the file `examples/occluders/assets/characters/CH_Reed.glb` | A reed that sways |
 | [`puppet`](../animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` | `CH_Lumen`, the boned fish the example is about |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | the file `examples/ragdoll/assets/characters/CH_Doll.glb` | The figure that goes limp |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` | `CH_Car`, the player's car |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | the file `examples/reactions/assets/characters/CH_Walker.glb` | The walker |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/characters/CH_Walker.glb` | `CH_Walker`, made of six separate rigid parts |
+| [`states`](../animation/states.md#the-states-example) | the file `examples/states/assets/characters/CH_States.glb` | The figure with its animations |
+| [`workflow`](../workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/characters/CH_Guard.glb` | The guard |
 
 ### Limits and messages
 
@@ -605,7 +632,7 @@ From `examples/surfaces/src/lib.rs`, lines 140-145:
 
 A family by the start of its names:
 
-From `examples/levels/src/lib.rs`, lines 347-350:
+From `examples/levels/src/lib.rs`, lines 356-359:
 
 ```rust
     let markers: Vec<Transform> = scenes
@@ -654,7 +681,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`gleamway`](../examples/gleamway.md) | `.marker` at `examples/gleamway/src/demo.rs` line 605 | `scenes.marker(level, "Goal")` is where the pond level ends |
-| [`levels`](../levels/example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 594; `.markers` at line 348 | `markers(level, "Lantern.")` in the hamlet and `markers(level, "Stone.")` in the pond; a prop is copied onto each |
+| [`levels`](../levels/example.md#the-levels-example) | `.marker` at `examples/levels/src/lib.rs` line 603; `.markers` at line 357 | `markers(level, "Lantern.")` in the hamlet and `markers(level, "Stone.")` in the pond; a prop is copied onto each |
 | [`surfaces`](../effects.md#the-surfaces-example) | `.marker` at `examples/surfaces/src/lib.rs` line 142 | Reads where its objects stand, for the camera and the checks |
 
 ### Limits and messages

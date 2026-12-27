@@ -134,33 +134,8 @@ From `examples/scene/src/lib.rs`, lines 252-254:
 ### Reading a property yourself
 
 Any other name is your game's own. The plainest way to use it is to read `Properties`
-where you need it. `examples/hopper` numbers its gems in Blender with a `Pickup` property, and its
-script heads for the lowest number left:
-
-From `examples/hopper/src/lib.rs`, lines 229-232:
-
-```rust
-        let next_gem = gems
-            .iter()
-            .filter_map(|(at, properties)| Some((properties.number("Pickup")?, at.translation())))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-```
-
-`gems` is an ordinary query, `Query<(&GlobalTransform, &Properties), With<PropSpawn>>`.
-`properties.number("Pickup")` is `Some` only for an object that has a property of that
-name whose value is a number; the `?` skips every other object.
-
-Text works the same way. In `examples/bumps` a trigger says what it opens:
-
-From `examples/bumps/src/lib.rs`, lines 476-477:
-
-```rust
-        // The plate says what it opens in a property of this game's own.
-        if properties.text("Opens") == Some("Door") {
-```
-
-And the file can be read before, or without, spawning anything: `scenes.objects(level)`
-lists every object with its name, transform and properties. `examples/rally` builds its
+where you need it. `scenes.objects(level)` lists every object of a loaded level with its
+name, transform and properties, before anything is spawned. `examples/rally` builds its
 track from 66 empties numbered by a `Waypoint` property:
 
 From `examples/rally/src/lib.rs`, lines 152-159:
@@ -176,20 +151,65 @@ From `examples/rally/src/lib.rs`, lines 152-159:
     waypoints.sort_by(|a, b| a.0.total_cmp(&b.0));
 ```
 
+- `properties.number("Waypoint")` is `Some` only for an object that has a property of that
+  name whose value is a number; the `?` skips every other object.
+- `properties.text(name)` does the same for text, and `properties.has(name)` only asks
+  whether the property is there.
+- `filter_map` keeps the objects that gave an answer, and `sort_by` puts them in the order
+  of their numbers, whatever order they have in the file.
+
+A spawned object carries the same `Properties` as a component, so a system can ask for
+`&Properties` in a query too. But when a property says what an object *is*, let the engine
+make a component of it, as `hopper` does with its gems and `bumps` with its plate: that is
+[Properties that become components](#properties-that-become-components).
+
 ### Rules for every property
 
 - A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list
-  arrives only for `Event.…` and the `Lod…` settings; any other list is left out with
-  a note in the build's output.
+  of numbers arrives as text with spaces between, a list of names as text with commas
+  between; a list that mixes the two is left out with a note in the build's output.
 - Names are spelt exactly, capitals included: `Propspawn` is not `PropSpawn`.
-- For most of the engine's properties only the name counts: `SpawnPoint` = 0 is still a
-  spawn point, and so is an unticked box. Remove the property to switch it off.
-  (`NoGrab` and `Ledge` are the exception: 0 or off counts as not there. `Rotate`,
-  `ScrollU`, `ScrollV`, `Layers`, `Mask` and `LodDistance` need a number, `PropSpawn`
-  and `Blend` need text.)
+- A property that only switches something on follows [one rule](#switches-on-and-off):
+  unticked, 0 or the word `off` is the same as not there. `Rotate`, `ScrollU`,
+  `ScrollV`, `Layers`, `Mask` and `LodDistance` need a number, `PropSpawn` and `Blend`
+  need text.
 - An object keeps at most 255 properties, and a name is at most 255 bytes.
 - A property on a collection, a mesh or a material is not carried over.
 - The exporter must have **Include → Custom Properties** on, or none of this arrives.
+
+### Switches: on and off
+
+A property that only switches something on is read the same way wherever it is read, by
+the converter and by the game:
+
+| The property's value | Counts as |
+|---|---|
+| Not there at all | off |
+| A tick box that is not ticked; the number `0`; the text `off`, `no`, `false`, `0`, or nothing at all (capitals and spaces round the word do not matter) | **off**: as if the property were not there |
+| Anything else: a ticked box, any other number, any other text (`on`, `yes`, `sphere`, `north gate`) | **on** |
+
+So a tick box (type Boolean) is the natural way to make one, and unticking it switches the
+thing off without removing the property. The switches are `SpawnPoint`, `ColliderMarker`,
+`Trigger`, `NoFog`, `NoGrab`, `Ledge` and `NoAutoLod`, and, of the properties a game
+registers, `Character`, `MoveIntent`, `FaceMovement`, `AimTarget`, `Occluder` and others
+whose section says so.
+
+In a game's own code the same rule is `Value::is_on()` and `Properties::on("Name")`:
+
+In outline (not from an example):
+
+```rust
+fn lamps(new: Query<(Entity, &Properties), Added<Properties>>, mut commands: Commands) {
+    for (entity, properties) in &new {
+        // There, and not switched off.
+        if properties.on("Lit") {
+            commands.entity(entity).insert(Lit);
+        }
+    }
+}
+```
+
+`properties.has("Lit")` asks only whether the name is there, whatever its value.
 
 ### Settings and defaults
 
@@ -199,30 +219,26 @@ From `examples/rally/src/lib.rs`, lines 152-159:
 | `properties.number(name)` | `None` | The value as a number; a switch arrives as 1 or 0. `None` for text too |
 | `properties.text(name)` | `None` | The value as text. `None` for a number too |
 | `properties.get(name)` | `None` | The [`Value`](reference.md#value), whatever its kind |
-| `value.is_on()` | | A number other than 0, or text other than "" and "false" |
+| `properties.on(name)` | `false` | Whether the [switch](#switches-on-and-off) is there and on |
+| `value.is_on()` | | The same question about one value |
 | `scenes.objects(scene)` | | Every object's name, transform and properties, without spawning anything |
 
 An object without any custom property gets no `Properties` component at all.
 
-**Planned, not read yet: `Character`.** A `Character` property on an empty is meant to
-make a character the engine walks: a [`Character`](reference.md#character) and a
-[`MoveIntent`](reference.md#moveintent) at that place, with the numbers `Radius`,
-`Height`, `Step`, `Jump`, `WalkSpeed`, `RunSpeed`, `CrouchSpeed` and `FaceMovement`
-beside it. The registering it needs exists
-([Properties that become components](#properties-that-become-components)), but the
-engine has no rule for `Character` yet: spawn the components in code
-([A character that walks and jumps](characters.md)). A game can already read the
-numbers itself from `Properties`.
+Some names are for components of the engine that a game has to register first: `Character`
+with `Radius`, `Height`, `Step` and `Jump`, or `MoveIntent` with its speeds. They are in
+[Characters set up in Blender](characters/from-blender.md), and [the table of all
+properties](properties.md) says for each name where it is explained.
 
 ### Try changing
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| The value is of the other kind: `Pickup` = `first` (text) where the game asks `properties.number("Pickup")` | The object is skipped as if it had no such property | Not run: `Properties::number` in `crates/bevy_ps2/src/scene.rs` gives `None` for text, and `Properties::text` gives `None` for a number |
+| The value is of the other kind: `Waypoint` = `first` (text) where `rally` asks `properties.number("Waypoint")` | The object is skipped as if it had no such property | Not run: `Properties::number` in `crates/bevy_ps2/src/scene.rs` gives `None` for text, and `Properties::text` gives `None` for a number |
 | A list as the value: `Points` = `[500]` on `Boss` in `examples/aim-targets` | The property does not arrive at all. The build says `note: object 'Boss': property 'Points' is neither a number nor text, left out` | Run: 10 passed, 1 failed, the check of `Points` and `Team` (`properties_of` in `tools/gltf2scene.py` leaves it out) |
 | The property is typed in the Data tab (on the mesh) instead of the Object tab | Nothing arrives | Not run: `properties_of` reads only the object's own entry in the exported file |
 | More than 255 properties on one object | The first 255 arrive | Not run: `properties_of` ends with `return out[:255]` |
-| A tick box unticked instead of removed: `ColliderMarker` = off | Still a collision surface, still not drawn | Not run: `is_collider` in `crates/bevy_ps2/src/scene.rs` looks only for the name |
+| A tick box unticked instead of removed: `ColliderMarker` = off | An ordinary object again: drawn, and not part of the collision | Not run: `is_collider` in `crates/bevy_ps2/src/scene.rs` asks whether the switch is on |
 
 ### Common mistakes
 
@@ -230,8 +246,8 @@ numbers itself from `Properties`.
   the mesh, the material or the collection.
 - **The engine ignores it**: the name is spelt differently. Capitals count.
 - **`properties.number("Leads To")` is `None`**: the value is text. Ask with `text`.
-- **Unticking a box does not switch a property off**: for most of the engine's
-  properties only the name counts. Delete the property.
+- **Your own switch stays on although the box is unticked**: the game asks
+  `properties.has(name)`. Ask `properties.on(name)`.
 
 ### Used in
 
@@ -242,11 +258,15 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 | The arguments of `from_property`, which makes `Points` from a property's value |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464; `Rotate` at line 340 | Reads a trigger's own `Opens` property; puts `Rotate` on coins made in code |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `Properties` at `examples/bot/tests/guide.rs` line 514; `PropSpawn` at line 514 | Only in a page's snippets: a query for the gems of `hopper` (compiled as a test, not run by the game) |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 124; `Value` at line 124; `Rotate` at line 374 | Reads a trigger's own `Opens` property; puts `Rotate` on coins made in code |
+| [`city`](city.md#the-city-example) | `Properties` at `examples/city/src/lib.rs` line 259 | An empty set, for a player made in code by the kind `Player` |
 | [`gallery`](examples/gallery.md) | `Rotate` at `examples/gallery/src/lib.rs` line 156 | `Rotate` from code, on the holder that shows a prop; `Stand` read from `scenes.objects` |
-| [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 | Reads the levels' own properties when a level arrives, to furnish it |
-| [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211; `Rotate` at line 376; `PropSpawn` at line 211 | The engine's properties beside the game's own `Pickup` and `Goal` |
+| [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 85; `Value` at line 85 | Reads the levels' own properties when a level arrives, to furnish it |
+| [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 119; `Value` at line 119; `Rotate` at line 462 | The engine's properties beside the game's own `Pickup` and `Goal` |
+| [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Rotate` at `examples/lifecycle/src/lib.rs` line 841 | Put on two entities by the code in the middle of the game: from then on the engine turns them |
 | [`scene`](examples/scene.md) | `Rotate` at `examples/scene/src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 | `SpawnPoint`, `Rotate`, `PropSpawn` and `ColliderMarker` in one small level; the checks query the components |
+| [`workflow`](workflow/example.md#the-workflow-example) | `Properties` at `examples/workflow/src/lib.rs` line 82; `Value` at line 82; `PropSpawn` at line 350 | `Points` reads its value; `PropSpawn` tells which entities are copies of a prop |
 
 ### What it costs
 
@@ -419,6 +439,10 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `FromProperty` at `examples/aim-targets/src/lib.rs` line 69; `Value` at line 70 | The code quoted in this section: `AimTarget`, `Points` and `Team` from properties, and checks of what they became |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FromProperty` at `examples/bumps/src/lib.rs` line 123; `Value` at line 124 | `Opens` = `Door` becomes `OpensDoor`, `Finish` a marker: what each trigger means |
+| [`gleamway`](examples/gleamway.md) | `FromProperty` at `examples/gleamway/src/world.rs` line 84; `Value` at line 85 | `Pickup` and `Goal`, two markers: the game makes glints of the first and the way on of the second |
+| [`hopper`](examples/hopper.md) | `FromProperty` at `examples/hopper/src/lib.rs` line 118; `Value` at line 119 | `Pickup` keeps its number, the script's order of the gems; `Goal` is a marker |
+| [`workflow`](workflow/example.md#the-workflow-example) | `FromProperty` at `examples/workflow/src/lib.rs` line 81; `PropertyComponents` at line 356; `Value` at line 82 | `Points` from a number; and it asks `PropertyComponents` which names the game registered |
 
 ### What it costs
 
@@ -485,7 +509,8 @@ From `examples/gallery/src/lib.rs`, lines 153-158:
 1. **Export** (Blender): the property is written into the `.glb` as that object's
    `extras`: `"extras": {"Rotate": 0.8}`.
 2. **Build**: `tools/gltf2scene.py`, function `properties_of`, writes it into the scene
-   file as a name and a number. It does not look at the name and prints nothing.
+   file as a name and a number. If the game has a [list file](workflow/checks.md#without-a-list-file), it
+   warns about a value that is not a number.
 3. **Load**: `parse` in `crates/bevy_ps2/src/scene.rs` reads it into the object's list.
 4. **Spawn**: `Scenes::spawn_under` asks `properties.number("Rotate")` and, if that is a
    number, inserts `Rotate { speed }`. The first `Rotate` that is added enlists the job
@@ -533,7 +558,8 @@ this sentence):
   real PlayStation 2.
 - A property written as a small table with one entry counts as that entry's value:
   `Rotate` = `{"speed": 2}` is the same as `Rotate` = 2 (`properties_of`).
-- The converter prints nothing for it.
+- In a game with a [list file](workflow/checks.md#without-a-list-file) the build warns about a value that is not a
+  number: `'Rotate' should be a number, and is the text 'fast'`.
 
 ## Your own properties
 
@@ -592,7 +618,7 @@ From `examples/aim-targets/make-assets.py`, line 35:
 and the rules a game registered act on it just as on one from a file. The engine's own
 test does exactly that:
 
-From `crates/bevy_ps2/src/properties.rs`, lines 184-190:
+From `crates/bevy_ps2/src/properties.rs`, lines 935-941:
 
 ```rust
         let both = world
@@ -648,9 +674,17 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 | `Points` (with `.property::<Points>`) and `Team` (with `.property_with`) become components; its checks see `Points(500)` and `Team("red")` on `Boss` |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 464 | `Opens` = `Door` on a trigger says what it opens |
-| [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 395 | Reads the levels' own properties to furnish a level when it arrives |
-| [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 211 | `Pickup` on each gem's empty and `Goal` on the end |
+| [`blast`](blast/example.md#the-blast-example) | `.property` at `examples/blast/src/lib.rs` line 214 | `Health` and `BlastOnDeath`: the barrels of its level are the engine's components by property |
+| [`bot`](ecs/the-bot.md#the-bot-example) | `Properties` at `examples/bot/tests/guide.rs` line 514 | Only in a page's snippets: a query for the gems of `hopper` (compiled as a test, not run by the game) |
+| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.property` at `examples/bumps/src/lib.rs` line 200; `Properties` at line 124 | `Opens` = `Door` on a trigger says what it opens |
+| [`city`](city.md#the-city-example) | `.property` at `examples/city/src/lib.rs` line 156; `Properties` at line 259 | `DrawDistance` and `Spawner`, set on objects of the city |
+| [`doors`](levels/flow.md#the-doors-example) | `.property` at `examples/doors/src/lib.rs` line 165 | `LevelExit`: the door in each level says where it leads |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.property` at `examples/draw-distance/src/lib.rs` line 197 | `DrawDistance`: single objects with a distance of their own |
+| [`gleamway`](examples/gleamway.md) | `.property` at `examples/gleamway/src/lib.rs` line 323; `Properties` at `examples/gleamway/src/world.rs` line 85 | Reads the levels' own properties to furnish a level when it arrives |
+| [`hopper`](examples/hopper.md) | `.property` at `examples/hopper/src/lib.rs` line 164; `Properties` at line 119 | `Pickup` on each gem's empty and `Goal` on the end |
+| [`occluders`](occluders.md#the-occluders-example) | `.property` at `examples/occluders/src/lib.rs` line 296 | `Occluder` and `DrawDistance` on objects of the level |
+| [`rope`](rope.md#the-rope-example) | `.property` at `examples/rope/src/lib.rs` line 185 | `Rope`: an object of the level with that property becomes a rope |
+| [`workflow`](workflow/example.md#the-workflow-example) | `.property` at `examples/workflow/src/lib.rs` line 181; `Properties` at line 82 | `Spawner`, the engine's, and `Points`, its own |
 
 `examples/rally` (`Waypoint` on 66 empties) and `examples/gallery` (`Stand`) read
 theirs from `scenes.objects`, without the word `Properties` in their code.

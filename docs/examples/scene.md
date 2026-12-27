@@ -583,6 +583,7 @@ fails "the lawn is green".*
 | [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 105 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
 | [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
+| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 156 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 250; `Camera3d` at line 106 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 266 |
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),

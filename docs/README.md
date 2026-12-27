@@ -51,6 +51,28 @@ it costs on the console.
 | [A whole small game](showcase.md) | A finished game of two levels, and which part of the engine each of its pieces uses |
 | [The examples' gallery](gallery.md) | Every example running in a web page, with its code, its files and its models; how to build the gallery yourself |
 
+## How a game runs
+
+| Page | What is in it |
+|---|---|
+| [How a game runs](lifecycle/README.md) | When your code runs, one moment at a time, in the frame and in the game; the words this chapter uses |
+| [One frame, from start to end](lifecycle/overview.md) | The whole order on one page |
+| [Startup systems](lifecycle/startup.md) | What runs once, before anything else |
+| [Update systems](lifecycle/update.md) | What runs every frame, in which order, and only when |
+| [Time and the fixed frame](lifecycle/fixed-frame.md) | 50 and 60 frames a second, the same speed on both, work every few frames |
+| [States](lifecycle/states.md) | Title, playing, game over: entering, leaving, and cleaning up |
+| [Sub-states and pausing](lifecycle/pause.md) | A pause that stops the game and keeps the menu |
+| [Levels in the cycle](lifecycle/levels.md) | What a system sees while a level arrives, and code that runs once when it starts |
+| [Setup and teardown of one object](lifecycle/objects.md) | Code for one thing as it appears and as it goes |
+| [Messages and observers](lifecycle/messages.md) | How one system tells another that something happened |
+| [Commands, and when changes apply](lifecycle/commands.md) | Why a query does not find what was spawned a line ago |
+| [The engine's place in the frame](lifecycle/engine.md) | The engine's jobs in order, and `Ps2Systems` to put a system before or after them |
+| [Recipes](lifecycle/recipes.md) | Menu to game to pause to game over, and other short answers with code |
+| [The `lifecycle` example](lifecycle/example.md) | The program every page of the chapter quotes |
+| [ECS and state machines](ecs-and-state-machines.md) | How to cut a game into components, systems and states, and where a character's state belongs |
+| [A bot in five steps](ecs/the-bot.md) | A state machine built up a step at a time; the `bot` example |
+| [Before and after](ecs/before-and-after.md) | Four examples before and after they were moved to components, and common mistakes |
+
 ## 2D
 
 | Page | What is in it |
@@ -59,6 +81,7 @@ it costs on the console.
 | [Pictures](2d/pictures.md) | Picture files and their colours, `.full.png`, and tours of the `pictures`, `fullcolour` and `sprites` examples |
 | [Text and fonts](2d/text.md) | Text on screen: measuring, lining up, wrapping, a shadow; a font of your own from a picture |
 | [Sheets, tile maps, scrolling](2d/sheets-and-tiles.md) | Animation from a sprite sheet, a level made of tiles, a camera that follows over a wide world, parallax |
+| [A platform hero](2d/bodies.md) | `TileBody`: walls, ladders and one-way platforms of a tile map, by components; the `platformer` example |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
 | [Panels, bars and the TV's safe area](ui/hud.md) | A framed panel, a health bar, an icon; things pinned to a corner or an edge inside the part of the picture every television shows |
 | [Fades, pause and a text box](ui/screens.md) | A fade between screens, a pause that freezes play but not the menu, a box whose text types itself; the `screens` example |
@@ -94,11 +117,29 @@ it costs on the console.
 | [Files on the development machine, and files kept between runs](assets/files.md) | Reading and writing files directly (`host:`, the memory card, the disc); the `files` and `launches` examples |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels |
 | [Spawn points, markers and templates](levels/placing.md) | Where the character starts and where copies of a prop go, marked with empties in Blender; the `SpawnPoint` and `PropSpawn` properties |
+| [Doors and level flow](levels/flow.md) | `LevelExit` doors, who walks through them, a message at each step; the `doors` example |
 | [A tour of the `levels` example](levels/example.md) | A tour of the example that walks between two levels behind a loading screen, and what its checks prove |
 | [Collision](collision.md) | Walls and floors from Blender, rays, sweeps, colliders and layers, trigger zones |
 | [Sweeps, the nearest surface and overlaps](collision/sweeps.md) | Questions for shapes that move: where a ball or a capsule stops, the nearest surface, whether a shape overlaps the level; the `sweeps` example |
 | [Colliders, layers and trigger zones](collision/colliders-and-triggers.md) | Things that meet each other, who meets whom, zones drawn in Blender; the `Trigger`, `Layers` and `Mask` properties; the `bumps` example |
 | [What collision costs, and its limits](collision/costs.md) | The grid and its limits, what each question costs, choosing the cell size, what colliders cost |
+| [Ragdolls, chains and nets](collision/ragdolls.md) | Points held together by sticks that fall over the collision; the `ragdoll` example |
+| [Ropes and chains](rope.md) | A rope made by one component or one Blender property; the `rope` example |
+
+## Large worlds and distances
+
+| Page | What is in it |
+|---|---|
+| [The three distances](distances.md) | Load, spawn and draw: what a far thing costs, which distance to use when, and values to start from |
+| [The `city` example](city.md) | A small city with all of them at work: how to run it, and its code |
+| [Large worlds: tiles](tiles.md) | A world laid out as a grid of levels, loaded round the player in fixed memory |
+| [Two radii, and versions by distance](tiles/radii.md) | Loaded, then spawned; a prop as several files |
+| [The examples `fields` and `streaming`](tiles/examples.md) | The code in reading order, what the checks prove, changes to try |
+| [Draw distance](draw-distance.md) | What is farther than a distance is not drawn, and goes on moving; the `draw-distance` example |
+| [Occluders](occluders.md) | What stands wholly behind a marked box is not drawn; the `occluders` example |
+| [Levels of detail](lod.md) | Less detail far away: the settings at a glance, `Lod` and versions made by hand in Blender (`_LOD1` names, `LodDistance`) |
+| [Automatic levels of detail](lod/automatic.md) | A high-detail model cut by the converter to the console's budget, with coarser versions and smaller textures; every setting, in `lod.toml` or as a Blender property |
+| [The three examples](lod/examples.md) | `auto-lod`, `lod-props` and `lod`: the code in reading order, what the checks prove, changes to try |
 
 ## Characters
 
@@ -106,18 +147,38 @@ it costs on the console.
 |---|---|
 | [A character that walks and jumps](characters.md) | The character controller: a capsule on the level's collision, steps, slopes, jumps; moved by a call or by an intent component |
 | [Characters moved by intent](characters/intent.md) | The game says what a character wants (a direction, a jump, a crouch) and the engine walks it: `MoveIntent`, moving relative to the camera, facing the way it goes; the `motor` example |
+| [Moves that are not a walk](characters/moves.md) | A dash, a slide, a push, speed that builds up: `MoveOverride`, `MovePush`, `Momentum`; the `moves` example |
+| [A character made in Blender](characters/from-blender.md) | `Character`, `MoveIntent`, `Momentum` and the other properties that make a character without code |
 | [Ledges, grabbing and climbing](climbing.md) | Grab points found on the level's edges, vaulting, climbing with the body on a spring; `NoGrab` and `Ledge` from Blender |
 | [Climbing](climbing/climb.md) | Hanging from a ledge and moving along it hand over hand, with the body on a spring; the `climb` example |
 | [Animation](animation.md) | Animations and bones from Blender, mixing and cross-fading, events at a frame, layers, things attached to a bone |
 | [Bones, skins and the `puppet` example](animation/bones.md) | A skeleton made in Blender and the skin that follows it, bone names the game can ask for, and a skinned fish that plays its animations |
 | [Mixing animations, events and things held in a hand](animation/mixing-and-events.md) | Cross-fades between animations, the frame a foot lands (the `Event` property), a thing attached to a bone |
 | [Animation layers](animation/layers.md) | Another animation on part of the body: a wave over a walk, a breath over everything; the `layers` example |
+| [Animation from a state machine](animation/states.md) | A table from states to animations or sprite frames, and clips whose time the game sets; the `states` example |
 | [Feet on the ground, hands on points](ik.md) | Two-bone inverse kinematics: legs that stand on uneven ground, hands that reach a point |
 | [Shots, swings and aiming](aim.md) | What a shot or a swing hits, aim assist, and marking in Blender what can be aimed at |
 | [Aim assist](aim/assist.md) | The camera or the shot is pulled gently towards a target near where the player aims; the `aim` example |
 | [Aim assist by property](aim/targets-by-property.md) | Targets marked in Blender with `AimTarget` and `AimHeight`, with a priority; the `aim-targets` example |
 | [Input](input.md) | Reading the controller: buttons, sticks, dead zones, pressure; the keys and mouse that stand in for it on a PC and in a browser; the `gamepad` example |
 | [Two players, actions, rumble, recordings](input/more.md) | A second controller, an action map the player can rebind, rumble, recorded input and games that play by themselves; the `players` example |
+
+## Hits, blasts and sight
+
+| Page | What is in it |
+|---|---|
+| [Hits: hit areas, damage and projectiles](hits.md) | Health, damage, teams, and the messages a hit sends |
+| [Hit areas on a blade](hits/hit-areas.md) | A shape that hurts only during the cut; the `hitboxes` example |
+| [Projectiles and shots](hits/projectiles.md) | Balls, arrows, rockets and bullets; the `projectiles` example |
+| [Reactions](hits/reactions.md) | Sounds, sparks, a blink, a push and clean-up by component; the `reactions` example |
+| [Blasts: damage over an area](blast.md) | A radius, how the damage falls off, walls that shelter, fire that goes on |
+| [Kinds of damage and resistance](blast/kinds-of-damage.md) | Fire, poison and your own kinds; who takes how much of each |
+| [Blasts born of a hit or a death](blast/born-of-a-hit-or-a-death.md) | A burning blade, a rocket, a barrel that sets off the next |
+| [The `blast` example](blast/example.md) | Its code in reading order, and what its checks prove |
+| [Seeing and sensing](sight.md) | `LineOfSight`: who sees whom, with a cone, walls and a memory |
+| [The ground under a thing](sight/ground.md) | `GroundProbe`: how far down, and how steep |
+| [A guard's state machine](sight/guards.md) | Patrol, chase, search, return; the `guards` example |
+| [Following, by property](sight/following.md) | A drone on a spring, a camera that keeps a hero in view |
 
 ## Sound, saves and time
 
@@ -145,39 +206,19 @@ it costs on the console.
 
 Blender in the place of Godot's editor: the object tree is the scene tree, a `PROP_`
 collection is a saved scene, custom properties are exported variables, and a **kind**
-(one Rust type) is the script. A Blender add-on shows it all in one panel. One short
-page a topic; every page quotes `examples/workflow`.
+(one Rust type) is the script. A Blender add-on shows it all in one panel. Every page
+quotes `examples/workflow`.
 
 | Page | What is in it |
 |---|---|
 | [From Godot to Blender + bevy-ps2](workflow/README.md) | The overview: each Godot idea and what it is here; which way the truth flows between Rust and Blender |
-| [Kinds](workflow/kinds.md) | What an object is, as a Rust type in a file of its own: `setup` once for each object, systems over all of them |
-| [When code runs](workflow/systems.md) | Startup, every frame, on entering and leaving a state, when a level is ready: where `_ready` and `_process` went |
-| [Fields and their types](workflow/fields.md) | A kind's parameters; every type with Godot's `@export` beside it; ranges, units, groups, tooltips |
-| [Number fields](workflow/field-number.md) | Numbers and whole numbers, ranges, steps, units |
-| [Switch fields](workflow/field-switch.md) | On or off, and properties that count by being there |
-| [Text fields](workflow/field-text.md) | Text on one line or several |
-| [Choice fields](workflow/field-choice.md) | One of a fixed set of names |
-| [Flags fields](workflow/field-flags.md) | Several of a fixed set of names, as bits |
-| [Colour fields](workflow/field-color.md) | A colour, with or without see-through; a game-wide colour |
-| [Vector fields](workflow/field-vector.md) | Two or three numbers, and which way is up |
-| [Angle fields](workflow/field-angle.md) | Degrees on screen, radians in the game |
-| [A reference to another object](workflow/field-object.md) | A field that names another object and arrives as its `Entity` |
-| [A reference to an asset](workflow/field-asset.md) | A prop, level, picture, sound, animation, spawn point or kind by name, with a picker that fits |
-| [Lists](workflow/field-list.md) | Several values in one field |
-| [Copies and what they may change](workflow/overrides.md) | A prop's root holds the defaults; a copy sets its own; where a value comes from |
-| [Properties that name other things](workflow/scene-rules.md) | `property_in_scene`: a component that names another object or a sound file, on any object; the engine's own (`LookFor`, `Follow`, `Hurtbox`, the sounds and bursts on a hit) |
-| [The order things happen in](workflow/order.md) | Entities, property rules, copies, references, kinds, `Ready`, `LevelLoaded` |
+| [Kinds](workflow/kinds.md) | What an object is, as a Rust type in a file of its own; when its code runs; the order in which a scene's parts become ready |
+| [Fields and their types](workflow/fields.md) | A kind's parameters: numbers, switches, text, choices, colours, vectors, angles, references to objects and assets, lists, with Godot's `@export` beside each |
+| [Copies of a prop, and rules](workflow/copies-and-rules.md) | A prop's root holds the defaults, a copy sets its own; properties that name other things |
 | [Spawners and bots](workflow/spawners.md) | A bot is a kind with a `MoveIntent`; `Spawner` makes them over time; keeping the dead dead |
-| [The list file](workflow/list-file.md) | `assets/properties.json`: written from the Rust code by every build, read by the tools |
-| [Checks](workflow/validation.md) | What the converter and the panel catch: typing mistakes, wrong types, ranges, unknown kinds |
-| [Installing the add-on](workflow/addon-install.md) | The zip, where the panel is, how it finds the game and follows the code by itself |
-| [The panel](workflow/addon-panel.md) | Every part of the Object panel and every button |
-| [Roles: what a name makes of a collection](workflow/addon-roles.md) | Levels, collision, props, characters, coarser versions, and the buttons that rename |
-| [Placing copies of a prop](workflow/addon-copies.md) | Collection instances: what Blender exports for one, and what the add-on and the converter do |
-| [Levels of detail from the panel](workflow/addon-lod.md) | The converter's settings as rows, where each value comes from, a preview |
-| [Hints in the 3D view](workflow/addon-hints.md) | Distances as rings, references as lines, kinds as labels |
-| [The Scene / Game tab](workflow/addon-game.md) | Which game, the export button, Check scene, Fix renamed |
+| [The list file and the checks](workflow/checks.md) | `assets/properties.json`, written by every build, and what the converter and the panel catch with it |
+| [The Blender add-on](workflow/addon.md) | Installing it, every part of its panel, roles, levels of detail, hints in the 3D view, the Scene / Game tab |
+| [The `workflow` example](workflow/example.md) | A yard with a guard, crates, a lamp and a door: its Blender file, its code, its checks |
 
 ## Optimising for the console
 
@@ -191,10 +232,6 @@ page a topic; every page quotes `examples/workflow`.
 | [Vector unit 1: geometry](optimise/vu1.md) | The work done for every triangle: batches, culling, clipping, double buffering, strips, copies, levels of detail, impostors, grass, particles |
 | [Vector unit 0: the CPU's helper](optimise/vu0.md) | Macro mode, which the engine uses, and micro mode, which it does not yet |
 | [The graphics chip](optimise/gs.md) | Video memory, palettes, filling, blend modes, fog, shadows, decals, baked light, sky, noise, bloom, water, 2D, split screen |
-| [Distances: load, spawn, draw](distances.md) | The three distances round the player that decide what a far thing costs: in memory or not, in the world or not, drawn or not; which to use when |
-| [Levels of detail](lod.md) | Less detail far away: the settings at a glance, `Lod` and versions made by hand in Blender (`_LOD1` names, `LodDistance`) |
-| [Automatic levels of detail](lod/automatic.md) | A high-detail model cut by the converter to the console's budget, with coarser versions and smaller textures; every setting, in `lod.toml` or as a Blender property |
-| [The two examples](lod/examples.md) | `auto-lod` and `lod-props`: the code in reading order, what the checks prove, changes to try |
 | [Memory and loading](optimise/memory-and-loading.md) | The memory budgets, unloading to a mark, loading without freezing, tiles, streaming a world, pools, sound |
 | [Program size](optimise/program-size.md) | Keeping a program under 4 MiB: the map by crate, unused code, chaining and overlays |
 | [The status table](optimise/status.md) | Every technique of the catalog, whether the engine has it, the evidence, and the six pieces of Phase 1 |

@@ -730,7 +730,7 @@ Component, `SpriteAnimByState<S>`, beside a [`SpriteAnimation`](#spriteanimation
 state component `S` of the game's own (an enum that implements
 [`StateKey`](#statekey)). A table from each state to frames of the animation's sheet:
 when the state becomes another, the frames follow in the same frame. The guide is
-[2D](2d.md#frames-from-a-state-machine).
+[2D](animation/states.md#frames-from-a-state-machine).
 
 | Member | |
 |---|---|
@@ -831,7 +831,7 @@ its way is looked at, so no speed passes through a tile. The entity's `Transform
 the box's **centre**; only `translation.x` and `.y` are written. Adding it gives the
 entity a [`TileContact`](#tilecontact) and a `Transform` unless it has them. Alone it is a thing that falls; with a
 [`Move2d`](#move2d) it is a character. Guide:
-[A body on a tile map](2d.md#8-a-body-on-a-tile-map); `examples/platformer`.
+[A body on a tile map](2d/bodies.md#a-body-moved-by-the-engine-tilebody); `examples/platformer`.
 
 | Field | Default | |
 |---|---|---|
@@ -1486,7 +1486,7 @@ Component: how far away this entity is still drawn, instead of the game's
 something that does) is limited. From Blender: the custom property `DrawDistance`
 (metres; 0 for always) with `DrawRadius` beside it, once the game has registered it
 with `app.property::<DrawWithin>("DrawDistance")`. Guide:
-[Draw distance](draw-distance.md#2-one-thing-nearer-or-farther).
+[Draw distance](draw-distance.md#one-thing-nearer-or-farther).
 
 | Field | |
 |---|---|
@@ -1509,7 +1509,7 @@ engine puts it on and takes it off; the game reads it (`Without<OutOfDrawRange>`
 think less often, say. It is on the entity that was measured: each entity with a
 [`Mesh3d`](#mesh3d) or a [`Billboard`](#billboard), and each entity with a
 [`DrawWithin`](#drawwithin). Guide:
-[Draw distance](draw-distance.md#6-what-the-game-can-read).
+[Draw distance](draw-distance.md#what-the-game-can-read).
 
 ### `DrawDistanceStats`
 
@@ -1566,7 +1566,7 @@ side. It moves, turns and grows with the entity. From Blender: the custom proper
 `Occluder` (switched on: the box of the object's mesh) with `OccluderMargin` and
 `OccluderOnly` beside it, once the game has registered it with
 `app.property::<Occluder>("Occluder")`. Guide:
-[Occluders](occluders.md#3-what-makes-a-good-occluder).
+[Occluders](occluders.md#what-makes-a-good-occluder).
 
 | Field | |
 |---|---|
@@ -1599,7 +1599,7 @@ it is wholly behind an [`Occluder`](#occluder). The engine puts it on and takes 
 the game reads it (`Without<Occluded>`, `Added<Occluded>`). It is looked at again every
 frame the entity is in view and in range; out of view or out of the draw distance the
 entity is not tested and keeps the marker it had. Guide:
-[Occluders](occluders.md#5-what-the-game-can-read).
+[Occluders](occluders.md#what-the-game-can-read).
 
 ### `OcclusionStats`
 
@@ -2029,7 +2029,7 @@ fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,
 Component: the entity follows another on a spring. Each frame, after `Update` and after
 characters have walked, its `Transform` moves towards the target's place plus `offset`.
 Only the place is followed. The entity should have no parent; when the target is gone
-it stays where it is. Guide: [Following on a spring](camera.md#8b-following-on-a-spring);
+it stays where it is. Guide: [Following on a spring](sight/following.md#the-follow-stiffness-and-damping-properties);
 `examples/guards`. **Not run on a console yet.**
 
 | Field | Default | |
@@ -2068,7 +2068,7 @@ spring_toward(&mut needle.at, &mut needle.speed, Vec3::X * fuel, 20.0, 0.3, time
 
 Component: the [`Camera2d`](#camera2d) follows an entity. Put it on any entity; that
 entity is not moved, the `Camera2d` resource is, after `Update`. Remove it to move the
-camera yourself again. Guide: [A 2D camera that follows](camera.md#8c-a-2d-camera-that-follows);
+camera yourself again. Guide: [A 2D camera that follows](sight/following.md#the-follow2d-and-followspeed-properties);
 `examples/guards`. **Not run on a console yet.**
 
 | Field | Default | |
@@ -2493,7 +2493,7 @@ enum that implements [`StateKey`](#statekey)). A table from each state to an ani
 of the entity's scene: when the state becomes another, its animation is started,
 cross-faded if the entity has an [`AnimationBlend`](#animationblend). With `on_layer`
 it drives a layer of the entity's [`AnimationLayers`](#animationlayers) instead of the
-whole body. The guide is [More for models](models.md#animation-from-a-state-machine).
+whole body. The guide is [More for models](animation/states.md#animation-from-a-state-machine).
 
 | Member | |
 |---|---|
@@ -2840,7 +2840,7 @@ Guide: [Levels and loading](levels.md).
 Component. A way out of the level: when a [`Traveller`](#traveller)'s collider begins
 to overlap this entity's, the game switches to another level and the traveller is put
 on a spawn point there. The entity needs a [`Collider`](#collider) (a trigger, mostly).
-Guide: [Level flow](levels.md#7-level-flow-by-components-and-messages);
+Guide: [Level flow](levels/flow.md#level-flow-by-components-and-messages);
 `examples/doors`. Not run on a console yet.
 
 | Field | |
@@ -2966,7 +2966,7 @@ app.add_systems(Update, greet.run_if(in_state(Game::Playing)));
 So there is never more than one in the buffer, and a reader that begins to run in the
 middle of a level gets that level's message then.
 
-Guide: [Levels: the phase and the messages](levels.md#the-phase-and-the-messages); [Levels in the cycle](lifecycle/levels.md).
+Guide: [Levels: the phase and the messages](levels/flow.md#the-phase-and-the-messages); [Levels in the cycle](lifecycle/levels.md).
 
 ### `LevelUnloaded`
 
@@ -3463,7 +3463,7 @@ Component: a body of points held together by sticks, moved a fixed step at a tim
 the body is comes from a [`RagdollBody`](#ragdollbody); on a character the points turn
 the bones its table names, after the animations and before [`FootIk`](#footik) and
 [`HandIk`](#handik). A job: a game without one has none of its code. The guide is
-[Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks);
+[Ragdolls, ropes and chains](collision/ragdolls.md#points-and-sticks-ragdoll);
 `examples/ragdoll` shows it. Not run on a console yet.
 
 | Member | |
@@ -3838,10 +3838,8 @@ Not run on a console yet.
 Component: something that may be aimed at. Every `AimAssist` entity is helped onto the
 entities that carry it and a `GlobalTransform`; remove it and the entity pulls no more.
 From Blender with the property `AimTarget` once the game has registered it
-(`app.property::<AimTarget>("AimTarget")`): the property being there makes the object a
-target, whatever its value. A number is the priority (a switch's on is 1); 0, an
-unticked box and text all give priority 0 and still a target. To make an object no
-target, delete the property. `AimHeight` beside it lifts the aim point.
+(`app.property::<AimTarget>("AimTarget")`): a number is the priority (a ticked
+box is 1, text is 0); 0, an unticked box or `off` makes no target. `AimHeight` beside it lifts the aim point.
 
 | Field | Default | |
 |---|---|---|
@@ -4000,7 +3998,7 @@ Component, on an entity with a [`Collider`](#collider) that is a part of somethi
 hit on it is a hit on `owner`, its damage multiplied by `scale`.
 `Hurtbox::of(owner)`, `.scaled(2.0)`. All parts of one owner are one target in a swing.
 
-From Blender: `Hurtbox` = the owner's object, `HurtScale`, with `app.property_in_scene::<Hurtbox>("Hurtbox")` ([Hits](hits.md#11-from-blender)).
+From Blender: `Hurtbox` = the owner's object, `HurtScale`, with `app.property_in_scene::<Hurtbox>("Hurtbox")` ([Hits](hits.md#the-hurtbox-and-hurtscale-properties)).
 
 #### `Team`
 
@@ -4071,7 +4069,7 @@ commands.spawn((
 ));
 ```
 
-From Blender: `app.property::<Hitbox>("Hitbox")` makes a capsule from the property `Hitbox` (the radius) along the object's −z, with `HitLength`, `Damage`, `DamageKind`, `Knock` and `Mask` beside it; see [Hits: From Blender](hits.md#11-from-blender).
+From Blender: `app.property::<Hitbox>("Hitbox")` makes a capsule from the property `Hitbox` (the radius) along the object's −z, with `HitLength`, `Damage`, `DamageKind`, `Knock` and `Mask` beside it; see [Hit areas on a blade](hits/hit-areas.md#the-hitbox-hitlength-hithalf-damage-damagekind-knock-and-hitowner-properties).
 
 #### `HitShape`
 
@@ -4188,7 +4186,7 @@ and `hit: Option<FirstHit>`.
 
 What a thing does when it is hit, dies, steps or is entered, as components: no system
 of the game plays the sound or starts the particles. The guide is
-[Hits, section 14](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component);
+[Hits, section 14](hits/reactions.md#reactions-to-a-hit);
 `examples/reactions` uses all of them. Each kind has a job of its own, enlisted by its
 component: a game has the code of the kinds it uses. Not run on a console yet.
 
@@ -4248,7 +4246,7 @@ SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE).at_least(5.0))
 Component: plays a sound for each [`HitLanded`](#hitlanded) the entity takes (or lands,
 by `when`). Answers a hit whether or not it hurt.
 
-From Blender: `SoundOnHit` = a sound file, `HitSoundVolume`, with `app.property_in_scene::<SoundOnHit>("SoundOnHit")`; the same for `SoundOnDeath`, `SoundOnEvent` (with `SoundEvent`) and `SoundOnEnter` ([Hits](hits.md#from-blender)).
+From Blender: `SoundOnHit` = a sound file, `HitSoundVolume`, with `app.property_in_scene::<SoundOnHit>("SoundOnHit")`; the same for `SoundOnDeath`, `SoundOnEvent` (with `SoundEvent`) and `SoundOnEnter` ([Reactions](hits/reactions.md)).
 
 | Field | |
 |---|---|
@@ -4304,7 +4302,7 @@ Component: starts particles of an [`Emitter`](#emitter) at
 [`HitLanded`](#hitlanded)`::point`, thrown along the hit's normal. One emitter entity
 serves every hit of everything that names it; nothing is spawned for a hit.
 
-From Blender: `BurstOnHit` = the emitter's object, `HitBurstCount`, with `app.property_in_scene::<BurstOnHit>("BurstOnHit")`; the same for `BurstOnDeath` and `BurstOnEvent` (with `BurstEvent`) ([Hits](hits.md#from-blender)).
+From Blender: `BurstOnHit` = the emitter's object, `HitBurstCount`, with `app.property_in_scene::<BurstOnHit>("BurstOnHit")`; the same for `BurstOnDeath` and `BurstOnEvent` (with `BurstEvent`) ([Reactions](hits/reactions.md)).
 
 | Field | Default | |
 |---|---|---|
@@ -4345,7 +4343,7 @@ Component: shows the entity in another colour for a moment at each hit, then put
 old one back. Changes the `color` of the [`Mesh3d`](#mesh3d) or [`Quad`](#quad), or
 the `tint` of the [`Sprite`](#sprite), on its own entity.
 
-From Blender: `FlashOnHit` = a colour, `FlashSeconds`, with `app.property_in_scene::<FlashOnHit>("FlashOnHit")`: it goes on every mesh under the object ([Hits](hits.md#from-blender)).
+From Blender: `FlashOnHit` = a colour, `FlashSeconds`, with `app.property_in_scene::<FlashOnHit>("FlashOnHit")`: it goes on every mesh under the object ([Reactions](hits/reactions.md)).
 
 | Field | |
 |---|---|
@@ -4734,7 +4732,7 @@ Component, beside a [`MoveIntent`](#moveintent) (it brings one if the entity has
 none): the velocity the game gives the character **in place of its wish**, for as long
 as the component is there. The engine walks the character by it on the same collision
 (walls, steps, a ledge guard as always), and removes it when it is over. Guide:
-[Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum);
+[Moves that are not a walk](characters/moves.md);
 `examples/moves`.
 
 | Make one with | It is over |
@@ -5036,7 +5034,7 @@ goes straight down into the level's collision from `lift` above the entity's pla
 which is added with this component. For what is not a [`Character`](#character): a
 crate, a shadow, something that hovers. Colliders are not ground. The entity needs a
 `Transform`; the level is the one [`collision_for`](#collision_for) finds. Guide:
-[The ground under a thing](sight.md#8-the-ground-under-a-thing-groundprobe);
+[The ground under a thing](sight/ground.md#the-ground-under-a-thing-groundprobe);
 `examples/guards`. **Not run on a console yet.**
 
 | Field | Default | |
@@ -5090,7 +5088,7 @@ Guide: [Properties in Blender, components in the game: Behaviour: custom propert
 | Method | |
 |---|---|
 | `has(name) -> bool` | Whether the property is there, whatever its value |
-| `on(name) -> bool` | Whether the switch is there and on: not 0, not an unticked box, not `off`, `no` or `false` ([Switches](BLENDER.md#switches-on-and-off)). `properties.on("Lit")` |
+| `on(name) -> bool` | Whether the switch is there and on: not 0, not an unticked box, not `off`, `no` or `false` ([Switches](blender-properties.md#switches-on-and-off)). `properties.on("Lit")` |
 | `number(name) -> Option<f32>` | The property as a number, if it is one (a switch arrives as 1 or 0) |
 | `text(name) -> Option<&str>` | The property as text, if it is text |
 | `get(name) -> Option<&Value>` | The property's value, whatever its kind |
@@ -5125,7 +5123,7 @@ for (name, value) in &properties.0 {
 false for the number 0 and for the texts `off`, `no`, `false`, `0` and "" (in any
 capitals), true for anything else. The engine's own switches (`SpawnPoint`,
 `ColliderMarker`, `Trigger`, `NoFog`) are read with it:
-[Switches: on and off](BLENDER.md#switches-on-and-off).
+[Switches: on and off](blender-properties.md#switches-on-and-off).
 
 ### `PropertyApp`
 
@@ -5163,7 +5161,7 @@ Trait for a component made from a custom property:
 `fn from_property(value: &Value, all: &Properties) -> Option<Self>`. `value` is the
 property's, `all` the object's other properties (for a setting beside it); `None` gives
 no component, and on a copy of a prop takes off the one the prop's own value made
-([Copies](workflow/overrides.md#a-copy-that-switches-something-off)).
+([Copies](workflow/copies-and-rules.md#a-copy-that-switches-something-off)).
 
 ```rust
 impl FromProperty for Points {
@@ -5183,7 +5181,7 @@ whatever it makes, and may queue a command for what needs the world. The engine'
 `Hurtbox`, `Hitbox` (with `HitOwner`), `LineOfSight` (one object), `SpringFollow`,
 `Follow2d`, `FollowCamera`, `MoveRelativeTo`, `WalkOn`, `SoundOnHit`, `SoundOnDeath`,
 `SoundOnEvent`, `SoundOnEnter`, `BurstOnHit`, `BurstOnDeath`, `BurstOnEvent`,
-`FlashOnHit`. Guide: [Properties that name other things](workflow/scene-rules.md).
+`FlashOnHit`. Guide: [Properties that name other things](workflow/copies-and-rules.md#properties-that-name-other-things).
 
 ```rust
 impl FromScene for Guards {
@@ -5217,7 +5215,7 @@ object's kind. There only once something has been registered.
 
 ### `SpawnPoint`
 
-Component, from the property `SpawnPoint` (any value): where the player starts. A level
+Component, from the property `SpawnPoint` (a [switch](blender-properties.md#switches-on-and-off), or text): where the player starts. A level
 with several gives each a name, the property's text (`SpawnPoint` = `north gate`), and
 the game asks for one: `scenes.spawn_point(level, "north gate")`, without waiting for
 the entities.
@@ -5243,7 +5241,7 @@ The properties `ScrollU`, `ScrollV` and `NoFog` become [`UvScroll`](#uvscroll) a
 
 ### `ColliderMarker`
 
-Component, from the property `ColliderMarker` (any value): the object is part of its
+Component, from the property `ColliderMarker` (a [switch](blender-properties.md#switches-on-and-off)): the object is part of its
 level's [`Collision`](#collision) and is not drawn. For blocking something without a
 `COL_` shape of its own, like the pond in `examples/scene`.
 
@@ -5304,7 +5302,7 @@ kind's name. `Query<&KindOf>` finds every object of any kind.
 Component `UnknownKind(pub String)`: on an entity whose `Kind` names a kind the game
 did not register, and on a [`Spawner`](#spawner) whose kind is not registered (which
 then makes nothing), with the name asked for. The game also prints
-`Kind: there is no kind called '<name>'`. See [Checks](workflow/validation.md).
+`Kind: there is no kind called '<name>'`. See [Checks](workflow/checks.md#checks).
 
 ### `KindCommands`
 
@@ -5333,7 +5331,7 @@ scene gets a [`Ready`](#ready) of its own, with the entity as its root, and the 
 gets the scene's [`AnimationPlayer`](#animationplayer): a character's bones and
 animations work as when it is spawned any other way. If the entity has
 [`Properties`](#properties), those the scene's root also has are that copy's values
-([Copies](workflow/overrides.md#copies-made-in-code-and-props-that-arrive-later)).
+([Copies](workflow/copies-and-rules.md#copies-made-in-code-and-props-that-arrive-later)).
 A file that cannot be loaded prints a line and leaves the entity as it was.
 
 ### `Field`
@@ -5381,14 +5379,14 @@ radians), `Percent` (shown 0 % to 100 %, stored 0 to 1).
 Enum for `Field::asset`: what the field names, so that the Blender add-on's picker
 lists only what fits. `Prop`, `Character`, `Scene` (either, with its prefix), `Level`,
 `Texture`, `Sound`, `Music`, `Animation`, `SpawnPoint`, `Kind`. The value is text in
-every case. Guide: [A reference to an asset](workflow/field-asset.md).
+every case. Guide: [A reference to an asset](workflow/fields.md#a-reference-to-an-asset).
 
 ### `Fields`
 
 What a kind's `setup` reads its parameters from. Each reader gives the object's own
 value if it has one, otherwise the copy's prop root's, the game-wide value
 (`app.property_default`), or the field's default
-([where a value comes from](workflow/overrides.md#where-a-value-comes-from)).
+([where a value comes from](workflow/copies-and-rules.md#where-a-value-comes-from)).
 
 | Method | Gives |
 |---|---|
@@ -5424,7 +5422,7 @@ Message `Ready { root: Entity, scene: SceneId }`: a spawned scene is set up. Eve
 object under `root` has its components and its kind, and references to other objects
 are found. Sent for a copy of a prop before the scene it stands in, and for a level
 before its [`LevelLoaded`](#levelloaded). Only in a game that registers a kind or a
-property rule. Guide: [The order things happen in](workflow/order.md).
+property rule. Guide: [The order things happen in](workflow/kinds.md#the-order-things-happen-in).
 
 ```rust
 fn wire(mut ready: MessageReader<Ready>, levels: Res<Levels>) {
@@ -5779,7 +5777,7 @@ Component: `PlayerInput(port)`, the controller port that drives this entity. It 
 an [`ActionState`](#actionstate) with it, which the engine fills every frame, before
 `Update`, from that port's part of the action map ([`Actions::player`](#actions)),
 with that player's own bindings. Guide:
-[Input as a component](input.md#input-as-a-component-actionstate); `examples/actors`.
+[Input as a component](input/more.md#input-as-a-component-actionstate); `examples/actors`.
 
 ```rust
 commands.spawn((Hero, PlayerInput(Port::ONE)));
@@ -6716,7 +6714,7 @@ A system (with the `debug` feature): draws every [`Occluder`](#occluder)'s box, 
 while it is one of those in use and grey while it is not, and for every mesh left out
 a red cross and a line to the occluder that hides it. A red cross on something you can
 see means that box is not solid there. `debug.occluder(&occluder.in_world(&at), color)`
-draws one box. Guide: [Occluders](occluders.md#6-seeing-what-it-does).
+draws one box. Guide: [Occluders](occluders.md#seeing-what-it-does).
 
 ```rust
 app.add_systems(Update, bevy_ps2::draw_occluders);

@@ -50,7 +50,7 @@ on a console yet**.
   0.5)`), applied to every hit's amount before `Health` takes it, whatever sent the
   hit. From Blender: `Resistance` (the share) with `ResistanceKind`. A game without a
   `Resistance` has none of the code and its hits are untouched; the first one adds
-  6 KiB to a console program. ([Kinds of damage](docs/blast.md#kinds-of-damage).)
+  6 KiB to a console program. ([Kinds of damage](docs/blast/kinds-of-damage.md#resistance-a-share-of-each-kind).)
   **Not run on a console yet.**
 - **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7
   metres away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is
@@ -445,7 +445,7 @@ on a console yet**.
   a collection with every object of the collections inside it. A plain collection
   inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
   collection inside a level is exported into the level's file as well.
-  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  docs/workflow/addon.md states it with an Outliner picture; the add-on's Role
   line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
   each nesting that will not do what it looks like. The add-on's test exports every
   case and reads the files.
@@ -509,7 +509,7 @@ on a console yet**.
   with another port hands the entity over. `Actions`, `ActionMap` and the fixed
   keyboard layout are unchanged. New file `action_state.rs`; a game without the
   components has none of the code (`hello`, `quads` and `rally` pass the size guard).
-  Guide: docs/input.md, "Input as a component: ActionState". **Not run on a console
+  Guide: docs/input/more.md, "Input as a component: ActionState". **Not run on a console
   yet.**
 - **Characters and players from Blender properties.** `Character` (`Radius`, `Height`,
   `Step`, `Jump`), `MoveIntent` (`WalkSpeed`, `RunSpeed`, `CrouchSpeed`),
@@ -742,7 +742,7 @@ on a console yet**.
   that names none of them has none of the code. It runs in `PreUpdate`, right after
   `Levels`' own job, so a level's things are on their spawn points the frame it
   arrives and `Update` reads the messages the same frame. ([Levels and
-  loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
+  loading](docs/levels/flow.md#level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
   Blender would export them, a door in each; a recorded stick walks a character hall,
@@ -777,7 +777,7 @@ on a console yet**.
   another feature's component, so a game has the code of the kinds it uses only
   (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
   answer a hit in the frame after it landed. Guide:
-  [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
+  [Hits, section 14](docs/hits/reactions.md#reactions-to-a-hit),
   with short sections in the audio and effects guides. From Blender: `KnockOnHit` and
   `DespawnOnDeath` implement `FromProperty` (`KnockDrag`, `HitKind`, `MinDamage`
   beside the first); the sounds, bursts and the flash are not made from properties
@@ -813,7 +813,7 @@ on a console yet**.
   ragdoll of the game FFNano, made general, with three additions that let a body come to
   rest on steps: touching points held outside their surface in every round, a grip, and
   a smoothed stillness with extra damping once nearly still. Guide:
-  [Ragdolls, ropes and chains](docs/collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks).
+  [Ragdolls, ropes and chains](docs/collision/ragdolls.md#points-and-sticks-ragdoll).
 - **`examples/ragdoll`**: a figure of boxes (made by `examples/ragdoll/make-assets.py`,
   which also writes its rest points) goes limp at the top of four steps, tumbles down,
   comes to rest, is dragged up by its head with R2 and the right stick, let go, and
@@ -1021,7 +1021,7 @@ on a console yet**.
   The other three messages of the level flow are as they were. Nothing for a game
   without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
   `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
-  Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
+  Guide: [Levels: the phase and the messages](docs/levels/flow.md#level-flow-by-components-and-messages).
 - **Older examples moved to the engine's components, where that shows something.**
   What each shows, and every check, is as before.
   - `bricks`: the phases (serve, play, lost, cleared) are a Bevy state with a system
@@ -1123,7 +1123,7 @@ on a console yet**.
   if properties.on("Lit") { /* there, and not switched off */ }
   ```
 
-  Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
+  Guide: [Switches: on and off](docs/blender-properties.md#switches-on-and-off).
 - **`ps2-gs`: `Snapshot::pixel` with an `x` past the width read from the next row.**
   It panics now, as it did for a row past the last. And **`Packet::len` was 0 for a
   packet that was not empty** (it counted register writes, so a packet of image data

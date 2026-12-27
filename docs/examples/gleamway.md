@@ -111,20 +111,26 @@ LVL_Hamlet   Start         SpawnPoint = true                 where the character
 
 LVL_Pond     Start         SpawnPoint = true                 where the character arrives
              Gem.1 … Gem.5 PropSpawn = "Gem", Pickup = 1 … 5  the game makes each a glint
-             Goal          (an empty, found by its name)     where the game puts the way on
+             Goal          Goal = 1                         where the game puts the way on
              Vane          Rotate = 1.6                      a vane turns (engine)
 PROP_Gem     Gem           Rotate = 2.6                      every gem turns (engine)
 ```
 
-Three of the names are read by the game's code, and each in a different way:
+Three of the names are read by the game's code:
 
 - `Start` through `Scenes::spawn_point(level, "Start")`
   ([Spawn points](../levels/placing.md#spawn-points));
-- `Goal` through `Scenes::marker(level, "Goal")`: an object found by its name
-  ([Finding things by name](../levels/placing.md#finding-things-by-name));
-- `Pickup` as a property the engine does not know: the level's entities carry all
-  their properties in a `Properties` component, and the game asks each for it
-  ([Your own properties](../blender-properties.md#your-own-properties)).
+- `Pickup` and `Goal` as properties the engine does not know. The game registers them, and
+  every object that has one gets a component of the same name
+  ([Properties that become components](../blender-properties.md#properties-that-become-components)).
+
+From `examples/gleamway/src/lib.rs`, lines 322-324:
+
+```rust
+        // What the pond's file marks with a property is a component of this game.
+        .property::<world::Pickup>("Pickup")
+        .property::<world::Goal>("Goal")
+```
 
 So the two levels show the two ways of putting things into a level. The hamlet's
 glints are places written in the code (`GLINTS` in `world.rs`); the pond's are objects
@@ -175,8 +181,8 @@ Three files in `examples/gleamway/src/`:
 
 | File | Lines | What is in it |
 |---|---|---|
-| `lib.rs` | 902 | The app; the screens; the menus; the settings and the save; the fade, the loading screen, the text box, the pause |
-| `world.rs` | 811 | What happens in a level: arriving, what the game adds to it, walking, glints, the gate, the ways on, the HUD |
+| `lib.rs` | 903 | The app; the screens; the menus; the settings and the save; the fade, the loading screen, the text box, the pause |
+| `world.rs` | 827 | What happens in a level: arriving, what the game adds to it, walking, glints, the gate, the ways on, the HUD |
 | `demo.rs` | 930 | The script that plays the game, what it notes on the way (`watch`), and the 33 checks |
 
 **The screens** are one Bevy state, `Screen`, with seven values. The arrows are the
@@ -202,14 +208,14 @@ only ways from one to another:
 | `Settings` | Three volumes, 0 to 10 | For ever: `SettingsPlugin` reads it before `Startup` and stores it after a change |
 | `Kept` | The character's scene, five meshes, five textures | The whole run of the program: loaded before the first level, so no level change unloads it |
 | `Sounds` | Nine sound ids | The same |
-| `Run` | One play through: the level, glints found and needed, seconds played, the player's and the camera's entities, the gate's collision | Reset on the title screen |
+| `Run` | One play through: the level, glints found and needed, seconds played, the gate's collision | Reset on the title screen |
 | `Pending` | What to do when the fade has covered the screen: `Go::Level(n)` or `Go::Title` | A fade |
 | `OptionsFrom` | The screen the options were opened from | |
 | `Tune` | Which tune plays | |
 | `demo::Demo`, `demo::Probe` | Who holds the controller; what the checks noted | |
 
 **Its own components** are nearly all markers: `Session` (belongs to one play through:
-despawned on the title screen), `Player`, `Glint`, `Taken`, `Gate`, `GateCamera`,
+despawned on the title screen), `Player`, `Pickup`, `Goal`, `Glint`, `Taken`, `Gate`, `GateCamera`,
 `WayOn`, `Popup`, the four parts of the HUD, and one enum per menu (`TitleItem`,
 `PauseItem`, `OptionsItem`) that says which item an entity is.
 
@@ -240,7 +246,7 @@ every other screen.
 
 ### The app
 
-From `examples/gleamway/src/lib.rs`, lines 310-371:
+From `examples/gleamway/src/lib.rs`, lines 308-372:
 
 ```rust
     bevy_ps2::small_app()
@@ -306,7 +312,7 @@ From `examples/gleamway/src/lib.rs`, lines 310-371:
 
 ### `setup`: what stays for the whole game
 
-From `examples/gleamway/src/lib.rs`, lines 392-428:
+From `examples/gleamway/src/lib.rs`, lines 393-429:
 
 ```rust
     commands.insert_resource(Kept {
@@ -355,7 +361,7 @@ engine fills with words while a save is written.
 
 ### The title screen and its menu
 
-From `examples/gleamway/src/lib.rs`, lines 491-502:
+From `examples/gleamway/src/lib.rs`, lines 492-503:
 
 ```rust
     commands
@@ -389,7 +395,7 @@ are on show:
 despawns everything marked `Session`, unloads the level, resets `Run`, and unpauses
 the clock (the way here may have been the pause menu).
 
-From `examples/gleamway/src/lib.rs`, lines 532-574:
+From `examples/gleamway/src/lib.rs`, lines 533-575:
 
 ```rust
     for message in chosen.read() {
@@ -431,7 +437,7 @@ change the screen. It starts a fade and leaves a note of what to do next.
 
 ### The curtain: fade, switch, loading screen
 
-From `examples/gleamway/src/lib.rs`, lines 677-694:
+From `examples/gleamway/src/lib.rs`, lines 678-695:
 
 ```rust
     if covered.read().count() == 0 {
@@ -465,7 +471,7 @@ despawned and unloaded with everything loaded since it came, and the new one is 
 a part each frame ([Switching and unloading levels](../levels.md#switching-and-unloading-levels)).
 Meanwhile the state is `Loading`, whose screen is a word and a bar:
 
-From `examples/gleamway/src/lib.rs`, lines 725-743:
+From `examples/gleamway/src/lib.rs`, lines 726-744:
 
 ```rust
     match levels.progress() {
@@ -498,7 +504,7 @@ screen and the save's notice above it.
 `world::arrive` runs once when `Loading` is left. It sets the sky's colour, starts the
 level's tune, and asks the level where the character goes:
 
-From `examples/gleamway/src/world.rs`, lines 299-303:
+From `examples/gleamway/src/world.rs`, lines 320-324:
 
 ```rust
     let start = scenes
@@ -508,13 +514,20 @@ From `examples/gleamway/src/world.rs`, lines 299-303:
     (run.start, run.glints, run.total, run.needed) = (start, 0, 0, 0);
 ```
 
-The character is spawned once per play through and *moved* on later arrivals
-(`run.player` remembers the entity). It is not a child of the level, so a level change
-does not take it away; the `Session` marker does, on the way back to the title:
+The character is spawned once per play through and *moved* on later arrivals. The system
+finds it by what it is, with a query for `Player`: if there is one, it goes to the start; if
+there is none yet, it is made. It is not a child of the level, so a level change does not
+take it away; the `Session` marker does, on the way back to the title:
 
-From `examples/gleamway/src/world.rs`, lines 315-332:
+From `examples/gleamway/src/world.rs`, lines 330-356:
 
 ```rust
+        Ok((player, mut at, mut character)) => {
+            *at = Transform::from_translation(start);
+            character.rising = 0.0;
+            player
+        }
+        Err(_) => {
             let player = commands
                 .spawn((
                     Player,
@@ -532,7 +545,10 @@ From `examples/gleamway/src/world.rs`, lines 315-332:
                 ))
                 .id();
             scenes.spawn_under(kept.walker, player, &mut commands);
-            run.player = Some(player);
+            player
+        }
+    };
+    match cameras.single_mut() {
 ```
 
 Read this as a list of what the character *is*, one engine component per line:
@@ -545,9 +561,9 @@ Read this as a list of what the character *is*, one engine component per line:
 | `BlobShadow` | A round shadow on the floor under it | [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) |
 | `Collider` | A ball that the engine tests against other colliders: on layer `PLAYER`, noticing layer `THINGS` | [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) |
 
-The camera is spawned in the same way, once:
+The camera is found or made in the same way, by its `FollowCamera`:
 
-From `examples/gleamway/src/world.rs`, lines 345-348:
+From `examples/gleamway/src/world.rs`, lines 365-368:
 
 ```rust
             let follow = FollowCamera::new(player)
@@ -570,7 +586,7 @@ It is spawned with a `Camera3d`, `CameraPriority(1)`, a `CameraShake`, a
   the level's is never looked through
   ([Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them)).
 
-On a later arrival the camera's `walls` is set to the new level; the old level's id
+On a later arrival the camera is put behind the start and its `walls` is set to the new level; the old level's id
 names nothing any more.
 
 `arrive` ends with the save. If the level was reached on foot (`run.save_due`), it
@@ -588,7 +604,7 @@ a level, a number of glints and the seconds played, turned into bytes by the
 and every entity gets `ChildOf(root)`, the level's root, so that it leaves with the
 level:
 
-From `examples/gleamway/src/world.rs`, lines 440-468:
+From `examples/gleamway/src/world.rs`, lines 458-486:
 
 ```rust
         commands.spawn((
@@ -644,25 +660,28 @@ something enters it
 
 In the pond nothing is placed by coordinates. The level's file says where things are:
 
-From `examples/gleamway/src/world.rs`, lines 473-496:
+From `examples/gleamway/src/world.rs`, lines 487-515:
 
 ```rust
-        for (entity, properties, at) in &marked {
-            if properties.has("Pickup") {
-                let (low, high) = (at.translation, at.translation + Vec3::Y * 0.25);
-                commands.entity(entity).insert((
-                    Glint,
-                    things(Collider::sphere(0.55)),
-                    Tween::translate(low, high, 0.8)
-                        .ease(Ease::QuadraticInOut)
-                        .repeat(Repeat::PingPong),
-                ));
-                run.total += 1;
-            }
+    } else {
+        // The pond: the level's file says where things are. Its gems are `PropSpawn`
+        // objects with a `Pickup` property of the level's own (here the component
+        // `Pickup`), and they turn by the prop's `Rotate` property; the game makes them
+        // glints that bob.
+        for (entity, at) in &pickups {
+            let (low, high) = (at.translation, at.translation + Vec3::Y * 0.25);
+            commands.entity(entity).insert((
+                Glint,
+                things(Collider::sphere(0.55)),
+                Tween::translate(low, high, 0.8)
+                    .ease(Ease::QuadraticInOut)
+                    .repeat(Repeat::PingPong),
+            ));
+            run.total += 1;
         }
-        // The end is at the object called "Goal": a trigger around the beacon, which
-        // hums.
-        if let Some(goal) = scenes.marker(level, "Goal") {
+        // The end is at the object with the `Goal` property: a trigger around the
+        // beacon, which hums.
+        for goal in &goals {
             commands.spawn((
                 WayOn,
                 things(Collider::cuboid(Vec3::new(1.3, 1.5, 1.0))).as_trigger(),
@@ -671,19 +690,22 @@ From `examples/gleamway/src/world.rs`, lines 473-496:
                 ChildOf(root),
             ));
         }
+        // FOG (not merged yet): the pond is where the level's fog will be switched on,
+        // and switched off again in `open_title`.
 ```
 
-The query `marked` finds every entity with a `Properties` component. The ones with a
-`Pickup` property are the level's five `Gem.…` empties; each already has a gem as its
-child (its `PropSpawn`) that turns (the prop's `Rotate`). The game *adds* three
-components to the same entity, and it is a glint that bobs. Behaviour set in Blender
-and behaviour added in code sit on one entity.
+`pickups` is `Query<(Entity, &Transform), With<Pickup>>`: the level's five `Gem.…` empties,
+which got a `Pickup` from their property. Each already has a gem as its child (its
+`PropSpawn`) that turns (the prop's `Rotate`). The game *adds* three components to the same
+entity, and it is a glint that bobs. Behaviour set in Blender and behaviour added in code
+sit on one entity. `goals` finds the empty with the `Goal` property in the same way; its
+name in Blender does not matter.
 
 ### Walking
 
 `world::walk` is the longest system. Its middle:
 
-From `examples/gleamway/src/world.rs`, lines 610-650:
+From `examples/gleamway/src/world.rs`, lines 626-666:
 
 ```rust
     let player = actions.player(Port::ONE);
@@ -735,7 +757,7 @@ and switches between "Walk" and "Idle".
 
 ### Glints, the gate, the way on
 
-From `examples/gleamway/src/world.rs`, lines 688-715:
+From `examples/gleamway/src/world.rs`, lines 704-731:
 
 ```rust
     for other in overlaps.touching(player) {
@@ -770,7 +792,7 @@ screen: `View::world_to_screen`
 It is spawned with a tween that lifts it and a `Delay`, a timer that runs once; `tidy`
 despawns the text when the delay is over.
 
-From `examples/gleamway/src/world.rs`, lines 731-755:
+From `examples/gleamway/src/world.rs`, lines 747-771:
 
 ```rust
     if run.gate_open || run.needed == 0 || run.glints < run.needed {
@@ -833,7 +855,7 @@ words differ, because a write makes the engine draw it anew.
 The options are a menu of three sliders, `MenuItem::slider(label, value, 0, 10).step(2)`
 ([Toggles and sliders](../ui.md#toggles-and-sliders)). The answer:
 
-From `examples/gleamway/src/lib.rs`, lines 623-651:
+From `examples/gleamway/src/lib.rs`, lines 624-652:
 
 ```rust
     for message in changed.read() {
@@ -875,7 +897,7 @@ remembers which, and going back sets the state to it.
 
 ### Pause, and the text box
 
-From `examples/gleamway/src/lib.rs`, lines 817-821:
+From `examples/gleamway/src/lib.rs`, lines 818-822:
 
 ```rust
 fn pause(actions: Res<Actions>, fade: Res<Fade>, mut next: ResMut<NextState<Screen>>) {
@@ -1115,66 +1137,71 @@ file back with `git checkout examples/gleamway`.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 254 |
-| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 777; `VAlign` at line 778 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/world.rs` line 591; `.animation` at line 665 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 665 |
+| [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 252 |
+| [Text](../2d/text.md) | `Text` at `src/demo.rs` line 346; `TextStyle` at line 476; `Align` at `src/lib.rs` line 778; `VAlign` at line 779 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/world.rs` line 608; `.animation` at line 681 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/world.rs` line 681 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/gate.png` |
-| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 406; `SoundId` at line 265; `Voice` at line 298 |
-| [Music from a file](../audio/music.md) | `.crossfade_music` at `src/lib.rs` line 444 |
-| [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 416; `Group` at line 632; `Playback` at line 645 |
-| [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 442; `SoundListener` at line 323 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 312; `small_app` at line 310 |
-| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/world.rs` line 395 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/demo.rs` line 533; `Sound` at `src/lib.rs` line 407; `SoundId` at line 263; `Voice` at line 296 |
+| [Music from a file](../audio/music.md) | `.crossfade_music` at `src/lib.rs` line 445 |
+| [Volume groups, fades and crossfades](../audio/volumes-and-places.md#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 417; `Group` at line 633; `Playback` at line 646 |
+| [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/world.rs` line 460; `SoundListener` at line 344 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 310; `small_app` at line 308 |
+| [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/world.rs` line 85; `Value` at line 85 |
+| [Properties that become components](../blender-properties.md#properties-that-become-components) | `FromProperty` at `src/world.rs` line 84; `Value` at line 85 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
-| [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/world.rs` line 395 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 222 |
+| [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 323; `Properties` at `src/world.rs` line 85 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/demo.rs` line 334; `SceneId` at `src/lib.rs` line 220 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/demo.rs` line 605 |
-| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/demo.rs` line 544; `Swing` at `src/world.rs` line 347 |
-| [Fixed cameras and cameras on a rail](../camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/world.rs` line 424 |
-| [Camera shake](../camera/more-cameras.md#camera-shake) | `CameraShake` at `src/world.rs` line 359 |
-| [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 361; `Ease` at line 425 |
-| [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 704; `View` at line 678 |
-| [The character controller](../characters.md#the-character-controller) | `Character` at `src/world.rs` line 290 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 241; `.collision` at `src/demo.rs` line 434; `.push_out` at `src/world.rs` line 640 |
+| [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/demo.rs` line 544 |
+| [Fixed cameras and cameras on a rail](../camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | `FixedCamera` at `src/world.rs` line 442 |
+| [Camera shake](../camera/more-cameras.md#camera-shake) | `CameraShake` at `src/world.rs` line 378 |
+| [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 380; `Ease` at line 443 |
+| [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 720; `View` at line 694 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/world.rs` line 311 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 262; `.collision` at `src/demo.rs` line 434; `.push_out` at `src/world.rs` line 656 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Rays](../collision.md#rays) | `.ray` at `src/demo.rs` line 436; `.segment` at line 642 |
-| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/world.rs` line 325; `Overlaps` at line 677; `.with_layers` at line 327; `OverlapStarted` at line 761 |
-| [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/world.rs` line 434; `OverlapStarted` at line 761 |
+| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/world.rs` line 346; `Overlaps` at line 693; `.with_layers` at line 348; `OverlapStarted` at line 777 |
+| [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/world.rs` line 452; `OverlapStarted` at line 777 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/demo.rs` line 533 |
 | [Disc images](../disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 51 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/demo.rs` line 197; `GamepadButton` at line 76 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/demo.rs` line 217 |
-| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 381; `Action` at line 73; `Binding` at line 418 |
+| [An action map](../input/more.md#an-action-map) | `Actions` at `src/lib.rs` line 382; `Action` at line 73; `Binding` at line 419 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/demo.rs` line 61; `self_play` at line 206 |
 | [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/demo.rs` line 334 |
 | [A loading screen](../levels.md#a-loading-screen) | `Loading` at `src/demo.rs` line 319 |
-| [Spawn points](../levels/placing.md#spawn-points) | `.spawn_point` at `src/world.rs` line 300 |
+| [Spawn points](../levels/placing.md#spawn-points) | `.spawn_point` at `src/world.rs` line 321 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Hamlet.glb` |
 | [Markers and templates](../levels/placing.md#markers-and-templates) | `.marker` at `src/demo.rs` line 605 |
 | [The `PropSpawn` property](../levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_Hamlet.glb` |
-| [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 324 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 405; `Camera3d` at line 351 |
-| [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 405 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 472 |
+| [Sub-states and pausing](../lifecycle/pause.md) | `Virtual` at `src/lib.rs` line 463 |
+| [States](../lifecycle/states.md) | `OnEnter` at `src/lib.rs` line 338; `OnExit` at line 342; `NextState` at line 531; `DespawnOnExit` at line 490 |
+| [Update systems](../lifecycle/update.md) | `run_if` at `src/lib.rs` line 352 |
+| [Blob shadows](../lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/world.rs` line 345 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/world.rs` line 423; `Camera3d` at line 370 |
+| [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 423 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 336; `SaveError` at `src/lib.rs` line 143 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
 | [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
-| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 319; `SettingsFile` at `src/demo.rs` line 338 |
-| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 314; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
+| [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 317; `SettingsFile` at `src/demo.rs` line 338 |
+| [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 312; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 738 |
-| [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/world.rs` line 427; `Cooldown` at line 321 |
-| [Tweens](../time/tweens.md#tweens) | `Tween` at `src/world.rs` line 443; `Ease` at line 425; `Repeat` at line 445 |
-| [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 585 |
-| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 499; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 612; `MenuBack` at line 614 |
-| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar::new` at `src/lib.rs` line 707 |
-| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 435; `SafeArea` at `src/demo.rs` line 340 |
-| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 670 |
-| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 826 |
-| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 796 |
+| [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/world.rs` line 445; `Cooldown` at line 342 |
+| [Tweens](../time/tweens.md#tweens) | `Tween` at `src/world.rs` line 461; `Ease` at line 443; `Repeat` at line 463 |
+| [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 602 |
+| [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 500; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 613; `MenuBack` at line 615 |
+| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar::new` at `src/lib.rs` line 708 |
+| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 436; `SafeArea` at `src/demo.rs` line 340 |
+| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 671 |
+| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 827 |
+| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 797 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Align`](../reference.md#align),
   [`Anchor`](../reference.md#anchor),

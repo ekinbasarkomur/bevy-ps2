@@ -410,6 +410,8 @@ was run on it; all 12 checks pass before any change. Put the file back with
 | [Blend modes: glow and shade](../effects/blend-modes.md) | `Blend` at `src/lib.rs` line 262; `AlphaMode` at line 262 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 170; `GamepadButton` at line 184 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 177 |
+| [Commands, and when changes apply](../lifecycle/commands.md) | `.despawn` at `src/lib.rs` line 202 |
+| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 210 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 253 |
 | [Materials](../models/materials.md) | `AlphaMode` at `src/lib.rs` line 262; `.double_sided` at line 265 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 278 |
