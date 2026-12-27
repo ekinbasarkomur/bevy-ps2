@@ -779,7 +779,7 @@ this sentence):
 
 - [Distances: load, spawn, draw](distances.md): how levels of detail sit inside the
   three distances of a large world.
-- [More for models](models.md): billboards, many copies of one mesh, and the `extras`
+- [3D models](models.md): billboards, many copies of one mesh, and the `extras`
   example.
 - [From Blender to the PS2](BLENDER.md): collections, the exporter, custom properties,
   [budgets](BLENDER.md#budgets-what-a-ps2-can-take).

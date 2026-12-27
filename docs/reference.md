@@ -2493,7 +2493,7 @@ enum that implements [`StateKey`](#statekey)). A table from each state to an ani
 of the entity's scene: when the state becomes another, its animation is started,
 cross-faded if the entity has an [`AnimationBlend`](#animationblend). With `on_layer`
 it drives a layer of the entity's [`AnimationLayers`](#animationlayers) instead of the
-whole body. The guide is [More for models](animation/states.md#animation-from-a-state-machine).
+whole body. The guide is [Animation from a state machine](animation/states.md#animation-from-a-state-machine).
 
 | Member | |
 |---|---|
