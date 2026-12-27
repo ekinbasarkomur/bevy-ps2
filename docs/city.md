@@ -1,39 +1,24 @@
-# The city example, a tour
+# A small city
 
-[`examples/city`](examples.md#city) is a small city with cars, bins, lamps and
-pedestrians, made to show the [three distances](distances.md) at work: what is in
-memory, what exists, what is drawn. This page is how to run it, what to try, and how
-to read its code. The guide to the distances themselves, with the measurements, is
-[The three distances](distances.md).
+Cars that drive on where nobody sees them, bins that exist only when you are near, a
+round hall that loses its corners as you walk away. `examples/city` is a small city laid
+out in Blender, with everything a large world needs working together. It is the example
+behind the guide [The three distances](distances.md).
+
+## The `city` example
+
+### What it shows
+
+A small city, eight tiles of 128 m, that shows the [three distances](distances.md) at
+work: what is in memory, what exists, what is drawn. Its numbers, and what each distance
+is for, are in [The three distances](distances.md); this page is how to run it, what to
+try, and how to read its code.
+
+![The player in the city, a lamp and its glow ahead, the far blocks in the fog](images/examples/city.png)
 
 ![The same street in Blender and in the game](images/distances/city-blender-game.png)
 
-Built and checked on a PC and the web, and linked for the console (3,051 KiB of RAM
-of 4,096). **Not run on a console yet.**
-
-## Run it
-
-```sh
-./x pc city --run          # a window
-./x web city --run         # a browser
-./x ps2 city --release     # the console's program
-./x pc city --release --test
-```
-
-The player is yours from the start. F1 (or "Play by itself" on the web page) starts
-the tour that the tests use.
-
-| Controller | Keyboard and mouse | |
-|---|---|---|
-| Left stick | W A S D | Walk |
-| R1 held | E | Run |
-| Right stick | Mouse | Look round |
-| Cross | Space | Jump |
-| D-pad left, right | Arrow keys left, right | The draw distance: 40, 60, 80, 120 m, off |
-| D-pad up | Arrow key up | The ground's pieces: 64, 32, 16 m |
-| D-pad down | Arrow key down | Fog on and off |
-
-## What is on screen
+The words on the screen count everything:
 
 ```text
 ALIVE 984  MESHES 165  DRAWN 32  TOO FAR 64  OUT OF VIEW 69
@@ -57,37 +42,37 @@ DRAW 80 M  FOG ON  PIECES 32 M
 | WALKERS … RESTING | Pedestrians, and those whose mesh is not bent to its bones because it is not drawn |
 | GLOWS … DRAWN | The lamps' glows (billboards), and those on screen |
 
-## What to try
+### Run it
 
-- **Walk east along the long street** and watch OBJECTS and TILES. A bin ahead is not
-  there, then it is (40 m), then it is drawn (30 m). The orange bin in the square is
-  seen from much farther: one copy with its own distances.
-- **Stand still and press d-pad left and right.** TRIANGLES and TOO FAR follow the
-  draw distance; the fog moves with it. Buildings stay: they are always drawn.
-- **Press d-pad down** to take the fog away, then change the distance again: now the
-  ground is seen to end, and things to appear.
-- **Press d-pad up** with the fog off and look at the far edge of the ground: steps of
-  64 m, of 32 m, of 16 m.
-- **Watch a car leave.** CARS stays, UNSEEN goes up by one. Wait at a corner: it
-  comes round its block again.
-- **Walk up to the round hall** in the square, with the fog off: its outline has
-  fewer corners from 27 m and from 53 m. BUILDINGS counts the versions showing.
-- **Walk 300 m east**: TILES drops as the first tiles are given back.
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc city --run` |
+| In a browser | `./x web city --run` |
+| On a console | `./x ps2 city --release --run` |
+| Its checks | `./x pc city --test`, `./x web city --test`, `./x ps2 city --release --test` |
 
-## The files
+### Controls
 
-```text
-examples/city/
-  make-city.py, make-city.sh   builds art/City.blend in Blender and exports it
-  art/City.blend               the city: open it in Blender with the add-on
-  assets/                      what the export wrote, and properties.json (the kinds' fields)
-  src/lib.rs                   the world, the three distances, the keys, the counts on screen
-  src/kinds/                   one file a kind
-  src/tour.rs                  the tour and the checks
-  src/shots.rs                 the photo tour for this book's pictures (feature `shots`)
-```
+The player is yours from the start. F1 (or "Play by itself" on the web page) starts
+the tour that the tests use.
 
-### The city in Blender
+| Controller | Keyboard and mouse | |
+|---|---|---|
+| Left stick | W A S D | Walk |
+| R1 held | E | Run |
+| Right stick | Mouse | Look round |
+| Cross | Space | Jump |
+| D-pad left, right | Arrow keys left, right | The draw distance: 40, 60, 80, 120 m, off |
+| D-pad up | Arrow key up | The ground's pieces: 64, 32, 16 m |
+| D-pad down | Arrow key down | Fog on and off |
+
+### Its assets
+
+Everything in `assets/` was exported from one Blender file, `art/City.blend`, which a
+script builds. It ends in the props, the tiles with their collision, the character
+`CH_Walker`, and `properties.json` (the kinds' fields, written by the build).
+
+#### The city in Blender
 
 `make-city.sh` runs Blender without a window on `make-city.py`, which builds the
 scene through the add-on's own functions, saves `art/City.blend` and exports every
@@ -119,10 +104,25 @@ Two things the script does by hand that a person would not expect to:
 - **A marker is exported as a plain empty**, without the copy of the prop that
   Blender shows under it: the tile's file names the prop, the prop's file holds it.
 
-### `src/lib.rs`: the world
+### A tour of the source
+
+```text
+examples/city/
+  make-city.py, make-city.sh   builds art/City.blend in Blender and exports it
+  art/City.blend               the city: open it in Blender with the add-on
+  assets/                      what the export wrote, and properties.json (the kinds' fields)
+  src/lib.rs                   the world, the three distances, the keys, the counts on screen
+  src/kinds/                   one file a kind
+  src/tour.rs                  the tour and the checks
+  src/shots.rs                 the photo tour for this book's pictures (feature `shots`)
+```
+
+#### `src/lib.rs`: the world
 
 Read it from the top: the constants of the three distances, the `Settings` the d-pad
 changes, then `main`, which is the whole plan:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 // The kinds: each brings its fields, its setup and its systems.
@@ -139,6 +139,8 @@ Nothing in `lib.rs` spawns a building, a car or a bin. The tiles do, as the play
 comes near, and each object's `Kind` property says which Rust type sets it up. The
 one thing made in code is the player, once the tile under it has come in:
 
+From `examples/city/src/lib.rs`:
+
 ```rust
 let player = commands.spawn_kind(
     "Player",
@@ -150,6 +152,8 @@ let player = commands.spawn_kind(
 `apply` puts the settings to work when a key has changed them. Turning the draw
 distance off is removing the resource; what has a `DrawWithin` of its own is still
 limited:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 if distance > 0.0 {
@@ -168,7 +172,7 @@ if distance > 0.0 {
 mesh is counted: the game's `Hidden` on an object hides its pieces too, while the
 draw distance marks each mesh by itself.
 
-### `src/kinds/`: one file a kind
+#### `src/kinds/`: one file a kind
 
 In reading order:
 
@@ -184,11 +188,51 @@ In reading order:
 
 [Kinds](workflow/kinds.md) explains the shape every one of them has.
 
-### `src/tour.rs`: the tour and the checks
+#### `src/tour.rs`: the tour and the checks
 
 A script takes the player 310 m east along the long street at 50 m a second (fast, so
 that the test is short) and stops four times. On the way a system in `First` notes
 what happened; at the end 25 checks look at the notes.
+
+#### The pictures
+
+`tools/doc-shots/run.sh` takes the pictures of Blender (it opens a Blender window on
+a copy of the example's folder), `tools/doc-shots/city-frames.sh` the frames of the
+game (it builds the example with the feature `shots`, a photo tour in
+`src/shots.rs`), and `tools/doc-shots/city_rings.py` draws the city from above.
+
+### What it checks
+
+25 checks in its source (`./x pc city --test` runs them and prints each with `ok` or
+`FAIL`):
+
+- the tour was finished
+- at the start the last tiles are not in memory, at the end the first are not
+- all eight tiles were loaded and two unloaded
+- a bin 48 m away does not exist
+- it is spawned when the player is within 40 m
+- it exists for a while without being drawn, and is drawn within 30 m
+- it is gone again beyond 40 m
+- the orange bin, 80 m away, exists at the start; the plain one beside it does not
+- the orange bin is drawn from over 60 m, the plain one from under 30 m
+- the prop's 30 m, the copy's 70 m and the code's 70 m and 35 m are all there
+- nothing with a draw distance of its own was drawn beyond it or left out within it
+- the tower is coarse from far, in between at about 100 m and fine at about 45 m
+- the other tower, with its own distances, is still in between at 50 m
+- the hall's versions, made by the converter: coarse, in between, fine, and back
+- every block and the hall showed the version its distance asks for, always
+- every car, drawn or not, was where the clock says in every frame
+- a car that was too far to draw drove on (over 5 m) and came back into sight in its place
+- cars drove unseen
+- with the draw distance at 80 m, under half the triangles are drawn
+- smaller pieces of ground: fewer triangles (64, 32, 16 m)
+- a shorter distance: fewer triangles (120, 80, 60, 40 m)
+- the fog draws nothing less: the same meshes with and without it
+- meshes out of the camera's view are counted as that: pieces of the ground and others
+- pedestrians came from their spawners, and rested while not drawn
+- the world stayed within its memory
+
+What they prove, in groups:
 
 | Check | What it proves |
 |---|---|
@@ -211,13 +255,38 @@ what happened; at the end 25 checks look at the notes.
 The tour also prints what is not a check: what it found for billboards and 2D sprites
 off the sides of the screen, the estimate of what is hidden behind buildings, and one
 number made of all the counts, which is the same in every run on the same machine
-(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#13-what-the-city-measured)
+(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#what-the-city-measured)
 has them.
 
-## Experiments
+### Ideas to change
 
-The table [Try changing](distances.md#12-try-changing) lists changes with what each
-did when it was tried. Three more to make yourself (these were not run for this page):
+Without changing anything, walk about first:
+
+- **Walk east along the long street** and watch OBJECTS and TILES. A bin ahead is not
+  there, then it is (40 m), then it is drawn (30 m). The orange bin in the square is
+  seen from much farther: one copy with its own distances.
+- **Stand still and press d-pad left and right.** TRIANGLES and TOO FAR follow the
+  draw distance; the fog moves with it. Buildings stay: they are always drawn.
+- **Press d-pad down** to take the fog away, then change the distance again: now the
+  ground is seen to end, and things to appear.
+- **Press d-pad up** with the fog off and look at the far edge of the ground: steps of
+  64 m, of 32 m, of 16 m.
+- **Watch a car leave.** CARS stays, UNSEEN goes up by one. Wait at a corner: it
+  comes round its block again.
+- **Walk up to the round hall** in the square, with the fog off: its outline has
+  fewer corners from 27 m and from 53 m. BUILDINGS counts the versions showing.
+- **Walk 300 m east**: TILES drops as the first tiles are given back.
+
+Then change it. Each of these was run; the guide's own table,
+[Try changing](distances.md#try-changing), says more about each:
+
+| Change | What happens |
+|---|---|
+| `const SLACK` in `src/lib.rs`: `0.1` → `0.0` | A bin is drawn from 30.0 m instead of 27.1 m, and a thing right at the edge may flicker |
+| `BIN_SPAWN` in `make-city.py`: 40 → 60, then `make-city.sh` | The bin 48 m ahead exists at the start. 3 checks fail |
+| The first tower's `"50,110"` → `"20,40"` in `make-city.py` | It stays in its coarsest version for the whole tour. 1 check fails |
+
+Three more to make yourself (these were not run for this page):
 
 - Give one block `DrawDistance` = 60 on its marker in Blender, export, and walk away
   from it. Is one building that vanishes among those that do not worse than fog?
@@ -225,9 +294,128 @@ did when it was tried. Three more to make yourself (these were not run for this 
   car first appear? This is why the spawn radius belongs above the draw distance.
 - Change `SpawnCount` on a `Crowd` spawner and watch WALKERS.
 
-## The pictures
+### Uses
 
-`tools/doc-shots/run.sh` takes the pictures of Blender (it opens a Blender window on
-a copy of the example's folder), `tools/doc-shots/city-frames.sh` the frames of the
-game (it builds the example with the feature `shots`, a photo tour in
-`src/shots.rs`), and `tools/doc-shots/city_rings.py` draws the city from above.
+| Feature or property | Where in this example |
+|---|---|
+| [Sprites](2d.md#sprites) | `Sprite` at `src/tour.rs` line 129; `TextureId` at `src/kinds/lamp.rs` line 28 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 226 |
+| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/kinds/pedestrian.rs` line 114; `.animation` at line 118 |
+| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/kinds/pedestrian.rs` line 118 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/properties.json` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 145 |
+| [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 259 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 156; `Properties` at line 259 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 188 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_City_0x0.glb` |
+| [`COL_<Name>` collections](blender/names.md#col_name-collections) | the file `assets/collision/COL_City_0x0.glb` |
+| [`PROP_<Name>` collections](blender/names.md#prop_name-collections) | the file `assets/props/PROP_Bin.glb` |
+| [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
+| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 262 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `View` at `src/tour.rs` line 356 |
+| [The character controller](characters.md#the-character-controller) | `Character` at `src/kinds/player.rs` line 44; `CharacterShape` at line 45 |
+| [The `MoveIntent`, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` properties](characters/from-blender.md#the-moveintent-walkspeed-runspeed-and-crouchspeed-properties) | `"RunSpeed"` at `src/kinds/player.rs` line 31 |
+| [Characters moved by intent](characters/intent.md) | `MoveIntent` at `src/tour.rs` line 108; `MoveRelativeTo` at `src/lib.rs` line 269; `FaceMovement` at `src/kinds/player.rs` line 43 |
+| [Level collision from Blender](collision.md#level-collision-from-blender) | `.collision` at `src/tour.rs` line 773 |
+| [Rays](collision.md#rays) | `.ray` at `src/tour.rs` line 808 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 365 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 141 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 142 |
+| [Draw distance: only what is near is drawn](draw-distance.md#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 156; `DrawWithin` at line 156; `OutOfDrawRange` at line 373 |
+| [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](draw-distance.md#the-drawdistance-drawradius-and-drawcell-properties) | `"DrawDistance"` in `assets/levels/LVL_City_1x0.glb`; `"DrawCell"` in `assets/levels/LVL_City_0x0.glb` |
+| [Fog by distance](effects/fog.md) | `Fog` at `src/lib.rs` line 125 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 280; `GamepadButton` at line 288 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 262 |
+| [The `Player` property](input/more.md#the-player-property) | `"Player"` at `src/lib.rs` line 257 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/tour.rs` line 114 |
+| [The `PropSpawn` property](levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_City_0x0.glb` |
+| [Messages and observers](lifecycle/messages.md) | `add_message` at `src/tour.rs` line 37 |
+| [Setup and teardown of one object](lifecycle/objects.md) | `Added` at `src/kinds/bin.rs` line 49 |
+| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 204; `Sun` at line 206 |
+| [A sky](lighting/shadows-and-sky.md#a-sky) | `Sky` at `src/lib.rs` line 203 |
+| [Level of detail by distance](lod.md#level-of-detail-by-distance) | `Lod` at `src/tour.rs` line 494; `lods_from_names` at `src/lib.rs` line 175 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `make-city.py` line 351; `lods_from_names` at `src/lib.rs` line 175 |
+| [The `LodDistance` property](lod.md#the-loddistance-property) | `"LodDistance"` in `assets/props/PROP_Block.glb` |
+| [Automatic levels of detail](lod/automatic.md) | `"LodLevels"` in `assets/props/PROP_Rotunda.glb` |
+| [The `LodLevels` property](lod/automatic.md#the-lodlevels-property) | `"LodLevels"` in `assets/props/PROP_Rotunda.glb` |
+| [The `LodTopTriangles` property](lod/automatic.md#the-lodtoptriangles-property) | `"LodTopTriangles"` in `assets/props/PROP_Rotunda.glb` |
+| [The `LodTriangles` property](lod/automatic.md#the-lodtriangles-property) | `"LodTriangles"` in `assets/props/PROP_Rotunda.glb` |
+| [The `LodDistances` property](lod/automatic.md#the-loddistances-property) | `"LodDistances"` in `assets/props/PROP_Rotunda.glb` |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 370; `Camera3d` at line 195 |
+| [The `Model` property](models.md#the-model-property) | `Model` at `src/kinds/pedestrian.rs` line 57 |
+| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/tour.rs` line 532 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 372 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/tour.rs` line 970 |
+| [A world in tiles](tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 160; `TileLoaded` at `src/tour.rs` line 37; `TileUnloaded` at line 38 |
+| [Memory: slots and budgets](tiles.md#memory-slots-and-budgets) | `.tile_budget` at `src/lib.rs` line 166; `.prop_budget` at line 167; `.stats` at line 398 |
+| [Two radii: loaded, then spawned](tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 163; `.load_radius` at line 162; `PieceSpawned` at `src/tour.rs` line 39; `PieceDespawned` at line 40 |
+| [The `SpawnRadius`, `LoadRadius` and `PropLodDistances` properties](tiles/radii.md#the-spawnradius-loadradius-and-proploddistances-properties) | `"SpawnRadius"` in `assets/levels/LVL_City_0x0.glb`; `"PropLodDistances"` in `assets/levels/LVL_City_2x0.glb` |
+| [Versions by distance](tiles/radii.md#versions-by-distance) | the file `assets/props/PROP_Tower_LOD1.glb` |
+| [The `InstanceOf` property](workflow/copies-and-rules.md#the-instanceof-property) | `"InstanceOf"` in `assets/levels/LVL_City_0x0.glb` |
+| [Fields](workflow/fields.md#fields) | `Field` at `src/kinds/bin.rs` line 25; `Fields` at line 28 |
+| [Kinds](workflow/kinds.md#kinds) | `.add_kind` at `src/lib.rs` line 147; `"Kind"` in `assets/levels/LVL_City_0x0.glb` |
+| [The `Spawner`, `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter` and `SpawnRespawn` properties](workflow/spawners.md#the-spawner-spawncount-spawnevery-spawnmaxalive-spawnscatter-and-spawnrespawn-properties) | `"Spawner"` in `assets/levels/LVL_City_0x0.glb`; `Spawner` at `src/lib.rs` line 157 |
+
+- **Engine types:** [`Ambient`](reference.md#ambient),
+  [`AnimationPlayer`](reference.md#animationplayer),
+  [`Billboard`](reference.md#billboard), [`Camera3d`](reference.md#camera3d),
+  [`Character`](reference.md#character), [`CharacterShape`](reference.md#charactershape),
+  [`ClearColor`](reference.md#clearcolor), [`Clock`](reference.md#clock),
+  [`Color`](reference.md#color), [`Display`](reference.md#display),
+  [`DisplaySettings`](reference.md#displaysettings),
+  [`DrawDistance`](reference.md#drawdistance),
+  [`DrawDistanceStats`](reference.md#drawdistancestats),
+  [`DrawWithin`](reference.md#drawwithin), [`FaceMovement`](reference.md#facemovement),
+  [`Field`](reference.md#field), [`Fields`](reference.md#fields),
+  [`Fog`](reference.md#fog), [`FollowCamera`](reference.md#followcamera),
+  [`FrameStats`](reference.md#framestats), [`Hidden`](reference.md#hidden),
+  [`Kind`](reference.md#kind), [`KindCommands`](reference.md#kindcommands),
+  [`KindInfo`](reference.md#kindinfo), [`KindShape`](reference.md#kindshape),
+  [`Lod`](reference.md#lod), [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
+  [`Meshes`](reference.md#meshes), [`Model`](reference.md#model),
+  [`MoveIntent`](reference.md#moveintent),
+  [`MoveRelativeTo`](reference.md#moverelativeto),
+  [`OutOfDrawRange`](reference.md#outofdrawrange),
+  [`PieceDespawned`](reference.md#piecedespawned),
+  [`PieceSpawned`](reference.md#piecespawned), [`Port`](reference.md#port),
+  [`Properties`](reference.md#properties), [`PropertyApp`](reference.md#propertyapp),
+  [`Ps2Plugin`](reference.md#ps2plugin), [`Scenes`](reference.md#scenes),
+  [`Sky`](reference.md#sky), [`Spawner`](reference.md#spawner),
+  [`Sprite`](reference.md#sprite), [`Sun`](reference.md#sun), [`Text`](reference.md#text),
+  [`TextureId`](reference.md#textureid), [`TileCoord`](reference.md#tilecoord),
+  [`TileLoaded`](reference.md#tileloaded), [`TileUnloaded`](reference.md#tileunloaded),
+  [`Tiles`](reference.md#tiles), [`Unit`](reference.md#unit), [`View`](reference.md#view).
+  Crates: `ps2-rt`, `bevy_ps2`.
+
+### Console status
+
+Built and checked on a PC and the web, and linked for the console (3,051 KiB of RAM of
+4,096). **Not run on a console yet**; what to run and measure there is in
+[console-todo/city.md](../console-todo/city.md).
+
+### Files
+
+- `examples/city/src/kinds`, with `lib.rs`, `shots.rs`, `tour.rs` beside it: the program
+- `examples/city/make-city.py`: the script that makes its assets (run it again to change
+  them)
+- `examples/city/art/`: the Blender sources (`City.blend`)
+- `examples/city/assets/`: what the game reads by name; `properties.json`; `characters/`:
+  `CH_Walker.glb`; `collision/`: `COL_City_0x0.glb`, `COL_City_0x1.glb`,
+  `COL_City_1x0.glb`, `COL_City_1x1.glb` and 4 more; `levels/`: `LVL_City_0x0.glb`,
+  `LVL_City_0x1.glb`, `LVL_City_1x0.glb`, `LVL_City_1x1.glb` and 4 more; `props/`:
+  `PROP_Bin.glb`, `PROP_Block.glb`, `PROP_Car.glb`, `PROP_Lamp.glb` and 4 more
+
+### See also
+
+- [`fields` and `streaming`](tiles/examples.md): tiles, and two radii, with less round
+  them.
+- [`draw-distance`](draw-distance.md#the-draw-distance-example),
+  [`lod`](lod/examples.md#the-lod-example): one distance at a time.
+- [`workflow`](workflow/kinds.md): kinds and spawners from the beginning.
+- [The examples' gallery](gallery.md) runs it in a web page with its code beside it.
+
+## Related chapters
+
+- [The three distances](distances.md): what the city shows, with every measurement.
+- [Kinds](workflow/kinds.md): the shape each file of `src/kinds/` has.
+- [A world in tiles](tiles.md).

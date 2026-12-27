@@ -12,7 +12,7 @@ distances from the player decide what "near" means, each smaller than the one be
 Load is the largest and draw the smallest: a thing cannot be spawned before its tile
 is loaded, and there is nothing to draw before it is spawned.
 
-This page shows all three at work in one example, [`examples/city`](examples.md#city):
+This page shows all three at work in one example, [`examples/city`](city.md#the-city-example):
 a small city laid out in Blender, with buildings, cars, bins, lamps and pedestrians
 that each have their own distances. Every number below was measured by running it.
 **None of it has run on a console yet**: the triangle counts do not depend on the
@@ -22,23 +22,24 @@ machine, the times do, and those are still to be measured
 The pages for each part alone: [A world in tiles](tiles.md) (load and spawn),
 [Draw distance](draw-distance.md), [Levels of detail](lod.md).
 
-## Contents
+## In this chapter
 
-1. [The city from above](#1-the-city-from-above)
-2. [The three distances in code](#2-the-three-distances-in-code)
-3. [One thing's own distances, three ways](#3-one-things-own-distances-three-ways)
-4. [What happens to a bin](#4-what-happens-to-a-bin)
-5. [Not drawn is not stopped](#5-not-drawn-is-not-stopped)
-6. [Big things: always drawn, in fewer triangles](#6-big-things-always-drawn-in-fewer-triangles)
-7. [The ground: pieces](#7-the-ground-pieces)
-8. [Fog](#8-fog)
-9. [Behind the camera](#9-behind-the-camera)
-10. [Starting values](#10-starting-values)
-11. [When not to use it](#11-when-not-to-use-it)
-12. [Try changing](#12-try-changing)
-13. [What the city measured](#13-what-the-city-measured)
+- [The city from above](#the-city-from-above)
+- [The three distances in code](#the-three-distances-in-code)
+- [One thing's own distances, three ways](#one-things-own-distances-three-ways)
+- [What happens to a bin](#what-happens-to-a-bin)
+- [Not drawn is not stopped](#not-drawn-is-not-stopped)
+- [Big things: always drawn, in fewer triangles](#big-things-always-drawn-in-fewer-triangles)
+- [The ground: pieces](#the-ground-pieces)
+- [Fog](#fog)
+- [Behind the camera](#behind-the-camera)
+- [Starting values](#starting-values)
+- [When not to use it](#when-not-to-use-it)
+- [Try changing](#try-changing)
+- [Common mistakes](#common-mistakes)
+- [What the city measured](#what-the-city-measured)
 
-## 1. The city from above
+## The city from above
 
 The city is eight tiles of 128 m, four by two, called `City_0x0` to `City_3x1`. This
 is where the example's tour starts: the player at the west end of the long street.
@@ -63,12 +64,14 @@ Each kind of thing, with the distances it has in the example:
 | The orange bin | 90 m | 70 m | The same prop; this one copy says so on its marker |
 | Lamp | 100 m (the game's) | 45 m; its glow 70 m | The post is thin, the glow is seen from far |
 | Pedestrian | 60 m (its spawner) | 35 m | It has bones: the dearest thing here to draw |
-| Ground | 100 m (the game's) | 80 m (the game's), piece by piece | See [7](#7-the-ground-pieces) |
+| Ground | 100 m (the game's) | 80 m (the game's), piece by piece | See [the ground](#the-ground-pieces) |
 | Player | made in code | always | |
 
-## 2. The three distances in code
+## The three distances in code
 
 All three are set where the game starts (`examples/city/src/lib.rs`):
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 /// The side of a tile, in metres.
@@ -82,6 +85,8 @@ const LOAD_RADIUS: f32 = SPAWN_RADIUS + TILE;
 ```
 
 The first two belong to the world, a resource:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 .insert_resource(
@@ -98,6 +103,8 @@ The first two belong to the world, a resource:
 
 and every frame the world is told where its middle is:
 
+From `examples/city/src/lib.rs`:
+
 ```rust
 /// The world is centred on the player: tiles are loaded, and objects spawned, round it.
 fn follow(mut tiles: ResMut<Tiles>, players: Query<&Transform, With<Player>>) {
@@ -106,6 +113,8 @@ fn follow(mut tiles: ResMut<Tiles>, players: Query<&Transform, With<Player>>) {
 ```
 
 The third is another resource, with the fog that hides its edge:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 commands.insert_resource(
@@ -128,7 +137,7 @@ the tiles' is 8 m (`Tiles::hysteresis`), the draw distance's a tenth of the dist
 (`DrawDistance::hysteresis`). With 80 m, a thing is left out from 88 m and drawn again
 from 72 m.
 
-## 3. One thing's own distances, three ways
+## One thing's own distances, three ways
 
 The game's spawn radius and draw distance are for whatever says nothing else. A thing
 says something else in one of three places. All three end as the same component,
@@ -144,11 +153,15 @@ within 30 m without saying so.
 
 In the script that builds the city (`examples/city/make-city.py`) this is one line:
 
+From `examples/city/make-city.py`:
+
 ```python
 put(bin_shape().make("Bin", bin_, painted), Kind="Bin", DrawDistance=BIN_DRAW)
 ```
 
 and one line in the game makes the property a component, for every kind at once:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 // Two properties that become the engine's components by a rule: an object's
@@ -172,13 +185,15 @@ The orange bin in the square is the same `PROP_Bin`. Its marker has its own
 
 ![The panel for the orange bin: SpawnRadius 90 m and DrawDistance 70 m, its own](images/distances/city-bin-own.png)
 
+From `examples/city/make-city.py`:
+
 ```python
 own = copy_of(props_["Bin"], "Bin.Square", level, at(x - 16.0, z - 21.0))
 put(own, SpawnRadius=SQUARE_BIN_SPAWN, DrawDistance=SQUARE_BIN_DRAW, Paint=colour(220, 120, 40))
 ```
 
 A value on the copy wins over the prop's, as for every field
-([Copies with their own values](workflow/overrides.md)). With the object selected and
+([Copies with their own values](workflow/copies-and-rules.md#copies-and-what-they-may-change)). With the object selected and
 the add-on's hints on, the 3D view draws each distance as a ring:
 
 ![Blender's 3D view from above: the rings of the orange bin (90 m and 70 m), a plain bin (40 m), a car (120 m) and a spawner of pedestrians (60 m)](images/distances/city-rings.png)
@@ -198,6 +213,8 @@ A lamp's glow is not in Blender at all: the lamp's kind makes it, a billboard, w
 lamp appears, and gives it a distance of its own
 (`examples/city/src/kinds/lamp.rs`):
 
+From `examples/city/src/kinds/lamp.rs`:
+
 ```rust
 commands.spawn((
     Glow,
@@ -211,6 +228,8 @@ commands.spawn((
 So the post leaves at 45 m (its prop says so) and the glow stays to 70 m. A pedestrian
 gets its distance in its kind's `setup` (`kinds/pedestrian.rs`):
 
+From `examples/city/src/kinds/pedestrian.rs`:
+
 ```rust
 // Its own draw distance, set here and not in Blender. On the pedestrian's
 // own entity, so that this entity gets the marker `OutOfDrawRange`.
@@ -223,18 +242,20 @@ The example looks at every entity with a `DrawWithin`, however it came by it, in
 frame of its tour (`examples/city/src/tour.rs`), and counts the ones drawn beyond
 their distance or left out within it:
 
+From `examples/city/src/tour.rs`:
+
 ```rust
 let far = (at.translation() - eye).length();
 let slack = within.distance * SLACK + within.radius + 3.0;
 story.limits_checked += 1;
-story.limits_wrong +=
-    ((out && far < within.distance - slack) || (!out && far > within.distance + slack)) as u32;
+story.limits_wrong += ((out && far < within.distance - slack)
+    || (!out && far > within.distance + slack)) as u32;
 ```
 
 13,159 looks, none wrong; and the bin's 30 m, the orange bin's 70 m, the glow's 70 m
 and the pedestrian's 35 m are each found on the entity as a `DrawWithin`.
 
-## 4. What happens to a bin
+## What happens to a bin
 
 The tour runs the player past a bin that stands by itself, 48 m from the start. What
 the example printed:
@@ -258,10 +279,12 @@ Read as a life:
 | Camera 27 m away | Drawn: 30 m less the tenth | |
 | Past it, 49 m away | Despawned: 40 m and the tiles' 8 m of slack | Still there, to 100 m |
 
-## 5. Not drawn is not stopped
+## Not drawn is not stopped
 
 A car's place depends on the clock alone (`kinds/car.rs`). The system that drives
 does not ask whether the car is drawn:
+
+From `examples/city/src/kinds/car.rs`:
 
 ```rust
 /// Every car, every frame, whether anything draws it or not. (The query does not ask
@@ -292,6 +315,8 @@ beyond 120 m and spawned again is also where it would have been.
 A game may want the opposite for what is dear and does not matter unseen. The
 pedestrians walk on unseen, but their legs stop (`kinds/pedestrian.rs`):
 
+From `examples/city/src/kinds/pedestrian.rs`:
+
 ```rust
 let speed = if unseen { 0.0 } else { 1.0 };
 if player.speed != speed {
@@ -301,9 +326,9 @@ if player.speed != speed {
 
 and `DrawDistance::resting_skins()` keeps the engine from bending a mesh to its bones
 while it is not drawn (WALKERS … RESTING on screen).
-[Figures with bones](draw-distance.md#7-figures-with-bones) has the details.
+[Figures with bones](draw-distance.md#figures-with-bones) has the details.
 
-## 6. Big things: always drawn, in fewer triangles
+## Big things: always drawn, in fewer triangles
 
 A building that vanished at 80 m would be seen to vanish from everywhere. So a
 building's root has `DrawDistance` = 0, which is "always", and its marker a
@@ -340,6 +365,8 @@ change:
 
 ![The panel for a tower's marker: SpawnRadius 220 m and PropLodDistances 50,110](images/distances/city-tower-copy.png)
 
+From `examples/city/make-city.py`:
+
 ```python
 TOWERS = {(288.0, -32.0): "50,110", (352.0, 32.0): "30,60"}
 ```
@@ -358,9 +385,9 @@ inside its distance, once the file is in memory.)
 The first two ways keep all versions in memory while the building exists. The third
 keeps only the versions near the building's distance: use it for what is large in
 memory and seen from far. [Levels of detail](lod.md) and
-[Versions by distance](tiles.md#3-versions-by-distance) are the guides.
+[Versions by distance](tiles/radii.md#versions-by-distance) are the guides.
 
-## 7. The ground: pieces
+## The ground: pieces
 
 The draw distance is measured to a mesh's ball, and a mesh is drawn whole or not at
 all. The ground of a tile is one mesh of 128 m: standing on it, you are inside its
@@ -392,7 +419,7 @@ what is drawn is as ragged as the pieces are large:
 
 ### What was measured
 
-In [`examples/draw-distance`](examples.md#draw-distance), a ground of 512 m and 8,192
+In [`examples/draw-distance`](draw-distance.md#the-draw-distance-example), a ground of 512 m and 8,192
 triangles, looking along it from one end, draw distance 60 m. The numbers are
 triangles handed to the graphics hardware:
 
@@ -409,7 +436,8 @@ How to read it:
   a ground in one piece and most of it for pieces. From 64 m to 32 m halves the
   triangles; from 32 m to 16 m gains little more and makes four times the pieces.
 - **Down the third column**: pieces help even without a draw distance, because the
-  pieces behind and beside the camera are skipped (see [9](#9-behind-the-camera)).
+  pieces behind and beside the camera are skipped (see
+  [behind the camera](#behind-the-camera)).
 - The price of small pieces is not in this table: each piece is an entity to look at
   every frame. That is a time, to be measured on a console.
 
@@ -431,11 +459,13 @@ saving is smaller than on the bare ground of the other example. The 14 too far w
 the distance off are cars, bins, lamps and pedestrians: their own distances hold
 without the game's.
 
-## 8. Fog
+## Fog
 
 Without fog the edge of the draw distance is seen: things appear whole, and the
 ground ends in a ragged line. Fog that has closed just inside the distance hides
 both. The city pairs them in one function:
+
+From `examples/city/src/lib.rs`:
 
 ```rust
 /// The fog that goes with a draw distance: it begins at half of it and has closed at
@@ -474,7 +504,7 @@ With the distance at 40 m, 80 m and 120 m, each with its fog:
 Make the sky's lower half and the screen's clear colour the fog's colour, as the city
 does: where the ground is not drawn, that is what shows.
 
-## 9. Behind the camera
+## Behind the camera
 
 A mesh whose ball is wholly outside the camera's view is skipped before any of its
 corners is worked on, with or without a draw distance. The number OUT OF VIEW on
@@ -482,8 +512,8 @@ screen is those meshes (`FrameStats::profile.culled_meshes`).
 
 This too works on whole meshes. A level in one piece is never wholly outside the
 view while the camera stands in it, so all of it is worked on in every frame, the
-half behind the camera included. That is the first line of the table in
-[7](#7-the-ground-pieces): 11,701 triangles for the whole ground against 8,793 in
+half behind the camera included. That is the first line of the table under
+[the ground](#the-ground-pieces): 11,701 triangles for the whole ground against 8,793 in
 pieces of 32 m, with no draw distance at all. Cutting a level into pieces pays twice.
 
 The example counts the meshes outside the view itself, by the renderer's rule, and
@@ -502,7 +532,7 @@ What it found for the things that are not meshes:
 | `Billboard` (the lamps' glows) | Not sent to the graphics hardware and not counted in `FrameStats::billboards`: in all 486 frames that count was the number on screen. It is still placed and sorted on the processor first: 129 times in the tour for a glow off the sides |
 | 2D `Sprite` | Counted in `FrameStats::sprites` although nothing of it is on screen (one sprite, put off the right edge for this) |
 
-## 10. Starting values
+## Starting values
 
 Where to begin when setting up a level. **This table is an example, not a rule.** It
 is what worked in the city on a PC; nothing here has been timed on a console, and the
@@ -521,7 +551,7 @@ here, then measure.
 | Big buildings | Always drawn, with levels of detail | One that vanishes is seen from everywhere |
 | Small things (bins, signs) | Drawn and spawned within 30 to 40 m | Nobody misses them farther off, and there are many |
 
-## 11. When not to use it
+## When not to use it
 
 - **A small level** (a room, an arena, a yard): everything is near. A draw distance
   costs a look at every mesh every frame and saves nothing.
@@ -538,7 +568,7 @@ here, then measure.
 
 A game that uses none of this has none of its code.
 
-## 12. Try changing
+## Try changing
 
 Each row was tried in the city by making the change and running it. The first three
 are keys in the running game (d-pad left and right: the distance; d-pad up: the
@@ -553,7 +583,17 @@ pieces; d-pad down: the fog); the numbers are the tour's at the street corner.
 | A bin's spawn radius | `BIN_SPAWN` in `make-city.py`: 40 → 60, then `make-city.sh` | The bin 48 m ahead exists at the start, for 53 frames without being drawn (26 before), and is gone at 70 m instead of 49 m. Three checks say so by failing |
 | A tower's distances | `"50,110"` → `"20,40"` in `make-city.py` | The first tower stays in its coarsest version for the whole tour: the street passes 41 m from it. One check fails |
 
-## 13. What the city measured
+## Common mistakes
+
+| What you see | Why | Do |
+|---|---|---|
+| A thing first appears nearer than its draw distance | Its spawn radius is smaller: it did not exist yet | A spawn radius a little above the draw distance |
+| A tile arrives with its things already in view | The load radius is too near the spawn radius | The spawn radius plus one tile |
+| The draw distance saves next to nothing | The ground is one mesh, or most of the level is "always" | [Cut the ground](#the-ground-pieces); count what is drawn with `FrameStats` |
+| A building vanishes and everybody sees it | It follows the game's draw distance | `DrawDistance` = 0 on its root, and levels of detail |
+| `SpawnRadius` on a prop does nothing | It is read before the prop's file is | Put it on the marker in the tile |
+
+## What the city measured
 
 On a PC, and the same on the web page except where said.
 
@@ -594,3 +634,10 @@ draw distance of 80 m, and 15 % without one. The draw distance and the levels of
 detail have already taken most of what a building hides: what is far behind it is
 either not drawn or drawn in 10 triangles. A city with a longer view and richer
 buildings would give another answer.
+
+## Related chapters
+
+- [The city example](city.md): how to run it, and its code file by file.
+- [A world in tiles](tiles.md) and [two radii](tiles/radii.md): the first two distances.
+- [Draw distance](draw-distance.md), [Levels of detail](lod.md),
+  [Occluders](occluders.md), [Fog](effects/fog.md).

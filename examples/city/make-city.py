@@ -585,7 +585,7 @@ def export(made_tiles, assets):
             continue
         # A tile is exported round its own middle: moved there, and back. Blender
         # writes a whole copy of a prop under each of its instances, which the converter
-        # then leaves out again (docs/workflow/addon-copies.md); with 20 buildings a
+        # then leaves out again (docs/workflow/copies-and-rules.md); with 20 buildings a
         # tile that is most of the file, so here the markers are exported as the plain
         # empties the converter makes of them anyway.
         shift = middles.get(home.name)

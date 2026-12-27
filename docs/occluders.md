@@ -24,25 +24,29 @@ level 82 % fewer triangles are drawn.
 Not run on a console yet: the numbers on this page are from a PC, where the counts of
 meshes and triangles are the same as a console's and the times are not.
 
-## Contents
+## In this chapter
 
-1. [Switch it on](#1-switch-it-on)
-2. [How the engine decides](#2-how-the-engine-decides)
-3. [What makes a good occluder](#3-what-makes-a-good-occluder)
-4. [From Blender](#4-from-blender)
-5. [What the game can read](#5-what-the-game-can-read)
-6. [Seeing what it does](#6-seeing-what-it-does)
-- [When it pays, and when it does not](#when-it-pays-and-when-it-does-not)
-- [A walk through the example](#a-walk-through-the-example)
-- [Three ways of not drawing, side by side](#three-ways-of-not-drawing-side-by-side)
-- [Try changing](#try-changing)
-- [The rules](#the-rules)
-- [Limits](#limits)
-- [What it costs](#what-it-costs)
+- [Occluders: not drawing what is hidden](#occluders-not-drawing-what-is-hidden)
+  - [Switch it on](#switch-it-on)
+  - [How the engine decides](#how-the-engine-decides)
+  - [What makes a good occluder](#what-makes-a-good-occluder)
+  - [What the game can read](#what-the-game-can-read)
+  - [Seeing what it does](#seeing-what-it-does)
+  - [When it pays, and when it does not](#when-it-pays-and-when-it-does-not)
+  - [Three ways of not drawing, side by side](#three-ways-of-not-drawing-side-by-side)
+  - [The rules](#the-rules)
+  - [Try changing](#try-changing), [Common mistakes](#common-mistakes), [Limits](#limits),
+    [What it costs](#what-it-costs)
+- [The `Occluder`, `OccluderMargin` and `OccluderOnly` properties](#the-occluder-occludermargin-and-occluderonly-properties)
+- [The `occluders` example](#the-occluders-example)
 
-## 1. Switch it on
+## Occluders: not drawing what is hidden
+
+### Switch it on
 
 Two things: a resource for the game, and a component on each thing that hides.
+
+In outline (not from an example):
 
 ```rust
 // Once: occlusion is on.
@@ -55,9 +59,11 @@ commands.spawn((Mesh3d::new(tower, GREY), place, Occluder::from_mesh()));
 Nothing happens with only one of the two. Remove the resource to switch occlusion off:
 everything is drawn again in the same frame.
 
-In the example the blocks get their `Occluder` from the level (section 4), so the
+In the example the blocks get their `Occluder` from the level ([its Blender properties](#the-occluder-occludermargin-and-occluderonly-properties)), so the
 whole of it in the game's code is one line where the app is built and one function
 with the settings:
+
+From `examples/occluders/src/lib.rs`:
 
 ```rust
     .add_plugins(Ps2Plugin)
@@ -70,6 +76,8 @@ with the settings:
     .insert_resource(settings())
 ```
 
+From `examples/occluders/src/lib.rs`:
+
 ```rust
 fn settings() -> Occlusion {
     Occlusion::new()
@@ -81,11 +89,11 @@ fn settings() -> Occlusion {
 | `max_occluders` | 8 | How many occluders a frame uses at most: those that cover most of the picture. Every mesh in view is tested against each of them, so the cost grows with it. At most 16 |
 | `min_screen_size` | 0.02 | The share of the picture an occluder must cover to be used at all: 0.02 is a fiftieth of the screen. One that covers little hides little |
 | `every` | 1 | The occluders are chosen once in this many frames. In between the same ones are used, from where they and the camera are now, so nothing goes wrong: a better occluder is only taken up a few frames late. Worth raising in a level with hundreds of occluders |
-| `from` | `DrawFrom::Camera` | Where things are hidden from. Leave it alone in a game: anything else leaves out what the camera can see. It is for looking at occlusion from outside (section 6) |
+| `from` | `DrawFrom::Camera` | Where things are hidden from. Leave it alone in a game: anything else leaves out what the camera can see. It is for looking at occlusion from outside ([below](#seeing-what-it-does)) |
 
 Each has a builder method: `Occlusion::new().max_occluders(4).every(8)`.
 
-## 2. How the engine decides
+### How the engine decides
 
 Once a frame, after everything has moved and the camera is where the frame will be
 drawn from:
@@ -123,7 +131,7 @@ What follows from that, and is worth knowing:
   wall. So an occluder the camera is inside, or nearer to than the corners of its near
   plane are, hides nothing.
 
-## 3. What makes a good occluder
+### What makes a good occluder
 
 **Large, near and solid.** A building at the roadside. A wall round a yard. A hill
 between two valleys. The side of a canyon. A parked lorry, a closed gate, a ship: an
@@ -147,8 +155,8 @@ you can see it. So:
 **The mistake: something with a hole.** An arch has two pillars and a beam. The box of
 its mesh is a wall: mark it, and everything you should see through the arch is gone.
 Nothing warns you: the engine cannot know that the box is not solid. If a thing
-vanishes where it should be seen, look for the occluder in front of it (section 6
-shows a line to it). An arch can still hide things: mark each pillar by itself.
+vanishes where it should be seen, look for the occluder in front of it
+([the debug lines](#seeing-what-it-does) lead to it). An arch can still hide things: mark each pillar by itself.
 
 **Let it go into the ground.** The outline of a box has a bottom edge too. A box that
 stops exactly at the ground hides nothing that reaches below that edge as the camera
@@ -159,6 +167,8 @@ the ground.
 
 In code, with the box given:
 
+In outline (not from an example):
+
 ```rust
 // A hill: no mesh of its own here, a box 60 m long, 8 m high and 24 m deep inside it.
 commands.spawn((
@@ -167,57 +177,12 @@ commands.spawn((
 ));
 ```
 
-## 4. From Blender
-
-Give the object a custom property `Occluder` and switch it on (a tick box, 1, or
-any word but `off`, `no` and `false`: the one rule for every property that switches
-something on). The game says once that
-the property is this component:
-
-```rust
-App::new()
-    .add_plugins(Ps2Plugin)
-    .property::<Occluder>("Occluder")
-```
-
-([Your own properties as components](BLENDER.md#your-own-properties-as-components).)
-
-| Property | On | Value | |
-|---|---|---|---|
-| `Occluder` | a mesh object | on | The box of the object's mesh is an occluder. The box runs along the object's own axes, so a house turned 30 degrees has a box turned 30 degrees: model the body square to its own axes |
-| `OccluderMargin` | the same object | metres | Taken off every side of that box |
-| `OccluderOnly` | the same object | on | The object is only there to give the box: its mesh is never drawn |
-
-The example's level, as its `make-assets.py` writes it:
-
-| Object | Properties | Why |
-|---|---|---|
-| `Block.N1` to `N6`, `Block.S1` to `S6` | `Occluder` = 1 | Plain boxes, 22 m wide and 20 m deep, sunk 2 m into the ground |
-| `Block.N5` | and `OccluderMargin` = 2 | Its roof sticks out 2 m all round. The box of the mesh is the roof's size from top to bottom: 2 m of air on every side of the body. The margin takes that off |
-| `Arch` | none | One sees through it |
-| `Silo` | `DrawDistance` = 60 | An eight-sided tower, 24 m across: no box. It is drawn, and hides nothing by itself |
-| `Silo.Core` | `Occluder` = 1, `OccluderOnly` = 1, `DrawDistance` = 60 | A plain box modelled inside the silo, 15 m square. It is the silo's occluder and is never drawn |
-
-**Where to put it.** On the object that is the solid body. If a building is one object
-with its balconies and its sign, either give it a margin or model a plain box inside
-it with `OccluderOnly`: the second is always right and costs twelve triangles in the
-file and none in the game.
-
-**A box that stands for something else** (`OccluderOnly`, or an `Occluder::new` on an
-entity without a mesh) goes on hiding when the thing it stands for is no longer drawn:
-the engine does not know they belong together. With a
-[draw distance](draw-distance.md) that matters: give the box the same `DrawDistance`
-property as the thing (as the silo and its core have), and it stops hiding when it is
-out of range itself.
-
-Not for an object the converter cuts into pieces (`DrawCell`) or one with levels of
-detail: the box is measured once, from the mesh the object's own entity has in its
-first frame.
-
-## 5. What the game can read
+### What the game can read
 
 `Occluded` is on every entity with a mesh that was left out for being behind an
 occluder. The engine puts it on and takes it off.
+
+In outline (not from an example):
 
 ```rust
 // Enemies behind a wall think a little less.
@@ -230,6 +195,8 @@ marker it had (nobody saw it then either).
 
 The markers are set in `PostUpdate`, by the last of the engine's late jobs. A system
 in `Update` reads last frame's; one that must read this frame's goes after them:
+
+In outline (not from an example):
 
 ```rust
 app.add_systems(PostUpdate, count_hidden_enemies.after(Ps2Systems::LateJobs));
@@ -247,6 +214,8 @@ app.add_systems(PostUpdate, count_hidden_enemies.after(Ps2Systems::LateJobs));
 
 The example's words on screen are made from it, with the meshes the renderer drew:
 
+From `examples/occluders/src/lib.rs`:
+
 ```rust
 "OCCLUSION ON  OCCLUDERS {}\nDRAWN {} OF {} MESHES IN VIEW\nTRIANGLES {}, LEFT OUT {}",
 left_out.used,
@@ -256,10 +225,12 @@ stats.triangles,
 triangles_left_out(&left_out, &parts, &instances, &meshes),
 ```
 
-## 6. Seeing what it does
+### Seeing what it does
 
 With the `debug` feature of `bevy_ps2` and the `DebugPlugin`
 ([Debugging](debugging.md)), one system draws it all:
+
+In outline (not from an example):
 
 ```rust
 app.add_systems(Update, bevy_ps2::draw_occluders);
@@ -279,6 +250,8 @@ look at a yard: the crates in sight have no cross, the ones behind the corner do
 
 To look at it from outside, hide things from one camera and look from another:
 
+In outline (not from an example):
+
 ```rust
 // What the game's camera would leave out, seen from a camera that flies.
 commands.insert_resource(Occlusion::new().from(DrawFrom::Entity(game_camera)));
@@ -287,7 +260,7 @@ commands.insert_resource(Occlusion::new().from(DrawFrom::Entity(game_camera)));
 With the [fly camera](debugging.md) you then see the world as the game's camera
 leaves it: whole behind you, with the hidden things missing behind each block.
 
-## When it pays, and when it does not
+### When it pays, and when it does not
 
 It pays when large things stand close to the camera and a lot stands behind them:
 
@@ -305,7 +278,7 @@ tested and 215 left out: still worth it over a street of tall blocks, less than 
 the ground. From 400 m up no block covers a fiftieth of the picture, none is used, and
 then no mesh is tested at all: the frame costs the choosing and nothing more.
 
-**A city where it would save little.** [`examples/city`](distances.md) is 97 buildings
+**A city where it would save little.** [`examples/city`](city.md) is 97 buildings
 on tiles of 128 m, with a draw distance, levels of detail and a ground cut into pieces.
 It has no occluders. Its tour estimated what they would save: of the meshes drawn at a
 stop, which are wholly behind **one** building (five lines from the camera to each
@@ -340,69 +313,7 @@ triangles at the places that matter, and leave it out if the difference is small
 When nothing is hidden, the cost that remains is the test: a few multiplications for
 each mesh in view and each occluder in use (see [What it costs](#what-it-costs)).
 
-## A walk through the example
-
-`./x pc occluders --run` opens it in a window: W A S D walk, the mouse looks, Space
-(✕) switches occlusion off and on, F (△) goes up above the street, C (□) shows the
-lines. `./x pc occluders --test` lets it walk by itself and prints this:
-
-```text
-the same view with occlusion on and off (meshes drawn, triangles):
-  place                   occluders  tested  left out   meshes on/off   triangles on/off
-  ALONG THE STREET                7     533   439+72        29    540        589     6745
-  INTO AN ALLEY                   7     177   138+33        15    186        376     2440
-  FACING A BLOCK                  8     152   118+29        13    160        370     2146
-  ACROSS A CORNER                 6     111    75+22        21    118        485     1649
-  PAST THE EAVES                  5     147    91+22        43    156        735     2103
-  THROUGH THE ARCH                4      13     5+0         11     16        365      425
-  NOSE TO A WALL                  3     117     0+0        122    122       1699     1699
-  FROM ABOVE                      0       0     0+0        727    727       8980     8980
-  A BLOCK THE GAME HID            7     152    22+6        130    158       1798     2134
-  WITH A DRAW DISTANCE            6      11     2+2         12     16        363      411
-  FROM A ROOF                     8     441   159+56       230    445       3006     5586
-street level, six places: 2920 triangles with occlusion, 15508 without (82 % fewer)
-the walk: 315 to 723 triangles a frame; left out at most 436 entities and 86 copies; at most 8 occluders
-left out on the walk and looked at from the camera: 106479 things, of which 0 could be seen
-```
-
-"Left out" is entities, then copies of the one `Instances` (the bollards). The run has
-three parts.
-
-**The walk.** The camera goes 185 m along the street, looking from side to side. In
-every frame, everything the engine left out is looked at by the example itself: it
-draws a straight line from the camera to the middle and to each corner of the thing's
-box, and every line must pass through one of the boxes in use. Over the walk that is
-106,479 things, and none could be seen. Two crates slide from yard to yard
-across the street: each goes on sliding while it is left out, and when it comes out
-from behind a block it is where its rule says. A reed sways behind a block: it is left
-out by the ball of its pose, and its animation's time moves on in every frame of that.
-
-**The eleven places.** At each the camera stands for eight frames, four with occlusion
-on and four with it off, and the example reads the finished picture back both times.
-The two checksums must be equal:
-
-```rust
-t.check(
-    "at all eleven places the picture is the same to the pixel with occlusion on and off",
-    different.is_empty() && story.shots.iter().all(|[on, _]| on.picture != 0),
-);
-```
-
-Some of the places are there to go wrong if the engine did:
-
-| Place | What it would catch |
-|---|---|
-| PAST THE EAVES | A box larger than the body: two crates stand under the roof beside the wall, in sight |
-| THROUGH THE ARCH | The arch used as an occluder; and the silo's box, which is smaller than the silo |
-| NOSE TO A WALL | The camera 60 cm from a wall with `near` at 1 m: the wall is cut away and the yard shows through the block. The block must not be used: it is not, and 122 meshes are drawn both ways |
-| A BLOCK THE GAME HID | The block has the game's own `Hidden`: it is not drawn, so it must hide nothing |
-| WITH A DRAW DISTANCE | The game has a `DrawDistance` of 50 m, and the silo, 86 m away, one of its own of 60 m: it is not drawn. A beacon behind it is always drawn (`DrawWithin::ALWAYS`) and shows where the silo was: the silo's box must not hide it, and does not, because it has the silo's distance |
-| FROM ABOVE, FROM A ROOF | See above |
-
-**The timed frames.** The first place again, 120 frames with occlusion on and 120 with
-it off, for the times under [What it costs](#what-it-costs).
-
-## Three ways of not drawing, side by side
+### Three ways of not drawing, side by side
 
 The engine leaves a mesh out for three reasons of its own. They are tried in this
 order, and each spares the next its work:
@@ -423,10 +334,26 @@ out of view is not either; an occluder that is out of range hides nothing. And t
 game's own [`Hidden`](reference.md#hidden) is separate from all three: what the game
 hides stays hidden, and none of the three ever shows it.
 
-[Level of detail](models.md#2-level-of-detail) is a fourth thing and not one of these:
+[Level of detail](lod.md) is a fourth thing and not one of these:
 it draws fewer triangles of what is drawn.
 
-## Try changing
+### The rules
+
+- **Measured by the ball.** A mesh is left out when the ball that holds all of its
+  corners is wholly behind one occluder. A skinned mesh is measured by the ball of
+  this frame's pose.
+- **Only what would be drawn is tested.** Not what is out of view, not what is out of
+  the draw distance.
+- **An occluder that is not drawn hides nothing**: with the game's `Hidden` on it or
+  above it, or with `OutOfDrawRange`. Nor one that is itself wholly behind another.
+- **The game's `Hidden` and the draw distance are separate.** What is behind an
+  occluder is marked `Occluded` and nothing else.
+- **One camera draws a frame**, and things are hidden from where it is this frame,
+  shake and blend included.
+- **First frame.** An `Occluder::from_mesh()` is measured in the first frame the
+  engine sees it and used from the next.
+
+### Try changing
 
 Each row is one change, tried on a PC with `./x pc occluders --test`; the numbers are
 from the table that run prints. A check that fails after a change is not a bug: it is
@@ -455,32 +382,29 @@ places.
 | `EYE` from 1.7 to 12.0 | Still below every roof: as on the ground | 2,874 of 15,570 (82 % fewer). All 22 pass |
 | `EYE` to 40.0 | Above every roof, looking level. The near yards are in sight over the roofs; what is left out is what stands behind a block as seen from above its far edge | 3,836 of 12,044 (69 % fewer). On the walk 62,892 things are left out instead of 106,479. 18 pass, 4 fail, among them the wall the camera is no longer near |
 
-**The level** (`examples/occluders/make-assets.py`, then `python3 examples/occluders/make-assets.py`):
+More rows, edits of the Blender properties, are [under the properties](#try-changing-1).
 
-| Change | What happens | What the run prints |
+### Common mistakes
+
+| What you see | Why | Do |
 |---|---|---|
-| `extras["OccluderMargin"] = EAVES` to `= 0` | The block with eaves has the roof's box from top to bottom: 2 m of air on every side of its walls. The two crates that stand beside its wall under the roof, in plain sight, are gone | `the picture differs at: ["PAST THE EAVES", "A BLOCK THE GAME HID"]`. 20 pass, 2 fail |
-| `= 1` | Half of the air is left, and that is still too much: the same two places differ. A margin must take off all that sticks out | The same two places. 20 pass, 2 fail |
-| The arch an occluder: `add("Arch", arch, 3, (100.0, 0.0, 0.0), {"Occluder": 1})` | **The mistake with a hole.** The box of the arch is a wall across the street, and the crates and the beacon seen through it are gone | `the picture differs at: ["ACROSS A CORNER", "THROUGH THE ARCH", "WITH A DRAW DISTANCE"]`. 19 pass, 3 fail. Note what does *not* fail: "nothing left out could be seen" on the walk. That check draws lines through the boxes, so it believes them as the engine does. Only the picture tells |
-| `Silo.Core` without its `DrawDistance`: `core = {"Occluder": 1, "OccluderOnly": 1}` | The silo leaves at 60 m and its box does not: from 86 m there is no silo, and the beacon behind where it stood is missing too | `the picture differs at: ["WITH A DRAW DISTANCE"]`. 20 pass, 2 fail |
+| Nothing is left out | There is no `Occlusion`, or no `Occluder` in view | Both are needed. The boxes as lines ([above](#seeing-what-it-does)) show which are used |
+| Something in plain sight is gone | An occluder in front of it is not solid there: it has a hole, or its box is larger than the thing | Follow the red line to it; take the `Occluder` off, or give it a margin |
+| An occluder's own building has left at its draw distance and still hides things | The box is an object of its own with no distance | The same `DrawDistance` on both |
+| A thing behind two houses that touch is drawn | One occluder at a time | One long box in both |
+| A crate behind a block is drawn although its box is hidden | The ball round it reaches under the ground or past the corner | Let the block go into the ground |
 
-## The rules
+### Used in
 
-- **Measured by the ball.** A mesh is left out when the ball that holds all of its
-  corners is wholly behind one occluder. A skinned mesh is measured by the ball of
-  this frame's pose.
-- **Only what would be drawn is tested.** Not what is out of view, not what is out of
-  the draw distance.
-- **An occluder that is not drawn hides nothing**: with the game's `Hidden` on it or
-  above it, or with `OutOfDrawRange`. Nor one that is itself wholly behind another.
-- **The game's `Hidden` and the draw distance are separate.** What is behind an
-  occluder is marked `Occluded` and nothing else.
-- **One camera draws a frame**, and things are hidden from where it is this frame,
-  shake and blend included.
-- **First frame.** An `Occluder::from_mesh()` is measured in the first frame the
-  engine sees it and used from the next.
+Every example in which `Occlusion` or `Occluded` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
 
-## Limits
+| Example | Where | What it does there |
+|---|---|---|
+| [`occluders`](#the-occluders-example) | `Occlusion` at `examples/occluders/src/lib.rs` line 316; `Occluded` at line 572 | The whole street; switched on and off to compare |
+
+### Limits
 
 - **One occluder at a time, no fusing.** What is half behind one box and half behind
   the next is drawn. In the example that is why "ALONG THE STREET" still draws 29
@@ -497,13 +421,13 @@ places.
 - **Not run on a console.** What it costs there has not been measured;
   [`console-todo/occluders.md`](../console-todo/occluders.md) says what to measure.
 
-## What it costs
+### What it costs
 
 A game without an `Occlusion` and without an `Occluder` has none of this code: the
 engine's size guard builds three programs that use neither (`hello`, `quads`, `rally`),
 and each is the same size to the byte with this feature in the engine.
 
-**Bytes, for a game that uses it.** Measured by adding the two lines of section 1 to
+**Bytes, for a game that uses it.** Measured by adding the two lines of [Switch it on](#switch-it-on) to
 `examples/cubes`, which has neither a draw distance nor occluders, and building it
 again:
 
@@ -542,3 +466,412 @@ sending it to the graphics chip, and the job itself will be slower than here.
 **Not run on a console.** Neither the cost nor the saving has been measured there.
 [`console-todo/occluders.md`](../console-todo/occluders.md) lists what to measure
 first. Until it has been, treat the 82 % as triangles and not as time.
+
+## The `Occluder`, `OccluderMargin` and `OccluderOnly` properties
+
+### What it does
+
+`Occluder` on a mesh object says "nothing can be seen through the box of this mesh". The
+other two say how the box differs from the mesh.
+
+### Where to put it in Blender
+
+**Where to put it.** On the object that is the solid body. If a building is one object
+with its balconies and its sign, either give it a margin or model a plain box inside
+it with `OccluderOnly`: the second is always right and costs twelve triangles in the
+file and none in the game.
+
+**A box that stands for something else** (`OccluderOnly`, or an `Occluder::new` on an
+entity without a mesh) goes on hiding when the thing it stands for is no longer drawn:
+the engine does not know they belong together. With a
+[draw distance](draw-distance.md) that matters: give the box the same `DrawDistance`
+property as the thing (as the silo and its core have), and it stops hiding when it is
+out of range itself.
+
+Not for an object the converter cuts into pieces (`DrawCell`) or one with levels of
+detail: the box is measured once, from the mesh the object's own entity has in its
+first frame.
+
+### Value and default
+
+| Property | Value | Default | What it does |
+|---|---|---|---|
+| `Occluder` | on or off: a tick box, 1, or any word but `off`, `no` and `false` | off | The box of the object's mesh is an occluder. The box runs along the object's own axes, so a house turned 30 degrees has a box turned 30 degrees: model the body square to its own axes |
+| `OccluderMargin` | a number: metres | 0 | Taken off every side of that box. Below 0 counts as 0 |
+| `OccluderOnly` | on or off | off | The object is only there to give the box: its mesh is never drawn |
+
+The last two are read only beside an `Occluder` that is on.
+
+### What it becomes in the game
+
+An [`Occluder`](reference.md#occluder) on the object's entity, once the game has said
+that the property is this component:
+
+From `examples/occluders/src/lib.rs`:
+
+```rust
+    .property::<Occluder>("Occluder")
+```
+
+It hides nothing until the game has an `Occlusion` ([switch it on](#switch-it-on)).
+
+### Example
+
+The example's level, as its `make-assets.py` writes it:
+
+| Object | Properties | Why |
+|---|---|---|
+| `Block.N1` to `N6`, `Block.S1` to `S6` | `Occluder` = 1 | Plain boxes, 22 m wide and 20 m deep, sunk 2 m into the ground |
+| `Block.N5` | and `OccluderMargin` = 2 | Its roof sticks out 2 m all round. The box of the mesh is the roof's size from top to bottom: 2 m of air on every side of the body. The margin takes that off |
+| `Arch` | none | One sees through it |
+| `Silo` | `DrawDistance` = 60 | An eight-sided tower, 24 m across: no box. It is drawn, and hides nothing by itself |
+| `Silo.Core` | `Occluder` = 1, `OccluderOnly` = 1, `DrawDistance` = 60 | A plain box modelled inside the silo, 15 m square. It is the silo's occluder and is never drawn |
+
+The block with the eaves:
+
+From `examples/occluders/make-assets.py`:
+
+```python
+            extras = {"Occluder": 1}
+            if name == "Block.N5":
+                # ...
+                extras["OccluderMargin"] = EAVES
+```
+
+and the box inside the silo:
+
+From `examples/occluders/make-assets.py`:
+
+```python
+    core = {"Occluder": 1, "OccluderOnly": 1, "DrawDistance": 60}
+    add("Silo.Core", box((-7.5, -SUNK, -7.5), (7.5, 23.5, 7.5)), 4, (130.0, 0.0, 0.0), core)
+```
+
+### The same from code
+
+`Occluder::from_mesh()` is `Occluder` = on, `.margin(2.0)` is `OccluderMargin` = 2 and
+`.only()` is `OccluderOnly`. The engine's own reading of the three is that, word for word:
+
+From `crates/bevy_ps2/src/occluders.rs`:
+
+```rust
+        let occluder =
+            Occluder::from_mesh().margin(all.number("OccluderMargin").unwrap_or(0.0).max(0.0));
+        Some(if all.on("OccluderOnly") {
+            occluder.only()
+        } else {
+            occluder
+        })
+```
+
+### What the converter and the loader do
+
+`properties_of` in `tools/gltf2scene.py` writes the three into the scene file as they
+are. When the object is spawned, `Occluder::from_property` in
+`crates/bevy_ps2/src/occluders.rs` makes the component. The box is measured from the mesh
+in the first frame the engine sees it, and used from the next.
+
+### Try changing
+
+Edits of `examples/occluders/make-assets.py`; run `python3
+examples/occluders/make-assets.py` after each, then `./x pc occluders --test`. A check
+that fails is the example noticing the change. Unchanged, all 22 pass.
+
+| Change | What happens | What the run prints |
+|---|---|---|
+| `extras["OccluderMargin"] = EAVES` to `= 0` | The block with eaves has the roof's box from top to bottom: 2 m of air on every side of its walls. The two crates that stand beside its wall under the roof, in plain sight, are gone | `the picture differs at: ["PAST THE EAVES", "A BLOCK THE GAME HID"]`. 20 pass, 2 fail |
+| `= 1` | Half of the air is left, and that is still too much: the same two places differ. A margin must take off all that sticks out | The same two places. 20 pass, 2 fail |
+| The arch an occluder: `add("Arch", arch, 3, (100.0, 0.0, 0.0), {"Occluder": 1})` | **The mistake with a hole.** The box of the arch is a wall across the street, and the crates and the beacon seen through it are gone | `the picture differs at: ["ACROSS A CORNER", "THROUGH THE ARCH", "WITH A DRAW DISTANCE"]`. 19 pass, 3 fail. Note what does *not* fail: "nothing left out could be seen" on the walk. That check draws lines through the boxes, so it believes them as the engine does. Only the picture tells |
+| `Silo.Core` without its `DrawDistance`: `core = {"Occluder": 1, "OccluderOnly": 1}` | The silo leaves at 60 m and its box does not: from 86 m there is no silo, and the beacon behind where it stood is missing too | `the picture differs at: ["WITH A DRAW DISTANCE"]`. 20 pass, 2 fail |
+
+### Common mistakes
+
+- **On something with a hole** (an arch, a fence): what is behind the hole disappears.
+  Nothing warns you.
+- **On an object with eaves or balconies, without a margin**: what stands under the eaves
+  disappears.
+- **`OccluderMargin` alone**: it does nothing without an `Occluder` that is on.
+- **The property does nothing**: the game did not register `Occluder`, or has no
+  `Occlusion`.
+
+### Used in
+
+Every example in which `"Occluder"`, `"OccluderMargin"` or `"OccluderOnly"` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`occluders`](#the-occluders-example) | `"Occluder"` at `examples/occluders/make-assets.py` line 194; `"OccluderMargin"` at line 201; `"OccluderOnly"` at line 214 | The blocks, one with a margin for its eaves, and an unseen core |
+
+### Limits and messages
+
+- Not for an object the converter cuts into pieces (`DrawCell`) or one with levels of
+  detail: the box is measured once, from the mesh of the object's own entity.
+- Nothing is printed about them. Not run on a console yet.
+
+## The `occluders` example
+
+### What it shows
+
+A street between two rows of six tall blocks, 588 crates in the yards behind them, and one
+camera that walks along it. What stands wholly behind a block is not drawn, and the words
+on the screen count it. ✕ switches it off and on: the picture does not change, the
+numbers do.
+
+![The street: 29 of the 413 meshes in view are drawn, the rest is behind the blocks](images/examples/occluders.png)
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc occluders --run` |
+| In a browser | `./x web occluders --run` |
+| On a console | `./x ps2 occluders --release --run` |
+| Its checks | `./x pc occluders --test`, `./x web occluders --test`, `./x ps2 occluders --release --test` |
+
+### Controls
+
+| Controller | PC keys | What it does |
+|---|---|---|
+| Left stick | W A S D | Walk |
+| Right stick | Mouse | Look |
+| ✕ | Space | Occlusion off and on |
+| △ | F | Up above the street and down again |
+| □ | C | The occluders' boxes as lines, with a line from everything left out to the box that hides it |
+| R1 held | E | Run |
+
+### Its assets
+
+Two files, both written by `make-assets.py`: the level `LVL_Street.glb` (the ground, the
+twelve blocks, the arch, the silo and the box inside it, with their
+[properties](#the-occluder-occludermargin-and-occluderonly-properties)) and `CH_Reed.glb`, a reed of
+two boxes on two bones that sways. The crates, bollards and beacons are made in code.
+
+### A tour of the source
+
+**The program** registers two properties and inserts one resource; that is all the game
+does for occlusion ([switch it on](#switch-it-on)). Its systems:
+
+From `examples/occluders/src/lib.rs`:
+
+```rust
+    .add_systems(Update, (script, control, slide, sway, hud).chain())
+    .add_systems(First, (note, checks).chain());
+```
+
+**`setup`** spawns the level, the crates in the yards, and what is there to be tested: two
+crates that slide, two beacons that are always drawn, ninety bollards from one entity and
+two reeds. The bollards show that copies are left out one by one:
+
+From `examples/occluders/src/lib.rs`:
+
+```rust
+    let bollard = meshes.add(Mesh::cuboid(Vec3::new(0.3, 1.0, 0.3)));
+    let mut bollards = Instances::new(Mesh3d::new(bollard, Color(235, 235, 235)), 90);
+    for n in 0..90 {
+        bollards.push(Transform::from_xyz(-89.0 + n as f32 * 2.0, 0.5, 32.5));
+    }
+    commands.spawn(bollards);
+```
+
+**`control`** is the player's camera. Switching occlusion off is taking the resource away:
+
+From `examples/occluders/src/lib.rs`:
+
+```rust
+    if pad.just_pressed(GamepadButton::South) {
+        if occlusion.is_some() {
+            commands.remove_resource::<Occlusion>();
+        } else {
+            commands.insert_resource(settings());
+        }
+    }
+```
+
+**`slide`** and **`sway`** move the crates and the reeds in every frame, drawn or not.
+
+**`script`** plays the run in place of a player, and **`note`** writes down what each frame
+drew. The run has three parts. `./x pc occluders --test` lets it walk by itself and prints this:
+
+```text
+the same view with occlusion on and off (meshes drawn, triangles):
+  place                   occluders  tested  left out   meshes on/off   triangles on/off
+  ALONG THE STREET                7     533   439+72        29    540        589     6745
+  INTO AN ALLEY                   7     177   138+33        15    186        376     2440
+  FACING A BLOCK                  8     152   118+29        13    160        370     2146
+  ACROSS A CORNER                 6     111    75+22        21    118        485     1649
+  PAST THE EAVES                  5     147    91+22        43    156        735     2103
+  THROUGH THE ARCH                4      13     5+0         11     16        365      425
+  NOSE TO A WALL                  3     117     0+0        122    122       1699     1699
+  FROM ABOVE                      0       0     0+0        727    727       8980     8980
+  A BLOCK THE GAME HID            7     152    22+6        130    158       1798     2134
+  WITH A DRAW DISTANCE            6      11     2+2         12     16        363      411
+  FROM A ROOF                     8     441   159+56       230    445       3006     5586
+street level, six places: 2920 triangles with occlusion, 15508 without (82 % fewer)
+the walk: 315 to 723 triangles a frame; left out at most 436 entities and 86 copies; at most 8 occluders
+left out on the walk and looked at from the camera: 106479 things, of which 0 could be seen
+```
+
+"Left out" is entities, then copies of the one `Instances` (the bollards). The run has
+three parts.
+
+**The walk.** The camera goes 185 m along the street, looking from side to side. In
+every frame, everything the engine left out is looked at by the example itself: it
+draws a straight line from the camera to the middle and to each corner of the thing's
+box, and every line must pass through one of the boxes in use. Over the walk that is
+106,479 things, and none could be seen. Two crates slide from yard to yard
+across the street: each goes on sliding while it is left out, and when it comes out
+from behind a block it is where its rule says. A reed sways behind a block: it is left
+out by the ball of its pose, and its animation's time moves on in every frame of that.
+
+**The eleven places.** At each the camera stands for eight frames, four with occlusion
+on and four with it off, and the example reads the finished picture back both times.
+The two checksums must be equal:
+
+From `examples/occluders/src/lib.rs`:
+
+```rust
+t.check(
+    "at all eleven places the picture is the same to the pixel with occlusion on and off",
+    different.is_empty() && story.shots.iter().all(|[on, _]| on.picture != 0),
+);
+```
+
+Some of the places are there to go wrong if the engine did:
+
+| Place | What it would catch |
+|---|---|
+| PAST THE EAVES | A box larger than the body: two crates stand under the roof beside the wall, in sight |
+| THROUGH THE ARCH | The arch used as an occluder; and the silo's box, which is smaller than the silo |
+| NOSE TO A WALL | The camera 60 cm from a wall with `near` at 1 m: the wall is cut away and the yard shows through the block. The block must not be used: it is not, and 122 meshes are drawn both ways |
+| A BLOCK THE GAME HID | The block has the game's own `Hidden`: it is not drawn, so it must hide nothing |
+| WITH A DRAW DISTANCE | The game has a `DrawDistance` of 50 m, and the silo, 86 m away, one of its own of 60 m: it is not drawn. A beacon behind it is always drawn (`DrawWithin::ALWAYS`) and shows where the silo was: the silo's box must not hide it, and does not, because it has the silo's distance |
+| FROM ABOVE, FROM A ROOF | See above |
+
+**The timed frames.** The first place again, 120 frames with occlusion on and 120 with
+it off, for the times under [What it costs](#what-it-costs).
+
+### What it checks
+
+22 checks in its source (`./x pc occluders --test` runs them and prints each with `ok` or
+`FAIL`):
+
+- the Blender property made an occluder of each of the twelve blocks, and of nothing else
+  but the silo's box
+- each box was measured from its mesh: 22 by 20 m, from 2 m under the ground to the roof
+- the block with eaves has its margin of 2 m
+- the silo's box is an occluder only: its mesh was taken off, the silo's own stays
+- on the walk, things behind the blocks were left out in nearly every frame
+- nothing left out could be seen: every line to it passes through an occluder
+- everything left out carries the marker Occluded
+- never more than eight occluders in a frame
+- each bollard of the Instances is left out by itself
+- a crate goes on sliding while it is left out
+- and comes back where its rule puts it
+- the reed behind a block is left out by the ball of its pose, and its animation goes on
+- at all eleven places the picture is the same to the pixel with occlusion on and off
+- with occlusion off nothing is left out and nothing carries the marker
+- at street level fewer meshes and fewer triangles are drawn at every place
+- over the six street-level places, more than half of the triangles are left out
+- the meshes not drawn are exactly those left out
+- nose to a wall, the camera cuts into the block: it is not used, and what shows through
+  it is drawn
+- from 400 m above no block covers a fiftieth of the picture: none is used, no mesh is
+  tested, all are drawn
+- from a roof the blocks are used and every mesh in view is tested; fewer than half stand
+  behind one
+- a block the game has hidden hides nothing
+- with a draw distance, an occluder out of range hides nothing: the beacon behind the silo
+  is drawn
+
+The first four are about the Blender properties; the next eight about the walk (what is
+left out is really hidden, is marked, and goes on living); the rest about the eleven
+places, the most important being that the two pictures are the same to the pixel.
+
+### Ideas to change
+
+The tables under [Try changing](#try-changing) and [the properties'](#try-changing-1)
+have fourteen edits. Four to begin with:
+
+| Change | What happens |
+|---|---|
+| `Occlusion::new()` in `settings` → `Occlusion::new().max_occluders(1)` | One block hides its own yard and no more: 34 % fewer triangles in place of 82 %. 6 checks fail |
+| `.every(8)` added there | Nothing to see, and the same table. All 22 pass |
+| `const EYE: f32 = 1.7;` → `40.0` | Above the roofs: 69 % fewer triangles. 4 checks fail |
+| The arch made an occluder in `make-assets.py` | What is seen through it is gone. 3 checks fail |
+
+### Uses
+
+| Feature or property | Where in this example |
+|---|---|
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 415 |
+| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 612; `.animation` at line 617 |
+| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 617 |
+| [Bones and skins](animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 728 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/properties.json` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 292 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 296 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 322 |
+| [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Street.glb` |
+| [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Reed.glb` |
+| [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 307; `DebugDraw` at line 575 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 472 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 288 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 289 |
+| [Draw distance: only what is near is drawn](draw-distance.md#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 88; `DrawWithin` at line 297; `OutOfDrawRange` at line 732 |
+| [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](draw-distance.md#the-drawdistance-drawradius-and-drawcell-properties) | `"DrawDistance"` at `make-assets.py` line 213 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 510; `GamepadButton` at line 521 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 478 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 349; `Camera3d` at line 327 |
+| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 393 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 475 |
+| [Occluders: not drawing what is hidden](#occluders-not-drawing-what-is-hidden) | `Occlusion` at `src/lib.rs` line 316; `Occluded` at line 572 |
+| [The `Occluder`, `OccluderMargin` and `OccluderOnly` properties](#the-occluder-occludermargin-and-occluderonly-properties) | `"Occluder"` at `make-assets.py` line 194; `"OccluderMargin"` at line 201; `"OccluderOnly"` at line 214 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 896 |
+
+- **Engine types:** [`AnimationPlayer`](reference.md#animationplayer),
+  [`Camera3d`](reference.md#camera3d), [`ClearColor`](reference.md#clearcolor),
+  [`Clock`](reference.md#clock), [`Color`](reference.md#color),
+  [`DebugDraw`](reference.md#debugdraw), [`DebugPlugin`](reference.md#debugplugin),
+  [`Display`](reference.md#display), [`DisplaySettings`](reference.md#displaysettings),
+  [`DrawDistance`](reference.md#drawdistance), [`DrawWithin`](reference.md#drawwithin),
+  [`FrameStats`](reference.md#framestats), [`Hidden`](reference.md#hidden),
+  [`Instances`](reference.md#instances), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
+  [`Occluded`](reference.md#occluded), [`Occluder`](reference.md#occluder),
+  [`Occlusion`](reference.md#occlusion), [`OcclusionStats`](reference.md#occlusionstats),
+  [`OutOfDrawRange`](reference.md#outofdrawrange),
+  [`PropertyApp`](reference.md#propertyapp), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Scenes`](reference.md#scenes), [`Skin`](reference.md#skin),
+  [`Text`](reference.md#text). Crates: `ps2-rt`, `ps2-gs`, `bevy_ps2`.
+
+### Console status
+
+Not run on a console yet. It links for the console; what to run and measure there is in
+[console-todo/occluders.md](../console-todo/occluders.md).
+
+### Files
+
+- `examples/occluders/src/lib.rs`: the program
+- `examples/occluders/make-assets.py`: the script that makes its assets (run it again to
+  change them)
+- `examples/occluders/assets/`: what the game reads by name; `properties.json`;
+  `characters/`: `CH_Reed.glb`; `levels/`: `LVL_Street.glb`
+
+### See also
+
+- [`draw-distance`](draw-distance.md#the-draw-distance-example): leaving things out by
+  distance.
+- [`city`](city.md#the-city-example): a larger level that would gain little from
+  occluders, with the count.
+- [The examples' gallery](gallery.md) runs it in a web page with its code beside it.
+
+## Related chapters
+
+- [Draw distance](draw-distance.md) and [the three distances](distances.md): what to use
+  in a world where nothing stands in the way.
+- [Levels of detail](lod.md): fewer triangles for what is drawn.
+- [Debugging](debugging.md): the lines that show the boxes.
+- Reference: [`Occlusion`](reference.md#occlusion), [`Occluder`](reference.md#occluder),
+  [`Occluded`](reference.md#occluded), [`OcclusionStats`](reference.md#occlusionstats).
