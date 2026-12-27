@@ -12,11 +12,13 @@
 //! - [`FlyCamera`]: a free camera.
 //! - [`DebugTime`]: pause, single frames, slow motion, through Bevy's `Time<Virtual>`.
 //! - [`DebugKeys`]: the button combinations that switch each of them.
+mod blast;
 mod draw;
 mod fly;
 mod hits;
 mod overlay;
 
+pub use blast::draw_blasts;
 pub use draw::DebugDraw;
 pub use fly::FlyCamera;
 pub use hits::draw_hit_areas;

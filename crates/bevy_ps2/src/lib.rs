@@ -106,6 +106,7 @@ mod attach;
 mod audio;
 mod autosave;
 mod billboard;
+mod blast;
 mod camera;
 mod climb;
 mod collide;
@@ -177,6 +178,7 @@ pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
 pub use billboard::Billboard;
+pub use blast::{Blast, BlastHit, BlastOnDeath, BlastOnHit, BlastWalls, Blasted, Falloff};
 pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
@@ -189,7 +191,7 @@ pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
-    draw_hit_areas,
+    draw_blasts, draw_hit_areas,
 };
 pub use follow::{Follow2d, SpringFollow, spring_toward};
 pub use grab::{
