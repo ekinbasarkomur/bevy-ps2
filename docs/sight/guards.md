@@ -199,9 +199,9 @@ Patrol, Chase (frame 117), Search (314), Return (414), Patrol (604).
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| ROW-SEARCH5 |
-| ROW-NOSEARCH |
-| ROW-SPEED9 |
+| `SEARCH_SECONDS` 2.0 → 5.0 | It searches until frame 564, and is still on its way back when the run ends | 19 passed, 2 failed: "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "it walked back to its post and patrols again" |
+| `Guard::Search` → `Guard::Return` | It turns back the moment it gives up: Patrol, Chase, Return, Patrol | 19 passed, 2 failed: "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "it searched for the two seconds of its Delay, turning round, and saw nothing" |
+| The guard: `.speeds(3.0, 3.8, 1.5)` → `.speeds(3.0, 9.0, 1.5)` | It has gone further when it gives up, and is still walking back when the run ends | 18 passed, 3 failed: "the guard chases what it sees: its MoveIntent takes it after the player", "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "it walked back to its post and patrols again" |
 
 ### Common mistakes
 
@@ -506,9 +506,9 @@ the edits to each feature. A few more, in the same file:
 
 | Change | What happens |
 |---|---|
-| ROW-SPRING |
-| ROW-DEADZONE2 |
-| ROW-IDEA-CONE |
+| The drone: `.settling(0.8)` → `.settling(0.1)` | The drone is never more than 0.13 m behind the player, instead of 1.5. 1 check fails |
+| `RADAR_DEAD_ZONE` 9.0 → 0.0 | The radar scrolls with every step of the player. 1 check fails |
+| `GUARD_CONE` 0.9 → 0.3 | The guard sees the player 6 frames later, when it has turned further; the rest goes the same way. All checks pass |
 
 ### Uses
 

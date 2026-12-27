@@ -240,19 +240,19 @@ Put it back with `git checkout examples/guards`.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| ROW-MEMORY |
-| ROW-CONE |
-| ROW-RANGE |
-| ROW-EVERY50 |
-| ROW-WALL |
-| ROW-BLOCKED |
-| ROW-SPEED |
+| The guard: `.memory(GUARD_MEMORY)` taken out | It forgets the moment the player is out of its range: it stops on frame 239, 75 frames sooner, and searches where it stands | 20 passed, 1 failed: "outrun past its range, it ran on to where it last saw ..." |
+| `GUARD_CONE` 0.9 → 3.2, more than half a turn to each side | It sees behind its back too: it chases from frame 3 and never loses the player (the second picture) | 15 passed, 6 failed: "behind the guard's back, well within its range, the player is not seen", "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "the guard turned round at the end of its beat, saw the ...", "outrun past its range, it ran on to where it last saw ..." and 2 more |
+| `GUARD_RANGE` 8.5 → 3.0 | The player is never within 3 metres in front of it: it patrols all the time | 15 passed, 6 failed: "behind the guard's back, well within its range, the player is not seen", "the guard chases what it sees: its MoveIntent takes it after the player", "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "the guard turned round at the end of its beat, saw the ..." and 2 more |
+| The guard: `.every(2)` → `.every(50)` | It looks once a second: it sees the player 24 frames later, and runs to where the player was at its last look | 19 passed, 2 failed: "the guard chases what it sees: its MoveIntent takes it after the player", "the guard turned round at the end of its beat, saw the ..." |
+| The wall: its height 3.0 → 0.8 (`Vec3::new(6.0, 3.0, 2.0)`) | The sentry sees over it, and never loses the player | 19 passed, 2 failed: "a wall hides the player from the sentry four metres away", "the sentry told of it twice: seen, then lost" |
+| The guard: `.cone(GUARD_CONE)` → `.cone(GUARD_CONE).blocked_by(INTRUDER)` | Nothing changes: the player's own collider is on the layer that hides things now, and what is looked at is never in its own way | All 21 pass |
+| The guard: `.speeds(3.0, 3.8, 1.5)` → `.speeds(3.0, 9.0, 1.5)` | It catches up with the player and is 0.8 m behind on frame 200; it loses the player 36 frames later than before, on frame 350 | 18 passed, 3 failed: "the guard chases what it sees: its MoveIntent takes it after the player", "five states, each entered once: Patrol, Chase, Search, Return, Patrol", "it walked back to its post and patrols again" |
 
-![The guard in blue walks away from the white player behind it](images/sight/guards-behind.png)
-*`guards` as it is, frame 100: the player stands two metres behind the guard's back,
-well inside its 8.5 m, and is not seen.*
+![The yard from above: the player stands at the bottom left, the guard walks up the left side with its back to the player; the top line reads PATROL: SEES NOTHING](images/sight/guards-behind.png)
+*`guards` as it is, frame 100: the player stands behind the guard's back, within its
+8.5 m, and is not seen.*
 
-![The same moment with a cone of 3.2 radians: the guard is red and has turned on the player](images/sight/guards-all-round.png)
+![The same moment: the guard stands beside the player; the top line reads CHASE: SEES YOU AT 1 M](images/sight/guards-all-round.png)
 *The same frame with `GUARD_CONE` at 3.2 (more than π: all round). The guard saw the
 player at once.*
 
@@ -365,8 +365,8 @@ Run on `examples/guards` like the rows above.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| ROW-LAYER |
-| ROW-SENTRYCONE |
+| The player: `.with_layers(INTRUDER, 0)` → `.with_layers(1, 0)` | The sentry looks for a layer nobody is on now, and sees nobody. The guard, which looks for the player itself, chases as before | 19 passed, 2 failed: "the sentry, looking for a layer, sees the player's collider in the open", "the sentry told of it twice: seen, then lost" |
+| The sentry: `.range(SENTRY_RANGE)` → `.range(SENTRY_RANGE).cone(1.05)` | It no longer looks all round: the player walks by outside its cone | 19 passed, 2 failed: "the sentry, looking for a layer, sees the player's collider in the open", "the sentry told of it twice: seen, then lost" |
 
 ## Many viewers: taking turns
 
@@ -414,8 +414,8 @@ again, and one viewer may wait a few frames longer, once.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| ROW-EVERY1 |
-| ROW-HEIGHTS |
+| The cameras: `.every(CAMERAS as u8)` → `.every(1)` | Each looks in every frame: 160 looks each instead of 20, eight a frame instead of one | 20 passed, 1 failed: "eight cameras that look every eighth frame: one look a frame, each in its turn" |
+| The cameras: `.heights(0.0, 0.0)` taken out | They look from 1.6 m above their lenses, at a point a metre above the drone, and see it all the same: nothing is in between | All 21 pass |
 
 ## Asking yourself: `sees`
 
@@ -588,7 +588,7 @@ The first row was run on `examples/workflow`; the others follow from
 
 | Change | What happens |
 |---|---|
-| ROW-LOOKFOR-TYPO |
+| `examples/workflow/make-assets.py`: `"LookFor": "Door"` → `"Dor"` | The game prints "LookFor: there is no object called 'Dor'", the post gets no component, and the check "a property naming another object became a component" fails |
 | `LineOfSight = Door` (text where the layers' number is expected) | No component: `value.number()?` ends `from_property`. The name goes in `LookFor` |
 | `LineOfSight = 0` | A viewer that looks for no layer: it never sees anything, and still costs its turn |
 | Both `LineOfSight` and `LookFor` on one object, both registered | One component: the `LookFor` rule runs later and its `LineOfSight` replaces the other |

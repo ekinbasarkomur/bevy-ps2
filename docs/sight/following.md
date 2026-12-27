@@ -223,7 +223,7 @@ row was run on `examples/guards`.
 | `FollowSpeed = 0`, or negative | The camera never moves: `step` allows a move of at most `speed × seconds`, and takes at least 0 |
 | `FollowSpeed = fast` (text) | As if missing |
 | Two objects with `Follow2d` | Each moves the one camera in turn, every frame: the later one wins. Use one |
-| ROW-DEADZONE |
+| In `examples/guards`: `RADAR_DEAD_ZONE` 9.0 → 0.0, which is what the property gives | The radar scrolls with every step of the player. 1 check fails |
 
 ### Common mistakes
 

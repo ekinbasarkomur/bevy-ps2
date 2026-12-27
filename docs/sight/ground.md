@@ -158,10 +158,10 @@ Each row is one change to `examples/guards/src/lib.rs`, run on a PC
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| ROW-REACH1 |
-| ROW-NOROT |
-| ROW-DRONE2 |
-| ROW-LIFT |
+| The crate: `GroundProbe::new(5.0)` → `new(1.0)` | The ramp is more than a metre below: nothing is found, and the crate stays where it was | 19 passed, 2 failed: "GroundProbe found the ramp under the crate: its height there and the slope's normal", "the crate lies on the slope, along it" |
+| `at.rotation = Quat::from_rotation_arc(Vec3::Y, ground.normal);` → `Quat::IDENTITY` | The crate stands on the ramp upright, one edge in it | 20 passed, 1 failed: "the crate lies on the slope, along it" |
+| The drone: `GroundProbe::new(10.0)` → `new(2.0)` | The ground is 3.5 m below: the probe finds none | 20 passed, 1 failed: "the drone's probe has the flat ground 3.5 m under it" |
+| The crate: `GroundProbe::new(5.0)` → `new(5.0).lift(3.0)` | Nothing changes: the line starts 3 m above the crate, and there is no ceiling for it to find | All 21 pass |
 
 ### Common mistakes
 
