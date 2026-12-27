@@ -188,23 +188,21 @@ impl Occluder {
 }
 
 impl crate::FromProperty for Occluder {
-    /// `Occluder` = any number but 0: the box of the object's mesh. `OccluderMargin`
-    /// beside it is the margin in metres; `OccluderOnly` (any number but 0) takes the
-    /// mesh off, see [`Occluder::only`]. 0 and text make nothing.
+    /// `Occluder` switched on (see [`Value::is_on`]: anything but 0 and `off`): the box
+    /// of the object's mesh. `OccluderMargin` beside it is the margin in metres;
+    /// `OccluderOnly`, switched on, takes the mesh off, see [`Occluder::only`].
     #[inline]
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        if value.number()? == 0.0 {
+        if !value.is_on() {
             return None;
         }
         let occluder =
             Occluder::from_mesh().margin(all.number("OccluderMargin").unwrap_or(0.0).max(0.0));
-        Some(
-            if all.number("OccluderOnly").is_some_and(|only| only != 0.0) {
-                occluder.only()
-            } else {
-                occluder
-            },
-        )
+        Some(if all.on("OccluderOnly") {
+            occluder.only()
+        } else {
+            occluder
+        })
     }
 }
 
@@ -1338,8 +1336,13 @@ mod tests {
             made(1.0, &with("OccluderOnly", 0.0)),
             Some(Occluder::from_mesh())
         );
-        let text = Value::Text(alloc::string::String::from("yes"));
-        assert_eq!(Occluder::from_property(&text, &none), None);
+        // On and off by the one rule for every switch.
+        let text = |word: &str| Value::Text(alloc::string::String::from(word));
+        assert_eq!(
+            Occluder::from_property(&text("on"), &none),
+            Some(Occluder::from_mesh())
+        );
+        assert_eq!(Occluder::from_property(&text("off"), &none), None);
         // A box from a mesh is not known until it has been measured; `only` is for
         // those alone.
         assert!(!Occluder::from_mesh().measured());

@@ -24,6 +24,11 @@ Nothing here is needed for a first game: `./x pc <game> --run` works with none o
 `./x <ps2|pc|web> <game> [options]`; `<game>` is a folder in `games/` or `examples/`,
 or the path of a game [in a folder of its own](own-repository.md).
 
+`./x props <game>` is the one other shape: it writes the game's
+`assets/properties.json`, the list of its kinds and properties for the Blender add-on
+and the converter's checks, and builds nothing else. Every ordinary build does the same
+first when the game's registrations changed ([The list file](workflow/list-file.md)).
+
 | Option | Platforms | Default | What it does | Guide |
 |---|---|---|---|---|
 | (none) | all | | Builds a debug program: overflow checks and debug assertions stay in | [Getting started](getting-started.md) |
@@ -32,6 +37,7 @@ or the path of a game [in a folder of its own](own-repository.md).
 | `--test` | all | off | Builds, runs the game's own checks, and exits with their result (0 is a pass) | [Testing a game](testing.md#running-tests) |
 | `--iso` | ps2 | off | Also makes a disc image, `target/ps2/<debug or release>/<game>.iso` | [Disc images](disc-images.md) |
 | `--report` | all | off | Lists the meshes, textures, sounds and sizes against a PS2's budgets, instead of the one line every build prints | [Performance](performance.md#the-build-report) |
+| `--no-props` | all | off | Skips the step that writes `assets/properties.json` before the build | [The list file](workflow/list-file.md) |
 | `--features=<list>` | all | none | Cargo features for this build, separated by commas: `--features=bevy_ps2/frame-log` | [Cargo features](#5-cargo-features) |
 | `--opt=<setting>` | ps2, with `--release` | `default` | The compiler setting: `default`, `size`, `size-one-unit`, `size-fast-frame`, `size-fast-engine`, or `all` for every one in turn with a table of sizes | [Build settings](build-settings.md) |
 
@@ -57,6 +63,7 @@ id = "SLUS_990.42"     # the game's ID on a disc image
 test_frames = 6000     # the web test gives up after this many frames
 ram_mb = 64            # PC and web only: more memory than a PS2 has
 vram_mb = 8            # PC and web only: more video memory than a PS2 has
+unknown_kind = "warn"  # an object whose `Kind` the game does not have is a warning, not the end of the build
 ```
 
 | Key | Value | Default | What it does | Guide |
@@ -80,6 +87,7 @@ Set one in front of the command: `PS2_REGION=ntsc ./x pc display --test`.
 | Variable | Value | Default | What it does | Guide |
 |---|---|---|---|---|
 | `PS2HOSTNAME` | an IP address | none (needed) | The console's address, for `./x ps2 … --test` and `--run` | [Getting started](getting-started.md) |
+| `PS2_PROPS` | a file's path | not set | Read by a game built with the `describe` feature, on a PC: it writes its kinds and properties to that file as JSON and ends without running. `./x props` and every build set it for the list step; nobody sets it by hand | [The list file](workflow/list-file.md) |
 | `PS2DEV_IMAGE` | a Docker image's name | `ps2dev-local` | The image with the PS2 toolchain, used by `./x ps2` and `--iso` | [Getting started](getting-started.md) |
 | `BEVY_PS2_HOME` | a folder | the tag named in the game's `Cargo.toml`, fetched | For a game in its own repository: the engine checkout its `./x` uses | [A game in its own repository](own-repository.md#how-the-game-finds-the-engine) |
 | `PS2_TEST_FRAMES` | whole number | `test_frames`, else 3000 | The web test's frame limit for one run | [Testing](testing.md#a-longer-self-test-on-the-web) |
@@ -132,6 +140,7 @@ crates of the engine (`ps2-rt`, `ps2-gs`, `ps2-pad`, `ps2-audio`, `ps2-image`,
 |---|---|---|---|---|
 | `window` | The PC build in a window, with the keyboard as the controller and sound from the speakers | Nothing on a console or the web: its code is for PC builds only | `./x pc <game> --run` switches it on for you. Tests run without it | [Getting started](getting-started.md) |
 | `debug` | The debugging tools (`DebugPlugin`): lines and labels over the picture, the frame time overlay, a fly camera, pause and single frames | Code in the program, and time each frame while they draw. A game that does not ask has none of it compiled in | A feature of your own that names it, so a release leaves it out: see the guide | [Debugging](debugging.md#6-keep-it-out-of-a-release) |
+| `describe` | For the tools, not for games: the descriptions of fields and kinds (`about`, `range`, `group`, `KindInfo`) and the code that writes them out when `PS2_PROPS` is set | Nothing in a game: only the list step builds with it, on a PC, in `target/describe/` | `./x props <game>`, and every `./x` build of a game that registers kinds or properties, switch it on for that step | [The list file](workflow/list-file.md) |
 | `frame-log` | For measuring, not for games: sums every timing counter of `FrameStats` over a range of frames, prints them as one block and ends the program | Ends the program after the last frame of the range | `./x ps2 <game> --release --features=bevy_ps2/frame-log` | [Performance](performance.md#measuring-a-whole-run) |
 | `reflect` | Bevy's reflection (types that can be looked into at run time, `App::register_type`) | About 430 KiB of a console program, measured. Nothing in the engine uses it | `bevy_ps2 = { workspace = true, features = ["reflect"] }` in the game's `Cargo.toml` | [Performance](performance.md#what-a-game-pays-for-what-it-does-not-use) |
 
@@ -165,7 +174,10 @@ What an artist sets in Blender (custom properties and names) is in
 | Tool | Options | What it does | Guide |
 |---|---|---|---|
 | `tools/assets.py <assets-folder> <out-folder>` | none | Prepares a whole assets folder as `./x` does | [Assets](assets.md#tools-you-can-run-by-hand) |
-| `tools/gltf2scene.py scene.glb [out-folder [prefix]]` | `--max-size=<pixels>` (default 256): the longest side a texture may keep. `--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom`, `--ledge-cell` (each `=<number>`): the rule for grab points, see [Collision](collision.md#2d-grab-points-and-vaulting). `--lod-settings=<file>`: the `lod.toml` to read. `--lod-cache=<folder>`: where simplified meshes are remembered between builds | One Blender export to a `.scn` scene file and its textures | [Assets](assets.md#tools-you-can-run-by-hand), [Automatic levels of detail](lod.md) |
+| `tools/gltf2scene.py scene.glb [out-folder [prefix]]` | `--max-size=<pixels>` (default 256): the longest side a texture may keep. `--ledge-top`, `--ledge-wall`, `--ledge-length`, `--ledge-drop`, `--ledge-headroom`, `--ledge-cell` (each `=<number>`): the rule for grab points, see [Collision](collision.md#2d-grab-points-and-vaulting). `--lod-settings=<file>`: the `lod.toml` to read. `--lod-cache=<folder>`: where simplified meshes are remembered between builds. `--properties=<file>`: the game's `properties.json`, to check every custom property against; `--unknown-kind=warn`: a `Kind` the game does not have is then a warning, not an error ([Checks](workflow/validation.md)) | One Blender export to a `.scn` scene file and its textures | [Assets](assets.md#tools-you-can-run-by-hand), [Automatic levels of detail](lod.md) |
+| `tools/props.py merge <game.json> <out.json> --game=<name>` | `--self-test`: checks the rules and the converter's checks on `examples/workflow` | Joins what a game registered with the engine's table into `assets/properties.json`; also the checks the converter and the Blender add-on share | [The list file](workflow/list-file.md), [Checks](workflow/validation.md) |
+| `tools/blender/build-addon.sh [out.zip]` | | Makes the Blender add-on's zip, `target/bevy_ps2_props.zip` | [Installing the add-on](workflow/addon-install.md) |
+| `tools/blender/test-addon.sh [blender]` | | Tests the add-on in a Blender without a window | [Installing the add-on](workflow/addon-install.md#testing-it) |
 | `tools/img2qoi.py picture.png [out.qoi]` | none | One picture to `.qoi` | [Assets](assets.md#tools-you-can-run-by-hand) |
 | `tools/lod.py --self-test` | | Checks the simplifier that makes the levels of detail | [Automatic levels of detail](lod.md#how-it-works) |
 | `tools/build-report.py <converted-assets-folder>` | `--full`: the lists, not one line. `--name=<game>`. `--elf=<file>` or `--wasm=<file>`: the program, for its size | What a build holds against a PS2's budgets | [Performance](performance.md#the-build-report) |

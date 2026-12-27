@@ -101,6 +101,7 @@ Then the rest, in any order:
 |---|---|
 | [collision.md](collision.md) | Shapes, triggers, sweeps |
 | [ragdoll.md](ragdoll.md) | Ragdolls, ropes and chains: the cost of a step |
+| [city.md](city.md) | The three distances in a city: frame time by draw distance and piece size, with and without fog, the cost of the distance test, level-of-detail distances, a tile arriving |
 | [camera.md](camera.md) | Camera rigs |
 | [2d.md](2d.md) | Tile maps, sprite sheets, the 2D camera |
 | [ui.md](ui.md) | The UI kit, and `menu` on it |
@@ -117,7 +118,8 @@ Then the rest, in any order:
 | [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
-| [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 29 checks of `examples/lifecycle`, at 50 and at 60 Hz |
+| [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 35 checks of `examples/lifecycle`, at 50 and at 60 Hz |
+| [engine-round.md](engine-round.md) | The round of engine fixes: ordering by name, messages under a pause, what is off the screen, the first-frame jump, removed layers |
 | [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |

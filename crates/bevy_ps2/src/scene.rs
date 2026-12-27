@@ -134,6 +134,13 @@ pub enum SceneError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneId(u32);
 
+#[cfg(test)]
+impl SceneId {
+    pub(crate) const fn for_test(number: u32) -> SceneId {
+        SceneId(number)
+    }
+}
+
 struct Material {
     color: Color,
     opacity: u8,
@@ -176,6 +183,57 @@ impl Object {
     }
 }
 
+/// An object of a scene made by hand for a test: its name, its parent's place in the
+/// list, and its properties.
+#[cfg(test)]
+pub(crate) type TestObject<'a> = (&'a str, Option<usize>, &'a [(&'a str, Value)]);
+
+#[cfg(test)]
+impl Scenes {
+    /// A scene made by hand for a test: each object's name, parent and properties,
+    /// and which of its objects are markers of which prop scenes.
+    pub(crate) fn scene_for_test(
+        &mut self,
+        objects: &[TestObject],
+        props: &[(usize, SceneId)],
+    ) -> SceneId {
+        let objects: Vec<Object> = objects
+            .iter()
+            .map(|(name, parent, properties)| Object {
+                properties: properties
+                    .iter()
+                    .map(|(name, value)| (String::from(*name), value.clone()))
+                    .collect(),
+                ..Object::for_test(String::from(*name), *parent)
+            })
+            .collect();
+        let mut by_name: Vec<u16> = (0..objects.len() as u16).collect();
+        by_name.sort_unstable_by(|&a, &b| name_order(&objects, a, b));
+        SceneId(self.scenes.push(SceneData {
+            materials: Vec::new(),
+            meshes: Vec::new(),
+            objects,
+            clips: Vec::new(),
+            armatures: Vec::new(),
+            collision: None,
+            props: props.to_vec(),
+            by_name,
+            ledges: None,
+        }))
+    }
+}
+
+#[cfg(test)]
+impl Scenes {
+    /// A scene of these objects and nothing else, for a test in another module.
+    pub(crate) fn add_objects_for_test(&mut self, objects: Vec<Object>) -> SceneId {
+        SceneId(self.scenes.push(SceneData {
+            objects,
+            ..SceneData::empty()
+        }))
+    }
+}
+
 /// The value of a custom property: a number (an on/off switch arrives as 1 or 0) or text.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
@@ -202,14 +260,37 @@ impl Value {
         }
     }
 
-    /// Whether it is switched on: a number other than 0, or any text but "" and
-    /// "false" (an on/off switch in Blender arrives as 1 or 0).
+    /// Whether it is switched on. Off is the number 0 (a tick box in Blender that is
+    /// not ticked arrives as 0), and the words `off`, `no`, `false`, `0` and no text at
+    /// all, in capitals or not, with spaces around them or not. Anything else is on.
+    ///
+    /// Every property that only switches something on is read through this, by the
+    /// engine (`SpawnPoint`, `ColliderMarker`, `Trigger`, `NoFog`) and by the converter
+    /// (`NoGrab`, `Ledge`, `NoAutoLod`); use it, or [`Properties::on`], for your own:
+    ///
+    /// ```
+    /// # use bevy_ps2::Value;
+    /// assert!(Value::Number(1.0).is_on() && Value::Text("sphere".into()).is_on());
+    /// assert!(!Value::Number(0.0).is_on() && !Value::Text(" Off ".into()).is_on());
+    /// ```
     pub fn is_on(&self) -> bool {
         match self {
             Value::Number(value) => *value != 0.0,
-            Value::Text(value) => !value.is_empty() && !value.eq_ignore_ascii_case("false"),
+            Value::Text(value) => {
+                let word = value.trim();
+                !["", "0", "off", "no", "false"]
+                    .iter()
+                    .any(|off| word.eq_ignore_ascii_case(off))
+            }
         }
     }
+}
+
+/// Whether the switch `name` is among `properties` and on (see [`Value::is_on`]).
+fn switched_on(properties: &[(String, Value)], name: &str) -> bool {
+    properties
+        .iter()
+        .any(|(n, value)| n == name && value.is_on())
 }
 
 /// An object's custom properties from Blender, by name.
@@ -226,9 +307,27 @@ impl Properties {
         self.find(name)
     }
 
-    /// Whether the object has a property by that name.
+    /// Whether the object has a property by that name, whatever its value. For a
+    /// property that switches something on, ask [`on`](Self::on).
     pub fn has(&self, name: &str) -> bool {
         self.find(name).is_some()
+    }
+
+    /// Whether the switch `name` is there and on: there, and not 0, not an unticked
+    /// box, and not one of the words `off`, `no`, `false` ([`Value::is_on`]).
+    ///
+    /// ```
+    /// # use bevy_ps2::{Properties, Value};
+    /// let properties = Properties(vec![
+    ///     ("Trigger".into(), Value::Number(1.0)),
+    ///     ("NoFog".into(), Value::Text("off".into())),
+    /// ]);
+    /// assert!(properties.on("Trigger"));
+    /// assert!(!properties.on("NoFog") && properties.has("NoFog"));
+    /// assert!(!properties.on("SpawnPoint"));
+    /// ```
+    pub fn on(&self, name: &str) -> bool {
+        switched_on(&self.0, name)
     }
 
     /// The property as a number, if it is one.
@@ -853,14 +952,11 @@ fn blend_of(properties: &[(String, Value)]) -> Option<Blend> {
 }
 
 fn is_collider(object: &Object) -> bool {
-    object
-        .properties
-        .iter()
-        .any(|(name, _)| name == "ColliderMarker")
+    switched_on(&object.properties, "ColliderMarker")
 }
 
 fn is_trigger(object: &Object) -> bool {
-    object.properties.iter().any(|(name, _)| name == "Trigger")
+    switched_on(&object.properties, "Trigger")
 }
 
 /// Whether an object's meshes are left out of the picture: collision surfaces and
@@ -1785,7 +1881,10 @@ impl Scenes {
             .iter()
             .enumerate()
             .filter_map(move |(number, object)| {
-                let (_, value) = object.properties.iter().find(|(n, _)| n == "SpawnPoint")?;
+                let (_, value) = object
+                    .properties
+                    .iter()
+                    .find(|(n, value)| n == "SpawnPoint" && value.is_on())?;
                 let name = match value {
                     Value::Text(name) => name.as_str(),
                     Value::Number(_) => object.name.as_str(),
@@ -2063,7 +2162,7 @@ impl Scenes {
                 number("ScrollU").unwrap_or(0.0),
                 number("ScrollV").unwrap_or(0.0),
             );
-            let no_fog = object.properties.iter().any(|(key, _)| key == "NoFog");
+            let no_fog = switched_on(&object.properties, "NoFog");
             for (n, part) in parts.iter().enumerate() {
                 let part = data.part(part);
                 let part = if n == 0 {
@@ -2120,7 +2219,7 @@ impl Scenes {
             if !object.properties.is_empty() {
                 let properties = Properties(object.properties.clone());
                 let mut entity = commands.entity(entity);
-                if properties.has("SpawnPoint") {
+                if properties.on("SpawnPoint") {
                     entity.insert(SpawnPoint);
                 }
                 if let Some(speed) = properties.number("Rotate") {
@@ -2129,7 +2228,7 @@ impl Scenes {
                 if collider {
                     entity.insert(ColliderMarker);
                 }
-                if properties.has("Trigger") {
+                if properties.on("Trigger") {
                     // A box as large as the object's mesh, or for an empty one metre
                     // each way from its middle; the object's scale stretches either.
                     let (offset, half) = object.bounds.unwrap_or((Vec3::ZERO, Vec3::ONE));
@@ -3056,6 +3155,46 @@ mod tests {
             by_name,
             ledges: None,
         }
+    }
+
+    #[test]
+    fn a_switch_is_off_for_nothing_zero_and_the_words_for_off() {
+        let text = |text: &str| Value::Text(String::from(text));
+        for off in ["", "0", "off", "Off", "OFF", " no ", "false", "False"] {
+            assert!(!text(off).is_on(), "{off:?}");
+        }
+        assert!(!Value::Number(0.0).is_on());
+        for on in ["on", "yes", "true", "1", "sphere", "north gate", "offside"] {
+            assert!(text(on).is_on(), "{on:?}");
+        }
+        assert!(Value::Number(1.0).is_on() && Value::Number(-0.5).is_on());
+        // The engine's own switches are read that way.
+        let mut scenes = Scenes::default();
+        let yard = SceneId(scenes.scenes.push(scene_of(&[
+            ("A", None, 0.0, &[("SpawnPoint", text("off"))]),
+            ("B", None, 1.0, &[("SpawnPoint", Value::Number(0.0))]),
+            ("C", None, 2.0, &[("SpawnPoint", Value::Number(1.0))]),
+            ("D", None, 3.0, &[("SpawnPoint", text("north gate"))]),
+            ("E", None, 4.0, &[("ColliderMarker", text("no"))]),
+            ("F", None, 5.0, &[("ColliderMarker", text("yes"))]),
+            ("G", None, 6.0, &[("Trigger", text("false"))]),
+            ("H", None, 7.0, &[("Trigger", text("sphere"))]),
+            ("I", None, 8.0, &[("Trigger", Value::Number(0.0))]),
+        ])));
+        let names: Vec<&str> = scenes.spawn_points(yard).map(|(name, _)| name).collect();
+        assert_eq!(names, ["C", "north gate"]);
+        let objects = scenes.objects_of(yard);
+        let unseen: Vec<&str> = objects
+            .iter()
+            .filter(|object| is_unseen(object))
+            .map(|object| object.name.as_str())
+            .collect();
+        assert_eq!(unseen, ["F", "H"]);
+        // And a game's own, by name.
+        let properties = Properties(objects[0].properties.clone());
+        assert!(properties.has("SpawnPoint") && !properties.on("SpawnPoint"));
+        assert!(Properties(objects[3].properties.clone()).on("SpawnPoint"));
+        assert!(!properties.on("Trigger"));
     }
 
     fn yard() -> (Scenes, SceneId) {

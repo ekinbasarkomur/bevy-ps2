@@ -53,9 +53,10 @@ impl Default for AimTarget {
 
 impl crate::FromProperty for AimTarget {
     /// `AimTarget` = a number is the priority (a switch's on is 1, text is 0);
-    /// `AimHeight` beside it lifts the aim point.
+    /// `AimHeight` beside it lifts the aim point. Off (0, not ticked, `off`) is not a
+    /// target ([`Value::is_on`]).
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        Some(AimTarget {
+        value.is_on().then_some(AimTarget {
             priority: value.number().unwrap_or(0.0),
             offset: Vec3::Y * all.number("AimHeight").unwrap_or(0.0),
         })

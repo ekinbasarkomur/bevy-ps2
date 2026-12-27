@@ -1,0 +1,21 @@
+[package]
+name = "workflow"
+description = "A yard laid out the way Blender exports it and set up by kinds: each kind one Rust type in a file of its own (a guard that walks a round, a crate, a lamp, a door), typed fields with defaults, a prop whose copies change a value, references to other objects, Ready in order, a spawner of bots, and the list of properties the tools read."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[package.metadata.ps2]
+# The level LVL_Wrong names a kind that does not exist, on purpose: the converter says
+# so and goes on, and the game shows what such an object is at run time.
+unknown_kind = "warn"

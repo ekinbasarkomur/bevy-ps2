@@ -1,0 +1,22 @@
+[package]
+name = "city"
+description = "A small city that shows the three distances at work: tiles loaded round the player, things spawned inside their spawn radius and drawn inside their draw distance. Buildings in three levels of detail, cars that drive on while nobody sees them, bins that exist only up close, each set up in Blender and built by a kind; fog, draw distance and the size of the ground's pieces change at a key press, with the counts on screen."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+# The photo tour instead of the tour: for the pictures of docs/distances.md
+# (tools/doc-shots/city-frames.sh).
+shots = []

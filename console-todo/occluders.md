@@ -36,7 +36,7 @@ measured on a console".
 - **The job's own cost.** `FrameStats::profile.late_micros` with occlusion on and off,
   same view: the run's last 240 frames stand at the first place and print the two
   means ("before drawing"). It passes over about 730 mesh entities, tests the 533 in
-  view against 7 occluders, and tests 90 copies. On a PC it is about 35 microseconds.
+  view against 7 occluders, and tests 90 copies. On a PC it is 34 to 97 microseconds (six runs on a busy machine).
   If it is over a millisecond on the console, try `max_occluders(4)` (the table in the
   guide says what that loses: little), and look at `occlude_with` in
   `crates/bevy_ps2/src/occluders.rs`: the planes are `Vec3A` and the loop has no

@@ -87,6 +87,7 @@ fn always(
     time: Res<Time>,
     real: Res<Time<Real>>,
     gamepads: Query<&Gamepad>,
+    mut whispers: MessageWriter<Whisper>,
     mut log: ResMut<Log>,
     mut facts: ResMut<Facts>,
 ) {
@@ -139,16 +140,17 @@ Each row was tried on `examples/lifecycle` by making the change and running
 | Move a setup system from `Startup` to `Update` (tried with `build`) | It runs every frame and spawns its 59 texts each time: 4,662 texts after 80 frames, all drawn on top of each other. Nothing warns you. `Startup` is what makes it "once" |
 | Move a system from `Update` to `OnEnter(Game::Playing)` (tried with `welcome`) | It runs once, in the frame play begins (frame 11), and never again: it no longer sees the stars that come later |
 | Take `bevy_state::app::StatesPlugin` out of `add_plugins` | The program stops while the app is built: "The `StateTransition` schedule is missing. Did you forget to add StatesPlugin or DefaultPlugins before calling init_state?" |
-| Run with `PS2_REGION=ntsc` | Same order, all 29 checks pass; a frame of `Time` is 16.666666 ms instead of 20 ms, and the half-second timer rings in frame 52 instead of frame 46 |
+| Run with `PS2_REGION=ntsc` | Same order, all 35 checks pass; a frame of `Time` is 16.666666 ms instead of 20 ms, and the half-second timer rings in frame 52 instead of frame 46 |
 
 ## Common mistakes
 
 - **Looking for the object's script.** There is none. Find the component, then search
   for the systems whose queries name it.
 - **Expecting `Startup` before everything.** The first state's `OnEnter` runs first.
-- **Putting game code in `First` or `Last`.** The engine reads input and draws there,
-  and a game cannot say "before" or "after" those systems: see
-  [The engine's place](engine.md#what-a-game-cannot-order-against).
+- **Putting game code in `First` or `Last` without an order.** The engine reads input
+  and draws there. Say which side of that the system belongs on, with
+  `.after(Ps2Systems::ReadInput)` or `.after(Ps2Systems::Draw)`: see
+  [The engine's place](engine.md#ordering-against-the-engine).
 
 ## See it in
 

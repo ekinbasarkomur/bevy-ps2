@@ -1,9 +1,10 @@
 #!/bin/bash
-# Makes the pictures of Blender in docs/images/blender/ again.
+# Makes the pictures of Blender in docs/images/blender/, docs/images/workflow/ and
+# docs/images/distances/ again.
 #
 #   tools/doc-shots/run.sh [path-to-blender]
 #
-# It opens a Blender window for about half a minute, on a small scene the script builds
+# It opens a Blender window three times, for about half a minute each time, on a small scene the script builds
 # in memory, and closes it. Blender runs with a settings folder of its own, made new in
 # a temporary folder: your own settings, add-ons and list of recent files are neither
 # read nor changed, and none of them can end up in a picture. Needs Blender 5.1 (the
@@ -21,3 +22,18 @@ export BLENDER_USER_CONFIG=$WORK/config BLENDER_USER_SCRIPTS=$WORK/scripts
 "$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/blender_shots.py -- "$WORK/raw" > "$WORK/shots.log" 2>&1
 grep "doc-shots:" "$WORK/shots.log" || true
 python3 tools/doc-shots/crop.py "$WORK/raw" docs/images/blender
+# The add-on's panel (docs/workflow/), on the yard of examples/workflow built in a game
+# folder inside the temporary one.
+mkdir -p "$WORK/addon" "$WORK/game"
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/workflow_shots.py -- "$WORK/addon" "$WORK/game" > "$WORK/addon.log" 2>&1
+grep "doc-shots:.*\(failed\|stopped\)" "$WORK/addon.log" || true
+# Collections inside collections, in the Outliner (docs/workflow/addon-roles.md).
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/nesting_shots.py -- "$WORK/addon" > "$WORK/nesting.log" 2>&1
+grep "doc-shots:" "$WORK/nesting.log" || true
+python3 tools/doc-shots/crop.py "$WORK/addon" docs/images/workflow --addon
+# The city of examples/city in Blender (docs/distances.md), from a copy of its folder
+# inside the temporary one.
+mkdir -p "$WORK/city-shots" "$WORK/city-game"
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/city_shots.py -- "$WORK/city-shots" "$WORK/city-game" > "$WORK/city.log" 2>&1
+grep "doc-shots:.*\(failed\|stopped\)" "$WORK/city.log" || true
+python3 tools/doc-shots/crop.py "$WORK/city-shots" docs/images/distances --city

@@ -1,0 +1,13 @@
+schema_version = "1.0.0"
+
+id = "bevy_ps2_props"
+version = "0.1.0"
+name = "bevy-ps2 properties"
+tagline = "Kinds, typed properties, levels of detail and export for bevy-ps2 games"
+maintainer = "bevy-ps2 contributors"
+type = "add-on"
+blender_version_min = "4.2.0"
+license = ["SPDX:MIT"]
+
+[permissions]
+files = "Reads the game's list of properties and exports into its assets folder"

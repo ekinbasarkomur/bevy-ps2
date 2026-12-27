@@ -743,7 +743,9 @@ fn probe(world: &mut World, state: &mut State, _: Duration) {
 /// `app.property::<Hitbox>("Hitbox")`: a capsule from the object's own place along its
 /// −z. The property's number is the radius; beside it `HitLength` (metres along −z, 0
 /// for a ball), `Damage` (the amount, 1 unless set), `DamageKind`, `Knock`, and `Mask`
-/// (which collider layers it hits; all unless set). Switched off, as from
+/// (which collider layers it hits; all unless set). With `HitHalf` (three numbers, the
+/// metres it reaches each way) it is a box round the object's place instead, and the
+/// radius and length are not used. Switched off, as from
 /// [`Hitbox::capsule`]: a [`HitboxWindow`] or the game switches it on.
 impl crate::FromProperty for Hitbox {
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
@@ -757,16 +759,57 @@ impl crate::FromProperty for Hitbox {
             Some(mask) => HitFilter::mask(mask as u16),
             None => HitFilter::ALL,
         };
-        Some(Hitbox::capsule(Vec3::ZERO, end, radius, damage).with_filter(filter))
+        // (A vector's axes are turned on the way from Blender: a size has no sign.)
+        let shape = match all.get("HitHalf").and_then(Value::vector3) {
+            Some(half) => HitShape::Box {
+                centre: Vec3::ZERO,
+                half: half.abs(),
+            },
+            None => HitShape::Capsule {
+                a: Vec3::ZERO,
+                b: end,
+                radius,
+            },
+        };
+        Some(Hitbox::new(shape, damage).with_filter(filter))
+    }
+}
+
+/// `app.property_in_scene::<Hitbox>("Hitbox")` instead of `app.property`: the same hit
+/// area, and `HitOwner` beside it names the object it attacks for (the character whose
+/// blade it is), which is then never hit by it ([`Hitbox::owned_by`]).
+impl crate::FromScene for Hitbox {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        use crate::FromProperty;
+        let Some(mut hitbox) = Hitbox::from_property(value, all) else {
+            return;
+        };
+        hitbox.owner = all
+            .text("HitOwner")
+            .filter(|name| !name.is_empty())
+            .and_then(|name| scene.entity(name));
+        entity.insert(hitbox);
     }
 }
 
 /// `app.property::<HitboxWindow>("HitboxWindow")`: on between two animation events.
 /// The property's text is the name of the event that switches the hitbox on, and
 /// `HitboxWindowOff` beside it the one that switches it off; a switch or a number
-/// instead of text, or no `HitboxWindowOff`, means `hit_on` and `hit_off`.
+/// instead of text, or no `HitboxWindowOff`, means `hit_on` and `hit_off`. With
+/// `HitboxTo` beside it (seconds, after `HitboxFrom`, which is 0 unless set) it is a
+/// timed window instead ([`HitboxWindow::time`]): on for that stretch after each
+/// [`HitboxWindow::start`], whatever the animation says.
 impl crate::FromProperty for HitboxWindow {
     fn from_property(value: &Value, all: &Properties) -> Option<Self> {
+        let from = all.number("HitboxFrom").unwrap_or(0.0);
+        if let Some(to) = all.number("HitboxTo").filter(|&to| to > from) {
+            return Some(HitboxWindow::time(from, to));
+        }
         let on = value.text().unwrap_or("hit_on");
         let off = all.text("HitboxWindowOff").unwrap_or("hit_off");
         Some(HitboxWindow::events(
@@ -1052,5 +1095,51 @@ mod tests {
         assert_eq!(window, HitboxWindow::events("cut", "done"));
         let usual = HitboxWindow::from_property(&Value::Number(1.0), &Properties::default());
         assert_eq!(usual, Some(HitboxWindow::events("hit_on", "hit_off")));
+    }
+
+    #[test]
+    fn a_box_a_timed_window_and_an_owner_from_properties() {
+        use crate::FromProperty;
+        use crate::properties::place_for_test;
+        use alloc::string::String;
+        let text = |text: &str| Value::Text(String::from(text));
+        let all = Properties(alloc::vec![
+            (String::from("Hitbox"), Value::Number(0.2)),
+            (String::from("HitLength"), Value::Number(1.2)),
+            // As the converter hands it over: Blender's (0.5, 1, 0.25) with its axes turned.
+            (String::from("HitHalf"), text("0.5 0.25 -1")),
+            (String::from("HitboxFrom"), Value::Number(0.1)),
+            (String::from("HitboxTo"), Value::Number(0.3)),
+            (String::from("HitOwner"), text("Guard")),
+        ]);
+        let hitbox = Hitbox::from_property(&Value::Number(0.2), &all).unwrap();
+        let half = Vec3::new(0.5, 0.25, 1.0);
+        assert_eq!(
+            hitbox.shape,
+            HitShape::Box {
+                centre: Vec3::ZERO,
+                half
+            }
+        );
+        assert_eq!(hitbox.owner, None);
+        let window = HitboxWindow::from_property(&text("cut"), &all).unwrap();
+        assert_eq!(window, HitboxWindow::time(0.1, 0.3));
+        // An end that is not after the start is no timed window: the events again.
+        let events = Properties(alloc::vec![(String::from("HitboxTo"), Value::Number(0.0))]);
+        let window = HitboxWindow::from_property(&text("cut"), &events).unwrap();
+        assert_eq!(window, HitboxWindow::events("cut", "hit_off"));
+        // The owner, by the rule that waits for the scene.
+        let mut world = World::new();
+        world.insert_resource(jobs::Jobs::default());
+        let (guard, blade, loose) = (
+            world.spawn_empty().id(),
+            world.spawn_empty().id(),
+            world.spawn_empty().id(),
+        );
+        place_for_test::<Hitbox>(&mut world, blade, "Hitbox", &all, &[("Guard", guard)]);
+        let made = world.get::<Hitbox>(blade).unwrap();
+        assert_eq!((made.owner, made.shape), (Some(guard), hitbox.shape));
+        place_for_test::<Hitbox>(&mut world, loose, "Hitbox", &all, &[]);
+        assert_eq!(world.get::<Hitbox>(loose).unwrap().owner, None);
     }
 }

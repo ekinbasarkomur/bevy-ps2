@@ -19,6 +19,8 @@ The example is [`examples/occluders`](../examples/occluders/src/lib.rs): a stree
 between two rows of tall blocks with 588 crates in the yards behind them. At street
 level 82 % fewer triangles are drawn.
 
+![The example on screen: a street between two rows of blocks](images/examples/occluders.png)
+
 Not run on a console yet: the numbers on this page are from a PC, where the counts of
 meshes and triangles are the same as a console's and the times are not.
 
@@ -162,7 +164,9 @@ commands.spawn((
 
 ## 4. From Blender
 
-Give the object a custom property `Occluder` with the value 1. The game says once that
+Give the object a custom property `Occluder` and switch it on (a tick box, 1, or
+any word but `off`, `no` and `false`: the one rule for every property that switches
+something on). The game says once that
 the property is this component:
 
 ```rust
@@ -175,9 +179,9 @@ App::new()
 
 | Property | On | Value | |
 |---|---|---|---|
-| `Occluder` | a mesh object | any number but 0 | The box of the object's mesh is an occluder. The box runs along the object's own axes, so a house turned 30 degrees has a box turned 30 degrees: model the body square to its own axes |
+| `Occluder` | a mesh object | on | The box of the object's mesh is an occluder. The box runs along the object's own axes, so a house turned 30 degrees has a box turned 30 degrees: model the body square to its own axes |
 | `OccluderMargin` | the same object | metres | Taken off every side of that box |
-| `OccluderOnly` | the same object | any number but 0 | The object is only there to give the box: its mesh is never drawn |
+| `OccluderOnly` | the same object | on | The object is only there to give the box: its mesh is never drawn |
 
 The example's level, as its `make-assets.py` writes it:
 
@@ -218,6 +222,13 @@ fn think(enemies: Query<&mut Enemy, Without<Occluded>>) { .. }
 It is looked at again in every frame the entity is in view and in range. While the
 entity is out of view, or out of the draw distance, it is not tested and keeps the
 marker it had (nobody saw it then either).
+
+The markers are set in `PostUpdate`, by the last of the engine's late jobs. A system
+in `Update` reads last frame's; one that must read this frame's goes after them:
+
+```rust
+app.add_systems(PostUpdate, count_hidden_enemies.after(Ps2Systems::LateJobs));
+```
 
 `OcclusionStats` says what the last frame did:
 
@@ -288,6 +299,38 @@ The example shows the last three in numbers. From a roof 60 m up, 441 meshes are
 tested and 215 left out: still worth it over a street of tall blocks, less than from
 the ground. From 400 m up no block covers a fiftieth of the picture, none is used, and
 then no mesh is tested at all: the frame costs the choosing and nothing more.
+
+**A city where it would save little.** [`examples/city`](distances.md) is 97 buildings
+on tiles of 128 m, with a draw distance, levels of detail and a ground cut into pieces.
+It has no occluders. Its tour estimated what they would save: of the meshes drawn at a
+stop, which are wholly behind **one** building (five lines from the camera to each
+mesh's ball, all stopped by the building's collision box; an estimate on the generous
+side).
+
+| Stop | Draw distance | Triangles behind one building |
+|---|---|---|
+| The start, looking down the long street | 80 m | 86 of 1,666 (5 %) |
+| The square, looking at the hall | 80 m | 210 of 1,814 (12 %) |
+| The corner | 80 m | 30 of 908 (3 %) |
+| The end | 80 m | 30 of 1,510 (2 %) |
+| The corner | off | 420 of 2,808 (15 %) |
+
+So in that city occluders would save 2 to 12 % of the triangles, and 15 % with the
+draw distance off. That is little: about what the test of every mesh costs, or less.
+The draw distance and the levels of detail have already taken what a building hides:
+what is far behind it is not drawn at all, or drawn in ten triangles. And its streets
+are wide and its buildings apart, so much of what is near shows between them.
+([The numbers where they were measured](distances.md#hidden-behind-buildings).)
+
+This page's example saves 82 % because it is the other kind of level: blocks 22 m wide
+and 18 to 30 m high with alleys of 8 m between them, nearly 600 things in the yards
+right behind them, and no draw distance. Expect occluders to pay in a level like that:
+narrow streets between blocks much taller and wider than the gaps, with a lot standing
+close behind them; rooms and corridors behind thick walls; a canyon or a walled yard.
+Expect little where a draw distance already ends the view a block or two away, where
+the buildings stand apart, or where what is behind them is cheap. **Measure before
+marking a level**: switch occlusion on, read `OcclusionStats` and the frame's
+triangles at the places that matter, and leave it out if the difference is small.
 
 When nothing is hidden, the cost that remains is the test: a few multiplications for
 each mesh in view and each occluder in use (see [What it costs](#what-it-costs)).
@@ -451,4 +494,46 @@ places.
 
 ## What it costs
 
-COSTS
+A game without an `Occlusion` and without an `Occluder` has none of this code: the
+engine's size guard builds three programs that use neither (`hello`, `quads`, `rally`),
+and each is the same size to the byte with this feature in the engine.
+
+**Bytes, for a game that uses it.** Measured by adding the two lines of section 1 to
+`examples/cubes`, which has neither a draw distance nor occluders, and building it
+again:
+
+| | Without | With occlusion | The difference |
+|---|---|---|---|
+| The web page's program (`cubes.wasm`) | 1,570,958 | 1,664,390 | 93,432 bytes (91 KiB) |
+| The console's program in memory (`cubes.elf`) | 1,530,557 | 1,626,813 | 96,256 bytes (94 KiB) |
+
+Nearly all of that is not the test, which is small, but what reads the world for it:
+Bevy's code for each kind of query the job asks. The console's budget for a whole game
+is 4,096 KiB.
+
+**Memory while it runs.** Nothing is allocated in a frame once the lists have grown to
+the level's size: an `Occluder` is 32 bytes on its entity, `Occluded` none, and
+`OcclusionStats` keeps up to 16 boxes with their planes and one number for each entity
+left out.
+
+**Time, on a PC.** The example's last 240 frames stand at "ALONG THE STREET", 120 with
+occlusion on and 120 with it off, and the run prints the mean time of the engine's
+work before drawing. There the job passes over about 730 mesh entities, chooses from
+13 occluders, and tests 533 meshes and 90 copies against 7 of them:
+
+| | Occlusion on | Off | |
+|---|---|---|---|
+| The engine's work before drawing, microseconds a frame | 65 to 143 | 29 to 84 | In six runs the difference was 34 to 97: the job. The machine was busy with other builds, so take the low end as nearer the truth |
+| Meshes drawn | 29 | 540 | |
+| Triangles drawn | 589 | 6,745 | |
+
+So on a PC it costs some tens of microseconds and spares the renderer 511 meshes and
+6,156 triangles. What that saving is worth in time, this PC cannot say: its renderer
+draws in software, where the time goes to pixels, and hidden things have few (the
+whole frame took 13.4 ms with occlusion and 13.6 ms without). On a console the work
+saved is real work, turning and lighting every corner of every hidden mesh and
+sending it to the graphics chip, and the job itself will be slower than here.
+
+**Not run on a console.** Neither the cost nor the saving has been measured there.
+[`console-todo/occluders.md`](../console-todo/occluders.md) lists what to measure
+first. Until it has been, treat the 82 % as triangles and not as time.

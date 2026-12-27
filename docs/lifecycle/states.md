@@ -236,6 +236,11 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 
 ## Common mistakes
 
+- **Leaving out `StatesPlugin`.** States are Bevy's, in the crate `bevy_state`, which
+  a game with states adds itself, with its plugin:
+  `add_plugins((Ps2Plugin, bevy_state::app::StatesPlugin))`. Without the plugin the
+  program stops while the app is built and says which plugin is missing. The engine
+  does not add it for you, so that a game without states has no code for them.
 - **Expecting the new state on the next line.** After `next.set(..)`,
   `state.get()` is still the old state for the rest of the frame.
 - **Making resources for `OnEnter` of the first state in `Startup`.** That `OnEnter`

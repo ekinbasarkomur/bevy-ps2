@@ -48,7 +48,74 @@ on a console yet**.
   with a block the game has hidden, with a draw distance, from a roof and from 400 m
   above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
   (82 % fewer). Linked for the console: 2,402 KiB of RAM. **Not run on a console yet.**
-<<<<<<< HEAD
+- **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
+  own systems had no public names, so a game could not write `.before(..)` or
+  `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or
+  `Last` ran on whichever side of the engine's work Bevy happened to choose. Six names
+  now stand for them: `Ps2Systems::ReadInput` (the controllers are read, in `First`),
+  `EarlyJobs` (`PreUpdate`), `Jobs` (`PostUpdate`, before transforms are passed down),
+  `LateJobs` (`PostUpdate`, after), `Draw` and `Present` (`Last`).
+
+  ```rust
+  app.add_systems(
+      PostUpdate,
+      (
+          // A camera of the game's own: after movement, in the same frame.
+          my_camera.after(Ps2Systems::Jobs).before(TransformSystems::Propagate),
+          // `OverlapStarted` read in the frame the overlap began.
+          hits.after(Ps2Systems::LateJobs),
+      ),
+  );
+  ```
+
+  So the engine's messages no longer have to be read a frame late: a reader in
+  `PostUpdate` after `Ps2Systems::LateJobs` gets `OverlapStarted` and `OverlapEnded` in
+  the frame they are written, and one after `Ps2Systems::Jobs` gets `Landed`, `Jumped`
+  and animation events (a reader in `Update` gets them the next frame, as before).
+  The names are for ordering only: they cannot be joined or given a condition. The
+  order and the cost of the engine's systems are unchanged, and a game that names none
+  has no code for them: `hello`, `quads` and `rally` are byte for byte the size they
+  were, on the web and for the console. `examples/lifecycle` proves each name with a
+  check (35 checks, from 29), a unit test runs one system on each side of every name,
+  and `docs/lifecycle/engine.md` and the reference say where to use them. **Not run on
+  a console yet.**
+- **`examples/city` and a guide to the three distances.** A small city made in
+  Blender by a script (`make-city.py`, which builds `art/City.blend` through the
+  add-on's functions and exports it): eight tiles of 128 m streamed by `Tiles`, 97
+  buildings, 63 bins, 16 cars, 32 lamps and 8 spawners of pedestrians. Each kind is
+  one Rust file with its own distances: `Building` (there from 220 m, always drawn,
+  in three levels of detail made by hand, by the converter, and as files of their own
+  with each copy's distances), `Car` (there from 120 m, drawn within 40 m, driving on
+  while not drawn), `Bin` (40 m and 30 m from its prop; one copy 90 m and 70 m from
+  its marker), `Lamp` (its glow's distance set in code), `Pedestrian` (from a
+  `Spawner`; bones at rest while not drawn), `Ground` (each tile's, in pieces of 64,
+  32 and 16 m) and `Player`. The d-pad steps the draw distance (40, 60, 80, 120 m,
+  off), the ground's pieces and the fog, which is paired with the distance (from half
+  of it to nine tenths); the screen counts entities, meshes drawn, too far and out of
+  view, triangles, versions showing, tiles, objects, and cars driving unseen. A tour
+  of 310 m with 25 checks on a PC and in a browser: a bin does not exist beyond its
+  spawn radius, exists undrawn, is drawn, is gone again; one copy's own values win;
+  the three ways to set a draw distance agree (13,159 looks, none wrong); every
+  building shows the version its distance asks for; a car that was too far to draw
+  drove on and came back in its place; with the distance at 80 m, 1,170 of 2,875
+  triangles are drawn at a street corner (41 %), and 1,937, 1,170 and 932 with
+  pieces of 64, 32 and 16 m; the example's own count of meshes outside the camera's
+  view is the engine's in every frame; tiles load and unload; memory stays within its
+  budgets. It also reports, without checking: a billboard off the sides of the screen
+  is not sent to the graphics hardware and not counted as drawn, but is placed and
+  sorted first; a 2D sprite off the screen is counted in `FrameStats::sprites`; and
+  for later work on occluders, 2 to 12 % of the triangles drawn at street level are
+  wholly behind buildings with the draw distance on, 15 % with it off (an estimate).
+  `docs/distances.md` ("The three distances") is the guide, with the city as its
+  worked example: pictures of the add-on's panel for each thing and of the rings in
+  the 3D view, the city from above, each level of detail, the ground's pieces, fog on
+  and off, a table of starting values (marked as estimates until a console measures)
+  and a table "Try changing" whose rows were each tried. `docs/city.md` is the tour of
+  the example. Pictures are made again by `tools/doc-shots/run.sh` (Blender),
+  `tools/doc-shots/city-frames.sh` (the game, by a photo tour behind the example's
+  feature `shots`) and `tools/doc-shots/city_rings.py`. No engine code changed.
+  Linked for the console at 3,051 KiB of RAM of 4,096. **Not run on a console yet**
+  (`console-todo/city.md`).
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
   entity is a line of up to 32 points moved once a frame by Verlet's method, its
@@ -86,7 +153,6 @@ on a console yet**.
   than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
   the crate, two ropes with the same parameters the same bit for bit every frame, ten
   frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
-=======
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -105,7 +171,6 @@ on a console yet**.
   Rust snippet in the chapter is neither there nor in an example
   (`cargo test -p lifecycle --test pages`). No engine code changed. **Not run on a
   console yet.**
->>>>>>> develop
 - **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
   loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
   around the point given to `center_on` each frame, a part at a time within a time
@@ -181,6 +246,143 @@ on a console yet**.
   and an animated, skinned reed go on while not drawn; hovering at the edge changes
   nothing; distances of an entity's own hold both ways, from code and from Blender;
   what the game hid stays hidden in range. **Not run on a console yet.**
+- **Kinds: what an object from Blender is, said once in Rust.** A kind is a type
+  (`impl Kind for Guard`: `NAME`, `FIELDS`, `setup`, `systems`, `info`), added with
+  `app.add_kind::<Guard>()`, or a closure (`app.kind("Crate", fields, |entity, fields| ..)`).
+  Every object whose custom property `Kind` names it (`app.kind_property` changes the
+  name) is set up by the kind when its scene is spawned: `setup` reads the object's
+  typed `Fields` and inserts components and children; the kind's systems then run over
+  all of them. Kinds and `app.property` rules both apply to an object. `KindOf` marks
+  what a kind was built on; a name nobody registered leaves `UnknownKind` and prints a
+  line. `commands.spawn_kind(name, transform, properties)` makes one in code, and the
+  `Model` component (`Model::prop`, `Model::character`, `Model::collection`) loads a
+  prop or character file under an entity, which is how a kind gives an empty its figure.
+- **Typed fields.** `Field::number`, `whole`, `switch`, `text`, `multiline`, `choice`,
+  `flags`, `color`, `color_alpha`, `vector2`, `vector3`, `angle`, `direction`,
+  `object`, `objects`, `mesh`, `asset` (a prop, character, level, texture, sound,
+  music, animation, spawn point or kind by name), `marker`, and `.list()`; read with
+  `fields.number`, `choice` (an index), `flags` (bits), `color`, `vector3`, `list`,
+  `entity`, `entities`. `Value` gains `numbers`, `color`, `color_alpha`, `vector2`,
+  `vector3`, `flags` and `list`. A scene file still holds only numbers and text: a
+  colour or vector is the text of its numbers, a reference the other object's name.
+  A `vector3` or `direction` is written in Blender in Blender's axes (z up) and turned
+  to the game's (y up) by the converter, as an object's place is.
+  `app.property_object` and `app.property_objects` turn a property that names other
+  objects of the scene into a component made from their entities.
+- **Copies of a prop may change its values.** The properties on a `PROP_` collection's
+  root object are the defaults of every copy; a property on a copy's marker that the
+  prop also has (on its root, or as a field of its kind) is that copy's value and
+  reaches the root's `Properties`, components and kind. A value comes from the copy,
+  then the prop's root, then the game-wide `app.property_default(name, value)`, then
+  the field's declared default. A rule whose component the prop's value made and the
+  copy's value does not (`from_property` gives `None`) leaves that copy without it. The
+  same holds for a scene spawned under an entity with `Properties` (a `Model`) and for
+  a prop that arrives later under its marker (streamed by `Tiles`).
+- **`Ready`, bottom-up.** A scene's objects are spawned parents first and get their
+  property rules at once; when all exist, each copy's prop is settled first, then
+  references are found and kinds built, and `Ready { root, scene }` is sent (the root
+  also gets `SceneReady`): a copy's before its level's, a level's before its
+  `LevelLoaded`. Done by two observers that the first registration adds; a game that
+  registers nothing has none of it, and the loader itself is unchanged.
+- **`Spawner`: a place that makes objects of a kind over time**, bots mostly (a bot is
+  a kind whose setup adds `MoveIntent` and the game's own state).
+  `Spawner { kind, count, every, max_alive, radius, respawn }`, from Blender the
+  property `Spawner` with `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter`
+  and `SpawnRespawn`; the spawner's other properties are handed to each one it makes.
+  `Spawned` and `SpawnedGone` messages, `SpawnedBy` on what it made, `made`, `gone`,
+  `alive()` and `finished()` on the spawner. One job, enlisted by the first `Spawner`.
+  A spawner whose kind is not registered makes nothing: it gets `UnknownKind` itself,
+  with one printed line, and begins if the kind turns up.
+- **The list of a game's kinds and properties, written from its Rust code.** Every
+  `./x` build of a game that registers kinds or properties first writes
+  `assets/properties.json` when the registrations changed (`./x props <game>` does only
+  that; `--no-props` skips it): the game is built for the PC with the new cargo feature
+  `describe` and run with `PS2_PROPS=<file>`, and the result is joined with the
+  engine's own table, `tools/engine-properties.json` (69 properties, with types,
+  ranges, groups and which branch brings those not merged yet). Descriptions
+  (`.about`, `.range`, `.step`, `.unit`, `.group`, `.renamed_from`, `KindInfo` with a
+  shape, colour and model) are compiled only with `describe`: nothing of them is in a
+  game. If the step cannot run it says so and keeps the old file.
+- **The converter checks custom properties against that list.** An unknown name is a
+  warning with the closest known name, a renamed one says its new name, a wrong type,
+  a value out of range, a choice that is not offered, a reference to an object the file
+  does not have are warnings; a `Kind` (or `Spawner`) the game does not have is an
+  error that stops the build, or a warning with `unknown_kind = "warn"` under
+  `[package.metadata.ps2]`. Without the file nothing changes. A list of numbers on an
+  object (a colour, a vector) is now kept, as text, where it used to be left out; a
+  pointer to another object is kept as its name.
+- **Collection instances as copies of a prop.** Blender exports an instance as an empty
+  with a full copy of the collection's objects under it and nothing that names the
+  collection. An empty that says so itself (`PropSpawn`, or `InstanceOf` with the
+  collection's whole name; the add-on writes both) loses that copy in the converter,
+  with the meshes and materials nothing else uses, and the game spawns the shared prop.
+- **A Blender add-on: one panel for everything a game reads from a .blend**
+  (`tools/blender/bevy_ps2_props`, Blender 4.2 and later, plain Python;
+  `tools/blender/build-addon.sh` makes the zip). It finds the game's list by walking up
+  from the .blend and reads it again by itself when a build rewrites it. For the
+  selected objects: the kind as a dropdown, the kind's fields and the engine's
+  properties under folding headings with an editor for each type (number with range,
+  step and unit, checkbox, text, choice, flag toggles, colour, vector, angle in
+  degrees, pickers for objects, props, levels, files, animations, spawn points and
+  kinds, lists), the value that applies to an unset field and where it comes from,
+  reset, search, wrong or unknown properties in red with the name meant; roles from
+  collection names with buttons; the converter's level-of-detail settings as rows with
+  their sources and a preview; the material's settings read-only. For the file: one
+  export button, a check of the whole scene whose entries select their objects, and
+  "Fix renamed". In the 3D view: distances as rings, references as lines, kinds as
+  labels, and Add → bevy-ps2 → a kind. It writes only ordinary custom properties.
+  `tools/blender/test-addon.sh` drives it in a Blender without a window, through export
+  and conversion (not in CI: the CI machines have no Blender).
+- **Properties that name other things: `app.property_in_scene`.** A rule that waits
+  until every object of the scene exists (`FromScene`, with `InScene` to find objects
+  by the names they have in Blender), for a component that names another object or
+  needs the world to be made. The engine's components that were "not yet from a
+  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
+  `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
+  `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
+  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
+  mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
+  `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
+  test, a row in docs/BLENDER.md's table and an entry in the list the add-on reads;
+  `examples/workflow` uses `LookFor`. A game that registers none has none of the code
+  (`hello`, `quads` and `rally` are the size they were). **Not run on a console yet.**
+- **The engine's table of properties is complete for hits, senses, characters and
+  reactions** (`tools/engine-properties.json`, 117 entries, none marked as waiting for
+  a branch), and `tools/check-docs.py` now reads every `impl FromProperty` and
+  `impl FromScene` of the engine, however it is written. In Blender's 3D view the
+  add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
+  probe's line down.
+- **Collections inside collections: the rule, and a check.** Blender's exporter writes
+  a collection with every object of the collections inside it. A plain collection
+  inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
+  collection inside a level is exported into the level's file as well.
+  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
+  each nesting that will not do what it looks like. The add-on's test exports every
+  case and reads the files.
+- **A kind's place in the frame, measured.** `examples/workflow` records when a lamp's
+  kind is set up and what the frame's `Update` can read: all in the frame the level
+  arrives in, the setup before `Update`. docs/lifecycle/objects.md has the kinds
+  section it was waiting for, and docs/lifecycle/engine.md's table the row; the
+  workflow pages point there instead of keeping a second account.
+- **`examples/workflow`.** A yard made by `make-assets.py` as Blender would export it:
+  the kinds `Guard`, `Crate`, `Lamp` and `Door`, one file each; a prop with defaults on
+  its root and two copies, one with values of its own; a door that names another
+  object; a spawner; the guards' figure a character with bones (`CH_Guard`, made by the
+  script, with `Walk` and `Idle`), every guard animated by its own player; every type of
+  field used by some kind; a second level with a mistake in every object. 38 checks.
+  **Not run on a console yet.**
+- **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
+  bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for
+  each field type, copies, the order, spawners, the list file and the checks, to the
+  add-on's panel part by part, with pictures of the panel made by
+  `tools/doc-shots/run.sh`. `tools/check-docs.py` now also fails when a property the
+  loader, the converter or an engine component reads is missing from
+  `tools/engine-properties.json`, or the table lists one the Blender guide lacks.
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and
@@ -536,6 +738,31 @@ on a console yet**.
   on one.
 
 ### Documentation
+- **README and docs brought into line with the code.** Check counts as the examples
+  run them: `selftest` 28 (it said 25), `vu1test` 20 on a PC and 28 on a console (the
+  examples page said 18 and 22), `shades` 1 and `texels` 2 (the README had a dash),
+  `lifecycle` 35, `doors` 16, `layers` 10. Console column: `echoes` and `players` are
+  "not yet" (they were marked as failed; they have not been run), `bigvram` "not yet"
+  (it was empty). The caption under the six pictures no longer says those six have not
+  run on a console (their rows say they passed, on 2026-12-18). "Status and limits" names
+  version 0.12.0 and no longer lists fog and blend modes as missing (they are there, and
+  not yet run on a console). `auto-lod`'s description says 20,160 triangles, as its
+  check does; `docs/time.md` starts the console build with `--release`.
+- **Without `StatesPlugin`: what happens, and why the engine does not add it.** A game
+  that uses Bevy's states adds `bevy_state` and its plugin itself:
+
+  ```rust
+  app.add_plugins((Ps2Plugin, bevy_state::app::StatesPlugin)).init_state::<Game>();
+  ```
+
+  Left out, the program stops while the app is built, and the message names what is
+  missing: "The `StateTransition` schedule is missing. Did you forget to add
+  StatesPlugin or DefaultPlugins before calling init_state?". That message is Bevy's,
+  so nothing was added for it; a test now keeps the pages' claim true
+  (`cargo test -p lifecycle --test pages`). The engine does not add the plugin for
+  you: it would make `bevy_state` a dependency of every game and put a schedule and a
+  system into games that have no states, and a game without states must cost nothing
+  for them. [States](docs/lifecycle/states.md#common-mistakes) says so.
 - New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
   the example line by line, a table of changes to try with what each one does
   (measured in the example), common mistakes, costs and limits.
@@ -634,6 +861,31 @@ on a console yet**.
   an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ### Changed
+- **Web `quads` is back under its recorded size.** It had been 202 bytes over since the
+  tiles came in, in a game that streams nothing. Of those, 46 are the test in the one
+  function every texture upload goes through, for a stretch of video memory set by
+  `Tiles` (`Screen::take_blocks`): they stay, since taking them out means a second way
+  to upload. The reuse test in the stores, the stores skipping freed places, and the
+  two tests for kept grab points in the level loaders cost nothing (each was taken out
+  alone and the program measured: the same size to the byte). The other 156 were not
+  found. The fix for messages under a pause removed a system of Bevy's from every game,
+  which is far more: web `hello` 28329 (+0), `quads` 1615374 (3841 under the recorded
+  1619215), `rally` 2105842 (3384 under); console `hello` 208969 (+0), `quads` 1556413
+  (1920 under), `rally` 2003909 (768 under). The recorded figures are unchanged.
+- **`LevelLoaded` stays until its level goes.** It was dropped after two frames like
+  any message, so a reader that only runs while the game plays never saw it: the
+  message is written while the level comes in, and play begins a frame or more later.
+  It is now kept until the level is unloaded, and each reader gets it once, whenever
+  it first runs:
+
+  ```rust
+  app.add_systems(Update, greet.run_if(in_state(Game::Playing)));   // gets every level
+  ```
+
+  The other three messages of the level flow are as they were. Nothing for a game
+  without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
+  `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
+  Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
   `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
 - **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
@@ -652,6 +904,71 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
+  A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
+  every frame, and one far enough off a side **showed up on the other**: the chip's
+  coordinates come round again every 4096 pixels, so a quad 4096 pixels to the right
+  was drawn in the middle. A billboard off the sides was not drawn, but its texture
+  was looked up, it was sorted, and its texture was set on the chip for nothing. All
+  three are now left out as soon as their rectangle is known, before anything else is
+  done for them, and counted: `FrameStats::profile.culled_2d` and
+  `culled_billboards`, beside `culled_meshes`.
+
+  ```rust
+  fn report(stats: Res<FrameStats>) {
+      let skipped = stats.profile.culled_2d + stats.profile.culled_billboards;
+      println!("{skipped} things were off the screen and cost nothing to draw");
+  }
+  ```
+
+  `FrameStats::quads` and `sprites` still count every entity. Two unit tests (one
+  reads the picture: the far quad is not in the middle). The pictures of `sprites`,
+  `pictures` and `extras` are as they were.
+- **A paused clock kept every message until the game went on.** A message is dropped
+  when it is two frames old, but the sign to drop was given by the fixed step, and a
+  clock stopped with `Time<Virtual>::pause()` takes none: a message written during a
+  pause was handed to its reader when the game resumed, however much later (in
+  `examples/lifecycle`, one written in frame 33 was read in frame 40). A frame in which
+  the game's clock has not moved now gives the sign too, so a message lives two frames,
+  paused or not. A message still waits for a fixed step that is slower than the frames,
+  as in Bevy. The engine's own system for this replaces Bevy's two, so every game is a
+  little smaller. Three unit tests, and the check "paused: a message is still dropped
+  after two frames" in `examples/lifecycle`. Guide:
+  [Pausing a game](docs/lifecycle/pause.md#pausing-a-game).
+- **A jump asked for in a character's first frame was not made.** A `Character` only
+  learns that it stands on something by walking, so a `MoveIntent` spawned with
+  `jump: true` (or set in the frame the character appeared) was taken and forgotten.
+  For that one frame the motor now stands the character first, without moving it, and
+  then jumps. In the air nothing changes: it falls as one that asked for nothing. Unit
+  test `a_jump_asked_for_in_the_first_frame_is_made`.
+- **Removing `AnimationLayers` left bones in their last layered pose.** A layer that
+  went out put back the bones it alone had moved; removing the whole component did
+  not, and nothing wrote those bones again. The component's remove hook now puts them
+  back as they stand in the file, and the player poses the rest from the next frame.
+  Unit test `removing_the_layers_puts_back_the_bones_they_alone_moved`; `examples/layers`
+  has a ninth copy that loses its component and a tenth check for it.
+- **A switch from Blender set to "off" was on.** `SpawnPoint`, `ColliderMarker`,
+  `Trigger` and `NoFog` were read by whether the property was there, so an unticked box
+  or the text `off` still switched them on; `NoGrab`, `Ledge` and `NoAutoLod` took the
+  number 0 for off but the texts `off`, `no` and `false` for on. Every switch is now
+  read by one rule, in the converter (`lod.switch_on`) and in the engine
+  (`Value::is_on`, and the new `Properties::on("Name")`): not there, not ticked, the
+  number 0 and the words `off`, `no`, `false`, `0` (in any capitals) are off, anything
+  else is on. `Character`, `MoveIntent`, `FaceMovement` and `AimTarget`, when a game
+  registers them as properties, follow it too. **This changes a level** in which one
+  of these is set to 0 or to one of those words: it was on, and is off now.
+
+  ```rust
+  if properties.on("Lit") { /* there, and not switched off */ }
+  ```
+
+  Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
+- **`ps2-gs`: `Snapshot::pixel` with an `x` past the width read from the next row.**
+  It panics now, as it did for a row past the last. And **`Packet::len` was 0 for a
+  packet that was not empty** (it counted register writes, so a packet of image data
+  alone had no length): `len` is now the size in quadwords, 0 exactly when `is_empty`,
+  and the count of register writes is the new `Packet::writes`. Four unit tests. No
+  picture changed: the six reference checksums are as they were.
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until

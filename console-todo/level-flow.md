@@ -9,7 +9,7 @@ instructions); never run on one.
 ./x ps2 doors --release --test
 ```
 
-- Expect 13 checks passed. The walk is a recording on a clock that steps one frame per
+- Expect 16 checks passed. The walk is a recording on a clock that steps one frame per
   update, so it should be the same walk as on a PC: the checks ran at frame 421 there.
 - If "each level went while the fade covered the screen" fails, the fade (real time,
   0.25 s) and the level's unloading are out of step on the console: print

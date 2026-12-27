@@ -21,6 +21,10 @@ The example is [`examples/auto-lod`](../examples/auto-lod/src/lib.rs): a statue 
 20,160 triangles made by a script, turned into a top version of 2,000 and three more
 of 500, 160 and 40, drawn switching as it slides away.
 
+> **In Blender, with the add-on:** the settings on this page are rows in one panel,
+> which shows the value that applies to an object and where it comes from, and
+> previews the versions: [Levels of detail from the panel](workflow/addon-lod.md).
+
 ## Contents
 
 1. [In three steps](#in-three-steps)
