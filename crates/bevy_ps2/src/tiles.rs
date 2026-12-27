@@ -1339,8 +1339,8 @@ fn spawn_and_despawn(
 /// Loads, within the frame's budget: the tile being loaded or the nearest wanted one,
 /// then the nearest wanted prop version.
 ///
-/// A question to the device cannot be cut short, so one that would by the last one's
-/// time end more than half a budget late waits for the next frame, where it is first.
+/// A question to the device cannot be cut short, so one that would by the last ones'
+/// times end too late waits for the next frame, where it is first.
 fn load(
     tiles: &mut Tiles,
     centre: Vec3,
@@ -1361,8 +1361,7 @@ fn load(
         let before = ps2_rt::time::micros(ps2_rt::time::cycles().wrapping_sub(begin));
         if let Some(ask) = ask
             && tiles.stats.parts > 0
-            && before.saturating_add(tiles.link.expected(ask))
-                > tiles.budget_micros.saturating_add(tiles.budget_micros / 2)
+            && !tiles.link.fits(ask, before, tiles.budget_micros)
         {
             break;
         }

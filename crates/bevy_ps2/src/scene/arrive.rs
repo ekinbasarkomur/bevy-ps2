@@ -29,8 +29,8 @@ const WORK: usize = 1024;
 /// Pixels decoded, or looked up in the palette, in one part.
 const PIXELS: usize = 4096;
 
-/// Bytes read in one go: the least, what is tried first, and the most.
-const LEAST: usize = 2 * 1024;
+/// Bytes read in one go: always whole sectors of a disc; what is tried first, and the most.
+const SECTOR: usize = 2 * 1024;
 const FIRST: usize = 4 * 1024;
 const MOST: usize = 64 * 1024;
 
@@ -43,47 +43,45 @@ pub(crate) enum Ask {
     Close,
 }
 
-/// What is known of the device the files come from: how long each question took the last
-/// time, and how much to read in one go so that the answer is there within the budget.
+/// What is known of the device the files come from: how long each question takes, and
+/// how much to read in one go so that the answer is there when the frame needs it.
 pub(crate) struct Link {
-    /// Microseconds each kind of question took the last time.
-    last: [u32; 4],
+    /// Microseconds each kind of question takes: the last time's, or a little less than
+    /// the worst of the times just before it.
+    expected: [u32; 4],
     piece: usize,
-    /// The last read took too long: a second one in a row makes the piece smaller.
-    slow: bool,
 }
 
 impl Default for Link {
     fn default() -> Link {
         Link {
-            last: [0; 4],
+            expected: [0; 4],
             piece: FIRST,
-            slow: false,
         }
     }
 }
 
 impl Link {
-    /// About how long the next question will take, in microseconds.
-    pub fn expected(&self, ask: Ask) -> u32 {
-        self.last[ask as usize]
+    /// Whether a question begun `spent` microseconds into a frame's loading would, by the
+    /// last ones, be answered early enough: at most five eighths of the budget over it.
+    /// (The rest up to twice the budget is for an answer later than the last ones.)
+    pub fn fits(&self, ask: Ask, spent: u32, budget: u32) -> bool {
+        let most = budget as u64 * 13 / 8;
+        spent as u64 + self.expected[ask as usize] as u64 <= most
     }
 
-    /// Notes how long a question took; `whole` for a read of a whole piece.
-    pub fn took(&mut self, ask: Ask, micros: u32, whole: bool, budget: u32) {
-        self.last[ask as usize] = micros;
-        if ask != Ask::Read {
-            return;
+    /// Notes how long a question took; `whole` for a read of a whole piece, which sets
+    /// the length of the next: what would have taken one and a half times the budget,
+    /// at least half and at most twice as much, in whole sectors of a disc.
+    fn took(&mut self, ask: Ask, micros: u32, whole: bool, budget: u32) {
+        let expected = &mut self.expected[ask as usize];
+        *expected = micros.max(*expected - *expected / 8);
+        if whole {
+            let aim = budget as u64 * 3 / 2;
+            let fits = self.piece as u64 * aim / micros.max(1) as u64;
+            let fits = fits.clamp(self.piece as u64 / 2, self.piece as u64 * 2) as usize;
+            self.piece = ((fits + SECTOR / 2) / SECTOR * SECTOR).clamp(SECTOR, MOST);
         }
-        let slow = micros > budget.saturating_add(budget / 2);
-        if slow && self.slow && self.piece > LEAST {
-            self.piece /= 2;
-            self.last[ask as usize] = micros / 2;
-        } else if whole && self.piece < MOST && micros.saturating_mul(2) <= budget {
-            self.piece *= 2;
-            self.last[ask as usize] = micros * 2;
-        }
-        self.slow = slow;
     }
 }
 
@@ -294,7 +292,7 @@ impl Arriving {
             let before = self.data.len();
             let answer = self.ask(link.piece);
             let micros = ps2_rt::time::micros(ps2_rt::time::cycles().wrapping_sub(begin));
-            let whole = self.data.len() - before == link.piece;
+            let whole = ask == Ask::Read && self.data.len() - before == link.piece;
             link.took(ask, micros, whole, budget);
             answer?;
             return Ok(None);
@@ -600,30 +598,34 @@ mod tests {
 
     #[test]
     fn a_piece_is_as_long_as_the_device_is_fast() {
-        // A network: 2.4 ms a question and 2 KB more each millisecond.
+        // A network: about 1.4 ms a question and 0.5 ms a kilobyte.
+        let network = |bytes: usize| 1400 + bytes as u32 / 2;
         let mut link = Link::default();
+        assert!(link.fits(Ask::Read, 6000, 4000));
         for _ in 0..20 {
-            let micros = 2400 + link.piece as u32 / 2;
+            let micros = network(link.piece);
+            assert!(micros <= 6500);
             link.took(Ask::Read, micros, true, 4000);
         }
-        assert_eq!((link.piece, link.expected(Ask::Read)), (FIRST, 4448));
-        // One answer that was late changes nothing, two in a row do.
-        link.took(Ask::Read, 9000, true, 4000);
-        assert_eq!(link.piece, FIRST);
-        link.took(Ask::Read, 4448, true, 4000);
-        link.took(Ask::Read, 9000, true, 4000);
-        link.took(Ask::Read, 9000, true, 4000);
-        assert_eq!(link.piece, FIRST / 2);
-        // A quick one: up to 64 KB, but not for the short end of a file.
+        assert_eq!(link.piece, 8 * 1024);
+        // One such read has room in a frame, and little beside it.
+        assert!(link.fits(Ask::Read, 900, 4000) && !link.fits(Ask::Read, 1100, 4000));
+        // An answer that was late: a shorter piece, then as before.
+        link.took(Ask::Read, 30_000, true, 4000);
+        assert_eq!(link.piece, 4 * 1024);
+        for _ in 0..20 {
+            link.took(Ask::Read, network(link.piece), true, 4000);
+        }
+        assert_eq!(link.piece, 8 * 1024);
+        assert!(link.fits(Ask::Read, 900, 4000));
+        // A quick device: up to 64 KB, but the short end of a file says nothing.
         let mut link = Link::default();
         link.took(Ask::Read, 5, false, 4000);
         assert_eq!(link.piece, FIRST);
         for _ in 0..20 {
-            link.took(Ask::Read, 100, true, 4000);
+            link.took(Ask::Read, 0, true, 4000);
         }
         assert_eq!(link.piece, MOST);
-        link.took(Ask::Open, 3000, false, 4000);
-        assert_eq!(link.expected(Ask::Open), 3000);
     }
 
     /// A raw mesh: a bumpy sheet of `side` squares a side, with some of the extras.
