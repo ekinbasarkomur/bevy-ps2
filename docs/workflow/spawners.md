@@ -63,7 +63,7 @@ An empty with the property `Spawner`:
 | `SpawnCount` | whole number | 1 | How many in all. 0: no end |
 | `SpawnEvery` | seconds | 0 | The pause between two. 0: one a frame, as fast as the other limits allow |
 | `SpawnMaxAlive` | whole number | 0 | How many may be alive at once. 0: no limit |
-| `SpawnRadius` | metres | 0 | They appear within this distance of the spawner. 0: on it |
+| `SpawnScatter` | metres | 0 | They appear within this distance of the spawner. 0: on it |
 | `SpawnRespawn` | switch | off | Whether one that is gone is made again |
 
 The game registers it once:
@@ -80,7 +80,7 @@ panel shows the kind's fields under "Handed to each Guard it makes".
 What a spawner makes:
 
 - is a **sibling** of the spawner, so it leaves with the spawner's level;
-- stands at the spawner's place, or within `SpawnRadius` of it;
+- stands at the spawner's place, or within `SpawnScatter` of it;
 - carries [`SpawnedBy`](../reference.md#spawnedby) with the spawner's entity;
 - is built exactly as an object with that `Kind` would be: `setup` runs, `Ready`
   follows for its model.

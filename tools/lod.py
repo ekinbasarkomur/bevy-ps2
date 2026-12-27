@@ -66,6 +66,9 @@ KIND_DEFAULTS = {
     "levels": {"LodTopTriangles": 4000},
 }
 KEYS = tuple(DEFAULTS)
+# Settings of the converter that live in the same file and the same custom properties
+# but are not about levels of detail (tools/gltf2scene.py reads them itself).
+OTHER_KEYS = ("DrawCell",)
 LISTS = ("LodTriangles", "LodTextures", "LodColours", "LodDistances")
 # The prefix of a file's name, for a file outside the usual folders.
 PREFIX_KIND = {"LVL_": "levels", "PROP_": "props", "CH_": "characters", "COL_": "collision"}
@@ -118,6 +121,8 @@ def clean(table, where, notes):
     """The settings in `table` that are known, with their values checked."""
     out = {}
     for key, value in (table or {}).items():
+        if key in OTHER_KEYS:
+            continue
         if key not in KEYS:
             notes.append(f"{where}: '{key}' is not a level-of-detail setting, left out")
             continue

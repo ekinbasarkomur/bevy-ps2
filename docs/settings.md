@@ -160,7 +160,7 @@ debug = ["bevy_ps2/debug"]
 
 | File | What it sets | Guide |
 |---|---|---|
-| `<game>/assets/lod.toml` | The automatic levels of detail: how many coarser versions the converter makes of a model, their triangle counts, texture sizes, colours and distances, for the whole game, a kind of model, or one file. The keys are the same names as the custom properties (`LodLevels`, `LodTopTriangles`, `LodTopTexture`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`, `NoAutoLod`) | [Automatic levels of detail](lod.md#the-settings) |
+| `<game>/assets/lod.toml` | The automatic levels of detail: how many coarser versions the converter makes of a model, their triangle counts, texture sizes, colours and distances, for the whole game, a kind of model, or one file. The keys are the same names as the custom properties (`LodLevels`, `LodTopTriangles`, `LodTopTexture`, `LodTriangles`, `LodTextures`, `LodColours`, `LodDistances`, `NoAutoLod`). Also `DrawCell`, the size in metres of the pieces a large mesh is cut into for the draw distance (0: not cut) | [Automatic levels of detail](lod.md#the-settings), [Draw distance](draw-distance.md#4-large-meshes-cut-them-into-pieces) |
 | `tools/build-settings/<setting>.toml` | The compiler settings that `--opt=<setting>` chooses between. They belong to the engine; a game picks one, it does not edit them | [Build settings](build-settings.md#the-settings) |
 | `tools/size-guard.txt` | The recorded sizes of three example programs, which CI compares every build with | [Testing](testing.md#the-size-guard) |
 

@@ -58,11 +58,13 @@ first run to a disc image, assuming you know none of them.
 | [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes. For choosing in Blender what each object *is* and setting its parameters there, see [Blender as the editor](#blender-as-the-editor) below |
 | [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
+| [Draw distance](draw-distance.md) | Drawing only what is near the camera while the rest of the world goes on living: a distance for the game and for single things, large level meshes cut into pieces by the converter, fog to hide the edge, what it saves |
 | [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
 | [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |
 | [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras |
 | [Collision and movement](collision.md) | Walls and floors from Blender, rays, colliders, trigger zones, a character that walks and jumps (by a call, or by itself from a `MoveIntent` component), and what it all costs |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels; doors between levels by components (`LevelExit`, `Traveller`, `PlaceAtSpawn`) and messages for the game's state machine |
+| [Large worlds](tiles.md) | A world in tiles loaded and given back around the player, objects spawned near and prop files loaded further out, props in versions by distance, memory in fixed slots |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
 | [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
 | [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |

@@ -6,7 +6,86 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+Large worlds: tiles streamed around the player, objects and props by distance, versions
+by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
+on a console yet**.
+
 ### Added
+- **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
+  loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
+  around the point given to `center_on` each frame, a part at a time within a time
+  budget (4 ms unless set), nearest first, and gives back those too far away, in any
+  order. Which tiles: a rectangle (`around`, `around_xy`) or a load radius. Names by a
+  pattern (`{x}`, `{y:02}`, with `origin` and `flip`) or a function (`named`); `limits`;
+  a missing file is the sea. `tiles.collision(&scenes)` answers rays, sweeps, the ground
+  and a `Character` across every loaded tile as one level; `tiles.ledges()` holds every
+  tile's grab points, without the false ones along tile edges (`seam_margin`). Messages
+  `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
+  slots: every tile and prop slot has its own stretch of video memory taken once, and the
+  heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
+  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+- **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
+  `Tiles::level(name)`), each top-level object is spawned within the spawn radius
+  (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
+  within the load radius (or `prop_radius`) and given back beyond it, with a margin
+  (`hysteresis`, 8 m) and a few each frame (`spawns_per_frame`), nearest first. Blender
+  properties `SpawnRadius` and `LoadRadius` set one object's own. Messages
+  `PieceSpawned` and `PieceDespawned` with the object's number. Example `streaming`.
+  Not run on a console.
+- **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
+  `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
+  `prop_lods`, or the object's `PropLodDistances` property), with a margin so a version does
+  not flicker, and only the versions near their distance are in memory; beyond
+  `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
+  for by the nearest one that is. Example `lod`. Not run on a console.
+- `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
+  beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
+  it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
+  texture (the converter's smaller ones), and a `LodHide` property work.
+- `Scenes::keep_ledges()`, then `Scenes::ledges(level)` or `Ledges::of_level`: a
+  loaded level's grab points, read with the level instead of reading its `COL_` file
+  again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
+  of this code.
+  `Ledges::translate` and `Ledges::drop_along_square`.
+- **Draw distance.** `DrawDistance { distance, hysteresis, from, flat, every }`, a
+  resource: nothing 3D farther than `distance` metres from the camera (or from an
+  entity or a point, `DrawFrom`) is drawn. It stays spawned and goes on moving,
+  animating and colliding; only its drawing stops, before any of its corners are worked
+  on. `DrawWithin { distance, radius }` on an entity is its own distance (farther for a
+  landmark, nearer for clutter, `DrawWithin::ALWAYS`), for it and everything under it;
+  without the resource only what carries one is limited. From Blender: the custom
+  property `DrawDistance` (metres, 0 for always) with `DrawRadius`, registered with
+  `app.property::<DrawWithin>("DrawDistance")`. The distance is measured to the nearest
+  point of a mesh's ball, never to its origin, so a large mesh the camera stands on is
+  at distance 0. What is too far carries the marker `OutOfDrawRange` (readable with
+  `Added`, `Without`, `RemovedComponents`) and nothing else: the game's own `Hidden` is
+  never touched. A thing leaves a little past the distance and returns a little inside
+  it (`hysteresis`, a tenth), each thing can be looked at once in `every` frames, and
+  what is spawned out of range is never drawn first. Covered: meshes, each copy of an
+  `Instances`, billboards, blob shadows, 3D emitters; not lights. With
+  `.resting_skins()` a skinned mesh out of range is not bent to its bones either, while
+  its animation goes on. `DrawDistanceStats` counts what was left out. Two jobs,
+  enlisted by the first `DrawDistance` or `DrawWithin`: a game with neither has none of
+  this code. (`docs/draw-distance.md`.) **Not run on a console yet.**
+- **Large meshes cut into pieces by the converter: `DrawCell`.** A mesh is drawn whole
+  or not at all, so one ground of 512 m is always drawn whole. With `DrawCell` (metres;
+  a custom property of the object, `DrawCell` in `assets/lod.toml` for the game, a
+  folder or a file, or `--draw-cell`), `tools/gltf2scene.py` cuts a mesh over a grid:
+  each triangle goes whole to the square its middle is in, and each piece is a mesh of
+  its own that the draw distance and the edge of the view leave out by itself. Nothing
+  is cut through and nothing is added. Left whole: meshes with bones, animated objects,
+  objects with levels of detail, and a mesh no larger than one square. 0, the default,
+  cuts nothing, and files converted before come out byte for byte the same. The build
+  prints the pieces and their triangles. `Mesh::ball()` gives a mesh's bounding ball.
+- **`examples/draw-distance`.** A camera flies 400 m across a ground of 512 m with a
+  draw distance of 60 m: 23 checks. Looking along the ground from one end, the frame has
+  8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
+  510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
+  mesh out of its range is marked and none in range is, the piece under the camera is
+  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  and an animated, skinned reed go on while not drawn; hovering at the edge changes
+  nothing; distances of an entity's own hold both ways, from code and from Blender;
+  what the game hid stays hidden in range. **Not run on a console yet.**
 - **Kinds: what an object from Blender is, said once in Rust.** A kind is a type
   (`impl Kind for Guard`: `NAME`, `FIELDS`, `setup`, `systems`, `info`), added with
   `app.add_kind::<Guard>()`, or a closure (`app.kind("Crate", fields, |entity, fields| ..)`).
@@ -43,7 +122,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - **`Spawner`: a place that makes objects of a kind over time**, bots mostly (a bot is
   a kind whose setup adds `MoveIntent` and the game's own state).
   `Spawner { kind, count, every, max_alive, radius, respawn }`, from Blender the
-  property `Spawner` with `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnRadius`
+  property `Spawner` with `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter`
   and `SpawnRespawn`; the spawner's other properties are handed to each one it makes.
   `Spawned` and `SpawnedGone` messages, `SpawnedBy` on what it made, `made`, `gone`,
   `alive()` and `finished()` on the spawner. One job, enlisted by the first `Spawner`.
@@ -52,7 +131,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `assets/properties.json` when the registrations changed (`./x props <game>` does only
   that; `--no-props` skips it): the game is built for the PC with the new cargo feature
   `describe` and run with `PS2_PROPS=<file>`, and the result is joined with the
-  engine's own table, `tools/engine-properties.json` (67 properties, with types,
+  engine's own table, `tools/engine-properties.json` (69 properties, with types,
   ranges, groups and which branch brings those not merged yet). Descriptions
   (`.about`, `.range`, `.step`, `.unit`, `.group`, `.renamed_from`, `KindInfo` with a
   shape, colour and model) are compiled only with `describe`: nothing of them is in a
@@ -199,7 +278,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
   and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
   the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
-  that names none of them has none of the code. ([Levels and
+  that names none of them has none of the code. It runs in `PreUpdate`, right after
+  `Levels`' own job, so a level's things are on their spawn points the frame it
+  arrives and `Update` reads the messages the same frame. ([Levels and
   loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
@@ -236,13 +317,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   texture, bytes and distance, and warns when one is over its target; `--report` lists
   every object's versions. A model under its budget with no `LodLevels` is converted
   byte for byte as before (checked against every example's files). The engine's `Lod`
-  still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
-  as objects of their own and the smaller textures are not shown yet. Guide:
+  takes them all (up to `_LOD31` from names) and shows each version's own smaller
+  texture. Guide:
   [Automatic levels of detail](docs/lod.md).
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
-  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
   the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
   Compiles for the console, **not run on one**.
 - **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
@@ -286,8 +367,14 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   not run on one.
 
 ### Changed
--- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+- **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
+  `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
+- **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
+  `ExactSizeIterator` (`len()` still says how many).
+- Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
+  the game's own setting.
+- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
   `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
 - `examples/vu1test` loads the fog programs and compares them on a console (two checks
   more on a PC, six more on a console).
@@ -299,6 +386,19 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ### Fixed
 
+- **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
+  The window library cannot hold the pointer, so at the screen's edge the mouse used to
+  stop turning the right stick. Now, while the game has the mouse (after a click, until
+  Escape) and its window is in front, the cursor is put back at the window's centre
+  whenever it is more than an eighth of the window from it, with the system's own call
+  (CoreGraphics `CGWarpMouseCursorPosition` on macOS, `SetCursorPos` on Windows, through
+  `extern "C"`, no new crate), and only the player's movement counts, never the jump
+  (`desktop/recentre.rs`, six unit tests of the arithmetic). Linux is as before. Desktop
+  code only: console and web builds, the tests' runs (no window, the mouse never taken)
+  and the reference pictures are untouched (quads 0x3d83e41d on PC). Checked on this Mac:
+  the tests, a 90-frame window run, and the system calls themselves (a warp to where the
+  cursor already was succeeds); and a person tried it with a real mouse on a Mac
+  (`./x pc cameras --run`) and reported that it works. Windows only type-checked, not run.
 - Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
 - **Everything documented, and a check that keeps it so.** New pages:
   [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,

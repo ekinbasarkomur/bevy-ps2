@@ -177,10 +177,10 @@ def main():
     bpy.ops.bevy_ps2.pick(name="Spawner", value="Guard")
     bpy.ops.bevy_ps2.set_field(name="SpawnCount")
     nest["SpawnCount"] = 3
-    bpy.ops.bevy_ps2.set_field(name="SpawnRadius")
-    nest["SpawnRadius"] = 2.0
+    bpy.ops.bevy_ps2.set_field(name="SpawnScatter")
+    nest["SpawnScatter"] = 2.0
     rings, _, _ = ui.hint_shapes(nest, core.table())
-    check("the spawner's radius is one of the 3D view's rings", [(radius, label) for radius, _, label in rings] == [(2.0, "SpawnRadius 2 m")])
+    check("the spawner's radius is one of the 3D view's rings", [(radius, label) for radius, _, label in rings] == [(2.0, "SpawnScatter 2 m")])
     _, _, lines = ui.hint_shapes(guard, core.table())
     check("the guard's round is drawn as lines to the objects it names", [other.name for other, _ in lines] == ["Post.A", "Post.B"])
     bpy.ops.bevy_ps2.remove_property(name="Spawner")

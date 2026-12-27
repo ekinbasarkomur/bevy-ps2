@@ -114,6 +114,9 @@ type Rect = (usize, usize, usize, usize);
 impl Collision {
     /// The three corners of triangle number `index` (as in [`SweepHit::triangle`]).
     pub fn triangle(&self, index: usize) -> Option<[Vec3; 3]> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.triangle(index);
+        }
         self.triangles.get(index).copied()
     }
 
@@ -185,6 +188,13 @@ impl Collision {
     /// `reach`; not counted in [`CollisionStats`] (for drawing).
     #[cfg(any(feature = "debug", test))]
     pub(crate) fn each_near(&self, centre: Vec3, reach: Vec3, mut each: impl FnMut([Vec3; 3])) {
+        if let Some(pieces) = &self.pieces {
+            // (Through `dyn`, so that the call into each piece is not a new instance of
+            // this function inside itself.)
+            let each: &mut dyn FnMut([Vec3; 3]) = &mut each;
+            pieces.each(&mut |_, piece| piece.each_near(centre, reach, &mut *each));
+            return;
+        }
         let (low, high) = (Vec3A::from(centre - reach), Vec3A::from(centre + reach));
         if let Some(rect) = self.rect(low, high) {
             self.visit(rect, |_, [a, b, c]| {
@@ -226,7 +236,10 @@ impl Collision {
         self.sweep(from, to, radius.max(0.0), half_height.max(0.0))
     }
 
-    fn sweep(&self, from: Vec3, to: Vec3, radius: f32, half: f32) -> Option<SweepHit> {
+    pub(crate) fn sweep(&self, from: Vec3, to: Vec3, radius: f32, half: f32) -> Option<SweepHit> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.sweep(from, to, radius, half);
+        }
         let (from, to) = (Vec3A::from(from), Vec3A::from(to));
         let along = to - from;
         let reach = Vec3A::new(radius, radius + half, radius);
@@ -286,6 +299,9 @@ impl Collision {
     /// `max_distance`: keep it small.
     #[optimize(speed)]
     pub fn closest_point(&self, point: Vec3, max_distance: f32) -> Option<Nearest> {
+        if let Some(pieces) = &self.pieces {
+            return pieces.closest(point, max_distance);
+        }
         let p = Vec3A::from(point);
         let reach = Vec3A::splat(max_distance.max(0.0));
         let rect = self.rect(p - reach, p + reach)?;
@@ -350,13 +366,17 @@ impl Collision {
         });
     }
 
-    fn overlapping(
+    pub(crate) fn overlapping(
         &self,
         centre: Vec3,
         radius: f32,
         half: f32,
         mut each: impl FnMut(usize) -> bool,
     ) {
+        if let Some(pieces) = &self.pieces {
+            pieces.overlapping(centre, radius, half, &mut each);
+            return;
+        }
         let centre = Vec3A::from(centre);
         let radius = radius.max(0.0);
         let reach = Vec3A::new(radius, radius + half, radius);

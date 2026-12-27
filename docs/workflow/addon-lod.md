@@ -79,10 +79,11 @@ that the converter leaves it as it is.
 ## Distances the game sets
 
 `LodDistances` is baked into the file. To change distances while the game runs, or by
-kind, use the `Lod` component ([More for models](../models.md)). The properties
-`PropLodDistances`, `LodHide`, `LoadRadius` and `DrawDistance` are listed for features
-that are not merged yet: the panel offers them marked "(later)" and nothing reads
-them today.
+kind, use the `Lod` component ([More for models](../models.md)). In a world of tiles
+([Large worlds](../tiles.md)) a `PropSpawn` object also takes `PropLodDistances`,
+`LodHide` and `LoadRadius`, and any top-level object `SpawnRadius`; `DrawDistance`
+([Draw distance](../draw-distance.md)) is read once the game registers it. The panel
+offers them all under "Distances".
 
 In the 3D view each distance of the selected object is a ring:
 [Hints in the 3D view](addon-hints.md).

@@ -110,7 +110,7 @@ def build():
     door = box("Door", yard, (0, 5, 1.0), (0.6, 0.05, 1.0), (0.5, 0.33, 0.2))
     put(door, Kind="Door", Opens=bpy.data.objects["Lamp.B"], Open=True, Swing=math.radians(60.0), Sign="Keep out\nBy order of the guard")
     nest = empty("Nest", yard, (6, 0, 0), "CIRCLE", 0.6)
-    put(nest, Spawner="Guard", SpawnCount=3, SpawnEvery=0.5, SpawnMaxAlive=2, SpawnRadius=2.0, Speed=1.5)
+    put(nest, Spawner="Guard", SpawnCount=3, SpawnEvery=0.5, SpawnMaxAlive=2, SpawnScatter=2.0, Speed=1.5)
     start = empty("Start", yard, (0, -5, 0), "ARROWS", 0.5)
     put(start, SpawnPoint="start")
     # The mistakes of the example's second level, here on three more objects.

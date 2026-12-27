@@ -12,7 +12,7 @@
 //! ```
 //!
 //! or in Blender, on an empty: `Spawner` = `"Guard"` with `SpawnCount`, `SpawnEvery`,
-//! `SpawnMaxAlive`, `SpawnRadius` and `SpawnRespawn` beside it, and
+//! `SpawnMaxAlive`, `SpawnScatter` and `SpawnRespawn` beside it, and
 //! `app.property::<Spawner>("Spawner")` in the game. Whatever other properties the
 //! spawner's object has are handed to each one it makes, as the values that one sets
 //! itself: `Speed` = 3 on the spawner makes guards with that speed.
@@ -47,7 +47,7 @@ const OWN: [&str; 6] = [
     "SpawnCount",
     "SpawnEvery",
     "SpawnMaxAlive",
-    "SpawnRadius",
+    "SpawnScatter",
     "SpawnRespawn",
 ];
 
@@ -125,7 +125,7 @@ impl Spawner {
 }
 
 /// `app.property::<Spawner>("Spawner")`: the property's text is the kind, and beside it
-/// `SpawnCount` (1), `SpawnEvery` (0 s), `SpawnMaxAlive` (0: no limit), `SpawnRadius`
+/// `SpawnCount` (1), `SpawnEvery` (0 s), `SpawnMaxAlive` (0: no limit), `SpawnScatter`
 /// (0 m) and `SpawnRespawn` (off).
 impl crate::FromProperty for Spawner {
     #[inline]
@@ -139,7 +139,7 @@ impl crate::FromProperty for Spawner {
             count: whole("SpawnCount", spawner.count),
             every: all.number("SpawnEvery").unwrap_or(spawner.every),
             max_alive: whole("SpawnMaxAlive", spawner.max_alive),
-            radius: all.number("SpawnRadius").unwrap_or(spawner.radius),
+            radius: all.number("SpawnScatter").unwrap_or(spawner.radius),
             respawn: all.get("SpawnRespawn").is_some_and(Value::is_on),
             ..spawner
         })

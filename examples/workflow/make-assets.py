@@ -190,7 +190,7 @@ yard.box(
 )
 yard.node(
     "Nest", (4.0, 0.0, -1.0),
-    extras={"Spawner": "Guard", "SpawnCount": 3, "SpawnEvery": 0.5, "SpawnMaxAlive": 2, "SpawnRadius": 2.0, "Speed": 1.5},
+    extras={"Spawner": "Guard", "SpawnCount": 3, "SpawnEvery": 0.5, "SpawnMaxAlive": 2, "SpawnScatter": 2.0, "Speed": 1.5},
 )
 yard.node("Start", (0.0, 0.0, 5.0), extras={"SpawnPoint": "start"})
 yard.write("levels", "LVL_Yard")

@@ -470,13 +470,13 @@ fn enter_level(mut loaded: MessageReader<LevelLoaded>, scenes: Res<Scenes>,
 }
 ```
 
-**When they arrive.** The level flow runs after the game's `Update` systems. A message
-it writes is read by a system in `Update` in the next frame, and `LevelPhase` changes
-between two frames, never in the middle of one. The level itself arrives before
-`Update` (step 2), so there is one frame in which `levels.scene()` is already the new
-level while the phase still says `Loading` and nothing has been put on its spawn point:
-a game that moves its player only in the phase `Idle` (or in its own playing state,
-below) never sees it.
+**When they arrive.** The level flow runs before the game's `Update` systems (in
+`PreUpdate`), right after `Levels` has done its part of the frame. A message it writes
+is read by a system in `Update` in the same frame, and `LevelPhase` never changes in the
+middle of `Update`. The frame a level arrives, things are already on its spawn points
+when the game's `Update` systems run: there is no frame in which `levels.scene()` is
+the new level but nothing has been placed. A `PlaceAtSpawn` the game inserts in
+`Update` is done at the start of the next frame.
 
 **The messages need registering.** The first `LevelExit` or `PlaceAtSpawn` of a game
 registers the four messages and inserts `LevelPhase`. A system that reads them before
@@ -526,8 +526,9 @@ app.add_plugins((Ps2Plugin, LevelFlowPlugin, bevy_state::app::StatesPlugin))
 ```
 
 `follow` is in `PreUpdate` because Bevy changes states between `PreUpdate` and
-`Update`: the game's `Update` systems then run in the new state in the very frame
-after the phase changed. (In `Update` it works too, one frame later.)
+`Update`: the game's `Update` systems then run in the new state in the frame the phase
+changed, or the one after (the level flow is in `PreUpdate` too, and the two are not
+ordered against each other). (In `Update` it works too, one frame later.)
 
 A game with fewer states maps fewer arms, or follows one message only:
 
