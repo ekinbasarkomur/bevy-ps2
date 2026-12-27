@@ -124,9 +124,9 @@ Everything is documented, old and new. The check enforces the parts it can:
 | What | Where it must be |
 |---|---|
 | A public type of `bevy_ps2` | A heading in `docs/reference.md`, with its fields or methods, a short example and a `Guide:` link; a `///` comment on the item and on each public field and method |
-| An example | A row in the README's tables and its page `docs/examples/<name>.md` |
-| A feature | A row in the README's Features table that links to its page `docs/features/<name>.md`, which names its example program |
-| A custom property or a name the converter or the loader reads from Blender | Its page `docs/properties/<Name>.md`, which says which example shows it, and a row of the table in [docs/BLENDER.md](docs/blender/in-the-game.md#every-property-and-name-in-one-table) |
+| An example | A row in the README's tables, a row in [docs/examples/README.md](docs/examples/README.md), and its section in the chapter of its topic (a larger game: its page `docs/examples/<name>.md`) |
+| A feature | A row in the README's Features table that links to its section in a chapter, and a row in [docs/features.md](docs/features.md) |
+| A custom property or a name the converter or the loader reads from Blender | Its section in the chapter of its topic, which says which examples use it; a row in [docs/properties.md](docs/properties.md) and in the table of [the Blender guide](docs/blender/in-the-game.md#every-property-and-name-in-one-table) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
 | A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
 | A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |
@@ -136,7 +136,12 @@ Everything is documented, old and new. The check enforces the parts it can:
 The book is chapters by topic (`docs/<topic>.md`). A chapter explains a topic whole: what
 it is, the smallest code, the Blender side, each Blender property of the topic, the
 examples that show it with a tour of their code, what happens when you change something,
-common mistakes, costs. There is no page per feature or per property.
+common mistakes, costs. There is no page per feature or per property. A chapter that
+grows past about 900 lines is cut at its `##` headings into a head page and a few
+sub-pages in a folder of the same name (`docs/collision.md` and `docs/collision/sweeps.md`):
+real units of the topic, never one page per feature. Each new page gets a row in
+[docs/README.md](docs/README.md) right under its head page's row, which is how the site
+nests it.
 
 - **An example** has a section in the chapter of its topic, under a heading
   ``The `<name>` example``, with these sub-sections one level down: *Run it*, *A tour of
@@ -153,7 +158,8 @@ common mistakes, costs. There is no page per feature or per property.
 Three tables at the end of the book list everything with a link to its section:
 [Examples](docs/examples/README.md), [All features](docs/features.md) and
 [All properties](docs/properties.md). `python3 tools/doc-page.py index` keeps them in
-step (a new section's row arrives under "Not sorted yet": move it to its category) and
+step (a new section's row arrives under "Not sorted yet": move it to its category; the
+"Shown by" column of the properties table is written from each property's *Used in*) and
 writes two things by looking through every example's code and assets:
 
 - under every *Used in*: the table of every example that uses the feature or property,

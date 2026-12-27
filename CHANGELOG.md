@@ -110,6 +110,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   line "From `examples/...`", and `tools/check-docs.py` fails when it is no longer in
   that file. `tools/doc-page.py example|property|feature <name> --chapter=docs/<chapter>.md`
   starts a section; `tools/check-docs.py` fails when an example or a property has none.
+  Every chapter was then written whole against the code: each feature with the smallest
+  code quoted from an example, a table "Try changing" whose rows were tried in a run on
+  a PC (or name the function that decides), its Blender properties with screenshots of
+  Blender, and a tour of each example's source. Long chapters are a head page with a few
+  sub-pages (`docs/collision/`, `docs/animation/`, `docs/audio/`, `docs/ui/` and others).
+  The eight larger examples have a full tour each in `docs/examples/`.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
