@@ -329,11 +329,11 @@ pub struct HeldAtLedge {
 ///
 /// ```ignore
 /// // A roll: 9 metres a second the way it faces, for a third of a second.
-/// commands.entity(player).insert(MoveOverride::dash(front * 9.0, 0.33));
+/// commands.entity(player).insert(MoveOverride::timed(front * 9.0, 0.33));
 /// // A slide that loses 10 metres a second each second, and is over when it stands.
-/// commands.entity(player).insert(MoveOverride::slide(front * 8.0, 10.0));
+/// commands.entity(player).insert(MoveOverride::slowing(front * 8.0, 10.0));
 /// // In the air: straight down at 20 metres a second, until it lands.
-/// commands.entity(player).insert(MoveOverride::plunge(20.0));
+/// commands.entity(player).insert(MoveOverride::down(20.0));
 /// // Held where it is for 0.4 s, whatever the stick says (an attack's recovery).
 /// commands.entity(player).insert(MoveOverride::hold(0.4));
 /// ```
@@ -396,23 +396,23 @@ impl MoveOverride {
     /// This velocity for `seconds`: a dash, a roll, the lunge of an attack. It covers
     /// `speed × seconds` metres, if nothing is in the way.
     #[inline]
-    pub const fn dash(velocity: Vec3, seconds: f32) -> MoveOverride {
+    pub const fn timed(velocity: Vec3, seconds: f32) -> MoveOverride {
         MoveOverride::new(velocity).for_seconds(seconds)
     }
 
-    /// Starts at this velocity and loses `slowing` metres a second each second, until
-    /// it stands: a slide. It carries about `speed² ÷ (2 × slowing)` metres.
+    /// Starts at this velocity and loses `rate` metres a second each second, until it
+    /// stands (a game's slide). It carries about `speed² ÷ (2 × rate)` metres.
     #[inline]
-    pub const fn slide(velocity: Vec3, slowing: f32) -> MoveOverride {
-        let mut slide = MoveOverride::new(velocity);
-        slide.slowing = slowing;
-        slide
+    pub const fn slowing(velocity: Vec3, rate: f32) -> MoveOverride {
+        let mut given = MoveOverride::new(velocity);
+        given.slowing = rate;
+        given
     }
 
     /// Straight down at `speed` metres a second, whatever gravity says, until the feet
     /// are on a floor: a plunge. (On the ground already, it is over at once.)
     #[inline]
-    pub const fn plunge(speed: f32) -> MoveOverride {
+    pub const fn down(speed: f32) -> MoveOverride {
         MoveOverride::new(Vec3::new(0.0, -speed, 0.0))
             .vertical()
             .until_landed()
@@ -422,7 +422,7 @@ impl MoveOverride {
     /// wishes (gravity still pulls it).
     #[inline]
     pub const fn hold(seconds: f32) -> MoveOverride {
-        MoveOverride::dash(Vec3::ZERO, seconds)
+        MoveOverride::timed(Vec3::ZERO, seconds)
     }
 
     /// The same, over after `seconds`.
@@ -1468,7 +1468,7 @@ mod tests {
         intent(&mut app, walker).wish = Vec2::Y;
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::X * 10.0, 0.2));
+            .insert(MoveOverride::timed(Vec3::X * 10.0, 0.2));
         frames(&mut app, 1);
         assert_eq!(state(&app, walker), CharacterState::Driven);
         assert!((feet(&app, walker) - Vec3::X * 10.0 * FRAME).length() < 1e-4);
@@ -1502,7 +1502,7 @@ mod tests {
         // 8 m/s losing 16 a second: half a second, 25 frames, about 8² ÷ 32 = 2 m.
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::slide(Vec3::NEG_Z * 8.0, 16.0));
+            .insert(MoveOverride::slowing(Vec3::NEG_Z * 8.0, 16.0));
         frames(&mut app, 24);
         assert!(given::<MoveOverride>(&app, walker).is_some());
         frames(&mut app, 1);
@@ -1541,7 +1541,7 @@ mod tests {
         frames(&mut app, 2);
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::NEG_Z * 20.0, 0.2).keep_facing());
+            .insert(MoveOverride::timed(Vec3::NEG_Z * 20.0, 0.2).keep_facing());
         frames(&mut app, 12);
         // 4 m asked for; the wall is a metre away and the character 0.35 m wide.
         let at = feet(&app, walker);
@@ -1565,7 +1565,7 @@ mod tests {
         frames(&mut app, 1);
         app.world_mut()
             .entity_mut(plunger)
-            .insert(MoveOverride::plunge(25.0));
+            .insert(MoveOverride::down(25.0));
         let mut high = feet(&app, plunger).y;
         let mut landed = Vec::new();
         let mut took = 0;
@@ -1605,7 +1605,7 @@ mod tests {
         let from = feet(&app, walker);
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::X * 5.0, 0.2).vertical());
+            .insert(MoveOverride::timed(Vec3::X * 5.0, 0.2).vertical());
         frames(&mut app, 10);
         let at = feet(&app, walker);
         assert!((at - (from + Vec3::X)).length() < 1e-3, "{at:?}");
@@ -1615,7 +1615,7 @@ mod tests {
         assert_eq!(feet(&app, walker).y, 0.0);
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::Y * 5.0, 0.2).vertical());
+            .insert(MoveOverride::timed(Vec3::Y * 5.0, 0.2).vertical());
         frames(&mut app, 5);
         assert_eq!(state(&app, walker), CharacterState::Rising);
         frames(&mut app, 5);
@@ -1644,7 +1644,7 @@ mod tests {
         let ground = feet(&app, walker).y;
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::Y * 5.0, 0.2).vertical());
+            .insert(MoveOverride::timed(Vec3::Y * 5.0, 0.2).vertical());
         frames(&mut app, 10);
         assert!((feet(&app, walker).y - ground - 1.0).abs() < 1e-3);
     }
@@ -1684,7 +1684,7 @@ mod tests {
         let at = feet(&app, walker);
         app.world_mut()
             .entity_mut(walker)
-            .insert(MoveOverride::dash(Vec3::X * 3.0, 0.1));
+            .insert(MoveOverride::timed(Vec3::X * 3.0, 0.1));
         frames(&mut app, 5);
         assert!((feet(&app, walker).x - at.x - 4.0 * 5.0 * FRAME).abs() < 1e-3);
     }
@@ -1739,7 +1739,7 @@ mod tests {
             .world_mut()
             .spawn((
                 Momentum::new(10.0, 10.0),
-                MoveOverride::dash(Vec3::X * 6.0, 0.1),
+                MoveOverride::timed(Vec3::X * 6.0, 0.1),
             ))
             .id();
         frames(&mut app, 5);

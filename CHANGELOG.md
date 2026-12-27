@@ -47,8 +47,8 @@ on a console yet**.
   speed; for a dash or a knock-back the game had to take the `MoveIntent` away and call
   `Character::walk` itself. Three components beside the intent give it a velocity, and
   the engine walks it by that on the same collision. `MoveOverride` replaces the wish
-  for a while: `dash(velocity, seconds)` (a dash, a roll, a lunge),
-  `slide(velocity, slowing)` (a speed that runs out), `plunge(speed)` (straight down
+  for a while: `timed(velocity, seconds)` (a dash, a roll, a lunge),
+  `slowing(velocity, rate)` (a speed that runs out), `down(speed)` (straight down
   until it lands, whatever gravity says), `hold(seconds)` (held still, for an attack's
   recovery), `new(velocity)` (until removed), with `for_seconds`, `vertical`,
   `until_landed` and `keep_facing`; the engine removes it when it is over, so

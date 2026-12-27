@@ -1257,17 +1257,17 @@ if *doing == Doing::Free {
     if pad.just_pressed(GamepadButton::East) {
         commands
             .entity(player)
-            .insert(MoveOverride::dash(front * DASH_SPEED, DASH_SECONDS));
+            .insert(MoveOverride::timed(front * DASH_SPEED, DASH_SECONDS));
         *doing = Doing::Dashing;
     } else if pad.just_pressed(GamepadButton::West) && state.grounded() {
         commands
             .entity(player)
-            .insert(MoveOverride::slide(front * SLIDE_SPEED, SLIDE_SLOWING));
+            .insert(MoveOverride::slowing(front * SLIDE_SPEED, SLIDE_SLOWING));
         *doing = Doing::Sliding;
     } else if pad.just_pressed(GamepadButton::North) && state.airborne() {
         commands
             .entity(player)
-            .insert(MoveOverride::plunge(PLUNGE_SPEED));
+            .insert(MoveOverride::down(PLUNGE_SPEED));
         *doing = Doing::Plunging;
     }
 }
@@ -1277,14 +1277,14 @@ intent.crouch = *doing == Doing::Sliding;
 
 Line by line:
 
-- **`MoveOverride::dash(velocity, seconds)`** moves the character at `velocity` (metres
+- **`MoveOverride::timed(velocity, seconds)`** moves the character at `velocity` (metres
   a second, in the world's directions) for `seconds`. At 12 metres a second for a fifth
   of a second it covers 2.4 metres, the stick held or not. Then the engine removes the
   component, and the character is walked by its wish again in the very next frame.
-- **`MoveOverride::slide(velocity, slowing)`** starts at `velocity` and loses `slowing`
+- **`MoveOverride::slowing(velocity, slowing)`** starts at `velocity` and loses `slowing`
   metres a second each second. It is over when it stands. From 10 with a slowing of 10
   it lasts a second and carries 5 metres (`speed² ÷ (2 × slowing)`).
-- **`MoveOverride::plunge(speed)`** takes up and down too: straight down at `speed`,
+- **`MoveOverride::down(speed)`** takes up and down too: straight down at `speed`,
   whatever gravity says, until the feet are on a floor. The `Landed` message that
   follows carries the plunge's speed, so a hard landing can be told from a soft one.
 - **`Doing`** is the game's own enum. The engine does not know a roll from a lunge; it
@@ -1459,7 +1459,7 @@ everyone is and which checks no longer hold).
   or `Falling`, with or without an override. Ask `Has<MoveOverride>` (or
   `Without<MoveOverride>`) whether the move is over; that is true on the ground and in
   the air.
-- **A plunge on the ground.** `plunge` is over when the feet are on a floor, so on the
+- **A plunge on the ground.** `down` is over when the feet are on a floor, so on the
   ground it ends in the frame it began. Ask `state.airborne()` first, as the example
   does.
 - **Expecting a jump after a dash.** A jump pressed during an override is taken and

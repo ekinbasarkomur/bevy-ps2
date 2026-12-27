@@ -4425,9 +4425,9 @@ as the component is there. The engine walks the character by it on the same coll
 
 | Make one with | It is over |
 |---|---|
-| `MoveOverride::dash(velocity, seconds)` | After `seconds`: a dash, a roll, a lunge. Covers `speed × seconds` |
-| `MoveOverride::slide(velocity, slowing)` | When it stands: it loses `slowing` metres a second each second, and carries about `speed² ÷ (2 × slowing)` |
-| `MoveOverride::plunge(speed)` | When the feet are on a floor: straight down at `speed`, whatever gravity says |
+| `MoveOverride::timed(velocity, seconds)` | After `seconds`: a dash, a roll, a lunge. Covers `speed × seconds` |
+| `MoveOverride::slowing(velocity, slowing)` | When it stands: it loses `slowing` metres a second each second, and carries about `speed² ÷ (2 × slowing)` |
+| `MoveOverride::down(speed)` | When the feet are on a floor: straight down at `speed`, whatever gravity says |
 | `MoveOverride::hold(seconds)` | After `seconds`: no velocity, the character stays where it is |
 | `MoveOverride::new(velocity)` | When the game removes it |
 
@@ -4452,7 +4452,7 @@ true when over).
 // A roll the way it faces, on a button.
 if pad.just_pressed(GamepadButton::East) {
     let front = at.rotation * Vec3::NEG_Z;
-    commands.entity(player).insert(MoveOverride::dash(front * 12.0, 0.2));
+    commands.entity(player).insert(MoveOverride::timed(front * 12.0, 0.2));
 }
 ```
 
@@ -4547,7 +4547,7 @@ game whose reader can run before that adds them too (`app.add_message::<Jumped>(
 Message: `Landed { entity, speed }`, a character moved by a
 [`MoveIntent`](#moveintent) came down on a floor from a jump or a fall. `speed` is how
 fast it was falling, in metres a second: about 7.5 after a jump on level ground, and
-the plunge's own speed after a [`MoveOverride::plunge`](#moveoverride).
+the plunge's own speed after a [`MoveOverride::down`](#moveoverride).
 Walking down steps and slopes sends nothing.
 
 ```rust

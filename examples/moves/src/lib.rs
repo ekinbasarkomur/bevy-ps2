@@ -3,10 +3,10 @@
 //! engine; no system calls `Character::walk`. The game gives it a velocity for a
 //! while with a component, and the engine walks it by that on the same collision.
 //!
-//! - **the player** (yellow): ○ is a dash ([`MoveOverride::dash`]: 12 metres a second
-//!   the way it faces for a fifth of a second), □ a slide ([`MoveOverride::slide`]:
+//! - **the player** (yellow): ○ is a dash ([`MoveOverride::timed`]: 12 metres a second
+//!   the way it faces for a fifth of a second), □ a slide ([`MoveOverride::slowing`]:
 //!   10 metres a second that lose 10 each second, crouched, so it passes under the
-//!   beam), △ in the air a plunge ([`MoveOverride::plunge`]: straight down at 20
+//!   beam), △ in the air a plunge ([`MoveOverride::down`]: straight down at 20
 //!   metres a second until it lands). Its own state, [`Doing`], says which move it is
 //!   in; the engine's [`CharacterState`] is `Driven` while one moves it on the ground;
 //! - **the twin** (grey): jumps with the player and never plunges: it lands later;
@@ -550,17 +550,17 @@ fn control(
             if pad.just_pressed(GamepadButton::East) {
                 commands
                     .entity(player)
-                    .insert(MoveOverride::dash(front * DASH_SPEED, DASH_SECONDS));
+                    .insert(MoveOverride::timed(front * DASH_SPEED, DASH_SECONDS));
                 *doing = Doing::Dashing;
             } else if pad.just_pressed(GamepadButton::West) && state.grounded() {
                 commands
                     .entity(player)
-                    .insert(MoveOverride::slide(front * SLIDE_SPEED, SLIDE_SLOWING));
+                    .insert(MoveOverride::slowing(front * SLIDE_SPEED, SLIDE_SLOWING));
                 *doing = Doing::Sliding;
             } else if pad.just_pressed(GamepadButton::North) && state.airborne() {
                 commands
                     .entity(player)
-                    .insert(MoveOverride::plunge(PLUNGE_SPEED));
+                    .insert(MoveOverride::down(PLUNGE_SPEED));
                 *doing = Doing::Plunging;
             }
         }
@@ -633,7 +633,7 @@ fn lunger(
                 let front = at.rotation * Vec3::NEG_Z;
                 commands
                     .entity(entity)
-                    .insert(MoveOverride::dash(front * LUNGE_SPEED, LUNGE_SECONDS));
+                    .insert(MoveOverride::timed(front * LUNGE_SPEED, LUNGE_SECONDS));
                 *attack = Attack::Lunging;
             }
             // The lunge is over: the engine removed it. Now the recovery.
