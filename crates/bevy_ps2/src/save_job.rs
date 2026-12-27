@@ -5,11 +5,72 @@
 //! itself last. It never waits: each step is handed to a [`Disk`], and the next one
 //! follows when that has its answer. `Saves::store` runs a job to its end on the spot; a
 //! save in the background is the same job, asked once a frame.
+//!
+//! # Two copies
+//! With `Saves::in_two_copies` a save named `x` has two files, `x` and `x.2`. Each is a
+//! whole save behind a number that grows by one with every write, and a checksum. A write
+//! goes to the file that does *not* hold the newest whole copy, so that one is never
+//! touched; a copy counts once its checksum is right, which it only is when the last byte
+//! has arrived. A game's older save, a plain file `x`, counts as older than any copy, and
+//! `x` is not written before `x.2` is whole.
 use crate::SaveError;
+use crate::savedata::{SaveReader, SaveWriter};
 use crate::saves::{CLUSTER, Card, FOLDER_ROOM, icon, icon_sys, room};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
+
+/// What the second file of a save is called: the save's name and this. (No name of a
+/// save has a dot.)
+pub(crate) const SECOND: &str = ".2";
+const COPY_TAG: [u8; 4] = *b"COPY";
+/// The bytes a copy has more than what it holds: 14 of every save's head, the number and
+/// the length.
+const COPY_ROOM: usize = 14 + 4 + 4;
+
+/// The file of a copy.
+fn copy_file(number: u32, data: &[u8]) -> Vec<u8> {
+    let mut file = SaveWriter::new(COPY_TAG, 1);
+    file.u32(number).bytes(data);
+    file.finish()
+}
+
+/// The number of a whole copy, and what it holds. `None` for any other file.
+fn open_copy(file: &[u8]) -> Option<(u32, &[u8])> {
+    let mut file = SaveReader::new(file, COPY_TAG).ok()?;
+    Some((file.u32().ok()?, file.bytes().ok()?))
+}
+
+/// Which of two files holds the newest whole copy, and its number.
+fn newest(numbers: [Option<u32>; 2]) -> Option<(usize, u32)> {
+    match numbers {
+        [Some(first), Some(second)] if second > first => Some((1, second)),
+        [Some(first), _] => Some((0, first)),
+        [None, second] => Some((1, second?)),
+    }
+}
+
+/// The place (0 or 1) of the newest whole copy among a save's two files.
+pub(crate) fn newest_file(files: &[Option<Vec<u8>>; 2]) -> Option<usize> {
+    let number = |file: &Option<Vec<u8>>| Some(open_copy(file.as_ref()?)?.0);
+    newest([number(&files[0]), number(&files[1])]).map(|(at, _)| at)
+}
+
+/// The save in its two files: the newest whole copy, or the plain file of a game that did
+/// not make copies yet.
+pub(crate) fn from_copies(files: [Option<Vec<u8>>; 2]) -> Result<Vec<u8>, SaveError> {
+    if let Some(at) = newest_file(&files) {
+        let copy = files[at].as_deref().and_then(open_copy);
+        return copy.map(|(_, data)| data.into()).ok_or(SaveError::Damaged);
+    }
+    match files {
+        // A copy that is not whole, with nothing to fall back on.
+        [Some(first), _] if first.starts_with(&COPY_TAG) => Err(SaveError::Damaged),
+        [Some(first), _] => Ok(first),
+        [None, Some(_)] => Err(SaveError::Damaged),
+        [None, None] => Err(SaveError::NotFound),
+    }
+}
 
 /// One step of a job, for a [`Disk`] to do.
 pub(crate) enum Step<'a> {
@@ -17,6 +78,8 @@ pub(crate) enum Step<'a> {
     Card,
     /// A file's size; negative if there is none.
     Size(&'a str),
+    /// Reads a file; negative if there is none. [`Disk::take_read`] has the bytes.
+    Read(&'a str),
     /// Creates a folder; negative if that did not work (on a card also if it is there).
     MakeDir(&'a str),
     /// Creates or replaces a file; negative if that did not work.
@@ -36,6 +99,8 @@ pub(crate) trait Disk {
     unsafe fn begin(&mut self, step: Step);
     /// The answer of the step under way, or `None` while it is still being done.
     fn poll(&mut self) -> Option<i32>;
+    /// What the last [`Step::Read`] read.
+    fn take_read(&mut self) -> Vec<u8>;
     /// What the answer of a [`Step::Card`] says.
     fn card(&self, answer: i32) -> Card;
 }
@@ -47,6 +112,9 @@ enum At {
     Start,
     Card,
     IconSize,
+    /// The save's two files are read, for their numbers.
+    First,
+    Second,
     OldSize,
     Folder,
     Icon,
@@ -65,8 +133,13 @@ pub(crate) struct Job {
     folder: String,
     title: String,
     data: Vec<u8>,
-    /// An icon file while it is written.
-    icon: Vec<u8>,
+    /// A file made for the card, while it is written: an icon file, or a copy.
+    made: Vec<u8>,
+    /// Whether the save is kept in two copies, the numbers of those that are there and
+    /// whole, and where this one goes.
+    copies: bool,
+    numbers: [Option<u32>; 2],
+    second: bool,
     /// The folder and its icon files are known to be there.
     pub prepared: bool,
     /// A card state to believe instead of asking; see `Saves::pretend_card`.
@@ -80,7 +153,7 @@ pub(crate) struct Job {
 impl Job {
     pub fn new(
         (id, name, told): (u32, &str, bool),
-        (folder, title, prepared): (&str, &str, bool),
+        (folder, title, prepared, copies): (&str, &str, bool, bool),
         pretend: Option<Card>,
         data: Vec<u8>,
     ) -> Job {
@@ -91,7 +164,10 @@ impl Job {
             folder: folder.into(),
             title: title.into(),
             data,
-            icon: Vec::new(),
+            made: Vec::new(),
+            copies,
+            numbers: [None; 2],
+            second: false,
             prepared,
             pretend,
             at: At::Start,
@@ -119,6 +195,12 @@ impl Job {
 
     fn path(&self, name: &str) -> String {
         format!("{}/{name}", self.folder)
+    }
+
+    /// The file this save goes to.
+    fn target(&self) -> String {
+        let ending = if self.second { SECOND } else { "" };
+        format!("{}/{}{ending}", self.folder, self.name)
     }
 
     /// Goes on as far as the disk has come. The result once the save is written, or
@@ -165,7 +247,8 @@ impl Job {
             Card::Unknown => u32::MAX,
         };
         // The data, and a little for its entry in the folder.
-        self.needed = room(self.data.len()) + CLUSTER;
+        let more = if self.copies { COPY_ROOM } else { 0 };
+        self.needed = room(self.data.len() + more) + CLUSTER;
         // The icon files are for the console's browser, which only a memory card has.
         // They are written only if they are missing: they never change.
         if D::CARD && !self.prepared {
@@ -173,14 +256,23 @@ impl Job {
             unsafe { disk.begin(Step::Size(&self.path("icon.sys"))) };
             return None;
         }
-        self.look_at_room(disk)
+        self.look_at_copies(disk)
+    }
+
+    fn look_at_copies(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
+        if !self.copies {
+            return self.look_at_room(disk);
+        }
+        self.at = At::First;
+        unsafe { disk.begin(Step::Read(&self.path(&self.name))) };
+        None
     }
 
     fn look_at_room(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
         if self.needed > self.free {
             // A save that is replaced gives its room back first.
             self.at = At::OldSize;
-            unsafe { disk.begin(Step::Size(&self.path(&self.name))) };
+            unsafe { disk.begin(Step::Size(&self.target())) };
         } else {
             self.make_folder(disk);
         }
@@ -198,15 +290,20 @@ impl Job {
 
     fn write_icon(&mut self, disk: &mut impl Disk, at: At, name: &str, bytes: Vec<u8>) {
         self.at = at;
-        self.icon = bytes;
+        self.made = bytes;
         // (Kept in the job until the next step.)
-        unsafe { disk.begin(Step::Write(&self.path(name), &self.icon)) };
+        unsafe { disk.begin(Step::Write(&self.path(name), &self.made)) };
     }
 
     fn write_data(&mut self, disk: &mut impl Disk) {
         self.at = At::Data;
+        if self.copies {
+            let number = newest(self.numbers).map_or(0, |(_, number)| number);
+            self.made = copy_file(number.wrapping_add(1), &self.data);
+        }
+        let file = if self.copies { &self.made } else { &self.data };
         // (Kept in the job, which is there until this is done: see `Writer`.)
-        unsafe { disk.begin(Step::Write(&self.path(&self.name), &self.data)) };
+        unsafe { disk.begin(Step::Write(&self.target(), file)) };
     }
 
     /// The step under way has its answer: on to the next one.
@@ -223,6 +320,23 @@ impl Job {
                     self.icons_due = true;
                     self.needed += FOLDER_ROOM;
                 }
+                return self.look_at_copies(disk);
+            }
+            At::First | At::Second => {
+                let file = disk.take_read();
+                let number = if failed { None } else { open_copy(&file) };
+                let number = number.map(|(number, _)| number);
+                if let At::First = self.at {
+                    self.numbers[0] = number;
+                    self.at = At::Second;
+                    self.second = true;
+                    unsafe { disk.begin(Step::Read(&self.target())) };
+                    return None;
+                }
+                self.numbers[1] = number;
+                // Never the file of the newest whole copy; and with none, not the first:
+                // it may be a save from before there were copies.
+                self.second = !matches!(newest(self.numbers), Some((1, _)));
                 return self.look_at_room(disk);
             }
             At::OldSize => {
@@ -356,6 +470,11 @@ mod tests {
         answer: i32,
         free: u32,
         fails: Option<&'static str>,
+        read: Vec<u8>,
+        /// The power goes off in this step (counted from 0); a write gets as many bytes
+        /// onto the card as the second number says.
+        cut: Option<(usize, usize)>,
+        off: bool,
     }
 
     impl Disk for SlowCard {
@@ -371,6 +490,12 @@ mod tests {
                     format!("size {path}"),
                     size(path).map_or(-4, |(_, data)| data.len() as i32),
                 ),
+                Step::Read(path) => {
+                    let file = size(path).map(|(_, data)| data.clone());
+                    let answer = file.as_ref().map_or(-4, |data| data.len() as i32);
+                    self.read = file.unwrap_or_default();
+                    (format!("read {path}"), answer)
+                }
                 Step::MakeDir(path) => (format!("folder {path}"), -4),
                 Step::Write(path, data) => (format!("write {path} {}", data.len()), 0),
             };
@@ -378,14 +503,27 @@ mod tests {
             self.answer = if fails { -3 } else { answer };
             if let (Step::Write(path, data), false) = (step, fails) {
                 self.files.retain(|(name, _)| name != path);
-                self.files.push((path.into(), data.into()));
+                let whole = data.len();
+                let arrived = match self.cut {
+                    Some((step, bytes)) if step == self.log.len() => bytes.min(whole),
+                    _ => whole,
+                };
+                self.files.push((path.into(), data[..arrived].into()));
             }
+            self.off |= self.cut.is_some_and(|(step, _)| step == self.log.len());
             self.log.push(line);
         }
 
         fn poll(&mut self) -> Option<i32> {
+            if self.off {
+                return None;
+            }
             self.busy = self.busy.saturating_sub(1);
             (self.busy == 0).then_some(self.answer)
+        }
+
+        fn take_read(&mut self) -> Vec<u8> {
+            core::mem::take(&mut self.read)
         }
 
         fn card(&self, _: i32) -> Card {
@@ -394,7 +532,12 @@ mod tests {
     }
 
     fn job(name: &str, data: &[u8]) -> Job {
-        Job::new((0, name, true), ("F", "Title", false), None, data.into())
+        Job::new(
+            (0, name, true),
+            ("F", "Title", false, false),
+            None,
+            data.into(),
+        )
     }
 
     fn writer(free: u32) -> Writer<SlowCard> {
@@ -488,6 +631,79 @@ mod tests {
         run(&mut writer);
         assert_eq!(writer.take(a), Some(Err(SaveError::CardFull)));
         assert_eq!(writer.take(b), Some(Ok(())));
+    }
+
+    fn copy(data: &[u8]) -> Job {
+        Job::new(
+            (0, "a", false),
+            ("F", "Title", false, true),
+            None,
+            data.into(),
+        )
+    }
+
+    type Files = Vec<(String, Vec<u8>)>;
+
+    fn load(files: &Files) -> Result<Vec<u8>, SaveError> {
+        let read = |path| files.iter().find(|(name, _)| name == path);
+        from_copies(["F/a", "F/a.2"].map(|path| Some(read(path)?.1.clone())))
+    }
+
+    /// Stores `data` on a card with these files; what is on it after, and the steps.
+    /// With `cut` the power goes off on the way.
+    fn store(files: &Files, data: &[u8], cut: Option<(usize, usize)>) -> (Files, usize) {
+        let mut writer = writer(1 << 20);
+        writer.disk.files = files.clone();
+        writer.disk.cut = cut;
+        writer.add(copy(data));
+        for _ in 0..200 {
+            writer.poll();
+        }
+        assert_eq!(writer.jobs.is_empty(), cut.is_none());
+        let left = (writer.disk.files.clone(), writer.disk.log.len());
+        writer.disk.off = false; // lets the writer end
+        left
+    }
+
+    #[test]
+    fn whenever_the_power_goes_the_old_save_or_the_new_one_loads() {
+        let icon: (String, Vec<u8>) = ("F/icon.sys".into(), Vec::new());
+        let old = b"the old save, which is longer than the new one".to_vec();
+        let new = b"the new save".to_vec();
+        // What may be on the card before: a plain save of an older version of the game,
+        // one copy, and two of them with either the newest.
+        let plain = [icon, ("F/a".into(), old.clone())].to_vec();
+        let one = [plain[0].clone()].to_vec();
+        let one = store(&one, &old, None).0;
+        let two = store(&store(&one, b"?", None).0, &old, None).0;
+        let three = store(&two, &old, None).0;
+        for before in [plain, one, two, three] {
+            assert_eq!(load(&before).as_ref(), Ok(&old));
+            let (after, steps) = store(&before, &new, None);
+            assert_eq!(load(&after).as_ref(), Ok(&new));
+            // The last step is the write. Whole on the card is written, even if the
+            // game was never told.
+            let whole = new.len() + COPY_ROOM;
+            for step in 0..steps {
+                for bytes in 0..=whole {
+                    let torn = store(&before, &new, Some((step, bytes))).0;
+                    let written = step == steps - 1 && bytes == whole;
+                    let expected = if written { &new } else { &old };
+                    assert_eq!(load(&torn).as_ref(), Ok(expected), "{step} {bytes}");
+                    // And the next save works as if nothing had been.
+                    let next = store(&torn, b"next", None).0;
+                    assert_eq!(load(&next).as_deref(), Ok(&b"next"[..]));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_first_copy_that_is_torn_is_damaged_and_none_is_not_found() {
+        assert_eq!(load(&Vec::new()), Err(SaveError::NotFound));
+        let steps = store(&Vec::new(), b"new", None).1;
+        let torn = store(&Vec::new(), b"new", Some((steps - 1, 5))).0;
+        assert_eq!(load(&torn), Err(SaveError::Damaged));
     }
 
     #[test]

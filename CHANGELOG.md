@@ -11,6 +11,16 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+- **Saves that outlive a write cut short.** `Saves::new(..).in_two_copies()` keeps every
+  save in two files; a write goes to the one that is not the newest whole copy, and
+  loading takes the newest whole one (a number and a checksum in each). Switching the
+  console off during a write then costs that write, not the save before it. Opt-in, for
+  every way of saving; saves of released games load as before. A unit test cuts the write
+  at every step and byte, and `examples/slots` has three checks for it (24).
+  ([When the power goes off](docs/saves.md#step-7-when-the-power-goes-off).) **Not run on a
+  console yet.**
+- **Settings written in the background**: `SettingsPlugin::new("settings").in_background()`,
+  in `examples/gleamway`. Opt-in. **Not run on a console yet.**
 - **Saves written in the background.** A memory card takes 0.7 to 0.9 seconds for the
   smallest save, and `Saves::store` stops the game for it.
   `Autosave::default().in_background()` writes the autosave while the game goes on, and

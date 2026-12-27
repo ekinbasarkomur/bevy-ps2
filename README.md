@@ -93,6 +93,7 @@ from Blender.
 | Volume controls (master, music, effects, voice), fades and music crossfades, sounds placed in the world with left/right panning | ❌ | ✅ | ✅ | written, not run on a console yet; a game that pans nothing is mixed for one speaker as before |
 | Saves by name | ✅ | ✅ | ✅ | memory card / a folder / the browser's storage |
 | Saves with a version and a checksum, save slots with summaries, settings, free space and card errors, an autosave with its notice | ✅ | ✅ | ✅ | `examples/slots`, [docs/saves.md](docs/saves.md) |
+| Saves in two copies: a write cut short by the power leaves the save before it | 🔶 | ✅ | ✅ | `examples/slots`, [docs/saves.md](docs/saves.md#step-7-when-the-power-goes-off); **not run on a console yet** |
 | Saves written in the background while the game goes on | ✅ | ✅ | ✅ | `examples/saves`, [docs/saves.md](docs/saves.md#step-6-writing-while-the-game-goes-on); on a PC and the web a file is written at once |
 | Display options: PAL or NTSC chosen by the game, a clock that steps one TV frame per update (the same run every time), a picture for a 16:9 TV | 🔶 | ✅ | ✅ | `examples/display`, [docs/display.md](docs/display.md); compiles for the console, **not run on one yet**. No 480p |
 | Time helpers: delays, cooldowns, tweens along Bevy's easing curves, a seeded random number generator; Bevy's `Timer` and fixed steps | 🔶 | ✅ | ✅ | [docs/time.md](docs/time.md); compiles for the console, not run on one yet |
@@ -347,7 +348,7 @@ build's software model of the graphics chip.*
 | `jukebox` | A sound playground: tones, a looped voice with its pitch bent, a tune sequenced in code, music from a file, a level meter | 11 | ✅ |
 | `saves` | A save written to the memory card and read back; two more written in the background while a square goes on moving | 12 | ✅ |
 | `launches` | A save that counts how often the program was started: a typed save that still reads the older layout, written by the autosave | 6 | ✅ before its latest change; not yet since |
-| `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, an autosave with its notice | 21 | ✅ |
+| `slots` | Three save slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, a save in two copies that outlives a write cut short, an autosave with its notice | 24 | ✅ (21 before the two copies) |
 | `gamepad` | The controller without Bevy: move a square with the d-pad or left stick | 3 | ✅ |
 | `echoes` | Volume controls from a menu, a sound and music that fade, a crossfade between two tunes, a sound that circles the listener | 18 | not yet |
 | `actors` | Input as a component: two characters on two controller ports through `PlayerInput` and `ActionState`, and a robot whose `ActionState` the game writes, all walked by `MoveFromAction` with no system that reads a controller; a press seen for one frame, held time, a jump pressed just before landing made with a buffer and lost without; a character taken from its player and handed to the other; played by two recordings | 16 | not yet |

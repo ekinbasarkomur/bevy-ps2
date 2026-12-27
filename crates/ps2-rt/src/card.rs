@@ -153,6 +153,9 @@ pub enum Task<'a> {
     Info,
     /// The size of a file in bytes; negative if there is none.
     Size(&'a str),
+    /// Reads a whole file. The answer is its size, negative if there is none; the bytes
+    /// come from [`take_read`].
+    Read(&'a str),
     /// Creates a folder; negative if it is there already.
     MakeDir(&'a str),
     /// Creates or replaces a file. 0 when it is whole on the card.
@@ -167,6 +170,9 @@ enum Stage {
     /// Opening a file to find its size.
     OpenToRead,
     Seek(c_int),
+    /// Going back to its start, and reading it.
+    SeekBack(c_int),
+    Read(c_int),
     /// Opening a file to write it.
     OpenToWrite,
     Write(c_int),
@@ -179,9 +185,13 @@ struct Running {
     /// What is left to be written.
     data: *const u8,
     left: usize,
+    /// Where a file is read into, for [`Task::Read`].
+    lines: Option<Vec<Line>>,
 }
 
 static mut RUNNING: Option<Running> = None;
+/// What the last [`Task::Read`] read, until somebody takes it.
+static mut READ_IN: Option<(Vec<Line>, usize)> = None;
 /// Where the card's service puts what [`Task::Info`] asks for: kind, free room, format.
 static mut INFO: [c_int; 3] = [0; 3];
 /// What was to be done when the program ends, before [`finish_task`] was added to it.
@@ -205,10 +215,13 @@ pub unsafe fn begin(task: Task) {
         stage: Stage::Only,
         data: core::ptr::null(),
         left: 0,
+        lines: None,
     };
     let path = match task {
         Task::Info => Ok([0; MAX_PATH + 1]),
-        Task::Size(path) | Task::MakeDir(path) | Task::Write(path, _) => name(path),
+        Task::Size(path) | Task::Read(path) | Task::MakeDir(path) | Task::Write(path, _) => {
+            name(path)
+        }
     };
     let connected = connect();
     // A program that ends in the middle would leave half a file, or an answer on its way
@@ -229,8 +242,9 @@ pub unsafe fn begin(task: Task) {
         match task {
             Task::Info => send_info(),
             Task::MakeDir(_) => unsafe { mc::mcMkDir(0, 0, path) },
-            Task::Size(_) => {
+            Task::Size(_) | Task::Read(_) => {
                 run.stage = Stage::OpenToRead;
+                run.lines = matches!(task, Task::Read(_)).then(Vec::new);
                 unsafe { mc::mcOpen(0, 0, path, READ) }
             }
             Task::Write(_, data) => {
@@ -276,7 +290,31 @@ pub fn poll() -> Option<c_int> {
                 continue;
             }
             Stage::Seek(fd) => {
-                close(run, fd, answer);
+                match &mut run.lines {
+                    Some(lines) if answer > 0 => {
+                        run.left = answer as usize;
+                        lines.resize(run.left.div_ceil(64), Line([0; 64]));
+                        run.stage = Stage::SeekBack(fd);
+                        send(|| unsafe { mc::mcSeek(fd, 0, 0) });
+                    }
+                    _ => close(run, fd, answer),
+                }
+                continue;
+            }
+            Stage::SeekBack(fd) => {
+                if let (Some(lines), true) = (&mut run.lines, answer >= 0) {
+                    run.stage = Stage::Read(fd);
+                    let (into, size) = (lines.as_mut_ptr(), run.left as c_int);
+                    send(|| unsafe { mc::mcRead(fd, into.cast(), size) });
+                } else {
+                    close(run, fd, -1);
+                }
+                continue;
+            }
+            Stage::Read(fd) => {
+                // All of it, or it has not been read.
+                let whole = answer == run.left as c_int;
+                close(run, fd, if whole { answer } else { -1 });
                 continue;
             }
             Stage::OpenToWrite | Stage::Write(_) => {
@@ -307,8 +345,21 @@ pub fn poll() -> Option<c_int> {
             Stage::Close(result) if result == 0 => answer.min(0),
             Stage::Close(result) => result,
         };
-        unsafe { RUNNING = None };
+        unsafe {
+            if let Some(lines) = run.lines.take() {
+                READ_IN = Some((lines, result.max(0) as usize));
+            }
+            RUNNING = None;
+        }
         return Some(result);
+    }
+}
+
+/// The bytes of the file that the last [`Task::Read`] read. Empty if they have been taken.
+pub fn take_read() -> Vec<u8> {
+    match unsafe { (&raw mut READ_IN).replace(None) } {
+        Some((lines, size)) => bytes(&lines, size).to_vec(),
+        None => Vec::new(),
     }
 }
 

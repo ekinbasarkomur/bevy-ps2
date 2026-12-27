@@ -1,7 +1,8 @@
 //! Everything a game does with saves beyond one named blob: three numbered slots with a
 //! line each for the list, a slot deleted, a damaged save told from a good one, settings
-//! kept in a save of their own, the card's free room, and an autosave that shows its
-//! notice before it writes.
+//! kept in a save of their own, the card's free room, a save kept in two copies so that
+//! a write cut short leaves the one before it, and an autosave that shows its notice
+//! before it writes.
 //!
 //! The whole run is a script: nothing needs a controller. What it leaves behind (a
 //! folder `BASLUS-99012` with `slot-0` to `slot-2`, `settings` and `old`) is cleared at
@@ -371,6 +372,39 @@ fn card_work(frame: Res<Frame>, mut saves: ResMut<Saves>, mut report: ResMut<Rep
     t.check(
         "a save of another kind is refused",
         saves.load_data::<Settings>("old") == Err(SaveError::Damaged),
+    );
+
+    // Two copies: a write that is cut short leaves the save before it. The same folder,
+    // as the next version of the game would open it.
+    let mut twice = Saves::new(GAME_ID, TITLE).in_two_copies();
+    let _ = twice.delete("twice");
+    let _ = saves.store("twice", &Progress::of(1).to_bytes());
+    let before = twice.load_data::<Progress>("twice");
+    let stored = [2, 3].map(|level| twice.store_data("twice", &Progress::of(level)));
+    t.check(
+        "with two copies, a save from before there were any loads, and so do new ones",
+        before == Ok(Progress::of(1))
+            && stored == [Ok(()), Ok(())]
+            && twice.load_data("twice") == Ok(Progress::of(3)),
+    );
+    // The newest copy (the third write, which is in the first file) loses its end.
+    let newest = saves.load("twice").unwrap_or_default();
+    let _ = saves.store("twice", &newest[..newest.len() / 2]);
+    let after_cut = twice.load_data::<Progress>("twice");
+    let again = twice.store_data("twice", &Progress::of(4));
+    println!("two copies: after a cut {after_cut:?}, then {again:?}");
+    t.check(
+        "a write cut short leaves the save before it, and the next one works",
+        after_cut == Ok(Progress::of(2))
+            && again == Ok(())
+            && twice.load_data("twice") == Ok(Progress::of(4)),
+    );
+    t.check(
+        "two copies are one save in the list, and are deleted together",
+        twice.list().iter().filter(|name| *name == "twice").count() == 1
+            && twice.delete("twice") == Ok(())
+            && !twice.list().iter().any(|name| name == "twice")
+            && twice.delete("twice") == Err(SaveError::NotFound),
     );
 
     // The card's states, pretended: each is refused before anything is written.

@@ -906,14 +906,14 @@ A save that counts: how many times the program has been started, and how many ti
 
 ![The example slots on screen](images/examples/slots.png)
 
-Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, and an autosave with its notice.
+Everything a game does with saves beyond one named save: three slots listed with their summaries, one deleted, damaged saves told apart, settings in a save of their own, free space, the card's errors, a save kept in two copies so that a write cut short leaves the one before it, and an autosave with its notice.
 
 | | |
 |---|---|
 | Run | `./x pc slots --run` (a window), `./x web slots --run` (a browser), `./x ps2 slots --release --run` (a console) |
 | Controls | None: it runs by itself: the whole run is a script |
-| Checks | 21 on a PC (`./x pc slots --test`) |
-| Console | Not run on a console yet |
+| Checks | 24 on a PC (`./x pc slots --test`) |
+| Console | Passed on a real PlayStation 2 before its latest change (the two copies); not run there since |
 | Guide | [Save slots](saves.md#step-2-save-slots) |
 | Files | `examples/slots/src/lib.rs` |
 
