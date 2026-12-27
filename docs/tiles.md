@@ -139,6 +139,17 @@ for that object alone:
 | `PropLodDistances` | a `PropSpawn` object | its prop's version distances, as text: `"30,70"` |
 | `LodHide` | a `PropSpawn` object | not drawn beyond this many metres |
 
+(`SpawnRadius` here is not the `SpawnScatter` of a [spawner](workflow/spawners.md),
+which is how far from itself a spawner puts what it makes.)
+
+**Kinds and properties in a streamed world.** An object or a prop that arrives by
+distance is set up like any other: its property rules and its [kind](workflow/kinds.md)
+are applied when it is spawned, and again each time it comes back. A value the marker
+of a prop sets for its copy reaches the prop's root when the prop arrives
+([Copies made in code, and props that arrive later](workflow/overrides.md#copies-made-in-code-and-props-that-arrive-later)).
+What a kind remembered is gone when its object is despawned: keep what must last in a
+resource.
+
 **Choosing the radii.** The spawn radius is about what is seen: a little beyond the
 camera's far plane or the fog's end, so nothing appears in view. The load radius is
 about time: the player must not reach the spawn radius before the file is in. At a run

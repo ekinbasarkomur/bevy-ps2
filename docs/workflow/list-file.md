@@ -16,7 +16,7 @@ Every build does, when something changed:
 ```
 
 ```
-props: examples/workflow/assets/properties.json: 4 kinds, 1 properties of the game's, 67 of the engine's
+props: examples/workflow/assets/properties.json: 4 kinds, 1 properties of the game's, 69 of the engine's
 ```
 
 The step:

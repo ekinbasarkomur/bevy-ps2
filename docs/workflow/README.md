@@ -16,7 +16,7 @@ yard with a guard, crates, lamps, a door and a spawner. Each page quotes it.
 
 ```sh
 ./x pc workflow        # look at it
-./x pc workflow --release --test    # its 28 checks
+./x pc workflow --release --test    # its 36 checks
 ```
 
 ![The yard in Blender, seen from above, with the add-on's hints](../images/workflow/view-hints.png)

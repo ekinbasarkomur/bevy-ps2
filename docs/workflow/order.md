@@ -86,7 +86,7 @@ to 6. A game with none has none of this code.
 | Change | What happens |
 |---|---|
 | Read `Ready` in a system and print `ready.root`'s `Name` | For the yard: `Lamp.A`, `Lamp.B`, then the level's root, then `Guard` |
-| In `make-assets.py`, move the guard's line above the posts it names, so that the guard comes **first** in the file | Nothing changes: all 28 checks pass, and the guard's round has its three posts. Kinds are built after every object exists (step 5), so a reference may point forward |
+| In `make-assets.py`, move the guard's line above the posts it names, so that the guard comes **first** in the file | Nothing changes: all checks pass (28 at the time), and the guard's round has its three posts. Kinds are built after every object exists (step 5), so a reference may point forward |
 | In a system that reads `LevelLoaded`, query `&Lamp` | Every lamp is there, copies included: `LevelLoaded` comes after the level's `Ready` (the example checks "the level's Ready came before its LevelLoaded") |
 
 Next: [When code runs](systems.md) · [Spawners and bots](spawners.md)

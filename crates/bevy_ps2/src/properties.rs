@@ -665,7 +665,13 @@ fn settle(
         players,
         objects,
     } = *settling;
-    let lookup = |name: &str| scenes.entity_named(player, name);
+    // (In a part of a scene, spawned by itself in a world of tiles, the objects of
+    // other parts have no entity.)
+    let lookup = |name: &str| {
+        scenes
+            .entity_named(player, name)
+            .filter(|&entity| entity != Entity::PLACEHOLDER)
+    };
     let here = Find {
         lookup: &lookup,
         outer: None,
@@ -1240,6 +1246,62 @@ mod tests {
             .map(|ready| ready.root)
             .collect();
         assert_eq!(ready, [holder, child]);
+    }
+
+    #[test]
+    fn one_object_of_a_scene_spawned_by_itself_is_settled() {
+        let mut app = game();
+        let mut scenes = Scenes::default();
+        // A tile: two top-level objects, each a piece spawned by distance.
+        let tile = scenes.scene_for_test(
+            &[
+                (
+                    "Hut",
+                    None,
+                    &[("Kind", text("Guard")), ("Home", text("Well"))],
+                ),
+                (
+                    "Well",
+                    None,
+                    &[("Kind", text("Lamp")), ("Brightness", Value::Number(2.0))],
+                ),
+                (
+                    "Bucket",
+                    Some(1),
+                    &[("Kind", text("Guard")), ("Home", text("Well"))],
+                ),
+            ],
+            &[],
+        );
+        let world = app.world_mut();
+        let (first, second) = (
+            world.spawn(Transform::IDENTITY).id(),
+            world.spawn(Transform::IDENTITY).id(),
+        );
+        scenes.spawn_part(tile, first, &mut world.commands(), Some(0), Some(&[]));
+        scenes.spawn_part(tile, second, &mut world.commands(), Some(1), Some(&[]));
+        world.insert_resource(scenes);
+        world.flush();
+        // Each piece's objects have their kinds; a name is found within the piece, and
+        // an object of another piece is not there to be found.
+        let hut = named(world, "Hut", first);
+        assert_eq!(world.get::<Guard>(hut).map(|guard| guard.home), Some(None));
+        let well = named(world, "Well", second);
+        assert_eq!(
+            world.get::<Lamp>(well).map(|lamp| lamp.brightness),
+            Some(2.0)
+        );
+        let bucket = named(world, "Bucket", second);
+        assert_eq!(
+            world.get::<Guard>(bucket).map(|guard| guard.home),
+            Some(Some(well))
+        );
+        let ready: Vec<Entity> = world
+            .resource_mut::<Messages<Ready>>()
+            .drain()
+            .map(|ready| ready.root)
+            .collect();
+        assert_eq!(ready, [first, second]);
     }
 
     #[test]
