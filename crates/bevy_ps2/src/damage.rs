@@ -7,6 +7,8 @@
 //!   [`Collider`](crate::Collider). Always sent, whether or not the target has health.
 //! - [`Health`]: on a target, lowered by the hits on it; [`Hurt`] says by how much,
 //!   [`Died`] that it reached zero. A time without harm after each hit is a setting.
+//!   [`Health::revive`] stands the dead up again, and [`Revived`] says so for an entity
+//!   with a [`TellRevived`].
 //! - [`Hurtbox`]: on a collider that is a part of something (a head, a shield): whose
 //!   health its hits count for, and how much more or less they hurt.
 //! - [`Team`]: things of the same team do not hit each other.
@@ -80,7 +82,9 @@ impl Damage {
 /// Every [`HitLanded`] on the entity takes its [`Damage::amount`] from `now`, unless the
 /// entity is `safe` or already at zero. Each hit that counts sends [`Hurt`]; the one
 /// that brings `now` to zero also sends [`Died`]. The entity is not despawned: the game
-/// decides what dying is (an animation, a ragdoll, a respawn).
+/// decides what dying is (an animation, a ragdoll, a respawn). To stand it up again,
+/// call [`Health::revive`] (or [`Health::reset`], for a new round); the next death
+/// sends `Died` again.
 ///
 /// ```ignore
 /// commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5), Transform::IDENTITY));
@@ -131,9 +135,44 @@ impl Health {
         }
     }
 
-    /// Gives back `amount`, never past `max`. (Also brings the dead back.)
+    /// Gives back `amount`, never past `max`. (It brings the dead back too, as
+    /// [`Health::revive`] does; `revive` is the one that says what it is doing.)
     pub fn heal(&mut self, amount: f32) {
         self.now = (self.now + amount).min(self.max);
+    }
+
+    /// Stands the dead up again with `amount` of health (never more than `max`), safe
+    /// for its `invulnerable` seconds as after a hit, so that what killed it does not
+    /// kill it again in the same frame. `true` if it was dead and now is not. The
+    /// living are left as they are: call it without asking first.
+    ///
+    /// No message is owed for the old death: its [`Died`] was sent when it died. The
+    /// next time `now` reaches zero, `Died` is sent again. A game that wants to hear
+    /// of the standing up puts a [`TellRevived`] beside the health.
+    ///
+    /// ```ignore
+    /// fn respawn(mut fallen: Query<(&mut Health, &mut Transform, &Checkpoint)>) {
+    ///     for (mut health, mut place, checkpoint) in &mut fallen {
+    ///         let whole = health.max;
+    ///         if health.revive(whole) {
+    ///             place.translation = checkpoint.0;
+    ///         }
+    ///     }
+    /// }
+    /// ```
+    pub fn revive(&mut self, amount: f32) -> bool {
+        if self.now > 0.0 || amount <= 0.0 {
+            return false;
+        }
+        self.now = amount.min(self.max);
+        self.safe = self.invulnerable;
+        self.now > 0.0
+    }
+
+    /// As new: whole, and with no safe time running. For a new round or a level
+    /// started again, dead or not.
+    pub fn reset(&mut self) {
+        (self.now, self.safe) = (self.max, 0.0);
     }
 
     /// Takes `amount` as a hit would: nothing while safe or dead; otherwise `now` goes
@@ -257,6 +296,54 @@ pub struct Died {
     pub by: Entity,
 }
 
+/// A [`Health`] that had reached zero has health again: after [`Health::revive`],
+/// [`Health::reset`], [`Health::heal`], or `now` written by the game. Sent once for
+/// each death, after the game's `Update` (a system in `Update` reads it the frame
+/// after), and before the frame's hits are taken: one that is stood up and struck
+/// down in the same frame sends `Revived`, then [`Died`].
+///
+/// **Only for an entity with a [`TellRevived`]**. Without one nothing keeps track of
+/// the dead and nothing is sent.
+///
+/// ```ignore
+/// commands.spawn((Health::new(100.0).invulnerable_for(1.0), TellRevived::default()));
+///
+/// fn stand_up(mut revived: MessageReader<Revived>, mut states: Query<&mut Doing>) {
+///     for back in revived.read() {
+///         if let Ok(mut doing) = states.get_mut(back.entity) {
+///             *doing = Doing::GettingUp;
+///         }
+///     }
+/// }
+/// ```
+#[derive(Message, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Revived {
+    pub entity: Entity,
+}
+
+/// Component, beside a [`Health`]: tells when the dead stand up. With it a
+/// [`Revived`] message is sent each time the entity's health, having been at zero, is
+/// above it again.
+///
+/// It keeps one thing: whether the entity is down (its [`Died`] was sent, or its
+/// health was seen at zero after an `Update`). A game without a `TellRevived` has no
+/// code for any of this; the message is made known when the first one is added (a
+/// system that reads `Revived` and may run before that needs
+/// `app.add_message::<Revived>()`, as for the other messages).
+#[derive(Component, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[component(on_add = enlist_revived)]
+pub struct TellRevived {
+    /// Down: a `Revived` is owed when it has health again.
+    fallen: bool,
+}
+
+impl TellRevived {
+    /// Whether the entity is down, as this component last saw it.
+    pub fn fallen(&self) -> bool {
+        self.fallen
+    }
+}
+
 /// Registers the message `M` the first time something that sends it appears, from that
 /// component's `on_add` hook: a game without such a component has no code for the
 /// message.
@@ -330,6 +417,43 @@ fn take_hits(world: &mut World, state: &mut State, delta: Duration) {
             }
         },
     );
+}
+
+fn enlist_revived(mut world: DeferredWorld, _: HookContext) {
+    message::<Died>(&mut world);
+    message::<Revived>(&mut world);
+    // Before the hits of the frame are taken: see `Revived`.
+    jobs::enlist_late_first::<TellRevived>(&mut world, AFTER_HITS - 1, tell_revived);
+}
+
+type Telling<'w, 's> = (
+    MessageReader<'w, 's, Died>,
+    Query<'w, 's, (Entity, &'static Health, &'static mut TellRevived)>,
+    MessageWriter<'w, Revived>,
+);
+
+/// The job of a game with a [`TellRevived`]: notes who died, and says who of them has
+/// health again.
+fn tell_revived(world: &mut World, state: &mut State, _: Duration) {
+    jobs::with::<Telling>(world, state, |(mut died, mut told, mut revived)| {
+        // A death told last frame counts even if the game has stood it up since.
+        for death in died.read() {
+            if let Ok((_, _, mut tell)) = told.get_mut(death.entity)
+                && !tell.fallen
+            {
+                tell.fallen = true;
+            }
+        }
+        for (entity, health, mut tell) in &mut told {
+            let down = health.now <= 0.0;
+            if down != tell.fallen {
+                if !down {
+                    revived.write(Revived { entity });
+                }
+                tell.fallen = down;
+            }
+        }
+    });
 }
 
 /// What the jobs that send [`HitLanded`]s ask about the two sides.
@@ -503,6 +627,96 @@ mod tests {
         health.heal(100.0);
         assert_eq!(health.now, 10.0);
         assert!(health.take(50.0) && health.is_dead() && !health.take(1.0));
+    }
+
+    #[test]
+    fn the_revived_die_again_and_only_the_dead_are_revived() {
+        let mut health = Health::new(10.0).invulnerable_for(0.5);
+        // The living are left alone: no health given, no safe time started.
+        assert!(health.take(4.0));
+        health.safe = 0.0;
+        assert!(!health.revive(10.0));
+        assert_eq!((health.now, health.safe), (6.0, 0.0));
+        assert!(health.take(6.0) && health.is_dead());
+        // Nothing is no health to stand up with; more than the whole is the whole.
+        assert!(!health.revive(0.0) && health.is_dead());
+        assert!(health.revive(25.0));
+        assert_eq!((health.now, health.safe), (10.0, 0.5));
+        // Safe as after a hit; then it can be hurt, and die, again.
+        assert!(!health.take(3.0));
+        health.safe = 0.0;
+        assert!(health.take(30.0) && health.is_dead());
+        // As new, dead or alive.
+        health.reset();
+        assert_eq!(health, Health::new(10.0).invulnerable_for(0.5));
+    }
+
+    #[test]
+    fn each_death_is_told_once_and_a_revival_only_where_it_is_asked_for() {
+        for asked in [false, true] {
+            let mut world = world();
+            let target = world.spawn(Health::new(10.0).invulnerable_for(0.1)).id();
+            let other = world.spawn(Health::new(10.0)).id();
+            if asked {
+                world.entity_mut(target).insert(TellRevived::default());
+            }
+            world.flush();
+            let frame_with = |world: &mut World, hits: &[Entity]| {
+                for &target in hits {
+                    world.write_message(hit(target, 10.0));
+                }
+                frame(world, 0.04);
+                (sent::<Died>(world).len(), sent::<Revived>(world).len())
+            };
+            // Both die. More hits on the dead: nothing more is said.
+            assert_eq!(frame_with(&mut world, &[target, other]), (2, 0));
+            assert_eq!(frame_with(&mut world, &[target]), (2, 0));
+            // One stands up. It is safe at first: the hit of this frame does not count.
+            let stand = |world: &mut World| world.get_mut::<Health>(target).unwrap().revive(4.0);
+            assert!(stand(&mut world) && !stand(&mut world));
+            let told = usize::from(asked);
+            assert_eq!(frame_with(&mut world, &[target]), (2, told));
+            assert_eq!(world.get::<Health>(target).unwrap().now, 4.0);
+            // Still told once, however long it lives; the other is despawned dead.
+            world.despawn(other);
+            assert_eq!(frame_with(&mut world, &[]), (2, told));
+            assert_eq!(frame_with(&mut world, &[]), (2, told));
+            // Its safe time is over: the next hit kills it, and that is a new death.
+            assert_eq!(frame_with(&mut world, &[target]), (3, told));
+            // Whole again by `reset`, and struck down in the frame it is told of.
+            world.get_mut::<Health>(target).unwrap().reset();
+            assert_eq!(frame_with(&mut world, &[target]), (4, 2 * told));
+            let down = world.get::<TellRevived>(target).map(TellRevived::fallen);
+            assert_eq!(down, asked.then_some(false));
+            frame_with(&mut world, &[]);
+            let down = world.get::<TellRevived>(target).map(TellRevived::fallen);
+            assert_eq!(down, asked.then_some(true));
+        }
+    }
+
+    #[test]
+    fn a_death_the_game_made_itself_is_seen_and_its_revival_told() {
+        let mut world = world();
+        // Dead when the component arrives; and one that never dies.
+        let mut dead = Health::new(10.0);
+        dead.now = 0.0;
+        let target = world.spawn((dead, TellRevived::default())).id();
+        let other = world
+            .spawn((Health::new(10.0), TellRevived::default()))
+            .id();
+        world.flush();
+        frame(&mut world, 0.04);
+        assert!(sent::<Revived>(&world).is_empty());
+        world.get_mut::<Health>(target).unwrap().heal(1.0);
+        frame(&mut world, 0.04);
+        assert_eq!(sent::<Revived>(&world), [Revived { entity: target }]);
+        // Killed by the game's own hand (no hit, no `Died`), seen at the frame's end.
+        world.get_mut::<Health>(target).unwrap().now = 0.0;
+        frame(&mut world, 0.04);
+        assert!(world.get_mut::<Health>(target).unwrap().revive(5.0));
+        frame(&mut world, 0.04);
+        assert_eq!(sent::<Revived>(&world).len(), 2);
+        assert!(!world.get::<TellRevived>(other).unwrap().fallen());
     }
 
     #[test]

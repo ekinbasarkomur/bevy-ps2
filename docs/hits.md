@@ -62,7 +62,7 @@ When something meets the target, three things happen in this order:
    without `Health`.
 2. If the target has `Health`, the damage's amount is taken from `health.now`, and a
    **`Hurt`** message says how much is left.
-3. If that brought it to zero, a **`Died`** message is sent, once.
+3. If that brought it to zero, a **`Died`** message is sent, once for that death.
 
 The engine does not despawn the dead and does not push anything: what a hit looks and
 sounds like is the game's.
@@ -93,7 +93,100 @@ get `HitLanded`, for the clang of a blade on armour), they do not *hurt* (no `Hu
 
 `health.take(amount)` takes health the same way for harm that is no hit (a fall), and
 `health.heal(amount)` gives it back. `health.fraction()` is what is left from 0 to 1,
-for a [`Bar`](reference.md#bar).
+for a [`Bar`](reference.md#bar). (`take` called by the game sends no messages: they
+come from hits. If a fall can kill, look at `health.is_dead()` after it.)
+
+### Standing up again: `revive` and `reset`
+
+The engine does not despawn the dead, so a death need not be the end: a player goes
+back to the checkpoint, a boss has a second phase, a round starts again. Two calls on
+the `Health` say so in words:
+
+```rust
+if revive {
+    // With all its health, and safe for its half second as after a hit. It
+    // says whether it was dead: the living are left as they are.
+    let whole = health.max;
+    let stood_up = health.revive(whole);
+    story.revive_said.push(stood_up);
+}
+if reset {
+    // As new: whole, and no safe time running.
+    health.reset();
+}
+```
+
+That is the phoenix of `examples/hitboxes`: a ball a trap strikes (the trap is a
+`HitLanded` the game writes itself). The first strike kills it; the game stands it up;
+a strike half a second later falls in its safe time; a third kills it again.
+
+- **`health.revive(amount)`** gives the dead `amount` of health (never more than
+  `max`) and starts the safe time (`invulnerable_for`), exactly as a hit that counts
+  does. So whatever killed it, still swinging or still burning in that spot, cannot
+  kill it again in the same breath. It answers `true` if the entity was dead. On the
+  living it does nothing and answers `false`: call it without asking first. In the
+  example it is called twice, five frames apart, and answers `true`, then `false`.
+- **`health.reset()`** makes it as new, dead or not: whole, and with no safe time
+  running. For a round that starts again.
+- **The messages follow the health, not the calls.** `Died` was sent when it died;
+  nothing more is owed for that death. When `now` reaches zero again, `Died` is sent
+  again: the phoenix's two deaths are heard in frames 41 and 121, one frame after the
+  strikes of frames 40 and 120, and never in between.
+
+**Hearing of it: `TellRevived` and `Revived`.** A game that wants a message for the
+standing up asks for it with a component beside the health:
+
+```rust
+commands.spawn((
+    Phoenix,
+    Health::new(PHOENIX_HEALTH).invulnerable_for(PHOENIX_SAFE),
+    TellRevived::default(),
+    Mesh3d::new(ball, Color(250, 160, 60)),
+    Transform::from_translation(PHOENIX),
+));
+```
+
+```rust
+for back in revived.read() {
+    if Some(back.entity) == bird {
+        story.phoenix_revived.push(stats.frame);
+    }
+}
+```
+
+`Revived { entity }` is sent once for each death that is now over, however the health
+came back (`revive`, `reset`, `heal`, or a `now` the game wrote). It is sent after
+`Update`, before that frame's hits are taken, so a system in `Update` reads it the
+frame after the call: the phoenix is revived in frame 70 and reset in frame 160, and
+its `Revived` is read in frames 71 and 161. Only entities with a `TellRevived` are
+watched: without one the engine does not even remember who has died, and a game that
+does not ask pays nothing.
+
+**Try changing** (each row was tried in `examples/hitboxes`):
+
+| Change | What the run says |
+|---|---|
+| `health.heal(whole)` in place of `health.revive(whole)` | It stands up without a safe time. The strike of frame 80 kills it again: deaths heard in frames 41 and 81, not 41 and 121. Two checks fail |
+| `Health::new(PHOENIX_HEALTH)` without `.invulnerable_for(PHOENIX_SAFE)` | The same: `revive` starts the health's own safe time, and it has none. Deaths in frames 41 and 81. Three checks fail |
+| `health.revive(whole * 0.5)` | It stands up with 5 of its 10. Still safe from the strike of frame 80, still killed by the third. One check fails (the one that expects 10) |
+| Take `TellRevived::default()` off the phoenix | The game stops in its first frame: `Message not initialized`. The system that reads `Revived` runs, and nothing has made the message known. With `app.add_message::<Revived>()` it would run and hear nothing |
+
+**Common mistakes.**
+
+- *Reviving with `health.now = health.max`.* It works, and `Died` will be sent again
+  next time, but no safe time starts: if the blade that killed it is still in it, it
+  dies again in the same frame or the next.
+- *Reviving a `Health` without `invulnerable_for`.* The safe time `revive` starts is
+  the component's own; at 0 there is none. Give the health one, or set `health.safe`
+  after the call.
+- *Waiting for `Revived` without a `TellRevived` on the entity.* Nothing is sent for
+  it. And the message is made known when the first `TellRevived` is added: a system
+  with a `MessageReader<Revived>` that runs before that stops the game ("Message not
+  initialized"). If the entity arrives later (with a level), add
+  `app.add_message::<Revived>()` too.
+- *Expecting a reaction to undo itself.* `DespawnOnDeath` removes the entity; there is
+  nothing left to revive. A game that revives keeps its dead (no `DespawnOnDeath`, or
+  a long enough delay).
 
 ## 2. Who can hurt whom
 
@@ -407,7 +500,8 @@ first `Hitbox`, `Projectile` or `Shoot`; `ProjectileStopped` with the first
 3. Every entity's place in the world is worked out.
 4. Hit areas are tested where they now are; `Launch` and `Shoot` fire; the aim probe
    looks.
-5. `Health` takes the frame's hits and sends `Hurt` and `Died`.
+5. `Health` takes the frame's hits and sends `Hurt` and `Died`. (Just before, for
+   entities with a `TellRevived`: `Revived` for the dead that have health again.)
 
 So a cut that reaches a target this frame lowers its health this frame, and the game
 sees the messages in the next frame's `Update`.
