@@ -72,6 +72,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
 | [`models`](#models) | One feature | Smooth shading, a textured ball, a mesh of coloured parts | [Performance: 3D](performance.md#3d) |
 | [`motor`](#motor) | One feature | Characters moved by intent: a player and a scripted walker share one component | [Moving by intent](collision.md#moving-by-intent-components) |
+| [`moves`](#moves) | One feature | A dash, a slide, a plunge, a lunge, a knock-back and momentum for characters moved by intent | [Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum) |
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
 | [`occluders`](#occluders) | One feature | What stands behind a block of a street is not drawn; the picture is the same with it on and off | [Occluders](occluders.md) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
@@ -985,6 +986,19 @@ Movement by components: a player and a scripted walker are both moved only by `M
 | Guide | [Moving by intent](collision.md#moving-by-intent-components) |
 | Files | `examples/motor/src/lib.rs` |
 
+### `moves`
+
+Moves that are not a walk, for characters the engine walks by a `MoveIntent`: the game gives one a velocity for a while with a component, and no system calls `Character::walk`. A player dashes, slides crouched under a beam and plunges out of a jump (`MoveOverride`); a lunger steps in and is held still for its recovery; of a pair with the same wish one has a `Momentum` and trails; a trap hits a character and a crate, and the wall stops the one whose push is carried in a `MovePush`. The engine's `CharacterState` is `Driven` exactly while an override moves a character on the ground.
+
+| | |
+|---|---|
+| Run | `./x pc moves --run` (a window), `./x web moves --run` (a browser), `./x ps2 moves --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Cross: jump. Circle: dash. Square: slide. Triangle in the air: plunge. In a test and on a console a recording plays the first seconds. |
+| Checks | 25 on a PC (`./x pc moves --test`) |
+| Console | Not run on a console yet |
+| Guide | [Moves that are not a walk](collision.md#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum) |
+| Files | `examples/moves/src/lib.rs` |
+
 ### `doors`
 
 Level flow by components: two small levels with a door in each. A character walks through them and back; each door fires once and only for the `Traveller`, the phases go in order behind a fade, and the game's own Bevy `States` follow the messages. The doors come from Blender properties.
@@ -1067,13 +1081,13 @@ A ragdoll of points and sticks: a figure goes limp at the top of four steps, tum
 
 ### `states`
 
-Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player.
+Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player. A third state machine has a `driven()` entry: its animation stands at a time the game writes each frame (up to the end and back down), checked bone for bone against a player set by hand; a sprite does the same with frames.
 
 | | |
 |---|---|
 | Run | `./x pc states --run` (a window), `./x web states --run` (a browser), `./x ps2 states --release --run` (a console) |
 | Controls | Left stick: walk. Square held: run. Cross: jump. R1 held: aim. In a test and on a console a recording holds the controller. |
-| Checks | 15 on a PC (`./x pc states --test`) |
+| Checks | 20 on a PC (`./x pc states --test`) |
 | Console | Not run on a console yet |
 | Guide | [Animation from a state machine](models.md#animation-from-a-state-machine) |
 | Files | `examples/states/src/lib.rs`, `examples/states/make-assets.py` |

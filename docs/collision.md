@@ -1133,7 +1133,9 @@ keeps its facing.
 
 **What it is doing: a state to read.** The engine writes a
 [`CharacterState`](reference.md#characterstate) on the entity: `Idle`, `Walking`,
-`Running`, `Crouching`, `Rising` or `Falling`. It is written only when it is
+`Running`, `Crouching`, `Rising` or `Falling` (and `Driven`, while a
+[`MoveOverride`](#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum)
+moves it on the ground). It is written only when it is
 different, so `Changed<CharacterState>` is the moment something began, the place to
 start an animation or a sound:
 
@@ -1146,6 +1148,8 @@ fn animate(mut moved: Query<(&CharacterState, &mut AnimationPlayer), Changed<Cha
             CharacterState::Walking | CharacterState::Crouching => clips.walk,
             CharacterState::Running => clips.run,
             CharacterState::Rising | CharacterState::Falling => clips.jump,
+            // Moved by a `MoveOverride`: the game knows which move it began.
+            CharacterState::Driven => clips.roll,
         });
     }
 }
@@ -1183,14 +1187,17 @@ is unknown.
 
 | Use `MoveIntent` when | Call `Character::walk` yourself when |
 |---|---|
-| it walks as characters do: a player, guards, a crowd | the move is not a walk on a stick: knocked back, on rails, carried by a platform, replayed from a recording of places |
+| it walks as characters do: a player, guards, a crowd; and for its dashes, slides, plunges and knock-backs too ([below](#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum)) | the move is not on the level's collision at all: on rails, carried by a platform, replayed from a recording of places |
 | animations and sounds should hang off a state and messages | you need the result in the same system, this frame (the job runs after `Update`) |
 | behaviour should come from data (a property in Blender) | the character walks on something that is not a level known to `Scenes`, or on two collisions in turn |
 | | a test wants one walk with nothing else round it |
 
-To take over for a while (a cutscene, a knock-back), remove the `MoveIntent` and move
-the `Transform` or call `walk` yourself; insert it again to hand back. Setting
-`character.rising` (a spring pad) works with either.
+To give the character a velocity for a while (a dash, a knock-back, standing still for
+an attack), leave the `MoveIntent` where it is and add a `MoveOverride` or a
+`MovePush`: [the next section](#moves-that-are-not-a-walk-a-dash-a-slide-a-plunge-a-push-momentum).
+To take it away from the engine altogether (a cutscene that places it), remove the
+`MoveIntent` and move the `Transform` or call `walk` yourself; insert it again to hand
+back. Setting `character.rising` (a spring pad) works with either.
 
 It costs what the walks cost ([below](#a-capsule-crouching-and-a-ledge-guard)) and a
 few comparisons each; nothing is allocated per frame. A game with no `MoveIntent` has
@@ -1219,6 +1226,282 @@ app.property::<Character>("Character")
 `MoveIntent` alone brings a usual `Character` with it. `MoveRelativeTo` and `WalkOn`
 name other entities and are added in code. The properties are in
 [the Blender guide's table](BLENDER.md#every-property-and-name-in-one-table).
+
+### Moves that are not a walk: a dash, a slide, a plunge, a push, momentum
+
+A `MoveIntent` says where the character *wants* to go, and it goes there at its walking
+or running speed. A game needs more than that: a roll that covers two metres whatever
+the stick says, a slide that runs out, an attack that steps forward and then stands, a
+dive at the ground, a blow that throws the character back. For each of these the game
+has a velocity in mind, and the engine should walk the character by it, on the same
+collision, with the same steps and walls.
+
+Three components do that. Each sits beside the `MoveIntent` (and brings one if the
+entity has none):
+
+| Component | What it does to the frame's move | Who ends it |
+|---|---|---|
+| [`MoveOverride`](reference.md#moveoverride) | **Replaces** the wish with a velocity of the game's | The engine removes it when it is over (a time, a stand-still, a landing), or the game does |
+| [`MovePush`](reference.md#movepush) | **Adds** a velocity to whatever moves the character | The game: it writes the number, the engine never changes it |
+| [`Momentum`](reference.md#momentum) | Makes the wish **gain and lose speed at a rate** | Nobody: it stays |
+
+#### A velocity in place of the wish: `MoveOverride`
+
+The smallest use is one line where the button is read. This is the player of
+`examples/moves`:
+
+```rust
+// One move at a time. The way it faces is its −z.
+let front = at.rotation * Vec3::NEG_Z;
+if *doing == Doing::Free {
+    if pad.just_pressed(GamepadButton::East) {
+        commands
+            .entity(player)
+            .insert(MoveOverride::timed(front * DASH_SPEED, DASH_SECONDS));
+        *doing = Doing::Dashing;
+    } else if pad.just_pressed(GamepadButton::West) && state.grounded() {
+        commands
+            .entity(player)
+            .insert(MoveOverride::slowing(front * SLIDE_SPEED, SLIDE_SLOWING));
+        *doing = Doing::Sliding;
+    } else if pad.just_pressed(GamepadButton::North) && state.airborne() {
+        commands
+            .entity(player)
+            .insert(MoveOverride::down(PLUNGE_SPEED));
+        *doing = Doing::Plunging;
+    }
+}
+// A slide is low: the intent's crouch is obeyed during an override.
+intent.crouch = *doing == Doing::Sliding;
+```
+
+Line by line:
+
+- **`MoveOverride::timed(velocity, seconds)`** moves the character at `velocity` (metres
+  a second, in the world's directions) for `seconds`. At 12 metres a second for a fifth
+  of a second it covers 2.4 metres, the stick held or not. Then the engine removes the
+  component, and the character is walked by its wish again in the very next frame.
+- **`MoveOverride::slowing(velocity, rate)`** starts at `velocity` and loses `rate`
+  metres a second each second. It is over when it stands. From 10 with a slowing of 10
+  it lasts a second and carries 5 metres (`speed² ÷ (2 × rate)`).
+- **`MoveOverride::down(speed)`** takes up and down too: straight down at `speed`,
+  whatever gravity says, until the feet are on a floor. The `Landed` message that
+  follows carries the plunge's speed, so a hard landing can be told from a soft one.
+- **`Doing`** is the game's own enum. The engine does not know a roll from a lunge; it
+  only knows that the game is moving the character. The game keeps what the move *is*,
+  and sees that it is over when the component is gone:
+
+```rust
+// A move is over when the engine has taken its override away.
+if !overridden && *doing != Doing::Free {
+    *doing = Doing::Free;
+}
+```
+
+  (`overridden` is `Has<MoveOverride>` in the query.)
+- **`intent.crouch`** still counts during an override. That is all a slide under a
+  beam needs: the capsule is low while it slides, and stands up afterwards where there
+  is room.
+
+The other two ways to make one:
+
+```rust
+// The lunge is over: the engine removed it. Now the recovery.
+Attack::Lunging if !overridden => {
+    commands
+        .entity(entity)
+        .insert(MoveOverride::hold(RECOVER_SECONDS));
+    *attack = Attack::Recovering;
+}
+```
+
+- **`MoveOverride::hold(seconds)`** is no velocity at all: the character stays where it
+  is, though its intent goes on wishing. The lunger of the example never stops
+  pressing forwards; it stands for its 0.3 seconds all the same, and walks on in the
+  frame after.
+- **`MoveOverride::new(velocity)`** lasts until the game removes it: a conveyor that
+  owns the character, a scripted walk in a cutscene.
+
+Each can be shaped further: `.for_seconds(s)`, `.vertical()` (up and down are the
+override's: `MoveOverride::new(Vec3::Y * 6.0).vertical().for_seconds(0.3)` lifts it,
+`MoveOverride::hold(0.5).vertical()` hangs it in the air), `.until_landed()`,
+`.keep_facing()`. The fields are public (`velocity`, `seconds`, `slowing`, ...): a
+system may steer a dash by writing `velocity` while it runs.
+
+**What the engine does while it is there.**
+
+| | During a `MoveOverride` |
+|---|---|
+| `intent.wish`, `intent.run` | Not used |
+| `intent.jump` | Taken (false again after the frame) and **not made**: a press during a dash does not jump when the dash ends |
+| `intent.crouch` | Obeyed |
+| Walls, steps, slopes, the ledge guard | As always: it is the same `Character::walk` |
+| Gravity | As always, unless the override is `vertical` |
+| `FaceMovement` | Turns the character the way the override moves it, unless it says `keep_facing()` (a back-step) |
+| `CharacterState` | `Driven` on the ground; `Rising` or `Falling` in the air |
+
+**`Driven` is a state that tells the truth.** Without it, a character dashing with the
+stick at rest would be `Idle` at 12 metres a second, and a table of animations keyed on
+the state would play the wrong one. `Driven` means: on the ground, and moved by a
+`MoveOverride`. It is the state for exactly as long as the component is on the entity,
+so `Changed<CharacterState>` sees a move begin and end. Which move it is, the game
+knows (its `Doing`). In the frame the engine removes the override the state is already
+the wish's again. A game that never adds a `MoveOverride` never sees `Driven`.
+
+#### A velocity on top: `MovePush`, and a hit's knock-back
+
+A push does not replace the walk: the character can lean into it. `MovePush(velocity)`
+is added to the frame's move along the ground, whatever the character wishes, and it
+changes neither the state nor the facing. The engine never changes the number, so the
+game decides how it dies away.
+
+The reaction [`KnockOnHit`](hits.md#a-push) already knows how a blow's push dies away.
+On its own it moves the `Transform` itself, through walls. With `.carried()` it only
+keeps the push in `knock.velocity`, and three lines hand that to the engine:
+
+```rust
+commands.spawn((
+    Cast::Struck,
+    MoveIntent::default(),
+    FaceMovement::default(),
+    MovePush::default(),
+    KnockOnHit::new(1.0).carried(),
+    Transform::from_translation(STRUCK_START),
+));
+
+/// A hit's push, handed to the engine: the reaction keeps it (and slows it), the
+/// `MovePush` is what the character is walked by, so the wall stops it.
+fn carry(mut hit: Query<(&KnockOnHit, &mut MovePush)>) {
+    for (knock, mut push) in &mut hit {
+        if push.0 != knock.velocity {
+            push.0 = knock.velocity;
+        }
+    }
+}
+```
+
+In the example a trap hits a character and a crate with the same push of 8 metres a
+second, which carries a metre. Both stand 0.8 metres from a wall. The crate, moved by
+the reaction itself, ends a metre away, inside the wall. The character is stopped by
+it after 0.45 metres (0.8 less the radius of its body). `carry` runs in `Update`; the
+push of a hit that landed last frame moves the character this frame.
+
+For a knock-back that also takes the stick away (a stagger), insert a
+`MoveOverride::hold(seconds)` beside it when the hit lands: the push is still added,
+the wish is not.
+
+#### Speed that builds up and runs out: `Momentum`
+
+```rust
+// The pair. `Momentum` is the whole difference between them.
+let heavy = commands
+    .spawn((
+        Cast::Heavy,
+        MoveIntent::default(),
+        Momentum::new(GAIN, LOSS),
+        Transform::from_translation(HEAVY_START),
+    ))
+    .id();
+```
+
+Without a `Momentum`, a character is at full speed in the frame the stick is pushed and
+stands in the frame it is let go: right for many games, and what a `MoveIntent` always
+did. With one, its velocity along the ground goes towards the wished one by
+`acceleration` metres a second each second, and towards rest by `deceleration`. The
+example's pair walk at 4 metres a second with `Momentum::new(8.0, 16.0)` on the dark
+one: it needs half a second to reach its speed and has lost a metre to its twin by then
+(`speed² ÷ (2 × acceleration)`); let go, it glides a quarter of a second and half a
+metre (`speed² ÷ (2 × deceleration)`), so in the end it trails by half a metre.
+
+- `air` (1 unless set, `Momentum::new(20.0, 30.0).with_air(0.2)`) multiplies both
+  rates while the feet are off the ground: at 0 a jump cannot be steered at all.
+- Turning round at speed is the same change as speeding up: the character slows,
+  passes through rest and gains the other way.
+- The state stays what the character *wants*: it is `Idle` while it glides to a stop.
+  `momentum.velocity` is the velocity it has, the number to pace a walk animation by.
+- After a `MoveOverride` the momentum's velocity is the override's: a character with
+  `Momentum` runs out of a dash, one without stops dead.
+- If you put the character somewhere else (a respawn), set `momentum.velocity` to
+  zero.
+
+From Blender: `app.property::<Momentum>("Momentum")`, and on the object `Momentum` = on
+with `Acceleration`, `Deceleration` and `AirControl` beside it.
+
+#### Try changing
+
+Each row was tried in `examples/moves` (`./x pc moves --release --test` prints where
+everyone is and which checks no longer hold).
+
+| Change | What the run says |
+|---|---|
+| `DASH_SECONDS` from 0.2 to 0.4 | The dash lasts 24 frames and covers 4.8 m. The player is 2.4 m further on for the rest of the script: it is past the beam in the frame a check looks for it under it. Four checks fail |
+| `DASH_SPEED` from 12 to 24 | 4.8 m in the same 12 frames; the second dash reaches the wall. Two checks fail |
+| `SLIDE_SLOWING` from 10 to 20 | The slide lasts half a second and carries 2.5 m: it ends *under* the beam. There is no room to stand, so the player stays `Crouching` with the button let go, and its jump is not made. Seven checks fail |
+| `SLIDE_SLOWING` from 10 to 5 | The slide lasts two seconds and carries 10 m. The player is still `Driven` when the script presses jump and plunge: the jump is taken and not made, and there is no landing. Seven checks fail |
+| `intent.crouch = false` during the slide | The standing capsule meets the beam and stops at its edge; the slide runs out against it. Five checks fail |
+| `PLUNGE_SPEED` from 20 to 5 | The player comes down slowly: it lands in frame 197 at 5.0 m/s, not in frame 185 at 20.0. (Its twin, by gravity alone, lands in frame 204 at 7.2.) Three checks fail |
+| `MoveOverride::hold(0.5).vertical()` in place of the plunge | The player hangs in the air where it was, 1.34 m up, for half a second, then falls by gravity and lands in frame 232 at 7.3 m/s. Five checks fail |
+| Take the `MovePush` off the struck (its `KnockOnHit` still `carried`) | Nothing moves it: pushed 0.000 m. Two checks fail |
+| `KnockOnHit::new(1.0)` without `.carried()` (the `MovePush` still fed by `carry`) | The same 0.450 m, and all 25 checks pass: the reaction moves the `Transform` as well, and the engine's walk still keeps the character out of the wall. The push is applied twice on the way there |
+| `GAIN` from 8 to 2 | The dark walker needs two seconds to reach its speed and ends 3.5 m behind its twin, not 0.5. One check fails |
+| `LOSS` from 16 to 2 | Let go, it glides for 119 frames and 4 m, and ends 3 m *ahead* of the twin that stopped dead. The checks hold: they are written with `GAIN` and `LOSS` |
+| Leave out the lunger's `MoveOverride::hold` | After its lunge it walks on at once: no recovery. Three checks fail |
+| Dash along `Vec3::X` instead of `front` | The player goes 2.4 m to its right, whichever way it faces: an override's velocity is in the world's directions. Everything after happens somewhere else; ten checks fail |
+
+#### Common mistakes
+
+- **Reading the state in the frame the override was inserted.** `commands.insert` acts
+  when the system ends, and the engine walks after `Update` (in its jobs,
+  [`Ps2Systems::Jobs`](reference.md#ps2systems)). The state is `Driven` from
+  the next frame's `Update` on. The same holds at the end: the override is gone and
+  the state is the wish's when the next `Update` begins.
+- **Waiting for `Driven` to end a move in the air.** In the air the state is `Rising`
+  or `Falling`, with or without an override. Ask `Has<MoveOverride>` (or
+  `Without<MoveOverride>`) whether the move is over; that is true on the ground and in
+  the air.
+- **A plunge on the ground.** `down` is over when the feet are on a floor, so on the
+  ground it ends in the frame it began. Ask `state.airborne()` first, as the example
+  does.
+- **Expecting a jump after a dash.** A jump pressed during an override is taken and
+  not made. To let a dash be cancelled by a jump, remove the `MoveOverride` yourself
+  when the button is pressed, and set `intent.jump` in that frame.
+- **Writing a `MovePush` once and never clearing it.** The engine does not slow it: a
+  push written once pushes for ever. Either copy it every frame from something that
+  dies away (`KnockOnHit`, above), or count it down yourself.
+- **A `KnockOnHit` without `.carried()` beside a `MovePush` fed from it.** The
+  reaction moves the `Transform` and the engine walks the character by the same
+  velocity: the push counts twice. And with `.carried()` and no `MovePush`, nothing
+  moves at all.
+- **Matching on `CharacterState` without `Driven`.** The enum has a seventh value
+  since 0.13; a `match` needs an arm for it (or `_`).
+
+#### What it costs
+
+A game that names none of the three has none of their code: its characters are walked
+by exactly the job a `MoveIntent` always had. The first of the three
+that is added swaps that job for one that also looks for them, once, for the whole
+game; from then on every walked character costs one look-up more a frame, and nothing
+is allocated.
+
+Measured on `examples/motor`, release builds, against the engine before these
+components:
+
+| `motor` | Web | Console (file) | Console (RAM) |
+|---|---|---|---|
+| before | 1,975,215 | 3,372,620 | 1,866 KiB |
+| now, as it is (a `MoveIntent` and none of the three) | 1,972,214 | 3,367,076 | 1,861 KiB |
+| now, with one `MovePush::default()` added to its player | 2,009,134 | 3,416,044 | 1,905 KiB |
+
+So a game without them is a little *smaller* than it was (its hook is no longer copied
+into the game's own code), and the first of the three costs about 37 KB on the web and
+48 KB on the console, most of it the second copy of the walking job. `hello`, `quads`
+and `rally`, which have no `MoveIntent`, are the same byte for byte.
+
+`examples/moves` shows all of it with 25 checks: the distances of the dash, the slide
+and the lunge, the beam, the plunge's landing speed and the twin that lands later, the
+wall that stops the dash and the push, the pair with and without `Momentum`, and on
+every frame for everyone that `Driven` is the state exactly while a `MoveOverride` is
+there and the feet are down. **Not run on a console yet.**
 
 ## 6. Costs and limits
 
