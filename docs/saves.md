@@ -215,7 +215,8 @@ Your options screen only changes `ResMut<Settings>`. The
 which is true from a change until its write: show "SAVING" while it is.
 
 The write is a few dozen bytes, but it is a write: the game stands still for it, as for
-any save.
+any save. (Settings are always written that way, not in the background: 700 to 760 ms on
+the card measured. An options screen can bear it.)
 
 ## Step 4: free space, and what can go wrong
 
@@ -299,6 +300,9 @@ data is what gets written, and never more often than the interval.
 If you draw the notice yourself (an icon, say), leave `SaveNotice` out and read
 `autosave.showing()`.
 
+The write (3 above) can also go on without stopping the game: `Autosave::default().in_background()`, see
+[the next step](#step-6-writing-while-the-game-goes-on).
+
 React to a failure once, not every time:
 
 ```rust
@@ -308,6 +312,80 @@ fn saved(mut done: MessageReader<Autosaved>) {
     }
 }
 ```
+
+## Step 6: writing while the game goes on
+
+A memory card is slow. Measured on a PAL console with a real card, one autosave of 63
+bytes in `examples/gleamway`:
+
+| What the card does | Time |
+|---|---|
+| Says how it is, and its free room | 28 to 108 ms |
+| Finds and reads `icon.sys` (once in a run) | 28 ms |
+| Opens the save, emptying the old one | 275 ms |
+| Writes 63 bytes | 207 to 250 ms |
+| Closes it, writing what it held back | 185 ms |
+| **In all** | **850 ms** |
+
+The first save of all, which makes the folder and its icon too, took 2.1 seconds. With
+`store` the game stands still for that. The console's main processor has nothing to do
+meanwhile, though: the work is the I/O processor's. So the engine can hand over one call
+at a time and draw frames until its answer is there.
+
+For the autosave it is one word:
+
+```rust
+app.insert_resource(Autosave::new(2, 50, 250).in_background());   // examples/gleamway
+```
+
+Everything of [step 5](#step-5-an-autosave-with-its-notice) stays as it is; the notice is
+up for as long as the card is busy, and `hold_frames` more.
+
+For saves of your own, add the plugin and ask for the background:
+
+```rust
+app.add_plugins(BackgroundSavesPlugin);
+
+fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
+    // Comes back at once; the card is written over the next frames.
+    let _ = saves.store_in_background("progress", progress.to_bytes());
+}
+
+fn saved(mut written: MessageReader<SaveWritten>) {
+    for SaveWritten { name, result } in written.read() {
+        if let Err(error) = result { println!("{name}: {error}"); }
+    }
+}
+```
+
+`examples/saves` writes 20,000 bytes that way: the card took 79 frames (1.6 seconds) for
+them, and the work of the longest frame meanwhile was 2.9 ms.
+
+- **The files are the same, in the same order**: the card is looked at, then come the
+  folder and its icon files if they are missing, and the save last. `store` uses the
+  same code and waits for it.
+- **The errors are the same**; they come in the message (or `Autosaved`) instead of being
+  given back. Only `BadName` comes at once.
+- **Several saves wait for each other.** One that has not begun is replaced by a newer
+  one of the same name.
+- **`load` gives what is on its way** until it is on the card. Reading *another* save
+  waits for the one call the card is busy with, which can be a quarter of a second: read
+  before you save, or after.
+- **`store` and `delete` wait for everything in the background first**, and the game
+  stands still meanwhile. So does a settings write that comes due then.
+- **Show a notice until the message has come** (`saves.writing()`): the game looks as if
+  nothing were going on, and the card must stay in all the same.
+- Ending the program (`ps2_rt::platform::exit`, a panic too) waits for the file being
+  written to be whole. A reset from outside does not wait: it is like switching off. Saves behind it in the line are lost: ask `writing()` first, or `finish()`.
+
+Change `.in_background()` in `examples/gleamway/src/lib.rs` to nothing and walk to the
+pond: on a console the picture stands still as the notice comes up.
+
+**What it does not protect from:** a save is replaced by emptying the old file and
+writing the new one, in the background as with `store`. If the power goes in that half
+second, both are gone, and `load_data` says `Damaged`. A game that cannot bear that
+writes to two slots in turn and continues from the
+[newest](#step-2-save-slots) whole one.
 
 ## What each platform does
 
@@ -319,6 +397,7 @@ fn saved(mut done: MessageReader<Autosaved>) {
 | `free_space()` | The card's free clusters (libmc's `mcGetInfo`) | Always 8 MB | Always 8 MB |
 | `NoCard`, `NotFormatted` | From the card's driver | Only when pretended | Only when pretended |
 | `CardFull` | Checked before the write | Only when pretended | When the browser refuses the write (its storage for a site is a few megabytes) |
+| In the background | Over many frames | Written before the end of the frame | Written before the end of the frame |
 | A date | None | None | None |
 
 On the web, deleting and listing work without any new function the page has to offer:
@@ -330,8 +409,8 @@ from "remove" by whether the game gives an address with it.
 
 ## Rules for a memory card
 
-- **Writing is slow and the game stands still meanwhile.** A card stores some tens of
-  kilobytes a second. The notice must be on screen in the frame *before* the call to
+- **Writing is slow, and with `store` the game stands still meanwhile.** The smallest save
+  takes 0.7 to 0.9 seconds, 20,000 bytes 1.6. The notice must be on screen in the frame *before* the call to
   `store` ([`Autosave`](#step-5-an-autosave-with-its-notice) sees to that), and saves
   should be small.
 - **Never switch the console off during a write**, and tell the player so.
@@ -346,12 +425,12 @@ from "remove" by whether the game gives an address with it.
 
 ## What is verified, and what is not
 
-On a console with a real memory card, on a PC and on the web: `examples/saves` (7
+On a console with a real memory card, on a PC and on the web: `examples/saves` (12
 checks), `examples/slots` (21) and `examples/launches` (6).
 
 Not tried on a console: a missing, unformatted or really full card (only pretended), and
 a card pulled out during a write.
 
 Not done, and on the [roadmap](ROADMAP.md): how the save looks in the console's own
-browser, a loader's virtual memory card, a date on a save, an icon of your own, the
-card in slot 2, and writing without stopping the game.
+browser, a loader's virtual memory card, a date on a save, an icon of your own, and
+the card in slot 2.

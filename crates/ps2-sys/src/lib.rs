@@ -240,9 +240,27 @@ pub mod mc {
             free: *mut c_int,
             format: *mut c_int,
         ) -> c_int;
-        /// With `mode` 0: waits for the question asked last to be answered. Returns 1
-        /// when it is done; `result` then holds that question's own result.
+        /// With `mode` 0: waits for the call sent last to be answered. With 1: does not
+        /// wait, and returns 0 while the card is busy. Returns 1 when it is done; `result`
+        /// then holds that call's own result.
         pub fn mcSync(mode: c_int, cmd: *mut c_int, result: *mut c_int) -> c_int;
+        /// Opens a file (`/FOLDER/name`); `mode` is the C library's `open` flags. The
+        /// result is a handle, or negative. (Like all of these, it only sends the call:
+        /// 0 if it was sent, the result from [`mcSync`].)
+        pub fn mcOpen(port: c_int, slot: c_int, name: *const c_char, mode: c_int) -> c_int;
+        /// Closes a file, writing what the driver still held back.
+        pub fn mcClose(fd: c_int) -> c_int;
+        /// Moves the position; `origin` 0 = from the start, 2 = from the end. The result
+        /// is the new position.
+        pub fn mcSeek(fd: c_int, offset: c_int, origin: c_int) -> c_int;
+        /// Reads into `buffer`, which must have cache lines (64 bytes) of its own and be
+        /// left alone until the call is done. The result is how many bytes came.
+        pub fn mcRead(fd: c_int, buffer: *mut c_void, size: c_int) -> c_int;
+        /// Writes from `buffer`, which must stay unchanged until the call is done. The
+        /// result is how many bytes were written.
+        pub fn mcWrite(fd: c_int, buffer: *const c_void, size: c_int) -> c_int;
+        /// Creates a folder.
+        pub fn mcMkDir(port: c_int, slot: c_int, name: *const c_char) -> c_int;
         /// Deletes a file (`/FOLDER/name`). The result is -4 if there is none.
         pub fn mcDelete(port: c_int, slot: c_int, name: *const c_char) -> c_int;
     }

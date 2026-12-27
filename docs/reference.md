@@ -5898,8 +5898,7 @@ Guide: [Input: Games that play by themselves](input.md#games-that-play-by-themse
 ## Saves
 
 Described step by step in [Saves](saves.md). Storing and loading by name has run on a
-console; **everything else here has not been run on a console yet** (it passes on a PC
-and the web, in `examples/slots`).
+console, and so has the rest (`examples/slots`, with a real memory card).
 
 ### `Saves`
 
@@ -5912,7 +5911,11 @@ Guide: [Saves: The game ID and the title](saves.md#the-game-id-and-the-title).
 | Method | |
 |---|---|
 | `store(name, &bytes) -> Result<(), SaveError>` | Writes a save, replacing one of the same name. Looks at the card first: `NoCard`, `NotFormatted` or `CardFull` come back before anything is written. The game stands still meanwhile |
-| `load(name) -> Result<Vec<u8>, SaveError>` | Reads it back |
+| `store_in_background(name, bytes) -> Result<(), SaveError>` | The same while the game goes on, moved along once a frame by [`BackgroundSavesPlugin`](#backgroundsavesplugin). Only `BadName` comes back at once; the rest is told in a [`SaveWritten`](#savewritten) |
+| `store_slot_in_background(slot, summary, stamp, &bytes)` | `store_slot` in the background |
+| `writing() -> bool` | Whether a save is on its way in the background: show the notice while it is |
+| `finish()` | Waits until all of them are written; the game stands still meanwhile |
+| `load(name) -> Result<Vec<u8>, SaveError>` | Reads it back. While a save of that name is on its way, what is being written |
 | `exists(name) -> bool` | |
 | `delete(name) -> Result<(), SaveError>` | Removes it; `NotFound` if there is none |
 | `list() -> Vec<String>` | The names of the game's saves, in alphabetical order |
@@ -5935,6 +5938,34 @@ fn save(mut saves: ResMut<Saves>, progress: Res<Progress>) {
     }
 }
 ```
+
+### `BackgroundSavesPlugin`
+
+Moves the saves of `Saves::store_in_background` along, once a frame in `PostUpdate`, and
+sends a [`SaveWritten`](#savewritten) for each. Without it nothing asked for in the
+background is written. An [`Autosave`](#autosave) does not need it.
+
+Guide: [Saves: writing while the game goes on](saves.md#step-6-writing-while-the-game-goes-on).
+
+```rust
+app.add_plugins(BackgroundSavesPlugin);
+```
+
+### `SaveWritten`
+
+Message: `SaveWritten { name, result }`, sent when a save of
+`Saves::store_in_background` is on the card or could not be written. `name` is
+`slot-0` for slot 0; `result` is what `store` would have given back.
+
+```rust
+fn told(mut written: MessageReader<SaveWritten>) {
+    for SaveWritten { name, result } in written.read() {
+        println!("{name}: {result:?}");
+    }
+}
+```
+
+Guide: [Saves: writing while the game goes on](saves.md#step-6-writing-while-the-game-goes-on).
 
 ### `SaveError`
 
@@ -6054,7 +6085,9 @@ Guide: [Saves: Step 5: an autosave with its notice](saves.md#step-5-an-autosave-
 | `lead_frames: u32` | Frames the notice is drawn before the write. 2 |
 | `hold_frames: u32` | Frames it stays after the write. 50 |
 | `interval_frames: u32` | The fewest frames between two writes. 1500 |
+| `background: bool` | Whether the game goes on while the card is written. `false` |
 | `Autosave::new(lead, hold, interval)` | With other timings |
+| `in_background()` | Sets `background`: `Autosave::default().in_background()` |
 | `request(name, bytes)` | Store these bytes under this name when the next write is due. A request replaces one that is still waiting |
 | `request_slot(slot, summary, stamp, bytes)` | The same into a slot |
 | `showing() -> bool` | Whether the notice belongs on screen now |

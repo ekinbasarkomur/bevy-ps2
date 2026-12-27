@@ -287,9 +287,13 @@ static mut ON_EXIT: Option<fn()> = None;
 
 /// Registers something to do when the program ends through [`exit`], which is also how
 /// a finished test and a panic end: for hardware that would otherwise carry on by
-/// itself, such as a controller's motors. One hook; a later call replaces it.
-pub fn on_exit(hook: fn()) {
-    unsafe { ON_EXIT = Some(hook) };
+/// itself, such as a controller's motors. One hook; a later call replaces it and gets the
+/// one before it back, to be called by the new one.
+pub fn on_exit(hook: fn()) -> Option<fn()> {
+    #[allow(static_mut_refs)]
+    unsafe {
+        ON_EXIT.replace(hook)
+    }
 }
 
 /// Ends the program with `status` (see [`crate::test`]).
