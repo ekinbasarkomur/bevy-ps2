@@ -203,15 +203,16 @@ spawned. A game can read the name itself from `Properties` and spawn the compone
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
 `scenes.objects(level)` lists them without spawning anything. That is how a game gives
-its own meaning to objects: `Waypoint` in `examples/rally`, `Pickup` and `Goal` in
-`examples/hopper`, `Stand` in `examples/gallery`.
+its own meaning to objects: `Waypoint` in `examples/rally`, `Stand` in
+`examples/gallery`.
 
 ### Your own properties as components
 
 Better than reading `Properties` in every system: say once which property becomes
 which component, and let the engine put it on every object that has the property.
 Systems then find those objects with an ordinary query (`Query<.., With<Points>>`),
-and what an object does is decided in Blender:
+and what an object does is decided in Blender (`Pickup` and `Goal` in
+`examples/hopper` and `examples/gleamway`, `Opens` and `Finish` in `examples/bumps`):
 
 ```rust
 App::new()

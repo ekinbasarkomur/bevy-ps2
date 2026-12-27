@@ -186,15 +186,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example hopper on screen](images/examples/hopper.png)
 
-**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again.
+**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again. No system of the game moves the hopper: it has a `MoveIntent` and a `FaceMovement` and the engine walks it; a script writes the intent first, and then the hopper is handed to the controller by two components (`PlayerInput`, `MoveFromAction`). The gems and the goal are components made from the level's properties (`app.property`).
 
 | | |
 |---|---|
 | Run | `./x pc hopper --run` (a window), `./x web hopper --run` (a browser), `./x ps2 hopper --release --run` (a console) |
 | Controls | Left stick or d-pad: move. Cross: jump. START: start again. In a test and on a console a script plays the first seconds. |
 | Checks | 12 on a PC (`./x pc hopper --test`) |
-| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character` |
-| Guide | [The character controller](collision.md#5-the-character-controller) |
+| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character`, and then to a `MoveIntent` |
+| Guide | [The character controller](collision.md#5-the-character-controller), [Moving by intent](collision.md#moving-by-intent-components), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/hopper/src/lib.rs`; `assets/` holds the pond, its collision, the hopper and the gem; `art/Pond.blend` is the source |
 
 ### `gleamway`
