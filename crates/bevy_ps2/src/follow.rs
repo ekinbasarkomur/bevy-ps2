@@ -389,6 +389,64 @@ pub(crate) fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
     }
 }
 
+/// Where `entity` stands in the world by its own `Transform` and those above it: for
+/// the moment a scene has just been spawned, before transforms are passed down.
+fn standing(world: &World, mut entity: Entity) -> Option<Vec3> {
+    let mut at = world.get::<Transform>(entity)?.translation;
+    while let Some(above) = world.get::<ChildOf>(entity) {
+        entity = above.parent();
+        let Some(parent) = world.get::<Transform>(entity) else {
+            break;
+        };
+        at = parent.transform_point(at);
+    }
+    Some(at)
+}
+
+/// `app.property_in_scene::<SpringFollow>("Follow")`: the property names an object of
+/// the same scene, and the object it is on trails that one on a spring, keeping the
+/// offset the two have in Blender (along the world's axes). Beside it: `Stiffness`
+/// (8 unless set) and `Damping` (1 unless set).
+impl crate::FromScene for SpringFollow {
+    fn from_scene(
+        value: &crate::Value,
+        all: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        let Some(target) = scene.named(value) else {
+            return;
+        };
+        let usual = SpringFollow::new(target);
+        let follow = usual
+            .stiffness(all.number("Stiffness").unwrap_or(usual.stiffness))
+            .damping(all.number("Damping").unwrap_or(usual.damping));
+        entity.queue(move |mut entity: EntityWorldMut| {
+            let me = entity.id();
+            let offset =
+                entity.world_scope(|world| Some(standing(world, me)? - standing(world, target)?));
+            entity.insert(follow.offset(offset.unwrap_or(Vec3::ZERO)));
+        });
+    }
+}
+
+/// `app.property_in_scene::<Follow2d>("Follow2d")`: the property names an object of
+/// the same scene, and the 2D camera it is on keeps that one in the middle of the
+/// screen. Beside it: `FollowSpeed`, pixels a second (any speed unless set).
+impl crate::FromScene for Follow2d {
+    fn from_scene(
+        value: &crate::Value,
+        all: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(target) = scene.named(value) {
+            let usual = Follow2d::new(target);
+            entity.insert(usual.speed(all.number("FollowSpeed").unwrap_or(usual.speed)));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -624,5 +682,42 @@ mod tests {
         app.world_mut().despawn(rig);
         walk(&mut app, 500.0, 5);
         assert!((camera(&app).x - 20.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn following_an_object_by_its_name() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        // The lantern is a child of the yard, which is itself moved.
+        let yard = world.spawn(Transform::from_xyz(10.0, 0.0, 0.0)).id();
+        let hand = world
+            .spawn((Transform::from_xyz(1.0, 1.0, 0.0), ChildOf(yard)))
+            .id();
+        let lantern = world
+            .spawn((Transform::from_xyz(1.0, 0.5, 2.0), ChildOf(yard)))
+            .id();
+        let all = Properties(alloc::vec![
+            (String::from("Follow"), Value::Text(String::from("Hand"))),
+            (String::from("Stiffness"), Value::Number(12.0)),
+            (String::from("Damping"), Value::Number(0.4)),
+            (String::from("FollowSpeed"), Value::Number(90.0)),
+        ]);
+        place_for_test::<SpringFollow>(&mut world, lantern, "Follow", &all, &[("Hand", hand)]);
+        let follow = world.get::<SpringFollow>(lantern).unwrap();
+        assert_eq!(follow.target, hand);
+        assert_eq!(follow.offset, Vec3::new(0.0, -0.5, 2.0));
+        assert_eq!((follow.stiffness, follow.damping), (12.0, 0.4));
+        let camera = world.spawn_empty().id();
+        place_for_test::<Follow2d>(&mut world, camera, "Follow", &all, &[("Hand", hand)]);
+        assert_eq!(
+            world.get::<Follow2d>(camera),
+            Some(&Follow2d::new(hand).speed(90.0))
+        );
+        // A name nobody has: nothing.
+        let other = world.spawn_empty().id();
+        place_for_test::<SpringFollow>(&mut world, other, "Follow", &all, &[]);
+        assert!(world.get::<SpringFollow>(other).is_none());
     }
 }

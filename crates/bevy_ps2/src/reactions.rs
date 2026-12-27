@@ -1289,6 +1289,235 @@ impl crate::FromProperty for DespawnOnDeath {
     }
 }
 
+/// The sounds loaded for properties, by the names the properties gave: a file is
+/// loaded once, however many objects name it.
+#[derive(Resource, Default)]
+struct NamedSounds(alloc::vec::Vec<(alloc::string::String, Option<SoundId>)>);
+
+/// The sound a property names: `sounds/hit` is the file `sounds/hit.wav` of the game's
+/// assets. `None`, with a printed line the first time, if it cannot be loaded.
+fn sound_named(world: &mut World, name: &str) -> Option<SoundId> {
+    if let Some(known) = world.get_resource::<NamedSounds>()
+        && let Some((_, sound)) = known.0.iter().find(|(has, _)| has == name)
+    {
+        return *sound;
+    }
+    let mut file = alloc::string::String::from(name);
+    if !name.ends_with(".wav") {
+        file.push_str(".wav");
+    }
+    let sound = world
+        .get_resource_mut::<Audio>()
+        .and_then(|mut audio| audio.load_wav(&file));
+    if sound.is_none() {
+        ps2_rt::println!("no sound could be loaded from '{}'", file);
+    }
+    world
+        .get_resource_or_insert_with(NamedSounds::default)
+        .0
+        .push((alloc::string::String::from(name), sound));
+    sound
+}
+
+/// Puts on the entity what `make` makes of the sound `value` names, at `volume`
+/// (0 to 255; full unless set), once the sound is loaded.
+fn with_cue<T: Component>(
+    value: &Value,
+    volume: Option<f32>,
+    entity: &mut bevy_ecs::system::EntityCommands,
+    make: impl FnOnce(Cue) -> T + Send + 'static,
+) {
+    let Some(name) = value.text().filter(|name| !name.is_empty()) else {
+        return;
+    };
+    let name = alloc::string::String::from(name);
+    entity.queue(move |mut entity: EntityWorldMut| {
+        if let Some(sound) = entity.world_scope(|world| sound_named(world, &name)) {
+            let volume = volume.map_or(255.0, |volume| volume.clamp(0.0, 255.0));
+            entity.insert(make(Cue::new(sound).with_volume(volume as u8)));
+        }
+    });
+}
+
+/// `app.property_in_scene::<SoundOnHit>("SoundOnHit")`: the property names a sound
+/// file of the game's assets (`sounds/hit` is `sounds/hit.wav`), played at every hit
+/// on the object; `HitSoundVolume` beside it is how loud (0 to 255, full unless set).
+impl crate::FromScene for SoundOnHit {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        _: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        with_cue(value, all.number("HitSoundVolume"), entity, SoundOnHit::new);
+    }
+}
+
+/// `app.property_in_scene::<SoundOnDeath>("SoundOnDeath")`: the sound file played when
+/// the object dies; `DeathSoundVolume` beside it.
+impl crate::FromScene for SoundOnDeath {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        _: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        with_cue(
+            value,
+            all.number("DeathSoundVolume"),
+            entity,
+            SoundOnDeath::new,
+        );
+    }
+}
+
+/// `app.property_in_scene::<SoundOnEvent>("SoundOnEvent")`: the sound file played at
+/// the animation event `SoundEvent` names (without one there is nothing to wait for,
+/// and no component); `EventSoundVolume` beside it.
+impl crate::FromScene for SoundOnEvent {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        _: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(event) = all.text("SoundEvent").filter(|event| !event.is_empty()) {
+            let event = alloc::string::String::from(event);
+            let volume = all.number("EventSoundVolume");
+            with_cue(value, volume, entity, move |cue| {
+                SoundOnEvent::new(event, cue)
+            });
+        }
+    }
+}
+
+/// `app.property_in_scene::<SoundOnEnter>("SoundOnEnter")`: the sound file played each
+/// time something begins to overlap the object's collider; `EnterSoundVolume` beside
+/// it.
+impl crate::FromScene for SoundOnEnter {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        _: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        with_cue(
+            value,
+            all.number("EnterSoundVolume"),
+            entity,
+            SoundOnEnter::new,
+        );
+    }
+}
+
+/// How many particles a burst named by a property has: the companion's number, or 8.
+fn burst_count(all: &Properties, name: &str) -> u32 {
+    all.number(name).map_or(8, |count| count.max(0.0) as u32)
+}
+
+/// `app.property_in_scene::<BurstOnHit>("BurstOnHit")`: the property names the object
+/// with the [`Emitter`] (an object of the same scene), and `HitBurstCount` beside it
+/// how many particles each hit throws (8 unless set).
+impl crate::FromScene for BurstOnHit {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(effect) = scene.named(value) {
+            entity.insert(BurstOnHit::new(effect, burst_count(all, "HitBurstCount")));
+        }
+    }
+}
+
+/// `app.property_in_scene::<BurstOnDeath>("BurstOnDeath")`: the object with the
+/// [`Emitter`], and `DeathBurstCount` beside it.
+impl crate::FromScene for BurstOnDeath {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(effect) = scene.named(value) {
+            entity.insert(BurstOnDeath::new(
+                effect,
+                burst_count(all, "DeathBurstCount"),
+            ));
+        }
+    }
+}
+
+/// `app.property_in_scene::<BurstOnEvent>("BurstOnEvent")`: the object with the
+/// [`Emitter`], thrown at the animation event `BurstEvent` names (without one, no
+/// component); `EventBurstCount` beside it.
+impl crate::FromScene for BurstOnEvent {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        let event = all.text("BurstEvent").filter(|event| !event.is_empty());
+        if let (Some(event), Some(effect)) = (event, scene.named(value)) {
+            let count = burst_count(all, "EventBurstCount");
+            entity.insert(BurstOnEvent::new(
+                alloc::string::String::from(event),
+                effect,
+                count,
+            ));
+        }
+    }
+}
+
+/// `app.property_in_scene::<FlashOnHit>("FlashOnHit")`: the property is the colour,
+/// and `FlashSeconds` beside it how long (0.1 s unless set). The flash goes on every
+/// mesh of the object: the object itself if it is drawn, and each drawn thing under
+/// it (a Blender object's meshes are its children), all answering the object's hits.
+impl crate::FromScene for FlashOnHit {
+    fn from_scene(
+        value: &Value,
+        all: &Properties,
+        _: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        let Some(color) = value.color() else {
+            return;
+        };
+        let seconds = all.number("FlashSeconds").unwrap_or(0.1);
+        entity.queue(move |mut entity: EntityWorldMut| {
+            let hit = entity.id();
+            entity.world_scope(|world| {
+                let mut drawn = alloc::vec::Vec::new();
+                let mut open = alloc::vec![hit];
+                while let Some(next) = open.pop() {
+                    if world.get::<Mesh3d>(next).is_some() {
+                        drawn.push(next);
+                    }
+                    if let Some(children) = world.get::<Children>(next) {
+                        open.extend(children.iter());
+                    }
+                }
+                for mesh in drawn {
+                    world
+                        .entity_mut(mesh)
+                        .insert(FlashOnHit::new(color, seconds).of(hit));
+                }
+            });
+        });
+    }
+}
+
+/// `app.property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished")` (or of a
+/// `SoundEmitter`, a `SpriteAnimation`, a `Delay`): switched on, the object is removed
+/// once the `T` beside it is over.
+impl<T: Finishes> crate::FromProperty for DespawnWhenFinished<T> {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        value.is_on().then(DespawnWhenFinished::new)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1624,5 +1853,101 @@ mod tests {
         let gone = DespawnOnDeath::from_property(&Value::Number(0.5), &all);
         assert_eq!(gone, Some(DespawnOnDeath::after(0.5)));
         assert!(DespawnOnDeath::from_property(&text, &all).is_none());
+    }
+
+    #[test]
+    fn reactions_that_name_things_from_properties() {
+        use crate::FromProperty;
+        use crate::properties::place_for_test;
+        use alloc::string::String;
+        let text = |text: &str| Value::Text(String::from(text));
+        let (mut world, sound) = with_sound();
+        // (The file is not read twice: the name is already known.)
+        world.insert_resource(NamedSounds(alloc::vec![(
+            String::from("sounds/hit"),
+            Some(sound)
+        )]));
+        let sparks = world.spawn_empty().id();
+        let scene = [("Sparks", sparks)];
+        let all = Properties(alloc::vec![
+            (String::from("SoundOnHit"), text("sounds/hit")),
+            (String::from("HitSoundVolume"), Value::Number(128.0)),
+            (String::from("SoundOnDeath"), text("sounds/hit")),
+            (String::from("SoundOnEvent"), text("sounds/hit")),
+            (String::from("SoundEvent"), text("step")),
+            (String::from("SoundOnEnter"), text("sounds/none")),
+            (String::from("BurstOnHit"), text("Sparks")),
+            (String::from("HitBurstCount"), Value::Number(12.0)),
+            (String::from("BurstOnDeath"), text("Sparks")),
+            (String::from("BurstOnEvent"), text("Sparks")),
+            (String::from("BurstEvent"), text("land")),
+            (String::from("FlashOnHit"), text("1 0 0")),
+            (String::from("FlashSeconds"), Value::Number(0.25)),
+        ]);
+        let pot = world.spawn_empty().id();
+        place_for_test::<SoundOnHit>(&mut world, pot, "SoundOnHit", &all, &scene);
+        place_for_test::<SoundOnDeath>(&mut world, pot, "SoundOnDeath", &all, &scene);
+        place_for_test::<SoundOnEvent>(&mut world, pot, "SoundOnEvent", &all, &scene);
+        place_for_test::<SoundOnEnter>(&mut world, pot, "SoundOnEnter", &all, &scene);
+        assert_eq!(
+            world.get::<SoundOnHit>(pot).unwrap().cue,
+            Cue::new(sound).with_volume(128)
+        );
+        assert_eq!(world.get::<SoundOnDeath>(pot).unwrap().cue, Cue::new(sound));
+        let on_event = world.get::<SoundOnEvent>(pot).unwrap();
+        assert_eq!((&*on_event.event, on_event.cue), ("step", Cue::new(sound)));
+        // A file that is not there: no component, and the name is not tried again.
+        assert!(world.get::<SoundOnEnter>(pot).is_none());
+        assert_eq!(world.resource::<NamedSounds>().0.len(), 2);
+
+        place_for_test::<BurstOnHit>(&mut world, pot, "BurstOnHit", &all, &scene);
+        place_for_test::<BurstOnDeath>(&mut world, pot, "BurstOnDeath", &all, &scene);
+        place_for_test::<BurstOnEvent>(&mut world, pot, "BurstOnEvent", &all, &scene);
+        assert_eq!(
+            world.get::<BurstOnHit>(pot),
+            Some(&BurstOnHit::new(sparks, 12))
+        );
+        assert_eq!(
+            world.get::<BurstOnDeath>(pot),
+            Some(&BurstOnDeath::new(sparks, 8))
+        );
+        let on_event = world.get::<BurstOnEvent>(pot).unwrap();
+        assert_eq!(
+            (&*on_event.event, on_event.effect, on_event.count),
+            ("land", sparks, 8)
+        );
+        // Without the emitter's object, or without the event's name: nothing.
+        let other = world.spawn_empty().id();
+        place_for_test::<BurstOnHit>(&mut world, other, "BurstOnHit", &all, &[]);
+        let no_event = Properties(alloc::vec![(String::from("BurstOnEvent"), text("Sparks"))]);
+        place_for_test::<BurstOnEvent>(&mut world, other, "BurstOnEvent", &no_event, &scene);
+        assert!(world.get::<BurstOnHit>(other).is_none());
+        assert!(world.get::<BurstOnEvent>(other).is_none());
+
+        // The flash: on each mesh under the object, for the object's hits.
+        let mesh = |world: &mut World, parent: Entity| {
+            let id = world
+                .resource_mut::<crate::Meshes>()
+                .add(crate::Mesh::cube(1.0));
+            world
+                .spawn((Mesh3d::new(id, Color(10, 20, 30)), ChildOf(parent)))
+                .id()
+        };
+        world.insert_resource(crate::Meshes::default());
+        let (lid, body) = (mesh(&mut world, pot), mesh(&mut world, pot));
+        let empty = world.spawn(ChildOf(pot)).id();
+        place_for_test::<FlashOnHit>(&mut world, pot, "FlashOnHit", &all, &scene);
+        for part in [lid, body] {
+            let flash = world.get::<FlashOnHit>(part).unwrap();
+            assert_eq!(
+                (flash.color, flash.seconds, flash.of),
+                (Color(255, 0, 0), 0.25, Some(pot))
+            );
+        }
+        assert!(world.get::<FlashOnHit>(pot).is_none());
+        assert!(world.get::<FlashOnHit>(empty).is_none());
+
+        assert!(DespawnWhenFinished::<Delay>::from_property(&Value::Number(1.0), &all).is_some());
+        assert!(DespawnWhenFinished::<Delay>::from_property(&Value::Number(0.0), &all).is_none());
     }
 }

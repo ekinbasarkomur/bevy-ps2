@@ -227,7 +227,7 @@ pub use particles::{Emitter, Particle, Spread};
 pub use projectile::{
     Launch, Magazine, OnHit, Projectile, ProjectileStopped, Shoot, Shot, StoppedBy,
 };
-pub use properties::{FromProperty, PropertyApp, PropertyComponents};
+pub use properties::{FromProperty, FromScene, InScene, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
