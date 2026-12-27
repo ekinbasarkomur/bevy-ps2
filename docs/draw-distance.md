@@ -230,6 +230,7 @@ comes back into range, once it has been bent.
 | [`Hidden`](reference.md#hidden) | The game decides: this entity and what is under it are not drawn |
 | Draw distance | The engine decides by distance: it exists, and is not drawn |
 | The camera's far distance (`Camera3d::far`) | The end of the view straight ahead. A mesh wholly beyond it is skipped by the renderer anyway; one that crosses it is drawn with its depth held there. It is a plane in front of the camera, not a distance all round, and it sets how fine depth is. Keep it beyond the draw distance |
+| [Occluders](occluders.md) | The engine decides by what is in front: a thing wholly behind a large solid thing is not drawn, and the picture is the same. [The three side by side](occluders.md#three-ways-of-not-drawing-side-by-side) |
 | [Level of detail](models.md#2-level-of-detail) | Fewer triangles from far away, still drawn. Use both: coarser versions up to the draw distance, nothing past it |
 | A streamed level's spawn radius | Whether a thing exists at all. Draw distance is for what exists and need not be seen. The pieces here are inside a loaded level |
 

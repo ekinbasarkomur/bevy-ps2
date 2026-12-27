@@ -745,6 +745,38 @@
    "from": "engine"
   },
   {
+   "name": "Occluder",
+   "type": "marker",
+   "about": "Nothing can be seen through the box of the object's mesh: what stands wholly behind it is not drawn. Not for anything with a hole.",
+   "group": "Distances",
+   "reads": "game",
+   "register": "app.property::<Occluder>(\"Occluder\")",
+   "on": "a mesh object that is a box, or nearly",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "OccluderMargin",
+   "type": "number",
+   "default": 0.0,
+   "about": "Taken off every side of the occluder's box, for what sticks out of the body.",
+   "group": "Distances",
+   "min": 0,
+   "max": 10000,
+   "unit": "metres",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
+   "name": "OccluderOnly",
+   "type": "switch",
+   "default": false,
+   "about": "The object only gives the occluder's box and is never drawn.",
+   "group": "Distances",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
    "name": "AimTarget",
    "type": "number",
    "default": 0.0,
