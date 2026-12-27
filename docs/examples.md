@@ -101,6 +101,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
 | [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
 | [`texels`](#texels) | Measuring | Textured triangles dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
+| [`thicket`](#thicket) | Game | A garden cleared with a hoe and fire: health, shells, bursting pods and coming back, all rules of the game's own | [Rules are yours](rules.md) |
 | [`threads`](#threads) | Measuring | Lists the console's threads and their priorities | [Running tests](testing.md#running-tests) |
 | [`tiles`](#tiles) | Game | A side-scrolling scene: tile map, parallax, laid-out text | [2D games](2d.md) |
 | [`trial-bullet`](#trial-bullet) | Measuring | The physics trial on `bullet-physics`, a Rust port of Bullet | [The physics trial](physics-trial.md) |
@@ -1014,7 +1015,7 @@ Level flow by components: two small levels with a door in each. A character walk
 
 ### `hitboxes`
 
-Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
+Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with the rules library's `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
 
 | | |
 |---|---|
@@ -1055,7 +1056,7 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 
 ![The example blast on screen](images/examples/blast.png)
 
-Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with a `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
+Damage over an area, by component. A bomb on a fuse goes off among dummies standing 1 to 7 metres from it: the numbers on the screen are what each took (60, 48, 36, 24, 12 and nothing), one behind a wall is sheltered, one is pushed straight away, and the bomb's owner is not hurt. A patch burns on where it went off and hurts the dummy in it five times. A burning blade swings beside a plain one: the same hit area, with a `BlastOnHit` that sets fire off at the point of contact, so the dummy beside the one it touches is hurt too, and one with the library's `Resistance` to fire takes half. One rocket bursts on a dummy and one at a wall. Three barrels, which are boxes of the level with the rules library's `Health` and `BlastOnDeath` properties, go up one frame after the other when the first is shot.
 
 | | |
 |---|---|
@@ -1065,6 +1066,21 @@ Damage over an area, by component. A bomb on a fuse goes off among dummies stand
 | Console | Not run on a console yet |
 | Guide | [Blasts: damage over an area, and kinds of damage](blast.md) |
 | Files | `examples/blast/src/lib.rs`, `examples/blast/make-assets.py` |
+
+### `thicket`
+
+![The example thicket on screen](images/examples/thicket.png)
+
+A small game seen from above, whose every rule is the game's own. A gardener with five health clears a walled garden with a hoe and with thrown ember jars. The beetle's shell takes a quarter of a blow, and fire goes through it. A mossling takes fire twice; the one behind the hedge is sheltered from it. One blow at the first of three spore pods sets off the row, a frame apart, and the gardener who stands too near is hurt once and safe for the next 0.6 seconds. A dewdrop heals. The hoe passes through the scarecrow, a friend, whose rules are typed in Blender. The deathcap's burst kills the gardener, who stands at the gate again a second and a half later. The engine finds who was touched; health, kinds of damage, sides, bursting, healing and coming back are from the library beside it, `crates/rules`, and each thing in the garden is one file in `src/kinds/`.
+
+| | |
+|---|---|
+| Run | `./x pc thicket --run` (a window), `./x web thicket --run` (a browser), `./x ps2 thicket --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. Square: swing the hoe. Circle: throw an ember jar. (Keyboard: W A S D, C, F.) In a test and on a console a script plays it through. |
+| Checks | 28 on a PC (`./x pc thicket --test`) |
+| Console | Not run on a console yet |
+| Guide | [Rules are yours: health, damage and death](rules.md) |
+| Files | `examples/thicket/src/lib.rs`, `examples/thicket/src/kinds/`, `examples/thicket/make-assets.py`, `examples/thicket/tests/guide.rs`; the rules in `crates/rules/src/` |
 
 ### `ragdoll`
 

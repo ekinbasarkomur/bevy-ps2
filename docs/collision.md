@@ -603,7 +603,8 @@ inside), and triggers only if asked (`with_triggers`): a shot passes through a t
 const ENEMY: u16 = 2;
 const CRATE: u16 = 4;
 
-/// L2 held and R2: shoot whatever is under the crosshair.
+/// L2 held and R2: shoot whatever is under the crosshair. (`Health` is the game's own
+/// component: `struct Health(i32)`.)
 fn shoot(view: Res<View>, overlaps: Res<Overlaps>, level: Res<Level>,
          player: Single<Entity, With<Player>>, mut enemies: Query<&mut Health>) {
     let filter = HitFilter::mask(ENEMY | CRATE).skipping(*player);

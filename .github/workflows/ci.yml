@@ -74,7 +74,7 @@ jobs:
       # One test at a time: the runtime's heap accounting assumes a single thread, as on
       # the console, and the test harness's parallel threads trip it up.
       - name: cargo test
-        run: cargo test -p ps2-gs -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+        run: cargo test -p ps2-gs -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -p rules -- --test-threads=1
       # docs/lifecycle ("How a game runs"): the pages' small snippets are compiled, and
       # every Rust snippet in the chapter is code of that file or of an example.
       - name: The snippets of the chapter on how a game runs
@@ -83,6 +83,10 @@ jobs:
       # code of examples/bot, of its tests/guide.rs, or of the examples it quotes.
       - name: The snippets of the guide to ECS and state machines
         run: cargo test -p bot --test guide
+      # docs/rules.md: the same for the guide to rules of your own, whose snippets are
+      # code of examples/thicket, of its tests/guide.rs or of the library crates/rules.
+      - name: The snippets of the guide to rules of your own
+        run: cargo test -p thicket --test guide
 
   pc:
     name: Examples on PC
