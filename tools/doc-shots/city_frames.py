@@ -68,4 +68,6 @@ blender = os.path.join(out, "city-street.png")
 if os.path.exists(blender):
     beside([(Image.open(blender).convert("RGB").crop((0, 60, 606, 545)), "In Blender"), (frame("street"), "In the game")], "city-blender-game")
 picture = frame("street")
+# The example's picture in docs/examples.md.
+out = os.path.join(out, "..", "examples")
 save(picture.resize((picture.width // 2, picture.height // 2), Image.LANCZOS), "city")

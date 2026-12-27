@@ -33,6 +33,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bumps`](#bumps) | One feature | Every kind of collision: a character, triggers, overlaps, rays | [Collision and movement](collision.md) |
 | [`cameras`](#cameras) | One feature | Every kind of camera round one character and one wall | [Cameras](camera.md) |
+| [`city`](#city) | One feature | The three distances in a small city: tiles loaded, things spawned and things drawn by distance, each kind with its own; buildings in three levels of detail | [The three distances](distances.md), [the tour](city.md) |
 | [`climb`](#climb) | One feature | Climbing along a ledge, up and over a wall | [Climbing: the body on a spring](collision.md#2e-climbing-the-body-on-a-spring) |
 | [`cubes`](#cubes) | One feature | 3D: lit cubes, a camera, a depth buffer | [Performance: 3D](performance.md#3d) |
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
@@ -671,6 +672,21 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 | Console | Not run on a console yet |
 | Guide | [Automatic levels of detail](lod.md) |
 | Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `city`
+
+![The example city on screen](images/examples/city.png)
+
+The three distances at work: a small city of eight tiles laid out in Blender, where what is in memory (the load radius), what exists (the spawn radius) and what is drawn (the draw distance) are each decided by how far the player is. Every kind of thing has its own distances and is one Rust file: buildings exist from 220 m and are always drawn, in three levels of detail made three ways; cars exist from 120 m, are drawn within 40 m and drive on unseen; bins exist within 40 m and are drawn within 30 m, except one copy that says otherwise on its marker; a lamp's glow gets its distance in code; pedestrians come from spawners and rest their bones while not drawn. Fog, the draw distance and the size of the ground's pieces change at a key press, with the counts on screen. A tour of 310 m measures all of it.
+
+| | |
+|---|---|
+| Run | `./x pc city --run` (a window), `./x web city --run` (a browser), `./x ps2 city --release --run` (a console) |
+| Controls | Left stick: walk. R1 held: run. Right stick: look round. Cross: jump. D-pad left and right: the draw distance (40, 60, 80, 120 m, off). D-pad up: the ground's pieces (64, 32, 16 m). D-pad down: fog. F1, a test and a console: the tour. |
+| Checks | 25 on a PC and in a browser (`./x pc city --release --test`, `./x web city --release --test`) |
+| Console | Not run on a console yet (linked: 3,050 KiB of RAM of 4,096) |
+| Guide | [The three distances](distances.md); [the tour of the example](city.md) |
+| Files | `examples/city/src/lib.rs`, `examples/city/src/kinds/` (one file a kind), `examples/city/src/tour.rs` (the tour and the checks), `examples/city/make-city.py` and `make-city.sh` (the city as a Blender file, `art/City.blend`, and its export) |
 
 ### `draw-distance`
 

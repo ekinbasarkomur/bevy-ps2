@@ -371,8 +371,8 @@ measured by itself.
 **Why pieces and not a test for each triangle.** Deciding for every triangle whether
 it is near enough would cost more than drawing it: the point of leaving a thing out
 is to skip all the work on its corners. A piece is left out with one test, before any
-of its corners is touched. On the console the corners of a mesh are also sent to the
-second processor as one batch; a piece is such a batch.
+of its corners is touched. On the console a mesh's corners go to the vector unit in
+batches, mesh by mesh; a piece is a mesh.
 
 The city ships each tile's ground three times, cut at 64 m, 32 m and 16 m (three
 objects with `DrawCell` 64, 32 and 16, of which the game shows one), so that the

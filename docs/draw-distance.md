@@ -14,6 +14,10 @@ camera flies across a ground of 512 m with a draw distance of 60 m.
 Not run on a console yet: the numbers on this page are from a PC, where the triangle
 counts are the same as a console's and the times are not.
 
+The draw distance is one of three distances that decide what a large world costs:
+[The three distances](distances.md) shows it beside the load radius and the spawn
+radius in one example, a small city.
+
 ## Contents
 
 1. [Switch it on](#1-switch-it-on)
