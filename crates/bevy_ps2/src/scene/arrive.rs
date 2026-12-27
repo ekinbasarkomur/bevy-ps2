@@ -65,21 +65,21 @@ impl Default for Link {
 
 impl Link {
     /// Whether a question begun `spent` microseconds into a frame's loading would, by the
-    /// last ones, be answered early enough: at most five eighths of the budget over it.
-    /// (The rest up to twice the budget is for an answer later than the last ones.) Of a
+    /// last ones, be answered early enough: at most half the budget over it. (The rest up
+    /// to twice the budget is for an answer later than the last ones.) Of a
     /// kind that has not been put yet, nothing is known: it does not fit.
     pub fn fits(&self, ask: Ask, spent: u32, budget: u32) -> bool {
-        let (most, expected) = (budget as u64 * 13 / 8, self.expected[ask as usize]);
+        let (most, expected) = (budget as u64 * 3 / 2, self.expected[ask as usize]);
         expected > 0 && spent as u64 + expected as u64 <= most
     }
 
     /// Notes how long a question took; `whole` for a read of a whole piece, which sets
-    /// the length of the next: what would have taken one and a half times the budget,
+    /// the length of the next: what would have taken a quarter more than the budget,
     /// at least half and at most twice as much, in whole sectors of a disc.
     fn took(&mut self, ask: Ask, micros: u32, whole: bool, budget: u32) {
         let mut micros = micros.max(1);
         if whole {
-            let (piece, aim) = (self.piece as u64, budget as u64 * 3 / 2);
+            let (piece, aim) = (self.piece as u64, budget as u64 * 5 / 4);
             let fits = (piece * aim / micros as u64).clamp(piece / 2, piece * 2) as usize;
             self.piece = ((fits + SECTOR / 2) / SECTOR * SECTOR).clamp(2 * SECTOR, MOST);
             // (At most: a question has a part that does not depend on the length.)
@@ -610,23 +610,23 @@ mod tests {
         assert!(!link.fits(Ask::Read, 1, 4000));
         for _ in 0..20 {
             let micros = network(link.piece);
-            assert!(micros <= 6500);
+            assert!(micros <= 5500);
             link.took(Ask::Read, micros, true, 4000);
         }
-        assert_eq!(link.piece, 8 * 1024);
+        assert_eq!(link.piece, 6 * 1024);
         // One such read has room in a frame, and little beside it.
-        assert!(link.fits(Ask::Read, 900, 4000) && !link.fits(Ask::Read, 1100, 4000));
+        assert!(link.fits(Ask::Read, 1500, 4000) && !link.fits(Ask::Read, 1700, 4000));
         // An answer that was late: a shorter piece, then as before.
         link.took(Ask::Read, 30_000, true, 4000);
         assert_eq!(link.piece, 4 * 1024);
         for _ in 0..20 {
             link.took(Ask::Read, network(link.piece), true, 4000);
         }
-        assert_eq!(link.piece, 8 * 1024);
+        assert_eq!(link.piece, 6 * 1024);
         assert!(link.fits(Ask::Read, 900, 4000));
         // The other questions have times of their own.
         link.took(Ask::Seek, 1200, false, 4000);
-        assert!(link.fits(Ask::Seek, 5000, 4000) && !link.fits(Ask::Open, 0, 4000));
+        assert!(link.fits(Ask::Seek, 4800, 4000) && !link.fits(Ask::Open, 0, 4000));
         // A quick device: up to 64 KB, but the short end of a file says nothing.
         let mut link = Link::default();
         link.took(Ask::Read, 5, false, 4000);

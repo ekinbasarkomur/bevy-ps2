@@ -172,7 +172,9 @@ fn tour(
         // (A tile that has just come in asks for its props a frame later.)
         Stop::Load(seconds) => waited >= *seconds && story.quiet >= 5,
         Stop::Measure => measure(&mut story, &mut settings, &counts),
-        Stop::Car => story.car_back.is_some() || waited >= 5.0,
+        // (The cars go by the clock: which one comes past, and when, depends on how long
+        // the world took to load.)
+        Stop::Car => story.car_back.is_some() || waited >= 12.0,
     };
     if over {
         if !matches!(stop, Stop::Car) {
