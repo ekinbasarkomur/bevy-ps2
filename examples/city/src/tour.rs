@@ -113,15 +113,22 @@ fn tour(
     mut players: Query<(Entity, &mut Player, &mut MoveIntent, &Transform)>,
     cameras: Query<Entity, With<Camera3d>>,
 ) {
-    let Ok((entity, mut player, mut intent, at)) = players.single_mut() else {
-        return;
-    };
     if story.done.is_some() || !bevy_ps2::self_play() || cfg!(feature = "shots") {
         return;
     }
     let now = time.elapsed_secs();
+    let Ok((entity, mut player, mut intent, at)) = players.single_mut() else {
+        // The first tile is not in yet. The game's clock waits for a slow device, here and
+        // at the first stop, as behind a loading screen: the cars, which go by it, are
+        // then where they are on a machine that loads fast.
+        if now >= 0.1 {
+            clock.pause();
+        }
+        return;
+    };
     if story.started.is_none() {
         story.started = Some(stats.frame);
+        clock.unpause();
         (story.arrived, story.since) = (true, now);
         player.scripted = true;
         story.own_speed = intent.run_speed;
@@ -173,8 +180,6 @@ fn tour(
         Stop::Load(seconds) => {
             // (A tile that has just come in asks for its props a frame later.)
             let ready = waited >= *seconds && story.quiet >= 5;
-            // The game's clock stands while it waits, as behind a loading screen: the
-            // cars, which go by it, are then where they are on a machine that loads fast.
             match waited >= *seconds && !ready {
                 true => clock.pause(),
                 false => clock.unpause(),
