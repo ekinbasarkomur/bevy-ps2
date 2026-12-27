@@ -772,7 +772,7 @@ Animation layers: five copies of one figure. The legs walk while a layer holds a
 |---|---|
 | Run | `./x pc layers --run` (a window), `./x web layers --run` (a browser), `./x ps2 layers --release --run` (a console) |
 | Controls | Cross: ease the first copy's aim layer out, or in again. Square: the fifth copy's breathing off or on |
-| Checks | 9 on a PC (`./x pc layers --test`) |
+| Checks | 10 on a PC (`./x pc layers --test`) |
 | Console | Not run on a console yet |
 | Guide | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
@@ -959,7 +959,7 @@ Level flow by components: two small levels with a door in each. A character walk
 |---|---|
 | Run | `./x pc doors --run` (a window), `./x web doors --run` (a browser), `./x ps2 doors --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. In a test and on a console a recording holds the stick forward. |
-| Checks | 13 on a PC (`./x pc doors --test`) |
+| Checks | 15 on a PC (`./x pc doors --test`) |
 | Console | Not run on a console yet |
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
@@ -1077,7 +1077,7 @@ How a game's code runs, shown by the game itself: a tiny game with states (title
 |---|---|
 | Run | `./x pc lifecycle --run` (a window), `./x web lifecycle --run` (a browser), `./x ps2 lifecycle --release --run` (a console) |
 | Controls | START: begin, pause, resume, back to the title. Cross: catch a star (three end the game). On the title, Square asks for the state the game is in with `set`, Triangle with `set_if_different`. In a test and on a console a recording presses them for the first 80 frames. |
-| Checks | 29 on a PC (`./x pc lifecycle --test`) |
+| Checks | 35 on a PC (`./x pc lifecycle --test`) |
 | Console | Not run on a console yet |
 | Guide | [How a game runs](lifecycle/README.md) |
 | Files | `examples/lifecycle/src/lib.rs` |
@@ -1092,7 +1092,7 @@ Checks that the basics behave on the real console: 64-bit and 128-bit integers, 
 |---|---|
 | Run | `./x pc selftest --test`, `./x web selftest --test`, `./x ps2 selftest --release --test` (a console). There is no picture |
 | Controls | None: it prints its lines and ends |
-| Checks | 25 on a PC (`./x pc selftest --test`) |
+| Checks | 28 on a PC (`./x pc selftest --test`) |
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Writing checks](testing.md#writing-checks) |
 | Files | `examples/selftest/src/lib.rs` |
@@ -1165,7 +1165,7 @@ The vector unit step by step: it runs both of the unit's programs (one white lig
 |---|---|
 | Run | `./x pc vu1test --test`, `./x web vu1test --test`, `./x ps2 vu1test --release --test` (a console). On a PC and the web the reference is the program, so only the console run compares the two |
 | Controls | None: it runs its steps and ends |
-| Checks | 18 on a PC (`./x pc vu1test --test`), 22 on a console |
+| Checks | 20 on a PC (`./x pc vu1test --test`), 28 on a console |
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Architecture](ARCHITECTURE.md) |
 | Files | `examples/vu1test/src/lib.rs` |

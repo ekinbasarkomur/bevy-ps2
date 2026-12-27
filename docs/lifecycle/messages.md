@@ -112,7 +112,8 @@ after the writer**: [Update systems](update.md#order-nothing-is-promised-unless-
 ## How long a message lives
 
 A message can be read in the frame it was written and in the frame after. Then Bevy
-drops it. A reader that runs every frame never notices. One that does not run for a
+drops it. That holds while the game is paused too (a check: of two messages written
+in frames 33 and 39 of a pause that ends in frame 40, the rules hear only the second). A reader that runs every frame never notices. One that does not run for a
 while (behind a `run_if`) misses what was written meanwhile. The example has such a
 reader: `late_reader` reads `Caught` for the first time when the game is over.
 
@@ -137,7 +138,7 @@ frame 60, the frame before (a check).
 If something must not be missed, do not keep it in a message: change a resource or a
 component (the score itself), which stays until someone changes it again.
 
-## The engine's messages come a frame later
+## The engine's messages: a frame later in `Update`, at once after its work
 
 The engine writes its own messages (`OverlapStarted`, `Landed`, `AnimationEvent`,
 `LevelLoaded`, `MenuChosen`). Most are written by its jobs, which run **after**
@@ -156,7 +157,21 @@ fn hits(mut started: MessageReader<OverlapStarted>, mut log: ResMut<Log>) {
 }
 ```
 
-One consequence, also in the example: the third star is spawned in frame 60 and
+To read them **in the frame they are written**, put the reader in `PostUpdate` and
+order it after the engine's work that writes them, by name
+([`Ps2Systems`](engine.md#ordering-against-the-engine)). The example does:
+
+```rust
+                // After the engine has found this frame's overlaps.
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
+```
+
+and `hits_now` logs "PostUpdate: OverlapStarted this frame" in frame 20, the frame
+the star appeared (a check). `OverlapStarted` and `OverlapEnded` are written by the late
+jobs; `Landed`, `Jumped` and the animation events by the jobs before them, so
+`.after(Ps2Systems::Jobs)` is enough for those.
+
+One consequence of the late read, also in the example: the third star is spawned in frame 60 and
 despawned by the state change at the start of frame 61, and its `OverlapStarted` is
 read later in frame 61. **A message can name an entity that is gone.** Look entities
 up with `query.get(entity)` and skip the ones that are not there.
@@ -165,7 +180,9 @@ The exceptions are what the engine does **before** `Update`, in `PreUpdate`: its
 menus, fade and text box ([Menus](../ui.md)), and the level flow. `LevelLoaded`,
 `LevelUnloaded`, `LevelExitTaken` and `LevelPhaseChanged` are read by a system in
 `Update` in the same frame; in `examples/doors`, `LevelLoaded` is read in the frame
-the level appears ([Levels in the cycle](levels.md#runs-when)).
+the level appears ([Levels in the cycle](levels.md#runs-when)). `LevelLoaded` is also
+the one message that is not dropped after two frames: it stays until its level goes,
+so a reader that only runs while the game plays still gets it.
 
 ## Observers: at once
 
@@ -214,9 +231,8 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 |---|---|
 | Put `count` before `press` (write the message after the reader runs) | `count` reads each `Caught` in the frame after the press. The score and the end of the game come one frame later (the last screen in frame 62 instead of 61) |
 | Take `.add_message::<Caught>()` off the app | The program stops in the first frame: "Parameter ...::messages failed validation: Message not initialized" |
-| Write a `Caught` in frames 3 and 9, on the title, where `count` does not run | `count` first runs in frame 11 and gets neither: the one from frame 9 was dropped at the start of frame 11. The score stays 0 |
-| Write a `Caught` in frame 33, while the game is paused with its clock stopped | `count` runs again in frame 40, seven frames later, and **does** get it. Bevy drops old messages only in frames in which `FixedUpdate` ran, and a paused clock stops `FixedUpdate`. So a pause keeps messages alive; do not rely on either |
-| Read `OverlapStarted` in `PostUpdate`, after `TransformSystems::Propagate` | See [The engine's place in the frame](engine.md#try-changing): there is no promised order between that system and the engine's job that writes the message |
+| Write the two `Whisper`s in frames 3 and 9, on the title, instead of 33 and 39 | `ear` first runs in frame 11 and hears neither: the one from frame 9 was dropped at the start of frame 11. Paused or not, a message is gone after two frames. (Before 0.13 a paused clock kept every message until the game went on: one written in frame 33 was read in frame 40) |
+| Take `.after(Ps2Systems::LateJobs)` off `hits_now` | See [The engine's place in the frame](engine.md#try-changing): it still read the overlap in frame 20 in the run that was tried, but only the name promises it |
 
 ## Common mistakes
 
@@ -224,8 +240,9 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **A reader behind a `run_if`** that misses messages while it does not run.
 - **Reading the same message type twice in one system** with two readers and expecting
   each to get half. Every reader gets everything.
-- **Expecting the engine's message in the frame of its cause.** It comes in the next
-  `Update`.
+- **Expecting the engine's message in `Update` in the frame of its cause.** It comes in
+  the next `Update`, or in the same frame to a reader in `PostUpdate` after
+  `Ps2Systems::LateJobs`.
 - **Keeping an `Entity` from a message for later** without checking that it still
   exists.
 

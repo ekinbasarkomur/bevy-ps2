@@ -11,7 +11,7 @@ engine's work run, and the chapter `docs/lifecycle/` is written from what it wro
 ./x ps2 lifecycle --release --test
 ```
 
-- Expect 29 checks passed. A recording presses the buttons for the first 80 frames,
+- Expect 35 checks passed. A recording presses the buttons for the first 80 frames,
   on a clock that steps one TV frame per update (`Clock::Frame`), so the frames the
   checks name are the same as on a PC.
 - The checks hold at 50 and at 60 Hz on a PC (`PS2_REGION=ntsc`). On an NTSC console

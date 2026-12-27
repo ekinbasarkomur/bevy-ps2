@@ -490,6 +490,16 @@ on a console yet**.
   on one.
 
 ### Documentation
+- **README and docs brought into line with the code.** Check counts as the examples
+  run them: `selftest` 28 (it said 25), `vu1test` 20 on a PC and 28 on a console (the
+  examples page said 18 and 22), `shades` 1 and `texels` 2 (the README had a dash),
+  `lifecycle` 35, `doors` 15, `layers` 10. Console column: `echoes` and `players` are
+  "not yet" (they were marked as failed; they have not been run), `bigvram` "not yet"
+  (it was empty). The caption under the six pictures no longer says those six have not
+  run on a console (their rows say they passed, on 2026-12-18). "Status and limits" names
+  version 0.12.0 and no longer lists fog and blend modes as missing (they are there, and
+  not yet run on a console). `auto-lod`'s description says 20,160 triangles, as its
+  check does; `docs/time.md` starts the console build with `--release`.
 - **Without `StatesPlugin`: what happens, and why the engine does not add it.** A game
   that uses Bevy's states adds `bevy_state` and its plugin itself:
 

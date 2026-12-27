@@ -6,7 +6,7 @@ seeded random number generator. `examples/tweens` shows all of it on one screen 
 the place to copy from:
 
 ```sh
-./x pc tweens --test     # or: ./x web tweens --run, ./x ps2 tweens --run
+./x pc tweens --test     # or: ./x web tweens --run, ./x ps2 tweens --release --run
 ```
 
 **Not run on a console yet.** Everything on this page passes its checks on a PC and on

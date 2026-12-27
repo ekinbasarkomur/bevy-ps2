@@ -305,7 +305,7 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 | Take `.after(Ps2Systems::Jobs)` off `follow_mover` | The check "a follower placed after Ps2Systems::Jobs is on the square in every frame, not one behind" fails: Bevy ran it before the tween's job, and the follower trailed the square by a frame |
 | Take `.after(Ps2Systems::ReadInput)` off `pad_read` | The check "after Ps2Systems::ReadInput a press is seen in its frame" fails: START is seen in frames 11, 31, 41 and 71, a frame after each press, the same as the system placed before the read |
 | Take `.after(Ps2Systems::LateJobs)` off `hits_now` | In the run that was tried, nothing changed: all 35 checks pass, and the overlap of frame 20 was still read in frame 20. Bevy chose that order; only the name promises it |
-| Take `clock.pause()` out of the pause (`pause_clock`) | The game's own rules stop (they are tied to the state), but the engine's jobs go on: the square slides on across the pause screen and the catcher keeps turning (0.82 radians at the end instead of 0.62). The engine's jobs follow `Time`, not your states |
+| Take `clock.pause()` out of the pause (`pause_clock`) | Six checks fail. The game's own rules stop (they are tied to the state), but the engine's jobs go on: the square slides on across the pause screen and the catcher keeps turning (0.82 radians at the end instead of 0.62). The engine's jobs follow `Time`, not your states |
 | Put a `Rotate` and a rotation tween on one entity (the example does) | The entity turns only as the tween says: the tween's job runs after `Rotate` and overwrites it. The catcher, with only a `Rotate`, turns 0.62 radians in the same time |
 
 ## Common mistakes
