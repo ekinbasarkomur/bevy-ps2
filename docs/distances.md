@@ -564,7 +564,7 @@ pieces; d-pad down: the fog); the numbers are the tour's at the street corner.
 | Pieces of 64 m → 16 m | D-pad up, twice | 1,737 → 932 triangles at 80 m. The edge of the ground goes from large steps to a nearly round line. Meshes too far: 27 → 291, each looked at every frame |
 | Draw distance 60 m → 120 m | D-pad right, twice | 986 → 1,586 triangles; meshes drawn 38 → 50. The fog moves out with it, from 54 m to 108 m |
 | Fog off | D-pad down | The same 43 meshes. The ground is seen to end, and things to appear whole |
-| Hysteresis 0 | `SLACK` in `lib.rs`: 0.1 → 0.0 | A bin is drawn from 30.0 m instead of 27.1 m; 1,120 triangles at the corner instead of 1,170. The fog (closed at 72 m) now ends 8 m short of where things appear, and a thing right at the edge may flicker as the camera moves |
+| Hysteresis 0 | `SLACK` in `lib.rs`: 0.1 → 0.0 | A bin is drawn from 30.0 m instead of 27.1 m; 1,136 triangles at the corner instead of 1,236. The fog (closed at 72 m) now ends 8 m short of where things appear, and a thing right at the edge may flicker as the camera moves |
 | A bin's spawn radius | `BIN_SPAWN` in `make-city.py`: 40 → 60, then `make-city.sh` | The bin 48 m ahead exists at the start, for 53 frames without being drawn (26 before), and is gone at 70 m instead of 49 m. Three checks say so by failing |
 | A tower's distances | `"50,110"` → `"20,40"` in `make-city.py` | The first tower stays in its coarsest version for the whole tour: the street passes 41 m from it. One check fails |
 
@@ -586,7 +586,7 @@ On a PC, and the same on the web page except where said.
 On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half
 the size). Every other number is the same there, and two runs on the same machine
 print the same: the example ends with one number made of all its counts,
-`0x8367b610` on a PC and in a browser.
+`0xbe9f7232` on a PC and in a browser.
 
 ### Timed on a console
 

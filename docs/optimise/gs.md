@@ -240,7 +240,7 @@ full.
 - **Runs on:** VU1 (a fog value per corner) and the graphics chip (the mix per pixel, a
   fixed step: free).
 - **For:** far distance that is both dear and ugly (things popping up at the horizon).
-- **Our status:** **built, not run on a console.** `Fog`, `NoFog`
+- **Our status:** **built, run on a console** (`examples/city`; its picture not compared). `Fog`, `NoFog`
   (`crates/bevy_ps2/src/render3d.rs:1073`) work on a PC and the web. On a console the
   first frame with fog loads the two fog programs (`Vu1::load_fog_programs`,
   `crates/ps2-gs/src/vu1.rs:1304`) and fogged meshes go to the vector unit; the programs
