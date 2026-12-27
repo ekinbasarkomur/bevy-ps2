@@ -1011,13 +1011,13 @@ Level flow by components: two small levels with a door in each. A character walk
 
 ### `hitboxes`
 
-Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses. At the front a phoenix: a trap kills it, `Health::revive` stands it up safe for half a second, a later strike kills it again and that death is told again; `Health::reset` makes it whole, and each standing up is heard through `Revived`, which its `TellRevived` asks for.
+Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
 
 | | |
 |---|---|
 | Run | `./x pc hitboxes --run` (a window), `./x web hitboxes --run` (a browser), `./x ps2 hitboxes --release --run` (a console) |
-| Controls | Square: the fencer slashes. Cross: the flail swings. Triangle: the trap strikes the phoenix. Circle: the phoenix stands up again. In a test and on a console a script plays the first seconds. |
-| Checks | 15 on a PC (`./x pc hitboxes --test`) |
+| Controls | Square: the fencer slashes. Cross: the flail swings. In a test and on a console a script swings for the first seconds. |
+| Checks | 12 on a PC (`./x pc hitboxes --test`) |
 | Console | Not run on a console yet |
 | Guide | [Hits](hits.md) |
 | Files | `examples/hitboxes/src/lib.rs`, `examples/hitboxes/make-assets.py` |

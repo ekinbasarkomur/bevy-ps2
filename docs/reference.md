@@ -3830,16 +3830,11 @@ needs a [`Collider`](#collider).
 |---|---|
 | `Health::new(max)`, `.invulnerable_for(seconds)` | Whole; the same with a safe time |
 | `take(amount) -> bool` | Takes health as a hit does; `false` while safe or dead |
-| `heal(amount)` | Gives back, never past `max` (it brings the dead back too) |
-| `revive(amount) -> bool` | Stands the dead up again with `amount` (never more than `max`) and starts the safe time, as after a hit. `true` if it was dead; the living are left as they are |
-| `reset()` | As new: whole, and no safe time running. For a new round, dead or not |
+| `heal(amount)` | Gives back, never past `max` |
 | `is_dead()`, `fraction()` | Nothing left; what is left from 0 to 1 |
 
 Each [`HitLanded`](#hitlanded) on the entity is taken at the end of the frame it was
-sent in; [`Hurt`](#hurt) and [`Died`](#died) follow. The entity is not despawned. A
-death is told once; after `revive` (or `reset`, or `heal`) the next death is told
-again, and with a [`TellRevived`](#tellrevived) beside it the game hears
-[`Revived`](#revived).
+sent in; [`Hurt`](#hurt) and [`Died`](#died) follow. The entity is not despawned.
 
 ```rust
 commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5).with_layers(ENEMY, 0), Transform::IDENTITY));
@@ -3892,38 +3887,7 @@ Message: a hit lowered a [`Health`](#health). `target`, `attacker`, `damage`, an
 #### `Died`
 
 Message: a [`Health`](#health) reached zero. `entity`, and `by` (the last hit's
-attacker). Sent once for each death: again if it is stood up
-([`Health::revive`](#health)) and dies again.
-
-#### `Revived`
-
-Message: `Revived { entity }`, a [`Health`](#health) that had reached zero has health
-again (after `revive`, `reset`, `heal`, or `now` written by the game). Sent once for
-each death, after `Update` and before that frame's hits are taken. **Only for an
-entity with a [`TellRevived`](#tellrevived)**.
-
-```rust
-commands.spawn((Health::new(100.0).invulnerable_for(1.0), TellRevived::default()));
-
-fn stand_up(mut revived: MessageReader<Revived>, mut states: Query<&mut Doing>) {
-    for back in revived.read() {
-        if let Ok(mut doing) = states.get_mut(back.entity) {
-            *doing = Doing::GettingUp;
-        }
-    }
-}
-```
-
-#### `TellRevived`
-
-Component, beside a [`Health`](#health): `TellRevived::default()`. With it a
-[`Revived`](#revived) message is sent each time the entity, having been dead, has
-health again. It remembers one thing, whether the entity is down (`fallen()`): set
-when its [`Died`](#died) was sent, or when its health was seen at zero after an
-`Update` (a death by `take` or by the game's own hand). A game without one has no code
-for it and keeps track of no deaths. The message is made known when the first one is
-added; a system that reads `Revived` and may run before that needs
-`app.add_message::<Revived>()` (without it the game stops: "Message not initialized").
+attacker). Sent once.
 
 #### `Hitbox`
 

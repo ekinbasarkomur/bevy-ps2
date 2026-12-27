@@ -192,9 +192,7 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
-pub use damage::{
-    Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Revived, Team, TellRevived,
-};
+pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,

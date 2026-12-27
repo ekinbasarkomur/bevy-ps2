@@ -17,15 +17,8 @@
 //!   areas on its blade, switched on by time ([`HitboxWindow::time`]). A thin post
 //!   stands where the blade never is on any frame: the swept hit area finds it, the
 //!   one with its sweep switched off ([`Hitbox::with_sweep`]) does not.
-//! - **the phoenix** (the orange ball at the front): what happens after a death. A
-//!   trap strikes it (a [`HitLanded`] the game writes itself) and it dies; the game
-//!   stands it up again with [`Health::revive`], which also starts its safe time, so
-//!   the next strike does not count; a later one kills it again, and that death is
-//!   told again; then [`Health::reset`] makes it whole. Because it has a
-//!   [`TellRevived`], each standing up is told too ([`Revived`]).
 //!
-//! Square: the fencer slashes. Cross: the flail swings. Triangle: the trap strikes the
-//! phoenix. Circle: the phoenix stands up again. (C, Space, F and V on a keyboard.)
+//! Square: the fencer slashes. Cross: the flail swings. (C and F on a keyboard.)
 //!
 //! On the console and in the tests, for the first [`CHECK_FRAME`] frames a script
 //! swings, so that the automatic checks see the same thing on every machine.
@@ -39,8 +32,7 @@ use bevy_math::{Quat, Vec3};
 use bevy_ps2::{
     AnimationEvents, AnimationPlayer, Camera3d, ClearColor, Clock, Collider, Color, Damage, Died,
     Display, DisplaySettings, FrameStats, Health, HitFilter, HitLanded, Hitbox, HitboxWindow, Hurt,
-    Mesh, Mesh3d, Meshes, Overlaps, PlacedHitbox, Ps2Plugin, Region, Revived, SceneId, Scenes,
-    TellRevived, Text,
+    Mesh, Mesh3d, Meshes, Overlaps, PlacedHitbox, Ps2Plugin, Region, SceneId, Scenes, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use core::f32::consts::FRAC_1_SQRT_2;
@@ -89,20 +81,6 @@ const FLAIL_SWING: [f32; 4] = [-75.0, -25.0, 25.0, 75.0];
 /// The script: the frames the fencer slashes on, and the one the flail swings on.
 const SLASH_AT: [u32; 3] = [30, 90, 150];
 const FLAIL_AT: u32 = 60;
-/// The phoenix: where it is (out of every blade's reach), its health, the seconds it
-/// is safe after a hit that counts or after standing up, and what the trap does.
-const PHOENIX: Vec3 = Vec3::new(2.5, SHOULDER, 1.6);
-const PHOENIX_HEALTH: f32 = 10.0;
-const PHOENIX_SAFE: f32 = 0.5;
-const TRAP: Damage = Damage::new(10.0);
-/// Its script. The trap strikes on these frames: the first kills it, the second falls
-/// in the safe time after it stood up, the third kills it again.
-const TRAP_AT: [u32; 3] = [40, 80, 120];
-/// It is stood up on this frame with `revive`, asked to stand up once more (alive) on
-/// the next, and made whole with `reset` on the last.
-const REVIVE_AT: u32 = 70;
-const REVIVE_AGAIN_AT: u32 = 75;
-const RESET_AT: u32 = 160;
 /// Frame at which the automatic checks run.
 const CHECK_FRAME: u32 = 230;
 
@@ -129,10 +107,6 @@ enum FlailEdge {
     Unswept,
 }
 
-/// The one that dies and stands up again.
-#[derive(Component)]
-struct Phoenix;
-
 #[derive(Component)]
 struct Hud;
 
@@ -148,16 +122,6 @@ struct Story {
     /// off, and frames on which either of the flail's was in the post.
     off_in_after: u32,
     flail_in_post: u32,
-    /// The phoenix, kept apart from the blades' story: the hits written on it, those
-    /// that hurt, the frames its deaths and its standings up were heard in, what
-    /// `revive` answered each time it was called, and its health ten frames after the
-    /// strike that fell in its safe time.
-    phoenix_hits: u32,
-    phoenix_hurts: u32,
-    phoenix_died: Vec<u32>,
-    phoenix_revived: Vec<u32>,
-    revive_said: Vec<bool>,
-    phoenix_after_safe_hit: f32,
 }
 
 fn main() {
@@ -173,7 +137,7 @@ fn main() {
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
     .add_systems(Startup, setup)
-    .add_systems(Update, (arm, attack, phoenix, record, hud).chain())
+    .add_systems(Update, (arm, attack, record, hud).chain())
     .add_systems(First, checks);
     #[cfg(feature = "debug")]
     {
@@ -263,17 +227,6 @@ fn setup(
         Transform::from_xyz(POST.x, (SHOULDER + 0.3) / 2.0, POST.z),
     ));
 
-    // The phoenix: health and nothing a blade could meet. Its hits are written by the
-    // game (`phoenix`, below). `TellRevived` asks for a `Revived` message when it
-    // stands up: without it nothing keeps track of the dead.
-    commands.spawn((
-        Phoenix,
-        Health::new(PHOENIX_HEALTH).invulnerable_for(PHOENIX_SAFE),
-        TellRevived::default(),
-        Mesh3d::new(ball, Color(250, 160, 60)),
-        Transform::from_translation(PHOENIX),
-    ));
-
     commands.spawn((
         Camera3d {
             fov_degrees: 50.0,
@@ -351,104 +304,23 @@ fn attack(
     }
 }
 
-/// The phoenix's part, by the script or the buttons: the trap's strike is a hit the
-/// game writes itself, and standing up is one call on its `Health`.
-fn phoenix(
-    stats: Res<FrameStats>,
-    gamepads: Query<&Gamepad>,
-    mut story: ResMut<Story>,
-    mut birds: Query<(Entity, &mut Health, &Transform), With<Phoenix>>,
-    mut hits: MessageWriter<HitLanded>,
-) {
-    let scripted = stats.frame <= CHECK_FRAME && bevy_ps2::self_play();
-    let pressed = |button| !scripted && gamepads.iter().any(|gamepad| gamepad.just_pressed(button));
-    let strike = pressed(GamepadButton::North) || (scripted && TRAP_AT.contains(&stats.frame));
-    let revive = pressed(GamepadButton::East)
-        || (scripted && [REVIVE_AT, REVIVE_AGAIN_AT].contains(&stats.frame));
-    let reset = scripted && stats.frame == RESET_AT;
-    for (bird, mut health, at) in &mut birds {
-        if strike {
-            hits.write(HitLanded {
-                attacker: Entity::PLACEHOLDER,
-                source: Entity::PLACEHOLDER,
-                target: bird,
-                collider: bird,
-                damage: TRAP,
-                point: at.translation + Vec3::Y * DUMMY_RADIUS,
-                normal: Vec3::Y,
-            });
-        }
-        if revive {
-            // With all its health, and safe for its half second as after a hit. It
-            // says whether it was dead: the living are left as they are.
-            let whole = health.max;
-            let stood_up = health.revive(whole);
-            story.revive_said.push(stood_up);
-        }
-        if reset {
-            // As new: whole, and no safe time running.
-            health.reset();
-        }
-        if scripted && stats.frame == TRAP_AT[1] + 10 {
-            story.phoenix_after_safe_hit = health.now;
-        }
-    }
-}
-
 /// Reads what the engine says happened and colours the dummies; and, for the checks,
 /// asks where the blades are (a game would not).
-#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+#[allow(clippy::too_many_arguments)]
 fn record(
     stats: Res<FrameStats>,
     overlaps: Res<Overlaps>,
     mut hits: MessageReader<HitLanded>,
     mut hurts: MessageReader<Hurt>,
     mut died: MessageReader<Died>,
-    mut revived: MessageReader<Revived>,
     mut story: ResMut<Story>,
     mut dummies: Query<(Entity, &Dummy, &Health, Option<&mut Mesh3d>)>,
-    mut birds: Query<(Entity, &mut Mesh3d), (With<Phoenix>, Without<Dummy>)>,
     edges: Query<(&Hitbox, &GlobalTransform, Has<BladeEdge>)>,
     mut found: Local<Vec<Entity>>,
 ) {
-    // The phoenix's messages are its own story; the rest is the blades'.
-    let bird = birds.single().map(|(bird, _)| bird).ok();
-    for hit in hits.read() {
-        if Some(hit.target) == bird {
-            story.phoenix_hits += 1;
-        } else {
-            story.hits.push(*hit);
-        }
-    }
-    for death in died.read() {
-        if Some(death.entity) == bird {
-            story.phoenix_died.push(stats.frame);
-        } else {
-            story.died.push(*death);
-        }
-    }
-    for back in revived.read() {
-        if Some(back.entity) == bird {
-            story.phoenix_revived.push(stats.frame);
-        }
-    }
-    // Dark while it is dead, its own colour again when it has stood up.
-    if let Ok((_, mut mesh)) = birds.single_mut() {
-        let dead = story.phoenix_died.len() > story.phoenix_revived.len();
-        let color = if dead {
-            Color(60, 50, 50)
-        } else {
-            Color(250, 160, 60)
-        };
-        if mesh.color != color {
-            mesh.color = color;
-        }
-    }
+    story.hits.extend(hits.read().copied());
+    story.died.extend(died.read().copied());
     for hurt in hurts.read() {
-        if Some(hurt.target) == bird {
-            story.phoenix_hurts += 1;
-            continue;
-        }
         story.hurts.push(*hurt);
         if let Ok((_, _, health, Some(mut mesh))) = dummies.get_mut(hurt.target) {
             let left = (health.fraction() * 200.0) as u8;
@@ -519,7 +391,6 @@ fn checks(
     dummies: Query<(Entity, &Dummy, &Health)>,
     fencers: Query<Entity, With<Fencer>>,
     flails: Query<(Entity, &FlailEdge, &Hitbox)>,
-    birds: Query<&Health, With<Phoenix>>,
 ) {
     if stats.frame != CHECK_FRAME || !bevy_ps2::self_play() {
         return;
@@ -649,37 +520,6 @@ fn checks(
     t.check(
         "altogether: 7 hits, 6 of them hurt, 1 death",
         (story.hits.len(), story.hurts.len(), story.died.len()) == (7, 6, 1),
-    );
-    // The phoenix.
-    println!(
-        "  phoenix: {} strikes, {} hurt; died heard in frames {:?}, revived in {:?}; revive \
-         answered {:?}; health {} after the strike in its safe time; now {:?}",
-        story.phoenix_hits,
-        story.phoenix_hurts,
-        story.phoenix_died,
-        story.phoenix_revived,
-        story.revive_said,
-        story.phoenix_after_safe_hit,
-        birds.single().ok()
-    );
-    // A message written after `Update` is read in the next frame's.
-    let heard =
-        |frames: &[u32], at: &[u32]| frames.iter().map(|frame| frame - 1).eq(at.iter().copied());
-    t.check(
-        "stood up again by revive, the phoenix died again, and each death was told once",
-        heard(&story.phoenix_died, &[TRAP_AT[0], TRAP_AT[2]]) && story.revive_said == [true, false],
-    );
-    t.check(
-        "revive starts the safe time: of three strikes the one that fell in it did not count",
-        (story.phoenix_hits, story.phoenix_hurts) == (3, 2)
-            && story.phoenix_after_safe_hit == PHOENIX_HEALTH,
-    );
-    t.check(
-        "Revived was told for each standing up, by revive and by reset, and reset left it as new",
-        heard(&story.phoenix_revived, &[REVIVE_AT, RESET_AT])
-            && birds.single().is_ok_and(|health| {
-                *health == Health::new(PHOENIX_HEALTH).invulnerable_for(PHOENIX_SAFE)
-            }),
     );
     t.check("something was drawn", stats.triangles > 20);
     t.report(); // the test runner stops here; swing with Square and Cross from now on

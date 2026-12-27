@@ -78,15 +78,6 @@ on a console yet**.
   at a time. `examples/states` has five checks more (20): a driven figure compared bone
   for bone, on every frame, with one whose player is set by hand, with a time that runs
   up and back down; and a driven sprite. **Not run on a console yet.**
-- **The dead stand up again: `Health::revive(amount)` and `Health::reset()`.** `revive`
-  gives the dead health (never more than `max`), starts the safe time as a hit that
-  counts does, and says whether it was dead; the living are left as they are. `reset`
-  makes a health as new. A death is still told once, and the next death after a
-  revival is told again. With a `TellRevived` beside the `Health`, a `Revived { entity }`
-  message is sent when the dead have health again, however it came back; a game without
-  the component has no code for it and tracks no deaths. `examples/hitboxes` has three
-  checks more (15): a phoenix a trap kills, revived, safe from the next strike, killed
-  again and told again, reset. **Not run on a console yet.**
 - **`examples/city` and a guide to the three distances.** A small city made in
   Blender by a script (`make-city.py`, which builds `art/City.blend` through the
   add-on's functions and exports it): eight tiles of 128 m streamed by `Tiles`, 97

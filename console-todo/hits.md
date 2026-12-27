@@ -59,19 +59,3 @@ was marked `#[inline]`, `quads` was 10680 bytes larger on the web and `rally` 15
 Registering the five messages in `Ps2Plugin` instead of from the components' hooks
 made every game about 49 KB larger (`quads`: 1727805 on the console, 1751877 on the
 web), so they are registered from the hooks.
-
-## Standing up again (`Health::revive`, `Health::reset`, `Revived`)
-
-`hitboxes` has 15 checks with these (it had 12); the first twelve are the same checks
-with the same numbers. The three new ones are about the orange ball at the front (the
-phoenix), which no blade reaches: a trap written by the game strikes it in frames 40,
-80 and 120, it is revived in frame 70 and reset in frame 160.
-
-- The line `phoenix:` must say 3 strikes, 2 hurt; died heard in frames [41, 121];
-  revived in [71, 161]; revive answered [true, false]; health 10 after the strike in
-  its safe time.
-- By hand: △ strikes it (it goes dark), ○ stands it up, △ within half a second does
-  nothing, △ after that kills it again.
-- `Revived` is sent by the job of a component of its own (`TellRevived`, late, just
-  before the hits are taken). `projectiles` and `reactions`, which have none, must be
-  the size they were.
