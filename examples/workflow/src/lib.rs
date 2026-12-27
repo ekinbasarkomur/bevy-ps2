@@ -15,8 +15,14 @@
 //!   its marker: that copy alone is brighter and orange.
 //! - **A reference to another object** (`Opens` on the door, `Round` on the guard) is
 //!   picked in Blender and arrives as an `Entity`.
+//! - **A property that names another object, on any object**: the post `Post.A` has
+//!   `LookFor` = `Door`, and `app.property_in_scene` makes it the engine's
+//!   `LineOfSight` looking for the door, once the whole yard exists.
 //! - **`Ready`** is sent for each spawned scene once it is set up: both lamps' before
 //!   the yard's, and the yard's before `LevelLoaded`.
+//! - **When a kind is set up**: the example writes down the moment a lamp's component
+//!   is put on, and what the first `Update` system of that frame can read. All of it
+//!   is in the frame the yard arrives in, the setup before `Update`.
 //! - **A spawner** (`Spawner` = `Guard` on the empty `Nest`) makes three guards, two
 //!   at a time. The game removes one, and the third appears.
 //! - **A bot with bones**: a guard looks like the character `CH_Guard`, a mesh on
@@ -43,9 +49,10 @@ use bevy_ecs::prelude::*;
 use bevy_math::Vec3;
 use bevy_ps2::{
     AnimationPlayer, Camera3d, ClearColor, Clock, Color, Display, DisplaySettings, Field,
-    FrameStats, FromProperty, KindOf, LevelFlowPlugin, LevelLoaded, Levels, Mesh3d, Meshes,
-    MoveIntent, PropSpawn, Properties, PropertyApp, PropertyComponents, Ps2Plugin, Ready,
-    SceneReady, Scenes, Skin, Spawned, SpawnedBy, SpawnedGone, Spawner, UnknownKind, Value,
+    FrameStats, FromProperty, KindOf, LevelFlowPlugin, LevelLoaded, Levels, LineOfSight, Mesh3d,
+    Meshes, MoveIntent, PropSpawn, Properties, PropertyApp, PropertyComponents, Ps2Plugin, Ready,
+    SceneReady, Scenes, SightTarget, Skin, Spawned, SpawnedBy, SpawnedGone, Spawner, UnknownKind,
+    Value,
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
@@ -101,6 +108,56 @@ struct Log {
     standing_hips: f32,
 }
 
+/// What happened when the yard arrived, in the order it did: the frame, the last of
+/// the game's own systems to have run before it (`First`, `Update`), and what. The
+/// page on a kind's place in the frame (docs/lifecycle/objects.md) prints it.
+#[derive(Resource, Default)]
+struct Order {
+    frame: u32,
+    after: &'static str,
+    seen: Vec<(u32, &'static str, &'static str)>,
+}
+
+impl Order {
+    /// Writes `what` down, the first time it happens.
+    fn note(&mut self, what: &'static str) {
+        if !self.seen.iter().any(|(.., seen)| *seen == what) {
+            self.seen.push((self.frame, self.after, what));
+        }
+    }
+}
+
+/// The frame begins: counted in `First`.
+fn frame_begins(mut order: ResMut<Order>) {
+    order.frame += 1;
+    order.after = "First";
+}
+
+/// A lamp's component has just been put on its entity: the moment its hooks run, and
+/// the moment right after the kind's `setup` returned it.
+fn lamp_inserted(_: On<Add<Lamp>>, mut order: ResMut<Order>) {
+    order.note("Lamp inserted (its setup has run; on_add hooks and Add observers run)");
+}
+
+/// The first of the game's `Update` systems: what is there to read.
+fn update_begins(
+    mut order: ResMut<Order>,
+    new: Query<(), Added<Lamp>>,
+    mut ready: MessageReader<Ready>,
+    mut loaded: MessageReader<LevelLoaded>,
+) {
+    order.after = "Update";
+    if !new.is_empty() {
+        order.note("Added<Lamp> matches in Update");
+    }
+    if ready.read().next().is_some() {
+        order.note("Ready is read in Update");
+    }
+    if loaded.read().next().is_some() {
+        order.note("LevelLoaded is read in Update");
+    }
+}
+
 fn main() {
     println!("workflow");
     App::new()
@@ -111,6 +168,7 @@ fn main() {
         .add_plugins((Ps2Plugin, LevelFlowPlugin))
         .insert_resource(ClearColor(SKY))
         .init_resource::<Log>()
+        .init_resource::<Order>()
         // The kinds: each brings its fields, its setup and its systems.
         .add_kind::<Guard>()
         .add_kind::<Crate>()
@@ -122,6 +180,8 @@ fn main() {
         // of the game's own, described for the tools.
         .property::<Spawner>("Spawner")
         .property::<Points>("Points")
+        // And one that names another object: made once the object's whole scene exists.
+        .property_in_scene::<LineOfSight>("LookFor")
         .describe(
             Field::whole("Points", 10)
                 .range(0.0, 1000.0)
@@ -132,8 +192,16 @@ fn main() {
         .add_systems(Startup, setup)
         // (`note` before `arrive`: both read what was sent before `Update`, and the
         // checks ask which of the two messages was there first.)
-        .add_systems(Update, ((note, arrive).chain(), remove_one, watch_bones))
-        .add_systems(First, checks)
+        .add_systems(
+            Update,
+            (
+                (update_begins, note, arrive).chain(),
+                remove_one,
+                watch_bones,
+            ),
+        )
+        .add_systems(First, (frame_begins, checks).chain())
+        .add_observer(lamp_inserted)
         .run();
 }
 
@@ -280,6 +348,7 @@ type World<'w, 's> = (
     Query<'w, 's, &'static Spawner>,
     Query<'w, 's, &'static UnknownKind>,
     Query<'w, 's, (Has<SceneReady>, Has<PropSpawn>, Has<Lamp>)>,
+    Query<'w, 's, &'static LineOfSight>,
 );
 
 fn checks(
@@ -287,7 +356,8 @@ fn checks(
     rules: Res<PropertyComponents>,
     levels: Res<Levels>,
     mut log: ResMut<Log>,
-    (names, guards, bots, parts, scenes, crates, lamps, doors, spawners, unknown, roots): World,
+    order: Res<Order>,
+    (names, guards, bots, parts, scenes, crates, lamps, doors, spawners, unknown, roots, sights): World,
 ) {
     if log.reported || stats.frame < CHECK_AT {
         return;
@@ -431,6 +501,45 @@ fn checks(
     t.check(
         "an asset field arrived as the name it was given: the level behind the door",
         door.is_some_and(|door| door.leads == "Wrong"),
+    );
+
+    // A property that names another object, by a rule that waits for the scene.
+    let watch = find("Post.A", level).and_then(|post| sights.get(post).ok());
+    println!(
+        "the post's sight {:?}",
+        watch.map(|sight| (sight.target, sight.range))
+    );
+    t.check(
+        "a property naming another object became a component: the post looks for the door",
+        watch.is_some_and(|sight| {
+            find("Door", level).map(SightTarget::Entity) == Some(sight.target)
+                && sight.range == 12.0
+        }) && sights.iter().count() == 1,
+    );
+
+    // When a kind is set up, in the frame the level arrives in.
+    for (frame, after, what) in &order.seen {
+        let when = match *after {
+            "First" => "after First and before Update",
+            _ => "in Update",
+        };
+        println!("order: frame {frame}, {when}: {what}");
+    }
+    let at = |what: &str| {
+        order
+            .seen
+            .iter()
+            .position(|(.., seen)| seen.starts_with(what))
+    };
+    let arrived = order.seen.first().map(|&(frame, ..)| frame);
+    t.check(
+        "a kind is set up before Update of the frame its level arrives in, where Added, Ready and LevelLoaded are all read",
+        matches!(
+            (at("Lamp inserted"), at("Added<Lamp>"), at("Ready"), at("LevelLoaded")),
+            (Some(0), Some(1), Some(2), Some(3))
+        ) && order.seen[0].1 == "First"
+            && order.seen.iter().all(|&(frame, ..)| Some(frame) == arrived)
+            && order.seen[1..].iter().all(|&(_, after, _)| after == "Update"),
     );
 
     // Ready: children first, and before LevelLoaded.

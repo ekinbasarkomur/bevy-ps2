@@ -103,7 +103,7 @@
 //! of its own later in the same frame.
 use crate::fields::{Field, Fields, parts};
 use crate::kinds::{KindOf, Ready, SceneReady, UnknownKind};
-use crate::scene::{AnimationPlayer, PropSpawn, Properties, Scenes, Value};
+use crate::scene::{AnimationPlayer, PropSpawn, Properties, SceneId, Scenes, Value};
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -163,6 +163,7 @@ struct KindRule {
 pub struct PropertyComponents {
     rules: Vec<(&'static str, Make)>,
     refers: Vec<(&'static str, Refer)>,
+    placed: Vec<(&'static str, Place)>,
     kinds: Vec<KindRule>,
     kind_property: &'static str,
     pub(crate) settings: Vec<(&'static str, Value)>,
@@ -178,6 +179,7 @@ impl Default for PropertyComponents {
         PropertyComponents {
             rules: Vec::new(),
             refers: Vec::new(),
+            placed: Vec::new(),
             kinds: Vec::new(),
             kind_property: "Kind",
             settings: Vec::new(),
@@ -192,7 +194,7 @@ impl Default for PropertyComponents {
 impl PropertyComponents {
     /// How many property rules there are.
     pub fn len(&self) -> usize {
-        self.rules.len() + self.refers.len()
+        self.rules.len() + self.refers.len() + self.placed.len()
     }
 
     pub fn is_empty(&self) -> bool {
@@ -231,7 +233,10 @@ impl PropertyComponents {
     #[cfg(feature = "describe")]
     pub(crate) fn rule_names(&self) -> impl Iterator<Item = &'static str> + '_ {
         let rules = self.rules.iter().map(|(name, _)| *name);
-        rules.chain(self.refers.iter().map(|(name, _)| *name))
+        let refers = self.refers.iter().map(|(name, _)| *name);
+        rules
+            .chain(refers)
+            .chain(self.placed.iter().map(|(name, _)| *name))
     }
 
     /// Gives `entity` the components its properties call for.
@@ -288,7 +293,13 @@ impl PropertyComponents {
     }
 
     /// Gives `entity` the components its references to other objects call for.
-    fn refer(&self, properties: &Properties, find: &Find, entity: &mut EntityCommands) {
+    fn refer(
+        &self,
+        properties: &Properties,
+        find: &Find,
+        scene: SceneId,
+        entity: &mut EntityCommands,
+    ) {
         for (name, refer) in &self.refers {
             let Some(names) = properties.text(name) else {
                 continue;
@@ -301,6 +312,16 @@ impl PropertyComponents {
                 }
             }
             refer(found, entity);
+        }
+        for (name, place) in &self.placed {
+            if let Some(value) = properties.get(name) {
+                let scene = InScene {
+                    find,
+                    property: name,
+                    scene,
+                };
+                place(value, properties, &scene, entity);
+            }
         }
     }
 
@@ -357,6 +378,105 @@ impl PropertyComponents {
     }
 }
 
+/// What a rule that waits for the object's whole scene is made from: the property's
+/// value, the object's other properties, a way to find the scene's other objects, and
+/// the object's entity. Where [`FromProperty`] returns a component, this puts on the
+/// entity whatever it makes, and may queue a command for what needs the world (a sound
+/// to load, the meshes under the object). Registered with
+/// [`PropertyApp::property_in_scene`].
+///
+/// ```ignore
+/// #[derive(Component)]
+/// struct Guards { whom: Entity, how_near: f32 }
+///
+/// impl FromScene for Guards {
+///     fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands) {
+///         // `Guards = "Gate"` in Blender, picked from the scene's objects.
+///         if let Some(whom) = scene.named(value) {
+///             entity.insert(Guards { whom, how_near: all.number("HowNear").unwrap_or(3.0) });
+///         }
+///     }
+/// }
+///
+/// app.property_in_scene::<Guards>("Guards");
+/// ```
+pub trait FromScene: 'static {
+    fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands);
+}
+
+/// The scene an object is in, for looking its other objects up by the names they have
+/// in Blender. See [`FromScene`].
+pub struct InScene<'a, 'b> {
+    find: &'a Find<'b>,
+    property: &'a str,
+    scene: SceneId,
+}
+
+impl InScene<'_, '_> {
+    /// The entity of the object called `name` (on a copy of a prop, a name the copy's
+    /// marker set is looked up in the marker's scene). `None`, with a printed line, if
+    /// there is none.
+    #[inline]
+    pub fn entity(&self, name: &str) -> Option<Entity> {
+        let found = self.find.entity(self.property, name);
+        if found.is_none() {
+            ps2_rt::println!("{}: there is no object called '{}'", self.property, name);
+        }
+        found
+    }
+
+    /// [`InScene::entity`] for the property's value: `None` without a line if the
+    /// value is not text or is empty.
+    #[inline]
+    pub fn named(&self, value: &Value) -> Option<Entity> {
+        match value.text() {
+            Some(name) if !name.is_empty() => self.entity(name),
+            _ => None,
+        }
+    }
+
+    /// The scene the object is in: for an object of a level, the level.
+    #[inline]
+    pub fn id(&self) -> SceneId {
+        self.scene
+    }
+}
+
+/// Runs `T`'s rule for the property `name` of `entity`, with `objects` as the scene's
+/// names: for the unit tests of the components that are made this way.
+#[cfg(test)]
+pub(crate) fn place_for_test<T: FromScene>(
+    world: &mut World,
+    entity: Entity,
+    name: &str,
+    all: &Properties,
+    objects: &[(&str, Entity)],
+) {
+    let lookup = |name: &str| {
+        objects
+            .iter()
+            .find(|(has, _)| *has == name)
+            .map(|found| found.1)
+    };
+    let find = Find {
+        lookup: &lookup,
+        outer: None,
+    };
+    let scene = InScene {
+        find: &find,
+        property: name,
+        scene: SceneId::for_test(7),
+    };
+    let mut commands = world.commands();
+    if let Some(value) = all.get(name) {
+        T::from_scene(value, all, &scene, &mut commands.entity(entity));
+    }
+    world.flush();
+}
+
+/// What a rule for the whole scene does.
+type Place = Box<dyn Fn(&Value, &Properties, &InScene, &mut EntityCommands) + Send + Sync>;
+
 /// Where the names in an object's properties are looked up.
 struct Find<'a> {
     lookup: crate::fields::Lookup<'a>,
@@ -410,6 +530,11 @@ pub trait PropertyApp {
         name: &'static str,
         make: fn(Vec<Entity>) -> T,
     ) -> &mut Self;
+
+    /// Objects with the custom property `name` are handed to
+    /// [`FromScene::from_scene`] once every object of their scene exists: for a
+    /// component that names another object, or needs the world to be made.
+    fn property_in_scene<T: FromScene>(&mut self, name: &'static str) -> &mut Self;
 
     /// Objects whose `Kind` property is `name` are built by `build`, which reads the
     /// kind's parameters `fields` (see [`Fields`]). The entity also gets a [`KindOf`].
@@ -498,6 +623,13 @@ impl PropertyApp for App {
             entity.insert(make(found));
         });
         registry(self.world_mut()).refers.push((name, rule));
+        self
+    }
+
+    #[inline]
+    fn property_in_scene<T: FromScene>(&mut self, name: &'static str) -> &mut Self {
+        let place: Place = Box::new(T::from_scene);
+        registry(self.world_mut()).placed.push((name, place));
         self
     }
 
@@ -711,7 +843,7 @@ fn settle(
             }
             let entity = &mut commands.entity(entity);
             rules.apply(&mine, entity);
-            rules.refer(&mine, &here, entity);
+            rules.refer(&mine, &here, player.scene, entity);
             rules.build(&mine, &here, entity);
             continue;
         }
@@ -751,7 +883,7 @@ fn settle(
             },
         };
         let entity = &mut commands.entity(entity);
-        rules.refer(properties, &find, entity);
+        rules.refer(properties, &find, player.scene, entity);
         rules.build(properties, &find, entity);
     }
     if let Some(&first) = player.entities.first() {
@@ -1407,5 +1539,73 @@ mod tests {
         world.flush();
         let (a, b) = (named(world, "A", root), named(world, "B", root));
         assert!(world.get::<Lamp>(a).is_some() && world.get::<Lamp>(b).is_none());
+    }
+
+    #[derive(Component, Debug, PartialEq)]
+    struct Guards {
+        whom: Entity,
+        how_near: f32,
+        scene: SceneId,
+    }
+
+    impl FromScene for Guards {
+        fn from_scene(
+            value: &Value,
+            all: &Properties,
+            scene: &InScene,
+            entity: &mut EntityCommands,
+        ) {
+            if let Some(whom) = scene.named(value) {
+                entity.insert(Guards {
+                    whom,
+                    how_near: all.number("HowNear").unwrap_or(3.0),
+                    scene: scene.id(),
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn a_rule_that_waits_for_the_scene_finds_objects_spawned_after_its_own() {
+        let mut app = game();
+        let before = app.world().resource::<PropertyComponents>().len();
+        app.property_in_scene::<Guards>("Guards");
+        assert_eq!(
+            app.world().resource::<PropertyComponents>().len(),
+            before + 1
+        );
+        let mut scenes = Scenes::default();
+        // The dog is before the gate in the file, and the cat names nobody there is.
+        let yard = scenes.scene_for_test(
+            &[
+                (
+                    "Dog",
+                    None,
+                    &[("Guards", text("Gate")), ("HowNear", Value::Number(5.0))],
+                ),
+                ("Cat", None, &[("Guards", text("Moon"))]),
+                ("Gate", None, &[]),
+            ],
+            &[],
+        );
+        let world = app.world_mut();
+        let root = world.spawn(Transform::IDENTITY).id();
+        scenes.spawn_under(yard, root, &mut world.commands());
+        world.insert_resource(scenes);
+        world.flush();
+        let (dog, cat, gate) = (
+            named(world, "Dog", root),
+            named(world, "Cat", root),
+            named(world, "Gate", root),
+        );
+        assert_eq!(
+            world.get::<Guards>(dog),
+            Some(&Guards {
+                whom: gate,
+                how_near: 5.0,
+                scene: yard
+            })
+        );
+        assert!(world.get::<Guards>(cat).is_none());
     }
 }

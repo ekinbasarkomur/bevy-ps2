@@ -27,6 +27,9 @@ python3 tools/doc-shots/crop.py "$WORK/raw" docs/images/blender
 mkdir -p "$WORK/addon" "$WORK/game"
 "$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/workflow_shots.py -- "$WORK/addon" "$WORK/game" > "$WORK/addon.log" 2>&1
 grep "doc-shots:.*\(failed\|stopped\)" "$WORK/addon.log" || true
+# Collections inside collections, in the Outliner (docs/workflow/addon-roles.md).
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/nesting_shots.py -- "$WORK/addon" > "$WORK/nesting.log" 2>&1
+grep "doc-shots:" "$WORK/nesting.log" || true
 python3 tools/doc-shots/crop.py "$WORK/addon" docs/images/workflow --addon
 # The city of examples/city in Blender (docs/distances.md), from a copy of its folder
 # inside the temporary one.

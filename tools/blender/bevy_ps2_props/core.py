@@ -173,6 +173,12 @@ def copy_root(thing):
     return None
 
 
+def beside(entry):
+    """The properties this one belongs beside (its `companion_of`: one name or several)."""
+    of = entry.get("companion_of") or []
+    return [of] if isinstance(of, str) else list(of)
+
+
 def kind_for_fields(thing):
     """The kind whose fields the object shows: its own; for a copy its prop's; for a
     spawner the kind it makes (its other properties are handed to each one made)."""
@@ -326,12 +332,76 @@ def source_of(thing, entry):
 
 
 # -- Levels of detail --------------------------------------------------------------------
-def home_collection(thing):
-    """The exported collection an object is in (the first with a role), or None."""
-    for collection in thing.users_collection:
-        if role_of(collection.name)[0] not in (None, "developer"):
-            return collection
+EXPORTED = ("level", "collision", "prop", "character")
+
+
+def exported_above(collection):
+    """The nearest collection `collection` is inside, at any depth, that is exported
+    (LVL_, COL_, PROP_, CH_), or None. Blender's exporter writes a collection with
+    everything in the collections inside it, whatever those are called."""
+    seen, open_ = set(), [collection]
+    while open_:
+        below = open_.pop(0)
+        for above in bpy.data.collections:
+            if above.name in seen or below.name not in above.children:
+                continue
+            seen.add(above.name)
+            if role_of(above.name)[0] in EXPORTED:
+                return above
+            open_.append(above)
     return None
+
+
+def home_collection(thing):
+    """The exported collection an object is in, or None: its own collection if that
+    has a role, else the nearest exported one its collection is inside (a plain
+    collection inside LVL_City is a part of that level)."""
+    for collection in thing.users_collection:
+        if role_of(collection.name)[0] in EXPORTED:
+            return collection
+    for collection in thing.users_collection:
+        above = exported_above(collection)
+        if above:
+            return above
+    return None
+
+
+def switched_off(scene):
+    """The names of the collections excluded from the scene's view layers."""
+    out = set()
+
+    def walk(layer):
+        if layer.exclude:
+            out.add(layer.collection.name)
+        for child in layer.children:
+            walk(child)
+
+    for view_layer in scene.view_layers:
+        walk(view_layer.layer_collection)
+    return out
+
+
+def nesting_findings(scene):
+    """What a collection inside an exported collection will do that it does not look
+    like: the exporter writes a collection with everything inside it."""
+    out, off = [], switched_off(scene)
+    for collection in bpy.data.collections:
+        above = exported_above(collection)
+        if above is None:
+            continue
+        role, folder = role_of(collection.name)
+        if role in EXPORTED:
+            twice = f"is inside {above.name}: its objects are exported twice, to {folder}/{collection.name}.glb and as a part of {above.name}"
+            cure = {"prop": f"Move it out of {above.name} and place copies with a collection instance",
+                    "character": f"Move it out of {above.name} and place copies with a collection instance",
+                    "collision": f"Move it out of {above.name}, or the level draws what should only be collided with",
+                    "level": f"Move it out of {above.name}"}[role]
+            out.append(Finding("warning", collection.name, f"{twice}. {cure}"))
+        elif role == "developer":
+            out.append(Finding("warning", collection.name, f"is inside {above.name}: DEV_ leaves a collection out only when it is not inside an exported one. Its objects are exported with {above.name}. Move it out"))
+        elif collection.name in off:
+            out.append(Finding("note", collection.name, f"is switched off in the view layer, and is inside {above.name}: its objects are exported with it all the same"))
+    return out
 
 
 def lod_layers(thing):
@@ -572,7 +642,7 @@ def check_scene(scene=None):
         mine = extras(thing)
         mine.pop("InstanceOf", None)
         for problem in props.check_object(mine, known, names):
-            fix = problem.suggestion if problem.name in known.renamed else ""
+            fix = problem.suggestion if known.old_name(problem.name, mine) else ""
             out.append(Finding(problem.level, thing.name, problem.message, problem.name, fix))
         # What a name or a picker's choice points at.
         for name, value in mine.items():
@@ -599,6 +669,7 @@ def check_scene(scene=None):
             out.append(Finding("warning", thing.name, f"a coarser version of '{base[0]}' with another parent: it belongs beside it"))
         if home_collection(thing) is None and mine and not base:
             out.append(Finding("note", thing.name, "has properties and is in no exported collection (LVL_, COL_, PROP_, CH_): the game never sees it"))
+    out += nesting_findings(scene)
     for collection in bpy.data.collections:
         role, _ = role_of(collection.name)
         if role is None and re.match(r"(?i)(lvl|col|prop|ch|dev)_", collection.name):
@@ -634,7 +705,7 @@ def fix_renamed(scene=None):
     scene = scene or bpy.context.scene
     known, count = table(), 0
     for thing in scene.objects:
-        for old in [key for key in thing.keys() if key in known.renamed]:
+        for old in [key for key in thing.keys() if known.old_name(key, thing.keys())]:
             new = known.renamed[old]
             if new not in thing.keys():
                 value = thing[old]

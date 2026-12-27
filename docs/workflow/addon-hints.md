@@ -11,7 +11,9 @@ the guard, the spawner, the door and the ground selected.
 | Hint | For | Drawn |
 |---|---|---|
 | **A ring** on the ground | Each distance of a **selected** object: a field in metres (`Field::number(..).unit(Unit::Metres)`), `SpawnScatter`, `LodDistance`, each of `LodDistances`, `LodHide`, `DrawDistance`, and for a world of tiles `SpawnRadius` and `LoadRadius` | A circle of that radius around the object, with the property's name and value |
-| **A cone** | A half-angle beside a range (the not-yet-merged `Cone` with `Range`) | An arc of that range, as wide as the angle, the way the object faces |
+| **A cone** | An object that looks: `LineOfSight` or `LookFor`, with its `Range` and `Cone` (the usual 20 m and 60° to each side where they are not set) | A ring of the range, and a wedge of it as wide as the cone, the way the object faces |
+| **A capsule or a box** | A hit area: `Hitbox` (the radius) with `HitLength`, or with `HitHalf` | The capsule's outline from the object along its +Y (the game's −z), turned and scaled with the object; with `HitHalf`, the box |
+| **A line down** | `GroundProbe` (the reach) with `Lift` | From `Lift` above the object straight down by the reach, with a small cross at its end |
 | **A line** | Each [reference to another object](field-object.md) of a **selected** object | A line to that object, labelled with the field's name |
 | **A label** | Every **visible** object with a `Kind` or a `Spawner` | The kind's name, in the kind's colour (`KindInfo::color`) |
 
@@ -21,7 +23,7 @@ kind. `Gost` at the bottom left is the kind of an object whose `Kind` is misspel
 the label shows what the file says.
 
 Colours of rings: green for a spawner, blue for levels of detail, yellow for
-distances, red for senses, white for a game's own field.
+distances, red for senses and hit areas, white for a game's own field.
 
 The hints are drawn by the add-on over the view; they are not objects, are not
 exported, and are not in a render. They are skipped in a Blender without a window.

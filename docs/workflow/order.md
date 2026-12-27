@@ -7,6 +7,11 @@ before the level it stands in.
 Example: [`examples/workflow`](../examples.md#workflow) records every `Ready` and
 checks the order.
 
+This page is the order **inside one spawn**. Where that spawn falls in a frame (before
+the game's `Update`, so that nothing is ever seen half set up) is measured in
+[Setup and teardown of one object](../lifecycle/objects.md#when-setup-runs) and listed
+in [The engine's place in the frame](../lifecycle/engine.md#the-engines-work-in-order).
+
 ## What happens when a scene is spawned
 
 A scene is one converted file: a level, a prop, a character. It is spawned by a level
@@ -18,7 +23,7 @@ switch, by a copy's marker, by `scenes.spawn(..)`, or by a kind's `Model`.
 | 2 | **Property rules.** The moment an object gets its `Properties`, each `app.property::<T>` rule that matches inserts its component | every object, except a copy's marker (it waits for step 3) |
 | | *Every object of the scene now exists.* | |
 | 3 | **Copies.** Going through the objects in file order again: for a copy's marker, its whole prop goes through steps 3 to 6 first, with the copy's values handed in. Then the marker's own rules apply | each copy |
-| 4 | **References.** An object's references to other objects (`property_object`) are looked up and their components inserted | each object |
+| 4 | **References.** An object's references to other objects (`property_object`) are looked up and their components inserted; then its rules that wait for the scene run (`property_in_scene`: [Properties that name other things](scene-rules.md)) | each object |
 | 5 | **Kinds.** The object's kind is built: `setup` runs. `fields.entity(..)` finds any object of the scene | each object with a `Kind` |
 | 6 | **`Ready`.** The scene's root gets a `SceneReady` component and the message `Ready { root, scene }` is sent | the scene |
 | 7 | **`LevelLoaded`**, if the scene is a level | the level |

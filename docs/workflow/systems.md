@@ -8,6 +8,11 @@ wants with a **query** and goes over all of them.
 Example: [`examples/workflow`](../examples.md#workflow). The state examples are
 [`examples/screens`](../examples.md#screens) and [`examples/doors`](../examples.md#doors).
 
+This page is the short tour for someone writing a kind. The full account, one page a
+question, each with a measured example, is the chapter
+[How a game runs](../lifecycle/README.md): startup, update and its order, states,
+pausing, messages, commands, the fixed frame, levels.
+
 ## Where each Godot callback went
 
 | In Godot | Here | Runs |
@@ -61,7 +66,10 @@ fn setup(_: &mut EntityCommands, fields: &Fields) -> Self {
 This is the nearest thing to `_ready()`. It runs once for each lamp, when the lamp's
 scene is spawned, and again for a lamp spawned later. It cannot read other entities'
 components (they may not exist yet): it gets the object's fields, and may insert
-components and children. [The order things happen in](order.md) has the exact order.
+components and children. [The order things happen in](order.md) has the exact order
+inside a scene, and
+[Setup and teardown of one object](../lifecycle/objects.md#when-setup-runs) shows where
+in the frame it falls, measured: before `Update` of the frame the level arrives in.
 
 ## Every frame: a system over all of a kind
 
@@ -172,14 +180,18 @@ For what a [`Spawner`](spawners.md) made there is a message, `SpawnedGone`.
 
 ## The order inside one frame
 
-| Schedule | What belongs there |
+The one table of what runs in which schedule is
+[The engine's place in the frame](../lifecycle/engine.md#the-engines-work-in-order).
+What a kind's author needs of it:
+
+| Schedule | What happens there |
 |---|---|
-| `First` | Reading the frame's results for checks (the example's `checks`) |
-| `PreUpdate` | The engine reads the controller |
+| `PreUpdate` | The engine spawns a level that has finished loading: its kinds are set up, `Ready` and `LevelLoaded` are written |
 | state transitions | `OnExit`, `OnEnter` (with `bevy_state`) |
 | `FixedUpdate` | Fixed-rate game logic, zero or more times a frame |
-| `Update` | The game: kinds' systems, input, rules |
-| `PostUpdate` | The engine: movement from `MoveIntent`, cameras, transforms, drawing |
+| `Update` | The game: kinds' systems, input, rules. A level that arrived this frame is all there |
+| `PostUpdate` | The engine: movement from `MoveIntent`, cameras, transforms |
+| `Last` | The engine draws the frame |
 
 Inside one schedule, systems run in no fixed order unless told:
 `(read_input, patrol).chain()` runs them in that order;

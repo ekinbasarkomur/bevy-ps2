@@ -33,6 +33,8 @@ ADDON = {name: (0.065, 0.085, 1.0, None) for name in (
     "panel-wrong", "panel-typo", "panel-lod", "panel-search", "panel-role", "panel-game",
     "panel-vector", "panel-mesh", "panel-direction", "panel-color-alpha", "panel-asset")}
 ADDON["view-hints"] = (0.1, 0.22, 0.95, 0.76)
+# The Outliner with collections inside collections (nesting_shots.py).
+ADDON["outliner-nesting"] = (0.0, 0.045, 1.0, None)
 
 # The city's pictures (city_shots.py), for docs/images/distances/.
 CITY = {name: (0.065, 0.085, 1.0, None) for name in (

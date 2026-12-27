@@ -212,7 +212,7 @@ class RemoveProperty(bpy.types.Operator):
     name: bpy.props.StringProperty()
 
     def execute(self, context):
-        beside = [e["name"] for e in core.table().properties.values() if e.get("companion_of") == self.name]
+        beside = [e["name"] for e in core.table().properties.values() if self.name in core.beside(e)]
         for thing in targets(context):
             core.remove(thing, self.name)
             # (A companion of two properties stays while the other is there.)
@@ -536,7 +536,10 @@ def draw_role(layout, context, thing):
     column = body.column(align=True)
     home = core.home_collection(thing)
     if home:
-        column.label(text=f"In {home.name}: {core.ROLE_TEXT[core.role_of(home.name)[0]]}")
+        # (Through a plain collection inside it, the object is a part of the same file.)
+        direct = [c.name for c in thing.users_collection]
+        through = "" if home.name in direct else f" (through {', '.join(direct)})"
+        column.label(text=f"In {home.name}{through}: {core.ROLE_TEXT[core.role_of(home.name)[0]]}")
     else:
         inside = ", ".join(c.name for c in thing.users_collection) or "no collection"
         column.label(text=f"In {inside}: not exported", icon="ERROR")
@@ -621,7 +624,7 @@ def draw_properties(layout, context, thing, problems):
             column = body.column(align=True)
             field_row(column, context, thing, entry, problems)
             for beside in known.properties.values():
-                if beside.get("companion_of") == entry["name"]:
+                if entry["name"] in core.beside(beside):
                     field_row(column, context, thing, beside, problems)
             if entry.get("arrives_with"):
                 column.label(text=f"Not in the engine yet: arrives with {entry['arrives_with']}", icon="TIME")
@@ -894,14 +897,55 @@ class GamePanelProperties(bpy.types.Panel):
 
 # -- Hints in the 3D view -------------------------------------------------------------------
 RING_COLOURS = {"Spawner": (0.3, 0.9, 0.4, 0.9), "Levels of detail": (0.4, 0.7, 1.0, 0.9), "Distances": (1.0, 0.8, 0.3, 0.9),
-                "Senses": (1.0, 0.4, 0.4, 0.9), "Collision": (0.9, 0.4, 0.9, 0.9)}
+                "Senses": (1.0, 0.4, 0.4, 0.9), "Collision": (0.9, 0.4, 0.9, 0.9), "Hits": (1.0, 0.3, 0.2, 0.9)}
 _labels = []  # (world place, text, colour) of this frame, for the text pass
 
 
 def hint_shapes(thing, known):
     """What to draw for one object: rings as (radius, colour, label), a cone as
     (range, half angle), and lines to the objects it names."""
-    rings, cones, lines = [], [], []
+    return hint_shapes_and_strokes(thing, known)[:3]
+
+
+def local_strokes(thing, entry, value):
+    """The outlines a property draws in the object's own space, as lists of points
+    (Blender's axes: the game's -z, the way a hit area reaches, is +Y here): a hit
+    area's capsule or box, a ground probe's line down."""
+    hint = entry.get("hint")
+    number = lambda name, default: float(thing.get(name, default)) if isinstance(thing.get(name, default), (int, float)) else default
+    circle = lambda centre, radius, across: [tuple(centre[i] + radius * (math.cos(a) * across[0][i] + math.sin(a) * across[1][i]) for i in range(3))
+                                             for a in (math.tau * step / 24 for step in range(25))]
+    X, Y, Z = (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+    if hint == "capsule" and isinstance(value, (int, float)):
+        half = props.plain(core.python_value(thing["HitHalf"])) if "HitHalf" in thing.keys() else None
+        if isinstance(half, list) and len(half) == 3 and any(half):
+            x, y, z = (abs(float(v)) for v in half)
+            corners = lambda z: [(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z), (-x, -y, z)]
+            return [corners(-z), corners(z)] + [[(sx, sy, -z), (sx, sy, z)] for sx in (-x, x) for sy in (-y, y)]
+        radius, length = float(value), max(number("HitLength", 0.0), 0.0)
+        far = (0.0, length, 0.0)
+        strokes = [circle((0.0, 0.0, 0.0), radius, (X, Z)), circle(far, radius, (X, Z)),
+                   circle((0.0, 0.0, 0.0), radius, (X, Y)), circle((0.0, 0.0, 0.0), radius, (Y, Z))]
+        if length > 0.0:
+            strokes += [circle(far, radius, (X, Y)), circle(far, radius, (Y, Z))]
+            strokes += [[(sx * radius, 0.0, sz * radius), (sx * radius, length, sz * radius)] for sx, sz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        return strokes
+    if hint == "drop" and isinstance(value, (int, float)):
+        lift = number("Lift", known_default(entry, "Lift", 0.5))
+        return [[(0.0, 0.0, lift), (0.0, 0.0, lift - float(value))], [(-0.1, 0.0, lift - float(value)), (0.1, 0.0, lift - float(value))],
+                [(0.0, -0.1, lift - float(value)), (0.0, 0.1, lift - float(value))]]
+    return []
+
+
+def known_default(entry, name, otherwise):
+    other = core.table().properties.get(name, {})
+    return other.get("default", otherwise) if entry["name"] in core.beside(other) else otherwise
+
+
+def hint_shapes_and_strokes(thing, known):
+    """`hint_shapes`, and fourth the outlines in the object's own space as
+    (points, colour)."""
+    rings, cones, lines, strokes = [], [], [], []
     kind = core.kind_for_fields(thing)
     for name in thing.keys():
         entry = known.entry(name, kind)
@@ -916,6 +960,7 @@ def hint_shapes(thing, known):
             for level, distance in enumerate(value, 1):
                 if isinstance(distance, (int, float)) and distance > 0:
                     rings.append((float(distance), colour, f"_LOD{level} {distance:g} m"))
+        strokes += [(points, colour) for points in local_strokes(thing, entry, value)]
         if entry.get("cone_of") and isinstance(value, (int, float)):
             reach = thing.get(entry["cone_of"], known.entry(entry["cone_of"], kind).get("default", 10.0))
             cones.append((float(reach), math.radians(float(value))))
@@ -924,7 +969,18 @@ def hint_shapes(thing, known):
                 other = bpy.data.objects.get(target) if isinstance(target, str) else None
                 if other:
                     lines.append((other, name))
-    return rings, cones, lines
+    # (A viewer with only its usual numbers still has a range and a cone.)
+    for main in ("LineOfSight", "LookFor"):
+        entry = known.entry(main, kind) if main in thing.keys() else None
+        if entry is None or entry is not known.properties.get(main):
+            continue
+        colour = RING_COLOURS["Senses"]
+        reach = known.properties.get("Range", {}).get("default", 20.0)
+        if "Range" not in thing.keys():
+            rings.append((float(reach), colour, f"Range {reach:g} m"))
+        if "Cone" not in thing.keys():
+            cones.append((float(thing.get("Range", reach)), math.radians(known.properties.get("Cone", {}).get("default", 60.0))))
+    return rings, cones, lines, strokes
 
 
 def draw_hints_3d():
@@ -947,7 +1003,9 @@ def draw_hints_3d():
 
     for thing in list(context.selected_objects)[:50]:
         at = thing.matrix_world.translation
-        rings, cones, lines = hint_shapes(thing, known)
+        rings, cones, lines, strokes = hint_shapes_and_strokes(thing, known)
+        for points, colour in strokes:
+            strip([thing.matrix_world @ Vector(point) for point in points], colour)
         for radius, colour, label in rings:
             circle = [at + Vector((math.cos(a) * radius, math.sin(a) * radius, 0.0)) for a in (math.tau * step / 48 for step in range(49))]
             strip(circle, colour)

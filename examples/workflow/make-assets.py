@@ -23,6 +23,8 @@ them, so that the repository needs no modelling program to reproduce them:
       Lamp.B     the same, with `Brightness` = 3.5 and a `Tint`: this copy's own values
       Lamp.C     a box in the level itself with `Kind` = "Lamp": the kind's defaults,
                  and `Glow` = four numbers (a colour with how see-through it is)
+      Post.A     `LookFor` = "Door" and `Range` = 12: the engine's `LineOfSight`, looking
+                 for one object by its name
       Door       `Kind` = "Door", `Opens` = "Lamp.B" (another object), `Open` = on,
                  `Leads` = "Wrong" (the name of a level)
       Nest       `Spawner` = "Guard" with its count, pace and limit, and `Speed` = 1.5
@@ -244,7 +246,10 @@ yard = File()
 yard.box("Floor", (-9.0, -0.2, -7.0), (9.0, 0.0, 7.0), (95, 140, 90))
 yard.box("Ground", (-9.0, -0.2, -7.0), (9.0, 0.0, 7.0), (95, 140, 90), extras={"ColliderMarker": 1})
 for label, x, z in (("A", -6.0, -4.0), ("B", 0.0, -5.0), ("C", -3.0, 2.0)):
-    yard.box(f"Post.{label}", (-0.1, 0.0, -0.1), (0.1, 0.6, 0.1), (230, 200, 80), at=(x, 0.0, z))
+    # (The first post watches the door: a property that names another object, made a
+    # component by a rule of the engine's that waits for the whole scene.)
+    watch = {"LookFor": "Door", "Range": 12.0} if label == "A" else None
+    yard.box(f"Post.{label}", (-0.1, 0.0, -0.1), (0.1, 0.6, 0.1), (230, 200, 80), at=(x, 0.0, z), extras=watch)
 yard.node("Guard", (-6.0, 0.0, 0.0), extras={"Kind": "Guard", "Speed": 3.0, "Round": "Post.A, Post.B, Post.C"})
 yard.box("Crate.001", (-0.4, 0.0, -0.4), (0.4, 0.8, 0.4), (160, 110, 60), at=(3.0, 0.0, 3.0), extras={"Kind": "Crate"})
 # (A vector is three numbers in Blender's axes, z up: half a metre along x and one up.

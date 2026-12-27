@@ -26,11 +26,11 @@ is the compiler and linker.
 | Status | Rows |
 |---|---|
 | built, run on a console | 17 |
-| built, not run on a console | 18 |
+| built, not run on a console | 19 |
 | partly built | 30 |
 | not built | 40 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
-| **total** | **105** |
+| **total** | **106** |
 
 By page:
 
@@ -38,7 +38,7 @@ By page:
 |---|---|---|---|---|---|
 | [The main CPU](cpu-and-memory.md) (measuring, code and data) | 19 | 5 | 4 | 7 | 3 |
 | [Collision](collision.md) | 13 | 1 | 5 | 1 | 6 |
-| [Physics](physics.md) | 9 | 0 | 2 | 0 | 7 |
+| [Physics](physics.md) | 10 | 0 | 3 | 0 | 7 |
 | [Animation](animation.md) | 5 | 1 | 1 | 2 | 1 |
 | [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
@@ -96,8 +96,8 @@ By page:
 
 ## Physics
 
-The engine has no rigid bodies: of these rows only the spring and the ragdoll of points
-and sticks are built in `bevy_ps2`. The [physics trial](../physics-trial.md)
+The engine has no rigid bodies: of these rows only the spring, the ragdoll of points
+and sticks and the rope are built in `bevy_ps2`. The [physics trial](../physics-trial.md)
 (`crates/physics-trial`, run on a console, not offered to games) has three of the others
 in its prototype; the evidence column says which.
 
@@ -111,6 +111,7 @@ in its prototype; the evidence column says which.
 | Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
 | Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | built, not run on a console | `Spring` (`spring.rs`), used by `Climb` (`examples/climb`, 0.12.0 work); the camera's `.spring()` has its own copy | — | none |
 | Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Ragdoll` (`ragdoll.rs`), `examples/ragdoll` (a person down steps, a chain), 0.13.0 work | **differs**: holds touching points outside their surfaces every round, and a grip; no cloth | `Ragdoll::speed()`, `stretch()` |
+| A rope as one component (points and sticks in a line) | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Rope` (`rope.rs`), `examples/rope` (18 checks on a PC and the web), 0.13.0 work | — | `RopePoints::resting()`, `touches()`, `stretch()` |
 | Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
 
 ## Animation and characters

@@ -66,6 +66,8 @@ that object**, and the Object panel shows the same problem in red, with its fix.
 | A collection instance of something that is neither `PROP_` nor `CH_` | warning |
 | `<name>_LOD1` without an object `<name>`, or with another parent | warning |
 | A collection whose prefix is in small letters (`lvl_Yard`) | warning |
+| A `PROP_`, `CH_`, `COL_`, `LVL_` or `DEV_` collection inside an exported collection: its objects would be exported with that one too ([Collections inside collections](addon-roles.md#collections-inside-collections)) | warning |
+| A plain collection inside an exported one that is switched off in the view layer: exported all the same | note |
 | An object with properties in no exported collection | note |
 | `COL_X` without `LVL_X`; a prop with several top-level objects (only the first by name is its root) | note |
 

@@ -32,7 +32,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Large worlds](#large-worlds) | [`Tiles`](#tiles) · [`TileCoord`](#tilecoord) · [`TileLoaded`](#tileloaded) · [`TileUnloaded`](#tileunloaded) · [`PieceSpawned`](#piecespawned) · [`PieceDespawned`](#piecedespawned) · [`TileStats`](#tilestats) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopeCollide`](#ropecollide) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Kinds, fields and spawners](#kinds-fields-and-spawners) | [`Kind`](#kind) · [`KindOf`](#kindof) · [`UnknownKind`](#unknownkind) · [`KindCommands`](#kindcommands) · [`Model`](#model) · [`Field`](#field) · [`FieldType`](#fieldtype) · [`Unit`](#unit) · [`Asset`](#asset) · [`Fields`](#fields) · [`KindInfo`](#kindinfo) · [`KindShape`](#kindshape) · [`Ready`](#ready) · [`SceneReady`](#sceneready) · [`Spawner`](#spawner) · [`SpawnedBy`](#spawnedby) · [`Spawned`](#spawned) · [`SpawnedGone`](#spawnedgone) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
@@ -115,7 +115,7 @@ run between the first and the second.
 | | 3 | Characters and bodies are moved by what they intend: [`MoveIntent`](#moveintent), [`TileBody`](#tilebody) |
 | | 4, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
 | | 5 | Bones moved by simulation: [`Ragdoll`](#ragdoll) |
-| | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik) |
+| | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik); and [`Rope`](#rope)s, whose pins are then where this frame put them |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
 | | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
@@ -3308,6 +3308,133 @@ the body's rest space (forwards for a knee). `margin` (0.03 m) is how far the mi
 stays on its side; `.in_frame(frame)` carries `bend` by points of its own rather than
 the body's frame.
 
+### Ropes
+
+A rope, chain or cable: a [`Rope`](#rope) on an entity says what it is, the engine keeps
+its points in a [`RopePoints`](#ropepoints) beside it, and an [`Instances`](#instances)
+on the same entity draws it. Guide: [Ropes, chains and cables](rope.md). The job is
+enlisted by the first `Rope`: a game without one has none of its code (with one, 34 to
+37 KiB on the console). `examples/rope`
+checks it. Not run on a console yet.
+
+#### `Rope`
+
+Component: a line of points with `segments` equal segments between them, moved once a
+frame after everything else that moves things (so a rope pinned to an entity is where
+that entity is this frame). Adds a `RopePoints`. Every field may be changed at any
+time; changing `segments` lays the rope out afresh. From Blender with the property
+`Rope` once the game has registered it (`app.property::<Rope>("Rope")`): the value is
+the length in metres, and `RopeSegments`, `RopeCollide` and `RopeRadius` beside it set
+those fields; such a rope hangs from its object.
+
+| Field | Default | |
+|---|---|---|
+| `length: f32` | 3.0 | Its whole length, metres. Changed a little each frame, it reels in or pays out |
+| `segments: u8` | 12 | How many segments, 1 to `Rope::MAX_SEGMENTS` (31): more bend more smoothly and cost more |
+| `iterations: u8` | 8 | Times a frame the segments are pulled to their length: more hold the length better and cost more |
+| `stiffness: f32` | 1.0 | Share of a segment's error put right each time; less is elastic |
+| `gravity: Vec3` | (0, −9.8, 0) | Pull on every point, metres a second squared |
+| `damping: f32` | 1.0 | Share of a point's speed lost each second; 0 swings for ever |
+| `start: RopePin` | `Here` | What holds the first point ([`RopePin`](#ropepin)) |
+| `end: RopePin` | `Free` | What holds the last point |
+| `lay: Vec3` | down | The direction it is first laid out in from its held end (or its entity); between two pins it is laid straight |
+| `collide: RopeCollide` | `RopeCollide::OFF` | Whether the level stops its points: `RopeCollide::LEVEL` for yes ([`RopeCollide`](#ropecollide)) |
+| `radius: f32` | 0.04 | How thick it is against the level, metres from its middle |
+| `friction: f32` | 0.5 | Share of a point's speed along a surface it touches lost each frame |
+
+| Member | |
+|---|---|
+| `Rope::hanging(length)` | Hangs from its own entity; `Rope::default()` is `hanging(3.0)` |
+| `Rope::between(start, end, length)` | Held at both ends: a cable, a bridge's rope |
+| `Rope::loose(length, lay)` | Held by nothing, laid out along `lay` from its entity |
+| `.with_segments(n)`, `.colliding()` | The same with other segments, or stopped by the level |
+| `segment_count() -> usize`, `segment_length() -> f32` | Segments as really used (1 to 31), and the length each is held at |
+| `Rope::MAX_SEGMENTS` | 31: the most segments, and so 32 points |
+
+```rust
+let link = meshes.add(Mesh::cuboid(Vec3::new(0.06, 1.0, 0.06)));
+commands.spawn((
+    Rope::hanging(3.0),
+    Instances::new(Mesh3d::new(link, Color(200, 170, 110)), 12),
+    Transform::from_xyz(0.0, 4.0, 0.0),
+));
+```
+
+With an [`Instances`](#instances) on the same entity, the engine lays one copy of its
+mesh along each segment (as many as it has room for): make the mesh one unit tall
+along y. The level's collision is asked about the rope's points, not the segments
+between them: keep segments shorter than what the rope lies over.
+
+#### `RopeCollide`
+
+Whether the level stops the points of a [`Rope`](#rope): the type of its `collide`
+field.
+
+| Value | |
+|---|---|
+| `RopeCollide::OFF` | Nothing stops them (the default) |
+| `RopeCollide::LEVEL` | The level does. It is found as [`collision_for`](#collision_for) finds it, or named by a [`WalkOn`](#walkon) on the rope's entity |
+| `is_on() -> bool` | Whether it is `LEVEL` |
+
+```rust
+let rope = Rope::hanging(3.0).colliding();                       // sets LEVEL
+let rope = Rope { collide: RopeCollide::LEVEL, ..Rope::default() };
+rope.collide = RopeCollide::OFF;                                  // at any time
+```
+
+It is a value and not `true` or `false` for the program's size: everything that asks
+the level about a rope (23 KiB on the console in a game that asks its level nothing
+else, 12 in one with a character controller) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only
+hang has none of it. Guide: [Ropes: what it costs](rope.md#what-it-costs).
+
+#### `RopePin`
+
+What holds an end of a [`Rope`](#rope).
+
+| Variant | |
+|---|---|
+| `Free` | Nothing: the end hangs or falls |
+| `Here` | The rope's own entity: its origin, wherever it and its parents are this frame |
+| `Point(Vec3)` | A point of the world |
+| `Entity(entity, offset)` | The point `offset` in another entity's own space; an entity that is gone holds nothing |
+
+```rust
+rope.start = RopePin::Free;                          // let go
+rope.end = RopePin::Entity(hand, Vec3::ZERO);        // tie the other end to a hand
+```
+
+#### `RopePoints`
+
+Component, written by the engine on every entity with a [`Rope`](#rope): where its
+points are, in the world. Empty until the rope's first frame. It is marked changed
+only in frames in which the rope moved.
+
+| Member | |
+|---|---|
+| `points() -> &[Vec3A]`, `len()`, `is_empty()` | Every point from start to end: one more than the segments |
+| `point(index) -> Vec3`, `start()`, `end()` | One point; past the end, the last one |
+| `segment(index) -> Transform` | Where a mesh one unit tall along y goes to lie from point `index` to the next, in the world |
+| `length() -> f32` | How long the rope is now, point to point |
+| `stretch() -> f32` | How much too long the longest segment was after the last step, as a share of its length |
+| `speed() -> f32` | The fastest point of the last step, metres a second |
+| `resting() -> bool` | Asleep: no point has moved more than 12 mm for a second and a half. It costs nothing until a pin moves, a field of the `Rope` changes or one of the calls below is made |
+| `touching(index) -> bool`, `touches() -> u32` | Whether a point touched the level in the last step; how many did |
+| `nearest(to: Vec3) -> Option<(usize, f32)>` | The point nearest to a place, and how far |
+| `push(index, velocity)`, `push_all(velocity)` | Adds speed (metres a second) to a point, or to all: wind, a kick |
+| `set_point(index, at)` | Puts a point somewhere with no speed; every frame, holds it there |
+| `wake()` | Wakes a rope that rests |
+| `reset()` | Forgets the points: the next frame lays the rope out afresh from its pins |
+| `step(&rope, pins, origin, seconds, collision) -> bool` | One step by hand, for a test or a rope the game drives itself; the engine calls it once a frame |
+| `RopePoints::NONE` | No points yet |
+
+```rust
+fn lantern(ropes: Query<&RopePoints, With<LanternRope>>, mut lanterns: Query<&mut Transform, With<Lantern>>) {
+    if let (Ok(points), Ok(mut at)) = (ropes.single(), lanterns.single_mut()) {
+        at.translation = points.end();   // read in `Update`: where the last frame left it
+    }
+}
+```
+
 ### `Collider`
 
 Component: a ball or a box on an entity with a `Transform`, for asking what touches
@@ -3640,6 +3767,8 @@ Component, on an entity with a [`Collider`](#collider) that is a part of somethi
 hit on it is a hit on `owner`, its damage multiplied by `scale`.
 `Hurtbox::of(owner)`, `.scaled(2.0)`. All parts of one owner are one target in a swing.
 
+From Blender: `Hurtbox` = the owner's object, `HurtScale`, with `app.property_in_scene::<Hurtbox>("Hurtbox")` ([Hits](hits.md#11-from-blender)).
+
 #### `Team`
 
 Component `Team(u8)`: an attacker and a target with the same team do not hit each
@@ -3886,6 +4015,8 @@ SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE).at_least(5.0))
 Component: plays a sound for each [`HitLanded`](#hitlanded) the entity takes (or lands,
 by `when`). Answers a hit whether or not it hurt.
 
+From Blender: `SoundOnHit` = a sound file, `HitSoundVolume`, with `app.property_in_scene::<SoundOnHit>("SoundOnHit")`; the same for `SoundOnDeath`, `SoundOnEvent` (with `SoundEvent`) and `SoundOnEnter` ([Hits](hits.md#from-blender)).
+
 | Field | |
 |---|---|
 | `cue: Cue` | The sound |
@@ -3940,6 +4071,8 @@ Component: starts particles of an [`Emitter`](#emitter) at
 [`HitLanded`](#hitlanded)`::point`, thrown along the hit's normal. One emitter entity
 serves every hit of everything that names it; nothing is spawned for a hit.
 
+From Blender: `BurstOnHit` = the emitter's object, `HitBurstCount`, with `app.property_in_scene::<BurstOnHit>("BurstOnHit")`; the same for `BurstOnDeath` and `BurstOnEvent` (with `BurstEvent`) ([Hits](hits.md#from-blender)).
+
 | Field | Default | |
 |---|---|---|
 | `effect: Entity` | | The entity with the emitter (rate 0, velocity along +y, not `local`) |
@@ -3978,6 +4111,8 @@ emitter's +y is turned that way. What the `BurstOn…` components call.
 Component: shows the entity in another colour for a moment at each hit, then puts the
 old one back. Changes the `color` of the [`Mesh3d`](#mesh3d) or [`Quad`](#quad), or
 the `tint` of the [`Sprite`](#sprite), on its own entity.
+
+From Blender: `FlashOnHit` = a colour, `FlashSeconds`, with `app.property_in_scene::<FlashOnHit>("FlashOnHit")`: it goes on every mesh under the object ([Hits](hits.md#from-blender)).
 
 | Field | |
 |---|---|
@@ -4029,6 +4164,8 @@ Component `DespawnWhenFinished<T>`: despawns the entity, with its children, once
 looped), `::particles()` (an [`Emitter`](#emitter)), `::sprite_animation()` (a
 [`SpriteAnimation`](#spriteanimation) with `Repeat::Once`), `::delay()` (a
 [`Delay`](#delay)); `::<T>::new()` for any [`Finishes`](#finishes).
+
+From Blender: `DespawnWhenFinished` = on, with `app.property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished")` (or of another `T`).
 
 ```rust
 commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::sound(), Transform::from_translation(at)));
@@ -4505,6 +4642,7 @@ the engine's own properties need no registering. Guide:
 | `property_with(name, make: fn(&Value, &Properties) -> Option<T>)` | The same with a function of the game's |
 | `property_object::<T>(name, make: fn(Entity) -> T)` | The property names another object of the same scene; the component is made from that object's entity, once every object of the scene exists |
 | `property_objects::<T>(name, make: fn(Vec<Entity>) -> T)` | The same for a list of names with commas |
+| `property_in_scene::<T: FromScene>(name)` | Objects with the property `name` are handed to [`FromScene`](#fromscene) once every object of their scene exists: for a component that names another object, or needs the world to be made |
 | `add_kind::<T: Kind>()` | Registers a [`Kind`](#kind): objects whose `Kind` property is `T::NAME` are set up by `T::setup`; adds `T::systems` |
 | `kind(name, fields: &'static [Field], build: impl Fn(&mut EntityCommands, &Fields))` | A kind without a type of its own |
 | `kind_property(name)` | Another property than `Kind` names an object's kind |
@@ -4535,6 +4673,41 @@ impl FromProperty for Points {
     }
 }
 ```
+
+### `FromScene`
+
+Trait for a rule that waits for the object's whole scene, registered with
+`app.property_in_scene::<T>(name)`:
+`fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands)`.
+Where [`FromProperty`](#fromproperty) returns a component, this puts on the entity
+whatever it makes, and may queue a command for what needs the world. The engine's own:
+`Hurtbox`, `Hitbox` (with `HitOwner`), `LineOfSight` (one object), `SpringFollow`,
+`Follow2d`, `FollowCamera`, `MoveRelativeTo`, `WalkOn`, `SoundOnHit`, `SoundOnDeath`,
+`SoundOnEvent`, `SoundOnEnter`, `BurstOnHit`, `BurstOnDeath`, `BurstOnEvent`,
+`FlashOnHit`. Guide: [Properties that name other things](workflow/scene-rules.md).
+
+```rust
+impl FromScene for Guards {
+    fn from_scene(value: &Value, all: &Properties, scene: &InScene, entity: &mut EntityCommands) {
+        if let Some(whom) = scene.named(value) {
+            entity.insert(Guards { whom, how_near: all.number("HowNear").unwrap_or(3.0) });
+        }
+    }
+}
+```
+
+### `InScene`
+
+What a [`FromScene`](#fromscene) rule is given to look around with.
+
+| Method | |
+|---|---|
+| `named(value: &Value) -> Option<Entity>` | The entity of the object the property's value names; `None` without a word if the value is empty or not text, `None` with a printed line if no object has the name |
+| `entity(name: &str) -> Option<Entity>` | The same for a name from somewhere else (a companion property) |
+| `id() -> SceneId` | The scene the object is in: for an object of a level, the level |
+
+On a copy of a prop, a name the copy's marker set is looked up in the marker's scene
+(the level); a name the prop's own root set, in the prop.
 
 ### `PropertyComponents`
 

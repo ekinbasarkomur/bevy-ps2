@@ -181,7 +181,7 @@
    "name": "Mask",
    "type": "flags",
    "default": 1,
-   "about": "What the trigger notices: the collision layers it looks at.",
+   "about": "What the trigger notices, or what the hit area hits: collision layers. A hit area without it hits every layer.",
    "group": "Collision",
    "choices": [
     "1",
@@ -201,7 +201,10 @@
     "15",
     "16"
    ],
-   "companion_of": "Trigger",
+   "companion_of": [
+    "Trigger",
+    "Hitbox"
+   ],
    "reads": "engine",
    "from": "engine"
   },
@@ -561,14 +564,13 @@
   {
    "name": "Health",
    "type": "number",
-   "default": 1.0,
+   "default": 30.0,
    "about": "Hits wear it down; messages say when it is hurt and when it dies.",
    "group": "Hits",
    "min": 0,
    "reads": "game",
    "register": "app.property::<Health>(\"Health\")",
    "on": "an object with a collider",
-   "arrives_with": "integrate/ecs",
    "from": "engine",
    "registered": false
   },
@@ -581,7 +583,6 @@
    "min": 0,
    "unit": "seconds",
    "companion_of": "Health",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -595,23 +596,35 @@
    "reads": "game",
    "register": "app.property::<DespawnOnDeath>(\"DespawnOnDeath\")",
    "on": "an object with Health",
-   "arrives_with": "integrate/ecs",
    "from": "engine",
    "registered": false
+  },
+  {
+   "name": "Team",
+   "type": "whole",
+   "default": 0,
+   "about": "The same team does not hit itself.",
+   "group": "Hits",
+   "min": 0,
+   "max": 255,
+   "reads": "game",
+   "register": "app.property::<Team>(\"Team\")",
+   "on": "an attacker or a target",
+   "from": "engine",
+   "registered": true
   },
   {
    "name": "Hitbox",
    "type": "number",
    "default": 0.1,
-   "about": "A hit area of this radius from the empty along its -z (Blender's +Y), off until a window or the game switches it on.",
+   "about": "A hit area of this radius from the empty along its -z (Blender's +Y), off until a window or the game switches it on. Registered with app.property_in_scene instead, HitOwner is read too.",
    "group": "Hits",
    "min": 0,
    "unit": "metres",
    "reads": "game",
    "register": "app.property::<Hitbox>(\"Hitbox\")",
    "on": "an empty under a blade or a bone",
-   "arrives_with": "integrate/ecs",
-   "ring": true,
+   "hint": "capsule",
    "from": "engine",
    "registered": false
   },
@@ -624,7 +637,6 @@
    "min": 0,
    "unit": "metres",
    "companion_of": "Hitbox",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -634,7 +646,6 @@
    "about": "How much health each hit takes.",
    "group": "Hits",
    "companion_of": "Hitbox",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -646,7 +657,6 @@
    "min": 0,
    "max": 255,
    "companion_of": "Hitbox",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -658,19 +668,41 @@
    "min": 0,
    "unit": "metres_per_second",
    "companion_of": "Hitbox",
-   "arrives_with": "integrate/ecs",
+   "from": "engine"
+  },
+  {
+   "name": "HitHalf",
+   "type": "vector3",
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "about": "A box instead: how far it reaches each way from the empty. The radius and length are then not used.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": "Hitbox",
+   "from": "engine"
+  },
+  {
+   "name": "HitOwner",
+   "type": "object",
+   "default": "",
+   "about": "The object the hit area attacks for (the character whose blade it is), which it never hits. Read when the game registers Hitbox with app.property_in_scene.",
+   "group": "Hits",
+   "companion_of": "Hitbox",
    "from": "engine"
   },
   {
    "name": "HitboxWindow",
    "type": "text",
    "default": "hit_on",
-   "about": "The hit area is on only between two animation events: this names the one that switches it on.",
+   "about": "The hit area is on only between two animation events: this names the one that switches it on. With HitboxTo it is on for a stretch of time after the game starts the attack instead.",
    "group": "Hits",
    "reads": "game",
    "register": "app.property::<HitboxWindow>(\"HitboxWindow\")",
    "on": "an object with Hitbox",
-   "arrives_with": "integrate/ecs",
    "from": "engine",
    "registered": false
   },
@@ -681,7 +713,28 @@
    "about": "The animation event that switches the hit area off.",
    "group": "Hits",
    "companion_of": "HitboxWindow",
-   "arrives_with": "integrate/ecs",
+   "from": "engine"
+  },
+  {
+   "name": "HitboxFrom",
+   "type": "number",
+   "default": 0.0,
+   "about": "A timed window: seconds after the attack's start at which the hit area goes on.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "HitboxWindow",
+   "from": "engine"
+  },
+  {
+   "name": "HitboxTo",
+   "type": "number",
+   "default": 0.0,
+   "about": "A timed window: seconds after the attack's start at which the hit area goes off. 0 (or not after HitboxFrom): the animation events are used.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "HitboxWindow",
    "from": "engine"
   },
   {
@@ -693,7 +746,6 @@
    "reads": "game",
    "register": "app.property::<KnockOnHit>(\"KnockOnHit\")",
    "on": "an object with a collider",
-   "arrives_with": "integrate/ecs",
    "from": "engine",
    "registered": false
   },
@@ -705,7 +757,6 @@
    "group": "Hits",
    "min": 0,
    "companion_of": "KnockOnHit",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -717,7 +768,6 @@
    "min": 0,
    "max": 255,
    "companion_of": "KnockOnHit",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
@@ -728,57 +778,335 @@
    "group": "Hits",
    "min": 0,
    "companion_of": "KnockOnHit",
-   "arrives_with": "integrate/ecs",
    "from": "engine"
   },
   {
-   "name": "LineOfSight",
+   "name": "Hurtbox",
    "type": "object",
    "default": "",
-   "about": "The object sees: the name of the object to look for.",
+   "about": "A part of something else: a hit on this object's collider is a hit on the object named here (a head, a shield).",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<Hurtbox>(\"Hurtbox\")",
+   "on": "an object with a collider",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "HurtScale",
+   "type": "number",
+   "default": 1.0,
+   "about": "What the damage is multiplied by: 2 for a head, 0 for a shield.",
+   "group": "Hits",
+   "companion_of": "Hurtbox",
+   "min": 0,
+   "from": "engine"
+  },
+  {
+   "name": "SoundOnHit",
+   "type": "asset",
+   "default": "",
+   "about": "A sound file of the game's assets, played at every hit on the object.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<SoundOnHit>(\"SoundOnHit\")",
+   "on": "an object with a collider",
+   "asset": "sound",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "HitSoundVolume",
+   "type": "whole",
+   "default": 255,
+   "about": "How loud: 0 to 255.",
+   "group": "Hits",
+   "companion_of": "SoundOnHit",
+   "min": 0,
+   "max": 255,
+   "from": "engine"
+  },
+  {
+   "name": "SoundOnDeath",
+   "type": "asset",
+   "default": "",
+   "about": "A sound file of the game's assets, played when the object dies.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<SoundOnDeath>(\"SoundOnDeath\")",
+   "on": "an object with Health",
+   "asset": "sound",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "DeathSoundVolume",
+   "type": "whole",
+   "default": 255,
+   "about": "How loud: 0 to 255.",
+   "group": "Hits",
+   "companion_of": "SoundOnDeath",
+   "min": 0,
+   "max": 255,
+   "from": "engine"
+  },
+  {
+   "name": "SoundOnEvent",
+   "type": "asset",
+   "default": "",
+   "about": "A sound file of the game's assets, played at the animation event SoundEvent names.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<SoundOnEvent>(\"SoundOnEvent\")",
+   "on": "an animated object",
+   "asset": "sound",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "SoundEvent",
+   "type": "text",
+   "default": "",
+   "about": "The animation event that plays the sound. Without it there is no sound.",
+   "group": "Hits",
+   "companion_of": "SoundOnEvent",
+   "from": "engine"
+  },
+  {
+   "name": "EventSoundVolume",
+   "type": "whole",
+   "default": 255,
+   "about": "How loud: 0 to 255.",
+   "group": "Hits",
+   "companion_of": "SoundOnEvent",
+   "min": 0,
+   "max": 255,
+   "from": "engine"
+  },
+  {
+   "name": "SoundOnEnter",
+   "type": "asset",
+   "default": "",
+   "about": "A sound file of the game's assets, played each time something begins to overlap the object's collider.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<SoundOnEnter>(\"SoundOnEnter\")",
+   "on": "an object with a collider that notices others",
+   "asset": "sound",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "EnterSoundVolume",
+   "type": "whole",
+   "default": 255,
+   "about": "How loud: 0 to 255.",
+   "group": "Hits",
+   "companion_of": "SoundOnEnter",
+   "min": 0,
+   "max": 255,
+   "from": "engine"
+  },
+  {
+   "name": "BurstOnHit",
+   "type": "object",
+   "default": "",
+   "about": "The object with the particle emitter: it throws a burst at every hit on the object, where it was hit.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<BurstOnHit>(\"BurstOnHit\")",
+   "on": "an object with a collider",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "HitBurstCount",
+   "type": "whole",
+   "default": 8,
+   "about": "How many particles each burst has.",
+   "group": "Hits",
+   "companion_of": "BurstOnHit",
+   "min": 0,
+   "max": 10000,
+   "from": "engine"
+  },
+  {
+   "name": "BurstOnDeath",
+   "type": "object",
+   "default": "",
+   "about": "The object with the particle emitter: it throws a burst when the object dies, where it stands.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<BurstOnDeath>(\"BurstOnDeath\")",
+   "on": "an object with Health",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "DeathBurstCount",
+   "type": "whole",
+   "default": 8,
+   "about": "How many particles each burst has.",
+   "group": "Hits",
+   "companion_of": "BurstOnDeath",
+   "min": 0,
+   "max": 10000,
+   "from": "engine"
+  },
+  {
+   "name": "BurstOnEvent",
+   "type": "object",
+   "default": "",
+   "about": "The object with the particle emitter: it throws a burst at the animation event BurstEvent names.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<BurstOnEvent>(\"BurstOnEvent\")",
+   "on": "an animated object",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BurstEvent",
+   "type": "text",
+   "default": "",
+   "about": "The animation event that throws the burst. Without it there is none.",
+   "group": "Hits",
+   "companion_of": "BurstOnEvent",
+   "from": "engine"
+  },
+  {
+   "name": "EventBurstCount",
+   "type": "whole",
+   "default": 8,
+   "about": "How many particles each burst has.",
+   "group": "Hits",
+   "companion_of": "BurstOnEvent",
+   "min": 0,
+   "max": 10000,
+   "from": "engine"
+  },
+  {
+   "name": "FlashOnHit",
+   "type": "color",
+   "default": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "about": "Every mesh of the object, and of what is under it, turns this colour for a moment when the object is hit.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property_in_scene::<FlashOnHit>(\"FlashOnHit\")",
+   "on": "an object with a collider",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "FlashSeconds",
+   "type": "number",
+   "default": 0.1,
+   "about": "How long a flash lasts.",
+   "group": "Hits",
+   "companion_of": "FlashOnHit",
+   "min": 0,
+   "unit": "seconds",
+   "from": "engine"
+  },
+  {
+   "name": "DespawnWhenFinished",
+   "type": "switch",
+   "default": false,
+   "about": "The object is removed once what it has is over: its particle emitter here; a sound, a sprite animation or a delay with another registration.",
+   "group": "Hits",
+   "reads": "game",
+   "register": "app.property::<DespawnWhenFinished<Emitter>>(\"DespawnWhenFinished\")",
+   "on": "an object with an emitter",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "LineOfSight",
+   "type": "flags",
+   "default": 1,
+   "about": "The object sees: the collision layers it looks for. Its Seen holds the answer.",
    "group": "Senses",
    "reads": "game",
    "register": "app.property::<LineOfSight>(\"LineOfSight\")",
-   "on": "any object",
-   "arrives_with": "feat/sight",
+   "on": "an object that looks",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ],
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "LookFor",
+   "type": "object",
+   "default": "",
+   "about": "The object sees: the one object it looks for, by name (instead of LineOfSight's layers).",
+   "group": "Senses",
+   "reads": "game",
+   "register": "app.property_in_scene::<LineOfSight>(\"LookFor\")",
+   "on": "an object that looks",
    "from": "engine",
    "registered": false
   },
   {
    "name": "Range",
    "type": "number",
-   "default": 10.0,
+   "default": 20.0,
    "about": "How far it sees.",
    "group": "Senses",
    "min": 0,
    "unit": "metres",
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "ring": true,
    "from": "engine"
   },
   {
    "name": "Cone",
    "type": "number",
-   "default": 180.0,
+   "default": 60.0,
    "about": "Degrees to each side of straight ahead; 180 is all round.",
    "group": "Senses",
    "min": 0,
    "max": 180,
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "cone_of": "Range",
    "from": "engine"
   },
   {
    "name": "EyeHeight",
    "type": "number",
-   "default": 0.0,
+   "default": 1.6,
    "about": "How far above the object's origin its eye is.",
    "group": "Senses",
    "unit": "metres",
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "from": "engine"
   },
   {
@@ -789,8 +1117,10 @@
    "group": "Senses",
    "min": 0,
    "unit": "seconds",
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "from": "engine"
   },
   {
@@ -801,15 +1131,17 @@
    "group": "Senses",
    "min": 1,
    "max": 600,
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "from": "engine"
   },
   {
    "name": "Blockers",
    "type": "flags",
-   "default": 1,
-   "about": "The collision layers that block its view.",
+   "default": 0,
+   "about": "The collision layers whose colliders block its view, as the level's walls do.",
    "group": "Senses",
    "choices": [
     "1",
@@ -829,14 +1161,16 @@
     "15",
     "16"
    ],
-   "companion_of": "LineOfSight",
-   "arrives_with": "feat/sight",
+   "companion_of": [
+    "LineOfSight",
+    "LookFor"
+   ],
    "from": "engine"
   },
   {
    "name": "GroundProbe",
    "type": "number",
-   "default": 1.0,
+   "default": 2.0,
    "about": "The ground under the object is kept in its Ground: how far down to look.",
    "group": "Senses",
    "min": 0,
@@ -844,31 +1178,29 @@
    "reads": "game",
    "register": "app.property::<GroundProbe>(\"GroundProbe\")",
    "on": "any object",
-   "arrives_with": "feat/sight",
+   "hint": "drop",
    "from": "engine",
    "registered": false
   },
   {
    "name": "Lift",
    "type": "number",
-   "default": 0.0,
+   "default": 0.5,
    "about": "How far above its origin the look down begins.",
    "group": "Senses",
    "unit": "metres",
    "companion_of": "GroundProbe",
-   "arrives_with": "feat/sight",
    "from": "engine"
   },
   {
    "name": "Follow",
    "type": "object",
    "default": "",
-   "about": "The object trails the named one on a spring, keeping the offset it has from it in Blender; on a camera, a follow camera.",
-   "group": "Senses",
+   "about": "The object trails the named one on a spring, keeping the offset it has from it in Blender.",
+   "group": "Behaviour",
    "reads": "game",
-   "register": "app.property::<SpringFollow>(\"Follow\")",
+   "register": "app.property_in_scene::<SpringFollow>(\"Follow\")",
    "on": "any object",
-   "arrives_with": "feat/sight",
    "from": "engine",
    "registered": false
   },
@@ -877,10 +1209,9 @@
    "type": "number",
    "default": 8.0,
    "about": "How hard the spring pulls, per second.",
-   "group": "Senses",
+   "group": "Behaviour",
    "min": 0,
    "companion_of": "Follow",
-   "arrives_with": "feat/sight",
    "from": "engine"
   },
   {
@@ -888,22 +1219,265 @@
    "type": "number",
    "default": 1.0,
    "about": "1 settles without swinging; less swings.",
-   "group": "Senses",
+   "group": "Behaviour",
    "min": 0,
    "companion_of": "Follow",
-   "arrives_with": "feat/sight",
    "from": "engine"
   },
   {
-   "name": "Points",
-   "type": "any",
-   "about": "",
-   "group": "",
-   "from": "game",
-   "registered": true
+   "name": "Follow2d",
+   "type": "object",
+   "default": "",
+   "about": "On a 2D camera: it keeps the named object in the middle of the screen.",
+   "group": "Behaviour",
+   "reads": "game",
+   "register": "app.property_in_scene::<Follow2d>(\"Follow2d\")",
+   "on": "a 2D camera",
+   "from": "engine",
+   "registered": false
   },
   {
-   "name": "Team",
+   "name": "FollowSpeed",
+   "type": "number",
+   "default": 600.0,
+   "about": "The fastest the camera scrolls, in pixels a second. Without it, any speed.",
+   "group": "Behaviour",
+   "companion_of": "Follow2d",
+   "min": 0,
+   "from": "engine"
+  },
+  {
+   "name": "FollowCamera",
+   "type": "object",
+   "default": "",
+   "about": "On the level's camera: it follows the named object from behind and above.",
+   "group": "Behaviour",
+   "reads": "game",
+   "register": "app.property_in_scene::<FollowCamera>(\"FollowCamera\")",
+   "on": "the level's camera",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "CameraDistance",
+   "type": "number",
+   "default": 7.0,
+   "about": "How far from the object, along the ground.",
+   "group": "Behaviour",
+   "companion_of": "FollowCamera",
+   "min": 0,
+   "unit": "metres",
+   "from": "engine"
+  },
+  {
+   "name": "CameraHeight",
+   "type": "number",
+   "default": 3.5,
+   "about": "How far above the object's origin.",
+   "group": "Behaviour",
+   "companion_of": "FollowCamera",
+   "unit": "metres",
+   "from": "engine"
+  },
+  {
+   "name": "Rope",
+   "type": "number",
+   "default": 3.0,
+   "about": "A rope that hangs from the object: its length. On alone is the usual 3 metres.",
+   "group": "Behaviour",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Rope>(\"Rope\")",
+   "on": "any object",
+   "marker": true,
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "RopeSegments",
+   "type": "whole",
+   "default": 12,
+   "about": "How many pieces the rope is made of: more bend more smoothly and cost more.",
+   "group": "Behaviour",
+   "min": 1,
+   "max": 31,
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
+   "name": "RopeCollide",
+   "type": "switch",
+   "default": false,
+   "about": "The level stops the rope: it lies on floors and against walls.",
+   "group": "Behaviour",
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
+   "name": "RopeRadius",
+   "type": "number",
+   "default": 0.04,
+   "about": "How thick the rope is, for what stops it.",
+   "group": "Behaviour",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
+   "name": "Character",
+   "type": "marker",
+   "about": "A character the game or the engine walks on the level.",
+   "group": "Characters",
+   "reads": "game",
+   "register": "app.property::<Character>(\"Character\")",
+   "on": "an empty where a character stands",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "Radius",
+   "type": "number",
+   "default": 0.35,
+   "about": "The character's half width.",
+   "group": "Characters",
+   "companion_of": "Character",
+   "min": 0,
+   "unit": "metres",
+   "from": "engine"
+  },
+  {
+   "name": "Height",
+   "type": "number",
+   "default": 1.7,
+   "about": "The character's height.",
+   "group": "Characters",
+   "companion_of": "Character",
+   "min": 0,
+   "unit": "metres",
+   "from": "engine"
+  },
+  {
+   "name": "Step",
+   "type": "number",
+   "default": 0.3,
+   "about": "The highest ledge it steps onto.",
+   "group": "Characters",
+   "companion_of": "Character",
+   "min": 0,
+   "unit": "metres",
+   "from": "engine"
+  },
+  {
+   "name": "Jump",
+   "type": "number",
+   "default": 7.5,
+   "about": "How fast a jump starts.",
+   "group": "Characters",
+   "companion_of": "Character",
+   "min": 0,
+   "unit": "metres_per_second",
+   "from": "engine"
+  },
+  {
+   "name": "MoveIntent",
+   "type": "marker",
+   "about": "The engine walks the character by what the component says it wants.",
+   "group": "Characters",
+   "reads": "game",
+   "register": "app.property::<MoveIntent>(\"MoveIntent\")",
+   "on": "an object with Character",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "WalkSpeed",
+   "type": "number",
+   "default": 4.0,
+   "about": "How fast it walks.",
+   "group": "Characters",
+   "companion_of": "MoveIntent",
+   "min": 0,
+   "unit": "metres_per_second",
+   "from": "engine"
+  },
+  {
+   "name": "RunSpeed",
+   "type": "number",
+   "default": 6.5,
+   "about": "How fast it runs.",
+   "group": "Characters",
+   "companion_of": "MoveIntent",
+   "min": 0,
+   "unit": "metres_per_second",
+   "from": "engine"
+  },
+  {
+   "name": "CrouchSpeed",
+   "type": "number",
+   "default": 2.5,
+   "about": "How fast it moves crouched.",
+   "group": "Characters",
+   "companion_of": "MoveIntent",
+   "min": 0,
+   "unit": "metres_per_second",
+   "from": "engine"
+  },
+  {
+   "name": "FaceMovement",
+   "type": "number",
+   "default": 10.0,
+   "about": "The character turns the way it goes: radians a second. On (1) alone is the usual 10.",
+   "group": "Characters",
+   "min": 0,
+   "reads": "game",
+   "register": "app.property::<FaceMovement>(\"FaceMovement\")",
+   "on": "an object with MoveIntent",
+   "marker": true,
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "Player",
+   "type": "whole",
+   "default": 1,
+   "about": "The controller in that port (1 or 2) fills the object's ActionState.",
+   "group": "Characters",
+   "min": 1,
+   "max": 2,
+   "reads": "game",
+   "register": "app.property::<PlayerInput>(\"Player\")",
+   "on": "an object a controller drives",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "MoveRelativeTo",
+   "type": "object",
+   "default": "",
+   "about": "Forwards on the stick is away from the named object, a camera mostly.",
+   "group": "Characters",
+   "reads": "game",
+   "register": "app.property_in_scene::<MoveRelativeTo>(\"MoveRelativeTo\")",
+   "on": "an object with MoveIntent",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "WalkOn",
+   "type": "switch",
+   "default": false,
+   "about": "The object walks on, and looks through, the level it is placed in, whatever level is in play.",
+   "group": "Characters",
+   "reads": "game",
+   "register": "app.property_in_scene::<WalkOn>(\"WalkOn\")",
+   "on": "an object of a level",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "Points",
    "type": "any",
    "about": "",
    "group": "",

@@ -116,6 +116,20 @@ class Table:
                     return field
         return self.properties.get(name) or self.fields.get(name)
 
+    def old_name(self, name, has):
+        """Whether `name`, on an object that has the properties `has`, is the old name
+        of a renamed property. A name the engine also knows, as what belongs beside
+        another property (`WalkSpeed` beside `MoveIntent`), is the old name only on an
+        object without that other property."""
+        if name not in self.renamed:
+            return False
+        known = self.properties.get(name)
+        if known is None:
+            return True
+        beside = known.get("companion_of") or []
+        beside = [beside] if isinstance(beside, str) else beside
+        return bool(beside) and not any(main in has for main in beside)
+
     def is_pattern(self, name):
         return name.startswith("Event.") and name.count(".") >= 2
 
@@ -328,10 +342,11 @@ def check_object(extras, table, objects=None):
         # a list written before it was.)
         if table.is_pattern(name) or name == "InstanceOf":
             continue
-        entry = table.entry(name, kind)
+        old = table.old_name(name, extras)
+        entry = None if old else table.entry(name, kind)
         if entry is None:
             suggestion = table.suggest(name)
-            if name in table.renamed:
+            if old:
                 message = f"'{name}' is now called '{suggestion}'"
             elif suggestion:
                 message = f"'{name}' is not a property the game knows (did you mean '{suggestion}'?)"
@@ -394,7 +409,10 @@ def self_test():
     check("the Kind property is registered when there are kinds", table.properties["Kind"]["registered"])
     check("a rule without a description is known", table.properties["Waypoint"]["type"] == "any")
     check("the same content is not written twice", _twice(content))
-    own_team = merge(dict(game, registered=["Team"]), engine, "test")
+    # (No entry of the engine's table is waiting for a branch now: mark one here.)
+    waiting = json.loads(json.dumps(engine))
+    next(entry for entry in waiting["properties"] if entry["name"] == "Team")["arrives_with"] = "a branch"
+    own_team = merge(dict(game, registered=["Team"]), waiting, "test")
     check("a game's own name wins over one that is not in the engine yet", Table(own_team).properties["Team"]["from"] == "game")
     other = merge(dict(game, kind_property="Type"), engine, "test")
     check("the kind property can have another name", "Type" in Table(other).properties and "Kind" not in Table(other).properties)
@@ -409,6 +427,7 @@ def self_test():
     check("an unknown name", problems({"Brightnes": 2}) == [("warning", "Brightnes")] and "did you mean 'Brightness'" in message({"Brightnes": 2}))
     check("a name in other capitals", "did you mean 'Points'" in message({"points": 2}))
     check("a renamed name", "now called 'Speed'" in message({"WalkSpeed": 2}))
+    check("an old name the engine also knows is the engine's beside its own property", message({"MoveIntent": 1, "WalkSpeed": 2}) == "")
     check("nothing close", "did you mean" not in message({"Zzzzqq": 2}))
     check("a wrong type", "should be a number" in message({"Speed": "fast"}) and "should be text" in message({"PropSpawn": 3}))
     check("out of range", "outside 0 to 4" in message({"Brightness": 9}) and "outside 0 to 100" in message({"Points": -1}))

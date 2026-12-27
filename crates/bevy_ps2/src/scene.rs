@@ -134,6 +134,13 @@ pub enum SceneError {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneId(u32);
 
+#[cfg(test)]
+impl SceneId {
+    pub(crate) const fn for_test(number: u32) -> SceneId {
+        SceneId(number)
+    }
+}
+
 struct Material {
     color: Color,
     opacity: u8,

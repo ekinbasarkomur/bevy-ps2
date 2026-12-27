@@ -149,6 +149,7 @@ mod reactions;
 mod record;
 mod render;
 mod render3d;
+mod rope;
 mod runner;
 mod savedata;
 mod saves;
@@ -227,7 +228,7 @@ pub use particles::{Emitter, Particle, Spread};
 pub use projectile::{
     Launch, Magazine, OnHit, Projectile, ProjectileStopped, Shoot, Shot, StoppedBy,
 };
-pub use properties::{FromProperty, PropertyApp, PropertyComponents};
+pub use properties::{FromProperty, FromScene, InScene, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
@@ -250,6 +251,7 @@ pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
     Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
+pub use rope::{Rope, RopeCollide, RopePin, RopePoints};
 pub use savedata::{SaveData, SaveReader, SaveWriter};
 pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
 pub use scene::{

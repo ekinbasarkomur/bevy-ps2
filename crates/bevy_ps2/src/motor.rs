@@ -522,6 +522,21 @@ impl crate::FromProperty for FaceMovement {
     }
 }
 
+/// `app.property_in_scene::<MoveRelativeTo>("MoveRelativeTo")`: the property names the
+/// object (a camera, usually) whose facing the stick's "up" follows.
+impl crate::FromScene for MoveRelativeTo {
+    fn from_scene(
+        value: &crate::Value,
+        _: &crate::Properties,
+        scene: &crate::InScene,
+        entity: &mut bevy_ecs::system::EntityCommands,
+    ) {
+        if let Some(target) = scene.named(value) {
+            entity.insert(MoveRelativeTo(target));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -888,5 +903,39 @@ mod tests {
         );
         let slow = FaceMovement::from_property(&Value::Number(6.0), &all);
         assert_eq!(slow, Some(FaceMovement { turn_speed: 6.0 }));
+    }
+
+    #[test]
+    fn moving_relative_to_a_named_object() {
+        use crate::properties::place_for_test;
+        use crate::{Properties, Value};
+        use alloc::string::String;
+        let mut world = World::new();
+        let (walker, camera) = (world.spawn_empty().id(), world.spawn_empty().id());
+        let name = |name: &str| {
+            Properties(alloc::vec![(
+                String::from("MoveRelativeTo"),
+                Value::Text(String::from(name))
+            )])
+        };
+        place_for_test::<MoveRelativeTo>(
+            &mut world,
+            walker,
+            "MoveRelativeTo",
+            &name("Eye"),
+            &[("Camera", camera)],
+        );
+        assert!(world.get::<MoveRelativeTo>(walker).is_none());
+        place_for_test::<MoveRelativeTo>(
+            &mut world,
+            walker,
+            "MoveRelativeTo",
+            &name("Camera"),
+            &[("Camera", camera)],
+        );
+        assert_eq!(
+            world.get::<MoveRelativeTo>(walker).map(|to| to.0),
+            Some(camera)
+        );
     }
 }

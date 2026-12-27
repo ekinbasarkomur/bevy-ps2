@@ -11,6 +11,45 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
+<<<<<<< HEAD
+- **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
+  stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
+  entity is a line of up to 32 points moved once a frame by Verlet's method, its
+  segments pulled to their length several times a frame. Either end is free or held
+  (`RopePin::Here`: the rope's own entity; `Point`: a point of the world;
+  `Entity(entity, offset)`: another entity, where it is this frame), so the same
+  component is a hanging rope, a cable between two posts, or a rope tied to something
+  that moves; `Rope::hanging`, `Rope::between` and `Rope::loose` make the three. With
+  `collide: RopeCollide::LEVEL` (or `.colliding()`), its points are stopped by the level (`Collision::sweep_ball`; the level
+  found as `collision_for` finds it, or named by `WalkOn`) and lie on it with friction.
+  The engine keeps the points in a `RopePoints` beside the rope: read them (`points`,
+  `end`, `segment`, `length`, `stretch`, `nearest`, `touching`), push them (`push`,
+  `push_all`, `set_point`), lay the rope out afresh (`reset`). With an `Instances` on
+  the same entity the engine lays one copy of its mesh along each segment, so a rope is
+  drawn with no code. A rope that has not moved 12 mm for a second and a half sleeps
+  (`resting`) and then costs nothing, not a single question to the level, until a pin
+  moves, a field changes or it is pushed. From Blender: the property `Rope` (the
+  length) with `RopeSegments`, `RopeCollide` and `RopeRadius`, registered with
+  `app.property::<Rope>("Rope")`. Swinging on a rope, climbing it or cutting it is the
+  game's: change the pins, push points, read where they are. One job, put on the list
+  by the first `Rope` after everything else that moves things; a game without one has
+  none of the code (the size guard's three programs are byte for byte as they were).
+  The first rope adds 34 to 37 KiB to a console program, measured by adding one to
+  `quads`, `rally`, `extras` and `walker`; the code that asks the level (12 to 26 KiB
+  more) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only hang
+  has none of it, and the job names no `Instances` in a query, so a game that draws no
+  copies has no code for them. As first written it was 62 to 80 KiB; the guide has the
+  table by function.
+  ([Ropes, chains and cables](docs/rope.md).) **Not run on a console yet.**
+- **`examples/rope`: four ropes.** A bell rope made by a `Rope` property in a level
+  written by a script, pushed so that it sways to rest; a cable pinned to a point and
+  to an entity; a rope under a trolley a recorded stick drives, let go with a button
+  (it falls and lies on the floor) and pinned again; a loose rope that falls over a
+  crate and sleeps there. Eighteen checks: pins exact every frame, no rope ever more
+  than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
+  the crate, two ropes with the same parameters the same bit for bit every frame, ten
+  frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
+=======
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -29,6 +68,7 @@ on a console yet**.
   Rust snippet in the chapter is neither there nor in an example
   (`cargo test -p lifecycle --test pages`). No engine code changed. **Not run on a
   console yet.**
+>>>>>>> develop
 - **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
   loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
   around the point given to `center_on` each frame, a part at a time within a time
@@ -191,12 +231,48 @@ on a console yet**.
   labels, and Add → bevy-ps2 → a kind. It writes only ordinary custom properties.
   `tools/blender/test-addon.sh` drives it in a Blender without a window, through export
   and conversion (not in CI: the CI machines have no Blender).
+- **Properties that name other things: `app.property_in_scene`.** A rule that waits
+  until every object of the scene exists (`FromScene`, with `InScene` to find objects
+  by the names they have in Blender), for a component that names another object or
+  needs the world to be made. The engine's components that were "not yet from a
+  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
+  `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
+  `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
+  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
+  mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
+  `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
+  test, a row in docs/BLENDER.md's table and an entry in the list the add-on reads;
+  `examples/workflow` uses `LookFor`. A game that registers none has none of the code
+  (`hello`, `quads` and `rally` are the size they were). **Not run on a console yet.**
+- **The engine's table of properties is complete for hits, senses, characters and
+  reactions** (`tools/engine-properties.json`, 117 entries, none marked as waiting for
+  a branch), and `tools/check-docs.py` now reads every `impl FromProperty` and
+  `impl FromScene` of the engine, however it is written. In Blender's 3D view the
+  add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
+  probe's line down.
+- **Collections inside collections: the rule, and a check.** Blender's exporter writes
+  a collection with every object of the collections inside it. A plain collection
+  inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
+  collection inside a level is exported into the level's file as well.
+  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
+  each nesting that will not do what it looks like. The add-on's test exports every
+  case and reads the files.
+- **A kind's place in the frame, measured.** `examples/workflow` records when a lamp's
+  kind is set up and what the frame's `Update` can read: all in the frame the level
+  arrives in, the setup before `Update`. docs/lifecycle/objects.md has the kinds
+  section it was waiting for, and docs/lifecycle/engine.md's table the row; the
+  workflow pages point there instead of keeping a second account.
 - **`examples/workflow`.** A yard made by `make-assets.py` as Blender would export it:
   the kinds `Guard`, `Crate`, `Lamp` and `Door`, one file each; a prop with defaults on
   its root and two copies, one with values of its own; a door that names another
   object; a spawner; the guards' figure a character with bones (`CH_Guard`, made by the
   script, with `Walk` and `Idle`), every guard animated by its own player; every type of
-  field used by some kind; a second level with a mistake in every object. 36 checks.
+  field used by some kind; a second level with a mistake in every object. 38 checks.
   **Not run on a console yet.**
 - **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
   bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for
@@ -560,6 +636,9 @@ on a console yet**.
   on one.
 
 ### Documentation
+- New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
+  the example line by line, a table of changes to try with what each one does
+  (measured in the example), common mistakes, costs and limits.
 - New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
   collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and

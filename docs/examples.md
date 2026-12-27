@@ -80,6 +80,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`ragdoll`](#ragdoll) | One feature | A figure that goes limp, tumbles down steps and gets up; a chain on a pin | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
 | [`reactions`](#reactions) | One feature | What things do when hit: a sound, sparks, a blink, a push, and gone after dying | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
+| [`rope`](#rope) | One feature | Four ropes by component: one from a Blender property, a cable, one under a moving trolley, one lying over a crate | [Ropes, chains and cables](rope.md) |
 | [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
 | [`scene`](#scene) | Game | A walk round a Blender level; the starter for `./x new` | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
 | [`screens`](#screens) | One feature | The menu and HUD kit in one small program | [Menus, HUDs and screens](ui.md) |
@@ -497,13 +498,13 @@ Aim assist by property: a small range made by a script the way Blender would exp
 
 ### `workflow`
 
-A yard laid out as Blender would export it and set up by **kinds**, the way a scene of nodes with scripts is in Godot: `Guard`, `Crate`, `Lamp` and `Door` are one Rust type and one file each, an object says which it is with the property `Kind`, and its fields are custom properties with defaults in the code. A prop's root holds its copies' defaults and one copy changes two of them; a door names another object and gets its entity; `Ready` comes for the copies before the level; a spawner makes three guards, two at a time. A guard's figure is a character with bones and two animations, and every guard, placed or spawned, walks or looks about in its own time. Between them the kinds use every type of field. A second level has a mistake in every object, which the build reports and the game shows the effect of.
+A yard laid out as Blender would export it and set up by **kinds**, the way a scene of nodes with scripts is in Godot: `Guard`, `Crate`, `Lamp` and `Door` are one Rust type and one file each, an object says which it is with the property `Kind`, and its fields are custom properties with defaults in the code. A prop's root holds its copies' defaults and one copy changes two of them; a door names another object and gets its entity; `Ready` comes for the copies before the level; a spawner makes three guards, two at a time. A guard's figure is a character with bones and two animations, and every guard, placed or spawned, walks or looks about in its own time. Between them the kinds use every type of field. A second level has a mistake in every object, which the build reports and the game shows the effect of. One post looks for the door by its name (`LookFor`, a property made a component by a rule that waits for the whole scene: [Properties that name other things](workflow/scene-rules.md)), and the example measures when a kind is set up in the frame its level arrives in ([Setup and teardown of one object](lifecycle/objects.md#when-setup-runs)).
 
 | | |
 |---|---|
 | Run | `./x pc workflow --run` (a window), `./x web workflow --run` (a browser), `./x ps2 workflow --release --run` (a console) |
 | Controls | None: the guard walks its round |
-| Checks | 36 on a PC (`./x pc workflow --test`); `python3 tools/props.py --self-test` checks the converter on its two levels; `tools/blender/test-addon.sh` builds a scene like it in Blender |
+| Checks | 38 on a PC (`./x pc workflow --test`); `python3 tools/props.py --self-test` checks the converter on its two levels; `tools/blender/test-addon.sh` builds a scene like it in Blender |
 | Console | Not run on a console yet |
 | Guide | [From Godot to Blender + bevy-ps2](workflow/README.md), and every page of that folder |
 | Files | `examples/workflow/src/lib.rs`, `examples/workflow/src/kinds/` (one file a kind), `examples/workflow/make-assets.py`, `examples/workflow/assets/properties.json` (written by the build) |
@@ -1095,6 +1096,20 @@ How a game's code runs, shown by the game itself: a tiny game with states (title
 | Console | Not run on a console yet |
 | Guide | [How a game runs](lifecycle/README.md) |
 | Files | `examples/lifecycle/src/lib.rs` |
+### `rope`
+
+![The example rope on screen](images/examples/rope.png)
+
+Ropes by component: each is one entity with a `Rope` (length, segments, what holds its ends) and an `Instances` to be drawn with. A bell rope comes from a `Rope` property in the level and sways to rest; a cable sags between a point and an entity; a rope hangs under a trolley the stick drives, is let go, lies on the floor and is pinned again; a loose rope falls over a crate and sleeps there.
+
+| | |
+|---|---|
+| Run | `./x pc rope --run` (a window), `./x web rope --run` (a browser), `./x ps2 rope --release --run` (a console) |
+| Controls | Left stick or d-pad: move the trolley. Cross: let the trolley's rope go, or pin it again. Circle: a gust of wind. In a test and on a console a recording plays the first seconds. |
+| Checks | 18 on a PC (`./x pc rope --test`) |
+| Console | Not run on a console yet |
+| Guide | [Ropes, chains and cables](rope.md) |
+| Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
 
 ## Measuring and diagnosing
 
