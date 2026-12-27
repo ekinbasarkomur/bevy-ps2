@@ -62,7 +62,7 @@ the floor, fall, land) and gets the edges wrong in its own way. With it the game
 A [`Character`](reference.md#character) is a component. The entity's `Transform` is
 where its **feet** are, not its middle.
 
-From `examples/cameras/src/lib.rs`, lines 209-213:
+From `examples/cameras/src/lib.rs`, lines 215-219:
 
 ```rust
 .spawn((
@@ -267,7 +267,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Character` at `examples/bot/tests/guide.rs` line 554 | Only in the old code its guide test keeps |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Character` at `examples/bumps/src/lib.rs` line 351 | The default ball: walks a yard, climbs a kerb and a ramp, jumps a gap |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 211 | The default ball, never jumping: something for three kinds of camera to follow |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Character` at `examples/cameras/src/lib.rs` line 217 | The default ball, never jumping: something for three kinds of camera to follow |
 | [`city`](city.md#the-city-example) | `Character` at `examples/city/src/kinds/player.rs` line 44; `CharacterShape` at line 45 | The player's kind: a capsule |
 | [`doors`](levels/flow.md#the-doors-example) | `Character` at `examples/doors/src/lib.rs` line 201 | The one who walks through the doors |
 | [`fields`](tiles/examples.md#the-fields-example) | `Character` at `examples/fields/src/lib.rs` line 71 | A runner, walked by hand across the seams of the tiles |
@@ -275,7 +275,7 @@ words looked for are the ones in this sentence):
 | [`hopper`](examples/hopper.md) | `Character` at `examples/hopper/src/lib.rs` line 135 | A small ball (`height` 1.0, `waist` 0.5) that jumps from stone to stone, walked by the engine through a `MoveIntent` |
 | [`lod`](lod/examples.md#the-lod-example) | `Character` at `examples/lod/src/lib.rs` line 55 | A runner, walked by hand |
 | [`motor`](characters/intent.md#the-motor-example) | `Character` at `examples/motor/src/lib.rs` line 323; `CharacterShape` at line 324 | A capsule with a ledge guard for the player, walked by the engine; a `Character` alone (the statue) that nothing moves |
-| [`moves`](characters/moves.md#the-moves-example) | `Character` at `examples/moves/src/lib.rs` line 348; `CharacterShape` at line 349 | Three characters shaped as capsules |
+| [`moves`](characters/moves.md#the-moves-example) | `Character` at `examples/moves/src/lib.rs` line 351; `CharacterShape` at line 352 | Three characters shaped as capsules |
 | [`scene`](examples/scene.md) | `Character` at `examples/scene/src/lib.rs` line 124 | A narrower ball under an animated model from Blender; no jump |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Character` at `examples/streaming/src/lib.rs` line 54 | A runner, walked by hand |
 | [`walker`](#the-walker-example) | `Character` at `examples/walker/src/lib.rs` line 266; `CharacterShape` at line 267 | A capsule that crouches and has a ledge guard, walked by the game's own system |

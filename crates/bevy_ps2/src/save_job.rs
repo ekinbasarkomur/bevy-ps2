@@ -1,0 +1,500 @@
+//! One save on its way to the card, a step at a time.
+//!
+//! [`Job`] knows what a save takes and in which order: the card is looked at, then the
+//! room, then come the folder and its icon files if they are missing, and the save
+//! itself last. It never waits: each step is handed to a [`Disk`], and the next one
+//! follows when that has its answer. `Saves::store` runs a job to its end on the spot; a
+//! save in the background is the same job, asked once a frame.
+use crate::SaveError;
+use crate::saves::{CLUSTER, Card, FOLDER_ROOM, icon, icon_sys, room};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+/// One step of a job, for a [`Disk`] to do.
+pub(crate) enum Step<'a> {
+    /// How the card is: see [`Disk::card`].
+    Card,
+    /// A file's size; negative if there is none.
+    Size(&'a str),
+    /// Creates a folder; negative if that did not work (on a card also if it is there).
+    MakeDir(&'a str),
+    /// Creates or replaces a file; negative if that did not work.
+    Write(&'a str, &'a [u8]),
+}
+
+/// Does the steps, one at a time.
+pub(crate) trait Disk {
+    /// Whether this is a memory card, whose folders have icon files for the console's
+    /// browser.
+    const CARD: bool;
+    /// Starts a step.
+    ///
+    /// # Safety
+    /// What a [`Step::Write`] writes must stay where it is until [`Disk::poll`] has
+    /// given the answer.
+    unsafe fn begin(&mut self, step: Step);
+    /// The answer of the step under way, or `None` while it is still being done.
+    fn poll(&mut self) -> Option<i32>;
+    /// What the answer of a [`Step::Card`] says.
+    fn card(&self, answer: i32) -> Card;
+}
+
+/// The step whose answer a job waits for.
+#[derive(Clone, Copy)]
+enum At {
+    /// Nothing has been started.
+    Start,
+    Card,
+    IconSize,
+    OldSize,
+    Folder,
+    Icon,
+    IconSys,
+    Data,
+    /// The card is asked again, for the reason why a write failed.
+    Why,
+}
+
+/// A save on its way.
+pub(crate) struct Job {
+    pub id: u32,
+    pub name: String,
+    /// Whether the end of it is told as a `SaveWritten` message.
+    pub told: bool,
+    folder: String,
+    title: String,
+    data: Vec<u8>,
+    /// An icon file while it is written.
+    icon: Vec<u8>,
+    /// The folder and its icon files are known to be there.
+    pub prepared: bool,
+    /// A card state to believe instead of asking; see `Saves::pretend_card`.
+    pretend: Option<Card>,
+    at: At,
+    needed: u32,
+    free: u32,
+    icons_due: bool,
+}
+
+impl Job {
+    pub fn new(
+        (id, name, told): (u32, &str, bool),
+        (folder, title, prepared): (&str, &str, bool),
+        pretend: Option<Card>,
+        data: Vec<u8>,
+    ) -> Job {
+        Job {
+            id,
+            name: name.into(),
+            told,
+            folder: folder.into(),
+            title: title.into(),
+            data,
+            icon: Vec::new(),
+            prepared,
+            pretend,
+            at: At::Start,
+            needed: 0,
+            free: 0,
+            icons_due: false,
+        }
+    }
+
+    /// What the save holds.
+    pub fn data(&self) -> &[u8] {
+        &self.data
+    }
+
+    /// Whether nothing has been done for it yet.
+    pub fn waiting(&self) -> bool {
+        matches!(self.at, At::Start)
+    }
+
+    /// Other bytes for a job that has not begun.
+    pub fn replace(&mut self, data: Vec<u8>) {
+        debug_assert!(self.waiting());
+        self.data = data;
+    }
+
+    fn path(&self, name: &str) -> String {
+        format!("{}/{name}", self.folder)
+    }
+
+    /// Goes on as far as the disk has come. The result once the save is written, or
+    /// could not be.
+    pub fn poll(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
+        if self.waiting()
+            && let Some(result) = self.ask(disk, At::Card)
+        {
+            return Some(result);
+        }
+        loop {
+            let answer = disk.poll()?;
+            if let Some(result) = self.answered(disk, answer) {
+                return Some(result);
+            }
+        }
+    }
+
+    /// Asks how the card is, on the way in or after a failure.
+    fn ask(&mut self, disk: &mut impl Disk, at: At) -> Option<Result<(), SaveError>> {
+        self.at = at;
+        if let Some(card) = self.pretend {
+            return self.looked(disk, card);
+        }
+        unsafe { disk.begin(Step::Card) };
+        None
+    }
+
+    /// The card's state is known.
+    fn looked<D: Disk>(&mut self, disk: &mut D, card: Card) -> Option<Result<(), SaveError>> {
+        if let At::Why = self.at {
+            // The card looked fine beforehand, and the write did not work.
+            return Some(Err(match card {
+                Card::Ready(_) if D::CARD => SaveError::CardFull,
+                Card::Unformatted => SaveError::NotFormatted,
+                _ => SaveError::NoCard,
+            }));
+        }
+        self.free = match card {
+            Card::Missing => return Some(Err(SaveError::NoCard)),
+            Card::Unformatted => return Some(Err(SaveError::NotFormatted)),
+            Card::Ready(free) => free,
+            // No answer that makes sense: writing is tried anyway.
+            Card::Unknown => u32::MAX,
+        };
+        // The data, and a little for its entry in the folder.
+        self.needed = room(self.data.len()) + CLUSTER;
+        // The icon files are for the console's browser, which only a memory card has.
+        // They are written only if they are missing: they never change.
+        if D::CARD && !self.prepared {
+            self.at = At::IconSize;
+            unsafe { disk.begin(Step::Size(&self.path("icon.sys"))) };
+            return None;
+        }
+        self.look_at_room(disk)
+    }
+
+    fn look_at_room(&mut self, disk: &mut impl Disk) -> Option<Result<(), SaveError>> {
+        if self.needed > self.free {
+            // A save that is replaced gives its room back first.
+            self.at = At::OldSize;
+            unsafe { disk.begin(Step::Size(&self.path(&self.name))) };
+        } else {
+            self.make_folder(disk);
+        }
+        None
+    }
+
+    fn make_folder(&mut self, disk: &mut impl Disk) {
+        if self.prepared {
+            self.write_data(disk);
+        } else {
+            self.at = At::Folder;
+            unsafe { disk.begin(Step::MakeDir(&self.folder)) };
+        }
+    }
+
+    fn write_icon(&mut self, disk: &mut impl Disk, at: At, name: &str, bytes: Vec<u8>) {
+        self.at = at;
+        self.icon = bytes;
+        // (Kept in the job until the next step.)
+        unsafe { disk.begin(Step::Write(&self.path(name), &self.icon)) };
+    }
+
+    fn write_data(&mut self, disk: &mut impl Disk) {
+        self.at = At::Data;
+        // (Kept in the job, which is there until this is done: see `Writer`.)
+        unsafe { disk.begin(Step::Write(&self.path(&self.name), &self.data)) };
+    }
+
+    /// The step under way has its answer: on to the next one.
+    fn answered<D: Disk>(&mut self, disk: &mut D, answer: i32) -> Option<Result<(), SaveError>> {
+        let failed = answer < 0;
+        match self.at {
+            At::Start => {}
+            At::Card | At::Why => {
+                let card = disk.card(answer);
+                return self.looked(disk, card);
+            }
+            At::IconSize => {
+                if failed {
+                    self.icons_due = true;
+                    self.needed += FOLDER_ROOM;
+                }
+                return self.look_at_room(disk);
+            }
+            At::OldSize => {
+                let back = if failed {
+                    0
+                } else {
+                    room(answer as usize) + CLUSTER
+                };
+                if self.needed > self.free.saturating_add(back) {
+                    return Some(Err(SaveError::CardFull));
+                }
+                self.make_folder(disk);
+            }
+            // (A card reports a folder that is there already as a failure like any
+            // other: the first file written into it is the judge.)
+            At::Folder if failed && !D::CARD => return Some(Err(SaveError::NoCard)),
+            At::Folder if self.icons_due => {
+                self.write_icon(disk, At::Icon, "icon.icn", icon());
+            }
+            At::Icon | At::IconSys | At::Data if failed => {
+                // A browser refuses a write when the site's storage is full.
+                if cfg!(target_arch = "wasm32") {
+                    return Some(Err(SaveError::CardFull));
+                }
+                return self.ask(disk, At::Why);
+            }
+            At::Icon => {
+                let bytes = icon_sys(&self.title);
+                self.write_icon(disk, At::IconSys, "icon.sys", bytes);
+            }
+            At::Folder | At::IconSys => {
+                self.prepared = true;
+                self.write_data(disk);
+            }
+            At::Data => return Some(Ok(())),
+        }
+        None
+    }
+}
+
+/// The saves on their way, the one being written first, and the results nobody has
+/// taken yet.
+#[derive(Default)]
+pub(crate) struct Writer<D: Disk> {
+    pub disk: D,
+    pub jobs: Vec<Job>,
+    pub ended: Vec<Ended>,
+    pub last_id: u32,
+}
+
+/// How a save went.
+pub(crate) struct Ended {
+    pub id: u32,
+    pub name: String,
+    pub told: bool,
+    pub result: Result<(), SaveError>,
+}
+
+impl<D: Disk> Writer<D> {
+    /// Lines a save up. One of the same name that has not begun is replaced: its place
+    /// in the line, and its id, stay. (Not one whose result somebody waits for by its
+    /// id: two would wait for the same one.)
+    pub fn add(&mut self, mut job: Job) -> u32 {
+        let same =
+            |other: &&mut Job| other.waiting() && other.told && job.told && other.name == job.name;
+        if let Some(other) = self.jobs.iter_mut().rev().find(same) {
+            other.replace(core::mem::take(&mut job.data));
+            return other.id;
+        }
+        self.last_id = self.last_id.wrapping_add(1);
+        job.id = self.last_id;
+        self.jobs.push(job);
+        self.last_id
+    }
+
+    /// Goes on as far as the disk has come, without waiting. True once a job has ended
+    /// with the folder and its icon files in place.
+    pub fn poll(&mut self) -> bool {
+        let mut prepared = false;
+        while let Some(job) = self.jobs.first_mut() {
+            job.prepared |= prepared;
+            let Some(result) = job.poll(&mut self.disk) else {
+                break;
+            };
+            let job = self.jobs.remove(0);
+            prepared |= job.prepared;
+            self.ended.push(Ended {
+                id: job.id,
+                name: job.name.clone(),
+                told: job.told,
+                result,
+            });
+        }
+        prepared
+    }
+
+    /// Takes the result of one save.
+    pub fn take(&mut self, id: u32) -> Option<Result<(), SaveError>> {
+        let at = self.ended.iter().position(|ended| ended.id == id)?;
+        Some(self.ended.remove(at).result)
+    }
+
+    /// The bytes on their way for `name`: the newest ones.
+    pub fn on_the_way(&self, name: &str) -> Option<&[u8]> {
+        let job = self.jobs.iter().rev().find(|job| job.name == name)?;
+        Some(job.data())
+    }
+}
+
+impl<D: Disk> Drop for Writer<D> {
+    /// The disk reads from the job at work: it ends before the job goes.
+    fn drop(&mut self) {
+        while self.jobs.first().is_some_and(|job| !job.waiting()) {
+            self.poll();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::string::ToString;
+
+    /// A card that takes three questions for every step, with files that can be looked
+    /// at, and a step that fails.
+    #[derive(Default)]
+    struct SlowCard {
+        files: Vec<(String, Vec<u8>)>,
+        log: Vec<String>,
+        busy: u32,
+        answer: i32,
+        free: u32,
+        fails: Option<&'static str>,
+    }
+
+    impl Disk for SlowCard {
+        const CARD: bool = true;
+
+        unsafe fn begin(&mut self, step: Step) {
+            assert_eq!(self.busy, 0, "one step at a time");
+            self.busy = 3;
+            let size = |path: &str| self.files.iter().find(|(name, _)| name == path);
+            let (line, answer) = match &step {
+                Step::Card => ("card".to_string(), 0),
+                Step::Size(path) => (
+                    format!("size {path}"),
+                    size(path).map_or(-4, |(_, data)| data.len() as i32),
+                ),
+                Step::MakeDir(path) => (format!("folder {path}"), -4),
+                Step::Write(path, data) => (format!("write {path} {}", data.len()), 0),
+            };
+            let fails = self.fails.is_some_and(|what| line.starts_with(what));
+            self.answer = if fails { -3 } else { answer };
+            if let (Step::Write(path, data), false) = (step, fails) {
+                self.files.retain(|(name, _)| name != path);
+                self.files.push((path.into(), data.into()));
+            }
+            self.log.push(line);
+        }
+
+        fn poll(&mut self) -> Option<i32> {
+            self.busy = self.busy.saturating_sub(1);
+            (self.busy == 0).then_some(self.answer)
+        }
+
+        fn card(&self, _: i32) -> Card {
+            Card::Ready(self.free)
+        }
+    }
+
+    fn job(name: &str, data: &[u8]) -> Job {
+        Job::new((0, name, true), ("F", "Title", false), None, data.into())
+    }
+
+    fn writer(free: u32) -> Writer<SlowCard> {
+        Writer {
+            disk: SlowCard {
+                free,
+                ..Default::default()
+            },
+            jobs: Vec::new(),
+            ended: Vec::new(),
+            last_id: 0,
+        }
+    }
+
+    /// Asks once a frame until everything is written; the frames that took.
+    fn run(writer: &mut Writer<SlowCard>) -> u32 {
+        let mut frames = 0;
+        while !writer.jobs.is_empty() {
+            writer.poll();
+            frames += 1;
+            assert!(frames < 1000);
+        }
+        frames
+    }
+
+    #[test]
+    fn a_first_save_makes_the_folder_and_its_icon_before_the_data() {
+        let mut writer = writer(1 << 20);
+        let id = writer.add(job("a", &[1, 2, 3]));
+        assert!(run(&mut writer) > 5, "it takes its time");
+        assert_eq!(
+            writer.disk.log,
+            [
+                "card",
+                "size F/icon.sys",
+                "folder F",
+                "write F/icon.icn 640",
+                "write F/icon.sys 964",
+                "write F/a 3"
+            ]
+        );
+        assert_eq!(writer.take(id), Some(Ok(())));
+        assert_eq!(writer.take(id), None);
+    }
+
+    #[test]
+    fn saves_are_written_in_order_and_a_waiting_one_is_replaced() {
+        let mut writer = writer(1 << 20);
+        writer.disk.files.push(("F/icon.sys".into(), Vec::new()));
+        let first = writer.add(job("a", &[1]));
+        writer.poll();
+        // The first has begun: another of its name comes after it. The third replaces
+        // the second, which has not begun.
+        let second = writer.add(job("a", &[2, 2]));
+        let third = writer.add(job("a", &[3, 3, 3]));
+        assert!(first != second && second == third);
+        assert_eq!(writer.on_the_way("a"), Some(&[3u8, 3, 3][..]));
+        assert_eq!(writer.on_the_way("b"), None);
+        run(&mut writer);
+        let log = writer.disk.log.iter();
+        let writes: Vec<_> = log.filter(|l| l.starts_with("write")).collect();
+        assert_eq!(writes, ["write F/a 1", "write F/a 3"]);
+        assert_eq!(writer.ended.len(), 2);
+        // The folder was looked at once: the second job knew about it.
+        let looks = writer.disk.log.iter().filter(|l| l.starts_with("size"));
+        assert_eq!(looks.count(), 1);
+    }
+
+    #[test]
+    fn a_full_card_is_refused_before_anything_is_written() {
+        let mut writer = writer(2048);
+        writer.disk.files.push(("F/icon.sys".into(), Vec::new()));
+        let id = writer.add(job("a", &[0; 2000]));
+        run(&mut writer);
+        assert_eq!(writer.take(id), Some(Err(SaveError::CardFull)));
+        assert_eq!(writer.disk.log, ["card", "size F/icon.sys", "size F/a"]);
+        // The same save fits where it replaces one of its size.
+        writer.disk.files.push(("F/a".into(), [1; 2000].into()));
+        let id = writer.add(job("a", &[0; 2000]));
+        run(&mut writer);
+        assert_eq!(writer.take(id), Some(Ok(())));
+    }
+
+    #[test]
+    fn a_failed_write_asks_the_card_why_and_the_next_save_goes_on() {
+        let mut writer = writer(1 << 20);
+        writer.disk.files.push(("F/icon.sys".into(), Vec::new()));
+        writer.disk.fails = Some("write F/a");
+        let a = writer.add(job("a", &[1]));
+        let b = writer.add(job("b", &[2]));
+        run(&mut writer);
+        assert_eq!(writer.take(a), Some(Err(SaveError::CardFull)));
+        assert_eq!(writer.take(b), Some(Ok(())));
+    }
+
+    #[test]
+    fn a_save_that_has_begun_is_ended_when_the_writer_goes() {
+        let mut writer = writer(1 << 20);
+        writer.add(job("a", &[1]));
+        writer.poll();
+        drop(writer); // `SlowCard` panics if a step is begun during another
+    }
+}

@@ -1,0 +1,20 @@
+[package]
+name = "thicket"
+description = "A small game seen from above whose every rule is the game's own: a gardener with five health clears a walled garden with a hoe and thrown ember jars. A beetle's shell takes a quarter of a blow, a mossling takes fire twice, spore pods burst when they die and set each other off a frame apart, a dewdrop heals, a hedge shelters from a blast, a friend is not hit, and the gardener comes back at the gate. Built on the rules library beside the engine (crates/rules), one kind a file."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+# The rules of the game (health, death and the like): a library beside the engine, not a
+# part of it. See crates/rules and docs/rules.md.
+rules = { path = "../../crates/rules" }
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

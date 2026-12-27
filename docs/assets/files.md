@@ -524,7 +524,7 @@ The first three were run with `./x pc launches --test`, where every run is a fir
 
 ### Console status
 
-Passed on a real PlayStation 2 before its latest change; not run there since.
+Its 6 checks passed on a real PlayStation 2 on 27 December 2026.
 
 ### Files
 

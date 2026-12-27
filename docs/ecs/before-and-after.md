@@ -113,7 +113,8 @@ gems: Query<(Entity, &GlobalTransform), With<Pickup>>,
 to find, not a gem that silently is no gem in one system out of three; the query goes
 over five gems and not over every prop of the level; the number of the property is
 parsed once, when the level is spawned. **It costs** what the first `app.property`
-brings into a program: 68 KiB in `bumps` and 69 KiB in `gleamway` on the console.
+brings into a program: about 106 KiB on the console (measured by adding one rule to
+`scene`; see [Program size](../inside/program-size.md#2-the-fix-features-become-jobs)).
 
 ## Walking by hand → an intent (`examples/hopper`)
 

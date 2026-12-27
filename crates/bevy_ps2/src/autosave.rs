@@ -20,6 +20,7 @@
 //! }
 //! ```
 use crate::savedata::SaveData;
+use crate::saves::{slot_file, slot_name};
 use crate::{SaveError, Saves, Text};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -56,6 +57,8 @@ enum Stage {
     Idle,
     /// The notice has been drawn this many times; the write comes after `lead_frames`.
     Lead(u32),
+    /// The save with this id is being written in the background.
+    Writing(u32),
     /// The write is done; the notice stays for this many more frames.
     Hold(u32),
 }
@@ -66,7 +69,8 @@ enum Stage {
 /// [`Autosave::request`] only notes what to save. The write happens in a later frame:
 /// once [`Autosave::interval_frames`] have passed since the last one, the notice shows
 /// for [`Autosave::lead_frames`] frames, then the save is written (the game stands
-/// still meanwhile, with the notice on screen), then the notice stays for
+/// still meanwhile, with the notice on screen, unless it is written
+/// [in the background](Autosave::in_background)), then the notice stays for
 /// [`Autosave::hold_frames`] more. The result arrives as an [`Autosaved`] message and
 /// stays in [`Autosave::last`].
 #[derive(Resource)]
@@ -79,12 +83,17 @@ pub struct Autosave {
     /// The fewest frames from one write to the next. A request made sooner waits; one
     /// made while another waits replaces it.
     pub interval_frames: u32,
+    /// Whether the game goes on while the card is written (see
+    /// [`Autosave::in_background`]).
+    pub background: bool,
     pending: Option<(Target, Vec<u8>)>,
     stage: Stage,
     /// Frames since the last write.
     since: u32,
     last: Option<Result<(), SaveError>>,
     writes: u32,
+    /// Whether the card's driver has been loaded for writing in the background.
+    awake: bool,
 }
 
 impl Default for Autosave {
@@ -95,11 +104,13 @@ impl Default for Autosave {
             lead_frames: 2,
             hold_frames: 50,
             interval_frames: 1500,
+            background: false,
             pending: None,
             stage: Stage::Idle,
             since: u32::MAX,
             last: None,
             writes: 0,
+            awake: false,
         }
     }
 }
@@ -113,6 +124,19 @@ impl Autosave {
             interval_frames,
             ..Default::default()
         }
+    }
+
+    /// The save is written while the game goes on, instead of the game standing still for
+    /// it: on a memory card the smallest save takes some forty frames. The notice stays
+    /// on screen until the card is done, and [`Autosave::hold_frames`] more. The files
+    /// and their order are the same.
+    ///
+    /// ```ignore
+    /// app.insert_resource(Autosave::default().in_background())
+    /// ```
+    pub fn in_background(mut self) -> Autosave {
+        self.background = true;
+        self
     }
 
     /// Asks for `data` to be stored under `name` (as [`Saves::store`] would) when the
@@ -188,10 +212,18 @@ impl SaveNotice {
 /// frame is drawn.
 fn run(
     mut autosave: ResMut<Autosave>,
-    saves: Option<ResMut<Saves>>,
+    mut saves: Option<ResMut<Saves>>,
     mut done: MessageWriter<Autosaved>,
 ) {
     let autosave = autosave.bypass_change_detection();
+    if autosave.background
+        && !autosave.awake
+        && let Some(saves) = &saves
+    {
+        // Wakes the card's driver while the game is still starting.
+        autosave.awake = true;
+        let _ = saves.free_space();
+    }
     autosave.since = autosave.since.saturating_add(1);
     match autosave.stage {
         Stage::Idle => {
@@ -199,36 +231,11 @@ fn run(
                 // The notice is drawn at the end of this frame for the first time.
                 autosave.stage = Stage::Lead(1);
             }
+            return;
         }
         Stage::Lead(drawn) if drawn < autosave.lead_frames => {
             autosave.stage = Stage::Lead(drawn + 1);
-        }
-        Stage::Lead(_) => {
-            // The frame on screen says what is happening: now the game may stand still.
-            let result = match (autosave.pending.take(), saves) {
-                (Some((Target::Name(name), data)), Some(mut saves)) => saves.store(&name, &data),
-                (
-                    Some((
-                        Target::Slot {
-                            slot,
-                            summary,
-                            stamp,
-                        },
-                        data,
-                    )),
-                    Some(mut saves),
-                ) => saves.store_slot(slot, &summary, stamp, &data),
-                // No `Saves` resource: nowhere to write to.
-                _ => Err(SaveError::NoCard),
-            };
-            autosave.last = Some(result);
-            autosave.writes += 1;
-            autosave.since = 0;
-            autosave.stage = match autosave.hold_frames {
-                0 => Stage::Idle,
-                frames => Stage::Hold(frames),
-            };
-            done.write(Autosaved(result));
+            return;
         }
         Stage::Hold(left) => {
             autosave.stage = if left > 1 {
@@ -236,8 +243,60 @@ fn run(
             } else {
                 Stage::Idle
             };
+            return;
         }
+        Stage::Lead(_) | Stage::Writing(_) => {}
     }
+    // The frame on screen says what is happening: now the card may be written.
+    let result = 'written: {
+        // No `Saves` resource: nowhere to write to.
+        let Some(saves) = &mut saves else {
+            break 'written Err(SaveError::NoCard);
+        };
+        let saves = saves.bypass_change_detection();
+        let id = match autosave.stage {
+            Stage::Writing(id) => id,
+            _ => {
+                let (name, data) = match autosave.pending.take() {
+                    Some((Target::Name(name), data)) => (name, data),
+                    Some((
+                        Target::Slot {
+                            slot,
+                            summary,
+                            stamp,
+                        },
+                        data,
+                    )) => (slot_name(slot), slot_file(&summary, stamp, &data)),
+                    None => break 'written Err(SaveError::NoCard),
+                };
+                match saves.begin(&name, data, false) {
+                    Ok(id) => id,
+                    Err(error) => break 'written Err(error),
+                }
+            }
+        };
+        if autosave.background {
+            saves.go_on();
+        } else {
+            // The game stands still for it.
+            saves.finish();
+        }
+        match saves.ended(id) {
+            Some(result) => result,
+            None => {
+                autosave.stage = Stage::Writing(id);
+                return;
+            }
+        }
+    };
+    autosave.last = Some(result);
+    autosave.writes += 1;
+    autosave.since = 0;
+    autosave.stage = match autosave.hold_frames {
+        0 => Stage::Idle,
+        frames => Stage::Hold(frames),
+    };
+    done.write(Autosaved(result));
 }
 
 /// Puts the words into every [`SaveNotice`]'s text when the notice comes on, and takes

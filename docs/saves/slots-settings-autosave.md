@@ -177,9 +177,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Reading a folder and
-  removing a file on the card are written from PS2SDK's headers and have never been
-  run.
+- Console status: **run on a real PlayStation 2** with a real memory card (the 21 checks of
+  `slots`, which read the folder and remove a file).
 - A slot's file is the game's bytes plus 14 bytes, the stamp (4), the summary (2 and
   its length) and a length (4). Like every save it takes whole pieces of 1024 bytes on
   a card.
@@ -349,10 +348,12 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **run on a real PlayStation 2** (the 21 checks of `slots`).
 - A game that does not add the plugin runs none of it.
-- The write is a few dozen bytes, but it is a write: the game stands still for it, as
-  for any save.
+- The write is a few dozen bytes, but it is a write: 700 to 760 ms on the card measured,
+  and the game stands still for it. Settings are always written that way, not
+  [in the background](../saves.md#writing-while-the-game-goes-on); an options screen can
+  bear it.
 - Each frame in which the resource was touched, the plugin makes its bytes once to
   compare them (a small allocation); in other frames it does nothing.
 
@@ -408,7 +409,8 @@ save. Then, by itself, after the game's `Update` systems in each frame:
    write, the notice comes on. The first request of a run does not wait: there has been
    no write yet;
 2. the notice is drawn for `lead_frames` frames (2; at least 1 is always used);
-3. the save is written. The game stands still, with the notice on screen;
+3. the save is written. The game stands still, with the notice on screen, unless the
+   autosave was made [`.in_background()`](../saves.md#writing-while-the-game-goes-on);
 4. the notice stays for `hold_frames` more frames (50), counting the frame of the
    write, so that it can be read even where a write takes no time;
 5. an [`Autosaved`](../reference.md#autosaved) message carries the result, and
@@ -452,6 +454,7 @@ If you draw the notice yourself (an icon, say), leave `SaveNotice` out and read
 | `lead_frames` | 2 | Frames the notice is drawn before the write. 0 counts as 1 |
 | `hold_frames` | 50 | Frames it stays from the write on; 0 takes it away in the frame of the write |
 | `interval_frames` | 1500 | The fewest frames from one write to the next |
+| `.in_background()` | off | The game goes on while the card is written |
 | `Autosave::new(lead, hold, interval)` | | The resource with other timings; insert it yourself and the plugin keeps it |
 | `request(name, bytes)`, `request_slot(slot, summary, stamp, bytes)` | | What to save when the next write is due; replaces a request that waits |
 | `showing()` | `false` | Whether the notice is due in this frame |
@@ -499,10 +502,11 @@ files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **run on a real PlayStation 2** (`slots`, `launches`).
 - A game that does not add the plugin runs none of it.
-- The game stands still during the write, with the notice on screen. Writing without
-  stopping the game is not done.
+- The game stands still during the write, with the notice on screen: 850 ms for 63 bytes.
+  `.in_background()` draws frames meanwhile
+  ([Writing while the game goes on](../saves.md#writing-while-the-game-goes-on)).
 - The bytes of a request are kept until they are written: one allocation per request,
   made by the game when it calls `to_bytes()`.
 
@@ -750,9 +754,9 @@ Edits to `examples/slots/src/lib.rs`; `git checkout examples/slots` puts it back
 
 ### Console status
 
-Not run on a console yet. On a console it makes about twenty small writes to the memory
-card on frame 3, so the picture will stand still there for a few seconds (the source's
-own estimate; not measured).
+Its 21 checks passed on a real PlayStation 2 with a real memory card (27 December 2026).
+On a console it makes about twenty small writes on frame 3, so the picture stands still
+there for a few seconds.
 
 ### Files
 

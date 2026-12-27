@@ -29,16 +29,17 @@ use alloc::vec::Vec;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
-use bevy_math::{Vec2, Vec3};
+use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::{
     Camera3d, CameraBlend, CameraPriority, CameraShake, Character, ClearColor, Collision, Color,
-    Controllers, Display, FirstPerson, FixedCamera, FollowCamera, FrameStats, Mesh, Mesh3d, Meshes,
-    Port, Ps2Plugin, Quad, RailCamera, Recording, SceneId, Scenes, Swing, Text, View,
+    Controllers, DeadZone, Display, FirstPerson, FixedCamera, FollowCamera, FrameStats, Mesh,
+    Mesh3d, Meshes, Port, Ps2Plugin, Quad, RailCamera, Recording, SceneId, Scenes, Swing, Text,
+    View,
 };
 use bevy_time::Time;
 use bevy_transform::components::Transform;
 use ps2_gs::readback::Snapshot;
-use ps2_rt::{println, test::Checks};
+use ps2_rt::{float::atan2, println, test::Checks};
 
 ps2_rt::entry!(main);
 
@@ -184,8 +185,13 @@ fn setup(
     mut commands: Commands,
     mut scenes: ResMut<Scenes>,
     mut meshes: ResMut<Meshes>,
+    mut controllers: ResMut<Controllers>,
     display: Res<Display>,
 ) {
+    // A stick that nobody touches does not rest at exactly zero, and without a dead zone
+    // the cameras that a stick turns would drift for as long as the game runs.
+    controllers.set_dead_zone(Port::ONE, DeadZone::new(0.2, 0.95));
+
     // The level: every box is a mesh to see and twelve triangles to bump into. Handing
     // the triangles to `Scenes` gives them a `SceneId`, as a level from Blender has.
     let mut triangles = Vec::new();
@@ -432,6 +438,17 @@ fn hud(cameras: Res<Cameras>, mut texts: Query<&mut Text, With<Hud>>) {
     }
 }
 
+/// The angle of the turn from one rotation to another, in radians, from the length of
+/// the vector part of their difference.
+///
+/// `Quat::angle_between` takes the arc cosine of a number just below 1, which turns the
+/// last bits of a float into a large angle: on a console, whose floats are cut off
+/// towards zero, it finds 0.0014 between a rotation and itself.
+fn turn_between(from: Quat, to: Quat) -> f32 {
+    let turn = to * from.inverse();
+    2.0 * atan2(turn.xyz().length(), turn.w.abs())
+}
+
 /// The checks. Most are about one frame of the script and are made on that frame;
 /// all are reported at `CHECK_FRAME`. This runs at the start of a frame, so what it
 /// sees is the frame before, as it was drawn.
@@ -629,7 +646,7 @@ fn checks(
         note!(
             "the blend ends on the fixed camera",
             near(seen.translation, CORNER, 1e-4)
-                && seen.rotation.angle_between(fixed.0.rotation) < 1e-3
+                && turn_between(seen.rotation, fixed.0.rotation) < 1e-3
                 && lens.fov_degrees == 40.0,
         );
         note!(
@@ -669,7 +686,7 @@ fn checks(
         "the shake has faded and the view is the camera's again",
         fixed.5.trauma == 0.0
             && near(seen.translation, CORNER, 1e-4)
-            && seen.rotation.angle_between(fixed.0.rotation) < 1e-3,
+            && turn_between(seen.rotation, fixed.0.rotation) < 1e-3,
     );
     t.check(
         "the camera in use is the one with the highest priority",

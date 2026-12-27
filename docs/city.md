@@ -191,7 +191,7 @@ In reading order:
 #### `src/tour.rs`: the tour and the checks
 
 A script takes the player 310 m east along the long street at 50 m a second (fast, so
-that the test is short) and stops four times. On the way a system in `First` notes
+that the test is short) and stops four times (at the corner until the camera has come to rest, and then with the clock standing still, so that every count is of the same view). On the way a system in `First` notes
 what happened; at the end 25 checks look at the notes.
 
 #### The pictures
@@ -240,22 +240,22 @@ What they prove, in groups:
 | At the start the last tiles are not in memory, at the end the first are not; all eight were loaded and two unloaded | The load radius: tiles come and go as the player crosses |
 | A bin 48 m away does not exist; it is spawned within 40 m; it exists for a while without being drawn, and is drawn within 30 m; it is gone again beyond 40 m | Spawn radius and draw distance of a prop, each at work by itself |
 | The orange bin, 80 m away, exists at the start and the plain one beside it does not; it is drawn from over 60 m, the plain one from under 30 m | A copy's own values win over the prop's |
-| The prop's 30 m, the copy's 70 m and the code's 70 m and 35 m are all there; nothing with a draw distance of its own was drawn beyond it or left out within it | The three ways to set a draw distance give the same component, and it holds (13,159 looks) |
+| The prop's 30 m, the copy's 70 m and the code's 70 m and 35 m are all there; nothing with a draw distance of its own was drawn beyond it or left out within it | The three ways to set a draw distance give the same component, and it holds (14,615 looks) |
 | The tower is coarse from far, in between at about 100 m and fine at about 45 m; the other tower is still in between at 50 m | Versions in files of their own, with each copy's own distances |
 | The hall's versions: coarse, in between, fine, and back | Versions made by the converter |
-| Every block and the hall showed the version its distance asks for, always | Versions made by hand, for every copy (32,238 looks) |
+| Every block and the hall showed the version its distance asks for, always | Versions made by hand, for every copy (36,438 looks) |
 | Every car was where the clock says in every frame; a car that was too far to draw drove on and came back into sight in its place; cars drove unseen | Not drawn is not stopped |
-| With the draw distance at 80 m, under half the triangles are drawn | What it saves: 1,170 of 2,875 at the corner |
-| Smaller pieces of ground: fewer triangles; a shorter distance: fewer triangles | 1,937, 1,170, 932 for 64, 32, 16 m; 1,586, 1,170, 986, 836 for 120, 80, 60, 40 m |
-| The fog draws nothing less | The same 42 meshes with and without it |
-| Meshes out of the camera's view are counted as that | The example's own count by the renderer's rule was the engine's in all 486 frames |
+| With the draw distance at 80 m, under half the triangles are drawn | What it saves: 1,236 of 2,786 at the corner |
+| Smaller pieces of ground: fewer triangles; a shorter distance: fewer triangles | 1,737, 1,236, 932 for 64, 32, 16 m; 1,586, 1,236, 986, 836 for 120, 80, 60, 40 m |
+| The fog draws nothing less | The same 43 meshes with and without it |
+| Meshes out of the camera's view are counted as that | The example's own count by the renderer's rule was the engine's in all 542 frames |
 | Pedestrians came from their spawners, and rested while not drawn | A boned figure from a `Spawner` inside a tile |
 | The world stayed within its memory | The tiles' and props' budgets, never exceeded |
 
 The tour also prints what is not a check: what it found for billboards and 2D sprites
 off the sides of the screen, the estimate of what is hidden behind buildings, and one
 number made of all the counts, which is the same in every run on the same machine
-(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#what-the-city-measured)
+(`0xbe9f7232` on a PC and in a browser). [The three distances](distances.md#what-the-city-measured)
 has them.
 
 ### Ideas to change
@@ -298,63 +298,65 @@ Three more to make yourself (these were not run for this page):
 
 | Feature or property | Where in this example |
 |---|---|
-| [Sprites](2d.md#sprites) | `Sprite` at `src/tour.rs` line 129; `TextureId` at `src/kinds/lamp.rs` line 28 |
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 226 |
+| [Sprites](2d.md#sprites) | `Sprite` at `src/tour.rs` line 132; `TextureId` at `src/kinds/lamp.rs` line 28 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 240 |
 | [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/kinds/pedestrian.rs` line 114; `.animation` at line 118 |
 | [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/kinds/pedestrian.rs` line 118 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/properties.json` |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 145 |
-| [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 259 |
-| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 156; `Properties` at line 259 |
-| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 188 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 154 |
+| [Behaviour from custom properties](blender-properties.md#behaviour-from-custom-properties) | `Properties` at `src/lib.rs` line 273 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 165; `Properties` at line 273 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 202 |
 | [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_City_0x0.glb` |
 | [`COL_<Name>` collections](blender/names.md#col_name-collections) | the file `assets/collision/COL_City_0x0.glb` |
 | [`PROP_<Name>` collections](blender/names.md#prop_name-collections) | the file `assets/props/PROP_Bin.glb` |
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
-| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 262 |
-| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `View` at `src/tour.rs` line 356 |
+| [A camera that follows](camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 276 |
+| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `View` at `src/tour.rs` line 370 |
 | [The character controller](characters.md#the-character-controller) | `Character` at `src/kinds/player.rs` line 44; `CharacterShape` at line 45 |
 | [The `MoveIntent`, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` properties](characters/from-blender.md#the-moveintent-walkspeed-runspeed-and-crouchspeed-properties) | `"RunSpeed"` at `src/kinds/player.rs` line 31 |
-| [Characters moved by intent](characters/intent.md) | `MoveIntent` at `src/tour.rs` line 108; `MoveRelativeTo` at `src/lib.rs` line 269; `FaceMovement` at `src/kinds/player.rs` line 43 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `.collision` at `src/tour.rs` line 773 |
-| [Rays](collision.md#rays) | `.ray` at `src/tour.rs` line 808 |
-| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 365 |
-| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 141 |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 142 |
-| [Draw distance: only what is near is drawn](draw-distance.md#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 156; `DrawWithin` at line 156; `OutOfDrawRange` at line 373 |
+| [Characters moved by intent](characters/intent.md) | `MoveIntent` at `src/tour.rs` line 111; `MoveRelativeTo` at `src/lib.rs` line 283; `FaceMovement` at `src/kinds/player.rs` line 43 |
+| [Level collision from Blender](collision.md#level-collision-from-blender) | `.collision` at `src/tour.rs` line 787 |
+| [Rays](collision.md#rays) | `.ray` at `src/tour.rs` line 822 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 379 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 150 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 151 |
+| [Draw distance: only what is near is drawn](draw-distance.md#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 165; `DrawWithin` at line 165; `OutOfDrawRange` at line 387 |
 | [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](draw-distance.md#the-drawdistance-drawradius-and-drawcell-properties) | `"DrawDistance"` in `assets/levels/LVL_City_1x0.glb`; `"DrawCell"` in `assets/levels/LVL_City_0x0.glb` |
-| [Fog by distance](effects/fog.md) | `Fog` at `src/lib.rs` line 125 |
-| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 280; `GamepadButton` at line 288 |
-| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 262 |
-| [The `Player` property](input/more.md#the-player-property) | `"Player"` at `src/lib.rs` line 257 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/tour.rs` line 114 |
+| [Fog by distance](effects/fog.md) | `Fog` at `src/lib.rs` line 134 |
+| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 294; `GamepadButton` at line 302 |
+| [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 276 |
+| [The `Player` property](input/more.md#the-player-property) | `"Player"` at `src/lib.rs` line 271 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/tour.rs` line 117 |
 | [The `PropSpawn` property](levels/placing.md#the-propspawn-property) | `"PropSpawn"` in `assets/levels/LVL_City_0x0.glb` |
 | [Messages and observers](lifecycle/messages.md) | `add_message` at `src/tour.rs` line 37 |
 | [Setup and teardown of one object](lifecycle/objects.md) | `Added` at `src/kinds/bin.rs` line 49 |
-| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 204; `Sun` at line 206 |
-| [A sky](lighting/shadows-and-sky.md#a-sky) | `Sky` at `src/lib.rs` line 203 |
-| [Level of detail by distance](lod.md#level-of-detail-by-distance) | `Lod` at `src/tour.rs` line 494; `lods_from_names` at `src/lib.rs` line 175 |
-| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `make-city.py` line 351; `lods_from_names` at `src/lib.rs` line 175 |
+| [Sub-states and pausing](lifecycle/pause.md) | `Virtual` at `src/tour.rs` line 105 |
+| [Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 218; `Sun` at line 220 |
+| [A sky](lighting/shadows-and-sky.md#a-sky) | `Sky` at `src/lib.rs` line 217 |
+| [Level of detail by distance](lod.md#level-of-detail-by-distance) | `Lod` at `src/measure.rs` line 183; `lods_from_names` at `src/lib.rs` line 184 |
+| [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `make-city.py` line 351; `lods_from_names` at `src/lib.rs` line 184 |
 | [The `LodDistance` property](lod.md#the-loddistance-property) | `"LodDistance"` in `assets/props/PROP_Block.glb` |
 | [Automatic levels of detail](lod/automatic.md) | `"LodLevels"` in `assets/props/PROP_Rotunda.glb` |
 | [The `LodLevels` property](lod/automatic.md#the-lodlevels-property) | `"LodLevels"` in `assets/props/PROP_Rotunda.glb` |
 | [The `LodTopTriangles` property](lod/automatic.md#the-lodtoptriangles-property) | `"LodTopTriangles"` in `assets/props/PROP_Rotunda.glb` |
 | [The `LodTriangles` property](lod/automatic.md#the-lodtriangles-property) | `"LodTriangles"` in `assets/props/PROP_Rotunda.glb` |
 | [The `LodDistances` property](lod/automatic.md#the-loddistances-property) | `"LodDistances"` in `assets/props/PROP_Rotunda.glb` |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 370; `Camera3d` at line 195 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 384; `Camera3d` at line 209 |
 | [The `Model` property](models.md#the-model-property) | `Model` at `src/kinds/pedestrian.rs` line 57 |
-| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/tour.rs` line 532 |
-| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 372 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/tour.rs` line 970 |
-| [A world in tiles](tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 160; `TileLoaded` at `src/tour.rs` line 37; `TileUnloaded` at line 38 |
-| [Memory: slots and budgets](tiles.md#memory-slots-and-budgets) | `.tile_budget` at `src/lib.rs` line 166; `.prop_budget` at line 167; `.stats` at line 398 |
-| [Two radii: loaded, then spawned](tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 163; `.load_radius` at line 162; `PieceSpawned` at `src/tour.rs` line 39; `PieceDespawned` at line 40 |
+| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/tour.rs` line 546 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 386 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/measure.rs` line 255 |
+| [A world in tiles](tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 169; `TileLoaded` at `src/tour.rs` line 37; `TileUnloaded` at line 38 |
+| [Memory: slots and budgets](tiles.md#memory-slots-and-budgets) | `.tile_budget` at `src/lib.rs` line 175; `.prop_budget` at line 176; `.stats` at line 412 |
+| [Two radii: loaded, then spawned](tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 172; `.load_radius` at line 171; `PieceSpawned` at `src/tour.rs` line 39; `PieceDespawned` at line 40 |
 | [The `SpawnRadius`, `LoadRadius` and `PropLodDistances` properties](tiles/radii.md#the-spawnradius-loadradius-and-proploddistances-properties) | `"SpawnRadius"` in `assets/levels/LVL_City_0x0.glb`; `"PropLodDistances"` in `assets/levels/LVL_City_2x0.glb` |
 | [Versions by distance](tiles/radii.md#versions-by-distance) | the file `assets/props/PROP_Tower_LOD1.glb` |
+| [Pause](ui/screens.md#pause) | `.pause` at `src/tour.rs` line 178 |
 | [The `InstanceOf` property](workflow/copies-and-rules.md#the-instanceof-property) | `"InstanceOf"` in `assets/levels/LVL_City_0x0.glb` |
 | [Fields](workflow/fields.md#fields) | `Field` at `src/kinds/bin.rs` line 25; `Fields` at line 28 |
-| [Kinds](workflow/kinds.md#kinds) | `.add_kind` at `src/lib.rs` line 147; `"Kind"` in `assets/levels/LVL_City_0x0.glb` |
-| [The `Spawner`, `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter` and `SpawnRespawn` properties](workflow/spawners.md#the-spawner-spawncount-spawnevery-spawnmaxalive-spawnscatter-and-spawnrespawn-properties) | `"Spawner"` in `assets/levels/LVL_City_0x0.glb`; `Spawner` at `src/lib.rs` line 157 |
+| [Kinds](workflow/kinds.md#kinds) | `.add_kind` at `src/lib.rs` line 156; `"Kind"` in `assets/levels/LVL_City_0x0.glb` |
+| [The `Spawner`, `SpawnCount`, `SpawnEvery`, `SpawnMaxAlive`, `SpawnScatter` and `SpawnRespawn` properties](workflow/spawners.md#the-spawner-spawncount-spawnevery-spawnmaxalive-spawnscatter-and-spawnrespawn-properties) | `"Spawner"` in `assets/levels/LVL_City_0x0.glb`; `Spawner` at `src/lib.rs` line 166 |
 
 - **Engine types:** [`Ambient`](reference.md#ambient),
   [`AnimationPlayer`](reference.md#animationplayer),
@@ -389,9 +391,10 @@ Three more to make yourself (these were not run for this page):
 
 ### Console status
 
-Built and checked on a PC and the web, and linked for the console (3,051 KiB of RAM of
-4,096). **Not run on a console yet**; what to run and measure there is in
-[console-todo/city.md](../console-todo/city.md).
+Its 25 checks passed on a real PlayStation 2 on 27 December 2026 (3,004 KiB of RAM of
+4,096), where it keeps 50 frames a second: 14.4 ms of work a frame at the street corner,
+of 20 ([the times](distances.md#timed-on-a-console)). What is still to be looked at there
+is in [console-todo/city.md](../console-todo/city.md).
 
 ### Files
 

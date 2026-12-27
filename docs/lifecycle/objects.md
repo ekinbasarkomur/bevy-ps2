@@ -309,13 +309,13 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `Added` at `examples/blast/src/lib.rs` line 353 | Dresses each barrel as it appears |
+| [`blast`](../blast/example.md#the-blast-example) | `Added` at `examples/blast/src/lib.rs` line 377 | Dresses each barrel as it appears |
 | [`city`](../city.md#the-city-example) | `Added` at `examples/city/src/kinds/bin.rs` line 49 | Paints each bin as it appears |
 | [`gallery`](../examples/gallery.md) | `Added` at `examples/gallery/src/lib.rs` line 210 | Starts the lamp's animation as it appears |
-| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Added` at `examples/hitboxes/src/lib.rs` line 250 | Hangs the hit area on the fencer once it is there |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Added` at `examples/hitboxes/src/lib.rs` line 254 | Hangs the hit area on the fencer once it is there |
 | [`lifecycle`](example.md#the-lifecycle-example) | `on_add` at `examples/lifecycle/src/lib.rs` line 143; `on_remove` at line 143; `add_observer` at line 343; `Added` at line 772; `RemovedComponents` at line 886 | A hook, an observer and `Added` on one star, side by side |
 | [`rally`](../examples/rally.md) | `Added` at `examples/rally/src/lib.rs` line 407 | Paints a car's body as it appears |
-| [`reactions`](../hits/reactions.md#the-reactions-example) | `Added` at `examples/reactions/src/lib.rs` line 463 | Starts the walk, and puts a sound on a foot |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `Added` at `examples/reactions/src/lib.rs` line 476 | Starts the walk, and puts a sound on a foot |
 | [`scene`](../examples/scene.md) | `Added` at `examples/scene/src/lib.rs` line 156 | Starts the lanterns' animation and the player's as they appear |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `on_add` at `examples/workflow/src/lib.rs` line 139; `add_observer` at line 204; `Added` at line 145 | Notes in which order a lamp's parts are ready |
 

@@ -9,7 +9,7 @@ that uses it. The long tour, which reads the code in order with every check expl
 is the game's own page: [`gleamway`](examples/gleamway.md).
 
 It passes its 33 checks on a PC and on the web, and is built for the console (its
-program takes 3,400 KiB of the 4,096 KiB a console program may take). It has
+program takes 3,230 KiB of the 4,096 KiB a console program may take). It has
 **not been run on a console yet**.
 
 ![The hamlet seen from behind the character: the hut, the windmill, a stone wall across the back with a wooden gate, a count and a bar in the top left corner, THE HAMLET in the top right](images/examples/gleamway-hamlet.png)

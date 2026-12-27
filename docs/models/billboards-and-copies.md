@@ -256,8 +256,8 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `Billboard` at `examples/city/src/tour.rs` line 532 | The lamps' glow |
-| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Billboard` at `examples/draw-distance/src/lib.rs` line 271 | A bush that goes out of range |
+| [`city`](../city.md#the-city-example) | `Billboard` at `examples/city/src/tour.rs` line 546 | The lamps' glow |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Billboard` at `examples/draw-distance/src/lib.rs` line 288 | A bush that goes out of range |
 | [`extras`](#the-extras-example) | `Billboard` at `examples/extras/src/lib.rs` line 241 | Seven: three upright cards, one that faces fully, one hidden inside a box, a soft one, and one that shows a `SpriteAnimation` |
 
 ### What it costs
@@ -446,9 +446,9 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Instances` at `examples/draw-distance/src/lib.rs` line 261 | A row of posts |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Instances` at `examples/draw-distance/src/lib.rs` line 278 | A row of posts |
 | [`extras`](#the-extras-example) | `Instances` at `examples/extras/src/lib.rs` line 228; `.repeated` at line 493 | A field of 120 crates that is one entity; then 500 crates as entities, as one `Instances` and as one repeated mesh, timed |
-| [`occluders`](../occluders.md#the-occluders-example) | `Instances` at `examples/occluders/src/lib.rs` line 393 | 90 bollards behind the blocks |
+| [`occluders`](../occluders.md#the-occluders-example) | `Instances` at `examples/occluders/src/lib.rs` line 405 | 90 bollards behind the blocks |
 | [`rope`](../rope.md#the-rope-example) | `Instances` at `examples/rope/src/lib.rs` line 214 | The links of every rope |
 
 ### What it costs
@@ -591,10 +591,10 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `Hidden` at `examples/city/src/lib.rs` line 372 | The two grounds of a tile that do not show |
-| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Hidden` at `examples/draw-distance/src/lib.rs` line 256 | A crate the game hides itself, kept apart from the distance |
-| [`occluders`](../occluders.md#the-occluders-example) | `Hidden` at `examples/occluders/src/lib.rs` line 475 | A block the game hid hides nothing |
-| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Hidden` at `examples/projectiles/src/lib.rs` line 412 | The rounds at rest in the magazine |
+| [`city`](../city.md#the-city-example) | `Hidden` at `examples/city/src/lib.rs` line 386 | The two grounds of a tile that do not show |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Hidden` at `examples/draw-distance/src/lib.rs` line 273 | A crate the game hides itself, kept apart from the distance |
+| [`occluders`](../occluders.md#the-occluders-example) | `Hidden` at `examples/occluders/src/lib.rs` line 491 | A block the game hid hides nothing |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Hidden` at `examples/projectiles/src/lib.rs` line 415 | The rounds at rest in the magazine |
 | [`walker`](../characters.md#the-walker-example) | `Hidden` at `examples/walker/src/lib.rs` line 313 | Hides the character, its body and its head when a wall brings the camera into the head; a box that starts hidden and is then shown proves that children are left out too |
 
 ### What it costs

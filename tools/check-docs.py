@@ -7,7 +7,9 @@ the file it points into (as GitHub names headings). Links to the web are not fet
 only listed with `--web`.
 
 Reference: every type the `bevy_ps2` crate exports (the `pub use` lines and `pub struct`
-in its lib.rs) must have a heading of its own in docs/reference.md.
+in its lib.rs) must have a heading of its own in docs/reference.md. The same for the
+library of game rules (crates/rules) and docs/rules-reference.md: every component,
+message and set it exports has a heading there, and nothing else has.
 
 Chapters: the book explains every example, Blender property and feature in a section of
 a chapter by topic (tools/doc-page.py starts one, and says how each is known).
@@ -37,6 +39,9 @@ a chapter by topic (tools/doc-page.py starts one, and says how each is known).
 - Every such property must also be listed in tools/engine-properties.json, the table the
   converter's checks and the Blender add-on go by; and what that table lists of today's
   engine must be named in docs/blender/in-the-game.md.
+- The properties the rules library describes (crates/rules) must have a section "The
+  `<Name>` property" in a chapter and be named in docs/blender/in-the-game.md too, and
+  must not be in the engine's table: they are the game's.
 
 Settings: every cargo feature of a crate in crates/, and every environment variable the
 build, the tools or a running game reads, must be named in docs/settings.md.
@@ -126,7 +131,25 @@ for name in sorted(exported - described):
 for name in sorted(described - exported):
     missing.append(name)
     print(f"docs/reference.md describes `{name}`, which bevy_ps2 does not export")
-
+# And the library of game rules beside it, in a page of its own. (Its plugins are named
+# in the entry of the rule they add, not in entries of their own.)
+rules_source = open(os.path.join(ROOT, "crates/rules/src/lib.rs"), encoding="utf-8").read()
+rules_exported = set(re.findall(r"^pub (?:struct|enum) (\w+)", rules_source, re.M))
+for names in re.findall(r"^pub use \w+::(?:\{([^}]*)\}|(\w+));", rules_source, re.M):
+    rules_exported.update(name.strip() for name in (names[0] or names[1]).split(",") if name.strip())
+rules_page = open(os.path.join(ROOT, "docs/rules-reference.md"), encoding="utf-8").read()
+rules_described = set(re.findall(r"^###+ `(\w+)`", rules_page, re.M))
+plugins = {name for name in rules_exported if name.endswith("Plugin")}
+for name in sorted(rules_exported - plugins - {"kind"} - rules_described):
+    missing.append(name)
+    print(f"docs/rules-reference.md has no heading for `{name}`")
+for name in sorted(rules_described - rules_exported):
+    missing.append(name)
+    print(f"docs/rules-reference.md describes `{name}`, which crates/rules does not export")
+for name in sorted(plugins | {"kind"}):
+    if f"`{name}" not in rules_page:
+        missing.append(name)
+        print(f"docs/rules-reference.md does not name `{name}`")
 
 
 def read(*parts):
@@ -180,6 +203,20 @@ for name in sorted(properties):
 for name, entry in sorted(listed.items()):
     if not entry.get("arrives_with") and f"`{name}" not in blender:
         undocumented.append(f"docs/blender/in-the-game.md does not name `{name}`, which tools/engine-properties.json lists")
+# The rules library's properties are registered and described by the game that uses them:
+# each has its section and is in the guide, and none is in the engine's table.
+rules_properties = set()
+for path in sorted(glob.glob(os.path.join(ROOT, "crates", "rules", "src", "*.rs"))):
+    source = open(path, encoding="utf-8").read().split("\nmod tests")[0]
+    rules_properties.update(re.findall(r'\bField::\w+\(\s*"([A-Z]\w*)"', source))
+    rules_properties.update(re.findall(r'\.property(?:_in_scene)?::<[^(\n]*>\("([A-Z]\w*)"\)', source))
+for name in sorted(rules_properties):
+    if name not in places["properties"]:
+        undocumented.append(f"the rules library's property `{name}` has no section in a chapter of docs/ (a heading \"The `{name}` property\")")
+    if f"`{name}" not in blender:
+        undocumented.append(f"docs/blender/in-the-game.md does not name the rules library's property `{name}`")
+    if name in listed:
+        undocumented.append(f"tools/engine-properties.json lists `{name}`, which is the rules library's")
 for name in doc_page.CONVENTIONS:
     if name not in places["properties"]:
         undocumented.append(f"the name Blender must use, \"{doc_page.CONVENTIONS[name]}\", has no section with that heading in a chapter of docs/")
@@ -244,10 +281,11 @@ if "--list" in sys.argv:
     print("Blender properties:", " ".join(sorted(properties)))
     print("features no example shows yet:", " ".join(unshown["features"]) or "none")
     print("properties no example shows yet:", " ".join(unshown["properties"]) or "none")
+    print("properties of the rules library:", " ".join(sorted(rules_properties)))
     print("cargo features:", " ".join(sorted(features)))
     print("environment variables:", " ".join(sorted(variables)))
 print(f"check-docs: {checked} links between files checked, {len(web)} web links not fetched, {len(dead)} dead; "
-      f"{len(exported)} bevy_ps2 types, {len(missing)} not matched in the reference; "
+      f"{len(exported)} bevy_ps2 types and {len(rules_exported)} of the rules library, {len(missing)} not matched in the reference; "
       f"{len(examples)} examples, {len(properties)} Blender properties and {len(places['features'])} features with a section each, "
       f"{quoted} blocks of code quoted from the repository, {len(features)} cargo features and "
       f"{len(variables)} environment variables, {len(undocumented)} not documented")

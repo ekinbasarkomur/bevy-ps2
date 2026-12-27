@@ -30,9 +30,10 @@ pub mod libc {
         /// Moves the read position; `whence` 0 = from the start, 2 = from the end.
         /// Returns the new position.
         pub fn lseek(fd: c_int, offset: c_int, whence: c_int) -> c_int;
-        /// Deletes a file. 0 on success. NOT YET RUN ON A CONSOLE.
+        /// Deletes a file. 0 on success, except that the ROM's
+        /// memory-card driver answers 0 for a file that is not there too.
         pub fn unlink(path: *const c_char) -> c_int;
-        /// Deletes an empty folder. 0 on success. NOT YET RUN ON A CONSOLE.
+        /// Deletes an empty folder. 0 on success.
         pub fn rmdir(path: *const c_char) -> c_int;
     }
     /// Heap statistics, as returned by [`mallinfo`]. All values in bytes unless noted.
@@ -169,8 +170,7 @@ pub mod debug {
 
 /// Folders through the console's basic file service (`fileio.h`, part of libkernel).
 /// The C library's `open`/`read`/`write` go through the same service.
-///
-/// NOT YET RUN ON A CONSOLE: the declarations follow PS2SDK's `ee/kernel/include/fileio.h`
+/// The declarations follow PS2SDK's `ee/kernel/include/fileio.h`
 /// and `common/include/io_common.h`.
 pub mod fio {
     use super::*;
@@ -189,8 +189,9 @@ pub mod fio {
         pub hisize: c_uint,
     }
 
-    /// One entry of a folder (`io_dirent_t`): 300 bytes.
-    #[repr(C)]
+    /// One entry of a folder (`io_dirent_t`): 300 bytes, on cache lines of its own (64
+    /// bytes each), because the I/O processor writes it straight into memory.
+    #[repr(C, align(64))]
     pub struct DirEntry {
         pub stat: Stat,
         /// The name, NUL-terminated.
@@ -213,9 +214,8 @@ pub mod fio {
 }
 
 /// The memory card (libmc; link with `-lmc`). Needs the IOP modules `rom0:SIO2MAN`,
-/// `rom0:MCMAN` and `rom0:MCSERV`.
-///
-/// NOT YET RUN ON A CONSOLE: the declarations follow PS2SDK's `ee/rpc/memorycard/include/libmc.h`.
+/// `rom0:MCMAN` and `rom0:MCSERV`. The
+/// declarations follow PS2SDK's `ee/rpc/memorycard/include/libmc.h`.
 pub mod mc {
     use super::*;
 
@@ -240,9 +240,29 @@ pub mod mc {
             free: *mut c_int,
             format: *mut c_int,
         ) -> c_int;
-        /// With `mode` 0: waits for the question asked last to be answered. Returns 1
-        /// when it is done; `result` then holds that question's own result.
+        /// With `mode` 0: waits for the call sent last to be answered. With 1: does not
+        /// wait, and returns 0 while the card is busy. Returns 1 when it is done; `result`
+        /// then holds that call's own result.
         pub fn mcSync(mode: c_int, cmd: *mut c_int, result: *mut c_int) -> c_int;
+        /// Opens a file (`/FOLDER/name`); `mode` is the C library's `open` flags. The
+        /// result is a handle, or negative. (Like all of these, it only sends the call:
+        /// 0 if it was sent, the result from [`mcSync`].)
+        pub fn mcOpen(port: c_int, slot: c_int, name: *const c_char, mode: c_int) -> c_int;
+        /// Closes a file, writing what the driver still held back.
+        pub fn mcClose(fd: c_int) -> c_int;
+        /// Moves the position; `origin` 0 = from the start, 2 = from the end. The result
+        /// is the new position.
+        pub fn mcSeek(fd: c_int, offset: c_int, origin: c_int) -> c_int;
+        /// Reads into `buffer`, which must have cache lines (64 bytes) of its own and be
+        /// left alone until the call is done. The result is how many bytes came.
+        pub fn mcRead(fd: c_int, buffer: *mut c_void, size: c_int) -> c_int;
+        /// Writes from `buffer`, which must stay unchanged until the call is done. The
+        /// result is how many bytes were written.
+        pub fn mcWrite(fd: c_int, buffer: *const c_void, size: c_int) -> c_int;
+        /// Creates a folder.
+        pub fn mcMkDir(port: c_int, slot: c_int, name: *const c_char) -> c_int;
+        /// Deletes a file (`/FOLDER/name`). The result is -4 if there is none.
+        pub fn mcDelete(port: c_int, slot: c_int, name: *const c_char) -> c_int;
     }
 }
 

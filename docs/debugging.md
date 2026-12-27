@@ -23,11 +23,10 @@ with the `debug` feature of `bevy_ps2`, and does something only where `DebugPlug
 added. The counters are different: [`FrameStats`](reference.md#framestats) is in every
 game that has `Ps2Plugin`.
 
-**The tools are not run on a console yet.** They pass their checks on a PC and in a
-browser (`examples/debugs`, 41 checks, and unit tests) and compile for the console.
-What they cost there has not been measured; the costs in this chapter are counts of
-what is sent to the graphics chip, and times on a PC, which say little about a console.
-The frame counters are run on a real PlayStation 2.
+Everything in this chapter passes its checks on a PC, in a browser and on a console
+(`examples/debugs`, 41 checks). What the overlay costs there is measured
+([below](#what-it-costs)); the other costs in this chapter are counts of what is sent to
+the graphics chip.
 
 | Want | Use | Cost |
 |---|---|---|
@@ -508,13 +507,13 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](blast/example.md#the-blast-example) | `DebugPlugin` at `examples/blast/src/lib.rs` line 221 | The shapes of its hits, drawn while debugging is on |
+| [`blast`](blast/example.md#the-blast-example) | `DebugPlugin` at `examples/blast/src/lib.rs` line 245 | The shapes of its hits, drawn while debugging is on |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 | Draws one of every shape, shows colliders, opens the overlay, flies the camera and stops, steps and slows the clock, from a script and a recording |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `DebugPlugin` at `examples/hitboxes/src/lib.rs` line 144 | The hit areas, drawn while debugging is on |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `DebugPlugin` at `examples/hitboxes/src/lib.rs` line 148 | The hit areas, drawn while debugging is on |
 | [`ledges`](climbing.md#the-ledges-example) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 | Draws the grab points near the character, and a cross where a vault or a grab would put the hands |
-| [`occluders`](occluders.md#the-occluders-example) | `DebugPlugin` at `examples/occluders/src/lib.rs` line 307; `DebugDraw` at line 575 | Lines from what is hidden to the block that hides it |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DebugPlugin` at `examples/projectiles/src/lib.rs` line 152 | The shapes of its hits, drawn while debugging is on |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `DebugPlugin` at `examples/reactions/src/lib.rs` line 206 | The hit area of its blade, drawn while debugging is on |
+| [`occluders`](occluders.md#the-occluders-example) | `DebugPlugin` at `examples/occluders/src/lib.rs` line 319; `DebugDraw` at line 591 | Lines from what is hidden to the block that hides it |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DebugPlugin` at `examples/projectiles/src/lib.rs` line 155 | The shapes of its hits, drawn while debugging is on |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `DebugPlugin` at `examples/reactions/src/lib.rs` line 219 | The hit area of its blade, drawn while debugging is on |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 | Draws the level's triangles near its ball and capsule, the capsule, and where each sweep stopped |
 | [`targets`](aim.md#the-targets-example) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 | Draws each shot's line as far as its hit, and the blade's capsule |
 
@@ -524,8 +523,8 @@ from the start, because its `draw` system asks for them every frame.
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. What it costs there has
-  not been measured.
+- Console status: **run on a real PlayStation 2** (the 41 checks of
+  [`debugs`](debugging/counters-and-example.md#the-debugs-example)).
 - With the feature off, nothing: none of the code is in the program.
 - With the feature on but nothing drawn and the overlay hidden: five systems that
   return at once, and nothing sent to the graphics chip.
@@ -533,8 +532,8 @@ from the start, because its `draw` system asks for them every frame.
   a ball 48, a collision triangle 3. The room for lines is set aside once: 32 bytes a
   line and 52 a label, so about 67 KB at the default size.
 - The overlay, shown: 20 filled rectangles and about 250 characters (one small sprite
-  each), and its numbers put together without allocating. On a PC that took 0.3 to
-  0.5 ms; **on a console it has not been measured**. The overlay says what it cost
+  each), and its numbers put together without allocating. On a console that takes
+  0.64 ms (`examples/debugs`), on a PC 0.3 to 0.5. The overlay says what it cost
   itself (`DEBUG DRAWING`), and its own time is part of the next frame's `WORK`. It is
   drawn straight to the screen, with no entities of its own, so it changes none of the
   counts it shows.

@@ -353,7 +353,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Delay` at `examples/gleamway/src/world.rs` line 445; `Cooldown` at line 342 | A `Cooldown` of 0.3 s between footsteps; a `Delay` that sends the gate's camera back and one that removes a popup |
 | [`guards`](sight/guards.md#the-guards-example) | `Delay` at `examples/guards/src/lib.rs` line 101 | How long a guard waits, searches and returns |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Timer` at `examples/lifecycle/src/lib.rs` line 195 | Rings once every half second |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `Delay` at `examples/reactions/src/lib.rs` line 419 | A crate that goes after a second |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Delay` at `examples/reactions/src/lib.rs` line 432 | A crate that goes after a second |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Delay` at `examples/tweens/src/lib.rs` line 247; `Cooldown` at line 236; `Timer` at line 145 | A delay that brings the stars, a cooldown on the fire button with its bar, a repeating `Timer` counted |
 
 ### What it costs

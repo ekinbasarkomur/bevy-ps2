@@ -281,7 +281,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 207 | The character's hat is unlit, so it has one colour from every side |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 213 | The character's hat is unlit, so it has one colour from every side |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `"emissiveFactor"` in `examples/dusk/assets/levels/LVL_Yard.glb` | The yard from Blender: three Emission materials (paving, stone, the lamp's glow) arrive baked |
 | [`embers`](particles/examples.md#the-embers-example) | `.unlit` at `examples/embers/src/lib.rs` line 204 | A helper `unlit` that makes meshes shown in exactly their own colour, for checks that read colours back |
 | [`fog`](effects/fog.md#the-fog-example) | `.unlit` at `examples/fog/src/lib.rs` line 116 | The ground is baked; the blocks on it are lit, and fog fades both |
@@ -520,7 +520,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](city.md#the-city-example) | `Ambient` at `examples/city/src/lib.rs` line 204; `Sun` at line 206 | Daylight and one sun, for the figures and the cars |
+| [`city`](city.md#the-city-example) | `Ambient` at `examples/city/src/lib.rs` line 218; `Sun` at line 220 | Daylight and one sun, for the figures and the cars |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Ambient` at `examples/dusk/src/lib.rs` line 100; `Sun` at line 189 | A dusk-blue and warm-brown ambient; its checks read the two suns that came from Blender |
 | [`fog`](effects/fog.md#the-fog-example) | `Ambient` at `examples/fog/src/lib.rs` line 148 | Inserts an `Ambient` part of the way through, to check that fog also fades meshes under coloured lights |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Ambient` at `examples/lantern/src/lib.rs` line 131; `Sun` at line 274 | A dark night ambient and one bluish sun spawned in code as moonlight; the switch its point light needs |

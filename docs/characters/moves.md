@@ -45,7 +45,7 @@ everything where it is and only changes what the character is walked *by*.
 
 One `insert` where the button is read. This is the player of `examples/moves`:
 
-From `examples/moves/src/lib.rs`, lines 547-568:
+From `examples/moves/src/lib.rs`, lines 550-571:
 
 ```rust
 // One move at a time. The way it faces is its −z.
@@ -91,7 +91,7 @@ Line by line:
   only knows that the game is moving the character. The game keeps what the move *is*,
   and sees that it is over when the component is gone:
 
-From `examples/moves/src/lib.rs`, lines 543-546:
+From `examples/moves/src/lib.rs`, lines 546-549:
 
 ```rust
 // A move is over when the engine has taken its override away.
@@ -115,7 +115,7 @@ removes it when it is over. So the game sees the move begin and end one `Update`
 The lunger of the example attacks in two parts: a short dash, then a recovery in which
 it stands. Its system gives the second override when the engine has removed the first:
 
-From `examples/moves/src/lib.rs`, lines 631-648:
+From `examples/moves/src/lib.rs`, lines 634-651:
 
 ```rust
 match *attack {
@@ -238,7 +238,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`moves`](#the-moves-example) | `MoveOverride` at `examples/moves/src/lib.rs` line 499 | The player's dash, slide and plunge, and the lunger's lunge and recovery |
+| [`moves`](#the-moves-example) | `MoveOverride` at `examples/moves/src/lib.rs` line 502 | The player's dash, slide and plunge, and the lunger's lunge and recovery |
 
 ### What it costs
 
@@ -275,12 +275,15 @@ it dies away: write it every frame, or count it down.
 
 ### The smallest working code: a hit's knock-back that walls stop
 
-`KnockOnHit` already knows how a blow's push dies away. On its own it moves the
+How a blow's push dies away is a rule of the game's, not the engine's. The library of
+rules beside the engine has one,
+[`KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit), added with its
+`KnockPlugin`. On its own it moves the
 `Transform` itself, through walls. With `.carried()` it only keeps the push in its
 `velocity` field and moves nothing. The struck figure of `examples/moves` has both
 components:
 
-From `examples/moves/src/lib.rs`, lines 400-409:
+From `examples/moves/src/lib.rs`, lines 403-412:
 
 ```rust
 let struck = commands
@@ -297,7 +300,7 @@ let struck = commands
 
 and three lines hand the push to the engine each frame:
 
-From `examples/moves/src/lib.rs`, lines 687-695:
+From `examples/moves/src/lib.rs`, lines 690-698:
 
 ```rust
 /// A hit's push, handed to the engine: the reaction keeps it (and slows it), the
@@ -342,6 +345,8 @@ All in `examples/moves/src/lib.rs`, each run with `./x pc moves --release --test
 - **It is pushed for ever**: a `MovePush` was written once and never cleared. The
   engine does not slow it. Copy it every frame from something that dies away, or count
   it down yourself.
+- **A `KnockOnHit` that does nothing**: it is the library's, and the game needs its
+  `KnockPlugin` as well.
 - **The push counts twice**: a `KnockOnHit` without `.carried()` beside a `MovePush` fed
   from it. The reaction moves the `Transform` and the engine walks the character by the
   same velocity.
@@ -358,7 +363,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`moves`](#the-moves-example) | `MovePush` at `examples/moves/src/lib.rs` line 405 | Carries the push of a trap's hit, so that the wall behind the struck figure stops it |
+| [`moves`](#the-moves-example) | `MovePush` at `examples/moves/src/lib.rs` line 408 | Carries the push of a trap's hit, so that the wall behind the struck figure stops it |
 
 ### What it costs
 
@@ -375,7 +380,7 @@ steps to get going want the speed to change at a rate.
 
 ### The smallest working code
 
-From `examples/moves/src/lib.rs`, lines 367-375:
+From `examples/moves/src/lib.rs`, lines 370-378:
 
 ```rust
 // The pair. `Momentum` is the whole difference between them.
@@ -451,7 +456,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`moves`](#the-moves-example) | `Momentum` at `examples/moves/src/lib.rs` line 372 | On the dark one of a pair that wish the same in the same frames: it trails by half a metre |
+| [`moves`](#the-moves-example) | `Momentum` at `examples/moves/src/lib.rs` line 375 | On the dark one of a pair that wish the same in the same frames: it trails by half a metre |
 
 ### What it costs
 
@@ -522,42 +527,42 @@ insert overrides; `trap` writes a hit and `carry` hands its push on; `tally` and
 `watch` read what the engine reports. The clock steps one television frame at 60 a
 second (`Region::Ntsc`, `Clock::Frame`), so the same moves happen on every machine.
 
-From `examples/moves/src/lib.rs`, lines 246-269:
+From `examples/moves/src/lib.rs`:
 
 ```rust
-.add_plugins(Ps2Plugin)
-.insert_resource(ClearColor(SKY))
-.init_resource::<Story>()
-// The trap writes hits itself, perhaps before anything that listens exists.
-.add_message::<HitLanded>()
-.add_systems(Startup, setup)
-.add_systems(
-    Update,
-    (
-        start_script,
-        control,
-        twin,
-        pair,
-        lunger,
-        trap,
-        carry,
-        tally,
-        watch,
-        hud,
-    )
-        .chain(),
-)
-.add_systems(First, checks)
-.run();
+        // (The plugin also makes the message of a hit known: the trap writes hits itself,
+        // perhaps before anything that sends one exists.)
+        .add_plugins((Ps2Plugin, KnockPlugin))
+        .insert_resource(ClearColor(SKY))
+        .init_resource::<Story>()
+        .add_systems(Startup, setup)
+        .add_systems(
+            Update,
+            (
+                start_script,
+                control,
+                twin,
+                pair,
+                lunger,
+                trap,
+                carry,
+                tally,
+                watch,
+                hud,
+            )
+                .chain(),
+        )
+        .add_systems(First, checks)
+        .run();
 ```
 
-`add_message::<HitLanded>()` is there because `trap` writes that message whether or not
-anything that reads it exists yet (the same rule as for
-[`Landed`](intent.md#moments-messages)).
+`trap` writes a `HitLanded` whether or not anything that sends one exists yet. The
+library's `KnockPlugin` makes that message known; without it the game would call
+`bevy_ps2::expect_hits` (the same rule as for [`Landed`](intent.md#moments-messages)).
 
 **The numbers** are constants at the top: each move's speed and time.
 
-From `examples/moves/src/lib.rs`, lines 53-69:
+From `examples/moves/src/lib.rs`, lines 56-72:
 
 ```rust
 /// The player's moves. A dash: metres a second, and for how many seconds.
@@ -586,7 +591,7 @@ above ([`Momentum`](#speed-that-builds-up-and-runs-out-momentum),
 [`MovePush`](#the-smallest-working-code-a-hits-knock-back-that-walls-stop)). The crate
 has the same reaction without `.carried()` and no `MoveIntent`:
 
-From `examples/moves/src/lib.rs`, lines 413-418:
+From `examples/moves/src/lib.rs`, lines 416-421:
 
 ```rust
 commands.spawn((
@@ -602,7 +607,7 @@ commands.spawn((
 quoted under [Two moves in a row](#two-moves-in-a-row-and-holding-still). **`pair`**
 writes the same wish into both blue walkers:
 
-From `examples/moves/src/lib.rs`, lines 598-602:
+From `examples/moves/src/lib.rs`, lines 601-605:
 
 ```rust
 for (who, mut intent) in &mut walkers {
@@ -619,7 +624,7 @@ answer it; **`carry`** is quoted [above](#the-smallest-working-code-a-hits-knock
 **`tally` and `watch`** read `Jumped`, `Landed` and `Changed<CharacterState>` as in
 `motor`. `watch` also counts the frames the dark walker was `Idle` and still moving:
 
-From `examples/moves/src/lib.rs`, lines 733-738:
+From `examples/moves/src/lib.rs`, lines 736-741:
 
 ```rust
 if let Some(momentum) = momentum
@@ -638,7 +643,7 @@ the trap go by the same frame numbers.
 **`checks`** runs in `First`, so it sees the world as the frame before left it. On
 every frame it compares the state with the component, for everyone:
 
-From `examples/moves/src/lib.rs`, lines 843-849:
+From `examples/moves/src/lib.rs`, lines 846-852:
 
 ```rust
 // As the engine left the last frame: `Driven` exactly while an override is there
@@ -652,7 +657,7 @@ for (_, _, _, &state, _, overridden) in &cast {
 
 and at the frame each part ends it notes one result, for example the dash's distance:
 
-From `examples/moves/src/lib.rs`, lines 895-902:
+From `examples/moves/src/lib.rs`, lines 898-905:
 
 ```rust
 at::DASH_OVER => {
@@ -711,26 +716,26 @@ the same file:
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 431 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 246 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 321 |
-| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 348; `CharacterShape` at line 349 |
-| [Characters moved by intent](intent.md) | `MoveIntent` at `src/lib.rs` line 346; `CharacterState` at line 224; `FaceMovement` at line 347 |
-| [A velocity in place of the wish: `MoveOverride`](#a-velocity-in-place-of-the-wish-moveoverride) | `MoveOverride` at `src/lib.rs` line 499 |
-| [A velocity on top: `MovePush`](#a-velocity-on-top-movepush) | `MovePush` at `src/lib.rs` line 405 |
-| [Speed that builds up and runs out: `Momentum`](#speed-that-builds-up-and-runs-out-momentum) | `Momentum` at `src/lib.rs` line 372 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 338 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 461 |
-| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 241; `Region` at line 242 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 243 |
-| [Health and damage](../hits.md#health-and-damage) | `Damage` at `src/lib.rs` line 679; `HitLanded` at line 250 |
-| [A push: `KnockOnHit`](../hits/reactions.md#a-push-knockonhit) | `KnockOnHit` at `src/lib.rs` line 406; `.with_knock` at line 679 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 518; `GamepadButton` at line 542 |
-| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 440 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 152; `self_play` at line 439 |
-| [Messages and observers](../lifecycle/messages.md) | `add_message` at `src/lib.rs` line 250; `MessageWriter` at line 659 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 305; `Camera3d` at line 421; `Light` at line 181 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 1002 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 434 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 251 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 324 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 351; `CharacterShape` at line 352 |
+| [Characters moved by intent](intent.md) | `MoveIntent` at `src/lib.rs` line 349; `CharacterState` at line 227; `FaceMovement` at line 350 |
+| [A velocity in place of the wish: `MoveOverride`](#a-velocity-in-place-of-the-wish-moveoverride) | `MoveOverride` at `src/lib.rs` line 502 |
+| [A velocity on top: `MovePush`](#a-velocity-on-top-movepush) | `MovePush` at `src/lib.rs` line 408 |
+| [Speed that builds up and runs out: `Momentum`](#speed-that-builds-up-and-runs-out-momentum) | `Momentum` at `src/lib.rs` line 375 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 341 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 464 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 244; `Region` at line 245 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 246 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 521; `GamepadButton` at line 545 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 443 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 155; `self_play` at line 442 |
+| [Messages and observers](../lifecycle/messages.md) | `MessageWriter` at `src/lib.rs` line 662 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 308; `Camera3d` at line 424; `Light` at line 184 |
+| [Health and damage](../rules/health.md#health-and-damage) | `Damage` at `src/lib.rs` line 682; `HitLanded` at line 662 |
+| [A push: `KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit) | `KnockOnHit` at `src/lib.rs` line 409; `.with_knock` at line 682 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 1005 |
 
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character),
@@ -744,7 +749,7 @@ the same file:
   [`FaceMovement`](../reference.md#facemovement),
   [`FrameStats`](../reference.md#framestats),
   [`HitLanded`](../reference.md#hitlanded), [`Jumped`](../reference.md#jumped),
-  [`KnockOnHit`](../reference.md#knockonhit), [`Landed`](../reference.md#landed),
+  [`KnockOnHit`](../rules-reference.md#knockonhit), [`Landed`](../reference.md#landed),
   [`Mesh`](../reference.md#mesh), [`Mesh3d`](../reference.md#mesh3d),
   [`Meshes`](../reference.md#meshes), [`Momentum`](../reference.md#momentum),
   [`MoveIntent`](../reference.md#moveintent),

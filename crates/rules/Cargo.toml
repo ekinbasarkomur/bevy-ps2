@@ -1,0 +1,15 @@
+[package]
+name = "rules"
+description = "Game rules built on the engine's messages, kept outside the engine: health, parts that hurt more, kinds of damage and resistance, teams, being pushed by a hit, what happens at a death, coming back, pick-ups. A library the examples use and the guide docs/rules.md teaches: depend on it or copy the files you want."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }

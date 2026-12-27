@@ -33,7 +33,11 @@
 //! occlusion on and off and the two pictures are compared. In the PC's window and on
 //! the web page the camera is the player's; F1 (or "Play by itself" on the page) starts
 //! the walk.
+//!
+//! Built with `--features=measure`, the camera goes from place to place instead and the
+//! run prints the microseconds of a frame with occlusion off and on (`src/measure.rs`).
 #![no_std]
+#![cfg_attr(feature = "measure", allow(dead_code))]
 extern crate alloc;
 use alloc::format;
 use alloc::vec::Vec;
@@ -50,6 +54,9 @@ use bevy_ps2::{
 use bevy_transform::components::{GlobalTransform, Transform};
 use ps2_gs::readback::Snapshot;
 use ps2_rt::{println, test::Checks};
+
+#[cfg(feature = "measure")]
+mod measure;
 
 ps2_rt::entry!(main);
 
@@ -299,9 +306,14 @@ fn main() {
     .insert_resource(settings())
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
-    .add_systems(Startup, setup)
-    .add_systems(Update, (script, control, slide, sway, hud).chain())
-    .add_systems(First, (note, checks).chain());
+    .add_systems(Startup, setup);
+    #[cfg(not(feature = "measure"))]
+    app.add_systems(Update, (script, control, slide, sway, hud).chain())
+        .add_systems(First, (note, checks).chain());
+    // (For the times in the documentation only: see `src/measure.rs`.)
+    #[cfg(feature = "measure")]
+    app.add_systems(Update, (slide, sway))
+        .add_plugins(measure::plugin);
     #[cfg(feature = "debug")]
     {
         app.add_plugins(bevy_ps2::DebugPlugin)
@@ -446,15 +458,19 @@ fn on_at(frame: u32) -> bool {
     }
 }
 
+/// The camera at one of the places.
+fn eye_at_place(number: usize) -> Transform {
+    let place = &PLACES[number];
+    Transform::from_translation(place.eye).looking_at(place.look, place.up)
+}
+
 /// Where the script's camera is at a frame.
 fn eye_at(frame: u32) -> Transform {
     if let Some((number, _)) = place_of(frame) {
-        let place = &PLACES[number];
-        return Transform::from_translation(place.eye).looking_at(place.look, place.up);
+        return eye_at_place(number);
     }
     if frame >= WALK_TO {
-        let place = &PLACES[ALONG];
-        return Transform::from_translation(place.eye).looking_at(place.look, place.up);
+        return eye_at_place(ALONG);
     }
     // The walk: along the middle of the street, looking from side to side, 55 degrees
     // each way, once in 280 frames.

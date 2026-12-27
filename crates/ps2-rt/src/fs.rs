@@ -481,8 +481,12 @@ mod imp {
 
     /// Deletes a file. One that is not there is an error.
     ///
-    /// NOT YET RUN ON A CONSOLE.
+    /// Run on a console for the memory card only.
     pub fn remove(path: &str) -> Result<(), Error> {
+        // The file service answers "removed" for a card whether there was a file or not.
+        if path.starts_with("mc0:") {
+            return crate::card::remove(path);
+        }
         let buf = c_path(path)?;
         let code = unsafe { libc::unlink(buf.as_ptr() as *const c_char) };
         // The file service in the console's ROM is known to leave an empty folder of
@@ -494,8 +498,15 @@ mod imp {
 
     /// The files in a folder (not its folders), in no particular order.
     ///
-    /// NOT YET RUN ON A CONSOLE.
+    /// Run on a console for the memory card only.
     pub fn list(path: &str) -> Result<Vec<Entry>, Error> {
+        if path.starts_with("mc0:") {
+            return crate::card::between(|| list_now(path));
+        }
+        list_now(path)
+    }
+
+    fn list_now(path: &str) -> Result<Vec<Entry>, Error> {
         use ps2_sys::fio;
         let buf = c_path(path)?;
         let fd = unsafe { fio::fioDopen(buf.as_ptr() as *const c_char) };
@@ -503,7 +514,9 @@ mod imp {
             return Err(Error(fd));
         }
         let mut entries = Vec::new();
-        // One entry (300 bytes), filled in again for each file.
+        // One entry (300 bytes), filled in again for each file. The I/O processor writes
+        // it into memory behind the CPU's cache, so its cache lines must be its own: when
+        // they were shared with other variables, every name read as empty.
         let mut entry: fio::DirEntry = unsafe { core::mem::zeroed() };
         let result = loop {
             match unsafe { fio::fioDread(fd, &mut entry) } {

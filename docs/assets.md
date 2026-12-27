@@ -345,6 +345,7 @@ this sentence):
 | [`states`](animation/states.md#the-states-example) | the file `examples/states/assets/characters/CH_States.glb` | The figure and its animations |
 | [`streaming`](tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/collision/COL_Meadow.glb` | The meadow's collision; its props |
 | [`surfaces`](effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` | One level |
+| [`thicket`](rules/thicket.md#the-thicket-example) | the file `examples/thicket/assets/properties.json` | What its kinds and the library's properties say of themselves, written by `./x properties` for the Blender add-on |
 | [`workflow`](workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/properties.json` | The list of its kinds and fields, written by the build |
 
 A game made with `./x new` starts with a copy of `scene`'s `assets/` and `art/`.

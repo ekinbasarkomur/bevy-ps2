@@ -7,59 +7,131 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 ## [Unreleased]
 
 Large worlds: tiles streamed around the player, objects and props by distance, versions
-by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
-on a console yet**.
+by distance. Built and checked on a PC and the web, and linked for the console. The draw
+distance, the occluders, the blasts and the city have run on a console and are timed
+there; **the rest has not**, unless its entry says so.
+
+### Breaking
+- **The rules of a game are no longer in the engine.** Health, death, teams,
+  resistance, the names of kinds of damage, the scale of a part, the push of a hit and
+  what a death sets off came to `develop` after 0.12.0 as parts of `bevy_ps2`. They are
+  rules, and not every game's, so they left before they were ever released. A game
+  built on 0.12.0 has nothing to change. One built on `develop` since then gets them
+  from the library beside the engine, `crates/rules`, under the same names, with the
+  same fields, in the same frames:
+
+  1. In `Cargo.toml`: `rules = { path = "<the engine>/crates/rules" }`.
+  2. `use rules::{Health, Died, ..}` in place of `use bevy_ps2::{Health, Died, ..}`.
+  3. Add the plugin of each rule you use. A component whose plugin is missing does
+     nothing.
+  4. If a Blender file sets the properties: one call for each rule in place of
+     `app.property::<..>(..)`.
+
+  | Was in `bevy_ps2` | Now | Plugin | From Blender |
+  |---|---|---|---|
+  | `Health`, `Hurt`, `Died` | `rules::` the same | `HealthPlugin` | `rules::health::properties(&mut app)` |
+  | `Hurtbox::of(owner).scaled(2.0)` | `Hurtbox::of(owner)` (the engine's) with `rules::HurtScale(2.0)` beside it | `HurtScalePlugin` | `rules::part::properties` |
+  | `Team` | `rules::Team` | none | `rules::team::properties` |
+  | `Resistance` | `rules::Resistance` | `ResistancePlugin` | `rules::resist::properties` |
+  | `Damage::PHYSICAL`, `FIRE`, `OWN` | `rules::kind::PHYSICAL`, `FIRE`, `OWN` | | |
+  | `KnockOnHit` | `rules::KnockOnHit` | `KnockPlugin` | `rules::knock::properties` |
+  | `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath` | `rules::` the same | `SoundOnDeathPlugin`, `BurstOnDeathPlugin`, `DespawnOnDeathPlugin` | `rules::death::properties`, or `sound_`, `burst_` and `despawn_properties` |
+  | `BlastOnDeath` | `rules::BlastOnDeath` | `BlastOnDeathPlugin` | `rules::blast::properties` |
+
+  One thing behaves differently: a blast that reaches several parts of one body counts
+  by the nearest part, and `HurtScale` then scales that hit. Before, it counted by the
+  part that took most after scaling. The checks of `hitboxes`, `projectiles`,
+  `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
-- **Blasts: damage over an area that falls off with distance.** `Blast { radius,
-  damage, falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life,
-  despawn }` on an entity with a `Transform` hits every collider its filter sees
-  within `radius`, once, by `damage × share` for the distance to the nearest point of
-  the collider's shape: whole within `inner`, then down to `edge` at the radius in a
-  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
-  (`Damage::knock`) falls off the same way and points away from the middle, so a
-  `KnockOnHit` on a target throws it outwards. It is applied once and its entity
-  despawned, or again and again (`Blast::burning(every, life)`: a patch of fire). The
-  owner and its `Team` are spared unless told otherwise; a body of `Hurtbox` parts
-  counts once, by the part that takes most; with `.blocked_by_walls()`
-  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
-  middle to it. Each target gets the usual `HitLanded`, so `Health` and every reaction
-  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
-  share; each application sends a `Blasted` (the place for the flash and the sound).
-  Two components set a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a
-  `Projectile` or a `Shoot`, at the point of each hit and where a projectile ends, in
-  the frame of the contact (a burning blade is the plain blade plus this one
-  component; a rocket is a projectile plus it), and **`BlastOnDeath`** on something
-  with `Health`, in the frame after it died, so a row of barrels goes up one frame a
-  link. From Blender: the properties `Blast`, `BlastOnHit` and `BlastOnDeath` (the
-  radius) with `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`,
-  `BlastFalloff`, `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and
-  `BlastLife` beside them. With the `debug` feature, `draw_blasts` and
-  `DebugDraw::blast` show them. The jobs are enlisted by the first component of each
-  kind: a game without one has none of the code (`hello`, `quads` and `rally` are byte
-  for byte as they were, on the console and the web). The first blast adds 68 KiB to
-  a console program that already has hit areas and health, 87 KiB to one with neither
-  (measured in `hitboxes` and `quads`); about half of it is Bevy's code for making
-  three messages known. `BlastOnDeath` alone adds 61 KiB, `BlastOnHit` alone 70, all
-  three together 103; walls add 0.5 to 5.
-  ([Blasts](docs/blast.md).) **Not run on a console yet.**
-- **Kinds of damage, and resistance.** `Damage::PHYSICAL` (0, what a `Damage` is
-  unless told otherwise), `Damage::FIRE` (1) and `Damage::OWN` (4, the first number
-  that is a game's to name) for `Damage::kind`, and `Resistance` on a target: the
-  share it takes of each of eight kinds (`Resistance::NONE.taking(Damage::FIRE,
-  0.5)`), applied to every hit's amount before `Health` takes it, whatever sent the
-  hit. From Blender: `Resistance` (the share) with `ResistanceKind`. A game without a
-  `Resistance` has none of the code and its hits are untouched; the first one adds
-  6 KiB to a console program. ([Kinds of damage](docs/blast/kinds-of-damage.md#resistance-a-share-of-each-kind).)
-  **Not run on a console yet.**
-- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7
-  metres away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is
-  sheltered; one is pushed 15 cm straight away; the owner is not hurt), a patch that
-  burns five times where it went off, a burning blade beside a plain one (10 and 12
-  of fire on the one it touches, 7.4 on the one beside, half on one with a
-  `Resistance`), a rocket that bursts on a dummy and one at a wall, and three barrels
-  made by Blender properties that go up a frame apart. Twenty-six checks, on a PC and
+- **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
+  a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
+  line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
+  none of it. What they gave on a console is in the guides, and the table "Starting
+  values" of [The three distances](docs/distances.md#starting-values) rests on it.
+- **Saves written in the background.** A memory card takes 0.7 to 0.9 seconds for the
+  smallest save, and `Saves::store` stops the game for it.
+  `Autosave::default().in_background()` writes the autosave while the game goes on, and
+  `Saves::store_in_background` (with `BackgroundSavesPlugin`, and a `SaveWritten` message
+  for the result) does it for a game's own saves. The same files are written in the same
+  order with the same errors: `store` runs the same code and waits for it. Several saves
+  wait for each other, `load` gives what is on its way, `store` and `delete` wait for
+  the rest, and the end of the program waits for the file being written. Opt-in: an
+  `Autosave` stops the game as before unless told otherwise. On a console `examples/saves`
+  writes 20,000 bytes in 79 frames, with 2.9 ms of work in the longest of them. `slots`,
+  `launches` and `gleamway` have not run on a console since. On a PC
+  and the web a file is still written at once. ([Writing while the game goes
+  on](docs/saves.md#writing-while-the-game-goes-on).)
+- `ps2_rt::card`: the memory card's own service, for work that goes on while the game
+  runs. `Snapshot::row` reads one row of the picture back instead of all of it.
+- **A library of game rules beside the engine: `crates/rules`.** What a hit means,
+  written with nothing but what a game's own code can use: `Health` with a time without
+  harm, `Hurt` and `Died`; `HurtScale`; `Resistance` and names for two kinds of damage;
+  `Team`; `KnockOnHit`; `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath`,
+  `BlastOnDeath`; and, new, `HealOnTouch` (a pick-up that heals) and `ComeBack` with
+  `TellRevived` and the message `Revived` (the dead stand up again, at a place the game
+  names; `Health::revive`, `Health::reset`). One short file and one plugin a rule, to
+  depend on or to copy: a game has the code of the rules it adds. The sets `RuleSet`
+  say when they run, so that a rule of your own goes between them. Their Blender
+  properties are registered by the game and written into its `assets/properties.json`,
+  where the add-on finds them under "Rules". Guides:
+  [Rules are yours](docs/rules.md), step by step with every snippet compiled, and
+  [the library's reference](docs/rules-reference.md). What belongs in the engine and
+  what does not is now written in `CONTRIBUTING.md` and `docs/ARCHITECTURE.md`. **Not
+  run on a console yet.**
+- **What the engine gained so that rules can live outside it.** `HitGate { key, sends }`:
+  a number on each side and a function of the game's, asked before a hit is sent, so
+  that a projectile flies through a friend without using up a pierce. `HitSides`: the
+  engine's own questions about the two sides of a hit, for a system that sends hits
+  itself. `Blasts::set_off`: a blast from any system. `Cue::named`: a sound by its
+  file's name. `expect_hits` and `expect_blasts`: the engine's messages made known
+  before anything sends one. `Blast::from_properties`. A game that uses none has none
+  of their code.
+- **`examples/thicket`: a small game whose every rule is the game's own.** A gardener
+  with five health clears a walled garden with a hoe and thrown ember jars: a beetle
+  whose shell takes a quarter of a blow, mosslings that take fire twice (a hedge
+  shelters one), pods that burst when they die and go up a frame apart, a dewdrop that
+  heals, a scarecrow on the gardener's side set up in Blender alone, dying, and coming
+  back at the gate. One kind a file; plays itself by a script; 29 checks on a PC and
   the web. **Not run on a console yet.**
+- **Blasts: damage over an area that falls off with distance.** `Blast { radius, damage,
+  falloff, inner, edge, filter, owner, hurts_owner, spare, walls, every, life, despawn
+  }` on an entity with a `Transform` hits every collider its filter sees within
+  `radius`, once, by `damage × share` for the distance to the nearest point of the
+  collider's shape: whole within `inner`, then down to `edge` at the radius in a
+  straight line (`Falloff::Linear`), an S (`Smooth`) or not at all (`None`); the push
+  (`Damage::knock`) falls off the same way and points away from the middle, so the rules
+  library's `KnockOnHit` on a target throws it outwards. It is applied once and its
+  entity despawned, or again and again (`Blast::burning(every, life)`: a patch of fire).
+  The owner is spared unless told otherwise, and always whom its `HitGate` refuses; a
+  body of `Hurtbox` parts counts once, by the nearest part; with `.blocked_by_walls()`
+  (`BlastWalls::LEVEL`) a target is sheltered when the level is in the line from the
+  middle to it. Each target gets the usual `HitLanded`, so health and every reaction
+  work unchanged, and a `BlastHit` beside it with the middle, the distance and the
+  share; each application sends a `Blasted` (the place for the flash and the sound). A
+  component sets a blast off for you: **`BlastOnHit`** beside a `Hitbox`, a `Projectile`
+  or a `Shoot`, at the point of each hit and where a projectile ends, in the frame of
+  the contact (a burning blade is the plain blade plus this one component; a rocket is a
+  projectile plus it). A system of the game's does it with the parameter **`Blasts`**
+  (`set_off(&blast, centre, source, level)`): the rules library's `BlastOnDeath` is five
+  lines on it. From Blender: the properties `Blast` and `BlastOnHit` (the radius) with
+  `BlastDamage`, `BlastKind`, `BlastKnock`, `BlastInner`, `BlastEdge`, `BlastFalloff`,
+  `BlastMask`, `BlastWalls`, `BlastSpareHit`, `BlastEvery` and `BlastLife` beside them.
+  With the `debug` feature, `draw_blasts` and `DebugDraw::blast` show them. The jobs are
+  enlisted by the first component of each kind: a game without one has none of the code
+  (`hello`, `quads` and `rally` are byte for byte as they were, on the console and the
+  web). The first blast adds 68 KiB to a console program that already has hit areas and
+  health, 87 KiB to one with neither (measured in `hitboxes` and `quads`); about half of
+  it is Bevy's code for making three messages known. `BlastOnHit` alone adds 70 KiB;
+  walls add 0.5 to 5. ([Blasts](docs/blast.md).)
+- **`examples/blast`: a yard of dummies.** A bomb on a fuse among dummies 1 to 7 metres
+  away (they take 60, 48, 36, 24, 12 and nothing; one behind a wall is sheltered; one is
+  pushed 15 cm straight away; the owner is not hurt), a patch that burns five times
+  where it went off, a burning blade beside a plain one (10 and 12 of fire on the one it
+  touches, 7.4 on the one beside, half on one with a `Resistance` from the rules
+  library), a rocket that bursts on a dummy and one at a wall, and three barrels made by
+  Blender properties that go up a frame apart. Twenty-six checks, on a PC and the web.
+  **Not run on a console yet.**
 - **Occluders: what stands behind a large solid thing is not drawn.** `Occluder` on an
   entity is a box, in the entity's own space, that nothing can be seen through from any
   side: the box of the entity's mesh (`Occluder::from_mesh()`, with `.margin(metres)`
@@ -96,7 +168,7 @@ on a console yet**.
   out, through an arch, 60 cm from a wall that the camera's near distance cuts away,
   with a block the game has hidden, with a draw distance, from a roof and from 400 m
   above. Over the six street-level places 2,920 triangles are drawn instead of 15,508
-  (82 % fewer). Linked for the console: 2,425 KiB of RAM. **Not run on a console yet.**
+  (82 % fewer). Linked for the console: 2,327 KiB of RAM. **Not run on a console yet.**
 - **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
   own systems had no public names, so a game could not write `.before(..)` or
   `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or
@@ -140,7 +212,8 @@ on a console yet**.
   `until_landed` and `keep_facing`; the engine removes it when it is over, so
   `Without<MoveOverride>` is "the move is over". `MovePush(velocity)` is added to
   whatever moves the character and changes neither state nor facing: with
-  `KnockOnHit::carried()` and three lines it is a hit's knock-back that walls stop.
+  `KnockOnHit::carried()` (the rules library's) and three lines it is a hit's
+  knock-back that walls stop.
   `Momentum { acceleration, deceleration, air }` makes the wish gain and lose speed at a
   rate (also from the Blender property `Momentum`). During an override the intent's
   crouch is obeyed and its jump is taken and not made. New state
@@ -180,10 +253,10 @@ on a console yet**.
   view, triangles, versions showing, tiles, objects, and cars driving unseen. A tour
   of 310 m with 25 checks on a PC and in a browser: a bin does not exist beyond its
   spawn radius, exists undrawn, is drawn, is gone again; one copy's own values win;
-  the three ways to set a draw distance agree (13,159 looks, none wrong); every
+  the three ways to set a draw distance agree (14,615 looks, none wrong); every
   building shows the version its distance asks for; a car that was too far to draw
-  drove on and came back in its place; with the distance at 80 m, 1,170 of 2,875
-  triangles are drawn at a street corner (41 %), and 1,937, 1,170 and 932 with
+  drove on and came back in its place; with the distance at 80 m, 1,236 of 2,786
+  triangles are drawn at a street corner (44 %), and 1,737, 1,236 and 932 with
   pieces of 64, 32 and 16 m; the example's own count of meshes outside the camera's
   view is the engine's in every frame; tiles load and unload; memory stays within its
   budgets. It also reports, without checking: a billboard off the sides of the screen
@@ -199,7 +272,7 @@ on a console yet**.
   the example. Pictures are made again by `tools/doc-shots/run.sh` (Blender),
   `tools/doc-shots/city-frames.sh` (the game, by a photo tour behind the example's
   feature `shots`) and `tools/doc-shots/city_rings.py`. No engine code changed.
-  Linked for the console at 3,051 KiB of RAM of 4,096. **Not run on a console yet**
+  Linked for the console at 3,003 KiB of RAM of 4,096. **Not run on a console yet**
   (`console-todo/city.md`).
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
@@ -229,7 +302,12 @@ on a console yet**.
   has none of it, and the job names no `Instances` in a query, so a game that draws no
   copies has no code for them. As first written it was 62 to 80 KiB; the guide has the
   table by function.
-  ([Ropes, chains and cables](docs/rope.md).) **Not run on a console yet.**
+  Its points never come to rest standing on one another: the first console run found the
+  dropped rope asleep with one point 20 cm up, its two segments holding it like poles,
+  exactly balanced; such a point now gets a little speed to the side. On a console a
+  16-segment rope costs 0.6 ms a frame swinging clear of the level and 0.9 lying on it
+  (0.7 and 1.4 before the level's triangles were gathered once a frame for the whole
+  rope); asleep, nothing. ([Ropes, chains and cables](docs/rope.md).)
 - **`examples/rope`: four ropes.** A bell rope made by a `Rope` property in a level
   written by a script, pushed so that it sways to rest; a cable pinned to a point and
   to an entity; a rope under a trolley a recorded stick drives, let go with a button
@@ -237,7 +315,7 @@ on a console yet**.
   crate and sleeps there. Eighteen checks: pins exact every frame, no rope ever more
   than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
   the crate, two ropes with the same parameters the same bit for bit every frame, ten
-  frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
+  frames asleep ask the level nothing, a gust wakes them. 18 of 18 on a console.
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -327,7 +405,7 @@ on a console yet**.
   8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
   510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
   mesh out of its range is marked and none in range is, the piece under the camera is
-  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  always drawn, and a frame has 407 to 679 triangles from one end to the other. Movers
   and an animated, skinned reed go on while not drawn; hovering at the edge changes
   nothing; distances of an entity's own hold both ways, from code and from Blender;
   what the game hid stays hidden in range. **Not run on a console yet.**
@@ -422,13 +500,13 @@ on a console yet**.
   until every object of the scene exists (`FromScene`, with `InScene` to find objects
   by the names they have in Blender), for a component that names another object or
   needs the world to be made. The engine's components that were "not yet from a
-  property" are made this way now: `Hurtbox` (its owner, `HurtScale`), a `Hitbox` with
+  property" are made this way now: `Hurtbox` (its owner), a `Hitbox` with
   an owner (`HitOwner`), a `LineOfSight` that looks for one object (`LookFor`),
   `SpringFollow` (`Follow`, keeping the offset the two objects have in Blender),
   `Follow2d`, `FollowCamera` (`CameraDistance`, `CameraHeight`), `MoveRelativeTo`,
-  `WalkOn`, the sounds on a hit, a death, an animation event and an overlap
-  (`SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
-  loaded once however many objects name it), the bursts (`BurstOnHit`, `BurstOnDeath`,
+  `WalkOn`, the sounds on a hit, an animation event and an overlap
+  (`SoundOnHit`, `SoundOnEvent`, `SoundOnEnter`: a sound file by name,
+  loaded once however many objects name it), the bursts (`BurstOnHit`,
   `BurstOnEvent`: the emitter's object), and `FlashOnHit` (a colour; it goes on every
   mesh under the object). By plain rules: a box-shaped `Hitbox` (`HitHalf`), a timed
   `HitboxWindow` (`HitboxFrom`, `HitboxTo`), `DespawnWhenFinished`. Each has a unit
@@ -632,10 +710,11 @@ on a console yet**.
   left alone. **Not run on a console yet.**
 - **Hit areas, damage and projectiles, by components.** A game sets components and
   reads messages; it asks no hit query and counts no targets itself.
-  - `Health { now, max, invulnerable, safe }` on a target with a `Collider`; `Damage
-    { amount, kind, knock }` carried by whatever hits; `Hurtbox` (a part of a body:
-    whose health, and a scale for the damage); `Team` (the same team does not hit
-    itself). Messages `HitLanded` (always), `Hurt` (a health went down), `Died` (once).
+  - `Damage { amount, kind, knock }`: three numbers carried by whatever hits, given no
+    meaning by the engine; `Hurtbox` (a part of a body: whose); the message `HitLanded`
+    for every hit. `HitGate { key, sends }`: a number and a function of the game's,
+    asked before a hit is sent when both sides have one. (Health, dying, teams and the
+    scale of a part are the rules library's.)
   - `Hitbox`: a capsule, ball or box in its entity's own space that follows the entity
     (a blade, a child of a bone). While `active` it is swept from last frame's place to
     this frame's (the paths of its ends and up to `sweep` shapes between), so a fast
@@ -650,14 +729,14 @@ on a console yet**.
   - `AimProbe` on a camera writes what is under the middle of the screen to `Aimed`.
   - `InLevel(SceneId)` names the level whose walls they meet, for a level made in code.
   - With the `debug` feature: `draw_hit_areas`, `DebugDraw::hitbox` and `::projectile`.
-  - From Blender: `Health`, `Team`, `Hitbox` and `HitboxWindow` implement
-    `FromProperty`, so `app.property::<Health>("Health")` and the like make them from
-    custom properties (`Invulnerable`; `HitLength`, `Damage`, `DamageKind`, `Knock`,
+  - From Blender: `Hitbox` and `HitboxWindow` implement `FromProperty`, so
+    `app.property::<Hitbox>("Hitbox")` and the like make them from custom properties
+    (`HitLength`, `Damage`, `DamageKind`, `Knock`,
     `Mask`; `HitboxWindowOff`). `Hurtbox` and the projectile components are not made
     from properties yet.
   Each job is enlisted by its component's `on_add` hook and the messages are registered
   there too, so a game without these components has none of the code (`hello`, `quads`
-  and `rally` are within the size guard; registering the five messages in the plugin
+  and `rally` are within the size guard; registering their messages in the plugin
   instead made `quads` 49 KB larger). A system that reads one of the messages before
   the first such component exists adds `app.add_message::<...>()`. New guide:
   [Hits](docs/hits.md). **Not run on a console yet.**
@@ -753,24 +832,21 @@ on a console yet**.
   spawn point each door names. **Not run on a console yet.**
 - **Reactions, by components**: what a thing does when something happens to it, with no
   system of the game.
-  - Sounds: `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent { event, .. }` (an animation
+  - Sounds: `SoundOnHit`, `SoundOnEvent { event, .. }` (an animation
     event by name: footsteps, swings) and `SoundOnEnter` (something begins to overlap
     its collider). Each plays a `Cue { sound, volume, pitch_spread, group, priority }`
     and counts in `played`.
   - Particles: `BurstOnHit` (from the point of the hit, thrown along its normal),
-    `BurstOnEvent` (where the figure is, or `at` a foot) and `BurstOnDeath`. They burst
+    and `BurstOnEvent` (where the figure is, or `at` a foot). They burst
     an `Emitter` entity that is made once and shared; nothing is spawned or allocated
     for a burst. `burst_at(&mut emitter, count, point, along)` is the same for a game's
     own bursts.
   - `FlashOnHit { color, seconds }`: the entity's `Mesh3d`, `Quad` or `Sprite` in
     another colour for a moment, then the old one back.
-  - `KnockOnHit { scale, drag, moves, velocity }`: pushed by the hit's `Damage::knock`;
-    moves the `Transform` itself, or with `.carried()` only keeps `velocity` for the
-    game's `Character::walk`.
-  - `DespawnOnDeath::after(seconds)`, and `DespawnWhenFinished` for a one-shot
+  - `DespawnWhenFinished` for a one-shot
     `SoundEmitter`, `Emitter`, `SpriteAnimation` or `Delay` (or any component with the
     new trait `Finishes`).
-  - `HitWhen { side, min_damage, kind }` on the four hit reactions: only some kinds of
+  - `HitWhen { side, min_damage, kind }` on the hit reactions: only some kinds of
     damage, only so much or more, or the hits the entity lands (`HitSide::Attacker`).
     Every reaction can answer for another entity with `.of(entity)`.
   Each kind has its own job, enlisted by its component's `on_add` hook; none asks for
@@ -778,10 +854,8 @@ on a console yet**.
   (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
   answer a hit in the frame after it landed. Guide:
   [Hits, section 14](docs/hits/reactions.md#reactions-to-a-hit),
-  with short sections in the audio and effects guides. From Blender: `KnockOnHit` and
-  `DespawnOnDeath` implement `FromProperty` (`KnockDrag`, `HitKind`, `MinDamage`
-  beside the first); the sounds, bursts and the flash are not made from properties
-  yet. **Not run on a console yet.**
+  with short sections in the audio and effects guides. (The push of a hit
+  and what a death does are the rules library's.) **Not run on a console yet.**
 - **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
   spark at the point of the hit, blink and are pushed, and are gone half a second after
   dying; one that answers only fire of 50 or more; a walker made by the Blender
@@ -806,10 +880,14 @@ on a console yet**.
   pulls the body into a pose to get up (`pull_to`) and gives the bones back (`stop`). It
   sleeps once still (`settled`): no cost until woken. Gravity, the shares of speed kept,
   grip, rounds, step, sleep and the drag and pull shares are fields. Measured on a PC
-  (Apple M-series, release): 20 to 40 µs a step for a 17-point person; thrown down steps
-  forty ways it comes to rest in 250 steps (median, 531 the worst), every rigid stick
+  (Apple M-series, release): 6 µs a step for a 17-point person; thrown down steps
+  forty ways it comes to rest in 250 steps (median, 908 the worst), every rigid stick
   within 1 % at rest (0.71 % the worst) and about 5 % off (up to 15 %) while it tumbles.
-  **Not run on a console**; expected near a millisecond a step there. Based on the
+  On a console a step takes 0.82 ms (5.3 in the first run: every point's questions went
+  through all the triangles of a lookup cell; now the level's triangles round the body are
+  gathered once a step, and those that cannot be reached are left out). `at_rest` puts
+  points exactly where they are asked for, also on the console, whose multiplier can lose
+  the last bit of a number times one. Based on the
   ragdoll of the game FFNano, made general, with three additions that let a body come to
   rest on steps: touching points held outside their surface in every round, a grip, and
   a smoothed stillness with extra damping once nearly still. Guide:
@@ -819,8 +897,9 @@ on a console yet**.
   comes to rest, is dragged up by its head with R2 and the right stick, let go, and
   pulled back to its feet with △, where its animation takes over; beside it a chain of
   thirteen points made in code swings down from a pin and hangs, its end on the ground.
-  Scripted, 10 checks, passing on the PC and the web; compiles for the console, not run
-  on one.
+  Scripted, 10 checks, passing on the PC, the web and a console.
+- **`ps2_rt::float::{add, sub, mul, div}` on every platform**: one FPU instruction each on
+  the console, without the call the compiler makes of `a * b` in a loop.
 
 ### Documentation
 - **The book is chapters by topic.** A chapter explains one topic whole, in the same
@@ -1065,6 +1144,68 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **A mesh's ball holds its farthest corner on a console too.** The ball by which the
+  view, the draw distance and the occluders judge a mesh was a rounding too small there
+  (2 millionths of a metre at 22 m), so a camera exactly over a corner of the ground was
+  "outside" it. Nothing was left out by it: the ball now rounds outwards.
+- **A blast born of a hit gives its target the whole.** Its middle lies on the target's
+  surface, and rounding could leave a ten-millionth of a metre between the two: with no
+  `inner` radius the target took 29.999998 of 30 on a console.
+- **`examples/city` counts its triangles in a view that stands still.** The camera was
+  still gliding when the counts with and without fog were taken, and on a console a mesh
+  went out of range between the two.
+
+- `tools/ps2-test` gives a silent program 60 s before it calls it hung, as on a PC (it was
+  20 s: the test of `streaming` says nothing for 41).
+- **`Saves::delete` and `Saves::list` tell the truth on a memory card.** Deleting a save
+  that is not there answered `Ok`, because the C library reports success for it with the
+  console's own card driver; the engine now deletes through the card's service
+  (`ps2_rt::card::remove`), which says `NotFound`. The list could come back empty: the
+  I/O processor writes each entry of a folder straight into memory, and ours shared
+  its cache lines with other variables; it now has lines of its own. `examples/slots`
+  passes its 21 checks on a console.
+
+- **A game at 60 Hz was silent on a console.** The sound driver says that half its buffer
+  is waiting before it has been handed anything, more than the three frames kept queued
+  at 60 Hz, so it was never handed anything, and a sound never ended
+  (`DespawnWhenFinished::sound()` never came). It is started with a hundredth of a second
+  of silence now. (`examples/reactions`: 19 of 19 on a console.)
+- **The first frames on a console, and those after a slow one, ended without waiting for
+  the TV.** `Screen::wait_vsync` forgot one vertical blank that had passed, not all: after
+  the drivers had loaded, five frames took 3 to 9 ms instead of 20.
+  (`examples/echoes`: 18 of 18 on a console.)
+- **2D on a console was a pixel off where a sum came out a hair short of a whole number.**
+  A sprite that had walked to 801 was drawn at 800. Less than a 32nd of a pixel short now
+  counts as there. (Found with `examples/tiles`; not run on a console again yet.)
+- **Debug lines on whole pixels were missing on a console** (`debug.line_2d`, a line
+  straight up the middle of the screen): they were a sixteenth of a pixel too thin.
+  (`examples/debugs`: 41 of 41 on a console.)
+- `examples/cameras` sets a dead zone: a stick at rest turned its first-person camera.
+- `./x ps2 <game> --test` tells the game to play by itself, whether or not a controller is
+  plugged into the console: `gleamway` used to wait for a player there and its test never
+  ended.
+- `vu1test` on a console: the reference of the programs with fog multiplies the texture
+  point with the console's own instruction, whose last bit differs (28 of 28 checks).
+- **A game with property rules and no kinds carried the kinds' code.** Since kinds
+  arrived, the first `app.property` brought in what builds a kind (`KindOf`,
+  `UnknownKind`), what finds the objects a property names, a remove command for each
+  rule's type, and three queries, one of which named `ChildOf` and with it everything
+  a hierarchy needs. On the console `bumps` had grown from 2072 to 2149 KiB, `hopper`
+  from 2239 to 2329 and `gleamway` from 3185 to 3249. They are now 2114, 2276 and
+  3230 KiB (`doors` 2647 → 2626, `workflow` 2601 → 2599, `blast` 2589 → 2566). The list of rules keeps a
+  function pointer for kinds and one for references, set by the first use of each;
+  the two observers read the world directly; `Ready` is written by a command queued
+  last. What a scene gets, and in which order, is unchanged. What remains over the
+  size before kinds, about 40 KiB, is what plain rules gained too: a copy of a prop
+  may set its prop's properties again, and every scene sends `Ready`. The first rule
+  of a game now costs about 106 KiB on the console and the first kind 15 KiB more
+  ([Program size](docs/inside/program-size.md#2-the-fix-features-become-jobs)). Not
+  run on a console.
+- **A game with a draw distance had the draw distance's job twice.** The hook that
+  enlists it is named by two components and was marked `#[inline]`, as was the job, so
+  both were compiled in two places: 33 KiB twice. They are compiled once now. On the
+  console `draw-distance` is 2299 KiB (was 2336) and `city` 3003 (was 3045); the
+  city's digest and every check are unchanged. Not run on a console.
 - **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
   A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
   every frame, and one far enough off a side **showed up on the other**: the chip's

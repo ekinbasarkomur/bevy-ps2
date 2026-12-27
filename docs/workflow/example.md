@@ -278,6 +278,7 @@ the checks that count on the old value to fail.
 | [The `LodLevels` property](../lod/automatic.md#the-lodlevels-property) | `"LodLevels"` at `src/lib.rs` line 707 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 343; `Camera3d` at line 216 |
 | [The `Model` property](../models.md#the-model-property) | `Model` at `src/kinds/guard.rs` line 68 |
+| [The `Team` property](../rules/sides-and-kinds.md#the-team-property) | `"Team"` at `src/kinds/guard.rs` line 57 |
 | [A viewer that sees: `LineOfSight`](../sight.md#a-viewer-that-sees-lineofsight) | `LineOfSight` at `src/lib.rs` line 184; `SightTarget` at line 515 |
 | [The `LineOfSight`, `LookFor`, `Range`, `Cone`, `EyeHeight`, `Memory`, `Every` and `Blockers` properties](../sight.md#the-lineofsight-lookfor-range-cone-eyeheight-memory-every-and-blockers-properties) | `"LookFor"` at `make-assets.py` line 251 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 381 |

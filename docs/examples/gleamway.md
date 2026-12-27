@@ -261,7 +261,7 @@ From `examples/gleamway/src/lib.rs`, lines 308-372:
         .add_plugins(SettingsPlugin::<Settings>::new("settings"))
         // The notice two frames ahead of a write and a second after it; a write every
         // five seconds at most.
-        .insert_resource(Autosave::new(2, 50, 250))
+        .insert_resource(Autosave::new(2, 50, 250).in_background())
         // ...
         .init_state::<Screen>()
         // ...
@@ -1189,10 +1189,11 @@ file back with `git checkout examples/gleamway`.
 | [Materials](../models/materials.md) | `.textured` at `src/world.rs` line 423 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/demo.rs` line 336; `SaveError` at `src/lib.rs` line 143 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 135; `SaveWriter` at line 139; `SaveReader` at line 143 |
+| [Writing while the game goes on](../saves.md#writing-while-the-game-goes-on) | `.in_background` at `src/lib.rs` line 320 |
 | [Save slots](../saves/slots-settings-autosave.md#save-slots) | `Slot` at `src/demo.rs` line 515 |
 | [Settings that are kept](../saves/slots-settings-autosave.md#settings-that-are-kept) | `SettingsPlugin` at `src/lib.rs` line 317; `SettingsFile` at `src/demo.rs` line 338 |
 | [An autosave with its notice](../saves/slots-settings-autosave.md#an-autosave-with-its-notice) | `AutosavePlugin` at `src/lib.rs` line 312; `Autosave` at `src/demo.rs` line 339; `Autosaved` at line 343; `SaveNotice` at line 346 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 738 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/demo.rs` line 741 |
 | [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/world.rs` line 445; `Cooldown` at line 342 |
 | [Tweens](../time/tweens.md#tweens) | `Tween` at `src/world.rs` line 461; `Ease` at line 443; `Repeat` at line 463 |
 | [Random numbers that repeat](../time/tweens.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 602 |
@@ -1253,7 +1254,7 @@ file back with `git checkout examples/gleamway`.
 
 ## Console status
 
-Not run on a console yet. It is built for one: the linked program is 3,400 KiB of the
+Not run on a console yet. It is built for one: the linked program is 3,230 KiB of the
 4,096 a console program may take (`CHANGELOG.md`), which is why it uses `small_app()`.
 On a console one more thing is checked that a PC cannot say: that the worst frame of
 play fits the 20 ms of a PAL frame.

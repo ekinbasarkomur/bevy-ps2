@@ -230,14 +230,13 @@ sentence):
 | [`forage`](../examples/forage.md) | `SpriteSheet` at `examples/forage/src/lib.rs` line 264; `SpriteAnimation` at line 264 | The beetle's legs: two frames for each way it faces, paused while it stands |
 | [`platformer`](bodies.md#the-platformer-example) | `SpriteSheet` at `examples/platformer/src/lib.rs` line 307 | The pictures of its map |
 | [`screens`](../ui/screens.md#the-screens-example) | `SpriteSheet` at `examples/screens/src/lib.rs` line 178 | A sheet of two small icons; the heart of its HUD is frame 0 |
-| [`states`](../animation/states.md#the-states-example) | `SpriteSheet` at `examples/states/src/lib.rs` line 408; `SpriteAnimation` at line 412 | The sprite that follows the figure's state |
+| [`states`](../animation/states.md#the-states-example) | `SpriteSheet` at `examples/states/src/lib.rs` line 414; `SpriteAnimation` at line 418 | The sprite that follows the figure's state |
 | [`tiles`](../examples/tiles.md) | `SpriteSheet` at `examples/tiles/src/lib.rs` line 385; `SpriteAnimation` at line 465; `SpriteAnimationFinished` at line 621 | The chick: stand, walk, and a look about played once whose message turns it round; tiles and clouds are frames of a second sheet |
 
 ### What it costs
 
-- Console status: `SpriteSheet` and `SpriteAnimation` are **built for the console, not
-  run on one yet**. (Picking frames by hand with `Sprite::region` has run on a real
-  PlayStation 2.)
+- Console status: `SpriteSheet` and `SpriteAnimation` have **run on a real
+  PlayStation 2** in [`tiles`](../examples/tiles.md#console-status).
 - A sheet costs nothing; an animation is a few instructions per animated sprite per
   frame (an estimate, not measured). Nothing is allocated while it plays.
 - A frame list (`Frames::List`) is part of the program: `&'static [u32]`.
@@ -488,8 +487,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Checked on PC and web
-  through the software model of the graphics chip.
+- Console status: **run on a real PlayStation 2** in
+  [`tiles`](../examples/tiles.md#console-status); what a screen of tiles costs there has
+  not been measured.
 - Only the tiles on screen are sent to the graphics chip, in one run of sprites, so a
   map can be far larger than the screen at no cost per frame. `tiles` has a check for
   it ("only the tiles on screen are sent"). A tile is 4 register writes where a sprite
@@ -606,6 +606,11 @@ The same `Parallax::FIXED` works on a `Quad`, a `Sprite`, a `Text` and a `TileMa
 The camera moves things by whole pixels: each entity is moved by the camera's position
 times its factor, rounded. So tiles and sprites stay in step, and nothing shimmers.
 
+A place becomes whole pixels when it is drawn. One less than a 32nd of a pixel short of a
+whole pixel counts as that pixel, because a console's sums are cut off where a PC's are
+rounded: 267 steps of 3 pixels are 801 on a PC and 800.996 on a console. Without that
+rule a sprite that has walked to 801 would be drawn at 800 there.
+
 ### Try changing
 
 Every row was run on `tiles` (29 checks). The first three were one run, the next two
@@ -652,7 +657,8 @@ the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Checked on PC and web.
+- Console status: **run on a real PlayStation 2** in
+  [`tiles`](../examples/tiles.md#console-status).
 - Its cost on a console is put at none (an estimate until measured): one subtraction for
   each thing drawn.
 - It scrolls only: `position` is its one setting. There is no zoom and no rotation.

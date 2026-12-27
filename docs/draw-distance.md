@@ -11,8 +11,8 @@ all.
 The example is [`examples/draw-distance`](../examples/draw-distance/src/lib.rs): a
 camera flies across a ground of 512 m with a draw distance of 60 m.
 
-Not run on a console yet: the numbers on this page are from a PC, where the triangle
-counts are the same as a console's and the times are not.
+Run on a console: it draws the same triangles there as on a PC, and the times on this
+page are the console's ([What it costs](#what-it-costs)).
 
 The draw distance is one of three distances that decide what a large world costs:
 [The three distances](distances.md) shows it beside the load radius and the spawn
@@ -115,9 +115,11 @@ What the cutting does and does not do:
   each drop them one by one. Hiding or moving the object still hides or moves them all.
 
 **Choosing the size.** A piece that straddles the distance is drawn whole, so the edge
-of what is drawn is as ragged as the pieces are large. About a quarter to a half of
-the draw distance is a good size: 16 to 32 m for 60 m. Smaller pieces leave more out
-but are more entities to look at each frame. Measured in the example, looking along
+of what is drawn is as ragged as the pieces are large. About a half of the draw
+distance up to the whole of it is a good size: 32 to 64 m for 60 m. Smaller pieces
+leave more out but are more entities to look at each frame, and below 50 triangles or
+so a piece costs more to look at than to draw: on a console 16 m is the slowest of the
+three here ([What it costs](#what-it-costs)). Measured in the example, looking along
 the ground from one end with a draw distance of 60 m (triangles handed to the graphics
 hardware, the crates and the rest of the scene included):
 
@@ -266,9 +268,9 @@ the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](city.md#the-city-example) | `DrawDistance` at `examples/city/src/lib.rs` line 156; `DrawWithin` at line 156; `OutOfDrawRange` at line 373 | 80 m for the game, own distances for props, copies and the lamps' glow |
-| [`draw-distance`](#the-draw-distance-example) | `DrawDistance` at `examples/draw-distance/src/lib.rs` line 197; `DrawWithin` at line 197; `OutOfDrawRange` at line 469 | Every way to set a distance, and what goes on beyond it |
-| [`occluders`](occluders.md#the-occluders-example) | `DrawDistance` at `examples/occluders/src/lib.rs` line 88; `DrawWithin` at line 297; `OutOfDrawRange` at line 732 | A silo with a distance of its own, beside occlusion |
+| [`city`](city.md#the-city-example) | `DrawDistance` at `examples/city/src/lib.rs` line 165; `DrawWithin` at line 165; `OutOfDrawRange` at line 387 | 80 m for the game, own distances for props, copies and the lamps' glow |
+| [`draw-distance`](#the-draw-distance-example) | `DrawDistance` at `examples/draw-distance/src/lib.rs` line 211; `DrawWithin` at line 211; `OutOfDrawRange` at line 487 | Every way to set a distance, and what goes on beyond it |
+| [`occluders`](occluders.md#the-occluders-example) | `DrawDistance` at `examples/occluders/src/lib.rs` line 95; `DrawWithin` at line 304; `OutOfDrawRange` at line 748 | A silo with a distance of its own, beside occlusion |
 
 ### What it costs
 
@@ -277,8 +279,52 @@ A game without a `DrawDistance` and without a `DrawWithin` has none of this code
 With one, each frame every mesh entity is passed over once (and, on its turn, measured:
 one square root and a walk up to its parents), and the renderer looks each mesh up in
 the list of what is left out. What it saves is everything after that for a mesh out of
-range: the test against the view and all of its corners. The cost on a console has not
-been measured; `console-todo/draw-distance.md` says what to measure.
+range: the test against the view and all of its corners.
+
+**Measured on a console** (PAL, 50 Hz, a release build, 27 December 2026; each number
+is the mean of 50 frames). The camera stands at the start of the example's flight and
+looks along the ground of 512 m; only the ground being measured is in the level, and
+"off" is a game that has never had a `DrawDistance`. A frame at 50 Hz has 20,000
+microseconds, at 60 Hz 16,700.
+
+The whole frame's work, in microseconds:
+
+| Ground | Meshes in the level | Off | 40 m | 60 m | 80 m | 120 m |
+|---|---|---|---|---|---|---|
+| Whole | 230 | 27,660 | 22,237 | 22,339 | 22,684 | 23,356 |
+| 64 m | 293 | 18,787 | **7,306** | **7,551** | 9,616 | 10,809 |
+| 32 m | 485 | 18,332 | 8,340 | 8,615 | **9,183** | **10,349** |
+| 16 m | 1,253 | 27,613 | 13,237 | 13,588 | 14,009 | 15,369 |
+
+- **It is worth having.** With pieces of 32 m, 60 m takes 8.6 ms where the whole view
+  takes 18.3.
+- **A ground left whole gains little**: 13.6 ms of its frame is one mesh of 8,192
+  triangles cut at the edge of the view on the main CPU, with a distance or without.
+- **Pieces of 16 m are the slowest**, by 4 to 5 ms, although they draw the fewest
+  triangles: there are 1,253 meshes to look at. 64 m and 32 m are within 1.1 ms of each
+  other. This ground is a bare one: a piece of 32 m has 32 triangles, one of 64 m 128.
+
+**The job itself**, for pieces of 32 m at 60 m: the engine's work before drawing
+(`FrameStats::profile.late_micros`) and the whole frame.
+
+| | Before drawing | Whole frame |
+|---|---|---|
+| Off | 1,006 | 18,332 |
+| `every` 1 (485 things measured a frame) | 3,405 | 8,615 |
+| `every(4)` (121 a frame) | 2,339 | 7,739 |
+| `every(8)` (61 a frame) | 2,128 | 7,530 |
+
+So it costs about 5 microseconds for each mesh in the level: 2.4 ms with 485 meshes,
+6.6 ms with 1,253 (4,409 and 3,793 before drawing with `every` 4 and 8, from 7,637).
+`every(4)` takes off nearly half and lets a thing leave or come back up to four frames
+late: use it when a level has a few hundred meshes or more. The renderer's look-up does not show: listing what
+to draw takes less time with a distance than without (999 against 1,155).
+
+**Fog** that ends at 90 % of the distance, over pieces of 32 m: 0.48 ms more at 60 m
+(643 triangles), 0.53 ms at 120 m (1,439), and 3.5 ms with no draw distance (8,853).
+
+To repeat it: `./x ps2 draw-distance --release --features=measure --test` prints the
+whole table (`examples/draw-distance/src/measure.rs`). A normal build has none of that.
 
 ## The `DrawDistance`, `DrawRadius` and `DrawCell` properties
 
@@ -310,9 +356,9 @@ once the game has said so:
 From `examples/draw-distance/src/lib.rs`:
 
 ```rust
-        // The custom property `DrawDistance` of an object in Blender becomes its
-        // `DrawWithin` (with `DrawRadius` beside it).
-        .property::<DrawWithin>("DrawDistance")
+    // The custom property `DrawDistance` of an object in Blender becomes its
+    // `DrawWithin` (with `DrawRadius` beside it).
+    app.property::<DrawWithin>("DrawDistance")
 ```
 
 `DrawCell` never reaches the game: the pieces do.
@@ -414,7 +460,7 @@ the words looked for are the ones in this sentence):
 
 - The build prints one line for each mesh it cut
   ([above](#large-meshes-cut-them-into-pieces)).
-- Not run on a console yet.
+- Console status: run on a real PlayStation 2 ([What it costs](#what-it-costs)).
 
 ## The `draw-distance` example
 
@@ -450,13 +496,15 @@ meshes into pieces of 32 m. The crates, posts, bushes and smoke are made in code
 
 ### A tour of the source
 
-**The program** registers `DrawWithin` and has four small systems:
+**The program** registers `DrawWithin` and has a few small systems (`slide` and `sway` move a
+crate row and the reed):
 
 From `examples/draw-distance/src/lib.rs`:
 
 ```rust
-        .add_systems(Update, (script, fly, slide, sway, hud))
-        .add_systems(First, (note, checks).chain())
+            app.property::<DrawWithin>("DrawDistance")
+        .add_systems(Update, (script, fly, hud))
+        .add_systems(First, (note, checks).chain());
 ```
 
 **`setup`** spawns the level and one of everything the draw distance knows: crates with a
@@ -472,9 +520,10 @@ From `examples/draw-distance/src/lib.rs`:
         .spawn((
             Reed,
             Transform::from_xyz(170.0, 0.0, 6.0).with_scale(Vec3::splat(2.0)),
-            DrawWithin::new(RADIUS),
-        ))
+                    ))
         .id();
+    // ...
+    commands.entity(root).insert(DrawWithin::new(RADIUS));
     scenes.spawn_under(reed, root, &mut commands);
 ```
 
@@ -568,31 +617,32 @@ the rest.
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 297 |
-| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 379; `.animation` at line 382 |
-| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 382 |
-| [Bones and skins](animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 556 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 315 |
+| [Animations from Blender](animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 397; `.animation` at line 400 |
+| [Animation names: the names of NLA tracks](animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 400 |
+| [Bones and skins](animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 574 |
 | [Assets by name](assets.md#assets-by-name) | the file `assets/lod.toml` |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 194 |
-| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 197 |
-| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 208 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 203 |
+| [Your own properties](blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 211 |
+| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 222 |
 | [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Plain.glb` |
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Reed.glb` |
-| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 359 |
-| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 190 |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 191 |
-| [Draw distance: only what is near is drawn](#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 197; `DrawWithin` at line 197; `OutOfDrawRange` at line 469 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 377 |
+| [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 199 |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 200 |
+| [Draw distance: only what is near is drawn](#draw-distance-only-what-is-near-is-drawn) | `DrawDistance` at `src/lib.rs` line 211; `DrawWithin` at line 211; `OutOfDrawRange` at line 487 |
 | [The `DrawDistance`, `DrawRadius` and `DrawCell` properties](#the-drawdistance-drawradius-and-drawcell-properties) | `"DrawDistance"` at `make-assets.py` line 142; `"DrawRadius"` at line 142; `"DrawCell"` at line 139 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 563 |
-| [Blob shadows](lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/lib.rs` line 243 |
+| [Fog by distance](effects/fog.md) | `Fog` at `src/measure.rs` line 137 |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 581 |
+| [Blob shadows](lighting/shadows-and-sky.md#blob-shadows) | `BlobShadow` at `src/lib.rs` line 257 |
 | [Automatic levels of detail](lod/automatic.md) | the file `assets/lod.toml` |
 | [The `LodTopTriangles` property](lod/automatic.md#the-lodtoptriangles-property) | `"LodTopTriangles"` at `assets/lod.toml` line 7 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 231; `Camera3d` at line 215 |
-| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/lib.rs` line 271 |
-| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 261 |
-| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 256 |
-| [Emitters](particles.md#emitters) | `Emitter` at `src/lib.rs` line 277 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 762 |
+| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 245; `Camera3d` at line 229 |
+| [Billboards](models/billboards-and-copies.md#billboards) | `Billboard` at `src/lib.rs` line 288 |
+| [Many copies of one mesh](models/billboards-and-copies.md#many-copies-of-one-mesh) | `Instances` at `src/lib.rs` line 278 |
+| [Hiding an entity and all under it](models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 273 |
+| [Emitters](particles.md#emitters) | `Emitter` at `src/lib.rs` line 294 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 780 |
 
 - **Engine types:** [`AnimationPlayer`](reference.md#animationplayer),
   [`Billboard`](reference.md#billboard), [`BlobShadow`](reference.md#blobshadow),
@@ -612,8 +662,9 @@ the rest.
 
 ### Console status
 
-Not run on a console yet. It links for the console (2,292 KiB of RAM with its level); what
-to run and measure there is in
+Its 23 checks passed on a real PlayStation 2 on 27 December 2026 (2,299 KiB of RAM with
+its level); the times by distance and piece size are under
+[What it costs](#what-it-costs). What is still to be looked at there is in
 [console-todo/draw-distance.md](../console-todo/draw-distance.md).
 
 ### Files

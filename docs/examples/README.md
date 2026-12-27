@@ -39,6 +39,7 @@ Whole games, small: several features working together.
 | [`tiles`](tiles.md) | **Tile Trot**: a chick walks along a meadow that is wider than the screen | `./x pc tiles --run` | <img src="../images/examples/tiles.png" width="128" alt="tiles"> |
 | [`hopper`](hopper.md) | **Pond Hop**: cross a pond on stepping stones and pick up five gems on the way | `./x pc hopper --run` | <img src="../images/examples/hopper.png" width="128" alt="hopper"> |
 | [`gleamway`](gleamway.md) | **Gleamway**: a whole small game in two levels | `./x pc gleamway --run` | <img src="../images/examples/gleamway.png" width="128" alt="gleamway"> |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | **Thicket**: a garden cleared with a hoe and thrown embers; health, shells, bursting pods and coming back are all rules of the game's own | `./x pc thicket --run` | <img src="../images/examples/thicket.png" width="128" alt="thicket"> |
 
 ## First programs
 

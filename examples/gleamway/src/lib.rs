@@ -317,7 +317,7 @@ fn main() {
         .add_plugins(SettingsPlugin::<Settings>::new("settings"))
         // The notice two frames ahead of a write and a second after it; a write every
         // five seconds at most.
-        .insert_resource(Autosave::new(2, 50, 250))
+        .insert_resource(Autosave::new(2, 50, 250).in_background())
         .insert_resource(ClearColor(NIGHT))
         // What the pond's file marks with a property is a component of this game.
         .property::<world::Pickup>("Pickup")

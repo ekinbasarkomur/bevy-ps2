@@ -411,9 +411,9 @@ def self_test():
     check("the same content is not written twice", _twice(content))
     # (No entry of the engine's table is waiting for a branch now: mark one here.)
     waiting = json.loads(json.dumps(engine))
-    next(entry for entry in waiting["properties"] if entry["name"] == "Team")["arrives_with"] = "a branch"
-    own_team = merge(dict(game, registered=["Team"]), waiting, "test")
-    check("a game's own name wins over one that is not in the engine yet", Table(own_team).properties["Team"]["from"] == "game")
+    next(entry for entry in waiting["properties"] if entry["name"] == "Hurtbox")["arrives_with"] = "a branch"
+    own_name = merge(dict(game, registered=["Hurtbox"]), waiting, "test")
+    check("a game's own name wins over one that is not in the engine yet", Table(own_name).properties["Hurtbox"]["from"] == "game")
     other = merge(dict(game, kind_property="Type"), engine, "test")
     check("the kind property can have another name", "Type" in Table(other).properties and "Kind" not in Table(other).properties)
 

@@ -640,6 +640,28 @@ pub fn reference(memory: &[u128], count: usize) -> Vec<u128> {
     run(memory, count, false, false)
 }
 
+/// a * b as the console's multiplier does it, in this order. It can lose the last bit of
+/// a product, even of 1 * b, and not the same one for b * a. The vector unit multiplies
+/// the texture point by Q with a real instruction; so must the reference there, where
+/// the compiler would otherwise swap the two or leave out a multiplication by 1.
+/// Elsewhere it is the plain product.
+fn times(a: f32, b: f32) -> f32 {
+    #[cfg(target_arch = "mips64")]
+    {
+        let r: f32;
+        // SAFETY: works on the three registers it is given and nothing else.
+        unsafe {
+            core::arch::asm!("mul.s {r}, {a}, {b}", r = out(freg) r, a = in(freg) a, b = in(freg) b,
+                options(pure, nomem, nostack));
+        }
+        r
+    }
+    #[cfg(not(target_arch = "mips64"))]
+    {
+        a * b
+    }
+}
+
 /// What `vu/mesh_fog.vsm` computes (one white light, fog, moving texture points), step
 /// for step. The program has not been assembled or run on a console yet: this is what
 /// it is written to do, and what PC and web draw.
@@ -738,9 +760,9 @@ fn run(memory: &[u128], count: usize, lit: bool, extended: bool) -> Vec<u128> {
                 fog[k] = (value.max(0.0).min(brightest) * 16.0) as i32 as u32;
             }
             stq[k] = [
-                (scroll[0] + position[3]) * q,
-                (scroll[1] + normal[3]) * q,
-                1.0 * q,
+                times(scroll[0] + position[3], q),
+                times(scroll[1] + normal[3], q),
+                times(1.0, q),
             ];
             if lit {
                 // How squarely the surface faces each of the three lights, and how far

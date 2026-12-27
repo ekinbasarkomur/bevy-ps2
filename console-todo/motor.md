@@ -77,4 +77,4 @@ Measure:
 
 Write into the docs: docs/collision.md, "Moves that are not a walk" ("Not run on a
 console yet" at its end, and the cost under "What it costs"); README.md, the feature
-row and the `moves` row; docs/examples.md, `moves`.
+row and the `moves` row; docs/examples/README.md, `moves`.

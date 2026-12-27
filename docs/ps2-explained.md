@@ -440,7 +440,7 @@ the game's data, and the 4 MiB limit is real. This engine's console programs are
 |---|---|
 | `quads`, the smallest game with the plugin | 1,633 KiB |
 | `rally`, a 3D racing game with a level from Blender | 2,111 KiB |
-| `gleamway`, a whole small game | 3,400 KiB |
+| `gleamway`, a whole small game | 3,230 KiB |
 
 (The figures are the [changelog](../CHANGELOG.md)'s for version 0.11.0, the last time
 the three were recorded together; a game grows a little with every feature it uses.)

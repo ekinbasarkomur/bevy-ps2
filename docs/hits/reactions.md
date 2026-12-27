@@ -1,8 +1,8 @@
-# Reactions: sounds, sparks, flashes and clean-up by component
+# Reactions: sounds, sparks and flashes by component
 
 A hit is rarely only a number going down. The target makes a noise, sparks fly from
-where the blade met it, it blinks white, it is pushed back, and when it dies it is gone
-a moment later. Each of these could be a system of yours that reads a message. For the
+where the blade met it, it blinks white. Its foot lands and dust rises; somebody walks
+through a door and it chimes. Each of these could be a system of yours that reads a message. For the
 common ones you do not have to write it: you put a **reaction** on the thing, a
 component that says "when this happens to me, do that", and set its numbers. The engine
 does the rest.
@@ -15,24 +15,26 @@ sound and raise dust; left the post that chimes; right the muzzle and the dummy 
 ball pushes.*
 
 A reaction listens to a [message](../lifecycle/messages.md) the engine already sends:
-a hit that landed (`HitLanded`), a death (`Died`), a named moment of an animation
-(`AnimationEvent`), something entering a collider (`OverlapStarted`). Hits, health and
-death themselves are explained in [Hits](../hits.md); this page is about what a thing
-does in answer.
+a hit that landed (`HitLanded`), a named moment of an animation (`AnimationEvent`),
+something entering a collider (`OverlapStarted`). Hits themselves are explained in
+[Hits](../hits.md); this page is about what a thing does in answer.
 
 | Component | Answers | What it does |
 |---|---|---|
 | [`SoundOnHit`](../reference.md#soundonhit) | a hit on the entity (or one it landed) | plays a sound |
 | [`BurstOnHit`](../reference.md#burstonhit) | a hit on the entity | particles from the point of the hit, off the surface |
 | [`FlashOnHit`](../reference.md#flashonhit) | a hit on the entity | another colour for a moment |
-| [`KnockOnHit`](../reference.md#knockonhit) | a hit on the entity | pushed by the damage's `knock` |
 | [`SoundOnEvent`](../reference.md#soundonevent) | an event of its animation, by name | plays a sound: a footstep, a swish |
 | [`BurstOnEvent`](../reference.md#burstonevent) | an event of its animation, by name | particles where it is, or at a foot |
 | [`SoundOnEnter`](../reference.md#soundonenter) | something begins to overlap its collider | plays a sound: a chime, a splash |
-| [`SoundOnDeath`](../reference.md#soundondeath) | its death | plays a sound |
-| [`BurstOnDeath`](../reference.md#burstondeath) | its death | particles where it stands |
-| [`DespawnOnDeath`](../reference.md#despawnondeath) | its death | despawned some seconds later |
 | [`DespawnWhenFinished`](../reference.md#despawnwhenfinished) | a one-shot sound, burst, sprite animation or `Delay` beside it is over | despawned |
+
+**A push and a death are not here.** What answers a hit, a step or a trigger with a sound,
+particles or a blink is the engine's: none of it needs to know what a hit *means*. Whether
+a hit moves its target, and what dying is, are rules of the game. The library beside the
+engine has them, in the same shape: `KnockOnHit`, `SoundOnDeath`, `BurstOnDeath` and
+`DespawnOnDeath` in [Pushes, and what a death does](../rules/pushes-and-deaths.md). The
+example on this page uses both kinds.
 
 Each kind is its own piece of the engine, put to work when the first such component
 appears. A game that uses `SoundOnHit` and nothing else has the code of `SoundOnHit`
@@ -42,10 +44,9 @@ and nothing else.
 
 - [Reactions to a hit](#reactions-to-a-hit): a sound, sparks, a flash; only for some
   hits; for another entity's hits.
-- [A push: `KnockOnHit`](#a-push-knockonhit): thrown back by a blow.
 - [Reactions to an animation event and to a trigger](#reactions-to-an-animation-event-and-to-a-trigger):
   footsteps with dust, a chime at a doorway.
-- [Reactions to a death, and things that remove themselves](#reactions-to-a-death-and-things-that-remove-themselves).
+- [Things that remove themselves](#things-that-remove-themselves).
 - [When reactions run, and what they cost](#when-reactions-run-and-what-they-cost).
 - [Reactions from Blender](#reactions-from-blender): the custom properties, family by
   family.
@@ -61,10 +62,10 @@ that should *feel* hit: an enemy, a crate, a shield.
 
 ### The smallest working code
 
-The front dummy of `examples/reactions` has all three, and three more for its death
-([further down](#reactions-to-a-death-and-things-that-remove-themselves)):
+The front dummy of `examples/reactions` has all three, and three rules from the library for its death
+([A sound, a puff, and gone](../rules/pushes-and-deaths.md#a-sound-a-puff-and-gone)):
 
-From `examples/reactions/src/lib.rs`, lines 276-297:
+From `examples/reactions/src/lib.rs`, lines 289-310:
 
 ```rust
     // The front dummy: everything it does when hit and when it dies is on it.
@@ -115,7 +116,7 @@ A plain `SoundId` works wherever a cue is asked for (full volume, as recorded): 
 dummy's `SoundOnDeath::new(groan)` above is that. The walker's step is a cue with more
 said:
 
-From `examples/reactions/src/lib.rs`, line 477:
+From `examples/reactions/src/lib.rs`, lines 490-490:
 
 ```rust
         let step = Cue::new(kit.step).with_volume(170).with_pitch_spread(0.1);
@@ -145,7 +146,7 @@ A burst needs an [`Emitter`](../particles.md#emitters) to hold its particles. Ma
 entity for each *kind* of effect, once, and hand its `Entity` to everything that should
 burst it. The example makes four with one function:
 
-From `examples/reactions/src/lib.rs`, lines 212-223:
+From `examples/reactions/src/lib.rs`, lines 225-236:
 
 ```rust
 /// An emitter that only bursts: `colour` fading to `end`, thrown along its own +y.
@@ -162,7 +163,7 @@ fn effect(speed: f32, cone: f32, size: f32, colour: Color, end: Color) -> Emitte
 }
 ```
 
-From `examples/reactions/src/lib.rs`, lines 248-256:
+From `examples/reactions/src/lib.rs`, lines 261-269:
 
 ```rust
     // The effects: one emitter each, whoever bursts it and however often. They stand
@@ -215,7 +216,7 @@ colour. So for a second mesh that should blink with the first (a hat, each mesh 
 figure from a scene), put the reaction on that other entity and name whose hits it
 answers with `.of(entity)`:
 
-From `examples/reactions/src/lib.rs`, lines 298-306:
+From `examples/reactions/src/lib.rs`, lines 311-319:
 
 ```rust
     // Its hat is another entity with a mesh of its own: it blinks for the dummy's hits.
@@ -235,10 +236,11 @@ despawned when its owner dies.
 
 ### Only some hits: `HitWhen`
 
-`SoundOnHit`, `BurstOnHit`, `FlashOnHit` and `KnockOnHit` answer every hit on their
+`SoundOnHit`, `BurstOnHit`, `FlashOnHit` and the library's
+[`KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit) answer every hit on their
 entity unless told otherwise with `.when(...)`. The example's second dummy is fussy:
 
-From `examples/reactions/src/lib.rs`, lines 308-318:
+From `examples/reactions/src/lib.rs`, lines 321-331:
 
 ```rust
     // The fussy dummy: the same reactions, each only for some hits.
@@ -260,15 +262,15 @@ The blade's three cuts (10 of the usual kind) do nothing to it; the one ball of 
 | Condition | Means |
 |---|---|
 | `HitWhen::ANY` | Every hit on the entity: what a reaction has unless told |
-| `.of_kind(kind)` | Only damage of that [kind](../blast/kinds-of-damage.md) |
-| `.at_least(amount)` | Only damage of that amount or more (after a hurtbox's scale and a resistance) |
+| `.of_kind(kind)` | Only damage of that [kind](../rules/sides-and-kinds.md#kinds-of-damage-and-resistance) |
+| `.at_least(amount)` | Only damage of that amount or more. A reaction hears a hit in the frame after it was sent, so the amount is the one the game's rules left in the message: after the library's `HurtScale` and `Resistance` |
 | `.as_attacker()` | The hits this entity **lands**, not those it takes |
 
 `as_attacker()` matches when the entity is the hit's `attacker` or its `source`, so it
 can sit on the character or on the blade's hit area. The example's blade rings for
 every hit it lands:
 
-From `examples/reactions/src/lib.rs`, lines 346-353:
+From `examples/reactions/src/lib.rs`, lines 359-366:
 
 ```rust
     commands.spawn((
@@ -282,8 +284,7 @@ From `examples/reactions/src/lib.rs`, lines 346-353:
 ```
 
 A reaction answers a hit that **landed**, whether or not it hurt: a target that is safe
-for a moment after a hit ([Hits](../hits.md)) still thuds and sparks. For a reaction
-only to what hurt, read `Hurt` in a system of your own.
+for a moment after a hit ([Hits](../hits.md)) still thuds and sparks. For a reaction only to what hurt, read the library's `Hurt` in a system of your own.
 
 ### Settings and defaults
 
@@ -342,145 +343,12 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`reactions`](#the-reactions-example) | `SoundOnHit` at `examples/reactions/src/lib.rs` line 287; `BurstOnHit` at line 288; `FlashOnHit` at line 289; `HitWhen` at line 315; `Cue` at line 287 | The front dummy thuds, sparks and blinks at each cut, its hat blinks with it; the fussy one answers only fire of 50 or more; the blade rings as attacker |
+| [`reactions`](#the-reactions-example) | `SoundOnHit` at `examples/reactions/src/lib.rs` line 300; `BurstOnHit` at line 301; `FlashOnHit` at line 302; `HitWhen` at line 328; `Cue` at line 300 | The front dummy thuds, sparks and blinks at each cut, its hat blinks with it; the fussy one answers only fire of 50 or more; the blade rings as attacker |
 
 ### What it costs
 
-Console status: built for the console, not run on one yet
-([console-todo/reactions.md](../../console-todo/reactions.md) lists what to measure).
+Console status: **run on a real PlayStation 2** (the 19 checks of `reactions`).
 The costs of all reactions are [in one place](#when-reactions-run-and-what-they-cost).
-
-## A push: `KnockOnHit`
-
-An attack's [`Damage`](../reference.md#damage) can carry a push:
-`Damage::with_knock(4.0)` says how hard, in metres a second. Nothing moves unless the
-target has a `KnockOnHit`. With one, a hit throws it back and it slides to rest: the
-weight of a blow, with no system of yours.
-
-### The smallest working code
-
-From `examples/reactions/src/lib.rs`, lines 320-331:
-
-```rust
-    // The pushed dummy, in the lane.
-    let big = meshes.add(Mesh::sphere(0.5, 6, 10));
-    commands.spawn((
-        Dummy("pushed"),
-        Health::new(100.0),
-        Collider::sphere(0.5).with_layers(DUMMY, 0),
-        Mesh3d::new(big, Color(90, 170, 110)),
-        Transform::from_translation(PUSHED),
-        KnockOnHit::new(1.0),
-        SoundOnHit::new(thud),
-        BurstOnHit::new(sparks, SPARKS),
-    ));
-```
-
-`KnockOnHit::new(1.0)` means "as hard as the attack says". The ball that hits this
-dummy is `Damage::new(10.0).with_knock(4.0)`, so the dummy starts moving at 4 metres a
-second, away from what hit it (against the hit's normal).
-
-The push loses the share `drag` of its speed each second (8 unless set). It carries
-about **speed ÷ drag** metres: a knock of 4 with the default drag, half a metre. The
-example checks exactly that ("the ball's knock of 4 pushed its dummy half a metre on,
-and it came to rest"). Below a centimetre a second the push is at rest: `velocity` is
-zero again.
-
-### Walls: let the character carry it
-
-By default the reaction moves the entity's `Transform` itself, through anything in the
-way. That is right for a dummy, a crate or an enemy on open ground. For something that
-walks on a level, switch the moving off with `.carried()`: the reaction then only keeps
-the push in its field `velocity`, and the game hands it to whatever moves the thing, so
-that walls stop it. `examples/moves` does it for a character the engine walks:
-
-From `examples/moves/src/lib.rs`, lines 398-409:
-
-```rust
-    // The struck: its `KnockOnHit` keeps the push and does not move it (`carried`);
-    // `carry` copies the push into the `MovePush`, and the engine walks it by that.
-    let struck = commands
-        .spawn((
-            Cast::Struck,
-            MoveIntent::default(),
-            FaceMovement::default(),
-            MovePush::default(),
-            KnockOnHit::new(1.0).carried(),
-            Transform::from_translation(STRUCK_START),
-        ))
-        .id();
-```
-
-From `examples/moves/src/lib.rs`, lines 687-695:
-
-```rust
-/// A hit's push, handed to the engine: the reaction keeps it (and slows it), the
-/// `MovePush` is what the character is walked by, so the wall stops it.
-fn carry(mut hit: Query<(&KnockOnHit, &mut MovePush)>) {
-    for (knock, mut push) in &mut hit {
-        if push.0 != knock.velocity {
-            push.0 = knock.velocity;
-        }
-    }
-}
-```
-
-`MovePush` and the rest of that example belong to
-[A character that walks and jumps](../characters.md). A game that walks its character
-itself with `Character::walk` adds `knock.velocity` to the velocity it hands to `walk`
-instead.
-
-### Settings and defaults
-
-| Field | Set with | Default | What it is |
-|---|---|---|---|
-| `scale` | `KnockOnHit::new(1.0)` | (you give it) | What the hit's knock is multiplied by: 1 as the attack says, 0.3 for something heavy, 0 for none |
-| `drag` | `.with_drag(8.0)` | 8 | The share of its speed the push loses a second |
-| `moves` | `.carried()` switches it off | on | Whether the entity's `Transform` is moved by the push |
-| `when` | `.when(..)` | `HitWhen::ANY` | [Which hits](#only-some-hits-hitwhen). With `as_attacker()` it is a recoil: the one that hit is pushed the other way |
-| `of` | `.of(entity)` | this entity | Whose hits |
-| `velocity` | (read it) | zero | The push now, metres a second, in the world's directions |
-
-Two hits add up: each adds its push to `velocity`. A [blast](../blast.md) pushes
-through the same component, away from its middle.
-
-### Try changing
-
-| Change | What you see | What the checks report |
-|---|---|---|
-| In `reactions`: `KnockOnHit::new(1.0),` → `KnockOnHit::new(2.0),` | The green dummy slides twice as far | 18 passed, 1 failed: "the ball's knock of 4 pushed its dummy half a metre on, and it came to rest" |
-| In `reactions`: take `KnockOnHit::new(1.0),` out | The green dummy takes the ball and stays where it is | Not run: `knock_on_hit` in `crates/bevy_ps2/src/reactions.rs` moves only entities that have the component; the check "the ball's knock of 4 pushed its dummy half a metre on, and it came to rest" asks for the half metre |
-| In `reactions`: `Damage::new(10.0).with_knock(4.0)` → without `.with_knock(4.0)` | The same: a hit without a knock pushes nothing | Not run: `KnockOnHit::push_of` multiplies by the hit's `knock`, which is 0 |
-| `KnockOnHit::new(1.0).with_drag(4.0)` | It slides twice as far, a metre, and takes twice as long to stop | Not run: `KnockOnHit::step` takes `drag × seconds` of the speed off each frame |
-
-### Common mistakes
-
-- **Nothing is pushed**: the attack's `Damage` has no knock (`with_knock`), or the
-  target has no `KnockOnHit`. Both are needed.
-- **The enemy is pushed through a wall**: the reaction moves the `Transform` and knows
-  no walls. Use `.carried()` and hand `velocity` to the character.
-- **A carried push moves the thing twice as far**: the `KnockOnHit` was left without
-  `.carried()` while a system also feeds its `velocity` to a `MovePush`.
-- **The push never ends in a paused game**: it is a job of the frame; it moves on by
-  the frame's time like everything else ([Time](../time.md)).
-
-### Used in
-
-Every example in which `KnockOnHit` or `.with_knock` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `KnockOnHit` at `examples/blast/src/lib.rs` line 260; `.with_knock` at line 65 | One dummy, pushed straight away from the bomb |
-| [`hitboxes`](hit-areas.md#the-hitboxes-example) | `.with_knock` at `examples/hitboxes/src/lib.rs` line 50 | Its cut carries a push; nothing there is pushed by it |
-| [`moves`](../characters/moves.md#the-moves-example) | `KnockOnHit` at `examples/moves/src/lib.rs` line 406; `.with_knock` at line 679 | A push that a wall stops |
-| [`reactions`](#the-reactions-example) | `KnockOnHit` at `examples/reactions/src/lib.rs` line 328; `.with_knock` at line 60 | The ball's knock of 4 pushes the green dummy half a metre |
-
-### What it costs
-
-Console status: built for the console, not run on one yet. The job reads the frame's
-hits and looks at each `KnockOnHit` once a frame; one at rest costs a comparison.
 
 ## Reactions to an animation event and to a trigger
 
@@ -497,7 +365,7 @@ An animation's events are named moments: the frame a foot lands, the start of a 
 The example's walker has two in its "Walk" animation, `StepL` and `StepR`. Its entity
 is spawned with `AnimationEvents`, without which no event is sent at all:
 
-From `examples/reactions/src/lib.rs`, lines 381-391:
+From `examples/reactions/src/lib.rs`, lines 394-404:
 
 ```rust
     let walker = commands
@@ -515,7 +383,7 @@ From `examples/reactions/src/lib.rs`, lines 381-391:
 
 Once the scene's objects exist, a system gives each step its sound and its dust:
 
-From `examples/reactions/src/lib.rs`, lines 471-489:
+From `examples/reactions/src/lib.rs`, lines 484-502:
 
 ```rust
         let (Some(left), Some(right)) = (
@@ -558,7 +426,7 @@ From `examples/reactions/src/lib.rs`, lines 471-489:
 `SoundOnEnter` plays its cue each time something **begins** to overlap its entity's
 collider. What counts as "something" is what the collider's mask lets it notice:
 
-From `examples/reactions/src/lib.rs`, lines 400-405:
+From `examples/reactions/src/lib.rs`, lines 413-418:
 
 ```rust
     commands.spawn((
@@ -614,58 +482,22 @@ the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`reactions`](#the-reactions-example) | `SoundOnEvent` at `examples/reactions/src/lib.rs` line 480; `BurstOnEvent` at line 481; `SoundOnEnter` at line 403 | Each step of the walker sounds and puffs dust at that foot; the post chimes when the walker comes by |
+| [`reactions`](#the-reactions-example) | `SoundOnEvent` at `examples/reactions/src/lib.rs` line 493; `BurstOnEvent` at line 494; `SoundOnEnter` at line 416 | Each step of the walker sounds and puffs dust at that foot; the post chimes when the walker comes by |
 
 ### What it costs
 
-Console status: built for the console, not run on one yet. A frame without an event or
+Console status: **run on a real PlayStation 2**. A frame without an event or
 a new overlap costs each kind one look at an empty list.
 
-## Reactions to a death, and things that remove themselves
-
-The engine never despawns what dies: a game may want a death animation, a ragdoll, a
-respawn. For everything else there are three reactions to
-[`Died`](../reference.md#died) (a sound, a burst, and going away), and one component
-for things that play once and should then be gone.
-
-### The smallest working code
-
-The front dummy again, the second group of three:
-
-From `examples/reactions/src/lib.rs`, lines 291-295:
-
-```rust
-            (
-                SoundOnDeath::new(groan),
-                BurstOnDeath::new(smoke, SMOKE).with_offset(Vec3::Y * 0.2),
-                DespawnOnDeath::after(STAY),
-            ),
-```
-
-- `SoundOnDeath::new(groan)`: one playing of the cue when the entity's `Health` reaches
-  zero.
-- `BurstOnDeath::new(smoke, SMOKE)`: 12 particles of the smoke emitter, from where the
-  entity stands, **upright** (as the emitter's settings say; there is no hit normal to
-  turn to). `.with_offset(..)` moves the start, in the world's directions.
-- `DespawnOnDeath::after(STAY)`: half a second later the entity is despawned, with its
-  children (the hat goes too).
-
-The dummy has 25 health and the blade takes 10: the third cut kills it. The example
-checks that there was one groan, one puff of 12 where it stood, and that it was gone
-30 frames after its death and not before.
-
-With `after(0.0)` the entity goes in the frame its death is answered, **after** its
-other reactions: the sound and the burst still happen. `.of(owner)` on another entity
-removes that entity when `owner` dies. `despawn.remaining()` is the time left, `None`
-while it lives.
-
-### Things that remove themselves: `DespawnWhenFinished`
+## Things that remove themselves
 
 A sound at a place, a puff, a bit of debris: spawned once, wanted until it is over,
 and then in the way. `DespawnWhenFinished` beside the thing that plays removes the
-entity (and its children) when that thing is over:
+entity (and its children) when that thing is over.
 
-From `examples/reactions/src/lib.rs`, lines 410-428:
+### The smallest working code
+
+From `examples/reactions/src/lib.rs`, lines 423-441:
 
 ```rust
     commands.spawn((
@@ -708,15 +540,6 @@ reactions use. For a component of your own, implement
 [`Finishes`](../reference.md#finishes) (one method, `finished`) and use
 `DespawnWhenFinished::<Yours>::new()`.
 
-### Settings and defaults
-
-| Component | Made with | Also | Reads |
-|---|---|---|---|
-| `SoundOnDeath` | `SoundOnDeath::new(cue)` | `.of(entity)`; counts in `played` | `Died` |
-| `BurstOnDeath` | `BurstOnDeath::new(emitter_entity, count)` | `.with_offset(vec)`, `.of(entity)`; counts in `bursts` | `Died` |
-| `DespawnOnDeath` | `DespawnOnDeath::after(seconds)` | `.of(entity)`; `remaining()` | `Died` |
-| `DespawnWhenFinished` | `::sound()`, `::particles()`, `::sprite_animation()`, `::delay()`, `::<T>::new()` | | the component beside it, each frame |
-
 ### Try changing
 
 Each row is one change to `examples/reactions/src/lib.rs`, run with
@@ -724,45 +547,33 @@ Each row is one change to `examples/reactions/src/lib.rs`, run with
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `const STAY: f32 = 0.5;` → `0.0` | The dummy is gone one frame after it dies. Its smoke still rises where it stood | 13 passed, 6 failed: every check that reads the dead dummy's counters or place, and "it was gone half a second after it died, and not before" |
-| The front dummy's `Health::new(25.0),` → `Health::new(35.0),` | Three cuts of 10 are not enough: it lives, and nobody groans | 16 passed, 3 failed: "the third hit killed it: one groan, one puff of smoke where it stood", "it was gone half a second after it died, and not before", "a sound was heard whenever a reaction said it played one" |
 | The pop's `Sound::tone(660, 150, 200)` → `Sound::tone(660, 600, 200)` | The sound's entity goes when the longer tone has ended: in frame 38 instead of 11 | 18 passed, 1 failed: "the one-shot sound removed its entity when it had played" |
-| `DespawnOnDeath::after(STAY),` taken out | The dummy groans, smokes and stays where it died: a dead thing is still hit by the next swing, but dies only once | Not run: `despawn_on_death` in `crates/bevy_ps2/src/reactions.rs` despawns only entities with the component; the check "it was gone half a second after it died, and not before" asks for it to go |
 | `DespawnWhenFinished::delay(),` taken off the timed crate | Both crates stay | Not run: `despawn_finished` looks only at entities with the component; the check "the crate with a time was gone after its second; the one without stayed" fails |
 
 ### Common mistakes
 
-- **Dead things pile up**: nothing despawns them. `DespawnOnDeath::after(..)`, or your
-  own system.
-- **The death sound is cut off or missing**: it is not; with `after(0.0)` the despawn
-  runs after the sound and the burst of the same frame. If there is no sound, no voice
-  was free ([Voices](../audio.md#voices-changing-a-sound-while-it-plays)).
-- **The smoke vanished with the enemy**: the `Emitter` was a child of the enemy and
-  went with it. Keep shared emitters as entities of their own.
 - **`DespawnWhenFinished::particles()` removed the emitter at once**: it had a rate of
   0 and nothing waiting, which is "over".
-- **A figure's death animation is cut short**: `DespawnOnDeath::after(seconds)` does
-  not know the animation's length. Give it the length yourself. (There is no
-  `DespawnWhenFinished` for a scene's `AnimationPlayer`: a player does not know the
-  length of its animation without the scene.)
-- **It died twice**: it did not. `Died` is sent once for a death; a thing that is
-  healed and dies again sends it again, and the countdown of a `DespawnOnDeath` that is
-  already running is not started twice.
+- **A figure is not removed when its animation ends**: there is no `DespawnWhenFinished`
+  for a scene's `AnimationPlayer`, because a player does not know the length of its
+  animation without the scene. Use `DespawnWhenFinished::delay()` with a `Delay` of that
+  length.
+- **Dead things pile up**: that is a rule, the library's
+  [`DespawnOnDeath`](../rules/pushes-and-deaths.md#a-sound-a-puff-and-gone).
 
 ### Used in
 
-Every example in which `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath` or
-`DespawnWhenFinished` is found (looked for by `tools/doc-page.py index` in every example's
-code, asset scripts and asset files; the words looked for are the ones in this sentence):
+Every example in which `DespawnWhenFinished` is found (looked for by `tools/doc-page.py
+index` in every example's code, asset scripts and asset files; the words looked for are
+the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`reactions`](#the-reactions-example) | `SoundOnDeath` at `examples/reactions/src/lib.rs` line 292; `BurstOnDeath` at line 293; `DespawnOnDeath` at line 294; `DespawnWhenFinished` at line 413 | The front dummy groans, smokes and is gone half a second after its third cut; a sound and a crate remove themselves |
+| [`reactions`](#the-reactions-example) | `DespawnWhenFinished` at `examples/reactions/src/lib.rs` line 426 | A sound and a crate remove themselves |
 
 ### What it costs
 
-Console status: built for the console, not run on one yet. `DespawnOnDeath` looks at
-each of its components once a frame (is it dying); `DespawnWhenFinished` asks each of
+Console status: **run on a real PlayStation 2**. `DespawnWhenFinished` asks each of
 its entities once a frame whether the thing beside it is over. A despawn is a command,
 as in any system.
 
@@ -786,8 +597,9 @@ frame N+1  Update              a system of the game would read HitLanded here
   yours in `Update` would read the message.
 - Animation events are sent by the animation's own work, which runs before the
   reactions in the same pass: a step and its dust are usually in the same frame.
-- The two that despawn run last of all, so a thing's other reactions to its death are
-  not lost with it.
+- The library's answers to a push and to a death run right after the engine's, and its
+  `DespawnOnDeath` last of all, so a thing's other reactions to its death are not lost
+  with it ([When the rules run](../rules.md#when-the-rules-run)).
 - A game can put its own systems before or after the engine's work by name
   ([Ordering against the engine](../lifecycle/engine.md#ordering-against-the-engine)).
 
@@ -797,17 +609,20 @@ What they cost:
   same size with and without the module, within the size guard's margin.
 - A kind in use looks, each frame, at whether a message came. For each message it goes
   through that kind's components once: hits × reacting things, both small numbers.
-- `FlashOnHit`, `KnockOnHit` and `DespawnOnDeath` also look at each of their components
-  once a frame (is a flash on, is it moving, is it dying).
+- `FlashOnHit` also looks at each of its components once a frame (is a flash on). The
+  library's `KnockOnHit` and `DespawnOnDeath` do the same (is it moving, is it dying), in
+  systems that their plugins add.
 - Nothing is allocated for a reaction.
-- Not measured on a console: [console-todo/reactions.md](../../console-todo/reactions.md).
+- Run on a console, not timed there one by one:
+  [console-todo/reactions.md](../../console-todo/reactions.md).
 
 What is not there:
 
-- **A reaction to `Hurt`** (only hits that lowered health). Read the message yourself.
+- **A reaction to the library's `Hurt`** (only hits that lowered health). Read the message
+  yourself.
 - **Sounds with a place** (louder when near). For one, spawn a `SoundEmitter` with
   `DespawnWhenFinished::sound()` from a system that reads the message.
-- **A push that stops at walls by itself**: see [`carried()`](#walls-let-the-character-carry-it).
+
 - **A flash for a whole figure with one component in code**: one `FlashOnHit` per mesh.
 
 ## Reactions from Blender
@@ -829,20 +644,15 @@ app.property_in_scene::<T>("Name")    made once every object of the scene exists
 The second is for the reactions that name something (a sound file, the object with the
 emitter) or need the object's meshes
 ([Properties that name other things](../workflow/copies-and-rules.md#properties-that-name-other-things)). The whole list, in
-outline (no example registers these yet; `examples/blast` registers two others the same
-way, [quoted here](../blast/born-of-a-hit-or-a-death.md#born-of-a-death-a-barrel)):
+outline (no example registers these yet):
 
 ```text
 app.property_in_scene::<SoundOnHit>("SoundOnHit")
-   .property_in_scene::<SoundOnDeath>("SoundOnDeath")
    .property_in_scene::<SoundOnEvent>("SoundOnEvent")
    .property_in_scene::<SoundOnEnter>("SoundOnEnter")
    .property_in_scene::<BurstOnHit>("BurstOnHit")
-   .property_in_scene::<BurstOnDeath>("BurstOnDeath")
    .property_in_scene::<BurstOnEvent>("BurstOnEvent")
    .property_in_scene::<FlashOnHit>("FlashOnHit")
-   .property::<KnockOnHit>("KnockOnHit")
-   .property::<DespawnOnDeath>("DespawnOnDeath")
    .property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished");
 ```
 
@@ -863,21 +673,29 @@ All of them travel the same way, said once here and referred to below:
    `from_scene`. Both functions of each reaction are at the end of
    `crates/bevy_ps2/src/reactions.rs`.
 
+The library's push and its answers to a death are registered by functions of the
+library's (`rules::knock::properties(&mut app)`, `rules::death::properties(&mut app)`),
+which also describe them for the add-on:
+[their properties](../rules/pushes-and-deaths.md#the-knockonhit-knockdrag-hitkind-and-mindamage-properties).
+A property of your game's that names a sound finds the file as these do, with
+[`Cue::named(world, "sounds/crash")`](../reference.md#cue): it is loaded the first time it
+is named and shared after that.
+
 **Not from a property:** which hits a sound, a burst or a flash answers (`HitWhen`:
 only `KnockOnHit` reads `HitKind` and `MinDamage`), a sound's pitch spread, group and
 priority, a burst's offset, `upright`, `at` and `of`: set those in code.
 
-## The `SoundOnHit`, `HitSoundVolume`, `SoundOnDeath`, `DeathSoundVolume`, `SoundOnEvent`, `SoundEvent`, `EventSoundVolume`, `SoundOnEnter` and `EnterSoundVolume` properties
+## The `SoundOnHit`, `HitSoundVolume`, `SoundOnEvent`, `SoundEvent`, `EventSoundVolume`, `SoundOnEnter` and `EnterSoundVolume` properties
 
 ### What it does
 
-Each of the four main properties names a sound file, and the object plays it when the
-thing happens: when it is hit, when it dies, at a named event of its animation, when
+Each of the three main properties names a sound file, and the object plays it when the
+thing happens: when it is hit, at a named event of its animation, when
 something enters its collider. The others say how loud, and which event.
 
 ### Where to put it in Blender
 
-On the **object** that should sound: the one that is hit or dies, the root object of an
+On the **object** that should sound: the one that is hit, the root object of an
 animated figure (`SoundOnEvent`), the object with the `Trigger` (`SoundOnEnter`). The
 main property is text (String); the volumes are numbers; `SoundEvent` is text.
 
@@ -887,8 +705,6 @@ main property is text (String); the volumes are numbers; `SoundEvent` is text.
 |---|---|---|---|
 | `SoundOnHit` | text: a sound file of the game's assets, `sounds/clang` or `sounds/clang.wav` | not there: no sound | Played at every hit on the object |
 | `HitSoundVolume` | number, 0 to 255 | 255 | How loud `SoundOnHit` plays |
-| `SoundOnDeath` | text: a sound file | not there: no sound | Played when the object's health reaches zero |
-| `DeathSoundVolume` | number, 0 to 255 | 255 | How loud `SoundOnDeath` plays |
 | `SoundOnEvent` | text: a sound file | not there: no sound | Played at the animation event `SoundEvent` names |
 | `SoundEvent` | text: the event's name | not there: `SoundOnEvent` gives no component | Which event of the object's animation |
 | `EventSoundVolume` | number, 0 to 255 | 255 | How loud `SoundOnEvent` plays |
@@ -900,7 +716,6 @@ main property is text (String); the volumes are numbers; `SoundEvent` is text.
 `SoundOnHit = sounds/clang` with `HitSoundVolume = 128` becomes
 `SoundOnHit::new(Cue::new(clang).with_volume(128))` on the object's entity, and the
 others likewise ([`SoundOnHit`](../reference.md#soundonhit),
-[`SoundOnDeath`](../reference.md#soundondeath),
 [`SoundOnEvent`](../reference.md#soundonevent),
 [`SoundOnEnter`](../reference.md#soundonenter)). The file is
 `assets/sounds/clang.wav`; it is loaded the first time an object names it and shared
@@ -920,7 +735,7 @@ Walker:   SoundOnEvent = sounds/step    SoundEvent = StepL    EventSoundVolume =
 
 The same components, with sounds made in code:
 
-From `examples/reactions/src/lib.rs`, lines 478-482:
+From `examples/reactions/src/lib.rs`, lines 491-495:
 
 ```rust
         commands.entity(walker).insert((
@@ -930,22 +745,21 @@ From `examples/reactions/src/lib.rs`, lines 478-482:
         ));
 ```
 
-and the three others in
+and the two others in
 [the front dummy](#the-smallest-working-code) and [the doorway](#a-chime-at-a-doorway).
 
 ### What the converter and the loader do
 
 [The common path](#reactions-from-blender), registered with `app.property_in_scene`.
-The deciding functions are the four `from_scene` in
+The deciding functions are the three `from_scene` in
 `crates/bevy_ps2/src/reactions.rs`; each hands the name to `with_cue`, which queues
-the loading: `sound_named` adds `.wav` if the name has no such ending, asks
+the loading: `Cue::named` adds `.wav` if the name has no such ending, asks
 `Audio::load_wav`, remembers the answer under the name, and the component is inserted
 only if a sound came back.
 
 ### Try changing
 
-Not run (no example has these properties); each row follows from `with_cue` and
-`sound_named` in `crates/bevy_ps2/src/reactions.rs`, or from the function named.
+Not run (no example has these properties); each row follows from `with_cue` and `Cue::named` in `crates/bevy_ps2/src/reactions.rs`, or from the function named.
 
 | Change in Blender | What happens |
 |---|---|
@@ -971,11 +785,10 @@ Not run (no example has these properties); each row follows from `with_cue` and
 
 ### Used in
 
-Every example in which `"SoundOnHit"`, `"HitSoundVolume"`, `"SoundOnDeath"`,
-`"DeathSoundVolume"`, `"SoundOnEvent"`, `"SoundEvent"`, `"EventSoundVolume"`,
-`"SoundOnEnter"` or `"EnterSoundVolume"` is found (looked for by `tools/doc-page.py index`
-in every example's code, asset scripts and asset files; the words looked for are the ones
-in this sentence):
+Every example in which `"SoundOnHit"`, `"HitSoundVolume"`, `"SoundOnEvent"`,
+`"SoundEvent"`, `"EventSoundVolume"`, `"SoundOnEnter"` or `"EnterSoundVolume"` is found
+(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
+files; the words looked for are the ones in this sentence):
 
 **None.** No example's code or assets have it.
 
@@ -989,18 +802,18 @@ No example shows this yet.
 - Pitch spread, group, priority and `HitWhen` are not set from properties.
 - Message: `no sound could be loaded from '<file>'`, once for each name.
 
-## The `BurstOnHit`, `HitBurstCount`, `BurstOnDeath`, `DeathBurstCount`, `BurstOnEvent`, `BurstEvent` and `EventBurstCount` properties
+## The `BurstOnHit`, `HitBurstCount`, `BurstOnEvent`, `BurstEvent` and `EventBurstCount` properties
 
 ### What it does
 
-Each of the three main properties names **another object of the same scene**, the one
+Each of the two main properties names **another object of the same scene**, the one
 with the particle emitter, and the object bursts that emitter when the thing happens:
-at a hit (from the point of the hit), at its death (where it stands), at a named event
+at a hit (from the point of the hit), at a named event
 of its animation.
 
 ### Where to put it in Blender
 
-On the object that is hit, dies or is animated. The value is text: the name of the
+On the object that is hit or is animated. The value is text: the name of the
 object that has the [`Emitter`](../particles.md#emitters). An emitter does not come
 from Blender by itself: the game puts one on that object (a
 [kind](../workflow/kinds.md) or a property rule of its own).
@@ -1011,8 +824,6 @@ from Blender by itself: the game puts one on that object (a
 |---|---|---|---|
 | `BurstOnHit` | text: the name of the object with the emitter | not there: no burst | A burst at every hit on the object, from the point of the hit, off the surface |
 | `HitBurstCount` | whole number, 0 or more | 8 | Particles a hit |
-| `BurstOnDeath` | text: the emitter's object | not there: no burst | A burst when the object's health reaches zero, where it stands |
-| `DeathBurstCount` | whole number, 0 or more | 8 | Particles of that burst |
 | `BurstOnEvent` | text: the emitter's object | not there: no burst | A burst at the animation event `BurstEvent` names, where the object is |
 | `BurstEvent` | text: the event's name | not there: `BurstOnEvent` gives no component | Which event |
 | `EventBurstCount` | whole number, 0 or more | 8 | Particles an event |
@@ -1022,7 +833,6 @@ from Blender by itself: the game puts one on that object (a
 `BurstOnHit = Sparks` with `HitBurstCount = 12` becomes `BurstOnHit::new(sparks, 12)`,
 where `sparks` is the entity of the object called `Sparks`
 ([`BurstOnHit`](../reference.md#burstonhit),
-[`BurstOnDeath`](../reference.md#burstondeath),
 [`BurstOnEvent`](../reference.md#burstonevent)).
 
 ### Example
@@ -1036,7 +846,7 @@ Walker:   BurstOnEvent = Dust     BurstEvent = StepL
 
 ### The same from code
 
-From `examples/reactions/src/lib.rs`, lines 286-290:
+From `examples/reactions/src/lib.rs`, lines 299-303:
 
 ```rust
             (
@@ -1051,7 +861,7 @@ where `sparks` is [the emitter's entity](#sparks-from-the-point-of-the-hit).
 ### What the converter and the loader do
 
 [The common path](#reactions-from-blender), registered with `app.property_in_scene`,
-because the other object must exist before it can be named. The three `from_scene` in
+because the other object must exist before it can be named. The two `from_scene` in
 `crates/bevy_ps2/src/reactions.rs` look the name up with `InScene::named`
 (`crates/bevy_ps2/src/properties.rs`) and read the count with `burst_count`.
 
@@ -1082,10 +892,10 @@ Not run (no example has these properties); each row follows from the function na
 
 ### Used in
 
-Every example in which `"BurstOnHit"`, `"HitBurstCount"`, `"BurstOnDeath"`,
-`"DeathBurstCount"`, `"BurstOnEvent"`, `"BurstEvent"` or `"EventBurstCount"` is found
-(looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
-files; the words looked for are the ones in this sentence):
+Every example in which `"BurstOnHit"`, `"HitBurstCount"`, `"BurstOnEvent"`, `"BurstEvent"`
+or `"EventBurstCount"` is found (looked for by `tools/doc-page.py index` in every
+example's code, asset scripts and asset files; the words looked for are the ones in this
+sentence):
 
 **None.** No example's code or assets have it.
 
@@ -1094,7 +904,7 @@ No example shows this yet.
 ### Limits and messages
 
 - Console status: built for the console, not run on one yet.
-- Not from a property: `upright`, the offset of a death's burst, `at`, `of`, `HitWhen`.
+- Not from a property: `upright`, `at`, `of`, `HitWhen`.
 - Message: `<Property>: there is no object called '<name>'`.
 
 ## The `FlashOnHit` and `FlashSeconds` properties
@@ -1137,7 +947,7 @@ Guard:   FlashOnHit = 1.0 1.0 1.0     FlashSeconds = 0.125
 
 One flash on the mesh's own entity, and one on a second mesh that names the first:
 
-From `examples/reactions/src/lib.rs`, lines 300-306:
+From `examples/reactions/src/lib.rs`, lines 313-319:
 
 ```rust
     commands.spawn((
@@ -1199,187 +1009,6 @@ No example shows this yet.
   found: the walk happens once, when the scene is settled.
 - It prints nothing.
 
-## The `KnockOnHit`, `KnockDrag`, `HitKind` and `MinDamage` properties
-
-### What it does
-
-Hits push the object back by the knock their damage carries, and it slides to rest
-([A push](#a-push-knockonhit)). The three beside it say how soon the push dies away and
-which hits count.
-
-### Where to put it in Blender
-
-On the object that is hit. All four are numbers; `KnockOnHit` may also be a tick box
-(on is 1).
-
-### Value and default
-
-| Property | Value | Default | What it does |
-|---|---|---|---|
-| `KnockOnHit` | number: what each hit's knock is multiplied by | not there: not pushed | 1 as the attack says, 0.3 for something heavy |
-| `KnockDrag` | number: the share of its speed lost a second | 8 | How soon the push dies away |
-| `HitKind` | whole number, 0 to 255 | not there: every kind | Only hits of that kind of damage push |
-| `MinDamage` | number | 0 | Only hits of at least that much damage push |
-
-### What it becomes in the game
-
-`KnockOnHit = 1.0` with `KnockDrag = 8`, `HitKind = 1` and `MinDamage = 5` becomes
-`KnockOnHit::new(1.0).with_drag(8.0).when(HitWhen::ANY.of_kind(1).at_least(5.0))`
-([`KnockOnHit`](../reference.md#knockonhit)). It moves the object's `Transform`
-itself; `carried` is not set from a property.
-
-### Example
-
-No example's assets carry these yet. It would read:
-
-```text
-Crate:   KnockOnHit = 1.0     KnockDrag = 4
-```
-
-### The same from code
-
-From `examples/reactions/src/lib.rs`, lines 322-331:
-
-```rust
-    commands.spawn((
-        Dummy("pushed"),
-        Health::new(100.0),
-        Collider::sphere(0.5).with_layers(DUMMY, 0),
-        Mesh3d::new(big, Color(90, 170, 110)),
-        Transform::from_translation(PUSHED),
-        KnockOnHit::new(1.0),
-        SoundOnHit::new(thud),
-        BurstOnHit::new(sparks, SPARKS),
-    ));
-```
-
-### What the converter and the loader do
-
-[The common path](#reactions-from-blender), registered with
-`app.property::<KnockOnHit>("KnockOnHit")`. `KnockOnHit::from_property` in
-`crates/bevy_ps2/src/reactions.rs` decides.
-
-### Try changing
-
-Not run (no example has these properties); each row follows from
-`KnockOnHit::from_property`.
-
-| Change in Blender | What happens |
-|---|---|
-| `KnockOnHit` as text | No component: the value must be a number |
-| `KnockOnHit = 0` | A component that never pushes |
-| `KnockOnHit = -1` | Pulled towards what hit it |
-| `KnockDrag` missing, or text | 8 |
-| `KnockDrag = 0` | The push never slows: the object slides away for good (`KnockOnHit::step`) |
-| `HitKind = 1` | Only fire pushes ([kinds](../blast/kinds-of-damage.md)) |
-| `MinDamage = 5` | Lighter hits do not push |
-| `HitKind` or `MinDamage` on an object without `KnockOnHit` | Nothing: only `KnockOnHit` reads them |
-
-### Common mistakes
-
-- **Nothing moves**: the attack carries no knock. On a hit area from Blender that is
-  the `Knock` property beside `Hitbox` ([Hits](../hits.md)).
-- **It goes through walls**: see [Walls](#walls-let-the-character-carry-it); that needs
-  code.
-
-### Used in
-
-Every example in which `"KnockOnHit"`, `"KnockDrag"`, `"HitKind"` or `"MinDamage"` is
-found (looked for by `tools/doc-page.py index` in every example's code, asset scripts and
-asset files; the words looked for are the ones in this sentence):
-
-**None.** No example's code or assets have it.
-
-No example shows this yet.
-
-### Limits and messages
-
-- Console status: built for the console, not run on one yet.
-- `carried`, `of` and `as_attacker` are not set from properties. It prints nothing.
-
-## The `DespawnOnDeath` property
-
-### What it does
-
-The object is removed some seconds after its health reaches zero, with everything
-under it.
-
-### Where to put it in Blender
-
-On an object that has health (the `Health` property, [Hits](../hits.md)). A number.
-
-### Value and default
-
-| | |
-|---|---|
-| Value | A number: the seconds between dying and going. 0: in the frame its death is answered |
-| Default | Not there: the object stays when it dies |
-
-### What it becomes in the game
-
-`DespawnOnDeath = 0.5` becomes
-[`DespawnOnDeath::after(0.5)`](../reference.md#despawnondeath) on the object's entity.
-
-### Example
-
-No example's assets carry it yet. On a pot it would read:
-
-```text
-Pot:   Health = 5     DespawnOnDeath = 0.5
-```
-
-### The same from code
-
-From `examples/reactions/src/lib.rs`, lines 291-295:
-
-```rust
-            (
-                SoundOnDeath::new(groan),
-                BurstOnDeath::new(smoke, SMOKE).with_offset(Vec3::Y * 0.2),
-                DespawnOnDeath::after(STAY),
-            ),
-```
-
-### What the converter and the loader do
-
-[The common path](#reactions-from-blender), registered with
-`app.property::<DespawnOnDeath>("DespawnOnDeath")`. `DespawnOnDeath::from_property` in
-`crates/bevy_ps2/src/reactions.rs` takes the number.
-
-### Try changing
-
-The first row was run on `reactions` (in code: `const STAY`); the others follow from
-`DespawnOnDeath::from_property` and `despawn_on_death`.
-
-| Change in Blender | What happens |
-|---|---|
-| `0` | Gone in the frame the death is answered, after its sound and its burst (in `reactions` with `STAY` 0 the smoke rose, and the dummy was gone a frame after the blow) |
-| A negative number | The same as 0 |
-| Text | No component: it stays when it dies |
-| A tick box | Ticked is 1 second, not ticked is 0 seconds: a tick box arrives as 1 or 0 |
-| On an object without `Health` | The component is there and never acts: nothing sends its `Died` |
-
-### Common mistakes
-
-- **The game did not register it**: nothing happens.
-- **The object's sound or smoke emitter is under it**: it goes with it. See
-  [Common mistakes](#common-mistakes-3) of the reactions to a death.
-
-### Used in
-
-Every example in which `"DespawnOnDeath"` is found (looked for by `tools/doc-page.py
-index` in every example's code, asset scripts and asset files; the words looked for are
-the ones in this sentence):
-
-**None.** No example's code or assets have it.
-
-No example shows this yet.
-
-### Limits and messages
-
-- Console status: built for the console, not run on one yet.
-- `of` is not set from a property. It prints nothing.
-
 ## The `DespawnWhenFinished` property
 
 ### What it does
@@ -1421,7 +1050,7 @@ Puff:   DespawnWhenFinished = on
 
 ### The same from code
 
-From `examples/reactions/src/lib.rs`, lines 416-422:
+From `examples/reactions/src/lib.rs`, lines 429-435:
 
 ```rust
     commands.spawn((
@@ -1544,7 +1173,7 @@ and so are the dummies, the blade and the emitters.
 **The app.** A frame clock at 60 a second, so the same frame numbers on every machine;
 one start-up system; four systems in `Update`, in a chain; the checks in `First`:
 
-From `examples/reactions/src/lib.rs`, lines 198-208:
+From `examples/reactions/src/lib.rs`, lines 204-221:
 
 ```rust
     .add_plugins(Ps2Plugin)
@@ -1566,7 +1195,7 @@ it is first used.
 **`setup`** makes the sounds, the four emitters
 ([quoted above](#sparks-from-the-point-of-the-hit)), the three dummies
 ([front](#the-smallest-working-code), [fussy](#only-some-hits-hitwhen),
-[pushed](#the-smallest-working-code-1)), the arm with its blade, two muzzles, the
+[pushed](../rules/pushes-and-deaths.md#the-smallest-working-code)), the arm with its blade, two muzzles, the
 walker, the post and the three leftovers. Every reaction of the example is in this one
 function, except the walker's.
 
@@ -1579,7 +1208,7 @@ are objects of the scene and have no entities before.
 hit area on for the ten frames of a swing, puts a `Launch` on a muzzle to fire it, and
 moves the walker along:
 
-From `examples/reactions/src/lib.rs`, lines 523-532:
+From `examples/reactions/src/lib.rs`, lines 536-545:
 
 ```rust
     for (muzzle, &Muzzle(damage)) in &muzzles {
@@ -1600,7 +1229,7 @@ Swinging and firing are [Hits](../hits.md); nothing here mentions a sound or a s
 the reactions read, the counters the components keep (`played`, `bursts`, `flashes`),
 who is white, and where each new particle started:
 
-From `examples/reactions/src/lib.rs`, lines 607-611:
+From `examples/reactions/src/lib.rs`, lines 620-624:
 
 ```rust
     for (effect, emitter) in &effects {
@@ -1663,8 +1292,8 @@ What they prove:
 
 ### Ideas to change
 
-The tables above have more: [hits](#try-changing), [the push](#try-changing-1),
-[events and triggers](#try-changing-2), [deaths and leftovers](#try-changing-3).
+The tables above have more: [hits](#try-changing), [the push](../rules/pushes-and-deaths.md#try-changing),
+[events and triggers](#try-changing-1), [deaths](../rules/pushes-and-deaths.md#try-changing-1), [leftovers](#try-changing-2).
 
 | Change | What happens |
 |---|---|
@@ -1675,66 +1304,66 @@ The tables above have more: [hits](#try-changing), [the push](#try-changing-1),
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 440 |
-| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 349 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 463; `.animation` at line 467 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 467 |
-| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 472 |
-| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 384; `AnimationEvent` at line 550 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 453 |
+| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 362 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 476; `.animation` at line 480 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 480 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 485 |
+| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 397; `AnimationEvent` at line 563 |
 | [The `Event.<animation>.<name>` property](../animation/mixing-and-events.md#the-eventanimationname-property) | `"Event.` at `make-assets.py` line 30 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
-| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 231; `Sound` at line 240; `SoundId` at line 448 |
-| [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/lib.rs` line 412 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 198 |
-| [Born of a hit: a rocket](../blast/born-of-a-hit-or-a-death.md#born-of-a-hit-a-rocket) | `Projectile` at `src/lib.rs` line 526 |
-| [Resistance: a share of each kind](../blast/kinds-of-damage.md#resistance-a-share-of-each-kind) | `.of_kind` at `src/lib.rs` line 61 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 229 |
+| [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 244; `Sound` at line 253; `SoundId` at line 461 |
+| [Sounds placed in the world](../audio/volumes-and-places.md#sounds-placed-in-the-world) | `SoundEmitter` at `src/lib.rs` line 425 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 204 |
+| [Born of a hit: a rocket](../blast/born-of-a-hit.md#born-of-a-hit-a-rocket) | `Projectile` at `src/lib.rs` line 539 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 242 |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
-| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 278; `.with_layers` at line 278; `OverlapStarted` at line 551 |
-| [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/lib.rs` line 402; `OverlapStarted` at line 551 |
-| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 206 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 495 |
-| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 193; `Region` at line 194 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 195 |
-| [Health and damage](../hits.md#health-and-damage) | `Health` at `src/lib.rs` line 282; `Damage` at line 59; `Died` at line 156; `HitLanded` at line 155 |
-| [A hit area on a blade](hit-areas.md#a-hit-area-on-a-blade) | `Hitbox` at `src/lib.rs` line 348 |
-| [Projectiles](projectiles.md#projectiles) | `Projectile` at `src/lib.rs` line 526; `Magazine` at line 369 |
-| [Reactions to a hit](#reactions-to-a-hit) | `SoundOnHit` at `src/lib.rs` line 287; `BurstOnHit` at line 288; `FlashOnHit` at line 289; `HitWhen` at line 315; `Cue` at line 287 |
-| [A push: `KnockOnHit`](#a-push-knockonhit) | `KnockOnHit` at `src/lib.rs` line 328; `.with_knock` at line 60 |
-| [Reactions to an animation event and to a trigger](#reactions-to-an-animation-event-and-to-a-trigger) | `SoundOnEvent` at `src/lib.rs` line 480; `BurstOnEvent` at line 481; `SoundOnEnter` at line 403 |
-| [Reactions to a death, and things that remove themselves](#reactions-to-a-death-and-things-that-remove-themselves) | `SoundOnDeath` at `src/lib.rs` line 292; `BurstOnDeath` at line 293; `DespawnOnDeath` at line 294; `DespawnWhenFinished` at line 413 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 496; `GamepadButton` at line 505 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 503 |
-| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 463 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 235; `Camera3d` at line 431 |
-| [Emitters](../particles.md#emitters) | `Emitter` at `src/lib.rs` line 213; `Spread` at line 217 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 733 |
-| [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/lib.rs` line 419 |
+| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 291; `.with_layers` at line 291; `OverlapStarted` at line 564 |
+| [Trigger zones](../collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/lib.rs` line 415; `OverlapStarted` at line 564 |
+| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 219 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 508 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 199; `Region` at line 200 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 201 |
+| [A hit area on a blade](hit-areas.md#a-hit-area-on-a-blade) | `Hitbox` at `src/lib.rs` line 361 |
+| [Projectiles](projectiles.md#projectiles) | `Projectile` at `src/lib.rs` line 539; `Magazine` at line 382 |
+| [Reactions to a hit](#reactions-to-a-hit) | `SoundOnHit` at `src/lib.rs` line 300; `BurstOnHit` at line 301; `FlashOnHit` at line 302; `HitWhen` at line 328; `Cue` at line 300 |
+| [Reactions to an animation event and to a trigger](#reactions-to-an-animation-event-and-to-a-trigger) | `SoundOnEvent` at `src/lib.rs` line 493; `BurstOnEvent` at line 494; `SoundOnEnter` at line 416 |
+| [Things that remove themselves](#things-that-remove-themselves) | `DespawnWhenFinished` at `src/lib.rs` line 426 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 509; `GamepadButton` at line 518 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 516 |
+| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 476 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 248; `Camera3d` at line 444 |
+| [Emitters](../particles.md#emitters) | `Emitter` at `src/lib.rs` line 226; `Spread` at line 230 |
+| [Health and damage](../rules/health.md#health-and-damage) | `Health` at `src/lib.rs` line 295; `Damage` at line 65; `Died` at line 162; `HitLanded` at line 161 |
+| [A push: `KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit) | `KnockOnHit` at `src/lib.rs` line 341; `.with_knock` at line 66 |
+| [A sound, a puff, and gone](../rules/pushes-and-deaths.md#a-sound-a-puff-and-gone) | `SoundOnDeath` at `src/lib.rs` line 305; `BurstOnDeath` at line 306; `DespawnOnDeath` at line 307 |
+| [Kinds of damage, and resistance](../rules/sides-and-kinds.md#kinds-of-damage-and-resistance) | `.of_kind` at `src/lib.rs` line 67 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 746 |
+| [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Delay` at `src/lib.rs` line 432 |
 
 - **Engine types:** [`AnimationEvent`](../reference.md#animationevent),
   [`AnimationEvents`](../reference.md#animationevents),
   [`AnimationPlayer`](../reference.md#animationplayer), [`Audio`](../reference.md#audio),
-  [`BurstOnDeath`](../reference.md#burstondeath),
   [`BurstOnEvent`](../reference.md#burstonevent), [`BurstOnHit`](../reference.md#burstonhit),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Clock`](../reference.md#clock), [`Collider`](../reference.md#collider),
   [`Color`](../reference.md#color), [`Cue`](../reference.md#cue),
   [`Damage`](../reference.md#damage), [`DebugPlugin`](../reference.md#debugplugin),
-  [`Delay`](../reference.md#delay), [`DespawnOnDeath`](../reference.md#despawnondeath),
-  [`DespawnWhenFinished`](../reference.md#despawnwhenfinished), [`Died`](../reference.md#died),
+  [`Delay`](../reference.md#delay), [`DespawnOnDeath`](../rules-reference.md#despawnondeath),
+  [`DespawnWhenFinished`](../reference.md#despawnwhenfinished), [`Died`](../rules-reference.md#died),
   [`Display`](../reference.md#display), [`DisplaySettings`](../reference.md#displaysettings),
   [`Emitter`](../reference.md#emitter), [`FlashOnHit`](../reference.md#flashonhit),
-  [`FrameStats`](../reference.md#framestats), [`Health`](../reference.md#health),
+  [`FrameStats`](../reference.md#framestats), [`Health`](../rules-reference.md#health),
   [`HitFilter`](../reference.md#hitfilter), [`HitLanded`](../reference.md#hitlanded),
   [`HitWhen`](../reference.md#hitwhen), [`Hitbox`](../reference.md#hitbox),
-  [`KnockOnHit`](../reference.md#knockonhit), [`Launch`](../reference.md#launch),
+  [`KnockOnHit`](../rules-reference.md#knockonhit), [`Launch`](../reference.md#launch),
   [`Magazine`](../reference.md#magazine), [`Mesh`](../reference.md#mesh),
   [`Mesh3d`](../reference.md#mesh3d), [`Meshes`](../reference.md#meshes),
   [`OverlapStarted`](../reference.md#overlapstarted),
   [`Projectile`](../reference.md#projectile), [`Ps2Plugin`](../reference.md#ps2plugin),
   [`Region`](../reference.md#region), [`Scenes`](../reference.md#scenes),
   [`Sound`](../reference.md#sound), [`SoundEmitter`](../reference.md#soundemitter),
-  [`SoundId`](../reference.md#soundid), [`SoundOnDeath`](../reference.md#soundondeath),
+  [`SoundId`](../reference.md#soundid), [`SoundOnDeath`](../rules-reference.md#soundondeath),
   [`SoundOnEnter`](../reference.md#soundonenter),
   [`SoundOnEvent`](../reference.md#soundonevent), [`SoundOnHit`](../reference.md#soundonhit),
   [`Spread`](../reference.md#spread), [`Text`](../reference.md#text). Crates: `ps2-rt`,
@@ -1742,10 +1371,10 @@ The tables above have more: [hits](#try-changing), [the push](#try-changing-1),
 
 ### Console status
 
-Built for the console, not run on one yet.
-[console-todo/reactions.md](../../console-todo/reactions.md) says what to expect there:
-the frame counts in the checks are for 60 frames a second, and the check about sounds
-needs the console's sound driver.
+Its 19 checks passed on a real PlayStation 2 (a PAL console, which put out 60 Hz) on 27
+December 2026: at most 5 voices at once, and the one-shot sound's entity was gone at frame
+14. What is still to be looked at there is in
+[console-todo/reactions.md](../../console-todo/reactions.md).
 
 ### Files
 

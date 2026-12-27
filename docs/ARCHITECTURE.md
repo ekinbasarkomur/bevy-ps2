@@ -7,6 +7,7 @@ each platform promises, see [Three platforms](PLATFORMS.md).
 
 ```
 game                 your code: no_std, no platform-specific code            (games/, examples/)
+rules                game rules shared by the examples: health, death, teams     (crates/rules; optional)
 bevy_ps2             Bevy plugin: runner, time, gamepad, 2D, 3D, scenes, sound (crates/bevy_ps2)
 bevy_app, bevy_ecs   Bevy's core from crates.io (two crates with a one-line patch: patches/)
 ps2-gs, ps2-pad      graphics chip; controllers                              (crates/ps2-gs, ps2-pad)
@@ -25,6 +26,39 @@ ps2-pad → host       keyboard or gamepad through the same API
 ```
 
 A crate may only depend on crates below it.
+
+## What is in the engine, and what is not
+
+`bevy_ps2` has the mechanisms every game uses, and no game's rules. It finds who was
+touched, by what, how far away and in which frame; it walks characters against the
+level, reads the controllers, looks along lines of sight, loads levels, leaves out what
+is too far to draw; and it reports all that in messages. It does not know what health
+is, or that things die.
+
+The test for something new is one question in two halves: **does every game use it, and
+could a game do it by reading a message?** "The blade met the third collider" needs the
+colliders and last frame's places: no message could tell a game that, so the engine
+does it. "The beetle loses two" is one subtraction after such a message: it is a rule.
+
+| In the engine | A rule, outside it |
+|---|---|
+| `Hitbox`, `Projectile`, `Shoot`, `Blast`; `HitLanded` for each hit | `Health`, `Hurt`, `Died` |
+| `Damage`: three numbers carried and never read | what a kind of damage is called, `Resistance`, `HurtScale` |
+| `HitGate`: a question asked of the game before a hit is sent | `Team` |
+| `Blasts::set_off`: a blast from any system | `BlastOnDeath` |
+| `Cue`, `burst_at`, `SoundOnHit` | `SoundOnDeath`, `BurstOnDeath`, `DespawnOnDeath` |
+| `MovePush`: a velocity on top of a walk | `KnockOnHit` |
+| `Overlaps`: what touches what | `HealOnTouch` |
+
+The right-hand column is the library `crates/rules`, which the examples use and
+[Rules are yours](rules.md) teaches. It depends on the engine and the engine does not
+know it: it uses only what a game's own code could use, so that it can be copied file
+by file, or become a package of its own. Where a rule needed something the engine did
+not say, the engine gained the general thing (the left-hand column) and not the rule.
+
+The rules run in `PostUpdate`, after `Ps2Systems::LateJobs`, when every hit of the frame
+has been sent; what answers a death runs after `Ps2Systems::Jobs` of the next frame
+([When the rules run](rules.md#when-the-rules-run)).
 
 ## How a PS2 build works
 

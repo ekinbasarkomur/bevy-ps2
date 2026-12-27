@@ -25,8 +25,8 @@ is the compiler and linker.
 
 | Status | Rows |
 |---|---|
-| built, run on a console | 17 |
-| built, not run on a console | 19 |
+| built, run on a console | 20 |
+| built, not run on a console | 16 |
 | partly built | 30 |
 | not built | 40 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
@@ -40,9 +40,9 @@ By page:
 | [Collision](collision.md) | 13 | 1 | 5 | 1 | 6 |
 | [Physics](physics.md) | 10 | 0 | 3 | 0 | 7 |
 | [Animation](animation.md) | 5 | 1 | 1 | 2 | 1 |
-| [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
+| [Vector unit 1](vu1.md) | 18 | 6 | 0 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
-| [The graphics chip](gs.md) | 18 | 2 | 1 | 8 | 7 |
+| [The graphics chip](gs.md) | 18 | 3 | 0 | 8 | 7 |
 | [Memory and loading](memory-and-loading.md) | 10 | 0 | 4 | 4 | 2 |
 | [Program size](program-size.md) | 3 | 2 | 0 | 0 | 1 |
 | [What does not carry over](README.md#what-does-not-carry-over-to-this-hardware) | 7 | 0 | 0 | 0 | 7 |
@@ -110,8 +110,8 @@ in its prototype; the evidence column says which.
 | Limiting contacts and shrinking the solver's data | [physics](physics.md#limiting-contacts-and-shrinking-the-solvers-data) | EE | not built | the trial's contact record is 120 bytes, no cap | — | contacts (trial only) |
 | Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
 | Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | built, not run on a console | `Spring` (`spring.rs`), used by `Climb` (`examples/climb`, 0.12.0 work); the camera's `.spring()` has its own copy | — | none |
-| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Ragdoll` (`ragdoll.rs`), `examples/ragdoll` (a person down steps, a chain), 0.13.0 work | **differs**: holds touching points outside their surfaces every round, and a grip; no cloth | `Ragdoll::speed()`, `stretch()` |
-| A rope as one component (points and sticks in a line) | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Rope` (`rope.rs`), `examples/rope` (18 checks on a PC and the web), 0.13.0 work | — | `RopePoints::resting()`, `touches()`, `stretch()` |
+| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, run on a console | `Ragdoll` (`ragdoll.rs`), `examples/ragdoll` (a person down steps, a chain), 0.13.0 work | **differs**: holds touching points outside their surfaces every round, and a grip; no cloth | `Ragdoll::speed()`, `stretch()` |
+| A rope as one component (points and sticks in a line) | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, run on a console | `Rope` (`rope.rs`), `examples/rope` (18 checks on all three platforms), 0.13.0 work | — | `RopePoints::resting()`, `touches()`, `stretch()` |
 | Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
 
 ## Animation and characters
@@ -130,8 +130,8 @@ in its prototype; the evidence column says which.
 |---|---|---|---|---|---|---|
 | VU1 program and batches | [vu1](vu1.md#vu1-program-and-batches) | VU1, data path, EE | built, run on a console | `crates/ps2-gs/src/vu1.rs:28` (110 triangles); 70 / 82 cycles a triangle; 900 lit triangles 2.5 ms *(console)* | **differs**: one DMA chain a frame, one wait at the end | `vu1_wait_micros`, `vu1_queue_micros` |
 | Sending data without copying | [vu1](vu1.md#sending-data-without-copying) | data path, EE | built, run on a console | `REF` tags, `crates/ps2-gs/src/vu1.rs` | — | `vu1_queue_micros` |
-| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; the converter cuts a large mesh into pieces (`DrawCell`), and a draw distance leaves the far ones out before the view test (`DrawDistance`, [guide](../draw-distance.md)): both built, not run on a console | — | `culled_meshes` |
-| Occlusion by occluder boxes | [vu1](vu1.md#frustum-culling) | EE | built, not run on a console | `Occluder`, `Occlusion` (`crates/bevy_ps2/src/occluders.rs`): what is wholly behind one of the few largest boxes is left out before the view test; `examples/occluders`: 82 % fewer triangles at street level, the picture the same to the pixel *(PC)*; [guide](../occluders.md) | — | `OcclusionStats` (`used`, `tested`, `hidden`, `copies`); `late_micros`, `culled_meshes` |
+| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; the converter cuts a large mesh into pieces (`DrawCell`), and a draw distance leaves the far ones out before the view test (`DrawDistance`, [guide](../draw-distance.md)): 18.3 ms to 8.6 on a ground of 512 m *(console)* | — | `culled_meshes` |
+| Occlusion by occluder boxes | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Occluder`, `Occlusion` (`crates/bevy_ps2/src/occluders.rs`): what is wholly behind one of the few largest boxes is left out before the view test; `examples/occluders`: 82 % fewer triangles at street level, the picture the same to the pixel, 17.8 ms to 11.8 down the street and up to 2 ms slower where little is hidden *(console)*; [guide](../occluders.md) | — | `OcclusionStats` (`used`, `tested`, `hidden`, `copies`); `late_micros`, `culled_meshes` |
 | Clipping and the guard band | [vu1](vu1.md#clipping-and-the-guard-band) | VU1, EE | built, run on a console | [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1); cut pieces stay on the CPU | — | `cpu_micros`, `cpu_meshes`, `cpu_reasons` |
 | The ground in tiles, negative scale applied | [vu1](vu1.md#cutting-the-ground-into-tiles-and-applying-negative-scale) | art, EE | partly built | the rule and counters; 0.3 ms *(console)*; the converter does not tile | — | `cpu_micros`, `cpu_reasons` |
 | Merging static pieces | [vu1](vu1.md#merging-static-pieces) | art, converter | partly built | by hand; `Mesh::repeated` (`render3d.rs`, *(PC)*); converter splitting: not built | **differs**: also in code | `collect_micros`, `vu1_meshes` |
@@ -141,7 +141,7 @@ in its prototype; the evidence column says which.
 | Program variants per material | [vu1](vu1.md#program-variants-per-material) | VU1 | partly built | `mesh`, `mesh_lit` on a console; `mesh_fog`, `mesh_lit_fog` assembled, checked on a model of VU1, loaded only by a game with fog (`vu1.rs`), not run on a console | — | none at run time |
 | Instancing | [vu1](vu1.md#instancing) | EE, VU1 | partly built | level 1: `spawn_prop`, `Instances`, `Mesh::repeated`; level 2 not built | **differs**: `Instances` | `instances` |
 | Smaller vertex data | [vu1](vu1.md#smaller-vertex-data) | converter, data path, VU1 | not built | only `UNPACK_V4_32` (`vu1.rs`) | — | heap totals, build report |
-| Levels of detail | [vu1](vu1.md#levels-of-detail) | EE, art | built, not run on a console | `Lod` (`crates/bevy_ps2/src/lod.rs:40`); versions made by the converter (`tools/lod.py`, [guide](../lod.md)) | **differs**: exists (the catalog says not) | `lod_reduced`, build report |
+| Levels of detail | [vu1](vu1.md#levels-of-detail) | EE, art | built, run on a console (`examples/city`) | `Lod` (`crates/bevy_ps2/src/lod.rs:40`); versions made by the converter (`tools/lod.py`, [guide](../lod.md)) | **differs**: exists (the catalog says not) | `lod_reduced`, build report |
 | Impostors and billboards | [vu1](vu1.md#impostors-and-billboards) | GS, converter | partly built | `Billboard` (`billboard.rs:51`); pictures from angles: not built | **differs**: a GS sprite, not a VU1 quad | `billboards` |
 | Grass | [vu1](vu1.md#grass) | VU1, converter | not built | searched "grass" | **differs**: the route here is copies of a mesh | — |
 | Particles and camera-facing quads | [vu1](vu1.md#particles-and-camera-facing-quads) | EE, GS | built, not run on a console | `Emitter` (`particles.rs:100`); on VU0: decided against ([VU0](../vu0.md#where-the-engine-uses-vu0)) | **differs**: CPU and GS sprites, not a VU1 program | `particles`, `particle_step_micros`, `particle_draw_micros` |
@@ -167,7 +167,7 @@ in its prototype; the evidence column says which.
 | Uploading textures in the frame, sorting by texture | [gs](gs.md#uploading-textures-within-the-frame-sorting-by-texture) | EE, GIF, GS | not built | textures stay from load to unload | **differs**: solids in arrival order on purpose | `free_texture_kb` |
 | Fewer see-through surfaces, particle budget | [gs](gs.md#fewer-see-through-surfaces-and-a-particle-budget) | GS, EE | partly built | `Emitter::MOST` (`particles.rs`); no shared budget | **differs**: a hard cap, dropped silently | `particles`, `vu1_wait_micros` |
 | Blend modes | [gs](gs.md#blend-modes) | GS | built, not run on a console | `Blend` (`render.rs`); `examples/blends` waits for a console | — | inside `vu1_wait_micros` |
-| Fog | [gs](gs.md#fog) | VU1, GS | built, not run on a console | `Fog` (`render3d.rs`); on a console on the vector unit (`mesh_fog`, `mesh_lit_fog`), checked on a model of VU1; `examples/fog` | **differs**: merged; counted with mirrored meshes | `cpu_micros`, `cpu_meshes` |
+| Fog | [gs](gs.md#fog) | VU1, GS | built, run on a console (`examples/city`; its picture not compared) | `Fog` (`render3d.rs`); on a console on the vector unit (`mesh_fog`, `mesh_lit_fog`), checked on a model of VU1; `examples/fog` | **differs**: merged; counted with mirrored meshes | `cpu_micros`, `cpu_meshes` |
 | Blob shadow | [gs](gs.md#blob-shadow) | EE, GS | built, run on a console | `BlobShadow` (`render3d.rs`); `dusk` 4.5 ms *(console)*; `fitted()` not run on a console | **differs**: bends at an edge now | — |
 | Decals | [gs](gs.md#decals) | EE, GS, converter | not built | searched "decal" | — | — |
 | Baked lighting | [gs](gs.md#baked-lighting) | converter, VU1 | partly built | vertex colours, 70 / 82 cycles *(console)*; light maps not built | — | — |
@@ -241,4 +241,4 @@ and the web, none run on a console:
 | 3. Pose tools, two-bone IK | built, not run on a console | `two_bone_ik`, `FootIk` at the job rank `POSE`; `examples/feet` | IK on a console; a rate by distance |
 | 4. Grab points | built, not run on a console | the converter writes ledges (`NoGrab`, `Ledge`); `Ledges::near`, `vault_check`; `examples/ledges` | ledges on moving objects |
 | 5. A body on a spring | built, not run on a console | `Spring`, `Climb` (along, up, over the top, let go), `HandIk`; `examples/climb` | climbing down, round corners, across gaps; a swinging body |
-| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`, aim assist (`Assist`, `FollowCamera::assist`; by property with `AimTarget` and `AimAssist`; not run on a console); as components: `Hitbox`, `HitboxWindow`, `Health`, `Projectile`, `Launch`, `Shoot`, `AimProbe`, and reactions to hits (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, `KnockOnHit`, `DespawnOnDeath`) ([Hits](../hits.md); not run on a console); damage over an area that falls off with distance (`Blast`, `BlastOnHit`, `BlastOnDeath`) and kinds of damage with a target's `Resistance` ([Blasts](../blast.md); `examples/blast`, 26 checks on a PC and the web; linked for the console, not run on one); `examples/targets`, `examples/aim`, `examples/aim-targets`, `examples/hitboxes`, `examples/projectiles`, `examples/reactions` | the surface type |
+| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`, aim assist (`Assist`, `FollowCamera::assist`; by property with `AimTarget` and `AimAssist`; not run on a console); as components: `Hitbox`, `HitboxWindow`, `Projectile`, `Launch`, `Shoot`, `AimProbe`, and reactions to hits (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`) ([Hits](../hits.md); not run on a console); damage over an area that falls off with distance (`Blast`, `BlastOnHit`) ([Blasts](../blast.md); `examples/blast`, 26 checks on a PC, the web and a console); what a hit means (health, teams, resistance, the push, what a death does) is outside the engine, in the library `crates/rules` ([Rules are yours](../rules.md); `examples/thicket`, 29 checks); `examples/targets`, `examples/aim`, `examples/aim-targets`, `examples/hitboxes`, `examples/projectiles`, `examples/reactions` | the surface type |

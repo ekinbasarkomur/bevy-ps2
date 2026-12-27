@@ -275,9 +275,10 @@ files; the words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `add_message` at `examples/bot/src/lib.rs` line 152; `MessageWriter` at line 245 | `Spotted`: a bot gives chase |
 | [`city`](../city.md#the-city-example) | `add_message` at `examples/city/src/tour.rs` line 37 | A tile came or went |
 | [`lifecycle`](example.md#the-lifecycle-example) | `add_message` at `examples/lifecycle/src/lib.rs` line 341; `MessageWriter` at line 708; `commands.trigger` at line 837 | A message, one read a frame later, and an event |
-| [`moves`](../characters/moves.md#the-moves-example) | `add_message` at `examples/moves/src/lib.rs` line 250; `MessageWriter` at line 659 | A hit without a hitter, sent by hand |
+| [`moves`](../characters/moves.md#the-moves-example) | `MessageWriter` at `examples/moves/src/lib.rs` line 662 | A hit without a hitter, sent by hand |
 | [`players`](../input/more.md#the-players-example) | `MessageWriter` at `examples/players/src/lib.rs` line 234 | Asks for rumble |
-| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `add_message` at `examples/projectiles/src/lib.rs` line 145 | What stopped a ball |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `add_message` at `examples/projectiles/src/lib.rs` line 148 | What stopped a ball |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `add_message` at `examples/thicket/tests/guide.rs` line 57; `MessageWriter` at line 37 | A message of your own from the guide: `Fainted`, written when the last heart is gone |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `add_message` at `examples/workflow/src/lib.rs` line 190 | What a spawner made |
 
 These are the examples that *write* messages of their own or trigger an event. Nearly

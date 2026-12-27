@@ -5,7 +5,7 @@ on. This page is the part of [Hits](../hits.md) about things that hit from a dis
 A [`Projectile`](../reference.md#projectile) is a ball that flies by itself, frame after
 frame, until it meets a target or a wall. A [`Shoot`](../reference.md#shoot) is a shot
 too fast to see: the first thing on its line is hit at once. Read
-[Health and damage](../hits.md#health-and-damage) first: it explains what a hit carries
+[Health and damage](../rules/health.md#health-and-damage) first: it explains what a hit carries
 and what the target does with it.
 
 ![Seen from above and behind: six dark muzzles in a row at the near edge of a green floor, white balls standing in lanes in front of them, a blue ball in the second lane, two brown walls, and yellow rings in flight along the lanes; the top line reads HITS 0 HURT 0 DIED 0 STOPPED 0 SHOTS 0](../images/examples/projectiles.png)
@@ -35,7 +35,7 @@ pulls it down by its gravity, moves it by its velocity, and tests the whole stre
 moved as a ball that slides along it. So it cannot pass through a thin wall or a small
 target between two frames, however fast it is. What it meets gets a
 [`HitLanded`](../hits.md#reading-the-messages) message, and its
-[`Health`](../hits.md#health-and-damage) goes down.
+[`Health`](../rules/health.md#health-and-damage) goes down.
 
 ### The smallest working code
 
@@ -77,7 +77,7 @@ From `examples/projectiles/src/lib.rs`:
 ```
 
 - `Projectile::new(Vec3::ZERO, BALL)` is the round as it will be: its own velocity
-  (zero here) and its [`Damage`](../hits.md#health-and-damage). The launch adds its
+  (zero here) and its [`Damage`](../rules/health.md#health-and-damage). The launch adds its
   speed to that velocity, so a game can hand the shooter's own velocity on.
 - `.with_radius(BALL_RADIUS)` makes it a ball of 15 cm; without it, it is a point.
 - `.with_filter(HitFilter::mask(DUMMY))` says which layers it meets
@@ -108,7 +108,7 @@ something that moves.
 | `OnHit::Bounce(keep)` | It hits and bounces, off targets and off the level, keeping the share `keep` of its speed. It ends when it is slower than half a metre a second after a bounce, or when its time is up |
 
 The level always stops it, or bounces it. Something of its owner's own
-[team](../hits.md#who-can-hurt-whom) is passed through as if it were not there.
+[team](../hits.md#who-can-be-hit) is passed through as if it were not there.
 
 When it ends, a [`ProjectileStopped`](../reference.md#projectilestopped) message says
 where and why: `by` is `StoppedBy::Target(entity)`, `StoppedBy::Level` or
@@ -210,9 +210,10 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `Projectile` at `examples/blast/src/lib.rs` line 406 | A rocket |
-| [`projectiles`](#the-projectiles-example) | `Projectile` at `examples/projectiles/src/lib.rs` line 265; `Magazine` at line 227; `OnHit` at line 271; `ProjectileStopped` at line 110; `StoppedBy` at line 442 | Balls that stop, pierce, bounce and are lobbed |
-| [`reactions`](reactions.md#the-reactions-example) | `Projectile` at `examples/reactions/src/lib.rs` line 526; `Magazine` at line 369 | Balls, one of them of fire |
+| [`blast`](../blast/example.md#the-blast-example) | `Projectile` at `examples/blast/src/lib.rs` line 430 | A rocket |
+| [`projectiles`](#the-projectiles-example) | `Projectile` at `examples/projectiles/src/lib.rs` line 268; `Magazine` at line 230; `OnHit` at line 274; `ProjectileStopped` at line 112; `StoppedBy` at line 445 | Balls that stop, pierce, bounce and are lobbed |
+| [`reactions`](reactions.md#the-reactions-example) | `Projectile` at `examples/reactions/src/lib.rs` line 539; `Magazine` at line 382 | Balls, one of them of fire |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `Projectile` at `examples/thicket/src/kinds/gardener.rs` line 174 | An ember jar: thrown in an arc, it ends on a pest or on the ground |
 
 ### What it costs
 
@@ -268,7 +269,7 @@ From `examples/projectiles/src/lib.rs`:
         }) && left("behind wall") == 30.0,
 ```
 
-A shot that meets a collider of its own [team](../hits.md#who-can-hurt-whom) stops
+A shot that meets a collider of its own [team](../hits.md#who-can-be-hit) stops
 there without a hit: `Shot::hit` names the friend and no `HitLanded` is sent. Give
 friends a layer the shot does not see if it should pass them. (A projectile passes
 them by itself.)
@@ -332,8 +333,8 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `Shoot` at `examples/blast/src/lib.rs` line 423 | A shot that sets off the first barrel |
-| [`projectiles`](#the-projectiles-example) | `Shoot` at `examples/projectiles/src/lib.rs` line 314 | Bullets at a dummy, and one at a wall |
+| [`blast`](../blast/example.md#the-blast-example) | `Shoot` at `examples/blast/src/lib.rs` line 447 | A shot that sets off the first barrel |
+| [`projectiles`](#the-projectiles-example) | `Shoot` at `examples/projectiles/src/lib.rs` line 317 | Bullets at a dummy, and one at a wall |
 
 ### What it costs
 
@@ -401,8 +402,8 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `InLevel` at `examples/blast/src/lib.rs` line 175 | Which level shelters from a blast and stops a rocket |
-| [`projectiles`](#the-projectiles-example) | `InLevel` at `examples/projectiles/src/lib.rs` line 204 | The walls made in code |
+| [`blast`](../blast/example.md#the-blast-example) | `InLevel` at `examples/blast/src/lib.rs` line 188 | Which level shelters from a blast and stops a rocket |
+| [`projectiles`](#the-projectiles-example) | `InLevel` at `examples/projectiles/src/lib.rs` line 207 | The walls made in code |
 
 ## The `projectiles` example
 
@@ -578,41 +579,41 @@ Edits to `examples/projectiles/src/lib.rs`, beyond the rows under
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 258 |
-| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 267; `FirstHit` at line 544 |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 136 |
-| [Born of a hit: a rocket](../blast/born-of-a-hit-or-a-death.md#born-of-a-hit-a-rocket) | `Projectile` at `src/lib.rs` line 265 |
-| [Resistance: a share of each kind](../blast/kinds-of-damage.md#resistance-a-share-of-each-kind) | `.of_kind` at `src/lib.rs` line 82 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 186 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 204 |
-| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 239; `.with_layers` at line 239 |
-| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 152 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 284 |
-| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 131; `Region` at line 132 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 133 |
-| [Health and damage](../hits.md#health-and-damage) | `Health` at `src/lib.rs` line 238; `Damage` at line 81; `Hurt` at line 108; `Died` at line 109; `HitLanded` at line 107 |
-| [Who can hurt whom](../hits.md#who-can-hurt-whom) | `Team(1)` at `src/lib.rs` line 227 |
-| [Projectiles](#projectiles) | `Projectile` at `src/lib.rs` line 265; `Magazine` at line 227; `OnHit` at line 271; `ProjectileStopped` at line 110; `StoppedBy` at line 442 |
-| [Shots that arrive at once](#shots-that-arrive-at-once) | `Shoot` at `src/lib.rs` line 314 |
-| [Walls: which level](#walls-which-level) | `InLevel` at `src/lib.rs` line 204 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 285; `GamepadButton` at line 293 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 289 |
-| [Messages and observers](../lifecycle/messages.md) | `add_message` at `src/lib.rs` line 145 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 200; `Camera3d` at line 249 |
-| [Hiding an entity and all under it](../models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 412 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 418 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 261 |
+| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 270; `FirstHit` at line 547 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 138 |
+| [Born of a hit: a rocket](../blast/born-of-a-hit.md#born-of-a-hit-a-rocket) | `Projectile` at `src/lib.rs` line 268 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 189 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 207 |
+| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 242; `.with_layers` at line 242 |
+| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 155 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 287 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 133; `Region` at line 134 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 135 |
+| [Who can be hit](../hits.md#who-can-be-hit) | `Team(1)` at `src/lib.rs` line 230 |
+| [Projectiles](#projectiles) | `Projectile` at `src/lib.rs` line 268; `Magazine` at line 230; `OnHit` at line 274; `ProjectileStopped` at line 112; `StoppedBy` at line 445 |
+| [Shots that arrive at once](#shots-that-arrive-at-once) | `Shoot` at `src/lib.rs` line 317 |
+| [Walls: which level](#walls-which-level) | `InLevel` at `src/lib.rs` line 207 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 288; `GamepadButton` at line 296 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 292 |
+| [Messages and observers](../lifecycle/messages.md) | `add_message` at `src/lib.rs` line 148 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 252 |
+| [Hiding an entity and all under it](../models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 415 |
+| [Health and damage](../rules/health.md#health-and-damage) | `Health` at `src/lib.rs` line 241; `Damage` at line 83; `Hurt` at line 110; `Died` at line 111; `HitLanded` at line 109 |
+| [Kinds of damage, and resistance](../rules/sides-and-kinds.md#kinds-of-damage-and-resistance) | `.of_kind` at `src/lib.rs` line 84 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 421 |
 
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`ClearColor`](../reference.md#clearcolor), [`Clock`](../reference.md#clock),
   [`Collider`](../reference.md#collider), [`Collision`](../reference.md#collision),
   [`Color`](../reference.md#color), [`Damage`](../reference.md#damage),
-  [`DebugPlugin`](../reference.md#debugplugin), [`Died`](../reference.md#died),
+  [`DebugPlugin`](../reference.md#debugplugin), [`Died`](../rules-reference.md#died),
   [`Display`](../reference.md#display),
   [`DisplaySettings`](../reference.md#displaysettings),
   [`FirstHit`](../reference.md#firsthit), [`FrameStats`](../reference.md#framestats),
-  [`Health`](../reference.md#health), [`Hidden`](../reference.md#hidden),
+  [`Health`](../rules-reference.md#health), [`Hidden`](../reference.md#hidden),
   [`HitFilter`](../reference.md#hitfilter), [`HitLanded`](../reference.md#hitlanded),
-  [`Hurt`](../reference.md#hurt), [`InLevel`](../reference.md#inlevel),
+  [`Hurt`](../rules-reference.md#hurt), [`InLevel`](../reference.md#inlevel),
   [`Launch`](../reference.md#launch), [`Magazine`](../reference.md#magazine),
   [`Mesh`](../reference.md#mesh), [`Mesh3d`](../reference.md#mesh3d),
   [`Meshes`](../reference.md#meshes), [`OnHit`](../reference.md#onhit),
@@ -621,7 +622,7 @@ Edits to `examples/projectiles/src/lib.rs`, beyond the rows under
   [`Ps2Plugin`](../reference.md#ps2plugin), [`Region`](../reference.md#region),
   [`Scenes`](../reference.md#scenes), [`Shoot`](../reference.md#shoot),
   [`Shot`](../reference.md#shot), [`StoppedBy`](../reference.md#stoppedby),
-  [`Team`](../reference.md#team), [`Text`](../reference.md#text). Crates: `ps2-rt`,
+  [`Team`](../rules-reference.md#team), [`Text`](../reference.md#text). Crates: `ps2-rt`,
   `bevy_ps2`.
 
 ### Console status

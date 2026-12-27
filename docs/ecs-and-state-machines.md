@@ -444,7 +444,7 @@ whenever the state component is another one
 ([Animation from a state machine](animation/states.md#animation-from-a-state-machine)
 has all of it):
 
-From `examples/states/src/lib.rs`, lines 344-348:
+From `examples/states/src/lib.rs`, lines 350-354:
 
 ```rust
 AnimateByState::<Move>::new()
@@ -504,7 +504,9 @@ chases.0 += spotted.read().count() as u32;
 
 Use a message when the thing is a moment (was hit, gave chase, a level arrived, a jump
 began), and a component or a state when it lasts (is chasing, is loading). The engine
-tells its own moments the same way. `examples/hopper` plays its jump sound from one:
+tells its own moments the same way, and what they mean is the game's to say: the engine
+reports that something was hit, and a system of the game's takes the health
+([Rules are yours](rules.md)). `examples/hopper` plays its jump sound from one:
 
 From `examples/hopper/src/lib.rs`, lines 425-429:
 

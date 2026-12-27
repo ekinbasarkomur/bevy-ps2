@@ -116,6 +116,7 @@ words looked for are the ones in this sentence):
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/levels/LVL_Hamlet.glb` | `LVL_Hamlet`, the starter level, with `COL_Hamlet` |
 | [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/levels/LVL_Meadow.glb` | The meadow |
 | [`surfaces`](../effects.md#the-surfaces-example) | the file `examples/surfaces/assets/levels/LVL_Surfaces.glb` | `LVL_Surfaces`, written by a script, with the drawing properties on its objects |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | the file `examples/thicket/assets/levels/LVL_Garden.glb` | The one level |
 | [`workflow`](../workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/levels/LVL_Wrong.glb` | The yard, and one wrong on purpose |
 
 ### Limits and messages
@@ -366,6 +367,7 @@ words looked for are the ones in this sentence):
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` | `PROP_PostRed`, `PROP_PostWhite`, `PROP_Tree` and `PROP_Sign`, 89 copies around the track |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` | `PROP_Lantern` and `PROP_Flag`, placed by `PropSpawn` |
 | [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/props/PROP_Barrel.glb` | Barrels and other things of the meadow |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | the file `examples/thicket/assets/props/PROP_Beetle.glb` | The model of the kind `Beetle`; each kind has one |
 | [`workflow`](../workflow/example.md#the-workflow-example) | the file `examples/workflow/assets/props/PROP_Lamp.glb` | The lamp, whose copies may differ |
 
 ### Limits and messages

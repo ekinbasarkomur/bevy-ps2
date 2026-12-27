@@ -1,4 +1,4 @@
-# Hit areas, damage and projectiles (`Hitbox`, `Health`, `Projectile`, `Shoot`)
+# Hit areas, damage and projectiles (`Hitbox`, `Projectile`, `Shoot`)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
 instructions); never run on one. The guide is [docs/hits.md](../docs/hits.md).
@@ -28,8 +28,8 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **One active `Hitbox`** on a frame it moved further than its thickness: up to seven
   capsule questions (`HitStats` counts them). Expected well under 0.1 ms with the
   example's six colliders. Then with 64 colliders in reach.
-- **The `Health` job** with 6 and with 64 healths and no hits: it looks at each one's
-  safe time. Expected a few microseconds.
+- **The `Health` system** of `crates/rules` with 6 and with 64 healths and no hits: it
+  looks at each one's safe time. Expected a few microseconds ([rules.md](rules.md)).
 - **One `Projectile`** a frame: a ball sweep through the level and one through the
   colliders. The fast ones in `projectiles` move half a metre a frame; time one at
   150 metres a second (2.5 metres a frame, more of the level's cells).
@@ -38,7 +38,7 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **`Shoot`**: one `first_hit` per shot; expected the cost docs/collision.md gives for
   a ray plus the colliders' part.
 
-Write the figures into docs/hits.md, section 13 "Costs and limits", in place of "Not
+Write the figures into docs/hits.md and docs/hits/hit-areas.md, in place of "Not
 run on a console yet" at the top, and into the feature row of README.md.
 
 ## Sizes (Mac, 26 December 2026)

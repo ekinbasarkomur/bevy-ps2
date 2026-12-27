@@ -230,7 +230,7 @@ one, otherwise the default: see [where a value comes from](copies-and-rules.md#w
 For a kind too small for a type there is `app.kind(name, fields, setup)`. The engine's
 own tests make their lamp so:
 
-From `crates/bevy_ps2/src/properties.rs`, lines 1030-1039:
+From `crates/bevy_ps2/src/properties.rs`, lines 1092-1101:
 
 ```rust
 .kind("Lamp", LAMP, |entity, fields| {
@@ -300,8 +300,21 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `.add_kind` at `examples/city/src/lib.rs` line 147; `"Kind"` in `examples/city/assets/levels/LVL_City_0x0.glb` | Seven kinds, one file each: what stands and moves in a city of tiles is set up as each tile arrives |
+| [`city`](../city.md#the-city-example) | `.add_kind` at `examples/city/src/lib.rs` line 156; `"Kind"` in `examples/city/assets/levels/LVL_City_0x0.glb` | Seven kinds, one file each: what stands and moves in a city of tiles is set up as each tile arrives |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `.add_kind` at `examples/thicket/src/lib.rs` line 112; `KindOf` at line 399; `"Kind"` at `examples/thicket/make-assets.py` line 201 | Seven kinds, a file each; `arrive` counts what stood in the garden by `KindOf` |
 | [`workflow`](example.md#the-workflow-example) | `.add_kind` at `examples/workflow/src/lib.rs` line 173; `KindOf` at line 328; `"Kind"` at `examples/workflow/make-assets.py` line 167 | The four kinds of this page; the checks count the objects of any kind by `KindOf` |
+
+### What kinds cost a program
+
+On the console, where a program may take 4 MiB: the first `app.property` rule of a game
+brings in about 106 KiB (the two observers, the list of rules, what settles a copy of a
+prop, `Ready`), and the first kind 15 KiB on top (what builds a kind, `KindOf`,
+`UnknownKind`). Measured by adding a rule, then a kind, to
+[`examples/scene`](../examples/scene.md): 1948, 2054 and 2069 KiB. After
+that a kind costs what its own `setup` and systems are; a field is its name, type and
+default. A game with neither a rule nor a kind has none of it.
+[Program size](../inside/program-size.md#2-the-fix-features-become-jobs) tells how that
+was kept true.
 
 ## When code runs
 
@@ -722,6 +735,7 @@ files; the words looked for are the ones in this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `LevelLoaded` at `examples/bot/tests/guide.rs` line 692 | Only in the guide's piece of code about a reader behind a run condition, a mistake |
 | [`doors`](../levels/flow.md#the-doors-example) | `LevelLoaded` at `examples/doors/src/lib.rs` line 271 | `arrive` fills a level each time one has come: the start, or through a door |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `LevelLoaded` at `examples/lifecycle/tests/pages.rs` line 261 | A snippet of the chapter on levels: one enemy is made for each level that arrives, as its child |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `LevelLoaded` at `examples/thicket/src/lib.rs` line 422 | `arrive` notes who is in the garden and what each was given |
 | [`workflow`](example.md#the-workflow-example) | `MessageReader<Ready>` at `examples/workflow/src/lib.rs` line 146; `SceneReady` at line 350; `LevelLoaded` at line 147 | Writes down every root that became ready, and compares the order with the copies and the level |
 
 Next: [Fields and their types](fields.md), the values Blender may set.

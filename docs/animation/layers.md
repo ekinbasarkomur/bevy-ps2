@@ -232,7 +232,7 @@ files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`layers`](#the-layers-example) | `AnimationLayers` at `examples/layers/src/lib.rs` line 145; `BoneMask` at line 56; `LayerMode` at line 207 | An aim on the bones under `Torso` over a walk, eased in; the same at weight 0; and an additive breath on every bone |
-| [`states`](states.md#the-states-example) | `AnimationLayers` at `examples/states/src/lib.rs` line 367; `BoneMask` at line 67 | An aim on the bones under `Torso`, brought in and out by the state of the upper body |
+| [`states`](states.md#the-states-example) | `AnimationLayers` at `examples/states/src/lib.rs` line 373; `BoneMask` at line 67 | An aim on the bones under `Torso`, brought in and out by the state of the upper body |
 
 ## What it costs
 

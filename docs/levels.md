@@ -401,6 +401,7 @@ the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Levels` at `examples/gleamway/src/demo.rs` line 334 | A whole game in two levels: switches behind a fade, unloads on the way back to the title |
 | [`levels`](levels/example.md#the-levels-example) | `Levels` at `examples/levels/src/lib.rs` line 210 | Two levels switched back and forth twelve times, with the memory in use compared each time round |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Levels` at `examples/lifecycle/tests/pages.rs` line 256 | In a page's snippet, compiled as a test: `switch_to` in `Startup` |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Levels` at `examples/thicket/src/lib.rs` line 151 | One level, the garden, asked for in `setup` |
 | [`workflow`](workflow/example.md#the-workflow-example) | `Levels` at `examples/workflow/src/lib.rs` line 210 | Switches to the yard, then reads which level is in play |
 
 ### What it costs

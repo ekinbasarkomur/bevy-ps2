@@ -23,7 +23,7 @@
 //! `docs/hits.md` is the guide.
 use crate::camera::View;
 use crate::collide::{Overlaps, Solid};
-use crate::damage::{self, Damage, HitLanded, InLevel, Sides};
+use crate::damage::{self, Damage, HitLanded, HitSides, InLevel};
 use crate::hits::{FirstHit, HitFilter};
 use crate::jobs::{self, State};
 use crate::levels::Levels;
@@ -62,7 +62,7 @@ pub enum HitShape {
 /// blades, a kick), each on its own entity.
 ///
 /// The hit counts for `owner` (the character) when one is named: the owner is never
-/// hit by its own hitbox, and its [`Team`](crate::Team) is the one that is looked at.
+/// hit by its own hitbox, and its [`HitGate`](crate::HitGate) is the one that is asked.
 ///
 /// ```ignore
 /// // On the blade, which is a child of the hand: from hilt to tip along its own −z.
@@ -229,7 +229,7 @@ fn enlist_hitbox(mut world: DeferredWorld, _: HookContext) {
 type Swinging<'w, 's> = (
     Query<'w, 's, (Entity, &'static mut Hitbox, &'static GlobalTransform)>,
     Res<'w, Overlaps>,
-    Sides<'w, 's>,
+    HitSides<'w, 's>,
     MessageWriter<'w, HitLanded>,
     Local<'s, Vec<Entity>>,
 );
@@ -355,13 +355,13 @@ fn steps(moved_squared: f32, thickness: f32, most: u8) -> u32 {
 }
 
 /// Sends the hit of `collider` by the hitbox on `source`, unless it is none (see
-/// [`damage::target_of`]) or this swing has hit that target before. `line` is the part
+/// [`HitSides::target_of`]) or this swing has hit that target before. `line` is the part
 /// of the hit area that found it: the hit's place is the point of the collider nearest
 /// to it.
 #[allow(clippy::too_many_arguments)]
 fn land(
     overlaps: &Overlaps,
-    sides: &Sides,
+    sides: &HitSides,
     hits: &mut MessageWriter<HitLanded>,
     once: &mut Vec<Entity>,
     attacker: Entity,
@@ -370,7 +370,7 @@ fn land(
     harm: Damage,
     (a, b): (Vec3, Vec3),
 ) {
-    let Some((target, damage)) = damage::target_of(sides, attacker, collider, harm) else {
+    let Some(target) = sides.target_of(attacker, collider) else {
         return;
     };
     if once.contains(&target) {
@@ -397,7 +397,7 @@ fn land(
         source,
         target,
         collider,
-        damage,
+        damage: harm,
         point,
         normal,
     });
@@ -823,8 +823,9 @@ impl crate::FromProperty for HitboxWindow {
 mod tests {
     use super::*;
     use crate::collide::Collider;
+    use crate::damage::testing::Target;
     use crate::damage::testing::{frame, sent, world};
-    use crate::damage::{Health, Hurtbox, Team};
+    use crate::damage::{HitGate, Hurtbox};
     use bevy_math::Quat;
     use bevy_transform::components::Transform;
 
@@ -924,7 +925,7 @@ mod tests {
     fn dummy(world: &mut World, at: Vec3, radius: f32) -> Entity {
         world
             .spawn((
-                Health::new(100.0),
+                Target::new(100.0),
                 Collider::sphere(radius),
                 Transform::from_translation(at),
                 GlobalTransform::IDENTITY,
@@ -940,8 +941,8 @@ mod tests {
 
     fn health(world: &World, entity: Entity) -> f32 {
         world
-            .get::<Health>(entity)
-            .map_or(-1.0, |health| health.now)
+            .get::<Target>(entity)
+            .map_or(-1.0, |target| target.left)
     }
 
     #[test]
@@ -991,22 +992,30 @@ mod tests {
     }
 
     #[test]
-    fn parts_count_for_their_owner_and_teams_do_not_hit_their_own() {
+    fn parts_count_for_their_owner_and_a_gate_can_refuse_a_hit() {
         let mut world = world();
         let blade = blade(&mut world, 1.0, 4);
-        world.entity_mut(blade).insert(Team(1));
-        // An enemy whose head is a part with double damage, in front of its body.
+        // A gate as a game's teams would make it: the same key is not hit.
+        fn others(attacker: u32, target: u32) -> bool {
+            attacker != target
+        }
+        let side = HitGate {
+            key: 1,
+            sends: others,
+        };
+        world.entity_mut(blade).insert(side);
+        // An enemy whose head is a part of it, in front of its body.
         let enemy = dummy(&mut world, Vec3::new(0.0, 0.0, -0.9), 0.1);
         let head = world
             .spawn((
-                Hurtbox::of(enemy).scaled(2.0),
+                Hurtbox::of(enemy),
                 Collider::sphere(0.1),
                 Transform::from_xyz(0.0, 0.0, -0.5),
                 GlobalTransform::IDENTITY,
             ))
             .id();
         let friend = dummy(&mut world, Vec3::new(0.0, 0.0, -0.2), 0.1);
-        world.entity_mut(friend).insert(Team(1));
+        world.entity_mut(friend).insert(side);
         frame(&mut world, FRAME);
         world.get_mut::<Hitbox>(blade).unwrap().active = true;
         frame(&mut world, FRAME);
@@ -1016,8 +1025,7 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].target, enemy);
         assert!(hits[0].collider == enemy || hits[0].collider == head);
-        let expected = if hits[0].collider == head { 80.0 } else { 90.0 };
-        assert_eq!(health(&world, enemy), expected);
+        assert_eq!(health(&world, enemy), 90.0);
         assert_eq!(health(&world, friend), 100.0);
         assert_eq!(world.get::<Hitbox>(blade).unwrap().hit(), [enemy]);
     }

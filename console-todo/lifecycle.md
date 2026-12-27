@@ -39,5 +39,5 @@ engine's work run, and the chapter `docs/lifecycle/` is written from what it wro
 
 - docs/lifecycle/README.md: replace "Not run on a console yet" with what was seen, and
   the two numbers of `left` and `right`.
-- docs/examples.md and README.md: the `lifecycle` rows' console column.
+- docs/examples/README.md and README.md: the `lifecycle` rows' console column.
 - CHANGELOG.md: the entry's last sentence.

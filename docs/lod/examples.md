@@ -702,11 +702,11 @@ the pillar's.
 | [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `make-assets.py` line 42 |
 | [The `LodHide` property](../lod.md#the-lodhide-property) | `"LodHide"` at `make-assets.py` line 34 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 114; `Camera3d` at line 132 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 268 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 269 |
 | [A world in tiles](../tiles.md#a-world-in-tiles) | `Tiles` at `src/lib.rs` line 89 |
-| [Memory: slots and budgets](../tiles.md#memory-slots-and-budgets) | `.prop_budget` at `src/lib.rs` line 94; `.stats` at line 267 |
+| [Memory: slots and budgets](../tiles.md#memory-slots-and-budgets) | `.prop_budget` at `src/lib.rs` line 94; `.stats` at line 268 |
 | [Two radii: loaded, then spawned](../tiles/radii.md#two-radii-loaded-then-spawned) | `.spawn_radius` at `src/lib.rs` line 91; `.load_radius` at line 90 |
-| [Versions by distance](../tiles/radii.md#versions-by-distance) | `.prop_lods` at `src/lib.rs` line 93; `.prop_shown` at line 219; the file `assets/props/PROP_Tower_LOD1.glb` |
+| [Versions by distance](../tiles/radii.md#versions-by-distance) | `.prop_lods` at `src/lib.rs` line 93; `.prop_shown` at line 225; the file `assets/props/PROP_Tower_LOD1.glb` |
 
 - **Engine types:** [`Camera3d`](../reference.md#camera3d),
   [`Character`](../reference.md#character), [`ClearColor`](../reference.md#clearcolor),

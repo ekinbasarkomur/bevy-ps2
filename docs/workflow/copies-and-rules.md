@@ -225,7 +225,7 @@ A property rule may make nothing of a value: `from_property` returns `None`
 makes none, that copy has no such component: it is taken off before the copy's values
 are applied.
 
-From `crates/bevy_ps2/src/properties.rs`, lines 1254-1263:
+From `crates/bevy_ps2/src/properties.rs`, lines 1316-1325:
 
 ```rust
 /// A rule that makes nothing of a negative number.
@@ -263,7 +263,7 @@ root also has (or that are fields of the root's kind) are that copy's values:
 make a lamp brighter than the prop says. The engine's own test holds an entity with
 such values, and spawns the prop under it:
 
-From `crates/bevy_ps2/src/properties.rs`, lines 1331-1341:
+From `crates/bevy_ps2/src/properties.rs`, lines 1457-1467:
 
 ```rust
 // By hand: an entity with the values this copy sets, and the prop under it.
@@ -360,15 +360,22 @@ Every engine component that can be made this way, with the line a game writes:
 | `FollowCamera` = an object | `.property_in_scene::<FollowCamera>("FollowCamera")` | `FollowCamera::new(that)`; `CameraDistance`, `CameraHeight` | [Cameras](../camera.md) |
 | `MoveRelativeTo` = an object | `.property_in_scene::<MoveRelativeTo>("MoveRelativeTo")` | `MoveRelativeTo(that)` | [Characters from Blender](../characters/from-blender.md#the-moverelativeto-property) |
 | `WalkOn` = on | `.property_in_scene::<WalkOn>("WalkOn")` | `WalkOn(the level the object is in)` | [Characters from Blender](../characters/from-blender.md#the-walkon-property) |
-| `Hurtbox` = an object | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(that)`; `HurtScale` | [Hits](../hits.md) |
+| `Hurtbox` = an object | `.property_in_scene::<Hurtbox>("Hurtbox")` | `Hurtbox::of(that)` | [Hits](../hits.md) |
 | `Hitbox` with `HitOwner` = an object | `.property_in_scene::<Hitbox>("Hitbox")` in place of `.property` | the same `Hitbox`, `.owned_by(that)` | [Hit areas](../hits/hit-areas.md) |
-| `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent`, `SoundOnEnter` = a sound file | `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | the reaction with the sound loaded; a volume beside each, `SoundEvent` for the event | [Reactions](../hits/reactions.md) |
-| `BurstOnHit`, `BurstOnDeath`, `BurstOnEvent` = the emitter's object | `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | the reaction with the emitter's entity; a count beside each, `BurstEvent` for the event | [Reactions](../hits/reactions.md) |
+| `SoundOnHit`, `SoundOnEvent`, `SoundOnEnter` = a sound file | `.property_in_scene::<SoundOnHit>("SoundOnHit")` and so on | the reaction with the sound loaded; a volume beside each, `SoundEvent` for the event | [Reactions](../hits/reactions.md) |
+| `BurstOnHit`, `BurstOnEvent` = the emitter's object | `.property_in_scene::<BurstOnHit>("BurstOnHit")` and so on | the reaction with the emitter's entity; a count beside each, `BurstEvent` for the event | [Reactions](../hits/reactions.md) |
 | `FlashOnHit` = a colour | `.property_in_scene::<FlashOnHit>("FlashOnHit")` | a `FlashOnHit` on every mesh of the object; `FlashSeconds` | [Reactions](../hits/reactions.md) |
 
 Each is in [the one table of properties](../blender/in-the-game.md)
 with its type and default, and in the add-on's **Add a property** list, where an
 object is picked from the scene and a sound from the game's files.
+
+[The library of game rules beside the engine](../rules.md) has three more, registered by
+its own functions and not by a line of this table: `SoundOnDeath` and `BurstOnDeath`
+(`rules::death::sound_properties(&mut app)`, `rules::death::burst_properties(&mut app)`)
+and `ComeBack` with `ComeBackAt` = an object (`rules::revive::properties(&mut app)`).
+[Pushes and deaths](../rules/pushes-and-deaths.md) and
+[Health](../rules/health.md#coming-back) show them at work.
 
 A game that registers none of them has none of their code.
 
@@ -380,7 +387,7 @@ object the property names.
 The engine's own test has one, for a dog that guards a gate: `Guards` = `Gate` in
 Blender, and `HowNear` beside it, or 3 metres.
 
-From `crates/bevy_ps2/src/properties.rs`, lines 1544-1566:
+From `crates/bevy_ps2/src/properties.rs`, lines 1670-1692:
 
 ```rust
 #[derive(Component, Debug, PartialEq)]

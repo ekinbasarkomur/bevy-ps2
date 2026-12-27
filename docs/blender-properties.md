@@ -260,7 +260,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Properties` at `examples/aim-targets/src/lib.rs` line 70; `Value` at line 70 | The arguments of `from_property`, which makes `Points` from a property's value |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Properties` at `examples/bot/tests/guide.rs` line 514; `PropSpawn` at line 514 | Only in a page's snippets: a query for the gems of `hopper` (compiled as a test, not run by the game) |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Properties` at `examples/bumps/src/lib.rs` line 124; `Value` at line 124; `Rotate` at line 374 | Reads a trigger's own `Opens` property; puts `Rotate` on coins made in code |
-| [`city`](city.md#the-city-example) | `Properties` at `examples/city/src/lib.rs` line 259 | An empty set, for a player made in code by the kind `Player` |
+| [`city`](city.md#the-city-example) | `Properties` at `examples/city/src/lib.rs` line 273 | An empty set, for a player made in code by the kind `Player` |
 | [`gallery`](examples/gallery.md) | `Rotate` at `examples/gallery/src/lib.rs` line 156 | `Rotate` from code, on the holder that shows a prop; `Stand` read from `scenes.objects` |
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 85; `Value` at line 85 | Reads the levels' own properties when a level arrives, to furnish it |
 | [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 119; `Value` at line 119; `Rotate` at line 462 | The engine's properties beside the game's own `Pickup` and `Goal` |
@@ -618,7 +618,7 @@ From `examples/aim-targets/make-assets.py`, line 35:
 and the rules a game registered act on it just as on one from a file. The engine's own
 test does exactly that:
 
-From `crates/bevy_ps2/src/properties.rs`, lines 935-941:
+From `crates/bevy_ps2/src/properties.rs`, lines 997-1003:
 
 ```rust
         let both = world
@@ -674,16 +674,16 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `.property` at `examples/aim-targets/src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 | `Points` (with `.property::<Points>`) and `Team` (with `.property_with`) become components; its checks see `Points(500)` and `Team("red")` on `Boss` |
-| [`blast`](blast/example.md#the-blast-example) | `.property` at `examples/blast/src/lib.rs` line 214 | `Health` and `BlastOnDeath`: the barrels of its level are the engine's components by property |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Properties` at `examples/bot/tests/guide.rs` line 514 | Only in a page's snippets: a query for the gems of `hopper` (compiled as a test, not run by the game) |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.property` at `examples/bumps/src/lib.rs` line 200; `Properties` at line 124 | `Opens` = `Door` on a trigger says what it opens |
-| [`city`](city.md#the-city-example) | `.property` at `examples/city/src/lib.rs` line 156; `Properties` at line 259 | `DrawDistance` and `Spawner`, set on objects of the city |
+| [`city`](city.md#the-city-example) | `.property` at `examples/city/src/lib.rs` line 165; `Properties` at line 273 | `DrawDistance` and `Spawner`, set on objects of the city |
 | [`doors`](levels/flow.md#the-doors-example) | `.property` at `examples/doors/src/lib.rs` line 165 | `LevelExit`: the door in each level says where it leads |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.property` at `examples/draw-distance/src/lib.rs` line 197 | `DrawDistance`: single objects with a distance of their own |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.property` at `examples/draw-distance/src/lib.rs` line 211 | `DrawDistance`: single objects with a distance of their own |
 | [`gleamway`](examples/gleamway.md) | `.property` at `examples/gleamway/src/lib.rs` line 323; `Properties` at `examples/gleamway/src/world.rs` line 85 | Reads the levels' own properties to furnish a level when it arrives |
 | [`hopper`](examples/hopper.md) | `.property` at `examples/hopper/src/lib.rs` line 164; `Properties` at line 119 | `Pickup` on each gem's empty and `Goal` on the end |
-| [`occluders`](occluders.md#the-occluders-example) | `.property` at `examples/occluders/src/lib.rs` line 296 | `Occluder` and `DrawDistance` on objects of the level |
+| [`occluders`](occluders.md#the-occluders-example) | `.property` at `examples/occluders/src/lib.rs` line 303 | `Occluder` and `DrawDistance` on objects of the level |
 | [`rope`](rope.md#the-rope-example) | `.property` at `examples/rope/src/lib.rs` line 185 | `Rope`: an object of the level with that property becomes a rope |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `.property` at `examples/thicket/src/lib.rs` line 120 | `Spawner` for the burrow, beside the rules library's own calls (`rules::health::properties(&mut app)` and so on) |
 | [`workflow`](workflow/example.md#the-workflow-example) | `.property` at `examples/workflow/src/lib.rs` line 181; `Properties` at line 82 | `Spawner`, the engine's, and `Points`, its own |
 
 `examples/rally` (`Waypoint` on 66 empties) and `examples/gallery` (`Stand`) read

@@ -47,8 +47,8 @@ So a sound started in `Update` is in the mix of that same frame.
 
 > **On a console.** Sound effects and music from a file have run on a real PlayStation 2
 > (`beep`, `music`, `jukebox`). Volume groups, fades, crossfades, panning and sounds in
-> the world pass their checks on a PC and in a browser; **they have not been run on a
-> console yet.**
+> the world pass their checks on a PC, in a browser and on a console (`examples/echoes`,
+> 18 checks of what is mixed). Nobody has listened to them on a console yet.
 
 ## Sound effects
 
@@ -370,7 +370,7 @@ words looked for are the ones in this sentence):
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Audio` at `examples/jukebox/src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 | Single sounds, a chirp and a siren with their pitch changed, a tune sequenced from sixteen short tones |
 | [`music`](audio/music.md#the-music-example) | `Audio` at `examples/music/src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 | A ping played over the music on ✕ |
 | [`rally`](examples/rally.md) | `Audio` at `examples/rally/src/lib.rs` line 251; `Sound` at line 253; `SoundId` at line 75; `Voice` at line 79 | Beeps for the countdown, a bump as loud as the hit, a looped engine hum whose pitch follows the speed |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `Audio` at `examples/reactions/src/lib.rs` line 231; `Sound` at line 240; `SoundId` at line 448 | A thud, a pop and a step, made in code |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Audio` at `examples/reactions/src/lib.rs` line 244; `Sound` at line 253; `SoundId` at line 461 | A thud, a pop and a step, made in code |
 
 Try it in `rally`: open `examples/rally/src/lib.rs` and delete the line
 `audio.set_pitch(engine, 700 + (revs * 2300.0) as u32);`. Run `./x pc rally --run`: the
@@ -564,7 +564,8 @@ The game's code is the same everywhere. What differs is where the mixed frame go
 |---|---|
 | PS2 | The driver `audsrv.irx` is loaded at start-up from next to the program: `host:` under ps2link, the disc, or the USB stick. `./x` puts it in `target/ps2/<profile>/` and on disc images. If it is missing the game runs silent, `Audio::available()` is false, and the reason is printed |
 | PS2, pacing | The driver plays from a small buffer at its own steady pace. Each frame the engine asks how much it still holds and tops it up to three frames' worth, so a late frame is not heard as a click |
-| PS2, two speakers | The driver is opened with one channel. At the first frame mixed for two speakers it is asked for two, and keeps them. Not run on a console yet: whether that change is heard (a blip is expected, once) is on the list for the next console run |
+| PS2, two speakers | The driver is opened with one channel. At the first frame mixed for two speakers it is asked for two, and keeps them. The change works on a console; whether it is heard (a blip is expected, once) nobody has listened for yet |
+| PS2, the first sound | What the game mixes is heard about a twentieth of a second later: up to three frames wait in the driver's buffer, so that a late frame is not heard. The driver is started with a hundredth of a second of silence when the sound opens, in the first frame, and takes samples in blocks of 256, so a frame mixes 256 or 512 of them and not always the same number |
 | Web | Browsers only allow sound after a key press or a click, so nothing is heard until then. A frame for two speakers is played on two channels |
 | PC, in a window (`./x pc <game> --run`) | Played by the default sound device. The mixer's 24,000 samples a second are stretched to the device's own rate; a frame for one speaker goes to each of the device's channels alike, a frame for two to its left and right. Between the game and the device is a buffer kept about three frames full, as on the console. If there is no device, or it cannot be opened, one line says so and the game runs silent |
 | PC, in a test or a plain build | Silent: no sound device is touched |

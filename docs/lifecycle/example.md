@@ -346,7 +346,6 @@ Put the file back with `git checkout examples/lifecycle`.
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 644 |
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 323 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 324 |
-| [Health and damage](../hits.md#health-and-damage) | `Health` at `tests/pages.rs` line 172 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 465; `GamepadButton` at line 465 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 488 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 527; `self_play` at line 487 |
@@ -360,6 +359,7 @@ Put the file back with `git checkout examples/lifecycle`.
 | [Sub-states and pausing](pause.md) | `SubStates` at `src/lib.rs` line 102; `ComputedStates` at line 115; `Virtual` at line 625 |
 | [States](states.md) | `OnEnter` at `src/lib.rs` line 350; `OnExit` at line 351; `NextState` at line 671; `DespawnOnExit` at line 560 |
 | [Update systems](update.md) | `configure_sets` at `src/lib.rs` line 396; `SystemSet` at line 128; `run_if` at line 399 |
+| [Health and damage](../rules/health.md#health-and-damage) | `Health` at `tests/pages.rs` line 172 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 1113 |
 | [Timers, delays and cooldowns](../time.md#timers-delays-and-cooldowns) | `Timer` at `src/lib.rs` line 195 |
 | [Fixed steps](../time.md#fixed-steps) | `FixedUpdate` at `src/lib.rs` line 394 |

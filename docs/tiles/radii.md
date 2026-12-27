@@ -192,7 +192,7 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `.spawn_radius` at `examples/city/src/lib.rs` line 163; `.load_radius` at line 162; `PieceSpawned` at `examples/city/src/tour.rs` line 39; `PieceDespawned` at line 40 | 100 m and 228 m |
+| [`city`](../city.md#the-city-example) | `.spawn_radius` at `examples/city/src/lib.rs` line 172; `.load_radius` at line 171; `PieceSpawned` at `examples/city/src/tour.rs` line 39; `PieceDespawned` at line 40 | 100 m and 228 m |
 | [`fields`](examples.md#the-fields-example) | `.spawn_radius` at `examples/fields/src/lib.rs` line 128; `.load_radius` at line 127; `.prop_radius` at line 129; `PieceSpawned` at line 244; `PieceDespawned` at line 245 | Both, and a third for the props |
 | [`lod`](../lod/examples.md#the-lod-example) | `.spawn_radius` at `examples/lod/src/lib.rs` line 91; `.load_radius` at line 90 | 170 m and 250 m |
 | [`streaming`](examples.md#the-streaming-example) | `.spawn_radius` at `examples/streaming/src/lib.rs` line 97; `.load_radius` at line 96; `PieceSpawned` at line 189; `PieceDespawned` at line 190 | 100 m and 320 m |
@@ -485,7 +485,7 @@ this sentence):
 |---|---|---|
 | [`city`](../city.md#the-city-example) | the file `examples/city/assets/props/PROP_Tower_LOD1.glb` | The tower in three files |
 | [`fields`](examples.md#the-fields-example) | `.prop_shown` at `examples/fields/src/lib.rs` line 290; the file `examples/fields/assets/props/PROP_Beacon_LOD1.glb` | The beacon in three files |
-| [`lod`](../lod/examples.md#the-lod-example) | `.prop_lods` at `examples/lod/src/lib.rs` line 93; `.prop_shown` at line 219; the file `examples/lod/assets/props/PROP_Tower_LOD1.glb` | The tower in four files |
+| [`lod`](../lod/examples.md#the-lod-example) | `.prop_lods` at `examples/lod/src/lib.rs` line 93; `.prop_shown` at line 225; the file `examples/lod/assets/props/PROP_Tower_LOD1.glb` | The tower in four files |
 
 ### What it costs
 

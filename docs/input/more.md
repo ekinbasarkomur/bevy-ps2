@@ -112,8 +112,8 @@ sentence):
 | [`aim`](../aim/assist.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `Port` at `examples/bot/src/lib.rs` line 468 | Its recording is played in port 1 |
 | [`bricks`](../examples/bricks.md) | `Port` at `examples/bricks/src/lib.rs` line 218 | `PlayerInput(Port::ONE)` on the bat |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 226 | Tells the cameras whose right stick turns them, and where the recording plays |
-| [`city`](../city.md#the-city-example) | `Port` at `examples/city/src/lib.rs` line 262 | The follow camera takes the right stick of port 1 |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 193 | Tells the cameras whose right stick turns them, and where the recording plays |
+| [`city`](../city.md#the-city-example) | `Port` at `examples/city/src/lib.rs` line 276 | The follow camera takes the right stick of port 1 |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`doors`](../levels/flow.md#the-doors-example) | `Port` at `examples/doors/src/lib.rs` line 242 | Its recording is played in port 1 |
 | [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
@@ -122,12 +122,12 @@ sentence):
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Port` at `examples/lifecycle/src/lib.rs` line 488 | Its recording is played in port 1 |
 | [`menu`](../ui.md#the-menu-example) | `Port` at `examples/menu/src/lib.rs` line 169 | Says where its recording plays: port 1 |
 | [`motor`](../characters/intent.md#the-motor-example) | `Port` at `examples/motor/src/lib.rs` line 336 | Gives the follow camera controller 1's right stick; plays its recording there |
-| [`moves`](../characters/moves.md#the-moves-example) | `Port` at `examples/moves/src/lib.rs` line 440 | Its recording is played in port 1 |
+| [`moves`](../characters/moves.md#the-moves-example) | `Port` at `examples/moves/src/lib.rs` line 443 | Its recording is played in port 1 |
 | [`platformer`](../2d/bodies.md#the-platformer-example) | `Port` at `examples/platformer/src/lib.rs` line 372 | Its recording is played in port 1 |
 | [`players`](#the-players-example) | `Port` at `examples/players/src/lib.rs` line 157 | Two ports: a square, a dead zone, bindings and a recording for each |
 | [`rope`](../rope.md#the-rope-example) | `Port` at `examples/rope/src/lib.rs` line 292 | Its recording is played in port 1 |
 | [`screens`](../ui/screens.md#the-screens-example) | `Port` at `examples/screens/src/lib.rs` line 365 | Says where its recording plays: port 1 |
-| [`states`](../animation/states.md#the-states-example) | `Port` at `examples/states/src/lib.rs` line 477 | Its recording is played in port 1 |
+| [`states`](../animation/states.md#the-states-example) | `Port` at `examples/states/src/lib.rs` line 483 | Its recording is played in port 1 |
 | [`walker`](../characters.md#the-walker-example) | `Port` at `examples/walker/src/lib.rs` line 290 | Gives the follow camera controller 1's right stick; plays its recording there |
 
 ### What it costs
@@ -611,7 +611,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `"Player"` at `examples/city/src/lib.rs` line 257 | Not the property: the name of a kind of the game's own, in `spawn_kind` |
+| [`city`](../city.md#the-city-example) | `"Player"` at `examples/city/src/lib.rs` line 271 | Not the property: the name of a kind of the game's own, in `spawn_kind` |
 
 ### Limits and messages
 
@@ -987,16 +987,16 @@ words looked for are the ones in this sentence):
 | [`aim`](../aim/assist.md#the-aim-example) | `Recording` at `examples/aim/src/lib.rs` line 302; `self_play` at line 281 | A recording presses the buttons while a script sets the view for each test |
 | [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `self_play` at `examples/aim-targets/src/lib.rs` line 221 | A script sets the view for each test; the checks run only then |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `self_play` at `examples/auto-lod/src/lib.rs` line 191 | The camera's ride and the checks run only in self-play |
-| [`blast`](../blast/example.md#the-blast-example) | `self_play` at `examples/blast/src/lib.rs` line 376 | The attacks go off at fixed frames when it is true |
+| [`blast`](../blast/example.md#the-blast-example) | `self_play` at `examples/blast/src/lib.rs` line 400 | The attacks go off at fixed frames when it is true |
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `Recording` at `examples/bot/src/lib.rs` line 407; `self_play` at line 465 | A recording made in code plays the controller in a test, START included |
 | [`bricks`](../examples/bricks.md) | `self_play` at `examples/bricks/src/lib.rs` line 293 | A script serves and keeps the bat under the ball |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 410 | A script walks a path and jumps where the floor ends |
-| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 316; `self_play` at line 313 | A script walks; a recording holds the right stick to turn the camera |
-| [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 114 | The tour of the city drives the player only when it is true |
+| [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 322; `self_play` at line 319 | A script walks; a recording holds the right stick to turn the camera |
+| [`city`](../city.md#the-city-example) | `self_play` at `examples/city/src/tour.rs` line 117 | The tour of the city drives the player only when it is true |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
 | [`doors`](../levels/flow.md#the-doors-example) | `Recording` at `examples/doors/src/lib.rs` line 238; `self_play` at line 235 | The stick held forward for eight walks: long enough for the doors the checks count |
-| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `self_play` at `examples/draw-distance/src/lib.rs` line 563 | The camera's flight and the checks run only when it is true |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `self_play` at `examples/draw-distance/src/lib.rs` line 581 | The camera's flight and the checks run only when it is true |
 | [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `self_play` at `examples/echoes/src/lib.rs` line 181 | A script works the volume menu; for a person the music is simply left on |
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |
@@ -1008,7 +1008,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](../examples/gleamway.md) | `Recording` at `examples/gleamway/src/demo.rs` line 61; `self_play` at line 206 | A recording plays the whole game; `self_play_asked` decides against a plugged-in player (quoted above) |
 | [`grabs`](../climbing.md#the-grabs-example) | `self_play` at `examples/grabs/src/lib.rs` line 288 | A script steps the figure from object to object |
 | [`guards`](../sight/guards.md#the-guards-example) | `Recording` at `examples/guards/src/lib.rs` line 276; `self_play` at line 554 | A recording made in code plays the controller in a test: it steps behind the guard's back, runs once it is seen, and hides |
-| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `self_play` at `examples/hitboxes/src/lib.rs` line 280 | The slash and the flail come at fixed frames when it is true |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `self_play` at `examples/hitboxes/src/lib.rs` line 284 | The slash and the flail come at fixed frames when it is true |
 | [`hopper`](../examples/hopper.md) | `self_play` at `examples/hopper/src/lib.rs` line 229 | A script heads for each gem and jumps the gaps (quoted above) |
 | [`jukebox`](../audio/music.md#the-jukebox-example) | `self_play` at `examples/jukebox/src/lib.rs` line 183 | A script starts each sound at its frame |
 | [`lantern`](../lighting/examples.md#the-lantern-example) | `self_play` at `examples/lantern/src/lib.rs` line 418 | The checks run only in self-play |
@@ -1021,23 +1021,24 @@ words looked for are the ones in this sentence):
 | [`menu`](../ui.md#the-menu-example) | `Recording` at `examples/menu/src/lib.rs` line 163; `self_play` at line 143 | A recording built from a list of presses walks through every screen (quoted above) |
 | [`mist`](../effects/fog.md#the-mist-example) | `self_play` at `examples/mist/src/lib.rs` line 281 | The checks run only in self-play |
 | [`motor`](../characters/intent.md#the-motor-example) | `Recording` at `examples/motor/src/lib.rs` line 119; `self_play` at line 389 | A recording walks, crouches, runs and jumps the character |
-| [`moves`](../characters/moves.md#the-moves-example) | `Recording` at `examples/moves/src/lib.rs` line 152; `self_play` at line 439 | A recording made in code plays the controller in a test: it walks, dashes, slides, jumps and plunges, each at a frame written beside the line |
-| [`occluders`](../occluders.md#the-occluders-example) | `self_play` at `examples/occluders/src/lib.rs` line 478 | True: the script moves the camera and switches occlusion; false: the controller moves it |
+| [`moves`](../characters/moves.md#the-moves-example) | `Recording` at `examples/moves/src/lib.rs` line 155; `self_play` at line 442 | A recording made in code plays the controller in a test: it walks, dashes, slides, jumps and plunges, each at a frame written beside the line |
+| [`occluders`](../occluders.md#the-occluders-example) | `self_play` at `examples/occluders/src/lib.rs` line 494 | True: the script moves the camera and switches occlusion; false: the controller moves it |
 | [`platformer`](../2d/bodies.md#the-platformer-example) | `Recording` at `examples/platformer/src/lib.rs` line 161; `self_play` at line 371 | A recording made in code plays the controller in a test: jumps early, late and in the air |
 | [`players`](#the-players-example) | `Recording` at `examples/players/src/lib.rs` line 94; `self_play` at line 161 | Two recordings play both controllers; one is recorded back and compared |
-| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `self_play` at `examples/projectiles/src/lib.rs` line 289 | The lanes fire at fixed frames when it is true |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `self_play` at `examples/projectiles/src/lib.rs` line 292 | The lanes fire at fixed frames when it is true |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
 | [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `self_play` at `examples/ragdoll/src/lib.rs` line 459 | The script lets the figure fall, drags it and stands it up when it is true |
-| [`reactions`](../hits/reactions.md#the-reactions-example) | `self_play` at `examples/reactions/src/lib.rs` line 503 | The arms swing at fixed frames when it is true |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `self_play` at `examples/reactions/src/lib.rs` line 516 | The arms swing at fixed frames when it is true |
 | [`rope`](../rope.md#the-rope-example) | `Recording` at `examples/rope/src/lib.rs` line 281; `self_play` at line 279 | The trolley runs, a rope is let go and a gust comes, by a recording |
 | [`screens`](../ui/screens.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
-| [`states`](../animation/states.md#the-states-example) | `Recording` at `examples/states/src/lib.rs` line 268; `self_play` at line 475 | A recording made in code plays the controller in a test, from frame 2 |
+| [`states`](../animation/states.md#the-states-example) | `Recording` at `examples/states/src/lib.rs` line 274; `self_play` at line 481 | A recording made in code plays the controller in a test, from frame 2 |
 | [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 156 | The runner crosses the meadow by itself when it is true |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
 | [`targets`](../aim.md#the-targets-example) | `self_play` at `examples/targets/src/lib.rs` line 353 | A script sets the aim at each test's start and leaves the rest to the assist |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `self_play` at `examples/thicket/src/lib.rs` line 297 | Whether the script or the player has the gardener |
 | [`tiles`](../examples/tiles.md) | `self_play` at `examples/tiles/src/lib.rs` line 405 | A script walks the chick right and back; the clock steps a fixed 20 ms in self-play |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `self_play` at `examples/tweens/src/lib.rs` line 310 | ✕ counts as held until the checks are done |
 | [`walker`](../characters.md#the-walker-example) | `Recording` at `examples/walker/src/lib.rs` line 123; `self_play` at line 321 | A recording walks the character and turns its camera |

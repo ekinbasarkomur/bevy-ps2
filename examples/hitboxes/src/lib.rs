@@ -6,7 +6,8 @@
 //!   `make-assets.py`) whose "Slash" animation turns its arm. A [`Hitbox`] on the blade
 //!   carries the [`Damage`]; a [`HitboxWindow`] switches it on at the animation's event
 //!   `hit_on` and off at `hit_off`, so only the cut hurts, not the follow-through.
-//!   Round it stand dummies with [`Health`]:
+//!   Round it stand dummies with [`Health`] (a rule from the library `rules`, not the
+//!   engine: the engine sends [`HitLanded`], the library's health takes it):
 //!   - *front*, in the arc: hit once a swing, dead after the third ([`Died`]);
 //!   - *tough*, in the arc too, safe for a second and a half after each hit that
 //!     counts: the second swing meets it ([`HitLanded`]) and does not hurt it ([`Hurt`]);
@@ -30,13 +31,14 @@ use bevy_ecs::prelude::*;
 use bevy_input::gamepad::{Gamepad, GamepadButton};
 use bevy_math::{Quat, Vec3};
 use bevy_ps2::{
-    AnimationEvents, AnimationPlayer, Camera3d, ClearColor, Clock, Collider, Color, Damage, Died,
-    Display, DisplaySettings, FrameStats, Health, HitFilter, HitLanded, Hitbox, HitboxWindow, Hurt,
-    Mesh, Mesh3d, Meshes, Overlaps, PlacedHitbox, Ps2Plugin, Region, SceneId, Scenes, Text,
+    AnimationEvents, AnimationPlayer, Camera3d, ClearColor, Clock, Collider, Color, Damage,
+    Display, DisplaySettings, FrameStats, HitFilter, HitLanded, Hitbox, HitboxWindow, Mesh, Mesh3d,
+    Meshes, Overlaps, PlacedHitbox, Ps2Plugin, Region, SceneId, Scenes, Text,
 };
 use bevy_transform::components::{GlobalTransform, Transform};
 use core::f32::consts::FRAC_1_SQRT_2;
 use ps2_rt::{println, test::Checks};
+use rules::{Died, Health, HealthPlugin, Hurt};
 
 ps2_rt::entry!(main);
 
@@ -134,6 +136,8 @@ fn main() {
         ..Default::default()
     })
     .add_plugins(Ps2Plugin)
+    // Health is a rule of the game's, from the library beside the engine.
+    .add_plugins(HealthPlugin)
     .insert_resource(ClearColor(SKY))
     .init_resource::<Story>()
     .add_systems(Startup, setup)

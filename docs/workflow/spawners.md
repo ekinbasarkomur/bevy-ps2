@@ -217,7 +217,7 @@ Without a spawner, `commands.spawn_kind(name, place, properties)` makes one obje
 kind and returns its entity. `examples/city` makes its player so, once the ground it
 stands on is there:
 
-From `examples/city/src/lib.rs`, lines 256-260:
+From `examples/city/src/lib.rs`, lines 270-274:
 
 ```rust
 let player = commands.spawn_kind(
@@ -380,7 +380,8 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `"Spawner"` in `examples/city/assets/levels/LVL_City_0x0.glb`; `Spawner` at `examples/city/src/lib.rs` line 157 | The crowds: each makes three pedestrians within a few metres of it |
+| [`city`](../city.md#the-city-example) | `"Spawner"` in `examples/city/assets/levels/LVL_City_0x0.glb`; `Spawner` at `examples/city/src/lib.rs` line 166 | The crowds: each makes three pedestrians within a few metres of it |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `"Spawner"` at `examples/thicket/make-assets.py` line 210; `Spawner` at `examples/thicket/src/lib.rs` line 120 | The burrow: three beetles, one every two seconds, two alive at most |
 | [`workflow`](example.md#the-workflow-example) | `"Spawner"` at `examples/workflow/make-assets.py` line 274; `Spawner` at `examples/workflow/src/lib.rs` line 181 | `Nest` makes three guards, two at a time, and hands them its `Speed` |
 
 ### Limits and messages

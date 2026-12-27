@@ -34,11 +34,10 @@
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps, by a call each frame or by itself from what a
 //!   [`MoveIntent`] says it wants, with a [`CharacterState`] to read;
-//! - **reactions**: what a thing does when it is hit, dies, steps or is entered, as
-//!   components: a sound ([`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`],
-//!   [`SoundOnEnter`]), particles ([`BurstOnHit`], [`BurstOnEvent`], [`BurstOnDeath`]),
-//!   a [`FlashOnHit`], a push ([`KnockOnHit`]) and clean-up ([`DespawnOnDeath`],
-//!   [`DespawnWhenFinished`]);
+//! - **reactions**: what a thing does when it is hit, steps or is entered, as
+//!   components: a sound ([`SoundOnHit`], [`SoundOnEvent`], [`SoundOnEnter`]),
+//!   particles ([`BurstOnHit`], [`BurstOnEvent`]), a [`FlashOnHit`] and clean-up
+//!   ([`DespawnWhenFinished`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;
@@ -140,6 +139,7 @@ mod level_ref;
 mod levels;
 mod lod;
 mod motor;
+mod near;
 mod options;
 mod particles;
 mod projectile;
@@ -150,9 +150,9 @@ mod reactions;
 mod record;
 mod render;
 mod render3d;
-mod resist;
 mod rope;
 mod runner;
+mod save_job;
 mod savedata;
 mod saves;
 mod scene;
@@ -186,7 +186,7 @@ pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
 pub use autosave::{Autosave, AutosavePlugin, Autosaved, SaveNotice, SettingsFile, SettingsPlugin};
 pub use billboard::Billboard;
-pub use blast::{Blast, BlastHit, BlastOnDeath, BlastOnHit, BlastWalls, Blasted, Falloff};
+pub use blast::{Blast, BlastHit, BlastOnHit, BlastWalls, Blasted, Blasts, Falloff, expect_blasts};
 pub use camera::{
     CameraBlend, CameraPriority, CameraShake, FirstPerson, FixedCamera, FollowCamera, RailCamera,
     Swing, View,
@@ -195,7 +195,7 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
-pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
+pub use damage::{Damage, HitGate, HitLanded, HitSides, Hurtbox, InLevel, expect_hits};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
@@ -240,9 +240,8 @@ pub use ps2_image::Image;
 pub use ragdoll::{Ragdoll, RagdollBody, RagdollBone, RagdollFrame, RagdollHinge};
 pub use random::Rng;
 pub use reactions::{
-    BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,
-    FlashOnHit, HitSide, HitWhen, KnockOnHit, SoundOnDeath, SoundOnEnter, SoundOnEvent, SoundOnHit,
-    burst_at,
+    BurstOnEvent, BurstOnHit, Cue, DespawnWhenFinished, Finishes, FlashOnHit, HitSide, HitWhen,
+    SoundOnEnter, SoundOnEvent, SoundOnHit, burst_at,
 };
 pub use record::{Recording, RecordingError};
 pub use render::{
@@ -255,10 +254,11 @@ pub use render3d::{
     AlphaMode, Ambient, BlobShadow, Camera3d, Fog, Hidden, Light, Mesh, Mesh3d, MeshId, MeshMark,
     Meshes, NoFog, ObjError, Sky, Sun, UvScroll,
 };
-pub use resist::Resistance;
 pub use rope::{Rope, RopeCollide, RopePin, RopePoints};
 pub use savedata::{SaveData, SaveReader, SaveWriter};
-pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
+pub use saves::{
+    BackgroundSavesPlugin, SUMMARY_MAX, SaveError, SaveWritten, Saves, Slot, SlotInfo,
+};
 pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, LoadMark, Loading, PropSpawn, Properties, Rotate,
     SceneError, SceneId, Scenes, SpawnPoint, Value,

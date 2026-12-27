@@ -8,7 +8,7 @@ vector unit VU0 later.
 **Status: the engine has no rigid bodies.** Two techniques on this page are built in
 `bevy_ps2`: the [critically damped spring](#critically-damped-spring) and
 [ragdolls, ropes and chains of points and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks)
-([`Ragdoll`](../reference.md#ragdoll)); neither has run on a console. The rest are **not
+([`Ragdoll`](../reference.md#ragdoll)), which has run on a console. The rest are **not
 built**. What exists for them is [the physics trial](../physics-trial.md): one small game
 built on three physics engines (`crates/physics-trial`) and run on a console, to find
 out what the console can afford. It is not offered to games; its own prototype says it
@@ -34,8 +34,8 @@ are [at the end of the page](#sources).
 | [Limiting contacts](#limiting-contacts-and-shrinking-the-solvers-data) | not built | no |
 | [Swept-sphere guard](#swept-sphere-guard) | not built | no |
 | [Critically damped spring](#critically-damped-spring) | built, not run on a console | no |
-| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | built, not run on a console (ragdolls, ropes, chains; no cloth) | no |
-| [A rope as one component](#ragdoll-rope-and-cloth-from-particles-and-sticks) (the same points and sticks, in a line) | built, not run on a console (`Rope`) | no |
+| [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | built, run on a console (ragdolls, ropes, chains; no cloth) | no |
+| [A rope as one component](#ragdoll-rope-and-cloth-from-particles-and-sticks) (the same points and sticks, in a line) | built, run on a console (`Rope`) | no |
 | [Raycast vehicle](#raycast-vehicle) | not built | no |
 
 ---
@@ -300,11 +300,11 @@ Verlet's method, instead of rigid bodies with joints.
 | | |
 |---|---|
 | Runs on | main CPU first; its regular shape suits VU0 later |
-| Our status | **built, not run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn |
+| Our status | **built, run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn. A step of 17 points: 0.8 ms, 5.3 ms before the level's triangles were gathered once a step ([where it goes](../collision/ragdolls.md#points-and-sticks-ragdoll)) |
 | Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision/ragdolls.md#points-and-sticks-ragdoll) |
 | Reach for it | a body that goes limp, a rope or a chain; `Ragdoll::speed()`, `stretch()` and the step's time (`examples/ragdoll` prints it) |
-| The rope alone | **built, not run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
-| Evidence for it | `examples/rope` (18 checks on a PC and the web); guide: [Ropes, chains and cables](../rope.md) |
+| The rope alone | **built, run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
+| Evidence for it | `examples/rope` (18 checks on all three platforms); guide: [Ropes, chains and cables](../rope.md) |
 
 **How it works:**
 

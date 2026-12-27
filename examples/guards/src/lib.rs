@@ -1044,7 +1044,9 @@ fn checks(
         "the guard turned round at the end of its beat, saw the player, and the message made it Chase",
         of(0).next() == Some((began(1), true)) && began(1) > 100 && began(1) < at::RUN,
     );
-    let remembered = story.remembered.unwrap_or(0) as f32 * seconds;
+    // (Counted in whole nanoseconds: 75 frames of 0.02 s are 1.5 s, and the console's
+    // floats, cut off towards zero, make it 1.4999999.)
+    let remembered = (time.delta() * story.remembered.unwrap_or(0)).as_secs_f32();
     t.check(
         "outrun past its range, it ran on to where it last saw the player for its memory's 1.5 s",
         story.chased_blind

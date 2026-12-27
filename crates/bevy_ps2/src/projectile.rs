@@ -20,7 +20,7 @@
 //!
 //! `docs/hits.md` is the guide.
 use crate::collide::Overlaps;
-use crate::damage::{self, Damage, HitLanded, InLevel, Sides};
+use crate::damage::{self, Damage, HitLanded, HitSides, InLevel};
 use crate::hits::{FirstHit, HitFilter};
 use crate::jobs::{self, State};
 use crate::levels::Levels;
@@ -65,7 +65,7 @@ pub enum OnHit {
 /// ));
 /// ```
 ///
-/// A target gets a [`HitLanded`] (and its [`Health`](crate::Health) goes down). When the
+/// A target gets a [`HitLanded`] (what it does to the target is the game's rule). When the
 /// projectile ends, [`ProjectileStopped`] is sent and the entity is despawned, unless
 /// `despawn` is off: then it stays where it stopped, with `flying` off (an arrow in a
 /// wall, or a round of a [`Magazine`] waiting to be used again).
@@ -218,14 +218,14 @@ type Flying<'w, 's> = (
     Res<'w, Overlaps>,
     Res<'w, Scenes>,
     Res<'w, Levels>,
-    Sides<'w, 's>,
+    HitSides<'w, 's>,
     MessageWriter<'w, HitLanded>,
     MessageWriter<'w, ProjectileStopped>,
     Commands<'w, 's>,
 );
 
 /// The most things one projectile meets in a frame (targets gone through, and those
-/// of its own side it passes).
+/// its [`HitGate`](crate::HitGate) lets it pass).
 const MEETINGS: usize = 4;
 /// A bouncing ball slower than this (metres a second) after a bounce has come to rest.
 const REST: f32 = 0.5;
@@ -285,14 +285,15 @@ fn fly(world: &mut World, state: &mut State, delta: Duration) {
                     }
                     let normal = met.normal();
                     let hit = met.entity().and_then(|collider| {
-                        damage::target_of(&sides, attacker, collider, projectile.damage)
-                            .map(|(target, damage)| (collider, target, damage))
+                        sides
+                            .target_of(attacker, collider)
+                            .map(|target| (collider, target, projectile.damage))
                     });
                     if let Some(collider) = met.entity()
                         && hit
                             .is_none_or(|(_, target, _)| projectile.struck.contains(&Some(target)))
                     {
-                        // One of its own side, or another part of a target it has
+                        // One the game's gate lets it pass, or another part of a target it has
                         // gone through: it flies on through.
                         projectile.passed = Some(collider);
                         continue;
@@ -686,7 +687,7 @@ type Shooting<'w, 's> = (
     Res<'w, Overlaps>,
     Res<'w, Scenes>,
     Res<'w, Levels>,
-    Sides<'w, 's>,
+    HitSides<'w, 's>,
     MessageWriter<'w, HitLanded>,
     MessageWriter<'w, Shot>,
     Commands<'w, 's>,
@@ -707,15 +708,14 @@ fn shoot(world: &mut World, state: &mut State, _: Duration) {
                 let direction = unit(shot.direction.unwrap_or_else(|| at.forward().into()));
                 let met = overlaps.first_hit(level, from, direction, shot.reach, filter);
                 if let Some(FirstHit::Collider(met)) = met
-                    && let Some((target, damage)) =
-                        damage::target_of(&sides, attacker, met.entity, shot.damage)
+                    && let Some(target) = sides.target_of(attacker, met.entity)
                 {
                     hits.write(HitLanded {
                         attacker,
                         source: entity,
                         target,
                         collider: met.entity,
-                        damage,
+                        damage: shot.damage,
                         point: met.point,
                         normal: met.normal,
                     });
@@ -736,8 +736,9 @@ fn shoot(world: &mut World, state: &mut State, _: Duration) {
 mod tests {
     use super::*;
     use crate::collide::Collider;
+    use crate::damage::HitGate;
+    use crate::damage::testing::Target;
     use crate::damage::testing::{frame, sent, world};
-    use crate::damage::{Health, Team};
     use crate::scene::Collision;
 
     const FRAME: f32 = 0.02;
@@ -745,7 +746,7 @@ mod tests {
     fn dummy(world: &mut World, at: Vec3, radius: f32) -> Entity {
         world
             .spawn((
-                Health::new(100.0),
+                Target::new(100.0),
                 Collider::sphere(radius),
                 Transform::from_translation(at),
                 GlobalTransform::IDENTITY,
@@ -755,8 +756,8 @@ mod tests {
 
     fn health(world: &World, entity: Entity) -> f32 {
         world
-            .get::<Health>(entity)
-            .map_or(-1.0, |health| health.now)
+            .get::<Target>(entity)
+            .map_or(-1.0, |target| target.left)
     }
 
     /// A wall across the way at z = `z`, facing +z, as a level of its own.
@@ -886,9 +887,14 @@ mod tests {
         let owner = dummy(&mut world, Vec3::ZERO, 0.5);
         let friend = dummy(&mut world, Vec3::new(0.0, 0.0, -2.0), 0.5);
         let enemy = dummy(&mut world, Vec3::new(0.0, 0.0, -4.0), 0.5);
-        world.entity_mut(owner).insert(Team(1));
-        world.entity_mut(friend).insert(Team(1));
-        world.entity_mut(enemy).insert(Team(2));
+        // Gates as a game's teams would make them: the same key is passed.
+        fn others(attacker: u32, target: u32) -> bool {
+            attacker != target
+        }
+        let side = |key| HitGate { key, sends: others };
+        world.entity_mut(owner).insert(side(1));
+        world.entity_mut(friend).insert(side(1));
+        world.entity_mut(enemy).insert(side(2));
         frame(&mut world, FRAME);
         let round = Projectile::new(Vec3::NEG_Z * 20.0, Damage::new(10.0)).owned_by(owner);
         fire(&mut world, round, ());

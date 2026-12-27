@@ -22,7 +22,8 @@ There are two kinds of thing to ask about, and they do not know of each other:
   lists every pair of them that overlaps.
 
 **Console status.** Loading a level's collision, `ground` and `push_out` have run on a
-real PlayStation 2. Everything else in this chapter passes its checks on a PC and in a
+real PlayStation 2, and so have [ragdolls](collision/ragdolls.md) and
+[ropes](rope.md). Everything else in this chapter passes its checks on a PC and in a
 browser and is built for the console, not run on one yet; times marked "expected" are
 worked out from PC measurements, not measured.
 
@@ -37,7 +38,7 @@ worked out from PC measurements, not measured.
 | How far is the nearest wall? Is there room to stand up? | `closest_point`, `overlap_ball`, `overlap_capsule` | [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) |
 | Pick-ups, hits, "what is near me" | [`Collider`](reference.md#collider), [`Overlaps`](reference.md#overlaps) | [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) |
 | A place that does something when walked into | the `Trigger` property in Blender | [Trigger zones](collision/colliders-and-triggers.md#trigger-zones) |
-| A figure that goes limp, a chain, a net | [`Ragdoll`](reference.md#ragdoll) | [Points and sticks](collision/ragdolls.md#points-and-sticks-ragdoll) |
+| A figure that goes limp, a chain, a net (0.8 ms a step for 17 points on a console; nothing while it sleeps) | [`Ragdoll`](reference.md#ragdoll) | [Points and sticks](collision/ragdolls.md#points-and-sticks-ragdoll) |
 | A rope between two things | [`Rope`](reference.md#rope) | [Ropes and chains](rope.md#ropes-by-component) |
 | What all this costs, and how large a level can be | | [What collision costs, and its limits](collision/costs.md#what-collision-costs-and-its-limits) |
 
@@ -196,7 +197,7 @@ impl Yard {
 level's (a [follow camera](camera.md#the-right-stick-and-keeping-out-of-walls) and blob
 shadows ask `Scenes` for it), hand it over, as `examples/cameras` does:
 
-From `examples/cameras/src/lib.rs`, lines 200-201:
+From `examples/cameras/src/lib.rs`, lines 206-207:
 
 ```rust
     let level = scenes.add_collision(Collision::from_triangles(triangles));
@@ -272,8 +273,8 @@ words looked for are the ones in this sentence):
 | [`aim`](aim/assist.md#the-aim-example) | `Collision` at `examples/aim/src/lib.rs` line 208 | A floor and a wall built in code, for the aim assist's line of sight |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `.collision` at `examples/bot/tests/guide.rs` line 557 | Only in the old code its guide test keeps |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 92; `.collision` at line 104 | The yard built in code, and built again when the door opens or shuts |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 200; `.collision` at line 361 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
-| [`city`](city.md#the-city-example) | `.collision` at `examples/city/src/tour.rs` line 773 | The checks look for what is hidden behind walls |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 206; `.collision` at line 367 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
+| [`city`](city.md#the-city-example) | `.collision` at `examples/city/src/tour.rs` line 787 | The checks look for what is hidden behind walls |
 | [`climb`](climbing/climb.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.collision` at line 356 | A climbing wall built in code, kept beside its ledges |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 | A small level handed to `Scenes`, to be drawn by the debug tools |
 | [`doors`](levels/flow.md#the-doors-example) | `.collision` at `examples/doors/src/lib.rs` line 345 | The floor of the level that is in, for the ball that rolls on it |
@@ -289,8 +290,8 @@ words looked for are the ones in this sentence):
 | [`levels`](levels/example.md#the-levels-example) | `.collision` at `examples/levels/src/lib.rs` line 589 | Checks that each level's collision came with it, and went with it |
 | [`lod`](lod/examples.md#the-lod-example) | `.collision` at `examples/lod/src/lib.rs` line 197 | The hill, whole |
 | [`motor`](characters/intent.md#the-motor-example) | `Collision` at `examples/motor/src/lib.rs` line 314 | A level built in code and handed to `Scenes` for the character and the camera |
-| [`moves`](characters/moves.md#the-moves-example) | `Collision` at `examples/moves/src/lib.rs` line 338 | Not from Blender: a floor and walls made in code |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Collision` at `examples/projectiles/src/lib.rs` line 204 | Not from Blender: walls made in code |
+| [`moves`](characters/moves.md#the-moves-example) | `Collision` at `examples/moves/src/lib.rs` line 341 | Not from Blender: a floor and walls made in code |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Collision` at `examples/projectiles/src/lib.rs` line 207 | Not from Blender: walls made in code |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Collision` at `examples/ragdoll/src/lib.rs` line 386; `.collision` at line 574 | Not from Blender: steps made in code |
 | [`scene`](examples/scene.md) | `.collision` at `examples/scene/src/lib.rs` line 219; `.push_out` at line 334 | `COL_Hamlet` and a `ColliderMarker` block: checks the triangle count, `ground` and `push_out` |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `.collision` at `examples/streaming/src/lib.rs` line 169 | The meadow, whole |
@@ -432,6 +433,7 @@ words looked for are the ones in this sentence):
 | [`levels`](levels/example.md#the-levels-example) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | `PondEdge` in its copy of the hamlet level |
 | [`rope`](rope.md#the-rope-example) | `"ColliderMarker"` at `examples/rope/make-assets.py` line 92 | The ground |
 | [`scene`](examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb`; `ColliderMarker` at `examples/scene/src/lib.rs` line 254 | `PondEdge`, an unseen block that keeps the walker out of the pond; a check that it is there and not drawn |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `"ColliderMarker"` at `examples/thicket/make-assets.py` line 186 | The floor's walls, the hedge and the garden's edge are solid by a box of their own |
 | [`workflow`](workflow/example.md#the-workflow-example) | `"ColliderMarker"` at `examples/workflow/make-assets.py` line 247 | The yard's ground |
 
 ### Limits and messages
@@ -566,8 +568,8 @@ the ones in this sentence):
 |---|---|---|
 | [`aim`](aim/assist.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 787; `.segment` at line 563 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 589; `.segment` at line 507 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
-| [`city`](city.md#the-city-example) | `.ray` at `examples/city/src/tour.rs` line 808 | Its tour asks whether a wall is between the camera and a point |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 606; `.segment` at line 524 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
+| [`city`](city.md#the-city-example) | `.ray` at `examples/city/src/tour.rs` line 822 | Its tour asks whether a wall is between the camera and a point |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
 | [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436; `.segment` at line 642 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |
 | [`ledges`](climbing.md#the-ledges-example) | `.ray` at `examples/ledges/src/lib.rs` line 524 | Not a level ray: `DebugDraw::ray` draws the direction of a grab |

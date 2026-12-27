@@ -1,7 +1,10 @@
 # Console run: saves and settings (branch `feat/saves2`)
 
-Nothing of this branch has run on a console. Delete this file once the run is done and
-the docs say what was seen. Have a formatted memory card in slot 1 with 50 KB free.
+Run on a PAL console with a real card on 2026-12-27: `slots` 21 of 21, `saves` 7 of 7,
+`launches` 6 of 6, `menu` 6 of 6. Two bugs showed only there and are fixed: `list()` came
+back empty (the folder entry shared its cache lines with other variables), and deleting a
+save that is not there answered `Ok` (now `mcDelete`, whose answer is true). What is left
+of this page: the looks on the TV, and a card that is missing, unformatted or full. Have a formatted memory card in slot 1 with 50 KB free.
 
 ## Run
 
@@ -30,7 +33,7 @@ All in `crates/ps2-sys/src/lib.rs`, written from PS2SDK's headers, never linked 
 | the same, with no card | | Pull the card, run `saves`: check 1 must fail with the output `no memory card to write to` (`SaveError::NoCard`), at once and without a hang |
 | the same, unformatted card | | If one is at hand: `slots` prints `free space: Err(NotFormatted)` |
 | `fio::fioDopen` / `fioDread` / `fioDclose`, `fio::DirEntry` (300 bytes), `FIO_SO_IFDIR = 0x20` | `ps2_rt::fs::list`, `Saves::list` | `slots` prints `saves in the folder: ["slot-0", "slot-2"]` (plus `"settings"` on a second run) and the check `the folder's list has the two slots that are left` passes. `icon.sys`/`icon.icn` are left out by name; `.` and `..` must not appear (they are skipped by name and by the folder bit) |
-| `libc::unlink`, `libc::rmdir` | `ps2_rt::fs::remove`, `Saves::delete` | `a deleted slot is empty` and `deleting it again reports that there is nothing` pass. Then look at the folder `BASLUS-99012` in the console's browser or with a file manager: no empty folder named `slot-1` may be left (the ROM's file driver is known to make one when it removes a file; `rmdir` after `unlink` is there to undo it) |
+| `mc::mcDelete` | `ps2_rt::card::remove`, `Saves::delete` | `a deleted slot is empty` and `deleting it again reports that there is nothing` pass. Then look at the folder `BASLUS-99012` in the console's browser or with a file manager: no empty folder named `slot-1` may be left (the ROM's file driver is known to make one when it removes a file; `rmdir` after `unlink` is there to undo it) |
 
 ## Checks that matter most on the console
 
@@ -53,20 +56,41 @@ All in `crates/ps2-sys/src/lib.rs`, written from PS2SDK's headers, never linked 
 - In the console's browser: the folders of `slots` ("Save Slots") and `launches` show
   with the gem icon and can be deleted there.
 
-## Measure
+## Measured (PAL console, real card, 2026-12-27)
 
-- How long frame 3 of `slots` stands still (about twenty writes and as many reads),
-  and how long one `store` of a small save takes now that it asks the card first:
-  `saves` prints nothing for this, so time the stall of `launches` after a press.
-- Program size: `ls -l target/ps2/release/quads.elf` and `saves.elf` on this branch and
-  on `integration` (`libmc` is new in a game that uses `Saves`; `quads` should not grow).
-- `quads` and `rally`: `work ... us` against `integration`. Nothing was added to
-  `Ps2Plugin`; the autosave and settings systems exist only in games that add their plugins.
+`examples/gleamway`, every call timed. The game stood still for all of it:
+
+| What | First autosave in a new folder | An autosave of 63 bytes | A settings write of 17 bytes |
+|---|---|---|---|
+| Card's state and free room | | 108 ms | 28 to 83 ms |
+| `icon.sys` opened and read | | 28 ms | |
+| Folder | | 2 ms | |
+| Save opened (emptied) | | 275 ms | 277 ms |
+| Written | | 250 ms | 207 ms |
+| Closed | | 185 ms | 185 ms |
+| **The frame's work** | **2,103 ms** | **859 ms** | **700 to 763 ms** |
+
+Reading 63 bytes back: 7.4 ms (open 2.6 to 3.6, size 1.5, read 1.5 to 2.0, close 0.8).
+
+In the background (`examples/saves`, 12 of 12): 20,000 bytes in 79 frames, 60 bytes after
+them in 36, and 2.9 ms of work in the longest frame.
+
+## Still to run with the background writing
+
+The console stopped answering before these:
+
+```sh
+./x ps2 gleamway --release --test   # 33 checks; its autosave is in the background now
+./x ps2 slots --release --test      # 21; reads and writes go through libmc now
+./x ps2 launches --release --test   # 6
+./x ps2 menu --release --test       # 6
+```
+
+Also: compare a save's attributes on the card (`mcGetDir`) between one written by 0.12
+and one written now; both ways end in the same driver call with the same flags.
 
 ## Could not be checked here
 
-- Everything in the table above: only compiled for the console (`cargo rustc --target
-  ps2-ee.json` of `slots`), not linked.
 - Whether `mcGetInfo` gives sensible answers on OPL's virtual memory card. If it does
   not, `ask_card` should return `Card::Unknown` there, which makes `store` write
   without the check, as it did before.

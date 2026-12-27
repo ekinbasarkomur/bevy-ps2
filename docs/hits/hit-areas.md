@@ -4,7 +4,7 @@ A sword does not hurt by being drawn. It hurts where an invisible shape, the **h
 area**, passes through a target. This page is the part of [Hits](../hits.md) about that
 shape: the [`Hitbox`](../reference.md#hitbox) component that follows a blade, a fist or
 a foot, and the [`HitboxWindow`](../reference.md#hitboxwindow) that switches it on only
-while the attack cuts. Read [Health and damage](../hits.md#health-and-damage) first:
+while the attack cuts. Read [Health and damage](../rules/health.md#health-and-damage) first:
 it explains what a hit carries and what the target does with it.
 
 ![Seen from above: a blue figure with a blade held out to its left, four balls round it (one pink, one red), and to the right a second blade beside a thin white post; the top line reads FRONT 5 TOUGH 90 AFTER 100 POST 90 HITS 5 HURT 4](../images/examples/hitboxes.png)
@@ -29,7 +29,7 @@ On this page:
 ## A hit area on a blade
 
 A `Hitbox` is an invisible shape on an entity, with a
-[`Damage`](../hits.md#health-and-damage). It follows that entity wherever it goes, so
+[`Damage`](../rules/health.md#health-and-damage). It follows that entity wherever it goes, so
 you put it on the thing that swings: the blade, a child of a hand bone, or the
 character itself with the shape out in front. While it is switched on, every
 [collider](../collision/colliders-and-triggers.md#colliders-and-layers) it touches is
@@ -71,7 +71,7 @@ From `examples/hitboxes/src/lib.rs`:
   ([`HitFilter`](../aim.md#what-a-question-sees-hitfilter)). Without it the hit area
   sees every collider that is not a trigger.
 - `.owned_by(fencer)` names who attacks. The owner is never hit by its own blade, and
-  the messages name it as the attacker ([Who can hurt whom](../hits.md#who-can-hurt-whom)).
+  the messages name it as the attacker ([Who can hurt whom](../hits.md#who-can-be-hit)).
 - `HitboxWindow::events(...)` switches it on and off
   ([On only during the cut](#on-only-during-the-cut)). A new `Hitbox` is off.
 - `Transform::IDENTITY` and `ChildOf(blade)`: the hit area is an entity of its own,
@@ -170,7 +170,7 @@ How the sweep works (`swing` and `steps` in `crates/bevy_ps2/src/hitbox.rs`):
 | `damage` | | What each hit does. Change it between attacks ([A game's attack table](#a-games-attack-table)) |
 | `filter`, `.with_filter(filter)` | `HitFilter::ALL` | Which colliders are hit: every layer, no triggers |
 | `active`, `.on()` | off | Whether it hits now. `.on()` makes one that is on from the start (a spike that always hurts) |
-| `owner`, `.owned_by(entity)` | none: the hit area's own entity attacks | Who attacks: never hit by it, named as `HitLanded::attacker`, and the one whose [`Team`](../hits.md#who-can-hurt-whom) counts |
+| `owner`, `.owned_by(entity)` | none: the hit area's own entity attacks | Who attacks: never hit by it, named as `HitLanded::attacker`, and the one whose [`Team`](../hits.md#who-can-be-hit) counts |
 | `sweep`, `.with_sweep(n)` | 4 | The most places tested between two frames; 0: only where it is now |
 | `.hit()` | empty | Whom this swing has hit, in order |
 | `.placed(&global_transform)` | | The shape where it is in the world ([`PlacedHitbox`](../reference.md#placedhitbox)), for drawing it or for a test of your own |
@@ -215,9 +215,10 @@ files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `Hitbox` at `examples/blast/src/lib.rs` line 294; `.owned_by` at line 296 | A burning blade and a plain one |
-| [`hitboxes`](#the-hitboxes-example) | `Hitbox` at `examples/hitboxes/src/lib.rs` line 206; `PlacedHitbox` at line 342; `.with_sweep` at line 208; `.owned_by` at line 262 | The fencer's blade, and a flail with and without the sweep |
-| [`reactions`](reactions.md#the-reactions-example) | `Hitbox` at `examples/reactions/src/lib.rs` line 348 | The blade that sets everything off |
+| [`blast`](../blast/example.md#the-blast-example) | `Hitbox` at `examples/blast/src/lib.rs` line 318; `.owned_by` at line 320 | A burning blade and a plain one |
+| [`hitboxes`](#the-hitboxes-example) | `Hitbox` at `examples/hitboxes/src/lib.rs` line 210; `PlacedHitbox` at line 346; `.with_sweep` at line 212; `.owned_by` at line 266 | The fencer's blade, and a flail with and without the sweep |
+| [`reactions`](reactions.md#the-reactions-example) | `Hitbox` at `examples/reactions/src/lib.rs` line 361 | The blade that sets everything off |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `Hitbox` at `examples/thicket/src/kinds/beetle.rs` line 79; `.owned_by` at line 85 | A beetle's bite, a ball before its head; the hoe is a capsule from the hands to the blade |
 
 ### What it costs
 
@@ -371,8 +372,9 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `HitboxWindow` at `examples/blast/src/lib.rs` line 297 | On by time: 0.15 seconds from each start |
-| [`hitboxes`](#the-hitboxes-example) | `HitboxWindow` at `examples/hitboxes/src/lib.rs` line 209 | On by animation events for the fencer, by time for the flail |
+| [`blast`](../blast/example.md#the-blast-example) | `HitboxWindow` at `examples/blast/src/lib.rs` line 321 | On by time: 0.15 seconds from each start |
+| [`hitboxes`](#the-hitboxes-example) | `HitboxWindow` at `examples/hitboxes/src/lib.rs` line 213 | On by animation events for the fencer, by time for the flail |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `HitboxWindow` at `examples/thicket/src/kinds/beetle.rs` line 86 | The bite is on for a tenth of a second, a swing of the hoe for a fifth |
 
 ### What it costs
 
@@ -413,7 +415,7 @@ app.property_in_scene::<Hitbox>("Hitbox")     with HitOwner (use one of the two)
 | `HitLength` | a number, metres | 0: a ball | How far the capsule runs from the empty along its −z (Blender's +Y) |
 | `HitHalf` | three numbers, metres | not there: a capsule | A box instead, reaching that far each way from the empty. The radius and `HitLength` are then not used. Signs are dropped |
 | `Damage` | a number | 1 | `Damage::amount`: the health each hit takes |
-| `DamageKind` | a whole number, 0 to 255 | 0 | `Damage::kind` ([Kinds of damage](../blast/kinds-of-damage.md)) |
+| `DamageKind` | a whole number, 0 to 255 | 0 | `Damage::kind` ([Kinds of damage](../rules/sides-and-kinds.md#kinds-of-damage-and-resistance)) |
 | `Knock` | a number, metres a second | 0 | `Damage::knock`: how hard a hit pushes what has a [`KnockOnHit`](reactions.md) |
 | `HitOwner` | the name of an object of the same scene | not there: the hit area's own entity attacks | `.owned_by(that object)`. Read only when the game registered with `property_in_scene` |
 
@@ -640,7 +642,7 @@ times. One hit area with one window then serves all of them.
 
 Hit areas by components, in two small scenes side by side. On the left a fencer from
 Blender's pipeline, whose blade hurts only between two events of its attack
-animation. Four dummies with [`Health`](../hits.md#health-and-damage) stand round it:
+animation. Four dummies with [`Health`](../rules/health.md#health-and-damage) stand round it:
 two in the arc of the cut (hit once a swing; one dies on the third, one is safe for a
 while after each hit), one where the follow-through passes and one behind (both
 untouched). On the right a blade turned 50 degrees a frame: its swept hit area finds
@@ -828,45 +830,45 @@ Edits to `examples/hitboxes/src/lib.rs`, beyond the rows under
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 240 |
-| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 207; `.hits_in_capsule` at line 345 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 250; `.animation` at line 286 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 286 |
-| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 254 |
-| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 170 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 244 |
+| [Hit queries: shots and swings](../aim.md#hit-queries-shots-and-swings) | `HitFilter` at `src/lib.rs` line 211; `.hits_in_capsule` at line 349 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 254; `.animation` at line 290 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 290 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 258 |
+| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 174 |
 | [The `Event.<animation>.<name>` property](../animation/mixing-and-events.md#the-eventanimationname-property) | `"Event.` at `make-assets.py` line 33 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Fencer.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 136 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 153; `SceneId` at line 89 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 138 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 157; `SceneId` at line 91 |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Fencer.glb` |
-| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 183; `Overlaps` at line 312; `.with_layers` at line 183 |
-| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 144 |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 273 |
-| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 131; `Region` at line 132 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 133 |
-| [Health and damage](../hits.md#health-and-damage) | `Health` at `src/lib.rs` line 182; `Damage` at line 50; `Hurt` at line 117; `Died` at line 118; `HitLanded` at line 116 |
-| [Who can hurt whom](../hits.md#who-can-hurt-whom) | `.owned_by` at `src/lib.rs` line 262 |
-| [A hit area on a blade](#a-hit-area-on-a-blade) | `Hitbox` at `src/lib.rs` line 206; `PlacedHitbox` at line 342; `.with_sweep` at line 208; `.owned_by` at line 262 |
-| [On only during the cut](#on-only-during-the-cut) | `HitboxWindow` at `src/lib.rs` line 209 |
-| [A push: `KnockOnHit`](reactions.md#a-push-knockonhit) | `.with_knock` at `src/lib.rs` line 50 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 275; `GamepadButton` at line 282 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 280 |
-| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 250 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 158; `Camera3d` at line 231 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 398 |
+| [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 187; `Overlaps` at line 316; `.with_layers` at line 187 |
+| [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 148 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 277 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 133; `Region` at line 134 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 135 |
+| [Who can be hit](../hits.md#who-can-be-hit) | `.owned_by` at `src/lib.rs` line 266 |
+| [A hit area on a blade](#a-hit-area-on-a-blade) | `Hitbox` at `src/lib.rs` line 210; `PlacedHitbox` at line 346; `.with_sweep` at line 212; `.owned_by` at line 266 |
+| [On only during the cut](#on-only-during-the-cut) | `HitboxWindow` at `src/lib.rs` line 213 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 279; `GamepadButton` at line 286 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 284 |
+| [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 254 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 162; `Camera3d` at line 235 |
+| [Health and damage](../rules/health.md#health-and-damage) | `Health` at `src/lib.rs` line 186; `Damage` at line 52; `Hurt` at line 119; `Died` at line 120; `HitLanded` at line 118 |
+| [A push: `KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit) | `.with_knock` at `src/lib.rs` line 52 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 402 |
 
 - **Engine types:** [`AnimationEvents`](../reference.md#animationevents),
   [`AnimationPlayer`](../reference.md#animationplayer),
   [`Camera3d`](../reference.md#camera3d), [`ClearColor`](../reference.md#clearcolor),
   [`Clock`](../reference.md#clock), [`Collider`](../reference.md#collider),
   [`Color`](../reference.md#color), [`Damage`](../reference.md#damage),
-  [`DebugPlugin`](../reference.md#debugplugin), [`Died`](../reference.md#died),
+  [`DebugPlugin`](../reference.md#debugplugin), [`Died`](../rules-reference.md#died),
   [`Display`](../reference.md#display),
   [`DisplaySettings`](../reference.md#displaysettings),
-  [`FrameStats`](../reference.md#framestats), [`Health`](../reference.md#health),
+  [`FrameStats`](../reference.md#framestats), [`Health`](../rules-reference.md#health),
   [`HitFilter`](../reference.md#hitfilter), [`HitLanded`](../reference.md#hitlanded),
   [`Hitbox`](../reference.md#hitbox), [`HitboxWindow`](../reference.md#hitboxwindow),
-  [`Hurt`](../reference.md#hurt), [`Mesh`](../reference.md#mesh),
+  [`Hurt`](../rules-reference.md#hurt), [`Mesh`](../reference.md#mesh),
   [`Mesh3d`](../reference.md#mesh3d), [`Meshes`](../reference.md#meshes),
   [`Overlaps`](../reference.md#overlaps), [`PlacedHitbox`](../reference.md#placedhitbox),
   [`Ps2Plugin`](../reference.md#ps2plugin), [`Region`](../reference.md#region),

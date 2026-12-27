@@ -254,7 +254,8 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **run on a real PlayStation 2** (the checks of `echoes`); nobody has
+  listened to it there yet.
 - The controls cost nothing while a sound plays: they are folded into each voice's
   volume once per frame.
 - A fade costs one more multiplication per sample, for the fading voice only and only
@@ -501,13 +502,14 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`echoes`](#the-echoes-example) | `SoundEmitter` at `examples/echoes/src/lib.rs` line 282; `SoundListener` at line 142 | A looped buzz that circles the listener, with the two speakers' levels as bars; a ping played once from the left |
 | [`gleamway`](../examples/gleamway.md) | `SoundEmitter` at `examples/gleamway/src/world.rs` line 460; `SoundListener` at line 344 | A humming stone and a humming beacon, heard from where the character stands, not from the camera |
-| [`reactions`](../hits/reactions.md#the-reactions-example) | `SoundEmitter` at `examples/reactions/src/lib.rs` line 412 | The pop of a crate, heard from where it stood |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `SoundEmitter` at `examples/reactions/src/lib.rs` line 425 | The pop of a crate, heard from where it stood |
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. There the driver is
-  opened with one channel and asked for two at the first frame mixed for two speakers;
-  whether that change is heard (a blip is expected, once) is not known.
+- Console status: **run on a real PlayStation 2** (the 18 checks of `echoes`, which look
+  at what is mixed); nobody has listened to it there yet. The driver is opened with one
+  channel and asked for two at the first frame mixed for two speakers; whether that
+  change is heard (a blip is expected, once) is not known.
 - Per emitter and frame: a subtraction, a rotation, a square root and a few
   multiplications, then two calls that set numbers on its voice. Nothing is allocated.
 - A looped emitter holds one of the eight voices while in range.
@@ -791,6 +793,8 @@ example. Four more:
 
 ### Console status
 
-Not run on a console yet. Its files are `examples/echoes/src/lib.rs`, `make-tunes.py`
+Its 18 checks passed on a real PlayStation 2 on 27 December 2026, with 2.2 ms of work in a
+frame that plays music and a panned voice. The checks look at what is mixed; nobody has
+listened to it there yet. Its files are `examples/echoes/src/lib.rs`, `make-tunes.py`
 and the two tunes in `assets/`. [The examples' gallery](../gallery.md) runs it in a web
 page, with its code beside it.

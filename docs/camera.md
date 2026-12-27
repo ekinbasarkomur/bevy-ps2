@@ -23,9 +23,10 @@ copy from:
 ./x pc cameras --run     # or: ./x web cameras --run, ./x ps2 cameras --release --run
 ```
 
-**Not run on a console yet.** Everything in this chapter passes its checks on a PC and
-in a browser (`examples/cameras`, 20 checks) and compiles for the console; nothing here
-has been timed there.
+`examples/cameras` passes its 20 checks on a PC and in a browser. On a console 17 passed;
+the causes of the other three are fixed (a stick that does not rest at zero, and an angle
+the checks measured badly) and **have not been run there again yet**. Nothing here has
+been timed there, and `examples/walker` has not been run there.
 
 ## In this chapter
 
@@ -138,7 +139,7 @@ away from straight behind.
 
 `examples/cameras` gives its follow camera a controller and the level:
 
-From `examples/cameras/src/lib.rs`, lines 221-242:
+From `examples/cameras/src/lib.rs`, lines 227-248:
 
 ```rust
     // 1. The follow camera. It is spawned first, so it is the one in use until
@@ -182,7 +183,7 @@ from Blender has one from the moment it is loaded
 ([Scenes from Blender](blender/in-the-game.md#scenes-from-blender)). The level of `examples/cameras`
 is made in code, so it hands its triangles to the engine and gets a `SceneId` back:
 
-From `examples/cameras/src/lib.rs`, lines 189-201:
+From `examples/cameras/src/lib.rs`, lines 195-207:
 
 ```rust
     // The level: every box is a mesh to see and twelve triangles to bump into. Handing
@@ -477,8 +478,8 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FollowCamera` at `examples/bumps/src/lib.rs` line 147 | Not the engine's: a marker component of the example's own, moved by its own `follow` system with one `Collision::segment`. Read it to see the wall test written by hand |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223 | On a fixed side, swung by the right stick, kept out of the wall |
-| [`city`](city.md#the-city-example) | `FollowCamera` at `examples/city/src/lib.rs` line 262 | 7 m behind the player and 3.2 m above, turned with the right stick |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 229 | On a fixed side, swung by the right stick, kept out of the wall |
+| [`city`](city.md#the-city-example) | `FollowCamera` at `examples/city/src/lib.rs` line 276 | 7 m behind the player and 3.2 m above, turned with the right stick |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 235 | Always on the same side of the hopper, a little slower (`speed` 4) |
 | [`motor`](characters/intent.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
@@ -507,7 +508,9 @@ Three experiments in other examples, each run:
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **run on a real PlayStation 2** (17 of the 20 checks of
+  [`cameras`](camera/more-cameras.md#the-cameras-example) passed; the rest are fixed and not run there again
+  yet); not timed there.
 - A few dozen multiplications a frame. Without `walls` it asks the level nothing.
 - With `walls`, one question to the level a frame: a line (the triangles in the lookup
   cells between the player and the camera). With a `ball` it is a sweep (two while it
@@ -603,7 +606,7 @@ files; the words looked for are the ones in this sentence):
 ### Limits and messages
 
 - Turning with the stick, easing and walls are set in code only.
-- Not run on a console yet.
+- Console status: `examples/walker`, which uses it, has not been run on one yet.
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## When in the frame cameras move, and what it all costs

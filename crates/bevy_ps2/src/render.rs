@@ -729,6 +729,23 @@ pub(crate) fn half_color(color: Color) -> Color {
     ps2_gs::Rgb(half(color.0), half(color.1), half(color.2))
 }
 
+/// How far short of a whole pixel a place in 2D may be and still count as that pixel.
+///
+/// The console cuts its sums and products off towards zero where a PC rounds them. After
+/// 267 steps of 3 pixels a sprite is at 801 on a PC and at 800.996 on a console, and half
+/// of 179 can come out below 89.5: without this either would be drawn a pixel off.
+const HAIR: f32 = 1.0 / 32.0;
+
+/// `v` moved a [`HAIR`] away from zero.
+fn nudged(v: f32) -> f32 {
+    v + HAIR.copysign(v)
+}
+
+/// The whole pixels of `v`, cut off towards zero, a [`HAIR`] short of one counted as it.
+fn whole(v: f32) -> i32 {
+    nudged(v) as i32
+}
+
 /// Draws a [`Text`] that has a [`TextStyle`]. (x, y) is where its entity is on screen.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_styled_text(
@@ -746,9 +763,9 @@ pub(crate) fn draw_styled_text(
     let metrics = Metrics::of(picture, text.scale);
     let (_, height) = metrics.measure(&text.text, style.wrap);
     let top = match style.valign {
-        VAlign::Top => y as i32,
-        VAlign::Centre => (y - height as f32 / 2.0) as i32,
-        VAlign::Bottom => (y - height as f32) as i32,
+        VAlign::Top => whole(y),
+        VAlign::Centre => whole(y - height as f32 / 2.0),
+        VAlign::Bottom => whole(y - height as f32),
     };
     // The whole text once, moved by (dx, dy) pixels, in one colour.
     let mut pass = |dx: i32, dy: i32, color: Color| {
@@ -756,9 +773,9 @@ pub(crate) fn draw_styled_text(
         for (line, width) in metrics.lines(&text.text, style.wrap) {
             let line_x = dx
                 + match style.align {
-                    Align::Left => x as i32,
-                    Align::Centre => (x - width as f32 / 2.0) as i32,
-                    Align::Right => (x - width as f32) as i32,
+                    Align::Left => whole(x),
+                    Align::Centre => whole(x - width as f32 / 2.0),
+                    Align::Right => whole(x - width as f32),
                 };
             match picture {
                 None => built_in.draw(screen, packet, line, line_x, line_y, text.scale, color),
@@ -869,8 +886,8 @@ pub(crate) fn draw(
     let scroll = camera_2d.position;
     let scrolled = |mut at: Vec3, follows: Vec2| {
         if scroll != Vec2::ZERO {
-            at.x -= bevy_math::ops::round(scroll.x * follows.x);
-            at.y -= bevy_math::ops::round(scroll.y * follows.y);
+            at.x -= bevy_math::ops::round(nudged(scroll.x * follows.x));
+            at.y -= bevy_math::ops::round(nudged(scroll.y * follows.y));
         }
         at
     };
@@ -881,9 +898,9 @@ pub(crate) fn draw(
     // Bevy: origin at the centre, y up. Screen: origin top-left, y down.
     let rect = |(at, scale): (Vec3, Vec3), size: Vec2| {
         let (w, h) = (size.x * scale.x, size.y * scale.y);
-        let x0 = (half_w + at.x - w / 2.0) as i32;
-        let y0 = (half_h - at.y - h / 2.0) as i32;
-        (x0, y0, x0 + w as i32, y0 + h as i32)
+        let x0 = whole(half_w + at.x - w / 2.0);
+        let y0 = whole(half_h - at.y - h / 2.0);
+        (x0, y0, x0 + whole(w), y0 + whole(h))
     };
 
     // A rectangle wholly off the screen is not listed: nothing of it would be drawn.
@@ -960,8 +977,8 @@ pub(crate) fn draw(
     for (index, listed) in flat.maps.iter().enumerate() {
         let at = scrolled(listed.at, listed.follows);
         let (x, y) = (
-            bevy_math::ops::floor(half_w + at.x) as i32,
-            bevy_math::ops::floor(half_h - at.y) as i32,
+            bevy_math::ops::floor(half_w + at.x + HAIR) as i32,
+            bevy_math::ops::floor(half_h - at.y + HAIR) as i32,
         );
         order.push((at.z, Item::TileMap { index, x, y }));
     }
@@ -1237,4 +1254,26 @@ pub(crate) fn present(mut display: ResMut<Display>, mut stats: ResMut<FrameStats
     }
     stats.presented_at = now;
     stats.frame += 1;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_hair_short_of_a_pixel_is_that_pixel() {
+        assert_eq!([0.0, 319.0, -7.0].map(whole), [0, 319, -7]);
+        // What a console made of 320 (a chick's 267 steps) and of 32 times 1.
+        assert_eq!([319.9973, 31.999998, -6.998].map(whole), [320, 32, -7]);
+        // Everything else is cut off as it was.
+        assert_eq!(
+            [319.5, 319.96, 0.5, -0.5, -7.5].map(whole),
+            [319, 319, 0, 0, -7]
+        );
+        let scrolled = |v: f32| bevy_math::ops::round(nudged(v));
+        assert_eq!(
+            [89.5, 89.49999, 89.4, -89.5].map(scrolled),
+            [90.0, 90.0, 89.0, -90.0]
+        );
+    }
 }

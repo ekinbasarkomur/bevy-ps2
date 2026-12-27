@@ -13,12 +13,9 @@ autosave's notice, still up three frames after slot 2 was written.*
 ./x pc slots --run       # or: ./x web slots --run, ./x ps2 slots --release --run
 ```
 
-> **What has run on a console.** Storing and loading a save by name ran on a real
-> PlayStation 2 in version 0.9.0 (`examples/saves`). **Everything else in this chapter
-> is newer and has not been run on a console yet**: typed saves, slots, deleting and
-> listing, free space and the card's errors, settings, the autosave. It passes its
-> checks on a PC and on the web and is built for the console. `store` now asks the card
-> how it is before it writes, so the old run has to be repeated too.
+> **All of it has run on a real PlayStation 2** with a real memory card. The card's
+> errors were pretended there (`pretend_card`): no run was made without a card, or with
+> an unformatted or full one.
 
 In this chapter:
 
@@ -35,6 +32,8 @@ In this chapter:
 - [An autosave with its notice](saves/slots-settings-autosave.md#an-autosave-with-its-notice): saving at a checkpoint,
   with "do not remove the memory card" on screen first.
 - [The `slots` example](saves/slots-settings-autosave.md#the-slots-example), which checks all of the last four.
+- [Writing while the game goes on](#writing-while-the-game-goes-on): a card takes the best
+  part of a second for the smallest save; how to draw frames meanwhile.
 - [What each platform does](#what-each-platform-does): a table to look things up in.
 
 Two words used all through. A *resource* is one value the whole game shares, which a
@@ -47,17 +46,20 @@ The smallest save is a name and some bytes. [`Saves`](reference.md#saves-1) is t
 resource that writes and reads them. It is the one resource of the engine a game
 inserts itself, because it has to be told which game it is.
 
-From `examples/saves/src/lib.rs`, lines 19-28:
+From `examples/saves/src/lib.rs`:
 
 ```rust
 fn main() {
     println!("saves");
     App::new()
-        .add_plugins(Ps2Plugin)
+        .add_plugins((Ps2Plugin, BackgroundSavesPlugin))
         .insert_resource(ClearColor(Color(20, 24, 48)))
         .insert_resource(Saves::new("SLUS_990.11", "Save Test"))
+        .init_resource::<Background>()
         .add_systems(Startup, setup)
-        .add_systems(First, checks)
+        .add_systems(First, (stand_still, in_background).chain())
+        .add_systems(Update, slide)
+        .add_systems(Last, written)
         .run();
 }
 ```
@@ -74,7 +76,7 @@ fn main() {
 
 Then any system can store and load:
 
-From `examples/saves/src/lib.rs`, lines 47-63:
+From `examples/saves/src/lib.rs`, lines 110-126:
 
 ```rust
     let stored = saves.store("progress", &first);
@@ -188,8 +190,10 @@ The first row of "Try changing" below shows it.
 
 ### Rules for a memory card
 
-- **Writing is slow and the game stands still meanwhile.** A card stores some tens of
-  kilobytes a second. Keep saves small, and have "saving" on screen in the frame
+- **Writing is slow, and with `store` the game stands still meanwhile.** The smallest save
+  takes 0.7 to 0.9 seconds, 20,000 bytes 1.6
+  ([Writing while the game goes on](#writing-while-the-game-goes-on) is the way round
+  that). Keep saves small, and have "saving" on screen in the frame
   *before* the call to `store`; [`Autosave`](saves/slots-settings-autosave.md#an-autosave-with-its-notice) sees to
   that.
 - **Never switch the console off during a write**, and tell the player so.
@@ -217,15 +221,16 @@ There is nothing to set but the game's ID and title. The calls:
 
 ### Try changing
 
-The first three rows are edits to `examples/saves/src/lib.rs` (7 checks), the others to
+The rows that begin "In `saves`" are edits to `examples/saves/src/lib.rs` (12 checks),
+the others to
 `examples/slots/src/lib.rs` (21 checks). `./x pc saves --test` or `./x pc slots --test`
 prints the checks; `git checkout examples/saves examples/slots` puts the files back.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| In `saves`: put `saves.pretend_card(Some(Err(SaveError::NoCard)));` on a line of its own before `t.check("the save exists", ...)` | Nothing different on screen | 6 passed, 1 failed. "the save exists" still passes: the file is really there and loads. "a save that was never written is reported missing" fails: the answer is now `NoCard`, not `NotFound` |
-| In `saves`: the first `store("progress", &first)` becomes `store("my progress", &first)` | Nothing different on screen | 5 passed, 2 failed: "a save is written" (`BadName`: a space is not allowed) and "it reads back byte for byte" |
-| In `saves`: `(0..300u32)` becomes `(0..300_000u32)`, a save of 300 KB | Nothing different on a PC, where a write takes no time. On a console the picture would stand still for the write; how long is not measured | All 7 checks still pass |
+| In `saves`: put `saves.pretend_card(Some(Err(SaveError::NoCard)));` on a line of its own before `t.check("the save exists", ...)` | Nothing different on screen | 9 passed, 3 failed. "the save exists" still passes: the file is really there and loads. "a save that was never written is reported missing" fails: the answer is now `NoCard`, not `NotFound`. So do the two about the saves written later, in the background |
+| In `saves`: the first `store("progress", &first)` becomes `store("my progress", &first)` | Nothing different on screen | 10 passed, 2 failed: "a save is written" (`BadName`: a space is not allowed) and "it reads back byte for byte" |
+| In `saves`: `pattern(300, 7, 251)` becomes `pattern(300_000, 7, 251)`, a save of 300 KB | Nothing different on a PC, where a write takes no time. On a console the picture would stand still for the write: 20,000 bytes take 1.6 seconds | All 12 checks still pass |
 | In `saves`: `"SLUS_990.11"` becomes `"SLUS_990.77"` | The save goes to a new folder, `BASLUS-99077`; the old one is not touched (`Saves::new` in `crates/bevy_ps2/src/saves.rs`) | Not run; nothing in the checks names the folder |
 | In `slots`: `saves.pretend_card(None);` becomes `saves.pretend_card(Some(Err(SaveError::NoCard)));`, so the card stays "missing" | The line of free space reads NO MEMORY CARD IN SLOT 1; the notice still comes and goes, but slot 2 stays EMPTY (the picture below) | 18 passed, 3 failed: "then they are stored, and read back the same" and both checks of autosave writes. The program prints `frame 33: autosave Err(NoCard)` |
 | In `slots`: `let big = [7u8; 3000];` becomes `[7u8; 1000]` | Nothing different on screen | 20 passed, 1 failed: "no card, an unformatted card and a full card each have their error". 1000 bytes are one piece and one for the entry, 2048 bytes: they just fit the card with 2 KB left, so `big` is written |
@@ -261,37 +266,35 @@ the ones in this sentence):
 |---|---|---|
 | [`gleamway`](examples/gleamway.md) | `Saves` at `examples/gleamway/src/demo.rs` line 336; `SaveError` at `examples/gleamway/src/lib.rs` line 143 | The game's one `Saves` resource; a CONTINUE that cannot load is refused with a sound, not a panic |
 | [`launches`](assets/files.md#the-launches-example) | `Saves` at `examples/launches/src/lib.rs` line 114; `SaveError` at line 63 | Reads its count with `load` on frame 3 and takes `NotFound` for a first start |
-| [`saves`](#the-saves-example) | `Saves` at `examples/saves/src/lib.rs` line 24; `SaveError` at line 48 | Stores, loads and replaces one save by name; checks `NotFound` and `BadName` |
+| [`saves`](#the-saves-example) | `Saves` at `examples/saves/src/lib.rs` line 60; `SaveError` at line 41 | Stores, loads and replaces one save by name; checks `NotFound` and `BadName` |
 | [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Saves` at `examples/slots/src/lib.rs` line 184; `SaveError` at line 69 | Free space, `delete`, `list`, and the card's three pretended states |
 
 ### What it costs
 
-- Console status: storing and loading a save by name has **run on a real PlayStation
-  2** (version 0.9.0): a save was written to a real memory card and read back byte for
-  byte. Deleting, listing, free space and the card's errors are **built for the
-  console, not run on one yet**. Three things in particular are written from PS2SDK's
-  headers and have never been run: asking the card for its state and free room
-  (`mcGetInfo`), reading a folder (`fioDopen`, `fioDread`) and removing a file
-  (`unlink`). What a console run should look at is listed in
-  [`console-todo/saves2.md`](../console-todo/saves2.md).
-- Writing is slow and the game stands still meanwhile. How long a save of a given size
-  takes has not been measured.
+- Console status: **run on a real PlayStation 2** with a real memory card: `saves` (12
+  checks), [`slots`](saves/slots-settings-autosave.md#the-slots-example) (21) and
+  [`launches`](assets/files.md#the-launches-example) (6). Not tried there: a missing,
+  unformatted or really full card (only pretended), and a card pulled out during a write
+  ([`console-todo/saves2.md`](../console-todo/saves2.md)).
+- Writing is slow: 0.7 to 0.9 seconds for the smallest save, 1.6 for 20,000 bytes
+  ([where it goes](#where-the-time-goes)).
 - Only the memory card in slot 1. No date on a save, no icon of your own, and the
   engine does not format cards.
 - `exists` and `load` read the whole save; `free_space` asks the card. None of them is
   for every frame.
 - Not done, and on the [roadmap](ROADMAP.md): how the save looks in the console's own
-  browser, a loader's virtual memory card, a date on a save, an icon of your own, the
-  card in slot 2, and writing without stopping the game.
+  browser, a loader's virtual memory card, a date on a save, an icon of your own, and the
+  card in slot 2.
 
 ## The `saves` example
 
 ### What it shows
 
 The smallest use of [a save by name](#a-save-by-name): it writes a save, reads it back,
-replaces it, and checks what a missing save and a bad name report. On a console the
-save goes to the memory card in slot 1. All you see is the word SAVING; the result is
-the seven lines the program prints.
+replaces it, and checks what a missing save and a bad name report. Then two saves, one of
+20,000 bytes, are [written in the background](#writing-while-the-game-goes-on) while a
+square goes on moving. On a console the saves go to the memory card in slot 1. All you see
+is the word SAVING and the square; the result is the twelve lines the program prints.
 
 ![The word SAVING in white on dark blue](images/examples/saves.png)
 *`examples/saves`: the card is written while this is on screen.*
@@ -313,8 +316,8 @@ None: it runs by itself, and no button is read.
 
 None: the text uses the built-in font and the bytes of the save are made in code.
 
-What it leaves behind is a save. On a PC that is the folder `saves/BASLUS-99011/` with
-the file `progress`, in the folder the program runs in (`target/pc/debug/saves/` with
+What it leaves behind is three saves, 26 KB in all. On a PC that is the folder
+`saves/BASLUS-99011/` with the files `progress`, `large` and `small`, in the folder the program runs in (`target/pc/debug/saves/` with
 `./x pc saves --run`); delete the folder to be rid of it. A test run
 (`./x pc saves --test`) works in a temporary folder and leaves nothing.
 On a console it is a save called "Save Test" on the card, which the console's browser
@@ -322,15 +325,17 @@ can delete like any other.
 
 ### A tour of the source
 
-All of it is `examples/saves/src/lib.rs`, 74 lines.
+All of it is `examples/saves/src/lib.rs`.
 
 **The app** is quoted at the top of [A save by name](#a-save-by-name): the engine's
-plugin, a background colour, the `Saves` resource, `setup` once at `Startup` and
-`checks` in `First`, the earliest schedule of every frame.
+plugin with the one for background saves, a background colour, the `Saves` resource,
+`setup` once at `Startup`, the two halves of the test in `First`, the earliest schedule of
+every frame, `slide` to move the square, and `written` in `Last` to note the messages.
 
-**`setup`** spawns the one thing there is to see.
+**`setup`** spawns the word, and a square that `slide` moves four pixels a frame: it stands
+still when the game does.
 
-From `examples/saves/src/lib.rs`, lines 30-35:
+From `examples/saves/src/lib.rs`:
 
 ```rust
 fn setup(mut commands: Commands) {
@@ -338,25 +343,28 @@ fn setup(mut commands: Commands) {
         Text::new("SAVING", 3, Color(255, 255, 255)),
         Transform::from_xyz(0.0, 0.0, 0.0),
     ));
-}
+    // ...
 ```
 
-**`checks`** does nothing until frame 5, then does everything once. The wait is the
-point: by frame 5 the word SAVING has been drawn, so it is what stands on the TV while
-the card is written and the game stands still.
+**`stand_still`** does nothing until frame 5 (`STORE_FRAME`), then does its half once. The
+wait is the point: by frame 5 the word SAVING has been drawn, so it is what stands on the TV
+while the card is written and the game stands still.
 
-From `examples/saves/src/lib.rs`, lines 37-45:
+From `examples/saves/src/lib.rs`:
 
 ```rust
-fn checks(stats: Res<FrameStats>, mut saves: ResMut<Saves>) {
-    // A few frames in, so that "SAVING" is on screen while the card is written.
-    if stats.frame != 5 {
+fn stand_still(
+    stats: Res<FrameStats>,
+    mut saves: ResMut<Saves>,
+    mut background: ResMut<Background>,
+) {
+    if stats.frame != STORE_FRAME {
         return;
     }
-    let mut t = Checks::new();
-    // 300 bytes that are easy to recognise, and a second version of them.
-    let first: Vec<u8> = (0..300u32).map(|i| (i * 7 % 251) as u8).collect();
-    let second: Vec<u8> = (0..40u32).map(|i| (i * 13 % 241) as u8).collect();
+    let t = &mut background.checks;
+    // 300 bytes, and a second version of them.
+    let first = pattern(300, 7, 251);
+    let second = pattern(40, 13, 241);
 ```
 
 [`FrameStats`](debugging/counters-and-example.md#frame-counters) is the engine's count of frames. The two
@@ -364,7 +372,7 @@ lists of bytes are patterns, not a real save: 300 bytes and then 40, so that the
 write is shorter than the first and a leftover tail of the first would be noticed. The
 four calls that follow are quoted above. The rest asks three more questions:
 
-From `examples/saves/src/lib.rs`, lines 64-73:
+From `examples/saves/src/lib.rs`, lines 127-135:
 
 ```rust
     t.check("the save exists", saves.exists("progress"));
@@ -374,17 +382,18 @@ From `examples/saves/src/lib.rs`, lines 64-73:
     );
     t.check(
         "a name that is not a file name is refused",
-        saves.store("a/b", &first) == Err(SaveError::BadName),
+                saves.store("a/b", &first) == Err(SaveError::BadName),
     );
-    t.finish();
 ```
 
-`t.finish()` prints the count and ends the program
+**`in_background`** asks for the other saves on frame 10 and then looks on
+([its code](#writing-while-the-game-goes-on)). When nothing is on its way any more it checks
+what came of them, and `t.finish()` prints the count and ends the program
 ([Testing a game](testing.md#checks-that-run-the-same-everywhere)).
 
 ### What it checks
 
-7 checks (`./x pc saves --test`); the program prints each with `ok` or `FAIL`:
+12 checks (`./x pc saves --test`); the program prints each with `ok` or `FAIL`:
 
 - a save is written
 - it reads back byte for byte
@@ -393,14 +402,22 @@ From `examples/saves/src/lib.rs`, lines 64-73:
 - the save exists
 - a save that was never written is reported missing
 - a name that is not a file name is refused
+- saves are taken on for the background, except by a bad name
+- until it is written, a save loads as what is on its way
+- they are written one after the other, with a message for each
+- both read back byte for byte
+- the game went on meanwhile (on a console: for many frames, none of them late)
 
 The program ends when they are done.
 
 The first two prove the round trip: what `load` returns is exactly what `store` was
 given, all 300 bytes. The next two prove that a write replaces a save whole, even with
-fewer bytes. The last three prove the answers a game relies on: `exists` is true for
+fewer bytes. The next three prove the answers a game relies on: `exists` is true for
 what was stored, a first run is `NotFound` and not a panic, and a name with a slash is
-refused before anything is written.
+refused before anything is written. The last five are about the background. Three saves are
+asked for and two messages come: the small one was replaced before its turn. The last can
+only fail on a console: on a PC a file is written in no time and there is nothing to go on
+during. There 79 frames passed for the large save, with 2.9 ms of work in the longest.
 
 ### Ideas to change
 
@@ -409,8 +426,8 @@ rows of "Try changing" under [A save by name](#a-save-by-name) are not repeated 
 
 | Change | What happens |
 |---|---|
-| `stats.frame != 5` becomes `stats.frame != 50` | SAVING stands for a second before the program prints its lines; all 7 checks still pass |
-| `saves.exists("progress"));` becomes `saves.list() == ["progress"]);` | The same check asked of `list()`: in a fresh folder the game's only save is `progress`. All 7 checks still pass (in a test run; with `--run` too, as long as nothing else was stored there) |
+| `STORE_FRAME: u32 = 5` becomes `9` | The first save is written four frames later; all 12 checks still pass. Keep it under `ASK_FRAME`, 10: the background half reads nothing of the first, but the order would no longer be the one the source tells |
+| `saves.exists("progress"));` becomes `saves.list() == ["progress"]);` | The same check asked of `list()`: in a fresh folder the game's only save at that moment is `progress`. All 12 checks still pass (in a test run; with `--run` a second time `large` and `small` are there too) |
 | `Text::new("SAVING", 3, ...)` becomes `Text::new("SAVING", 6, ...)` | The word is drawn twice as large (the second number is the scale of the built-in font, `Text::new`); the checks do not look at the picture |
 | The title `"Save Test"` becomes a title of more than 32 characters | On a PC nothing. On a console the browser would show the first 32 (`icon_sys` in `crates/bevy_ps2/src/saves.rs` takes that many); not run on one |
 
@@ -418,12 +435,14 @@ rows of "Try changing" under [A save by name](#a-save-by-name) are not repeated 
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 32 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 22 |
-| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 37 |
-| [Disc images](disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 24 |
-| [A save by name](#a-save-by-name) | `Saves` at `src/lib.rs` line 24; `SaveError` at line 48 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 42 |
+| [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 76 |
+| [Text](2d/text.md) | `Text` at `src/lib.rs` line 71 |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 58 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 85 |
+| [Disc images](disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 60 |
+| [A save by name](#a-save-by-name) | `Saves` at `src/lib.rs` line 60; `SaveError` at line 41 |
+| [Writing while the game goes on](#writing-while-the-game-goes-on) | `store_in_background` at `src/lib.rs` line 147; `BackgroundSavesPlugin` at line 58; `SaveWritten` at line 211 |
+| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 39 |
 - **Engine types:** [`ClearColor`](reference.md#clearcolor),
   [`Color`](reference.md#color), [`FrameStats`](reference.md#framestats),
   [`Ps2Plugin`](reference.md#ps2plugin), [`SaveError`](reference.md#saveerror),
@@ -433,8 +452,7 @@ rows of "Try changing" under [A save by name](#a-save-by-name) are not repeated 
 
 ### Console status
 
-Passed on a real PlayStation 2 (version 0.9.0). Since then `store` asks the card for
-its state first, so the run has to be repeated.
+Its 12 checks passed on a real PlayStation 2 with a real memory card (27 December 2026).
 
 ### Files
 
@@ -639,11 +657,158 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **run on a real PlayStation 2** (`slots`, `launches`).
 - 14 bytes in front of every typed save. The checksum is worked out over the whole save
   on every write and every read, with a table of 16 numbers.
 - `SaveWriter` allocates the save's bytes once; `SaveReader` allocates nothing: a `str`
   or `bytes` it returns is a slice of the bytes it was given.
+
+## Writing while the game goes on
+
+A memory card is slow. With `store` the game stands still until the card is done: the
+picture freezes for the best part of a second at the smallest save. The console's main
+processor has nothing to do meanwhile, though: the work is the I/O processor's. So the
+engine can hand over one call at a time and draw frames until its answer is there.
+
+### The smallest working code
+
+For the [autosave](saves/slots-settings-autosave.md#an-autosave-with-its-notice) it is one
+word. `examples/gleamway` has it:
+
+From `examples/gleamway/src/lib.rs`:
+
+```rust
+        .insert_resource(Autosave::new(2, 50, 250).in_background())
+```
+
+Everything else of the autosave stays as it is; the notice is up for as long as the card is
+busy, and `hold_frames` more.
+
+For saves of your own, add [`BackgroundSavesPlugin`](reference.md#backgroundsavesplugin) and
+ask for the background:
+
+From `examples/saves/src/lib.rs`:
+
+```rust
+        let asked = saves.store_in_background("large", large());
+        // This one waits for the first, and is replaced before its turn comes.
+        let _ = saves.store_in_background("small", pattern(10, 1, 256));
+        let _ = saves.store_in_background("small", pattern(60, 3, 256));
+```
+
+`store_in_background(name, bytes)` comes back at once; the card is written over the next
+frames. It takes the bytes themselves (a `Vec<u8>`), not a borrow of them, because it keeps
+them until they are on the card. The result comes later, as a message:
+
+From `examples/saves/src/lib.rs`:
+
+```rust
+    for SaveWritten { name, result } in messages.read() {
+        background
+            .written
+            .push((name.clone(), *result, stats.frame));
+    }
+```
+
+On a console the 20,000 bytes of `large` took 79 frames (1.6 seconds), and the work of the
+longest frame meanwhile was 2.9 ms. What a PC prints, where a file is written at once:
+
+```text
+in the background: 0 frames, 0 us of work in the worst; written [("large", Ok(()), 10), ("small", Ok(()), 10)]
+```
+
+### Things to know
+
+- **The files are the same, in the same order**: the card is looked at, then come the
+  folder and its icon files if they are missing, and the save last. `store` uses the same
+  code and waits for it.
+- **The errors are the same**; they come in the message (or in `Autosaved`) instead of being
+  given back. Only `BadName` comes at once.
+- **Several saves wait for each other.** One that has not begun is replaced by a newer one
+  of the same name: the first `small` above is never written.
+- **`load` gives what is on its way** until it is on the card. Reading *another* save waits
+  for the one call the card is busy with, which can be a quarter of a second: read before
+  you save, or after.
+- **`store` and `delete` wait for everything in the background first**, and the game stands
+  still meanwhile. So does a [settings](saves/slots-settings-autosave.md#settings-that-are-kept)
+  write that comes due then.
+- **Show a notice until the message has come** (`saves.writing()`): the game looks as if
+  nothing were going on, and the card must stay in all the same.
+- **Ending the program waits** (`ps2_rt::platform::exit`, a panic too) for the file being
+  written to be whole. A reset from outside does not wait: it is like switching off. Saves
+  behind it in the line are lost: ask `writing()` first, or `finish()`.
+
+**What it does not protect from:** a save is replaced by emptying the old file and writing
+the new one, in the background as with `store`. If the power goes in that half second, both
+are gone, and `load_data` says `Damaged`. A game that cannot bear that writes to two slots
+in turn and continues from the [newest](saves/slots-settings-autosave.md#save-slots) whole
+one.
+
+### Where the time goes
+
+Measured on a PAL console with a real card, one autosave of 63 bytes in
+`examples/gleamway`:
+
+| What the card does | Time |
+|---|---|
+| Says how it is, and its free room | 28 to 108 ms |
+| Finds and reads `icon.sys` (once in a run) | 28 ms |
+| Opens the save, emptying the old one | 275 ms |
+| Writes 63 bytes | 207 to 250 ms |
+| Closes it, writing what it held back | 185 ms |
+| **In all** | **850 ms** |
+
+The first save of all, which makes the folder and its icon too, took 2.1 seconds.
+
+### Settings and defaults
+
+| Call | What it is |
+|---|---|
+| `Autosave::default().in_background()` | The autosave's write goes on over many frames |
+| `store_in_background(name, bytes)` | `store`, over the next frames |
+| `store_slot_in_background(slot, summary, stamp, &bytes)` | [`store_slot`](saves/slots-settings-autosave.md#save-slots), the same way |
+| `writing()` | Whether a save is on its way |
+| `finish()` | Waits for all of them, the game standing still |
+| [`SaveWritten`](reference.md#savewritten) | The message for each: `name`, `result` |
+
+### Try changing
+
+Edits to `examples/saves/src/lib.rs`, run with `./x pc saves --release --test` (12 checks).
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| The first `store_in_background("small", ..)` becomes `"little"` | Three saves, three messages: `("large", ..), ("little", ..), ("small", ..)`. Nothing was replaced | 11 passed, 1 failed: "they are written one after the other, with a message for each" |
+| `(Ps2Plugin, BackgroundSavesPlugin)` becomes `Ps2Plugin` | The program stops at its first frame with "Message not initialized": `written` reads `SaveWritten`, and nothing makes it known | No result |
+| `let large = \|\| pattern(LARGE, 31, 253);` gets a line after it: `saves.pretend_card(Some(Err(SaveError::NoCard)));` | No save is written from the first frame on. The program prints `written [("large", Err(NoCard), 10), ("small", Err(NoCard), 10)]`: the error is in the message | 4 passed, 8 failed |
+| Not run here: `.in_background()` taken out of `examples/gleamway/src/lib.rs`, on a console | The picture stands still as the notice comes up at the pond | |
+
+### Common mistakes
+
+- **Nothing is ever written, and no message comes**: `BackgroundSavesPlugin` is not in the
+  game. (The autosave's `in_background` needs only `AutosavePlugin`.)
+- **The game quits and the save is gone**: a request is not a write. Wait until `writing()`
+  is false, or call `finish()`.
+- **The picture freezes all the same**: something calls `store`, `delete` or `load` of
+  another save while the card is busy.
+
+### Used in
+
+Every example in which `store_in_background`, `.in_background`, `BackgroundSavesPlugin` or
+`SaveWritten` is found (looked for by `tools/doc-page.py index` in every example's code,
+asset scripts and asset files; the words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`gleamway`](examples/gleamway.md) | `.in_background` at `examples/gleamway/src/lib.rs` line 320 | The game's autosave: the pond and the figure go on while the card is written |
+| [`saves`](#the-saves-example) | `store_in_background` at `examples/saves/src/lib.rs` line 147; `BackgroundSavesPlugin` at line 58; `SaveWritten` at line 211 | Two saves on one frame, 20,000 bytes and 60, the small one asked for twice, while a square goes on moving; `written` keeps what each message says and when it came |
+
+### What it costs
+
+- Console status: **run on a real PlayStation 2** with a real memory card (`saves`, 12 of
+  12; the autosave of `gleamway`). On a PC and on the web a file is written at once, before
+  the end of the frame, by the same calls.
+- One question to the card a frame while a save is on its way, and nothing otherwise.
+- The bytes of a save are kept until they are written.
 
 ## What each platform does
 
@@ -652,6 +817,7 @@ The same calls, three places. This table is for looking things up.
 | | PlayStation 2 | PC | Web |
 |---|---|---|---|
 | A save | A file in `mc0:/BA<ID>/` | A file in `saves/BA<ID>/` | An item in the page's `localStorage` |
+| In the background | Over many frames | Written before the end of the frame | Written before the end of the frame |
 | Deleting | The file is removed | The file is removed | The item is removed |
 | `list()` | The folder is read | The folder is read | The page tells the game what is stored when it loads |
 | `free_space()` | The card's free clusters (libmc's `mcGetInfo`) | Always 8 MB | Always 8 MB |

@@ -167,18 +167,28 @@ it costs on the console.
 
 | Page | What is in it |
 |---|---|
-| [Hits: hit areas, damage and projectiles](hits.md) | Health, damage, teams, and the messages a hit sends |
+| [Hits: hit areas, damage and projectiles](hits.md) | Who can be hit, the parts of a body, and the messages a hit sends |
 | [Hit areas on a blade](hits/hit-areas.md) | A shape that hurts only during the cut; the `hitboxes` example |
 | [Projectiles and shots](hits/projectiles.md) | Balls, arrows, rockets and bullets; the `projectiles` example |
-| [Reactions](hits/reactions.md) | Sounds, sparks, a blink, a push and clean-up by component; the `reactions` example |
+| [Reactions](hits/reactions.md) | Sounds, sparks and a blink by component, on a hit, a step or a trigger; the `reactions` example |
 | [Blasts: damage over an area](blast.md) | A radius, how the damage falls off, walls that shelter, fire that goes on |
-| [Kinds of damage and resistance](blast/kinds-of-damage.md) | Fire, poison and your own kinds; who takes how much of each |
-| [Blasts born of a hit or a death](blast/born-of-a-hit-or-a-death.md) | A burning blade, a rocket, a barrel that sets off the next |
+| [Blasts born of a hit](blast/born-of-a-hit.md) | A burning blade, a rocket; recipes; the blast's Blender properties |
 | [The `blast` example](blast/example.md) | Its code in reading order, and what its checks prove |
 | [Seeing and sensing](sight.md) | `LineOfSight`: who sees whom, with a cone, walls and a memory |
 | [The ground under a thing](sight/ground.md) | `GroundProbe`: how far down, and how steep |
 | [A guard's state machine](sight/guards.md) | Patrol, chase, search, return; the `guards` example |
 | [Following, by property](sight/following.md) | A drone on a spring, a camera that keeps a hero in view |
+
+## Rules of your own
+
+| Page | What is in it |
+|---|---|
+| [Rules are yours: health, damage and death](rules.md) | What belongs to the engine and what to your game; a small game built rule by rule with the library beside the engine, and how to write a rule yourself |
+| [Health, healing and coming back](rules/health.md) | A number that hits lower, a time without harm, pick-ups that heal, the dead who stand up again |
+| [Sides, parts and kinds of damage](rules/sides-and-kinds.md) | Friends that are not hit, a head that hurts twice as much, fire that a golem shrugs off |
+| [Pushes, and what a death does](rules/pushes-and-deaths.md) | Thrown back by a blow; a sound, smoke, a blast and gone at a death |
+| [The `thicket` example](rules/thicket.md) | The small game of this chapter: how to play it, its files, what its checks prove |
+| [The rules library: every component](rules-reference.md) | Its components, messages, plugins and properties, for looking things up |
 
 ## Sound, saves and time
 

@@ -344,6 +344,7 @@ this sentence):
 | [`bot`](../ecs/the-bot.md#the-bot-example) | `LevelLoaded` at `examples/bot/tests/guide.rs` line 692 | Only in a page's snippet, compiled as a test: a system that reads the message and does nothing |
 | [`doors`](#the-doors-example) | `LevelExit` at `examples/doors/src/lib.rs` line 165; `Traveller` at line 199; `PlaceAtSpawn` at line 200; `LevelLoaded` at line 271; `LevelPhase` at line 108; `LevelFlowPlugin` at line 151 | Everything of this section: the doors, the traveller, the start, the phases and every message |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `LevelLoaded` at `examples/lifecycle/tests/pages.rs` line 261; `LevelFlowPlugin` at line 250 | In a page's snippet, compiled as a test: enemies are spawned for each level that arrives |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `LevelLoaded` at `examples/thicket/src/lib.rs` line 422; `LevelFlowPlugin` at line 95 | The garden has no way out; `LevelLoaded` tells `arrive` that it is there |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `LevelLoaded` at `examples/workflow/src/lib.rs` line 147; `LevelFlowPlugin` at line 168 | Adds the plugin and notes when `LevelLoaded` arrives beside the messages of its kinds |
 
 ### What it costs

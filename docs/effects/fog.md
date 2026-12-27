@@ -317,7 +317,8 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](../city.md#the-city-example) | `Fog` at `examples/city/src/lib.rs` line 125 | Ends where the draw distance does, and moves with it |
+| [`city`](../city.md#the-city-example) | `Fog` at `examples/city/src/lib.rs` line 134 | Ends where the draw distance does, and moves with it |
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Fog` at `examples/draw-distance/src/measure.rs` line 137 | The timing run for the console puts the fog on and off at each distance |
 | [`fog`](#the-fog-example) | `Fog` at `examples/fog/src/lib.rs` line 136 | Inserts a wide fog, replaces it by a thick one, removes it, and puts it back under coloured lights |
 | [`mist`](#the-mist-example) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 | Fog from 8 to 30 metres in the sky's horizon colour; the beacon carries `NoFog` |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Fog` at `examples/surfaces/src/lib.rs` line 176; `NoFog` at line 206 | Fog from 10 to 30 metres; reads which objects of the level got `NoFog` from Blender's property |

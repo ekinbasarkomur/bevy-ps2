@@ -1,8 +1,8 @@
-# Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, `KnockOnHit`, `DespawnOnDeath`, …)
+# Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, …)
 
-Built and checked on a PC and the web; linked for the console (no forbidden
-instructions); never run on one. The guide is
-[docs/hits.md, section 14](../docs/hits/reactions.md#reactions-to-a-hit).
+Ran on a PAL console, which put out 60 Hz, on 27 December 2026: first 18 of 19, then
+19 of 19 (the one-shot sound's entity was gone at frame 14; 5 voices at most). What is left is listening and the measurements. The guide is
+[Reactions to a hit](../docs/hits/reactions.md#reactions-to-a-hit).
 
 ## Run
 
@@ -35,8 +35,9 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **The frame of a hit** in `reactions` (thud, ring, 8 sparks, a flash): the work of
   that frame against the one before. Expected well under 0.1 ms on top of the hit
   itself.
-- **Idle cost**: the example has nine reaction jobs on the list. A frame with no
-  message: each looks at an empty reader, and three of them at their few components.
+- **Idle cost**: the example has the engine's reaction jobs on the list, and beside
+  them four systems of `crates/rules` (the push, and the three of a death). A frame
+  with no message: each looks at an empty reader, and three of them at their few components.
   Expected a few microseconds together.
 - **64 things with `SoundOnHit`, `BurstOnHit` and `FlashOnHit`**, 4 hits in a frame:
   each hit goes through all 64 of each kind (hits × things). Expected under 0.1 ms.
@@ -46,7 +47,7 @@ Use `FrameStats::work_micros` with and without the feature, or the frame log
 - **Sparks**: a burst is started by `Emitter::step` with no time; check on the console
   that a burst of 8 shows on the frame after the hit and is not delayed a frame more.
 
-Write the figures into docs/hits.md, "What reactions cost", and into the feature row
+Write the figures into docs/hits/reactions.md, and into the feature row
 of README.md.
 
 ## Sizes (Mac, 27 December 2026)

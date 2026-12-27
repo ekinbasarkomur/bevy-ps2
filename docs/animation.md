@@ -212,20 +212,20 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`city`](city.md#the-city-example) | `AnimationPlayer` at `examples/city/src/kinds/pedestrian.rs` line 114; `.animation` at line 118 | The pedestrians' walk |
 | [`climb`](climbing/climb.md#the-climb-example) | `AnimationPlayer` at `examples/climb/src/lib.rs` line 350; `.animation` at line 469 | Plays "March" while the figure walks and "Stand" otherwise, switching only when `playing()` differs |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `AnimationPlayer` at `examples/draw-distance/src/lib.rs` line 379; `.animation` at line 382 | A reed that sways while it is not drawn |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `AnimationPlayer` at `examples/draw-distance/src/lib.rs` line 397; `.animation` at line 400 | A reed that sways while it is not drawn |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `AnimationPlayer` at `examples/extras/src/lib.rs` line 334; `.animation` at line 295 | A script plays the fish's "Idle" and "Swim", and mixes them with an `AnimationBlend` |
 | [`feet`](ik.md#the-feet-example) | `AnimationPlayer` at `examples/feet/src/lib.rs` line 249; `.animation` at line 304 | "March" or "Stand" under the foot IK, which corrects the legs afterwards |
 | [`gallery`](examples/gallery.md) | `AnimationPlayer` at `examples/gallery/src/lib.rs` line 210 | Every prop that has an animation plays its first one (`player.play(0)`) |
 | [`gleamway`](examples/gleamway.md) | `AnimationPlayer` at `examples/gleamway/src/world.rs` line 608; `.animation` at line 681 | "Walk" while the player moves, "Idle" when it stands |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `AnimationPlayer` at `examples/hitboxes/src/lib.rs` line 250; `.animation` at line 286 | The fencer's cut |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `AnimationPlayer` at `examples/hitboxes/src/lib.rs` line 254; `.animation` at line 290 | The fencer's cut |
 | [`layers`](animation/layers.md#the-layers-example) | `AnimationPlayer` at `examples/layers/src/lib.rs` line 178; `.animation` at line 186 | Five players started in the same frame, four on "Walk" and one on "Aim" |
 | [`levels`](levels/example.md#the-levels-example) | `AnimationPlayer` at `examples/levels/src/lib.rs` line 335 | Not played: the level's player is only asked for the entity of the object "Hut" |
-| [`occluders`](occluders.md#the-occluders-example) | `AnimationPlayer` at `examples/occluders/src/lib.rs` line 612; `.animation` at line 617 | A reed that sways behind a block |
+| [`occluders`](occluders.md#the-occluders-example) | `AnimationPlayer` at `examples/occluders/src/lib.rs` line 628; `.animation` at line 633 | A reed that sways behind a block |
 | [`puppet`](animation/bones.md#the-puppet-example) | `AnimationPlayer` at `examples/puppet/src/lib.rs` line 137; `.animation` at line 181 | The viewer: steps through the fish's three animations, with speed and pause |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `AnimationPlayer` at `examples/ragdoll/src/lib.rs` line 506; `.animation` at line 515 | The standing pose the figure gets up into |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `AnimationPlayer` at `examples/reactions/src/lib.rs` line 463; `.animation` at line 467 | A walker whose steps make a sound |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `AnimationPlayer` at `examples/reactions/src/lib.rs` line 476; `.animation` at line 480 | A walker whose steps make a sound |
 | [`scene`](examples/scene.md) | `AnimationPlayer` at `examples/scene/src/lib.rs` line 156; `.animation` at line 163 | Starts the lanterns' "Bob" and the character's "Idle", then switches "Idle" and "Walk" |
-| [`states`](animation/states.md#the-states-example) | `AnimationPlayer` at `examples/states/src/lib.rs` line 525; `.animation` at line 548 | A second figure, played by hand, to compare with the tables |
+| [`states`](animation/states.md#the-states-example) | `AnimationPlayer` at `examples/states/src/lib.rs` line 531; `.animation` at line 554 | A second figure, played by hand, to compare with the tables |
 | [`workflow`](workflow/example.md#the-workflow-example) | `AnimationPlayer` at `examples/workflow/src/lib.rs` line 339; `.animation` at line 608 | Each guard's own player; the checks read which animation it plays |
 
 ### What it costs
@@ -344,18 +344,18 @@ this sentence):
 |---|---|---|
 | [`city`](city.md#the-city-example) | `.animation` at `examples/city/src/kinds/pedestrian.rs` line 118 | "Walk", asked for by name |
 | [`climb`](climbing/climb.md#the-climb-example) | `.animation` at `examples/climb/src/lib.rs` line 469 | `Stand` and `March`, written by its script |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.animation` at `examples/draw-distance/src/lib.rs` line 382 | "Sway" |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `.animation` at `examples/draw-distance/src/lib.rs` line 400 | "Sway" |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `.animation` at `examples/extras/src/lib.rs` line 295 | `Idle`, `Swim` and `Roll` on `CH_Lumen` |
 | [`feet`](ik.md#the-feet-example) | `.animation` at `examples/feet/src/lib.rs` line 304 | `Stand` and `March`, written by its script |
 | [`gleamway`](examples/gleamway.md) | `.animation` at `examples/gleamway/src/world.rs` line 681 | `Idle` and `Walk` on `CH_Walker` |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `.animation` at `examples/hitboxes/src/lib.rs` line 286 | "Slash" |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `.animation` at `examples/hitboxes/src/lib.rs` line 290 | "Slash" |
 | [`layers`](animation/layers.md#the-layers-example) | `.animation` at `examples/layers/src/lib.rs` line 186 | `Walk`, `Aim` and `Breathe`, written by its script; a missing one stops the game with a message |
-| [`occluders`](occluders.md#the-occluders-example) | `.animation` at `examples/occluders/src/lib.rs` line 617 | "Sway" |
+| [`occluders`](occluders.md#the-occluders-example) | `.animation` at `examples/occluders/src/lib.rs` line 633 | "Sway" |
 | [`puppet`](animation/bones.md#the-puppet-example) | `.animation` at `examples/puppet/src/lib.rs` line 181 | `Idle`, `Swim` and `Roll` on `CH_Lumen`, listed with `scenes.animations` |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `.animation` at `examples/ragdoll/src/lib.rs` line 515 | "Stand" |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `.animation` at `examples/reactions/src/lib.rs` line 467 | "Walk" |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `.animation` at `examples/reactions/src/lib.rs` line 480 | "Walk" |
 | [`scene`](examples/scene.md) | `.animation` at `examples/scene/src/lib.rs` line 163 | `Idle` and `Walk` on `CH_Walker`; `Wave` on the flag and `Bob` on the lantern are played by number |
-| [`states`](animation/states.md#the-states-example) | `.animation` at `examples/states/src/lib.rs` line 548 | "Jump", for the length of its driven copy |
+| [`states`](animation/states.md#the-states-example) | `.animation` at `examples/states/src/lib.rs` line 554 | "Jump", for the length of its driven copy |
 | [`workflow`](workflow/example.md#the-workflow-example) | `.animation` at `examples/workflow/src/lib.rs` line 608 | The checks turn the number that plays back into its name |
 
 ### Limits and messages

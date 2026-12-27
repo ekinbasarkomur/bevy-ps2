@@ -301,12 +301,12 @@ words looked for are the ones in this sentence):
 | [`aim`](aim/assist.md#the-aim-example) | `Gamepad` at `examples/aim/src/lib.rs` line 295; `GamepadButton` at line 116 | The right stick turns the view; ✕ switches the aim assist, □ its way of choosing |
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Gamepad` at `examples/aim-targets/src/lib.rs` line 259 | The right stick turns the view |
 | [`beep`](audio.md#the-beep-example) | `Gamepad` at `examples/beep/src/lib.rs` line 87; `GamepadButton` at line 101 | The face buttons play notes, the d-pad a thud; the left stick bends a hum |
-| [`blast`](blast/example.md#the-blast-example) | `Gamepad` at `examples/blast/src/lib.rs` line 368; `GamepadButton` at line 381 | ✕ a bomb, □ the blades, ○ the rockets, △ a shot, R1 everything whole again; not read while the script plays |
+| [`blast`](blast/example.md#the-blast-example) | `Gamepad` at `examples/blast/src/lib.rs` line 392; `GamepadButton` at line 405 | ✕ a bomb, □ the blades, ○ the rockets, △ a shot, R1 everything whole again; not read while the script plays |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Gamepad` at `examples/bot/src/lib.rs` line 224; `GamepadButton` at line 337 | The stick or the d-pad moves the player's square; START begins again when it was caught |
 | [`bricks`](examples/bricks.md) | `GamepadButton` at `examples/bricks/src/lib.rs` line 181 | Stick or d-pad moves the bat; ✕ serves, START starts again: only in the bindings |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Gamepad` at `examples/bumps/src/lib.rs` line 404; `GamepadButton` at line 441 | Stick or d-pad walks, ✕ jumps (quoted above) |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 307; `GamepadButton` at line 324 | The left stick walks; △ is the next camera, ✕ a shake |
-| [`city`](city.md#the-city-example) | `Gamepad` at `examples/city/src/lib.rs` line 280; `GamepadButton` at line 288 | The d-pad changes the settings while you look: right and left the draw distance, up the size of the ground's pieces, down the fog |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 313; `GamepadButton` at line 330; `DeadZone` at line 193 | The left stick walks; △ is the next camera, ✕ a shake |
+| [`city`](city.md#the-city-example) | `Gamepad` at `examples/city/src/lib.rs` line 294; `GamepadButton` at line 302 | The d-pad changes the settings while you look: right and left the draw distance, up the size of the ground's pieces, down the fog |
 | [`climb`](climbing/climb.md#the-climb-example) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 | Stick or d-pad walks and moves along a ledge; ✕ grabs and pulls up, □ lets go |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 | Names the buttons its recording holds to open the debugging tools |
 | [`doors`](levels/flow.md#the-doors-example) | `Gamepad` at `examples/doors/src/lib.rs` line 342 | The stick or the d-pad walks the player, in the game's own system |
@@ -319,7 +319,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 | Asks whether a controller is plugged in at all; buttons are read through actions |
 | [`grabs`](climbing.md#the-grabs-example) | `Gamepad` at `examples/grabs/src/lib.rs` line 281; `GamepadButton` at line 294 | Stick or d-pad steps the figure to the next object |
 | [`guards`](sight/guards.md#the-guards-example) | `Gamepad` at `examples/guards/src/lib.rs` line 764; `GamepadButton` at line 277 | Its `control` copies the stick and R2 into the player's `MoveIntent` |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Gamepad` at `examples/hitboxes/src/lib.rs` line 275; `GamepadButton` at line 282 | □ slashes, ✕ swings the flail; not read while the script plays |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Gamepad` at `examples/hitboxes/src/lib.rs` line 279; `GamepadButton` at line 286 | □ slashes, ✕ swings the flail; not read while the script plays |
 | [`hopper`](examples/hopper.md) | `GamepadButton` at `examples/hopper/src/lib.rs` line 192 | Stick or d-pad walks, ✕ jumps, START starts again, all through bindings: no system reads a `Gamepad` |
 | [`jukebox`](audio/music.md#the-jukebox-example) | `Gamepad` at `examples/jukebox/src/lib.rs` line 181; `GamepadButton` at line 201 | Face buttons start sounds; R1 held is a siren bent by the stick; d-pad is the volume |
 | [`launches`](assets/files.md#the-launches-example) | `Gamepad` at `examples/launches/src/lib.rs` line 184; `GamepadButton` at line 196 | ✕ counts a press and saves; △ starts the count again |
@@ -330,27 +330,28 @@ words looked for are the ones in this sentence):
 | [`lod`](lod/examples.md#the-lod-example) | `Gamepad` at `examples/lod/src/lib.rs` line 157 | The left stick runs, after the script |
 | [`menu`](ui.md#the-menu-example) | `Gamepad` at `examples/menu/src/lib.rs` line 349; `GamepadButton` at line 358 | START pauses the game; the menus read the controller themselves |
 | [`motor`](characters/intent.md#the-motor-example) | `Gamepad` at `examples/motor/src/lib.rs` line 436; `GamepadButton` at line 449 | Stick or d-pad walks, R1 runs, ✕ jumps, ○ crouches |
-| [`moves`](characters/moves.md#the-moves-example) | `Gamepad` at `examples/moves/src/lib.rs` line 518; `GamepadButton` at line 542 | The stick and ✕ go into the `MoveIntent`; ○, □ and △ start the moves that are not a walk |
+| [`moves`](characters/moves.md#the-moves-example) | `Gamepad` at `examples/moves/src/lib.rs` line 521; `GamepadButton` at line 545 | The stick and ✕ go into the `MoveIntent`; ○, □ and △ start the moves that are not a walk |
 | [`music`](audio/music.md#the-music-example) | `Gamepad` at `examples/music/src/lib.rs` line 60; `GamepadButton` at line 63 | ✕ plays a sound effect over the music |
-| [`occluders`](occluders.md#the-occluders-example) | `Gamepad` at `examples/occluders/src/lib.rs` line 510; `GamepadButton` at line 521 | Moves the camera; ✕ switches occlusion off and on, △ lifts the camera, □ draws the boxes' lines |
+| [`occluders`](occluders.md#the-occluders-example) | `Gamepad` at `examples/occluders/src/lib.rs` line 526; `GamepadButton` at line 537 | Moves the camera; ✕ switches occlusion off and on, △ lifts the camera, □ draws the boxes' lines |
 | [`platformer`](2d/bodies.md#the-platformer-example) | `Gamepad` at `examples/platformer/src/lib.rs` line 487; `GamepadButton` at line 500 | Its `control` copies the stick and ✕ into the hero's `Move2d`: down with ✕ is a drop through a plank |
 | [`players`](input/more.md#the-players-example) | `Gamepad` at `examples/players/src/lib.rs` line 236; `GamepadButton` at line 152; `DeadZone` at line 157 | Two gamepads found by their port; a dead zone on player 2's sticks; pressure asked for |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Gamepad` at `examples/projectiles/src/lib.rs` line 285; `GamepadButton` at line 293 | ✕ fires every lane; not read while the script plays |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Gamepad` at `examples/projectiles/src/lib.rs` line 288; `GamepadButton` at line 296 | ✕ fires every lane; not read while the script plays |
 | [`puppet`](animation/bones.md#the-puppet-example) | `Gamepad` at `examples/puppet/src/lib.rs` line 135; `GamepadButton` at line 154 | The d-pad picks an animation and its speed; ✕ pauses; the stick turns the fish |
 | [`quads`](first-programs.md#the-quads-example) | `Gamepad` at `examples/quads/src/lib.rs` line 123; `GamepadButton` at line 141 | Stick or d-pad moves a square, ✕ colours it (quoted above) |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Gamepad` at `examples/ragdoll/src/lib.rs` line 458; `GamepadButton` at line 492 | △ limp or up again, R2 takes hold, the right stick aims |
 | [`rally`](examples/rally.md) | `Gamepad` at `examples/rally/src/lib.rs` line 267; `GamepadButton` at line 275 | The stick or d-pad steers; ✕ is the throttle, □ or ○ the brake; START a new race |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `Gamepad` at `examples/reactions/src/lib.rs` line 496; `GamepadButton` at line 505 | □ swings the arms, ✕ fires; not read while the script plays |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Gamepad` at `examples/reactions/src/lib.rs` line 509; `GamepadButton` at line 518 | □ swings the arms, ✕ fires; not read while the script plays |
 | [`rope`](rope.md#the-rope-example) | `Gamepad` at `examples/rope/src/lib.rs` line 334; `GamepadButton` at line 368 | The stick runs the trolley; ✕ and ○ act on the ropes |
 | [`scene`](examples/scene.md) | `Gamepad` at `examples/scene/src/lib.rs` line 175; `GamepadButton` at line 196 | Reads the left stick axis by axis with `get(GamepadAxis::…)`, and the d-pad |
 | [`screens`](ui/screens.md#the-screens-example) | `Gamepad` at `examples/screens/src/lib.rs` line 770; `GamepadButton` at line 310 | START pauses, ✕ opens a text box; the menus read the rest |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Gamepad` at `examples/sparks/src/lib.rs` line 122; `GamepadButton` at line 140 | Stick or d-pad moves the nozzle; ✕ is a burst; d-pad up and down change the count |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Gamepad` at `examples/sprites/src/lib.rs` line 163 | Stick or d-pad moves a sprite |
-| [`states`](animation/states.md#the-states-example) | `Gamepad` at `examples/states/src/lib.rs` line 470; `GamepadButton` at line 483 | The stick and □ choose idle, walk or run, ✕ a jump, R2 the aim |
+| [`states`](animation/states.md#the-states-example) | `Gamepad` at `examples/states/src/lib.rs` line 476; `GamepadButton` at line 489 | The stick and □ choose idle, walk or run, ✕ a jump, R2 the aim |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Gamepad` at `examples/streaming/src/lib.rs` line 144 | The left stick runs, after the script |
 | [`stress`](measuring/time-and-memory.md#the-stress-example) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 | D-pad up and down change the load; ✕ and △ change what is drawn |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 | Stick or d-pad pushes the ball |
 | [`targets`](aim.md#the-targets-example) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 | The right stick aims; L2 held aims closer; R2 fires or swings |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Gamepad` at `examples/thicket/src/lib.rs` line 183; `GamepadButton` at line 198 | `control` copies the left stick or the d-pad into the walk, and Square and Circle into `Wish`; while the script plays, it writes the same two |
 | [`tiles`](examples/tiles.md) | `Gamepad` at `examples/tiles/src/lib.rs` line 582; `GamepadButton` at line 603 | Stick or d-pad walks the chick, ✕ jumps |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Gamepad` at `examples/tweens/src/lib.rs` line 309; `GamepadButton` at line 313 | ✕ held fires, behind a cooldown |
 | [`walker`](characters.md#the-walker-example) | `Gamepad` at `examples/walker/src/lib.rs` line 347; `GamepadButton` at line 357 | Stick or d-pad walks, R1 runs, ✕ jumps, ○ crouches, L2 aims |

@@ -411,11 +411,12 @@ sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`actors`](#the-actors-example) | `MoveIntent` at `examples/actors/src/lib.rs` line 265; `CharacterState` at line 150; `FaceMovement` at line 242 | Three characters, written by two controllers and by the game |
-| [`city`](../city.md#the-city-example) | `MoveIntent` at `examples/city/src/tour.rs` line 108; `MoveRelativeTo` at `examples/city/src/lib.rs` line 269; `FaceMovement` at `examples/city/src/kinds/player.rs` line 43 | The player, relative to the camera; the pedestrians turn the way they go |
+| [`city`](../city.md#the-city-example) | `MoveIntent` at `examples/city/src/tour.rs` line 111; `MoveRelativeTo` at `examples/city/src/lib.rs` line 283; `FaceMovement` at `examples/city/src/kinds/player.rs` line 43 | The player, relative to the camera; the pedestrians turn the way they go |
 | [`guards`](../sight/guards.md#the-guards-example) | `MoveIntent` at `examples/guards/src/lib.rs` line 129; `FaceMovement` at line 608 | Guards that patrol, chase and return |
 | [`hopper`](../examples/hopper.md) | `MoveIntent` at `examples/hopper/src/lib.rs` line 223; `FaceMovement` at line 224 | The hopper that crosses the pond: a script writes its intent for the first frames, then the controller does, through a `MoveFromAction` |
 | [`motor`](#the-motor-example) | `MoveIntent` at `examples/motor/src/lib.rs` line 321; `CharacterState` at line 182; `MoveRelativeTo` at line 350; `FaceMovement` at line 322 | Three characters moved by it: the controller, a list of places, a jump every frame |
-| [`moves`](moves.md#the-moves-example) | `MoveIntent` at `examples/moves/src/lib.rs` line 346; `CharacterState` at line 224; `FaceMovement` at line 347 | The walk under its dashes, pushes and slides |
+| [`moves`](moves.md#the-moves-example) | `MoveIntent` at `examples/moves/src/lib.rs` line 349; `CharacterState` at line 227; `FaceMovement` at line 350 | The walk under its dashes, pushes and slides |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `MoveIntent` at `examples/thicket/src/lib.rs` line 184; `FaceMovement` at `examples/thicket/src/kinds/beetle.rs` line 94 | The pad or the script writes the gardener's, a beetle's own system the beetle's; both turn the way they walk |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `MoveIntent` at `examples/workflow/src/lib.rs` line 331; `FaceMovement` at `examples/workflow/src/kinds/guard.rs` line 71 | The guards a spawner makes |
 
 ## What it costs

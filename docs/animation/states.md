@@ -295,7 +295,7 @@ in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`states`](#the-states-example) | `AnimateByState` at `examples/states/src/lib.rs` line 344 | Two tables on one figure: the legs, and the upper body as a layer |
+| [`states`](#the-states-example) | `AnimateByState` at `examples/states/src/lib.rs` line 350 | Two tables on one figure: the legs, and the upper body as a layer |
 
 ### What it costs
 
@@ -398,7 +398,7 @@ this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`states`](#the-states-example) | `.driven` at `examples/states/src/lib.rs` line 396 | A pull-up at the pace of the stick |
+| [`states`](#the-states-example) | `.driven` at `examples/states/src/lib.rs` line 402 | A pull-up at the pace of the stick |
 
 ## Frames from a state machine
 
@@ -474,7 +474,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`states`](#the-states-example) | `SpriteAnimByState` at `examples/states/src/lib.rs` line 413 | The orange sprite under the figures |
+| [`states`](#the-states-example) | `SpriteAnimByState` at `examples/states/src/lib.rs` line 419 | The orange sprite under the figures |
 
 ## The `states` example
 
@@ -585,26 +585,28 @@ the sprites; then the driven move, whose pose must be the pose at the game's tim
 
 | Feature or property | Where in this example |
 |---|---|
-| [Sprite sheets and animation](../2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 408; `SpriteAnimation` at line 412 |
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 454 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 525; `.animation` at line 548 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 548 |
-| [Bone names](bones.md#bone-names) | `BoneMask` at `src/lib.rs` line 67; `.entity_named` at line 657 |
-| [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 367; `BoneMask` at line 67 |
-| [Mixing and cross-fading animations](mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 366 |
-| [Animation from a state machine](#animation-from-a-state-machine) | `AnimateByState` at `src/lib.rs` line 344 |
-| [A clip whose time the game sets: `driven()`](#a-clip-whose-time-the-game-sets-driven) | `.driven` at `src/lib.rs` line 396 |
-| [Frames from a state machine](#frames-from-a-state-machine) | `SpriteAnimByState` at `src/lib.rs` line 413 |
+| [Sprite sheets and animation](../2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 414; `SpriteAnimation` at line 418 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 460 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 531; `.animation` at line 554 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 554 |
+| [Bone names](bones.md#bone-names) | `BoneMask` at `src/lib.rs` line 67; `.entity_named` at line 663 |
+| [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 373; `BoneMask` at line 67 |
+| [Mixing and cross-fading animations](mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 372 |
+| [Animation from a state machine](#animation-from-a-state-machine) | `AnimateByState` at `src/lib.rs` line 350 |
+| [A clip whose time the game sets: `driven()`](#a-clip-whose-time-the-game-sets-driven) | `.driven` at `src/lib.rs` line 402 |
+| [Frames from a state machine](#frames-from-a-state-machine) | `SpriteAnimByState` at `src/lib.rs` line 419 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_States.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 254 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 329; `SceneId` at line 186 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 260 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 335; `SceneId` at line 186 |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_States.glb` |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 469 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 470; `GamepadButton` at line 483 |
-| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 477 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 268; `self_play` at line 475 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 335; `Camera3d` at line 444 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 845 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 475 |
+| [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 256 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 257 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 476; `GamepadButton` at line 489 |
+| [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 483 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 274; `self_play` at line 481 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 341; `Camera3d` at line 450 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 851 |
 
 - **Engine types:** [`AnimateByState`](../reference.md#animatebystate),
   [`AnimationBlend`](../reference.md#animationblend),

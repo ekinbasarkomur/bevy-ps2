@@ -205,6 +205,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`gleamway`](../examples/gleamway.md) | `NineSlice` at `examples/gleamway/src/demo.rs` line 350; `Bar::new` at `examples/gleamway/src/lib.rs` line 708 | The HUD's panel with a count and a bar on it, the boxes behind the options, the pause menu and the text, and the bar of the loading screen |
 | [`screens`](screens.md#the-screens-example) | `NineSlice` at `examples/screens/src/lib.rs` line 177; `Bar::new` at line 491 | One panel picture used four times (HUD, level list, pause, text box), and a health bar that loses a tenth every half second |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `Bar::new` at `examples/thicket/src/lib.rs` line 168 | The gardener's health, written only when it changes |
 
 ### What it costs
 

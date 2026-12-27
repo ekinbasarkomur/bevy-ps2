@@ -22,6 +22,18 @@ that has none, a clearer sentence in the docs, a bug report with the exact outpu
 - **Say what you ran.** Do not write "works" or "tested" about something you did not
   run. Anything not verified on a console is marked as such, in the code comments, the
   changelog and the docs.
+- **Mechanisms in the engine, rules in the game.** `crates/bevy_ps2` holds only what
+  every game uses: who was touched, how far, in which frame; movement against the
+  level; input; sight; levels; drawing; and the messages that report them. What those
+  *mean* (health, dying, teams, resistance, a push, a score, a pick-up) is a rule, and
+  does not go in. Two questions decide: **does every game use it, and could a game do
+  it by reading a message?** If not every game uses it, or a message is enough, it is
+  a rule. A rule that games share goes to the library beside the engine,
+  `crates/rules`: one file, one component, one plugin, nothing that a game's own code
+  could not use, an entry in [docs/rules-reference.md](docs/rules-reference.md) and a
+  place in [docs/rules.md](docs/rules.md). When a rule cannot be written because the
+  engine does not tell enough, add the smallest general thing that tells it (a field
+  in a message, a question asked of the game, like `HitGate`), never the rule.
 - **Keep it readable.** Small crates, plain names, a doc comment on every public item
   that says what it is for. Explain hardware terms where they first appear.
 
@@ -49,7 +61,7 @@ tests before the change is released. **A release is only tagged after the consol
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -- --test-threads=1
+cargo test -p ps2-softgs -p ps2-image -p ps2-audio -p ps2-rt -p bevy_ps2 -p rules -- --test-threads=1
 tools/matrix pc                    # every example's checks on this machine
 tools/matrix web                   # the same under Node
 tools/matrix ps2                   # every PS2 program builds (needs Docker)
@@ -127,6 +139,7 @@ Everything is documented, old and new. The check enforces the parts it can:
 | An example | A row in the README's tables, a row in [docs/examples/README.md](docs/examples/README.md), and its section in the chapter of its topic (a larger game: its page `docs/examples/<name>.md`) |
 | A feature | A row in the README's Features table that links to its section in a chapter, and a row in [docs/features.md](docs/features.md) |
 | A custom property or a name the converter or the loader reads from Blender | Its section in the chapter of its topic, which says which examples use it; a row in [docs/properties.md](docs/properties.md) and in the table of [the Blender guide](docs/blender/in-the-game.md#every-property-and-name-in-one-table) |
+| A component, message or set of the rules library (`crates/rules`) | A heading in [docs/rules-reference.md](docs/rules-reference.md). A Blender property of the library: its section in the [rules chapter](docs/rules.md), a row in [docs/properties.md](docs/properties.md) and in the table of [the Blender guide](docs/blender/in-the-game.md#rules-of-the-game-from-the-library) |
 | A cargo feature, an environment variable, an option of `./x` or of a tool, a key of `[package.metadata.ps2]` | [docs/settings.md](docs/settings.md) |
 | A message a game reads | The table in [docs/reference.md](docs/reference.md#messages) |
 | A new page | A row in a table of [docs/README.md](docs/README.md), so the site puts it in a category (`python3 tools/gallery.py --docs --self-test`) |

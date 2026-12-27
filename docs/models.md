@@ -325,7 +325,7 @@ materials is one `Mesh3d` per material; `mesh_named` gives the first.
 
 `Camera3d` has three numbers, and its `Transform` says where it is and where it looks.
 
-From `crates/bevy_ps2/src/render3d.rs`, lines 930-938:
+From `crates/bevy_ps2/src/render3d.rs`, lines 932-940:
 
 ```rust
 impl Default for Camera3d {
@@ -463,16 +463,16 @@ words looked for are the ones in this sentence):
 | [`assets`](assets.md#the-assets-example) | `Mesh3d` at `examples/assets/src/lib.rs` line 83; `Camera3d` at line 70 | Draws a tree loaded from an OBJ file five times, textured |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Mesh3d` at `examples/auto-lod/src/lib.rs` line 118; `Camera3d` at line 109 | An unlit ground under the model; a camera that sets only `near` and `far` |
 | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |
-| [`blast`](blast/example.md#the-blast-example) | `Mesh3d` at `examples/blast/src/lib.rs` line 252; `Camera3d` at line 328 | Its shapes, made in code, and its camera |
+| [`blast`](blast/example.md#the-blast-example) | `Mesh3d` at `examples/blast/src/lib.rs` line 276; `Camera3d` at line 352 | Its shapes, made in code, and its camera |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 312; `Camera3d` at line 386 | Boxes for the level, and a ramp made with `Mesh::new` |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 196; `Camera3d` at line 228 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
-| [`city`](city.md#the-city-example) | `Mesh3d` at `examples/city/src/lib.rs` line 370; `Camera3d` at line 195 | Its counts of what is drawn, and its camera |
+| [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 202; `Camera3d` at line 234 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
+| [`city`](city.md#the-city-example) | `Mesh3d` at `examples/city/src/lib.rs` line 384; `Camera3d` at line 209 | Its counts of what is drawn, and its camera |
 | [`climb`](climbing/climb.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 | Boxes for the wall and the shelf |
 | [`cubes`](#the-cubes-example) | `Mesh3d` at `examples/cubes/src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 | The whole example: seven boxes, a default camera, a light along the view |
 | [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Mesh3d` at `examples/debugs/src/lib.rs` line 138; `Camera3d` at line 163 | Boxes for the small level the debugging tools draw over |
 | [`display`](display.md#the-display-example) | `Mesh3d` at `examples/display/src/lib.rs` line 107; `Camera3d` at line 103; `Light` at line 88 | A cube and a disc that must keep their shapes in PAL, NTSC and 16:9 |
 | [`doors`](levels/flow.md#the-doors-example) | `Mesh3d` at `examples/doors/src/lib.rs` line 206; `Camera3d` at line 222 | Its shapes, made in code, and its camera |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Mesh3d` at `examples/draw-distance/src/lib.rs` line 231; `Camera3d` at line 215 | Its shapes, made in code, and its camera |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Mesh3d` at `examples/draw-distance/src/lib.rs` line 245; `Camera3d` at line 229 | Its shapes, made in code, and its camera |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Mesh3d` at `examples/dusk/src/lib.rs` line 124; `Camera3d` at line 188 | A smooth white ball under coloured lights; reads the level's camera from Blender |
 | [`embers`](particles/examples.md#the-embers-example) | `Mesh3d` at `examples/embers/src/lib.rs` line 202; `Camera3d` at line 227 | An unlit wall and a pane of glass for the particles to be seen against |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Mesh3d` at `examples/extras/src/lib.rs` line 109; `Camera3d` at line 215 | Keeps the crate's `Mesh3d` from Blender to make copies of; a camera that goes round the scene |
@@ -483,7 +483,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Mesh3d` at `examples/gleamway/src/world.rs` line 423; `Camera3d` at line 370 | Textured walls made in code, as children of the level's root |
 | [`grabs`](climbing.md#the-grabs-example) | `Mesh3d` at `examples/grabs/src/lib.rs` line 188; `Camera3d` at line 217 | One cube stretched into a thin bar along every edge that can be grabbed |
 | [`guards`](sight/guards.md#the-guards-example) | `Mesh3d` at `examples/guards/src/lib.rs` line 130; `Camera3d` at line 515 | Its shapes, made in code, and its camera |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Mesh3d` at `examples/hitboxes/src/lib.rs` line 158; `Camera3d` at line 231 | Its shapes, made in code, and its camera |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Mesh3d` at `examples/hitboxes/src/lib.rs` line 162; `Camera3d` at line 235 | Its shapes, made in code, and its camera |
 | [`hopper`](examples/hopper.md) | `Camera3d` at `examples/hopper/src/lib.rs` line 241 | A follow camera with a 55 degree view; the meshes come from Blender |
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Mesh3d` at `examples/lantern/src/lib.rs` line 197; `Camera3d` at line 312 | Unlit boxes with a colour per face, as baked light |
 | [`layers`](animation/layers.md#the-layers-example) | `Mesh3d` at `examples/layers/src/lib.rs` line 131; `Camera3d` at line 152 | A ground for the animated figure to stand on |
@@ -495,20 +495,21 @@ words looked for are the ones in this sentence):
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Mesh3d` at `examples/mixes/src/lib.rs` line 110; `Camera3d` at line 215 | Unlit tiles that are added to and taken away from a wall |
 | [`models`](models/materials.md#the-models-example) | `Mesh3d` at `examples/models/src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 | Three balls (flat, smooth, textured) and a signpost merged from three boxes |
 | [`motor`](characters/intent.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 | Characters built from two boxes each, as children of the entity that moves |
-| [`moves`](characters/moves.md#the-moves-example) | `Mesh3d` at `examples/moves/src/lib.rs` line 305; `Camera3d` at line 421; `Light` at line 181 | Its shapes, made in code, and its camera |
-| [`occluders`](occluders.md#the-occluders-example) | `Mesh3d` at `examples/occluders/src/lib.rs` line 349; `Camera3d` at line 327 | Its shapes, made in code, and its camera |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Mesh3d` at `examples/projectiles/src/lib.rs` line 200; `Camera3d` at line 249 | Its shapes, made in code, and its camera |
+| [`moves`](characters/moves.md#the-moves-example) | `Mesh3d` at `examples/moves/src/lib.rs` line 308; `Camera3d` at line 424; `Light` at line 184 | Its shapes, made in code, and its camera |
+| [`occluders`](occluders.md#the-occluders-example) | `Mesh3d` at `examples/occluders/src/lib.rs` line 361; `Camera3d` at line 339 | Its shapes, made in code, and its camera |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Mesh3d` at `examples/projectiles/src/lib.rs` line 203; `Camera3d` at line 252 | Its shapes, made in code, and its camera |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Mesh3d` at `examples/ragdoll/src/lib.rs` line 377; `Camera3d` at line 430 | Its shapes, made in code, and its camera |
 | [`rally`](examples/rally.md) | `Mesh3d` at `examples/rally/src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 | Repaints each car's body from Blender; a brighter light (`ambient` 0.45) and `far` 150 |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `Mesh3d` at `examples/reactions/src/lib.rs` line 235; `Camera3d` at line 431 | Its shapes, made in code, and its camera |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Mesh3d` at `examples/reactions/src/lib.rs` line 248; `Camera3d` at line 444 | Its shapes, made in code, and its camera |
 | [`rope`](rope.md#the-rope-example) | `Mesh3d` at `examples/rope/src/lib.rs` line 214; `Camera3d` at line 264 | Its shapes, made in code, and its camera |
 | [`scene`](examples/scene.md) | `Mesh3d` at `examples/scene/src/lib.rs` line 250; `Camera3d` at line 106 | Asks which Blender objects have a `Mesh3d`; finds the level's own camera |
-| [`states`](animation/states.md#the-states-example) | `Mesh3d` at `examples/states/src/lib.rs` line 335; `Camera3d` at line 444 | The floor, and its camera |
+| [`states`](animation/states.md#the-states-example) | `Mesh3d` at `examples/states/src/lib.rs` line 341; `Camera3d` at line 450 | The floor, and its camera |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Mesh3d` at `examples/streaming/src/lib.rs` line 120; `Camera3d` at line 125 | Its shapes, made in code, and its camera |
 | [`stress`](measuring/time-and-memory.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 | Grids of turning boxes or smooth balls, to time a frame |
 | [`surfaces`](effects.md#the-surfaces-example) | `Mesh3d` at `examples/surfaces/src/lib.rs` line 203; `Camera3d` at line 157 | Reads the `Mesh3d`s of a level from Blender to check their materials |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 | Boxes for the small level the ball bounces in |
 | [`targets`](aim.md#the-targets-example) | `Mesh3d` at `examples/targets/src/lib.rs` line 242; `Camera3d` at line 300 | Boxes for the walls and the crates that are shot at |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Mesh3d` at `examples/thicket/src/kinds/gardener.rs` line 189; `Camera3d` at `examples/thicket/src/lib.rs` line 157 | A thrown jar is a small ball made in code; the camera looks down on the garden |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Mesh3d` at `examples/tweens/src/lib.rs` line 290; `Camera3d` at line 285 | One red cube that a tween turns there and back |
 | [`walker`](characters.md#the-walker-example) | `Mesh3d` at `examples/walker/src/lib.rs` line 256; `Camera3d` at line 299 | Boxes for the level; a body and a head as children of the character |
 | [`workflow`](workflow/example.md#the-workflow-example) | `Mesh3d` at `examples/workflow/src/lib.rs` line 343; `Camera3d` at line 216 | Its checks count the meshes; its camera |
@@ -819,6 +820,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](city.md#the-city-example) | `Model` at `examples/city/src/kinds/pedestrian.rs` line 57 | The pedestrians, by code |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Model` at `examples/thicket/src/kinds/beetle.rs` line 92 | Each kind puts its own model on its object |
 | [`workflow`](workflow/example.md#the-workflow-example) | `Model` at `examples/workflow/src/kinds/guard.rs` line 68 | The guards, by code |
 
 ### Limits and messages

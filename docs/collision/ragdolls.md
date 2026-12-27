@@ -299,17 +299,36 @@ words looked for are the ones in this sentence):
 
 And how well it holds (measured on a PC, Apple M-series, release
 build; `examples/ragdoll` and the engine's `many_throws` test, which throws a person
-down four steps forty ways). A step of the 17-point figure took 20 to 40 µs (mean),
-most of it the 34 or more sweeps through the level. Thrown down the steps, a body came to
-rest in 250 steps (median; 531 the worst), with no point more than 1 cm in the level on
+down four steps forty ways). A step of the 17-point figure takes 6 µs
+(mean). Thrown down the steps, a body came to rest in 250 steps (median; 483 for nine in
+ten, 908 the worst), with no point more than 1 cm in the level on
 all but 56 of 11,000 frames. At rest every rigid stick was within 1 % of its length
 (0.71 % the worst). **While it tumbles they are not**: 5 % off in the median throw and up
 to 15 % for a moment, where the level and the body's shape disagree (a rigid trunk lying
 across the edge of a step on more points than it can rest on); the bones follow the
 points, so a limb can look a few centimetres off its joint mid-fall. More `rounds` help
-little (12 rounds: 3.6 % median). On a console the step is expected to be about 30 times
-dearer, around a millisecond; not measured
-([console-todo/ragdoll.md](../../console-todo/ragdoll.md)).
+little (12 rounds: 3.6 % median).
+
+**On a console** (`examples/ragdoll`, a 17-point figure falling onto the steps and lying
+there, 200 steps timed): 816 µs a step, 1 033 µs the worst; a PAL frame has 20 000. Where
+a step goes, in thousands of the CPU's 295 million cycles a second:
+
+| | First run | Now, falling | Now, lying |
+|---|---|---|---|
+| Points moved by their speed | 5 | 4 | 4 |
+| The level's triangles gathered, every point's move swept | 210 | 89 | 117 |
+| Six rounds: sticks, hinges, trunk, planes | 115 | 75 | 83 |
+| The sticks' moves swept, pushed out of walls | 1 202 | 32 | 30 |
+| Grip, the last round, speed and stretch | 30 | 21 | 24 |
+| **A step** | **1 563 (5.3 ms)** | **222 (0.75 ms)** | **260 (0.88 ms)** |
+
+The first run asked the level 68 questions a step, and each went through every triangle in
+the lookup cells it reached: 3 600 a step, of which almost none were near the point. Now
+the triangles near the whole body are gathered once a step (`near.rs`; one question in
+`CollisionStats`, 64 triangles looked at there) and the points are swept through those. A
+body near more than 64 triangles at once is dearer: then every point asks the level itself
+again, as in the first run, so give bodies a level with simple collision to fall on.
+About 400 instruction and 1 000 data cache misses a step are left.
 
 ### Not yet
 
@@ -465,8 +484,8 @@ chain hangs with its links kept.
 
 ### Console status
 
-Not run on a console yet. It links for the console; what to run and measure there is in
-[console-todo/ragdoll.md](../../console-todo/ragdoll.md).
+Its 10 checks passed on a real PlayStation 2 on 27 December 2026; what a step costs there
+is under [What it costs](#what-it-costs).
 
 ### Files
 

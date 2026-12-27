@@ -1,7 +1,7 @@
 # Occluders (`Occluder`, `Occlusion`, `Occluded`)
 
-Built and checked on a PC and the web; linked for the console (no forbidden
-instructions, 2,425 KiB of RAM with its level and the debug lines); never run on one.
+Run on a console on 27 December 2026: 22 checks pass, the picture is the same to the
+pixel at all eleven places, the table is the PC's, the times are in the guide.
 The guide is `docs/occluders.md`.
 
 ## Run
@@ -28,31 +28,13 @@ The guide is `docs/occluders.md`.
   out at the corners of the blocks as the camera turns. With □ the lines show what is
   left out: no red cross may be on anything in sight.
 
-## Measure
+## Left to do
 
-Write the numbers into `docs/occluders.md`, "What it costs", in place of "has not been
-measured on a console".
-
-- **The job's own cost.** `FrameStats::profile.late_micros` with occlusion on and off,
-  same view: the run's last 240 frames stand at the first place and print the two
-  means ("before drawing"). It passes over about 730 mesh entities, tests the 533 in
-  view against 7 occluders, and tests 90 copies. On a PC it is 34 to 97 microseconds (six runs on a busy machine).
-  If it is over a millisecond on the console, try `max_occluders(4)` (the table in the
-  guide says what that loses: little), and look at `occlude_with` in
-  `crates/bevy_ps2/src/occluders.rs`: the planes are `Vec3A` and the loop has no
-  branch but the early way out, so it is a candidate for VU0 (`docs/vu0.md`).
-- **What it saves.** `draw_3d_micros`, `vu1_wait_micros`, `vu1_queue_micros` and
-  `culled_meshes` with occlusion on and off at the six street-level places. The
-  saving in triangles is 82 %; the saving in time is what this feature is for and has
-  never been seen.
-- **Marker changes.** Each mesh that goes behind a block or comes out gets or loses a
-  component (`Occluded`), which moves its entity between two tables. While the camera
-  turns fast, dozens change in a frame: watch `late_micros` during the walk for
-  spikes. If they show, the marker could be kept in a list instead.
-- **From above.** At the place "FROM A ROOF" 441 meshes are tested and 215 left out;
-  from 400 m none is tested. In between there is a height where everything is tested
-  and nothing left out: the cost without a saving. Measure `late_micros` there (△ in
-  the player's hands goes to 60 m).
+- By hand (the last point above): nothing may pop as the camera turns.
+- **Make the job cheaper.** It takes 1.9 to 4.8 ms, and occlusion loses at five of the
+  nine places timed. First the pass over all entities (1.9 ms with 13 meshes to test),
+  then the test itself on VU0 (`occlude_with` in `crates/bevy_ps2/src/occluders.rs`).
+- **Marker changes**: `late_micros` during the walk, for spikes while the camera turns.
 
 ## Not built
 

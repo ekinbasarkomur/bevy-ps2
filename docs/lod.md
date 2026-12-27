@@ -444,7 +444,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Lod` at `examples/auto-lod/src/lib.rs` line 156; `lods_from_names` at line 97 | Switches a statue through four versions and a column through three, and reads `level()` and `levels()` for the line on screen and for the checks |
-| [`city`](city.md#the-city-example) | `Lod` at `examples/city/src/tour.rs` line 494; `lods_from_names` at `examples/city/src/lib.rs` line 175 | The city's blocks get their coarser versions by name; the tour reads the `Lod`s for its checks |
+| [`city`](city.md#the-city-example) | `Lod` at `examples/city/src/measure.rs` line 183; `lods_from_names` at `examples/city/src/lib.rs` line 184 | The city's blocks get their coarser versions by name; the tour reads the `Lod`s for its checks |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Lod` at `examples/extras/src/lib.rs` line 422; `lods_from_names` at line 191 | A rock with two versions made by hand in Blender slides away; the checks hold the switches to 12 and 24 m, 10% past and inside |
 | [`lod`](lod/examples.md#the-lod-example) | `Lod` at `examples/lod/src/lib.rs` line 120 | A pillar made in code: six meshes and `hide_beyond` |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Lod` at `examples/lod-props/src/lib.rs` line 319; `lods_from_names` at line 177 | Two of four urns get a `Lod` (three versions and two); the other two have no coarser version and so no `Lod` |
@@ -565,7 +565,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `"_LOD` at `examples/auto-lod/src/lib.rs` line 291; `lods_from_names` at line 97 | `Column_LOD1` is made by hand in its script; the converter adds `Column_LOD2` and the statue's three. A check makes sure no `_LOD` object is drawn by itself |
-| [`city`](city.md#the-city-example) | `"_LOD` at `examples/city/make-city.py` line 351; `lods_from_names` at `examples/city/src/lib.rs` line 175 | Its script writes the towers in three versions; the converter makes the blocks' |
+| [`city`](city.md#the-city-example) | `"_LOD` at `examples/city/make-city.py` line 351; `lods_from_names` at `examples/city/src/lib.rs` line 184 | Its script writes the towers in three versions; the converter makes the blocks' |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `"_LOD` at `examples/extras/src/lib.rs` line 776; `lods_from_names` at line 191 | `Rock`, `Rock_LOD1` and `Rock_LOD2` made by hand in Blender; the same check |
 | [`fields`](tiles/examples.md#the-fields-example) | `"_LOD` at `examples/fields/make-assets.py` line 263 | Its script writes a beacon in three files, `PROP_Beacon` to `_LOD2`, for the tiles to choose from |
 | [`lod`](lod/examples.md#the-lod-example) | `"_LOD` at `examples/lod/make-assets.py` line 42 | The tower's versions as files of their own, `PROP_Tower` to `PROP_Tower_LOD3` |

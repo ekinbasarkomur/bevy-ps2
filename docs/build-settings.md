@@ -29,7 +29,7 @@ build only.
 | `size-fast-engine` | As `size-fast-frame`, with the whole engine crate `bevy_ps2` optimised for speed |
 
 Each setting other than `default` is a small cargo file in
-[`tools/build-settings/`](../tools/build-settings/), which `./x` hands to cargo with
+[`tools/build-settings/`](../tools/build-settings), which `./x` hands to cargo with
 `--config`; the program still goes to `target/ps2/release/<game>.elf`.
 
 Most of a game's code (Bevy's scheduling, setting up plugins) runs once or seldom,

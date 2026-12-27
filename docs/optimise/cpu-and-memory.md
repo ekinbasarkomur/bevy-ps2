@@ -133,7 +133,7 @@ ball cannot be tuned without seeing them. Four tools draw them on the TV.
 |---|---|
 | Runs on | main CPU, and the graphics chip to draw |
 | Our status | **built, not run on a console** |
-| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug/); changelog 0.11.0 ("Not run on a console yet") |
+| Evidence | [Debugging a running game](../debugging.md); `DebugOverlay`, `DebugDraw`, `DebugTime`, `FlyCamera` in [`crates/bevy_ps2/src/debug/`](../../crates/bevy_ps2/src/debug); changelog 0.11.0 ("Not run on a console yet") |
 | Reach for it | tuning anything spatial; catching a bug that lasts one frame |
 
 - **The overlay** draws the frame counters as bars, with a line for the frame's budget

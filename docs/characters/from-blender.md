@@ -337,7 +337,7 @@ CrouchSpeed = 1.5
 
 and the engine's test of the rule says what that becomes:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1801-1810:
+From `crates/bevy_ps2/src/motor.rs`, lines 1796-1805:
 
 ```rust
 let all = Properties(vec![
@@ -376,7 +376,7 @@ The path is the one of [`Character`](#what-the-converter-and-the-loader-do): exp
 `properties_of`, `parse`, `Scenes::spawn_under`, `on_properties`. The function at its
 end is `MoveIntent::from_property` in `crates/bevy_ps2/src/motor.rs`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1004-1014:
+From `crates/bevy_ps2/src/motor.rs`, lines 999-1009:
 
 ```rust
 impl crate::FromProperty for MoveIntent {
@@ -477,7 +477,7 @@ written `.property::<FaceMovement>("FaceMovement")`. What it does is under
 
 No example's level has it yet. In Blender: `FaceMovement = 6.0`. The engine's test:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1811-1817:
+From `crates/bevy_ps2/src/motor.rs`, lines 1806-1812:
 
 ```rust
 // A switch is the usual turning; another number is radians a second.
@@ -503,7 +503,7 @@ FaceMovement { turn_speed: 6.0 },
 The same path as [`Character`](#what-the-converter-and-the-loader-do), ending in
 `FaceMovement::from_property`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1019-1026:
+From `crates/bevy_ps2/src/motor.rs`, lines 1014-1021:
 
 ```rust
 impl crate::FromProperty for FaceMovement {
@@ -587,7 +587,7 @@ AirControl   = 0.25
 
 The engine's test hands these to the rule; `Deceleration`, left out, is the usual 30:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1818-1827:
+From `crates/bevy_ps2/src/motor.rs`, lines 1813-1822:
 
 ```rust
 // Momentum, with its rates beside it.
@@ -604,7 +604,7 @@ assert_eq!(
 
 ### The same from code
 
-From `examples/moves/src/lib.rs`, lines 368-375:
+From `examples/moves/src/lib.rs`, lines 371-378:
 
 ```rust
 let heavy = commands
@@ -622,7 +622,7 @@ let heavy = commands
 The same path as [`Character`](#what-the-converter-and-the-loader-do), ending in
 `Momentum::from_property`:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1032-1042:
+From `crates/bevy_ps2/src/motor.rs`, lines 1027-1037:
 
 ```rust
 impl crate::FromProperty for Momentum {
@@ -716,7 +716,7 @@ The engine's test places the rule on a walker in a scene whose only named object
 `Camera`. A name that is not there gives no component; the right one gives the
 camera's entity:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1853-1871:
+From `crates/bevy_ps2/src/motor.rs`, lines 1848-1866:
 
 ```rust
 place_for_test::<MoveRelativeTo>(
@@ -757,7 +757,7 @@ commands.entity(player).insert(MoveRelativeTo(camera));
    scene. Then the rules that need the scene run (`refer` in
    `crates/bevy_ps2/src/properties.rs`), and call:
 
-From `crates/bevy_ps2/src/motor.rs`, lines 1046-1057:
+From `crates/bevy_ps2/src/motor.rs`, lines 1041-1052:
 
 ```rust
 impl crate::FromScene for MoveRelativeTo {

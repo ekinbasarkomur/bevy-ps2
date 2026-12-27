@@ -279,24 +279,26 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`actors`](characters/intent.md#the-actors-example) | `DisplaySettings` at `examples/actors/src/lib.rs` line 162 | The size and the rate of its picture |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `DisplaySettings` at `examples/auto-lod/src/lib.rs` line 88 | Asks for the frame clock, nothing else: its slide is the same frame by frame |
-| [`blast`](blast/example.md#the-blast-example) | `DisplaySettings` at `examples/blast/src/lib.rs` line 204; `Region` at line 205 | Runs at one TV rate everywhere, so that the numbers are the same |
+| [`blast`](blast/example.md#the-blast-example) | `DisplaySettings` at `examples/blast/src/lib.rs` line 217; `Region` at line 218 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `DisplaySettings` at `examples/bot/src/lib.rs` line 143 | The size and the rate of its picture |
-| [`city`](city.md#the-city-example) | `DisplaySettings` at `examples/city/src/lib.rs` line 141 | The size and the rate of its picture |
+| [`city`](city.md#the-city-example) | `DisplaySettings` at `examples/city/src/lib.rs` line 150 | The size and the rate of its picture |
 | [`display`](#the-display-example) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 | Asks for the frame clock, reads the region back, and switches to 16:9 while running |
 | [`doors`](levels/flow.md#the-doors-example) | `DisplaySettings` at `examples/doors/src/lib.rs` line 142 | The size and the rate of its picture |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `DisplaySettings` at `examples/draw-distance/src/lib.rs` line 190 | The size and the rate of its picture |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `DisplaySettings` at `examples/draw-distance/src/lib.rs` line 199 | The size and the rate of its picture |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 | Asks for the frame clock, so that its camera looks from the same places in each run |
 | [`guards`](sight/guards.md#the-guards-example) | `DisplaySettings` at `examples/guards/src/lib.rs` line 385 | The size and the rate of its picture |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `DisplaySettings` at `examples/hitboxes/src/lib.rs` line 131; `Region` at line 132 | Runs at one TV rate everywhere, so that the numbers are the same |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `DisplaySettings` at `examples/hitboxes/src/lib.rs` line 133; `Region` at line 134 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `DisplaySettings` at `examples/lifecycle/src/lib.rs` line 323 | The size and the rate of its picture |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `DisplaySettings` at `examples/lod-props/src/lib.rs` line 167 | Asks for the frame clock, nothing else |
 | [`motor`](characters/intent.md#the-motor-example) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 | Asks for the frame clock, so that its checks can be tight |
-| [`moves`](characters/moves.md#the-moves-example) | `DisplaySettings` at `examples/moves/src/lib.rs` line 241; `Region` at line 242 | Runs at one TV rate everywhere, so that the numbers are the same |
-| [`occluders`](occluders.md#the-occluders-example) | `DisplaySettings` at `examples/occluders/src/lib.rs` line 288 | The size and the rate of its picture |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DisplaySettings` at `examples/projectiles/src/lib.rs` line 131; `Region` at line 132 | Runs at one TV rate everywhere, so that the numbers are the same |
+| [`moves`](characters/moves.md#the-moves-example) | `DisplaySettings` at `examples/moves/src/lib.rs` line 244; `Region` at line 245 | Runs at one TV rate everywhere, so that the numbers are the same |
+| [`occluders`](occluders.md#the-occluders-example) | `DisplaySettings` at `examples/occluders/src/lib.rs` line 295 | The size and the rate of its picture |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DisplaySettings` at `examples/projectiles/src/lib.rs` line 133; `Region` at line 134 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `DisplaySettings` at `examples/ragdoll/src/lib.rs` line 325 | The size and the rate of its picture |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `DisplaySettings` at `examples/reactions/src/lib.rs` line 193; `Region` at line 194 | Runs at one TV rate everywhere, so that the numbers are the same |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `DisplaySettings` at `examples/reactions/src/lib.rs` line 199; `Region` at line 200 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`rope`](rope.md#the-rope-example) | `DisplaySettings` at `examples/rope/src/lib.rs` line 150 | The size and the rate of its picture |
+| [`states`](animation/states.md#the-states-example) | `DisplaySettings` at `examples/states/src/lib.rs` line 256 | Only the clock, `Clock::Frame`; the region is left as it is |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `DisplaySettings` at `examples/thicket/src/lib.rs` line 89; `Region` at line 90 | 60 Hz and the frame clock, so that the script plays the same story everywhere |
 | [`walker`](characters.md#the-walker-example) | `DisplaySettings` at `examples/walker/src/lib.rs` line 184 | Asks for the frame clock, so that its recorded input always plays out the same |
 | [`workflow`](workflow/example.md#the-workflow-example) | `DisplaySettings` at `examples/workflow/src/lib.rs` line 164 | The size and the rate of its picture |
 
@@ -481,24 +483,26 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`actors`](characters/intent.md#the-actors-example) | `Clock::Frame` at `examples/actors/src/lib.rs` line 163 | Every run is the same, however slow the machine |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Clock::Frame` at `examples/auto-lod/src/lib.rs` line 89 | The frame clock: its slide is the same frame by frame on every machine |
-| [`blast`](blast/example.md#the-blast-example) | `Clock::Frame` at `examples/blast/src/lib.rs` line 206 | Every run is the same, however slow the machine |
+| [`blast`](blast/example.md#the-blast-example) | `Clock::Frame` at `examples/blast/src/lib.rs` line 219 | Every run is the same, however slow the machine |
 | [`bot`](ecs/the-bot.md#the-bot-example) | `Clock::Frame` at `examples/bot/src/lib.rs` line 144 | Every run is the same, however slow the machine |
-| [`city`](city.md#the-city-example) | `Clock::Frame` at `examples/city/src/lib.rs` line 142 | Every run is the same, however slow the machine |
+| [`city`](city.md#the-city-example) | `Clock::Frame` at `examples/city/src/lib.rs` line 151 | Every run is the same, however slow the machine |
 | [`display`](#the-display-example) | `Clock::Frame` at `examples/display/src/lib.rs` line 82; `Clock::Real` at line 203 | The frame clock, checked: time, the fixed step and a position to the bit |
 | [`doors`](levels/flow.md#the-doors-example) | `Clock::Frame` at `examples/doors/src/lib.rs` line 143 | Every run is the same, however slow the machine |
-| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Clock::Frame` at `examples/draw-distance/src/lib.rs` line 191 | Every run is the same, however slow the machine |
+| [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Clock::Frame` at `examples/draw-distance/src/lib.rs` line 200 | Every run is the same, however slow the machine |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Clock::Frame` at `examples/extras/src/lib.rs` line 183 | The frame clock: the camera's way round is the same in each run |
 | [`guards`](sight/guards.md#the-guards-example) | `Clock::Frame` at `examples/guards/src/lib.rs` line 386 | Every run is the same, however slow the machine |
-| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Clock::Frame` at `examples/hitboxes/src/lib.rs` line 133 | Every run is the same, however slow the machine |
+| [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `Clock::Frame` at `examples/hitboxes/src/lib.rs` line 135 | Every run is the same, however slow the machine |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Clock::Frame` at `examples/lifecycle/src/lib.rs` line 324 | Every run is the same, however slow the machine |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Clock::Frame` at `examples/lod-props/src/lib.rs` line 168 | The frame clock: the same slide in every run |
 | [`motor`](characters/intent.md#the-motor-example) | `Clock::Frame` at `examples/motor/src/lib.rs` line 200 | The frame clock: every run moves by the same steps, so the checks can be tight |
-| [`moves`](characters/moves.md#the-moves-example) | `Clock::Frame` at `examples/moves/src/lib.rs` line 243 | Every run is the same, however slow the machine |
-| [`occluders`](occluders.md#the-occluders-example) | `Clock::Frame` at `examples/occluders/src/lib.rs` line 289 | Every run is the same, however slow the machine |
-| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Clock::Frame` at `examples/projectiles/src/lib.rs` line 133 | Every run is the same, however slow the machine |
+| [`moves`](characters/moves.md#the-moves-example) | `Clock::Frame` at `examples/moves/src/lib.rs` line 246 | Every run is the same, however slow the machine |
+| [`occluders`](occluders.md#the-occluders-example) | `Clock::Frame` at `examples/occluders/src/lib.rs` line 296 | Every run is the same, however slow the machine |
+| [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Clock::Frame` at `examples/projectiles/src/lib.rs` line 135 | Every run is the same, however slow the machine |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Clock::Frame` at `examples/ragdoll/src/lib.rs` line 326 | Every run is the same, however slow the machine |
-| [`reactions`](hits/reactions.md#the-reactions-example) | `Clock::Frame` at `examples/reactions/src/lib.rs` line 195 | Every run is the same, however slow the machine |
+| [`reactions`](hits/reactions.md#the-reactions-example) | `Clock::Frame` at `examples/reactions/src/lib.rs` line 201 | Every run is the same, however slow the machine |
 | [`rope`](rope.md#the-rope-example) | `Clock::Frame` at `examples/rope/src/lib.rs` line 151 | Every run is the same, however slow the machine |
+| [`states`](animation/states.md#the-states-example) | `Clock::Frame` at `examples/states/src/lib.rs` line 257 | The fades take the same number of frames in every run |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `Clock::Frame` at `examples/thicket/src/lib.rs` line 91 | One step per TV frame: the checks count frames |
 | [`walker`](characters.md#the-walker-example) | `Clock::Frame` at `examples/walker/src/lib.rs` line 185 | The frame clock: recorded input meets the same level at the same frames |
 | [`workflow`](workflow/example.md#the-workflow-example) | `Clock::Frame` at `examples/workflow/src/lib.rs` line 165 | Every run is the same, however slow the machine |
 

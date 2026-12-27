@@ -157,6 +157,7 @@ the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `Field` at `examples/city/src/kinds/bin.rs` line 25; `Fields` at line 28 | The city's kinds declare what an object may set: a bin its weight, a car and a pedestrian how they move |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `Field` at `examples/thicket/src/kinds/beetle.rs` line 48; `Fields` at line 72 | Each kind's health, speed and bite, with ranges and units, and the gate as an object to pick |
 | [`workflow`](example.md#the-workflow-example) | `Field` at `examples/workflow/src/lib.rs` line 186; `Fields` at `examples/workflow/src/kinds/crate_.rs` line 37 | The four kinds use every type of field between them; `Points` is described for a property rule |
 
 ## Numbers
@@ -754,7 +755,7 @@ marker (`Lamp.B` is one) gives the marker's entity; the prop's root is its child
 A property that is no kind's field can name an object too. The component is a struct
 round the entity, and the rule is one line. The engine's own tests have both forms:
 
-From `crates/bevy_ps2/src/properties.rs`, lines 1028-1029:
+From `crates/bevy_ps2/src/properties.rs`, lines 1090-1091:
 
 ```rust
 .property_object("Opens", Opens)

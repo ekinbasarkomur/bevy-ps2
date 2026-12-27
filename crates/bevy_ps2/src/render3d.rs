@@ -350,7 +350,9 @@ impl Mesh {
             .iter()
             .map(|p| (*p - centre).length_squared())
             .fold(0.0, f32::max);
-        let radius = ps2_rt::float::sqrt(radius);
+        // (A hair more than the farthest corner: rounding, and on the console the last bit
+        // is cut off, would otherwise leave that corner just outside the ball.)
+        let radius = ps2_rt::float::sqrt(radius) * (1.0 + 8.0 * f32::EPSILON);
         let mut corner_normals = alloc::vec![Vec3::ZERO; positions.len()];
         for (triangle, normal) in triangles.iter().zip(&normals) {
             for &i in triangle {
@@ -1110,7 +1112,8 @@ impl Sky {
 /// console fogged meshes are drawn by the vector unit, whose two programs with fog the
 /// first frame with fog loads (1.8 KB, only in a game that names `Fog`).
 ///
-/// Written from the open documentation of the graphics chip; not run on a console yet.
+/// Written from the open documentation of the graphics chip. It has run on a console
+/// (`examples/city`), where nobody has compared its picture yet.
 #[derive(Resource, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_fog)]
 pub struct Fog {
@@ -2413,6 +2416,21 @@ mod tests {
         assert_eq!((fog.at(30.0), fog.at(500.0)), (0, 0));
         assert!((126..=128).contains(&fog.at(20.0)));
         assert!(fog.at(12.0) > fog.at(18.0));
+    }
+
+    /// The ball rounds outwards: rounding must not leave the farthest corner outside.
+    #[test]
+    fn the_ball_holds_every_corner() {
+        for size in [0.1f32, 1.0, 3.3, 16.0, 511.7] {
+            let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                .map(|(x, z)| Vec3::new(x * size + 0.7, 0.0, z * size - 5.0));
+            let mesh = Mesh::new(corners.to_vec(), alloc::vec![[0, 2, 1], [0, 3, 2]]);
+            for corner in corners {
+                let distance = corner.distance(mesh.centre);
+                assert!(mesh.radius > distance, "{size}");
+                assert!(mesh.radius < distance * 1.00001, "{size}");
+            }
+        }
     }
 
     #[test]

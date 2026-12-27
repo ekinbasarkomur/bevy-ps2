@@ -138,7 +138,7 @@ when it leaves. `tiles.collision_scene()` is the scene that holds it, for where 
 is named: `examples/city` gives it to its camera, so that the camera does not pass
 through walls.
 
-From `examples/city/src/lib.rs`, lines 264-266:
+From `examples/city/src/lib.rs`, lines 278-280:
 
 ```rust
         if let Some(level) = tiles.collision_scene() {
@@ -278,7 +278,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](city.md#the-city-example) | `Tiles` at `examples/city/src/lib.rs` line 160; `TileLoaded` at `examples/city/src/tour.rs` line 37; `TileUnloaded` at line 38 | Eight tiles of 128 m |
+| [`city`](city.md#the-city-example) | `Tiles` at `examples/city/src/lib.rs` line 169; `TileLoaded` at `examples/city/src/tour.rs` line 37; `TileUnloaded` at line 38 | Eight tiles of 128 m |
 | [`fields`](tiles/examples.md#the-fields-example) | `Tiles` at `examples/fields/src/lib.rs` line 124; `TileLoaded` at line 242; `TileUnloaded` at line 243 | Four tiles in a line |
 | [`lod`](lod/examples.md#the-lod-example) | `Tiles` at `examples/lod/src/lib.rs` line 89 | One level, streamed by distance |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Tiles` at `examples/streaming/src/lib.rs` line 95 | One level, streamed by distance |
@@ -400,7 +400,7 @@ five tiles in its limits, has five slots. `.tile_slots(n)` sets the number.
 every prop slot's. Check it against `display.free_texture_kb()` before inserting
 `Tiles`. The city takes 8 slots of 8 KB and 10 of 4 KB, 104 KB:
 
-From `examples/city/src/lib.rs`, lines 84-88:
+From `examples/city/src/lib.rs`, lines 90-94:
 
 ```rust
 pub(crate) const TILE_VIDEO_KB: u32 = 8;
@@ -516,9 +516,9 @@ files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`city`](city.md#the-city-example) | `.tile_budget` at `examples/city/src/lib.rs` line 166; `.prop_budget` at line 167; `.stats` at line 398 | Budgets for tiles and props; its screen and checks read the counts |
+| [`city`](city.md#the-city-example) | `.tile_budget` at `examples/city/src/lib.rs` line 175; `.prop_budget` at line 176; `.stats` at line 412 | Budgets for tiles and props; its screen and checks read the counts |
 | [`fields`](tiles/examples.md#the-fields-example) | `.tile_budget` at `examples/fields/src/lib.rs` line 131; `.prop_budget` at line 132; `.stats` at line 255 | Small budgets that the checks hold it to |
-| [`lod`](lod/examples.md#the-lod-example) | `.prop_budget` at `examples/lod/src/lib.rs` line 94; `.stats` at line 267 | Three prop files at a time, for a tower of four |
+| [`lod`](lod/examples.md#the-lod-example) | `.prop_budget` at `examples/lod/src/lib.rs` line 94; `.stats` at line 268 | Three prop files at a time, for a tower of four |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `.tile_budget` at `examples/streaming/src/lib.rs` line 99; `.prop_budget` at line 100; `.stats` at line 252 | Two prop files at a time |
 
 ### What it costs

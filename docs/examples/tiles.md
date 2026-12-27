@@ -684,7 +684,7 @@ about and turned back.*
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 580 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 582; `GamepadButton` at line 603 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 405 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 747 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 749 |
 | [Tweens](../time/tweens.md#tweens) | `Repeat` at `src/lib.rs` line 656 |
 - **Engine types:** [`Align`](../reference.md#align),
   [`Camera2d`](../reference.md#camera2d), [`ClearColor`](../reference.md#clearcolor),
@@ -702,9 +702,12 @@ about and turned back.*
 
 ## Console status
 
-Not run on a console yet. `console-todo/2d.md` lists what to look for there: the picture's
-checksum, and whether mirrored sprites come out the same to the pixel on the real
-graphics chip.
+Ran on a real PlayStation 2 on 27 December 2026: 28 of the 29 checks passed, mirrored
+sprites, scrolling and text among them. The one that failed was the picture: the chick,
+0.003 of a pixel short of a whole one, was drawn a pixel to the left. That is fixed
+([whole pixels](../2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax)) and
+**has not been run there again yet**. What 2D costs on a console has not been measured;
+[console-todo/2d.md](../../console-todo/2d.md) lists what is still to be looked at.
 
 ## Files
 

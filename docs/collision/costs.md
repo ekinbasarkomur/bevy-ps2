@@ -1,7 +1,7 @@
 # What collision costs, and its limits
 
-**Not run on a console yet**, except loading a level's collision, `ground` and
-`push_out`. Times marked "expected" are worked out from PC measurements, not measured.
+**Not run on a console yet**, except loading a level's collision, `ground`, `push_out` and
+[ragdolls](ragdolls.md#what-it-costs). Times marked "expected" are worked out from PC measurements, not measured.
 
 ## The grid and its limits
 

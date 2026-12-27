@@ -127,8 +127,8 @@ asset files; the words looked for are the ones in this sentence):
 ## What it costs
 
 - Console status: **run on a real PlayStation 2**. `examples/music`, with its file read
-  over the network link, takes 3.9 ms of work a frame there. Crossfades and fading the
-  music out are not run on a console yet.
+  over the network link, takes 3.9 ms of work a frame there. Crossfades and fades ran
+  there too, in [`echoes`](volumes-and-places.md#the-echoes-example).
 - Each frame one read of a frame's worth of samples: 960 bytes on a PAL console.
 - Today the file is read on the game's own thread, so a slow disc costs frame time. A
   reader thread, so that it cannot, is on the [roadmap](../ROADMAP.md).

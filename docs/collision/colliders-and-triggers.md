@@ -189,17 +189,18 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`blast`](../blast/example.md#the-blast-example) | `Collider` at `examples/blast/src/lib.rs` line 251; `.with_layers` at line 251 | A ball on each dummy, on the layer the blasts look for |
+| [`blast`](../blast/example.md#the-blast-example) | `Collider` at `examples/blast/src/lib.rs` line 275; `.with_layers` at line 275 | A ball on each dummy, on the layer the blasts look for |
 | [`bumps`](#the-bumps-example) | `Collider` at `examples/bumps/src/lib.rs` line 357; `Overlaps` at line 491; `.with_layers` at line 359; `OverlapStarted` at line 492; `OverlapEnded` at line 493 | The player, three coins, two triggers and a crowd of 200, on four layers; the list and both messages |
 | [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Collider` at `examples/debugs/src/lib.rs` line 148 | A box, a ball and a trigger, drawn by the debug tools |
 | [`doors`](../levels/flow.md#the-doors-example) | `Collider` at `examples/doors/src/lib.rs` line 202; `OverlapStarted` at line 388 | The player's, which the doorway's trigger notices; the example notes each overlap for its checks |
 | [`gleamway`](../examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 346; `Overlaps` at line 693; `.with_layers` at line 348; `OverlapStarted` at line 777 | The player and the things to take or walk into; pick-ups by the list, ways on by the message |
 | [`guards`](../sight/guards.md#the-guards-example) | `Collider` at `examples/guards/src/lib.rs` line 609; `.with_layers` at line 611 | The player's: on the layer the sentry looks for, noticing nothing itself |
-| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Collider` at `examples/hitboxes/src/lib.rs` line 183; `Overlaps` at line 312; `.with_layers` at line 183 | A ball on each dummy for the blades to find; `Overlaps` is read for the checks |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Collider` at `examples/hitboxes/src/lib.rs` line 187; `Overlaps` at line 316; `.with_layers` at line 187 | A ball on each dummy for the blades to find; `Overlaps` is read for the checks |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Collider` at `examples/lifecycle/src/lib.rs` line 597; `OverlapStarted` at line 878 | A ball that catches stars: the message about one is read a frame later |
-| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Collider` at `examples/projectiles/src/lib.rs` line 239; `.with_layers` at line 239 | A ball on each dummy for the shots to find |
-| [`reactions`](../hits/reactions.md#the-reactions-example) | `Collider` at `examples/reactions/src/lib.rs` line 278; `.with_layers` at line 278; `OverlapStarted` at line 551 | A ball on each dummy, and a doorway that is a trigger |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Collider` at `examples/projectiles/src/lib.rs` line 242; `.with_layers` at line 242 | A ball on each dummy for the shots to find |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `Collider` at `examples/reactions/src/lib.rs` line 291; `.with_layers` at line 291; `OverlapStarted` at line 564 | A ball on each dummy, and a doorway that is a trigger |
 | [`targets`](../aim.md#the-targets-example) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460; `.with_layers` at line 256 | The player, targets and crates on layers of their own, for shots and swings to find |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `Collider` at `examples/thicket/src/kinds/beetle.rs` line 95; `.with_layers` at line 97 | A ball for each of them: the gardener on one layer, the pests on another |
 
 ### What it costs
 
@@ -350,8 +351,9 @@ asset files; the words looked for are the ones in this sentence):
 | [`doors`](../levels/flow.md#the-doors-example) | `"Trigger"` at `examples/doors/make-assets.py` line 101; `OverlapStarted` at `examples/doors/src/lib.rs` line 388 | On the doorway of each level, beside `LevelExit` and `SpawnAt` |
 | [`gleamway`](../examples/gleamway.md) | `.as_trigger` at `examples/gleamway/src/world.rs` line 452; `OverlapStarted` at line 777 | The pad and the ways on to the next level: triggers in code, heard by `OverlapStarted` |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `OverlapStarted` at `examples/lifecycle/src/lib.rs` line 878 | Read to show when it arrives: a frame after the touch |
-| [`reactions`](../hits/reactions.md#the-reactions-example) | `.as_trigger` at `examples/reactions/src/lib.rs` line 402; `OverlapStarted` at line 551 | A doorway made in code with `.as_trigger()`: a chime sounds for whoever walks in |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `.as_trigger` at `examples/reactions/src/lib.rs` line 415; `OverlapStarted` at line 564 | A doorway made in code with `.as_trigger()`: a chime sounds for whoever walks in |
 | [`targets`](../aim.md#the-targets-example) | `.as_trigger` at `examples/targets/src/lib.rs` line 285 | A trigger in code that every shot crosses and none hits |
+| [`thicket`](../rules/thicket.md#the-thicket-example) | `.as_trigger` at `examples/thicket/src/kinds/dewdrop.rs` line 31 | The dewdrop is walked through, and heals |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `"Trigger"` at `examples/workflow/src/lib.rs` line 707 | Named in a check that the described properties list the engine's own too |
 
 ### What it costs
