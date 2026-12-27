@@ -783,7 +783,23 @@ like any other hit.
 Each row was run with `./x pc thicket --release --test`; the right column is what the
 game printed.
 
-TRY_CHANGING_TABLE
+| Change | In | What happens |
+|---|---|---|
+| `Field::number("Safe", 0.0)` instead of `0.6` | `kinds/gardener.rs` | The second pod's burst, one frame after the first, hurts too: 1 left, then 0, and the gardener is dead long before the deathcap |
+| `Field::number("Back", 0.5)` instead of `1.5` | `kinds/gardener.rs` | Dead at frame 931, back at the gate at frame 962 instead of 1022 |
+| Take out `Team(side::GARDENER)` | `kinds/gardener.rs` | The hoe hits the scarecrow for 2 and it dies of it: the gate is asked only when both have a side |
+| `Field::number("Shell", 1.0)` instead of `0.25` | `kinds/beetle.rs` | The hoe's first blow takes 2, not 0.5: the beetle dies at frame 191, not 254, and bites once, not twice |
+| Take out `.blocked_by_walls()` | `kinds/gardener.rs` | The embers hit two mosslings: the one behind the hedge as well |
+| `DespawnOnDeath::after(1.0)` instead of `0.0` | `kinds/sporepod.rs` | Each pod bursts when it did and lies there for a second more |
+| `Falloff::Linear` instead of `Falloff::None` | `kinds/sporepod.rs` | The first burst takes 1.19 from the gardener, not 2, and too little from the next pod: the chain stops after one |
+| `.staying()` after `HealOnTouch::new(..)` | `kinds/dewdrop.rs` | The dewdrop stays and heals again: the bar goes on from 0.6 to 1 |
+| `SPORE: u8 = kind::FIRE` instead of `kind::OWN` | `lib.rs` | The deathcap's burst reaches the scarecrow as a hit of 0, because it takes no fire: it stands |
+| Take out `ResistancePlugin` | `lib.rs` | Every `Resistance` is still there and does nothing: the shell is gone, and the mossling takes 1 and 3 from fire instead of 2 and 6 |
+| Take out `rules::team::properties(&mut app)` | `lib.rs` | The scarecrow's `Team` from Blender becomes no component, so the hoe hits it |
+| Take out `HealthPlugin` | `lib.rs` | The game stops with "Message not initialized": its systems read `Hurt`, and nothing makes it known |
+
+Most of these make some of the example's checks fail. That is what the checks are for:
+put the line back when you have seen it.
 
 ## Common mistakes
 
@@ -801,7 +817,57 @@ TRY_CHANGING_TABLE
 
 ## What it costs
 
-COSTS_SECTION
+**A game without the library pays nothing.** `hello`, `quads` and `rally` are byte for
+byte the size they were when the rules were in the engine, on the console and on the
+web.
+
+**A game pays for the plugins it adds, and for no other.** One plugin added to
+`examples/hitboxes`, built for the console for release, and compared with the same
+program without it:
+
+| Plugin | KiB | Remark |
+|---|---|---|
+| `HealthPlugin` | 56 | The first rule: with it come the order of the rules, and the messages `Hurt` and `Died`. Added to `quads`, 54 |
+| `ResistancePlugin` | 8 | |
+| `HurtScalePlugin` | 7 | |
+| `KnockPlugin` | 10 | |
+| `DespawnOnDeathPlugin` | 12 | |
+| `SoundOnDeathPlugin` | 12 | `hitboxes` plays no other sound |
+| `BurstOnDeathPlugin` | 53 | It brings the engine's particles into a game that had none |
+| `BlastOnDeathPlugin` | 45 | It brings the engine's blast into a game that had none |
+| `ComeBackPlugin` | 11 | |
+| `TellRevivedPlugin` | 17 | One message more, `Revived` |
+| `HealOnTouchPlugin` | 12 | |
+| All of them | 235 | Less than the sum: they share code |
+
+These are the plugins alone. The line that spawns a component costs a few KiB more, as
+for any component. `Team` has no plugin; it costs what spawning it costs.
+
+**A rule is a Bevy system, and a system costs more program than one of the engine's
+jobs.** The engine keeps its own features on one list that a single system runs,
+because each system of Bevy's brings 10 to 20 KiB
+([Program size](inside/program-size.md#2-the-fix-features-become-jobs)). The library
+does not do that: a rule should look like the code you would write yourself. So the
+examples that use these rules grew when the rules left the engine:
+
+| Console program | Rules in the engine | Rules in the library |
+|---|---|---|
+| `hitboxes` | 2238 KiB | 2266 KiB |
+| `projectiles` | 2041 KiB | 2074 KiB |
+| `reactions` | 2550 KiB | 2592 KiB |
+| `blast` | 2566 KiB | 2611 KiB |
+| `moves` | 1969 KiB | 1971 KiB |
+
+`thicket`, with eight of the plugins, a level, kinds, particles and a health bar, is
+3221 KiB of the 4096 there are; 277 of them are the engine's `UiPlugin`, which
+draws the bar.
+
+If your game is short of memory, put two rules of yours in one system: that is the
+saving the engine's list makes, and with your own rules nothing stands in the way.
+
+**Time**: each system looks at the frame's messages, or at each of its components once
+a frame. Nothing is allocated for a hit or a death. It has not been measured on a
+console yet: `console-todo/rules.md` says what to measure.
 
 ## Where to read on
 

@@ -17,9 +17,10 @@
 //!   [`Momentum`]: it takes half a second to reach its speed and a quarter to lose it.
 //!   The light one has none: full speed at once, as a `MoveIntent` always moved;
 //! - **the struck** (green) and **the crate**: a trap hits both. Each has a
-//!   [`KnockOnHit`] (a rule from the library beside the engine, `crates/rules`). The character's push is handed to the engine in a [`MovePush`]
-//!   by three lines (`carry`), so the wall behind it stops it. The crate is moved by
-//!   the reaction itself, through the wall.
+//!   [`KnockOnHit`] (a rule from the library beside the engine, `crates/rules`). The
+//!   character's push is handed to the engine in a [`MovePush`] by three lines
+//!   (`carry`), so the wall behind it stops it. The crate is moved by the reaction
+//!   itself, through the wall.
 //!
 //! Left stick or d-pad: walk. ✕: jump. ○: dash. □: slide. △ in the air: plunge.
 //! (Keyboard, on the web and in the PC's window: W A S D walk, Space is ✕, V is ○,

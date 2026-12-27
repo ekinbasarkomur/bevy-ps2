@@ -895,9 +895,12 @@ the size they were before blasts existed, on the console and on the web. Each jo
 put on the engine's list by the first component of its kind, so without one it is not
 in the program; and a hit in a game without a rule is not touched by anything.
 
-The numbers below were measured when health, `BlastOnDeath` and `Resistance` were
-still in the engine. The code is the same, moved: each is now a system its plugin
-adds. They have not been measured again since.
+The numbers in this table and the next were measured when health, `BlastOnDeath` and
+`Resistance` were still in the engine. Those two now come with plugins of the rules
+library and cost more: 45 KiB for `BlastOnDeathPlugin` in `hitboxes` before one is
+spawned, 8 KiB for `ResistancePlugin`
+([Rules: what it costs](rules.md#what-it-costs)). The rows about the engine's own
+`Blast` and `BlastOnHit` were not measured again.
 
 **The first blast adds 68 KiB to a console program that already has hit areas and
 health, and 87 KiB to one that has neither.** One line added to another example,
@@ -941,8 +944,8 @@ in the program only if the game names `BlastWalls::LEVEL` somewhere
 casts a ray through a level is there already.
 
 The example itself, which uses everything on this page with projectiles, shots,
-properties and text on the screen, links for the console as "program uses 2566 KiB of
-RAM" of the 4096 there are; `hitboxes`, without any of it, is 2238 KiB.
+properties and text on the screen, links for the console as "program uses 2611 KiB of
+RAM" of the 4096 there are; `hitboxes`, without any of it, is 2266 KiB.
 
 **Time**, on a PC (`cargo test -p bevy_ps2 --release -- --ignored --nocapture
 what_a_blast_costs`): finding the targets of one blast of 6 metres takes between half

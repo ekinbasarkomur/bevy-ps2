@@ -33,7 +33,7 @@ each frame, whether it finds work or not.
   microseconds each.
 - **64 `Health`s and no hit**: the system looks at each one's safe time.
 - **The frame of the pods** (585 to 587): a death, a blast, its hits, and a despawn.
-- The program: `./x ps2 thicket --release` printed "program uses THICKET_RAM KiB of RAM".
+- The program: `./x ps2 thicket --release` printed "program uses 3221 KiB of RAM".
 
 ## Then
 
