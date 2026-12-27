@@ -14,9 +14,10 @@ over the shoulder, a ball against walls and a spring):
 A game that adds none of this keeps what it had: a [`Camera3d`](reference.md#camera3d)
 drawn from wherever its `Transform` puts it.
 
-**Not run on a console yet.** Everything on this page passes its checks on a PC and in
-a browser (`examples/cameras`, 20 checks) and compiles for the console; nothing here
-has been timed there.
+`examples/cameras` passes its 20 checks on a PC and in a browser. On a console 17 passed;
+the causes of the other three are fixed (a stick that does not rest at zero, and an angle
+the checks measured badly) and **have not been run there again yet**. Nothing here has
+been timed there, and `examples/walker` has not been run there.
 
 | Want | Add to the camera's entity | Cost |
 |---|---|---|
@@ -529,4 +530,7 @@ measured without a console, so it waits for one.
   frame's, which is what "walk away from the camera" wants.
 - The picture always fills the screen. Its shape is 4:3, or 16:9 for a game that asks
   for it ([Display options](display.md#4-a-wide-screen)); the cameras need no change.
-- None of this has been run on a console.
+- A stick that nobody touches does not rest at zero: on the console `examples/cameras`
+  was run on it read (0.03, 0.04), which turned the first-person camera by 4 degrees a
+  second. Set a [dead zone](input.md#a-dead-zone-for-the-sticks), as the example does.
+- What a camera costs on a console has not been measured.

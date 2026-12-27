@@ -1,7 +1,8 @@
 # Reactions (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, `KnockOnHit`, `DespawnOnDeath`, …)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
-instructions); never run on one. The guide is
+instructions). Ran on a PAL console, which put out 60 Hz, on 2026-12-27: first 18 of 19, then 19 of 19
+(the one-shot sound's entity was gone at frame 14; 5 voices at most). The guide is
 [docs/hits.md, section 14](../docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component).
 
 ## Run

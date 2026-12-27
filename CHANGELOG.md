@@ -1031,6 +1031,22 @@ on a console yet**.
 
 ### Fixed
 
+- **A game at 60 Hz was silent on a console.** The sound driver says that half its buffer
+  is waiting before it has been handed anything, more than the three frames kept queued
+  at 60 Hz, so it was never handed anything, and a sound never ended
+  (`DespawnWhenFinished::sound()` never came). It is started with a hundredth of a second
+  of silence now. (`examples/reactions`: 19 of 19 on a console.)
+- **The first frames on a console, and those after a slow one, ended without waiting for
+  the TV.** `Screen::wait_vsync` forgot one vertical blank that had passed, not all: after
+  the drivers had loaded, five frames took 3 to 9 ms instead of 20.
+  (`examples/echoes`: 18 of 18 on a console.)
+- **2D on a console was a pixel off where a sum came out a hair short of a whole number.**
+  A sprite that had walked to 801 was drawn at 800. Less than a 32nd of a pixel short now
+  counts as there. (Found with `examples/tiles`; not run on a console again yet.)
+- **Debug lines on whole pixels were missing on a console** (`debug.line_2d`, a line
+  straight up the middle of the screen): they were a sixteenth of a pixel too thin.
+  (`examples/debugs`: 41 of 41 on a console.)
+- `examples/cameras` sets a dead zone: a stick at rest turned its first-person camera.
 - `./x ps2 <game> --test` tells the game to play by itself, whether or not a controller is
   plugged into the console: `gleamway` used to wait for a player there and its test never
   ended.

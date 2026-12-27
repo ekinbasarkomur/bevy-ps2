@@ -13,10 +13,9 @@ and a clock that can be stopped, stepped one frame at a time and slowed down.
 None of it is in a game that does not ask for it: the code is compiled only with the
 `debug` feature of `bevy_ps2`, and does something only where `DebugPlugin` is added.
 
-**Not run on a console yet.** Everything on this page passes its checks on a PC and in
-a browser (`examples/debugs`, 41 checks, and unit tests) and compiles for the console.
-What it costs there has not been measured; the costs below are counts of what is sent
-to the graphics chip, and times on a PC, which say little about a console.
+Everything on this page passes its checks on a PC, in a browser and on a console
+(`examples/debugs`, 41 checks). What the overlay costs there is measured (section 3);
+the other costs below are counts of what is sent to the graphics chip.
 
 | Want | Use | Cost |
 |---|---|---|
@@ -195,7 +194,8 @@ one it keeps the default 32 and 24 pixels from the edges.
 
 **What it costs.** Hidden: one look at a flag a frame, nothing sent to the graphics
 chip. Shown: 20 filled rectangles and about 250 characters (one small sprite each),
-and its numbers put together without allocating. On a PC that took 0.3 to 0.5 ms; **on a console it has not been measured**. The overlay says what it cost itself
+and its numbers put together without allocating. On a console that takes
+0.64 ms (`examples/debugs`), on a PC 0.3 to 0.5. The overlay says what it cost itself
 (`DEBUG DRAWING`), and its own time is part of the next frame's `WORK`. It is drawn
 straight to the screen, with no entities of its own, so it changes none of the counts
 it shows. [`DebugOverlay::readout`](reference.md#overlayreadout) has the numbers for

@@ -184,7 +184,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Run | `./x pc tiles --run` (a window), `./x web tiles --run` (a browser), `./x ps2 tiles --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Cross: jump. In a test and on a console a script plays the first seconds. |
 | Checks | 29 on a PC (`./x pc tiles --test`) |
-| Console | Not run on a console yet |
+| Console | Ran on a real PlayStation 2: 28 of 29, its picture a pixel off in places. That is fixed and not run there again yet |
 | Guide | [2D games](2d.md) |
 | Files | `examples/tiles/src/lib.rs`, and `level.csv` beside it: the tile map |
 
@@ -568,7 +568,7 @@ Every kind of camera the engine has: one that follows a character and stays out 
 | Run | `./x pc cameras --run` (a window), `./x web cameras --run` (a browser), `./x ps2 cameras --release --run` (a console) |
 | Controls | Left stick or d-pad: walk. Right stick: look round. Triangle: the next camera. Cross: shake. In a test and on a console a script plays the first seconds. |
 | Checks | 20 on a PC (`./x pc cameras --test`) |
-| Console | Not run on a console yet |
+| Console | Ran on a real PlayStation 2: 17 of 20. The causes are fixed and not run there again yet |
 | Guide | [Cameras](camera.md) |
 | Files | `examples/cameras/src/lib.rs` |
 
@@ -643,7 +643,7 @@ The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, 
 | Run | `./x pc debugs --run` (a window), `./x web debugs --run` (a browser), `./x ps2 debugs --release --run` (a console) |
 | Controls | SELECT + L1 + R1: the overlay. SELECT + L1 + Square: colliders. SELECT + L2 + R2: the fly camera (left stick moves, right stick looks, L1 and R1 down and up, R2 faster). SELECT + START: pause. SELECT + d-pad right: one frame. SELECT + d-pad down: slow motion. In a test and on a console a recording plays the first seconds. |
 | Checks | 41 on a PC (`./x pc debugs --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Debugging a running game](debugging.md) |
 | Files | `examples/debugs/src/lib.rs`, and `script.rs` beside it: the recording and the checks |
 
@@ -941,7 +941,7 @@ Sound with controls: volume groups set from a menu, a sound and music that fade,
 | Run | `./x pc echoes --run` (a window), `./x web echoes --run` (a browser), `./x ps2 echoes --release --run` (a console) |
 | Controls | D-pad up and down: pick a volume control. D-pad left and right: change it. Cross: the other tune. Square: the hum on and off. In a test and on a console a script plays the first seconds. |
 | Checks | 18 on a PC (`./x pc echoes --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | Files | `examples/echoes/src/lib.rs`; `assets/` holds two tunes, made by `make-tunes.py` |
 
@@ -1047,7 +1047,7 @@ Reactions by components: dummies that thud, throw sparks from the point of the h
 | Run | `./x pc reactions --run` (a window), `./x web reactions --run` (a browser), `./x ps2 reactions --release --run` (a console) |
 | Controls | Square: the blade swings. Cross: the muzzles fire. In a test and on a console a script swings and fires for the first seconds. |
 | Checks | 19 on a PC (`./x pc reactions --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
 
