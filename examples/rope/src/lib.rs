@@ -638,7 +638,7 @@ fn checks(stats: Res<FrameStats>, mut log: ResMut<Log>, ropes: Query<(&Which, &R
     );
     t.check(
         "let go, the hook rope fell, came to rest and lies flat on the floor",
-        log.dropped_rested && log.dropped_in_air <= 1 && log.dropped_top < 0.2,
+        log.dropped_rested && log.dropped_in_air == 0 && log.dropped_top < 0.2,
     );
     t.check(
         "pinned again, it hangs straight down from the trolley at its length",

@@ -253,24 +253,19 @@ points by frame 560 (check 10), is pinned again there and hangs straight down ag
 A note on check 10, "let go, the hook rope fell, came to rest and lies flat on the
 floor". While the example was being written this check counted points: it passed
 when exactly 17 points touched the level and the rope's *first* point was under
-20 cm. It was replaced, at the same time as the engine learned to tip a rope that
-lands dead straight, by: the rope is asleep, at most one of its points does not touch
-the level, and its *highest* point is under 20 cm. What that changes, plainly:
+20 cm. It now asks for more, and nothing less: the rope is asleep, **no** point is
+off the level, and its *highest* point is under 20 cm.
 
-- **Stricter in what it is for.** The old form looked at the height of one point, so
-  a rope with a loop standing up in its middle passed it. The new form looks at the
-  highest point of all: nothing of the rope may stand 20 cm off the floor. The
-  kinks that the [Try changing](#try-changing) rows report (40 cm with 8 segments,
-  21 cm with 16 iterations) fail it for that reason.
-- **Weaker in one way.** One point may be off the level where the old form wanted
-  all of them on it. A point lying on its two neighbours' ends can rest a millimetre
-  above the surface without counting as touching, and the count of touching points
-  is not what "lies flat" means; the height is. In the run as it stands no point is
-  off the floor (the line printed is "0 points off the floor, the highest 0.041
-  up"), so the old form would pass too.
-- **No longer tied to 16 segments.** The fixed 17 was the trolley rope's point count
-  written out. A rope with another count could not pass, whatever it did.
+- **Every point on the level**, as before. "Exactly 17" and "none of them off" are
+  the same statement for the trolley's rope of 17 points; the new form is no longer
+  tied to that count.
+- **The highest point of the whole rope under 20 cm**, where the old form looked only
+  at the first point. A rope with a loop standing up in its middle passed the old
+  form and fails this one. The kinks that the [Try changing](#try-changing) rows
+  report (40 cm with 8 segments, 21 cm with 16 iterations) fail it.
 
+So every run that passes the check now would have passed it then, and not the other
+way round. The run prints "0 points off the floor, the highest 0.041 up".
 
 ## Lying on the level
 
