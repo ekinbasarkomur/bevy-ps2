@@ -656,6 +656,12 @@ on a console yet**.
   ```
 
   Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
+- **`ps2-gs`: `Snapshot::pixel` with an `x` past the width read from the next row.**
+  It panics now, as it did for a row past the last. And **`Packet::len` was 0 for a
+  packet that was not empty** (it counted register writes, so a packet of image data
+  alone had no length): `len` is now the size in quadwords, 0 exactly when `is_empty`,
+  and the count of register writes is the new `Packet::writes`. Four unit tests. No
+  picture changed: the six reference checksums are as they were.
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until

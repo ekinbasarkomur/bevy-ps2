@@ -42,11 +42,17 @@ impl Snapshot {
         }
     }
 
-    /// The pixel `x` from the left and `y` from the top. `x` must be below the width:
-    /// it is not checked, and a larger one reads from the next row. Panics past the
-    /// last row.
+    /// The pixel `x` from the left and `y` from the top. Panics if `x` is not below the
+    /// width or `y` not below the height. (An `x` past the width used to read from the
+    /// next row without a word.)
     pub fn pixel(&self, x: u32, y: u32) -> u32 {
-        self.pixels[(y * self.width + x) as usize]
+        // One check for both: an `x` off the side asks for a pixel that is not there.
+        let at = if x < self.width {
+            y as usize * self.width as usize + x as usize
+        } else {
+            usize::MAX
+        };
+        self.pixels[at]
     }
 
     /// CRC-32 (the common zlib/PNG one) over all pixels, to compare a whole picture with one number.
@@ -65,5 +71,40 @@ impl Snapshot {
             }
         }
         !crc
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn four_by_two() -> Snapshot {
+        Snapshot {
+            width: 4,
+            height: 2,
+            pixels: (0..8).collect(),
+        }
+    }
+
+    #[test]
+    fn a_pixel_is_found_by_column_and_row() {
+        let snapshot = four_by_two();
+        assert_eq!(snapshot.pixel(0, 0), 0);
+        assert_eq!(snapshot.pixel(3, 0), 3);
+        assert_eq!(snapshot.pixel(0, 1), 4);
+        assert_eq!(snapshot.pixel(3, 1), 7);
+    }
+
+    #[test]
+    #[should_panic]
+    fn a_column_past_the_width_is_not_the_next_row() {
+        // (It used to be: pixel(4, 0) gave the first pixel of the second row.)
+        four_by_two().pixel(4, 0);
+    }
+
+    #[test]
+    #[should_panic]
+    fn a_row_past_the_height_panics() {
+        four_by_two().pixel(0, 2);
     }
 }
