@@ -14,9 +14,9 @@ What the blast does (its radius, how the damage falls off, whom it spares) is th
 [`Blast`](../blast.md#a-blast-damage-round-a-point) as everywhere; read that part first.
 Everything quoted here is from [the `blast` example](example.md#the-blast-example).
 
-![The yard from above during the swing: the burning blade on the left, its dummies pink; the plain blade on the right with one pink dummy](../images/blast/blade.png)
-*`blast` a few frames after the two swings. The left blade has a `BlastOnHit`: every
-dummy round the one it touched is hurt. The right blade is plain.*
+![The yard from above two frames after the swing: a ball of yellow lines round the left blade and its dummies, none round the plain blade to its right](../images/blast/blade.png)
+*`blast` just after the two swings. The left blade has a `BlastOnHit`: what is round the
+dummy it touched is hurt too. The right blade is plain.*
 
 **On this page:** [a burning blade](#born-of-a-hit-a-burning-blade) ·
 [a rocket](#born-of-a-hit-a-rocket) · [a barrel](#born-of-a-death-a-barrel) ·
@@ -289,6 +289,9 @@ eye reads as a ripple.
   (`health.heal(..)`) and the next death is a new one.
 - The blast's middle is the entity's place; `.with_offset(..)` moves it.
 
+![Three balls of yellow lines overlap over a row of three barrels, which are dark now, and touch the pale dummy at their right](../images/blast/barrels.png)
+*Frame 246: all three barrels are dead and have burst, one after the other.*
+
 ### Try changing
 
 The barrels' numbers are in `examples/blast/make-assets.py`; after a change run
@@ -296,7 +299,10 @@ The barrels' numbers are in `examples/blast/make-assets.py`; after a change run
 
 | Change | What you see | What the checks report |
 |---|---|---|
-@@BARRELS@@
+| `"BlastOnDeath": 2.5` → `1.0` | Only the barrel that was shot bursts: the next one is out of its reach | 22 passed, 4 failed: "three barrels came from the level file with the health and the ...", "a shot killed the first; each burst the frame after it died, ...", "the last took 12 from the bystander 1.5 metres from its side; ...", "altogether 12 blasts: the bomb, its patch five times, one blade, two rockets, three barrels" |
+| `"BlastDamage": 30` → `5` | The first burst reaches the second barrel and leaves it alive: no chain | 22 passed, 4 failed: "three barrels came from the level file with the health and the ...", "a shot killed the first; each burst the frame after it died, ...", "the last took 12 from the bystander 1.5 metres from its side; ...", "altogether 12 blasts: the bomb, its patch five times, one blade, two rockets, three barrels" |
+| `"BlastFalloff": "none"` added | The chain runs the same; the bystander takes the whole 30 instead of 12 | 25 passed, 1 failed: "the last took 12 from the bystander 1.5 metres from its side; ..." |
+| `"Health": 10` → `100` | The shot hurts the first barrel and does not kill it; none bursts | 22 passed, 4 failed: "three barrels came from the level file with the health and the ...", "a shot killed the first; each burst the frame after it died, ...", "the last took 12 from the bystander 1.5 metres from its side; ...", "altogether 12 blasts: the bomb, its patch five times, one blade, two rockets, three barrels" |
 
 ### Common mistakes
 
@@ -484,7 +490,8 @@ script and the example's checks), or follows from the function named.
 
 | Change | What happens |
 |---|---|
-@@PROPROWS@@
+| `"BlastMask": 6` → `2` | The bursts see the dummies' layer and not the barrels': the barrel that was shot bursts alone. 4 checks fail |
+| In `examples/blast/src/lib.rs`: `.property::<BlastOnDeath>("BlastOnDeath")` taken out | The name means nothing to the game. The example's `dress` finds its barrels by the component, so they get no colliders either: the shot goes through them. 4 checks fail |
 | Any main property as text (`BlastOnDeath = "big"`) | No blast: `value.number()?` gives up, without a message |
 | `BlastFalloff = round` (no such name) | `linear`: `from_properties` knows `none` and `smooth`, and takes everything else for linear |
 | `BlastMask = 0` | It sees no layer and hits nothing |

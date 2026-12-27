@@ -129,7 +129,7 @@ hardware, the crates and the rest of the scene included):
 | 16 m | 1,024 | 8,354 | 510 |
 
 The whole ground costs its 8,192 triangles either way. During the flight with 32 m
-pieces, a frame has 407 to 667 triangles, the same from one end of the ground to the
+pieces, a frame has 407 to 679 triangles, the same from one end of the ground to the
 other.
 
 ### Hide the edge with fog
@@ -239,7 +239,7 @@ comes back into range, once it has been bent.
 
 Edits of `examples/draw-distance/src/lib.rs`, each run with
 `./x pc draw-distance --release --test`. Unchanged, all 23 checks pass and the flight
-draws 407 to 667 triangles a frame.
+draws 407 to 679 triangles a frame.
 
 | Change | What you see | What the checks report |
 |---|---|---|
