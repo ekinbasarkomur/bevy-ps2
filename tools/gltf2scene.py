@@ -1156,10 +1156,12 @@ def ledge_rules(options):
 
 
 def ledge_mark(node):
+    """What an object of a COL_ collection says about its edges. The two properties are
+    switches (see `lod.switch_on`): `NoGrab` = off is the same as no `NoGrab`."""
     extras = node.get("extras") if isinstance(node.get("extras"), dict) else {}
-    if extras.get("NoGrab"):
+    if lod.switch_on(extras.get("NoGrab")):
         return MARK_NONE
-    if extras.get("Ledge"):
+    if lod.switch_on(extras.get("Ledge")):
         return MARK_LEDGE
     return MARK_PLAIN
 
@@ -1429,6 +1431,10 @@ def self_test():
     checks.append(("8 m: sixteen pieces", len(cut_part(part, 8.0)) == 16))
     notes = []
     checks.append(("a setting that is not a number is refused", draw_cell("big", "x", notes) is None and len(notes) == 1 and draw_cell(32, "x", notes) == 32.0))
+    marks = [ledge_mark({"extras": extras}) for extras in ({"NoGrab": "off"}, {"NoGrab": "false"}, {"NoGrab": 0}, {"Ledge": "no"}, {"Ledge": False}, {})]
+    checks.append(("NoGrab and Ledge switched off are as if they were not there", marks == [MARK_PLAIN] * 6))
+    marks = [ledge_mark({"extras": extras}) for extras in ({"NoGrab": 1}, {"NoGrab": "on"}, {"NoGrab": True, "Ledge": True}, {"Ledge": 1.0}, {"Ledge": "yes"}, {"NoGrab": "off", "Ledge": "on"})]
+    checks.append(("switched on they mark the object", marks == [MARK_NONE, MARK_NONE, MARK_NONE, MARK_LEDGE, MARK_LEDGE, MARK_LEDGE]))
     failed = [name for name, passed in checks if not passed]
     for name, passed in checks:
         print(f"  {'ok  ' if passed else 'FAIL'} {name}")

@@ -45,9 +45,9 @@ The columns are what a system in `Update` saw in that frame:
 |---|---|---|---|---|
 | 0 | `None` | `Loading` | `Loading` | `setup` asked for the level in `Startup`; the level flow saw it in `PreUpdate` |
 | 1 to 3 | `None` | `Loading` | `Loading` | The level is read a part a frame, in `PreUpdate` |
-| 4 | **the level** | `FadingIn` | `Loading` | All in `PreUpdate`: the level was spawned, things were put on their spawn points, `LevelLoaded` was written. `levels.just_loaded()` is true in this one frame, and **`arrive` reads `LevelLoaded` in it** |
-| 5 | the level | `Idle` | `Arriving` | (The example's first level comes in without a fade, so `FadingIn` lasted one frame) |
-| 6 | the level | `Idle` | `Playing` | `OnEnter(Game::Playing)` ran before `Update` |
+| 4 | **the level** | `FadingIn` | `Arriving` | All in `PreUpdate`: the level was spawned, things were put on their spawn points, `LevelLoaded` was written. `levels.just_loaded()` is true in this one frame, and **`arrive` reads `LevelLoaded` in it** |
+| 5 | the level | `Idle` | `Playing` | `OnEnter(Game::Playing)` ran before `Update`. (The example's first level comes in without a fade, so `FadingIn` lasted one frame.) A system that runs only in `Game::Playing` reads `LevelLoaded` now |
+| 6 | the level | `Idle` | `Playing` | |
 
 Three things to take from it:
 
@@ -57,11 +57,15 @@ Three things to take from it:
   message is read, things with a `PlaceAtSpawn` are already on their spawn points:
   there is no frame in which the level is there and nothing is placed.
 - **The phase never changes in the middle of `Update`.** It changes in `PreUpdate`.
-- **The game's state was one frame behind the phase** in this run (`FadingIn` and
-  still `Loading` in frame 4; `Idle` and `Arriving` in frame 5). The state follows by a
-  message, and a state asked for is entered at the start of the next frame unless the
-  asking system ran after the level flow in the same `PreUpdate`. That order is not
-  promised: see `follow` below.
+- **The game's state changes in the frame the phase does** (`FadingIn` and `Arriving`
+  in frame 4; `Idle` and `Playing` in frame 5). The state follows by a message, and the
+  system that reads it is ordered after the level flow in the same `PreUpdate`: see
+  `follow` below. In none of the 418 frames of the example's walk is the state another than the one
+  that goes with the phase (a check).
+- **`LevelLoaded` waits for its readers.** Other messages are gone after two frames
+  ([Messages](messages.md#how-long-a-message-lives)); this one stays until its level
+  goes. A system that runs only while the game plays, and so first runs a frame or
+  more after the level arrived, still reads it, once.
 
 Leaving through a door runs the same in reverse first: `Idle` → `FadingOut` (the fade)
 → `Loading` → `FadingIn` → `Idle`, with `LevelExitTaken` and `LevelUnloaded` written on
@@ -105,14 +109,14 @@ fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextSt
 ```
 
 ```rust
-        .add_systems(PreUpdate, follow)
+        .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
         .add_systems(OnEnter(Game::Loading), loading_word)
         .add_systems(OnEnter(Game::Playing), begin_play)
         .add_systems(
             Update,
             (
                 arrive,
-                (walk, roll).run_if(in_state(Game::Playing)),
+                (walk, roll, greet).run_if(in_state(Game::Playing)),
                 note,
                 hud,
             ),
@@ -121,25 +125,37 @@ fn follow(mut changes: MessageReader<LevelPhaseChanged>, mut next: ResMut<NextSt
 
 Line by line:
 
-- `follow` is in `PreUpdate`, where the level flow also runs. States change between
-  `PreUpdate` and `Update`
+- `follow` is in `PreUpdate`, where the level flow also runs, and
+  `.after(Ps2Systems::EarlyJobs)` puts it after the level flow
+  ([Ordering against the engine](engine.md#ordering-against-the-engine)). States
+  change between `PreUpdate` and `Update`
   ([States: when does the change happen](states.md#when-does-the-change-happen)), so
-  if `follow` runs after the level flow the state changes in the same frame as the
-  phase, and if it runs before, one frame later. A game cannot say which
-  ([what a game cannot order against](engine.md#what-a-game-cannot-order-against)).
-  In the run measured above it ran before: `follow` read "to `FadingIn`" in frame 5,
-  one frame after the phase changed.
+  the state changes in the same frame as the phase. Without the order Bevy may run
+  `follow` first, and then every change comes a frame late.
 - `loading_word` spawns the word LOADING with `DespawnOnExit(Game::Loading)`: the
   loading screen builds and clears itself.
 - `walk` and `roll` run only in `Game::Playing`: nobody moves while a level is on its
   way.
-- `arrive` has **no** condition. It must read its message whatever the state is.
+- `arrive` has **no** condition: it sets the level up in the frame it appears, behind
+  the loading screen.
+- `greet` runs only in `Game::Playing`, and still gets every `LevelLoaded`:
+
+```rust
+/// Runs only while the game plays, two frames after the level arrived: its
+/// `LevelLoaded` is still there to read, once.
+fn greet(mut loaded: MessageReader<LevelLoaded>, mut log: ResMut<Log>) {
+    for level in loaded.read() {
+        log.greeted.push(level.level.clone());
+    }
+}
+```
 
 ## Where does "once per level" go?
 
 | Place | Runs | Good for |
 |---|---|---|
 | A reader of `LevelLoaded` in `Update` | Once for each level, in the frame the level appears, while the screen is still covered | Spawning what the level needs (as children of `level.root`), counting, starting music |
+| A reader of `LevelLoaded` behind `run_if(in_state(Game::Playing))` | Once for each level, in the first frame of play in it | What should happen when the player gets control, and needs the level's `scene` or `root` |
 | `OnEnter(Game::Playing)` (a state that follows the phase) | Each time play begins: after every level change, when the screen is clear | Showing the level's name, starting a timer, giving control back |
 | `if levels.just_loaded()` in an `Update` system | In the same frame as the message, without a message to register: things are on their spawn points already | A game that calls `switch_to` itself and does not use the level flow (`examples/levels`) |
 | `Startup` | Once for the game | What outlives every level: the player, the camera, the HUD |
@@ -154,24 +170,30 @@ Each row was tried on `examples/doors` (`./x pc doors --test`).
 
 | Change | What happens |
 |---|---|
-| Move `follow` from `PreUpdate` to `Update` | Nothing changed in the run that was tried: the state is `Arriving` in frame 5 and `Playing` in frame 6 either way, and the 13 checks pass. In `PreUpdate` it happened to run before the level flow and read each change a frame later; in `Update` it reads the change in the same frame and the state is entered at the start of the next. `PreUpdate` can be a frame earlier, never later |
-| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` never reads a single `LevelLoaded`: the message is written in frame 4, play begins in frame 6, and by then it is gone. No cart is spawned in any level, and 10 of the 13 checks fail |
-| Leave `LevelFlowPlugin` out | Nothing changes in this example (13 checks pass): its `PlaceAtSpawn` and `LevelExit` components register the messages when they are first used. A game that reads the messages and uses neither component needs the plugin ([Levels](../levels.md#the-phase-and-the-messages)) |
+| Take `.after(Ps2Systems::EarlyJobs)` off `follow` | In the run that was tried Bevy ran `follow` before the level flow: every change of state came a frame after its phase (14 frames out of step in the walk), and the check "the state changed in the very frame the phase did" fails. The others pass |
+| Move `follow` from `PreUpdate` to `Update` | The same 14 frames out of step: in `Update` it reads the change in the same frame, but the state is entered at the start of the next |
+| Give `arrive` the condition `run_if(in_state(Game::Playing))` | `arrive` still reads every `LevelLoaded`, a frame later than before: in the first frame of play, so each level has its cart from then on. (The example counts arrivals in `OnEnter(Game::Playing)`, which now runs before `arrive`, so its scripted walk goes one door further before the checks run and most of them fail: its bookkeeping, not the level flow.) Before 0.13 the message was gone by then and `arrive` never ran its loop |
+| Leave `LevelFlowPlugin` out | Nothing changes in this example (all 16 checks pass): its `PlaceAtSpawn` and `LevelExit` components make the messages when they are first used. A game that reads the messages and uses neither component needs the plugin ([Levels](../levels.md#the-phase-and-the-messages)) |
 
 ## Common mistakes
 
 - **Using the level in the frame after `switch_to`.** It takes frames. Wait for the
   message.
 - **Spawning for a level without tying it to the level.** It stays into the next one.
-- **Gating the reader of `LevelLoaded` by a state.** A message lives two frames; a
-  reader that does not run in them never sees it.
+- **Gating a reader of `LevelUnloaded`, `LevelExitTaken` or `LevelPhaseChanged` by a
+  state.** Those live two frames like any message; a reader that does not run in them
+  never sees them. Only `LevelLoaded` waits.
+- **Reading `LevelLoaded` in a system that first runs long after.** It gets the
+  message of the level in play then, however long ago that arrived. That is what the
+  message is for; a reader that should only see arrivals from now on reads and ignores
+  once.
 - **Asking for the first level in `OnEnter` of the first state and expecting resources
   from `Startup`.** The first state is entered before `Startup`
   ([Startup systems](startup.md)).
 
 ## See it in
 
-- [`examples/doors`](../../examples/doors/src/lib.rs): `follow`, `arrive`,
+- [`examples/doors`](../../examples/doors/src/lib.rs): `follow`, `arrive`, `greet`,
   `begin_play`, and checks that the player is on its spawn point when `LevelLoaded` is
   read.
 - [`examples/levels`](../../examples/levels/src/lib.rs): `switch_to` with a loading

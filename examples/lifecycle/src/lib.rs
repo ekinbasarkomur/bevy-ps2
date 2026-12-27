@@ -31,6 +31,12 @@
 //!   `Rotate` move things after `Update` (a system in `Update` sees last frame's place,
 //!   [`after_transforms`] this frame's); overlaps are found after that, so
 //!   `OverlapStarted` is read in `Update` the frame after; drawing is in `Last`.
+//! - **Ordering against the engine**: [`Ps2Systems`] names the engine's systems.
+//!   [`follow_mover`] runs `.after(Ps2Systems::Jobs)` and sees where the tween put the
+//!   square in this frame; [`hits_now`] runs `.after(Ps2Systems::LateJobs)` and reads
+//!   `OverlapStarted` in the frame of the overlap; [`pad_early`] and [`pad_read`] sit on
+//!   either side of `Ps2Systems::ReadInput`, [`count_drawn`] and [`end_frame`] after
+//!   `Ps2Systems::Draw` and `Ps2Systems::Present`.
 //!
 //! START: begin, pause, resume, back to the title. ✕: catch a star (three end the game).
 //! On the title: □ asks for the state the game is already in with `set`, △ with
@@ -55,8 +61,8 @@ use bevy_math::{Quat, Vec2, Vec3};
 use bevy_ps2::tween::Rotation;
 use bevy_ps2::{
     Align, ClearColor, Clock, Collider, Color, Controllers, DisplaySettings, FrameStats,
-    OverlapStarted, Port, Ps2Plugin, Quad, Recording, Repeat, Rotate, Text, TextStyle, Tween,
-    VAlign,
+    OverlapStarted, Port, Ps2Plugin, Ps2Systems, Quad, Recording, Repeat, Rotate, Text, TextStyle,
+    Tween, VAlign,
 };
 use bevy_state::prelude::*;
 use bevy_time::{Real, Time, Timer, TimerMode, Virtual};
@@ -141,6 +147,10 @@ struct Star;
 #[derive(Component)]
 struct Mover;
 
+/// Keeps to the mover, as a camera of the game's own would: see [`follow_mover`].
+#[derive(Component)]
+struct Follower;
+
 /// On the mover and the catcher: what gets a `Rotate` after the first star.
 #[derive(Component)]
 struct Turns;
@@ -166,6 +176,11 @@ enum Hud {
 /// A message: "the player caught a star". Whoever cares reads it.
 #[derive(Message)]
 struct Caught;
+
+/// A message written whether the game runs or not, with the frame it was written in:
+/// two of them are sent while the game is paused, to see how long they are kept.
+#[derive(Message)]
+struct Whisper(u32);
 
 /// An event for an observer: "the score went up". The observer runs when the command
 /// that triggers it is carried out, not when a schedule comes round to it.
@@ -262,6 +277,21 @@ struct Facts {
     fixed: Vec<u32>,
     /// The mover's x as `Update` saw it and as [`after_transforms`] saw it, by frame.
     seen: Vec<(u32, f32, f32)>,
+    /// Frames in which [`before_jobs`] found the mover where `Update` had seen it.
+    not_moved_yet: u32,
+    /// Frames in which the follower, placed by [`follow_mover`], was where the mover
+    /// was when the frame's transforms had been passed down.
+    followed: u32,
+    /// The frames in which START was "just pressed" for a system before the engine
+    /// read the controller, and for one after.
+    start_before_read: Vec<u32>,
+    start_after_read: Vec<u32>,
+    /// The [`Whisper`]s the rules heard: the frame heard in, the frame written in.
+    heard: Vec<(u32, u32)>,
+    /// Quads the engine had drawn when [`count_drawn`] ran, by frame.
+    drawn: Vec<u32>,
+    /// Frames in which the engine had shown the picture when [`end_frame`] ran.
+    shown: u32,
     /// Frames in which the mover's `GlobalTransform` was its `Transform` after transforms.
     settled: u32,
     /// With a `Rotate` on the mover: frames watched, and frames in which the rotation
@@ -309,6 +339,7 @@ fn main() {
         .add_sub_state::<Play>()
         .add_computed_state::<Menus>()
         .add_message::<Caught>()
+        .add_message::<Whisper>()
         .add_observer(star_arrived)
         .add_observer(cheer)
         // Once, before the first frame.
@@ -351,6 +382,14 @@ fn main() {
         )
         // Every frame.
         .add_systems(First, (first, checks).chain())
+        // On either side of the engine's reading of the controller.
+        .add_systems(
+            First,
+            (
+                pad_early.before(Ps2Systems::ReadInput),
+                pad_read.after(Ps2Systems::ReadInput),
+            ),
+        )
         .add_systems(PreUpdate, pause_button)
         .add_systems(FixedUpdate, fixed)
         // The three steps of `Update` in order; the first two only while the game runs.
@@ -378,6 +417,7 @@ fn main() {
                 )
                     .chain()
                     .in_set(Order::Rules),
+                ear.in_set(Order::Rules),
                 (hits, farewell, late_reader, watch, hud)
                     .chain()
                     .in_set(Order::Show),
@@ -387,7 +427,27 @@ fn main() {
             PostUpdate,
             after_transforms.after(TransformSystems::Propagate),
         )
-        .add_systems(Last, end_frame)
+        // Ordered against the engine's own work, by name.
+        .add_systems(
+            PostUpdate,
+            (
+                before_jobs.before(Ps2Systems::Jobs),
+                // Where a camera of the game's own goes: after everything the engine
+                // moves, before transforms are passed down to children.
+                follow_mover
+                    .after(Ps2Systems::Jobs)
+                    .before(TransformSystems::Propagate),
+                // After the engine has found this frame's overlaps.
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
+            ),
+        )
+        .add_systems(
+            Last,
+            (
+                count_drawn.after(Ps2Systems::Draw),
+                end_frame.after(Ps2Systems::Present),
+            ),
+        )
         .run();
 }
 
@@ -537,6 +597,11 @@ fn start_round(
         Collider::sphere(30.0),
         Transform::from_xyz(260.0, 196.0, 0.0),
     ));
+    commands.spawn((
+        Follower,
+        DespawnOnExit(Game::Playing),
+        Transform::from_translation(left),
+    ));
 }
 
 /// `OnExit(Game::Playing)`.
@@ -583,6 +648,21 @@ fn first(stats: Res<FrameStats>, mut log: ResMut<Log>, mut facts: ResMut<Facts>)
     }
 }
 
+/// `First`, before the engine reads the controller: the `Gamepad` still says what it
+/// said last frame.
+fn pad_early(gamepads: Query<&Gamepad>, log: Res<Log>, mut facts: ResMut<Facts>) {
+    if pressed(&gamepads, GamepadButton::Start) && log.frame < CHECK_FRAME {
+        facts.start_before_read.push(log.frame);
+    }
+}
+
+/// `First`, after the engine has read the controller: this frame's buttons.
+fn pad_read(gamepads: Query<&Gamepad>, log: Res<Log>, mut facts: ResMut<Facts>) {
+    if pressed(&gamepads, GamepadButton::Start) && log.frame < CHECK_FRAME {
+        facts.start_after_read.push(log.frame);
+    }
+}
+
 /// `PreUpdate`: START pauses and resumes. States change between `PreUpdate` and
 /// `Update`, so the state asked for here is the state of this frame's `Update`.
 fn pause_button(
@@ -625,10 +705,15 @@ fn always(
     time: Res<Time>,
     real: Res<Time<Real>>,
     gamepads: Query<&Gamepad>,
+    mut whispers: MessageWriter<Whisper>,
     mut log: ResMut<Log>,
     mut facts: ResMut<Facts>,
 ) {
     log.note("Update: always");
+    // The game is paused in frames 30 to 39, and its rules run again in frame 40.
+    if log.frame == 33 || log.frame == 39 {
+        whispers.write(Whisper(log.frame));
+    }
     if log.frame == 0 {
         facts.gamepads_in_first_update = gamepads.iter().count();
     }
@@ -729,6 +814,14 @@ fn press(
 }
 
 /// `Order::Rules`, after [`press`]: it reads the message in the frame it was written.
+/// `Order::Rules`, so not while paused: which whispers were still there when the rules
+/// ran again. A message is kept for two frames, paused or not.
+fn ear(mut whispers: MessageReader<Whisper>, log: Res<Log>, mut facts: ResMut<Facts>) {
+    for whisper in whispers.read() {
+        facts.heard.push((log.frame, whisper.0));
+    }
+}
+
 fn count(
     mut caught: MessageReader<Caught>,
     mut score: ResMut<Score>,
@@ -863,9 +956,61 @@ fn after_transforms(
     }
 }
 
-/// `Last`: the frame is over. (The engine draws in this schedule.)
-fn end_frame(mut log: ResMut<Log>) {
+/// `PostUpdate`, before the engine's jobs: nothing has moved yet in this frame.
+fn before_jobs(movers: Query<&Transform, With<Mover>>, log: Res<Log>, mut facts: ResMut<Facts>) {
+    let (Ok(at), Some(seen)) = (movers.single(), facts.seen.last()) else {
+        return;
+    };
+    if seen.0 == log.frame && seen.1 == at.translation.x {
+        facts.not_moved_yet += 1;
+    }
+}
+
+/// `PostUpdate`, after the engine's jobs and before transforms are passed down: the
+/// tween has moved the square, and the follower is put where it is now. A camera of
+/// the game's own that follows a character goes in this place.
+fn follow_mover(
+    movers: Query<&Transform, (With<Mover>, Without<Follower>)>,
+    mut followers: Query<&mut Transform, With<Follower>>,
+) {
+    if let (Ok(mover), Ok(mut follower)) = (movers.single(), followers.single_mut()) {
+        follower.translation = mover.translation;
+    }
+}
+
+/// `PostUpdate`, after the engine's late jobs: the overlaps of this frame have been
+/// found, and their messages are read in the frame they were sent.
+fn hits_now(
+    mut started: MessageReader<OverlapStarted>,
+    movers: Query<&GlobalTransform, With<Mover>>,
+    followers: Query<&GlobalTransform, With<Follower>>,
+    mut log: ResMut<Log>,
+    mut facts: ResMut<Facts>,
+) {
+    if started.read().count() > 0 {
+        log.note("PostUpdate: OverlapStarted this frame");
+    }
+    if let (Ok(mover), Ok(follower)) = (movers.single(), followers.single())
+        && log.frame < CHECK_FRAME
+    {
+        facts.followed += (mover.translation() == follower.translation()) as u32;
+    }
+}
+
+/// `Last`, after the engine has drawn: the count is this frame's.
+fn count_drawn(stats: Res<FrameStats>, log: Res<Log>, mut facts: ResMut<Facts>) {
+    if log.frame < CHECK_FRAME {
+        facts.drawn.push(stats.quads);
+    }
+}
+
+/// `Last`, after the engine has shown the picture: the frame is over.
+fn end_frame(stats: Res<FrameStats>, mut log: ResMut<Log>, mut facts: ResMut<Facts>) {
     log.note("Last");
+    // (The engine counts a frame when it has shown it.)
+    if log.frame < CHECK_FRAME {
+        facts.shown += (stats.frame == log.frame + 1) as u32;
+    }
     let log = &mut *log;
     core::mem::swap(&mut log.now, &mut log.last);
     log.now.clear();
@@ -1095,8 +1240,10 @@ fn checks(log: Res<Log>, facts: Res<Facts>, mut done: Local<bool>) {
                     "  Added<Star>: this frame's star",
                     "Rules: twinkle (a Star exists)",
                     "Show: hits",
+                    "PostUpdate: after transforms",
+                    "PostUpdate: OverlapStarted this frame",
+                    "Last",
                 ],
-                &END,
             ]),
         ),
     );
@@ -1277,6 +1424,14 @@ fn checks(log: Res<Log>, facts: Res<Facts>, mut done: Local<bool>) {
             && facts.deltas[30].0 == step
             && facts.deltas[41].0 == step,
     );
+    println!(
+        "whispers of frames 33 and 39, heard as (frame, written in): {:?}",
+        facts.heard
+    );
+    t.check(
+        "paused: a message is still dropped after two frames; the rules hear only the one of the frame before the resume",
+        facts.heard == [(40, 39)],
+    );
     let mut steps = 1;
     while step * steps < Duration::from_millis(500) {
         steps += 1;
@@ -1339,6 +1494,38 @@ fn checks(log: Res<Log>, facts: Res<Facts>, mut done: Local<bool>) {
     t.check(
         "what a state's OnEnter spawns is drawn in that frame: no quad before frame 11, one in it",
         facts.quads[..12].iter().all(|quads| *quads == 0) && facts.quads[12] == 1,
+    );
+
+    // Ordered against the engine by name (`Ps2Systems`).
+    println!(
+        "START just pressed before the engine's read in frames {:?}, after it in {:?}",
+        facts.start_before_read, facts.start_after_read
+    );
+    t.check(
+        "after Ps2Systems::ReadInput a press is seen in its frame, before it a frame late",
+        facts.start_after_read == [10, 30, 40, 70] && facts.start_before_read == [11, 31, 41, 71],
+    );
+    t.check(
+        "before Ps2Systems::Jobs the square is where Update saw it",
+        facts.not_moved_yet == 50,
+    );
+    t.check(
+        "a follower placed after Ps2Systems::Jobs is on the square in every frame, not one behind",
+        facts.followed == 50,
+    );
+    t.check(
+        "after Ps2Systems::LateJobs the overlap of frame 20 is read in frame 20",
+        log.place(20, "PostUpdate: OverlapStarted this frame")
+            .is_some()
+            && log
+                .place(21, "PostUpdate: OverlapStarted this frame")
+                .is_none(),
+    );
+    t.check(
+        "after Ps2Systems::Draw the frame's quads are counted; after Ps2Systems::Present it is shown",
+        facts.drawn[..11].iter().all(|quads| *quads == 0)
+            && facts.drawn[11] == 1
+            && facts.shown == CHECK_FRAME,
     );
     println!(
         "left ran before right {} times, after it {} times",

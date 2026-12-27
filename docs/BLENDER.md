@@ -152,17 +152,59 @@ arrives with it. These are understood by the engine and become components:
 
 | Property | Value | What happens |
 |---|---|---|
-| `SpawnPoint` | anything; text names it | `SpawnPoint` component: where the player starts. A level with several names each (`SpawnPoint` = `north gate`) |
+| `SpawnPoint` | a [switch](#switches-on-and-off); text names it | `SpawnPoint` component: where the player starts. A level with several names each (`SpawnPoint` = `north gate`) |
 | `Rotate` | speed in radians a second | `Rotate`: the object turns about its own up axis |
-| `ColliderMarker` | anything | `ColliderMarker`: part of the level's collision, not drawn |
+| `ColliderMarker` | a [switch](#switches-on-and-off) | `ColliderMarker`: part of the level's collision, not drawn |
 | `PropSpawn` | a prop's name (`Lantern`) | `PropSpawn`: `PROP_Lantern` appears there as its child |
-| `Trigger` | anything, or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
+| `Trigger` | a [switch](#switches-on-and-off), or the text `sphere` | A `Collider` that is a trigger, as large as the object; not drawn |
 | `LevelExit`, `SpawnAt` | a level's name; a spawn point's name (both text) | With `Trigger` on the same object: a door to that level, which puts whoever took it on that spawn point. Read by the game with `LevelExit::from_properties` (one small system); see [Level flow](levels.md#doors-made-in-blender) |
 | `Blend` | the text `add` or `subtract` | `Blend` on the object's meshes: a glow, or shade; see [Glows](#glows) |
 | `ScrollU`, `ScrollV` | speed in turns of the texture a second | `UvScroll`: the object's texture slides across (`ScrollU`) or down (`ScrollV`); for water, lava, belts. See [Effects](effects.md#water-and-other-moving-textures) |
-| `NoFog` | anything | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
-| `NoGrab` | anything (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
-| `Ledge` | anything (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
+| `NoFog` | a [switch](#switches-on-and-off) | `NoFog`: the game's `Fog` leaves the object alone. See [Effects](effects.md#fog) |
+| `NoGrab` | a [switch](#switches-on-and-off) (in a `COL_` collection) | Its edges are never grab points (ledges). See [Grab points](#grab-points) |
+| `Ledge` | a [switch](#switches-on-and-off) (in a `COL_` collection) | The open edges of its floors are grab points too. See [Grab points](#grab-points) |
+
+### Switches: on and off
+
+A property that only switches something on is read the same way wherever it is read,
+by the converter and by the game:
+
+| The property's value | Counts as |
+|---|---|
+| Not there at all | off |
+| A tick box that is not ticked; the number `0`; the text `off`, `no`, `false`, `0`, or nothing at all (capitals and spaces around the word do not matter) | **off**: as if the property were not there |
+| Anything else: a ticked box, any other number, any other text (`on`, `yes`, `sphere`, `north gate`) | **on** |
+
+So a tick box (a property of type Boolean) is the natural way to make one, and
+unticking it switches the thing off without removing the property. The switches are
+`SpawnPoint`, `ColliderMarker`, `Trigger`, `NoFog`, `NoGrab`, `Ledge` and `NoAutoLod`,
+and, of the properties a game registers, `Character`, `MoveIntent`, `FaceMovement` and
+`AimTarget` ([below](#your-own-properties-as-components)). Before 0.13 only `NoGrab`,
+`Ledge` and `NoAutoLod` could be switched off at all, and those took the text `off`
+for on.
+
+In a game's own code the same rule is `Value::is_on()` and `Properties::on("Name")`:
+
+```rust
+fn lamps(new: Query<(Entity, &Properties), Added<Properties>>, mut commands: Commands) {
+    for (entity, properties) in &new {
+        // There, and not switched off.
+        if properties.on("Lit") {
+            commands.entity(entity).insert(Lit);
+        }
+    }
+}
+```
+
+and in a property of your own that is a marker:
+
+```rust
+impl FromProperty for Lit {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        value.is_on().then_some(Lit)
+    }
+}
+```
 
 ![The Custom Properties panel of an empty named DoorZone, with Layers 1, Mask 1, Opens Door and Trigger box](images/blender/properties-trigger.png)
 ![The Custom Properties panel of an empty named Start, with SpawnPoint set to the text north gate](images/blender/properties-spawn-point.png)
@@ -257,8 +299,8 @@ impl FromProperty for Points {
 }
 ```
 
-`Value` has `number()`, `text()` and `is_on()` (a switch, a number other than 0, or
-text other than "" and "false"). A marker with nothing in it returns `Some(Marker)`
+`Value` has `number()`, `text()` and `is_on()` (the [switch rule](#switches-on-and-off): not 0,
+and not `off`, `no` or `false`). A marker with nothing in it returns `Some(Marker)`
 whatever the value. `property_with` takes a function instead of the trait: for a
 component from another crate, or one made two ways from two properties.
 
@@ -525,9 +567,9 @@ Rules for all of them:
 - If the game has a list of its properties (`assets/properties.json`, written by the
   build of a game that registers kinds or properties), every property is checked
   against it: [Checks](workflow/validation.md).
-- "Anything" means the engine only looks at whether the property is there: `SpawnPoint`
-  = 0 is still a spawn point. Remove the property to switch it off. (`NoGrab` and
-  `Ledge` are the exception: 0 or off counts as not there.)
+- A switch is off when it is not there, not ticked, 0, or one of the words `off`, `no`,
+  `false`; anything else is on. One rule for all of them:
+  [Switches: on and off](#switches-on-and-off).
 - An object keeps at most 255 properties, and a name is at most 255 bytes.
 - The eight `Lod…` settings, `NoAutoLod` and `DrawCell` are for the converter and are
   not in the game's `Properties`. They can also be set for a whole game or a kind of

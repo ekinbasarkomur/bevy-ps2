@@ -336,6 +336,19 @@ fn lines(text: &str) -> Vec<&str> {
 /// Every Rust snippet of the chapter is code that is compiled: a run of lines of one of
 /// the examples it quotes, or of this file. (A line of three dots in a snippet stands
 /// for lines left out: the pieces on either side are looked for one by one.)
+/// The pages say that a game with states and no `StatesPlugin` stops while it is built,
+/// with a message that names the plugin. Bevy writes that message; this keeps it true.
+#[test]
+#[should_panic(expected = "Did you forget to add StatesPlugin")]
+fn states_without_the_plugin_stop_with_a_message_that_names_it() {
+    #[derive(States, Default, Clone, Copy, PartialEq, Eq, Hash, Debug)]
+    enum Game {
+        #[default]
+        Title,
+    }
+    App::new().init_state::<Game>();
+}
+
 #[test]
 fn every_snippet_of_the_chapter_is_compiled_code() {
     let sources = [

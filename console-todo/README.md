@@ -117,7 +117,8 @@ Then the rest, in any order:
 | [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
-| [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 29 checks of `examples/lifecycle`, at 50 and at 60 Hz |
+| [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 35 checks of `examples/lifecycle`, at 50 and at 60 Hz |
+| [engine-round.md](engine-round.md) | The round of engine fixes: ordering by name, messages under a pause, what is off the screen, the first-frame jump, removed layers |
 | [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
 | [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |

@@ -17,10 +17,11 @@ Part of [How a game runs](README.md). Shown by `examples/lifecycle`.
 | Move anything else by hand | `Update`: change its `Transform` | It is drawn where you put it, in this frame |
 | Start a tween, an animation, a timer | `Update` or a state's `OnEnter` | The engine moves them on after `Update` |
 | React to a hit, an overlap, a trigger | `Update`, reading `OverlapStarted` | The engine writes it after `Update`: you read it in the next frame |
-| React to "landed", "jumped", an animation's event | `Update`, reading the message | The same: next frame |
+| React to an overlap in the frame it began | `PostUpdate`, `.after(Ps2Systems::LateJobs)` | The engine's late jobs have written it by then ([below](#hits-and-overlaps)) |
+| React to "landed", "jumped", an animation's event | `Update`, reading the message (next frame), or `PostUpdate`, `.after(Ps2Systems::Jobs)` (same frame) | The engine's jobs write these after `Update` |
 | React to "level loaded", a phase of the level flow, a menu's choice | `Update`, reading the message | The engine writes these **before** `Update` (in `PreUpdate`): you read them in the same frame |
-| Place a camera after movement | Use the engine's cameras (`FollowCamera` and the others): they run after the characters have moved | For a camera of your own, see [below](#a-camera-of-your-own) |
-| See where things are **after** the engine moved them this frame | `PostUpdate`, `.after(TransformSystems::Propagate)` | Every `Transform` and `GlobalTransform` is this frame's there |
+| Place a camera after movement | Use the engine's cameras (`FollowCamera` and the others): they run after the characters have moved | For a camera of your own: `PostUpdate`, `.after(Ps2Systems::Jobs)`, see [below](#a-camera-of-your-own) |
+| See where things are **after** the engine moved them this frame | `PostUpdate`, `.after(Ps2Systems::Jobs)` for each thing's own `Transform`; `.after(TransformSystems::Propagate)` for every `GlobalTransform` too | The jobs have moved everything; then transforms are passed down to children |
 | Draw something | Nothing to call: spawn an entity with a `Quad`, `Sprite`, `Text`, `Mesh3d` | The engine draws every such entity in `Last` |
 
 ## The engine's work, in order
@@ -29,15 +30,15 @@ From the engine's code ([`lib.rs`](../../crates/bevy_ps2/src/lib.rs),
 [`jobs.rs`](../../crates/bevy_ps2/src/jobs.rs)), with what `examples/lifecycle` checks
 marked ✔.
 
-| Schedule | The engine | Checked |
-|---|---|---|
-| `First` | Moves `Time` on by the frame. Reads both controller ports; makes the `Gamepad` entities the first time. Drops messages older than a frame | ✔ no `Gamepad` in `Startup`, one in the first `Update`; ✔ a button is "just pressed" for exactly one frame |
-| `PreUpdate` | *Early jobs*: `Levels` unloads and loads a part of a level; `Tiles` loads and gives back tiles; the action map is worked out; and after all of those the level flow: doors taken, the phase, things put on spawn points, `LevelLoaded` and its other messages. As a level (or any scene) is spawned: each object's property components are inserted, then each object's [kind](objects.md#kinds-the-_ready-of-an-object-made-in-blender) is set up (`Kind::setup`, and the hooks of what it returns), then `Ready` is written for the scene, all before `LevelLoaded`. With `UiPlugin`: menus, the fade and the text box move on | ✔ in `examples/doors`: `LevelLoaded` is read in `Update` of the frame the level appears, with the traveller on its spawn point; ✔ in `examples/workflow`: a lamp's kind is set up after `First` and before `Update` of that frame, and `Added<Lamp>`, `Ready` and `LevelLoaded` are all read in its `Update` |
-| *(state changes, `FixedUpdate`, `Update`: the game's)* | Nothing | |
-| `PostUpdate`, first | *Jobs*, in this order: **1.** animations pose objects (`AnimationPlayer`) · **2.** `Rotate` turns them · **3.** characters with a `MoveIntent` walk · **4.** everything else, in the order the game first used each: tweens, `Delay`, `Cooldown`, sprite animations, animation blends and layers, bone attachments, the cameras · **5.** what corrects a finished pose: `FootIk`, `HandIk`; and `Rope`s, whose pins are then where this frame put what holds them | ✔ a tween moves after `Update`; ✔ `Rotate` runs before a tween although the tween came to the game first |
-| `PostUpdate`, then | Transforms are passed down from parents to children: every `GlobalTransform` is set | ✔ after it, the `GlobalTransform` is this frame's |
-| `PostUpdate`, last | *Late jobs*: first, meshes are bent to their bones (`Skin`) and, in a game with a draw distance, the list of what is not drawn is emptied; then collider overlaps are found and their messages written, sounds in the world are placed, and the lists for drawing are made (billboards, copies, `Lod`, tile maps, text, particles, shadows, lights, fog, sky), the cameras' shake and blends; after all of them a `DrawDistance` or `DrawWithin` takes out of this frame's drawing what is too far away (it stays spawned, and moves and collides as before) | ✔ `OverlapStarted` is read in `Update` the frame after |
-| `Last` | Draws the frame, plays its sound, waits for the TV, shows the picture; drives the controllers' motors | ✔ what `Update` or `OnEnter` spawned is drawn in the same frame |
+| Schedule | The engine | Its name | Checked |
+|---|---|---|---|
+| `First` | Moves `Time` on by the frame. Reads both controller ports; makes the `Gamepad` entities the first time. Drops messages older than a frame | `Ps2Systems::ReadInput` (the reading of the controller) | ✔ no `Gamepad` in `Startup`, one in the first `Update`; ✔ a button is "just pressed" for exactly one frame |
+| `PreUpdate` | *Early jobs*: `Levels` unloads and loads a part of a level; `Tiles` loads and gives back tiles; the action map is worked out; and after all of those the level flow: doors taken, the phase, things put on spawn points, `LevelLoaded` and its other messages. As a level (or any scene) is spawned: each object's property components are inserted, then each object's [kind](objects.md#kinds-the-_ready-of-an-object-made-in-blender) is set up (`Kind::setup`, and the hooks of what it returns), then `Ready` is written for the scene, all before `LevelLoaded`. With `UiPlugin`: menus, the fade and the text box move on | `Ps2Systems::EarlyJobs` | ✔ in `examples/doors`: `LevelLoaded` is read in `Update` of the frame the level appears, with the traveller on its spawn point; ✔ in `examples/workflow`: a lamp's kind is set up after `First` and before `Update` of that frame, and `Added<Lamp>`, `Ready` and `LevelLoaded` are all read in its `Update` |
+| *(state changes, `FixedUpdate`, `Update`: the game's)* | Nothing | | |
+| `PostUpdate`, first | *Jobs*, in this order: **1.** animations pose objects (`AnimationPlayer`) · **2.** `Rotate` turns them · **3.** characters with a `MoveIntent` walk · **4.** everything else, in the order the game first used each: tweens, `Delay`, `Cooldown`, sprite animations, animation blends and layers, bone attachments, the cameras · **5.** what corrects a finished pose: `FootIk`, `HandIk`; and `Rope`s, whose pins are then where this frame put what holds them | `Ps2Systems::Jobs` | ✔ a tween moves after `Update`; ✔ `Rotate` runs before a tween although the tween came to the game first |
+| `PostUpdate`, then | Transforms are passed down from parents to children: every `GlobalTransform` is set | Bevy's `TransformSystems::Propagate` | ✔ after it, the `GlobalTransform` is this frame's |
+| `PostUpdate`, last | *Late jobs*: first, meshes are bent to their bones (`Skin`) and, in a game with a draw distance, the list of what is not drawn is emptied; then collider overlaps are found and their messages written, sounds in the world are placed, and the lists for drawing are made (billboards, copies, `Lod`, tile maps, text, particles, shadows, lights, fog, sky), the cameras' shake and blends; after all of them a `DrawDistance` or `DrawWithin` takes out of this frame's drawing what is too far away (it stays spawned, and moves and collides as before) | `Ps2Systems::LateJobs` | ✔ `OverlapStarted` is read in `Update` the frame after, and by a system after the late jobs in the same frame |
+| `Last` | Draws the frame, plays its sound, waits for the TV, shows the picture; drives the controllers' motors | `Ps2Systems::Draw`, then `Ps2Systems::Present` | ✔ what `Update` or `OnEnter` spawned is drawn in the same frame |
 
 A job is on the engine's list only in a game that uses its component: a game with no
 tween has no tween job ([Program size](../inside/program-size.md#2-the-fix-features-become-jobs)).
@@ -126,7 +127,7 @@ A game does not set ranks and cannot change them. What follows from them:
 ## Hits and overlaps
 
 Overlaps are found by a late job, once every entity's place is known, so their messages
-are for the next frame's `Update` ([Messages](messages.md#the-engines-messages-come-a-frame-later)):
+are for the next frame's `Update` ([Messages](messages.md#when-the-engines-messages-arrive)):
 
 ```text
 frame 20   Input: press            asks for a star inside the catcher
@@ -135,35 +136,160 @@ frame 21   Show: hits
              OverlapStarted, sent last frame
 ```
 
-When a frame of delay is too much (a bullet), ask the question yourself, in `Update`,
-with a ray or a sweep against the level ([Collision and movement](../collision.md)).
+To read the message in the frame of the overlap, put the reader after the engine's late
+jobs, by name:
+
+```rust
+                // After the engine has found this frame's overlaps.
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
+```
+
+```rust
+    if started.read().count() > 0 {
+        log.note("PostUpdate: OverlapStarted this frame");
+    }
+```
+
+The example has both readers, and its log of frame 20 ends with the new one's line:
+
+```text
+frame 20   Input: press            asks for a star inside the catcher
+           ...
+           PostUpdate: after transforms
+           PostUpdate: OverlapStarted this frame
+           Last
+frame 21   Show: hits
+             OverlapStarted, sent last frame
+```
+
+Each reader gets each message once, so two systems can read the same overlap, one in
+each place. What such a late reader changes is drawn in this frame (drawing is in
+`Last`), but a `Transform` it moves is not passed down to children until the next
+frame, and the engine's lists for drawing (text, particles, lights) are already made.
+For game logic, `Update` in the next frame is the simpler place.
+
+When a frame of delay is too much **and** the answer must change what moves (a bullet),
+ask the question yourself, in `Update`, with a ray or a sweep against the level
+([Collision and movement](../collision.md)).
 
 ## A camera of your own
 
 The engine's cameras are jobs and run after the characters. A camera you move in
 `Update` sees the character where it was last frame: one frame behind, which shows as a
-small lag at speed. Putting your system in `PostUpdate` does not fix that by itself (see
-the next section). The reliable ways today: use `FollowCamera` (and `CameraPriority`,
-`CameraBlend` for the rest, [Cameras](../camera.md)); or move the character yourself in
-`Update` with `Character::walk` instead of a `MoveIntent`, and place the camera in a
-system chained after that one.
+small lag at speed. Put it after the engine's jobs instead, by name, and before
+transforms are passed down:
 
-## What a game cannot order against
+```rust
+                // Where a camera of the game's own goes: after everything the engine
+                // moves, before transforms are passed down to children.
+                follow_mover
+                    .after(Ps2Systems::Jobs)
+                    .before(TransformSystems::Propagate),
+```
 
-The engine's own systems and job lists have no public names, so a game cannot write
-`.before(..)` or `.after(..)` against them. What you can name is Bevy's
-`TransformSystems::Propagate`. That leaves four places where the order is **open**:
+```rust
+fn follow_mover(
+    movers: Query<&Transform, (With<Mover>, Without<Follower>)>,
+    mut followers: Query<&mut Transform, With<Follower>>,
+) {
+    if let (Ok(mover), Ok(mut follower)) = (movers.single(), followers.single_mut()) {
+        follower.translation = mover.translation;
+    }
+}
+```
 
-| Where | What is not promised |
-|---|---|
-| A game system in `PostUpdate` with no order, or `.before(TransformSystems::Propagate)` | Whether it runs before or after the engine's jobs (tweens, movers, cameras) |
-| A game system in `PostUpdate`, `.after(TransformSystems::Propagate)` | Whether it runs before or after the late jobs (overlaps, lists for drawing). Places are this frame's either way |
-| A game system in `PreUpdate` | Whether it runs before or after the engine's early jobs. A reader of the level flow's messages there gets them in the same frame or the next (measured in `examples/doors`: the next) |
-| A game system in `First` or `Last` | Whether it runs before or after the controller is read, or the frame is drawn |
+The example's follower stands in for a camera: it takes the place of the square that a
+tween moves. In all 50 frames of the round it is exactly on the square when the frame
+is drawn (a check), where a follower moved in `Update` would be 5 pixels behind.
 
-So: **`Update` for nearly everything; `PostUpdate` after `Propagate` only to read this
-frame's places; nothing in `First` and `Last` that changes what is drawn or reads
-"just pressed".** (The examples put their `checks` in `First`. They only read.)
+## Ordering against the engine
+
+`Ps2Systems` names the engine's own systems, so that a game's system can be put on one
+side of them with `.before(..)` and `.after(..)`:
+
+| Name | Schedule | The engine's system |
+|---|---|---|
+| `Ps2Systems::ReadInput` | `First` | Reads the controllers into the `Gamepad`s |
+| `Ps2Systems::EarlyJobs` | `PreUpdate` | The early jobs: levels, tiles, the action map, the level flow; with `UiPlugin`, menus come after it |
+| `Ps2Systems::Jobs` | `PostUpdate`, before `TransformSystems::Propagate` | The jobs: animations, `Rotate`, characters, tweens, timers, cameras |
+| `Ps2Systems::LateJobs` | `PostUpdate`, after `TransformSystems::Propagate` | The late jobs: bones, overlaps, the lists for drawing |
+| `Ps2Systems::Draw` | `Last` | Draws the frame |
+| `Ps2Systems::Present` | `Last`, after `Draw` | Waits for the TV and shows the picture |
+
+All of the example's uses, as they are added to the app:
+
+```rust
+        // On either side of the engine's reading of the controller.
+        .add_systems(
+            First,
+            (
+                pad_early.before(Ps2Systems::ReadInput),
+                pad_read.after(Ps2Systems::ReadInput),
+            ),
+        )
+```
+
+```rust
+        // Ordered against the engine's own work, by name.
+        .add_systems(
+            PostUpdate,
+            (
+                before_jobs.before(Ps2Systems::Jobs),
+                // Where a camera of the game's own goes: after everything the engine
+                // moves, before transforms are passed down to children.
+                follow_mover
+                    .after(Ps2Systems::Jobs)
+                    .before(TransformSystems::Propagate),
+                // After the engine has found this frame's overlaps.
+                hits_now.after(Ps2Systems::LateJobs).after(after_transforms),
+            ),
+        )
+        .add_systems(
+            Last,
+            (
+                count_drawn.after(Ps2Systems::Draw),
+                end_frame.after(Ps2Systems::Present),
+            ),
+        )
+```
+
+What the example measured with them:
+
+| System | Ordered | What it saw |
+|---|---|---|
+| `pad_read` | `.after(Ps2Systems::ReadInput)` | START "just pressed" in frames 10, 30, 40 and 70: the frames it went down |
+| `pad_early` | `.before(Ps2Systems::ReadInput)` | The same presses in frames 11, 31, 41 and 71: the `Gamepad` still held last frame's answer |
+| `before_jobs` | `.before(Ps2Systems::Jobs)` | The square where `Update` saw it, in all 50 frames: nothing has moved yet |
+| `follow_mover` | `.after(Ps2Systems::Jobs)` | The square where the tween put it in this frame |
+| `hits_now` | `.after(Ps2Systems::LateJobs)` | The overlap of frame 20 in frame 20 |
+| `count_drawn` | `.after(Ps2Systems::Draw)` | One quad drawn in frame 11, the frame it was spawned (`FrameStats` read in `First` says so a frame later) |
+| `end_frame` | `.after(Ps2Systems::Present)` | The frame counted as shown, in every frame |
+
+In `examples/doors` the system that moves the game's state along with the level flow is
+ordered after the early jobs, so the state changes in the frame the phase does
+([Levels in the cycle](levels.md#a-state-that-follows-the-level)):
+
+```rust
+        .add_systems(PreUpdate, follow.after(Ps2Systems::EarlyJobs))
+```
+
+Good to know:
+
+- **A name means something only in its own schedule.** `.after(Ps2Systems::Jobs)` on a
+  system in `Update` orders nothing (all of `Update` is before `PostUpdate` anyway).
+- **They are names to order against, not sets to join.** `.in_set(Ps2Systems::Jobs)`
+  and `configure_sets(.., Ps2Systems::Jobs.run_if(..))` do not compile: the engine's
+  systems are not the game's to stop. To stop what the engine moves, stop the clock
+  ([Pausing](pause.md)).
+- **Inside a name the order is the engine's.** Characters walk before cameras, `Rotate`
+  before tweens ([Ranks](#ranks)); a game cannot put a system between two jobs.
+- **They cost nothing unused.** A game that names none has no code for them; the names
+  stand for systems the engine has anyway.
+- **Without an order, nothing is promised**, as everywhere in Bevy: a system in
+  `PostUpdate`, `First` or `Last` that names no side may run before or after the
+  engine's. So: **`Update` for nearly everything; the other schedules only with a name
+  from this table (or `TransformSystems::Propagate`) to stand against.** (The examples
+  put their `checks` in `First` without an order. They only read.)
 
 ## Try changing
 
@@ -171,9 +297,11 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 
 | Change | What happens |
 |---|---|
-| Take `.after(TransformSystems::Propagate)` off `after_transforms` | In the run that was tried, nothing changed: all 29 checks pass, the system still ran after the transforms. Bevy chose that order; nothing promises it for the next build |
-| Move `hits` from `Update` to `PostUpdate`, chained after `after_transforms` | The overlap of frame 20 is still read in frame 21. The system ran before the engine's late jobs, which find the overlaps. A game has no place in the frame that is promised to come after them: read the engine's messages in `Update`, next frame |
-| Take `clock.pause()` out of the pause (`pause_clock`) | The game's own rules stop (they are tied to the state), but the engine's jobs go on: the square slides on across the pause screen and the catcher keeps turning (0.82 radians at the end instead of 0.62). The engine's jobs follow `Time`, not your states |
+| Take `.after(TransformSystems::Propagate)` off `after_transforms` | Two checks fail: "the tween moved the square after Update" and "after transforms, the GlobalTransform is this frame's". In the run that was tried Bevy put the system before the engine's jobs, so it saw the square where `Update` had left it and last frame's `GlobalTransform`. Without an order there is no promise either way |
+| Take `.after(Ps2Systems::Jobs)` off `follow_mover` | The check "a follower placed after Ps2Systems::Jobs is on the square in every frame, not one behind" fails: Bevy ran it before the tween's job, and the follower trailed the square by a frame |
+| Take `.after(Ps2Systems::ReadInput)` off `pad_read` | The check "after Ps2Systems::ReadInput a press is seen in its frame" fails: START is seen in frames 11, 31, 41 and 71, a frame after each press, the same as the system placed before the read |
+| Take `.after(Ps2Systems::LateJobs)` off `hits_now` | In the run that was tried, nothing changed: all 35 checks pass, and the overlap of frame 20 was still read in frame 20. Bevy chose that order; only the name promises it |
+| Take `clock.pause()` out of the pause (`pause_clock`) | Six checks fail. The game's own rules stop (they are tied to the state), but the engine's jobs go on: the square slides on across the pause screen and the catcher keeps turning (0.82 radians at the end instead of 0.62). The engine's jobs follow `Time`, not your states |
 | Put a `Rotate` and a rotation tween on one entity (the example does) | The entity turns only as the tween says: the tween's job runs after `Rotate` and overwrites it. The catcher, with only a `Rotate`, turns 0.62 radians in the same time |
 
 ## Common mistakes
@@ -181,15 +309,21 @@ Each row was tried on `examples/lifecycle` (`./x pc lifecycle --test`).
 - **Reading the result of the engine's movement in `Update`.** It is last frame's.
 - **Fighting a job.** Setting `transform.translation` in `Update` on an entity that a
   tween or a `MoveIntent` also moves: the job runs later and wins.
-- **Waiting for an overlap in the frame of the spawn.** It comes a frame later.
+- **Waiting for an overlap in `Update` in the frame of the spawn.** It comes a frame
+  later there; a reader after `Ps2Systems::LateJobs` gets it in the same frame.
+- **Ordering against a name from another schedule.** It compiles and does nothing.
 - **Putting drawing code somewhere.** There is none: components are drawn.
 
 ## See it in
 
 - [`examples/lifecycle`](../../examples/lifecycle/src/lib.rs): `watch`,
-  `after_transforms`, `hits`; the checks "the tween moved the square after Update",
-  "after transforms", "Rotate runs before tweens", "what a state's OnEnter spawns is
-  drawn in that frame".
+  `after_transforms`, `hits`, `hits_now`, `follow_mover`, `pad_read`; the checks "the
+  tween moved the square after Update", "after transforms", "Rotate runs before
+  tweens", "what a state's OnEnter spawns is drawn in that frame", and the five that
+  begin "after Ps2Systems::" or "before Ps2Systems::".
+- [`examples/doors`](../../examples/doors/src/lib.rs): `follow`, ordered after
+  `Ps2Systems::EarlyJobs`.
+- [Reference: `Ps2Systems`](../reference.md#ps2systems).
 - [`examples/motor`](../../examples/motor/src/lib.rs): characters moved by `MoveIntent`
   with a camera that follows.
 - [`examples/tweens`](../../examples/tweens/src/lib.rs),

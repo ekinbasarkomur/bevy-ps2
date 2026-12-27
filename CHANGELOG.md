@@ -11,7 +11,37 @@ by distance. Built and checked on a PC and the web, and linked for the console; 
 on a console yet**.
 
 ### Added
-<<<<<<< HEAD
+- **A game can order its systems against the engine's: `Ps2Systems`.** The engine's
+  own systems had no public names, so a game could not write `.before(..)` or
+  `.after(..)` against them, and a system in `PostUpdate`, `PreUpdate`, `First` or
+  `Last` ran on whichever side of the engine's work Bevy happened to choose. Six names
+  now stand for them: `Ps2Systems::ReadInput` (the controllers are read, in `First`),
+  `EarlyJobs` (`PreUpdate`), `Jobs` (`PostUpdate`, before transforms are passed down),
+  `LateJobs` (`PostUpdate`, after), `Draw` and `Present` (`Last`).
+
+  ```rust
+  app.add_systems(
+      PostUpdate,
+      (
+          // A camera of the game's own: after movement, in the same frame.
+          my_camera.after(Ps2Systems::Jobs).before(TransformSystems::Propagate),
+          // `OverlapStarted` read in the frame the overlap began.
+          hits.after(Ps2Systems::LateJobs),
+      ),
+  );
+  ```
+
+  So the engine's messages no longer have to be read a frame late: a reader in
+  `PostUpdate` after `Ps2Systems::LateJobs` gets `OverlapStarted` and `OverlapEnded` in
+  the frame they are written, and one after `Ps2Systems::Jobs` gets `Landed`, `Jumped`
+  and animation events (a reader in `Update` gets them the next frame, as before).
+  The names are for ordering only: they cannot be joined or given a condition. The
+  order and the cost of the engine's systems are unchanged, and a game that names none
+  has no code for them: `hello`, `quads` and `rally` are byte for byte the size they
+  were, on the web and for the console. `examples/lifecycle` proves each name with a
+  check (35 checks, from 29), a unit test runs one system on each side of every name,
+  and `docs/lifecycle/engine.md` and the reference say where to use them. **Not run on
+  a console yet.**
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
   entity is a line of up to 32 points moved once a frame by Verlet's method, its
@@ -49,7 +79,6 @@ on a console yet**.
   than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
   the crate, two ropes with the same parameters the same bit for bit every frame, ten
   frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
-=======
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -68,7 +97,6 @@ on a console yet**.
   Rust snippet in the chapter is neither there nor in an example
   (`cargo test -p lifecycle --test pages`). No engine code changed. **Not run on a
   console yet.**
->>>>>>> develop
 - **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
   loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
   around the point given to `center_on` each frame, a part at a time within a time
@@ -636,6 +664,31 @@ on a console yet**.
   on one.
 
 ### Documentation
+- **README and docs brought into line with the code.** Check counts as the examples
+  run them: `selftest` 28 (it said 25), `vu1test` 20 on a PC and 28 on a console (the
+  examples page said 18 and 22), `shades` 1 and `texels` 2 (the README had a dash),
+  `lifecycle` 35, `doors` 16, `layers` 10. Console column: `echoes` and `players` are
+  "not yet" (they were marked as failed; they have not been run), `bigvram` "not yet"
+  (it was empty). The caption under the six pictures no longer says those six have not
+  run on a console (their rows say they passed, on 2026-12-18). "Status and limits" names
+  version 0.12.0 and no longer lists fog and blend modes as missing (they are there, and
+  not yet run on a console). `auto-lod`'s description says 20,160 triangles, as its
+  check does; `docs/time.md` starts the console build with `--release`.
+- **Without `StatesPlugin`: what happens, and why the engine does not add it.** A game
+  that uses Bevy's states adds `bevy_state` and its plugin itself:
+
+  ```rust
+  app.add_plugins((Ps2Plugin, bevy_state::app::StatesPlugin)).init_state::<Game>();
+  ```
+
+  Left out, the program stops while the app is built, and the message names what is
+  missing: "The `StateTransition` schedule is missing. Did you forget to add
+  StatesPlugin or DefaultPlugins before calling init_state?". That message is Bevy's,
+  so nothing was added for it; a test now keeps the pages' claim true
+  (`cargo test -p lifecycle --test pages`). The engine does not add the plugin for
+  you: it would make `bevy_state` a dependency of every game and put a schedule and a
+  system into games that have no states, and a game without states must cost nothing
+  for them. [States](docs/lifecycle/states.md#common-mistakes) says so.
 - New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
   the example line by line, a table of changes to try with what each one does
   (measured in the example), common mistakes, costs and limits.
@@ -734,6 +787,31 @@ on a console yet**.
   an environment variable is not in `docs/settings.md`. No behaviour changed.
 
 ### Changed
+- **Web `quads` is back under its recorded size.** It had been 202 bytes over since the
+  tiles came in, in a game that streams nothing. Of those, 46 are the test in the one
+  function every texture upload goes through, for a stretch of video memory set by
+  `Tiles` (`Screen::take_blocks`): they stay, since taking them out means a second way
+  to upload. The reuse test in the stores, the stores skipping freed places, and the
+  two tests for kept grab points in the level loaders cost nothing (each was taken out
+  alone and the program measured: the same size to the byte). The other 156 were not
+  found. The fix for messages under a pause removed a system of Bevy's from every game,
+  which is far more: web `hello` 28329 (+0), `quads` 1615374 (3841 under the recorded
+  1619215), `rally` 2105842 (3384 under); console `hello` 208969 (+0), `quads` 1556413
+  (1920 under), `rally` 2003909 (768 under). The recorded figures are unchanged.
+- **`LevelLoaded` stays until its level goes.** It was dropped after two frames like
+  any message, so a reader that only runs while the game plays never saw it: the
+  message is written while the level comes in, and play begins a frame or more later.
+  It is now kept until the level is unloaded, and each reader gets it once, whenever
+  it first runs:
+
+  ```rust
+  app.add_systems(Update, greet.run_if(in_state(Game::Playing)));   // gets every level
+  ```
+
+  The other three messages of the level flow are as they were. Nothing for a game
+  without `LevelFlowPlugin`. `examples/doors` checks it (a reader behind
+  `in_state(Game::Playing)`, and never more than one message kept), with a unit test.
+  Guide: [Levels: the phase and the messages](docs/levels.md#the-phase-and-the-messages).
 - **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
   `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
 - **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
@@ -752,6 +830,71 @@ on a console yet**.
   unit).
 
 ### Fixed
+- **Billboards and 2D rectangles off the screen were still sent to the graphics chip.**
+  A `Quad` or a `Sprite` wholly off the screen cost its four or seven register writes
+  every frame, and one far enough off a side **showed up on the other**: the chip's
+  coordinates come round again every 4096 pixels, so a quad 4096 pixels to the right
+  was drawn in the middle. A billboard off the sides was not drawn, but its texture
+  was looked up, it was sorted, and its texture was set on the chip for nothing. All
+  three are now left out as soon as their rectangle is known, before anything else is
+  done for them, and counted: `FrameStats::profile.culled_2d` and
+  `culled_billboards`, beside `culled_meshes`.
+
+  ```rust
+  fn report(stats: Res<FrameStats>) {
+      let skipped = stats.profile.culled_2d + stats.profile.culled_billboards;
+      println!("{skipped} things were off the screen and cost nothing to draw");
+  }
+  ```
+
+  `FrameStats::quads` and `sprites` still count every entity. Two unit tests (one
+  reads the picture: the far quad is not in the middle). The pictures of `sprites`,
+  `pictures` and `extras` are as they were.
+- **A paused clock kept every message until the game went on.** A message is dropped
+  when it is two frames old, but the sign to drop was given by the fixed step, and a
+  clock stopped with `Time<Virtual>::pause()` takes none: a message written during a
+  pause was handed to its reader when the game resumed, however much later (in
+  `examples/lifecycle`, one written in frame 33 was read in frame 40). A frame in which
+  the game's clock has not moved now gives the sign too, so a message lives two frames,
+  paused or not. A message still waits for a fixed step that is slower than the frames,
+  as in Bevy. The engine's own system for this replaces Bevy's two, so every game is a
+  little smaller. Three unit tests, and the check "paused: a message is still dropped
+  after two frames" in `examples/lifecycle`. Guide:
+  [Pausing a game](docs/lifecycle/pause.md#pausing-a-game).
+- **A jump asked for in a character's first frame was not made.** A `Character` only
+  learns that it stands on something by walking, so a `MoveIntent` spawned with
+  `jump: true` (or set in the frame the character appeared) was taken and forgotten.
+  For that one frame the motor now stands the character first, without moving it, and
+  then jumps. In the air nothing changes: it falls as one that asked for nothing. Unit
+  test `a_jump_asked_for_in_the_first_frame_is_made`.
+- **Removing `AnimationLayers` left bones in their last layered pose.** A layer that
+  went out put back the bones it alone had moved; removing the whole component did
+  not, and nothing wrote those bones again. The component's remove hook now puts them
+  back as they stand in the file, and the player poses the rest from the next frame.
+  Unit test `removing_the_layers_puts_back_the_bones_they_alone_moved`; `examples/layers`
+  has a ninth copy that loses its component and a tenth check for it.
+- **A switch from Blender set to "off" was on.** `SpawnPoint`, `ColliderMarker`,
+  `Trigger` and `NoFog` were read by whether the property was there, so an unticked box
+  or the text `off` still switched them on; `NoGrab`, `Ledge` and `NoAutoLod` took the
+  number 0 for off but the texts `off`, `no` and `false` for on. Every switch is now
+  read by one rule, in the converter (`lod.switch_on`) and in the engine
+  (`Value::is_on`, and the new `Properties::on("Name")`): not there, not ticked, the
+  number 0 and the words `off`, `no`, `false`, `0` (in any capitals) are off, anything
+  else is on. `Character`, `MoveIntent`, `FaceMovement` and `AimTarget`, when a game
+  registers them as properties, follow it too. **This changes a level** in which one
+  of these is set to 0 or to one of those words: it was on, and is off now.
+
+  ```rust
+  if properties.on("Lit") { /* there, and not switched off */ }
+  ```
+
+  Guide: [Switches: on and off](docs/BLENDER.md#switches-on-and-off).
+- **`ps2-gs`: `Snapshot::pixel` with an `x` past the width read from the next row.**
+  It panics now, as it did for a row past the last. And **`Packet::len` was 0 for a
+  packet that was not empty** (it counted register writes, so a packet of image data
+  alone had no length): `len` is now the size in quadwords, 0 exactly when `is_empty`,
+  and the count of register writes is the new `Packet::writes`. Four unit tests. No
+  picture changed: the six reference checksums are as they were.
 - **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
   The window library cannot hold the pointer, so at the screen's edge the mouse used to
   stop turning the right stick. Now, while the game has the mouse (after a click, until
