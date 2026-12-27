@@ -531,7 +531,7 @@ struct RawMesh {
 }
 
 impl RawMesh {
-    #[inline]
+    #[inline(always)]
     fn into_mesh(mut self) -> Mesh {
         let (positions, triangles) = (
             core::mem::take(&mut self.positions),
@@ -541,7 +541,7 @@ impl RawMesh {
     }
 
     /// Gives the mesh made of these positions and triangles all the rest.
-    #[inline]
+    #[inline(always)]
     fn dress(self, mut mesh: Mesh) -> Mesh {
         if !self.normals.is_empty() {
             mesh = mesh.with_normals(self.normals);
@@ -669,7 +669,7 @@ struct Counts {
 
 /// The start of a scene file: the counts, the textures and the materials. The meshes
 /// come next, one by one ([`parse_mesh`]), then all the rest ([`parse_rest`]).
-#[inline]
+#[inline(always)]
 fn parse_head(r: &mut Reader) -> Result<(Parsed, Counts), SceneError> {
     if r.bytes(4)? != b"P2SC" || r.u16()? != 3 {
         return Err(SceneError::Format);
@@ -720,7 +720,7 @@ fn parse_head(r: &mut Reader) -> Result<(Parsed, Counts), SceneError> {
 }
 
 /// The next mesh of a scene file with `materials` materials.
-#[inline]
+#[inline(always)]
 fn parse_mesh(r: &mut Reader, materials: usize) -> Result<RawMesh, SceneError> {
     let material = r.u16()? as usize;
     let (corners, triangle_count) = (r.u16()? as usize, r.u16()? as usize);
@@ -779,7 +779,7 @@ fn parse_mesh(r: &mut Reader, materials: usize) -> Result<RawMesh, SceneError> {
 }
 
 /// What comes after the meshes: objects, animations, armatures, events and the cell.
-#[inline]
+#[inline(always)]
 fn parse_rest(r: &mut Reader, parsed: &mut Parsed, counts: Counts) -> Result<(), SceneError> {
     let meshes = &parsed.meshes;
     let (object_count, clip_count, skin_count) = (counts.objects, counts.clips, counts.skins);
@@ -967,7 +967,7 @@ impl SceneData {
 
 impl Parsed {
     /// A trigger with a mesh is as large as the box around that mesh.
-    #[inline]
+    #[inline(always)]
     fn size_triggers(&mut self) {
         for object in &mut self.objects {
             if !is_trigger(object) {
@@ -1170,7 +1170,7 @@ impl Job {
     }
 
     /// The second half of [`Job::accept`], once nothing needs the meshes' corners any more.
-    #[inline]
+    #[inline(always)]
     fn take_over(&mut self, mut parsed: Parsed) -> u32 {
         // Meshes of collision-only objects and of triggers are never drawn: they are not
         // handed over.
@@ -1206,7 +1206,7 @@ impl Job {
     }
 
     /// The scene, once its textures, meshes and props are loaded.
-    #[inline]
+    #[inline(always)]
     fn scene_data(&mut self) -> SceneData {
         let parsed = self.parsed.take().unwrap();
         let textures = &self.textures;
@@ -2636,7 +2636,7 @@ impl Collision {
 
     /// The first part of [`Collision::from_triangles_with_cell`]: the grid, with no triangle
     /// in it yet.
-    #[inline]
+    #[inline(always)]
     fn with_empty_cells(mut triangles: Vec<[Vec3; 3]>, cell: f32) -> Collision {
         // (Also catches a cell that is not a number.)
         let asked = if cell >= 0.5 { cell.min(32.0) } else { CELL };
@@ -2668,7 +2668,7 @@ impl Collision {
     }
 
     /// Puts the triangles with these numbers in the cells they touch.
-    #[inline]
+    #[inline(always)]
     fn fill_cells(&mut self, numbers: core::ops::Range<usize>) {
         let (low, size, cell_size) = (self.origin, self.size, self.cell);
         let cell = |v: f32| ((v / cell_size) as usize).min(63);
