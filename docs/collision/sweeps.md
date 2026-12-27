@@ -126,6 +126,12 @@ Things to know:
 - A sweep is exact, not stepped: it does not test places along the way, it works out
   the touch.
 
+**For a blade or a ball in flight you do not write this yourself.** A
+[`Hitbox`](../reference.md#hitbox) on the blade sweeps it each frame, once a target a
+swing, and carries the damage; a [`Projectile`](../reference.md#projectile) does the same
+for a ball. See [Hits](../hits.md). The calls on this page are what they use underneath,
+and stay for questions of your own.
+
 ### Try changing
 
 Edits to `examples/sweeps/src/lib.rs`; `./x pc sweeps --run` to look,

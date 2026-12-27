@@ -525,6 +525,11 @@ this for you when it is given the level.
 These rays see the level only. For "did the shot hit an enemy, and which one", ask a
 [hit query](aim.md): the same ray against the level and the colliders together.
 
+The engine's [`FollowCamera`](reference.md#followcamera) does this for you when it is
+given the level. And "can this guard see the player", with a range, a cone, a memory and a
+message when it changes, is the [`LineOfSight`](sight.md) component: a guard needs no ray
+of its own.
+
 ### Try changing
 
 Edits to `examples/bumps/src/lib.rs`; `git checkout examples/bumps` puts it back.

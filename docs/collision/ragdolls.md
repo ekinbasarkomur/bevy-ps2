@@ -326,6 +326,9 @@ A figure of boxes goes limp at the top of four steps, tumbles down them, comes t
 dragged up by its head, is let go, and is pulled back to its feet, where its animation
 takes over. Beside the steps a chain swings down from a pin and comes to hang.
 
+![The example on screen: the figure lies on the steps, limp; a chain of dark links hangs at the right; the text says LIMP, R2: DRAG, TRIANGLE: GET UP, STRETCH 0.0 %](../images/examples/ragdoll.png)
+*Frame 110: 80 frames after it went limp.*
+
 ### Run it
 
 | Where | Command |
