@@ -17,7 +17,7 @@ layer at weight 0; the aim alone; walk, aim and a breath added on top.*
 A layer is in a numbered slot; the game chooses the numbers. A mask can be a constant.
 These are the names `examples/layers` gives its two slots and its mask:
 
-From `examples/layers/src/lib.rs`, lines 46-52:
+From `examples/layers/src/lib.rs`, lines 52-58:
 
 ```rust
 /// The layer slots: the game numbers its own.
@@ -29,17 +29,19 @@ const UPPER: BoneMask = BoneMask::from_bone("Torso");
 const FADE: f32 = 0.5;
 ```
 
-The component goes on the entity the character is spawned under, here on three of the
-five copies:
+The component goes on the entity the character is spawned under. The example has nine copies
+of its figure (five in front, four behind), and all but two get it:
 
-From `examples/layers/src/lib.rs`, lines 123-133:
+From `examples/layers/src/lib.rs`, lines 137-149:
 
 ```rust
-    for n in 0..5 {
-        let mut entity = commands.spawn((
-            Place(n),
-            Transform::from_xyz((n as f32 - 2.0) * 1.3, 0.0, 0.0),
-        ));
+    for n in 0..COPIES {
+        let at = if n < 5 {
+            Vec3::new((n as f32 - 2.0) * 1.3, 0.0, 0.0)
+        } else {
+            Vec3::new((n as f32 - 6.0) * 1.3, 0.0, -1.6)
+        };
+        let mut entity = commands.spawn((Place(n), Transform::from_translation(at)));
         if n != 1 && n != 3 {
             entity.insert(AnimationLayers::new());
         }
@@ -52,7 +54,7 @@ And once the players are there, each copy is started. `walk`, `aim` and `breathe
 animation numbers from `scenes.animation`; `layers` is the copy's `AnimationLayers`, if
 it has one:
 
-From `examples/layers/src/lib.rs`, lines 174-191:
+From `examples/layers/src/lib.rs`, lines 190-212:
 
 ```rust
     for (copy, mut player, layers) in &mut copies {
@@ -65,6 +67,9 @@ From `examples/layers/src/lib.rs`, lines 174-191:
             2 => {
                 layers.layer(AIM, aim, 0.0, UPPER);
             }
+            5.. => {
+                layers.layer(AIM, aim, 1.0, UPPER);
+            }
             _ => {
                 layers.layer(AIM, aim, 1.0, UPPER);
                 layers
@@ -73,6 +78,8 @@ From `examples/layers/src/lib.rs`, lines 174-191:
             }
         }
     }
+    story.started = true;
+}
 ```
 
 - The **player** plays the base: "Walk" for the legs and everything else.
@@ -87,6 +94,7 @@ From `examples/layers/src/lib.rs`, lines 174-191:
 - **Copy 4** has two layers. Each goes over the result of the slots before it: first
   the aim on the upper body, then a breath on every bone (`BoneMask::all()`), in
   **additive** mode.
+- **Copies 5 to 8** (behind) start with the aim at weight 1, to lose it later.
 
 ## Masks
 
@@ -146,10 +154,13 @@ A layer has its own `time`, `speed` and `repeat`, as a player has.
   is under way.
 - `in_step = true` keeps the layer as far through its animation as the player is
   through its own (as a blend's `in_step`); `speed` is then not used.
-- `stop()` ends a layer; `layers.stop_all()` ends them all. `layers.get(slot)` and
-  `get_mut(slot)` give a layer that has been made, to read or to change:
+- `stop()` ends a layer; `layers.stop_all()` ends them all. However a layer goes out (eased to
+  0, set to 0, stopped, or the whole `AnimationLayers` component removed), the bones that only
+  it moved go back to where they stand in the file: it leaves no pose behind.
+- `layers.get(slot)` and `get_mut(slot)` give a layer that has been made, to read or to
+  change:
 
-From `examples/layers/src/lib.rs`, lines 208-214:
+From `examples/layers/src/lib.rs`, lines 227-233:
 
 ```rust
         if copy.0 == 0
@@ -220,7 +231,8 @@ files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`layers`](#the-layers-example) | `AnimationLayers` at `examples/layers/src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 | An aim on the bones under `Torso` over a walk, eased in; the same at weight 0; and an additive breath on every bone |
+| [`layers`](#the-layers-example) | `AnimationLayers` at `examples/layers/src/lib.rs` line 145; `BoneMask` at line 56; `LayerMode` at line 207 | An aim on the bones under `Torso` over a walk, eased in; the same at weight 0; and an additive breath on every bone |
+| [`states`](states.md#the-states-example) | `AnimationLayers` at `examples/states/src/lib.rs` line 367; `BoneMask` at line 67 | An aim on the bones under `Torso`, brought in and out by the state of the upper body |
 
 ## What it costs
 
@@ -237,10 +249,12 @@ files; the words looked for are the ones in this sentence):
 
 ### What it shows
 
-Animation layers, with the proof beside them: five copies of one figure in a row.
+Animation layers, with the proof beside them: five copies of one figure in a row at the
+front, and four more behind them that lose their layer halfway through.
 
 ![Five box figures in a row on grass, two lines of text above them: AIM LAYER 1.00 and BREATH 1.00](../images/examples/layers.png)
-*Copies 1 to 5, from the left.*
+*Copies 1 to 5, from the left. (The picture is from before the four copies behind them were
+added.)*
 
 | Copy | Plays | Why it is there |
 |---|---|---|
@@ -249,6 +263,7 @@ Animation layers, with the proof beside them: five copies of one figure in a row
 | 3 | "Walk", and the same layer held at weight 0 | Must be copy 2 exactly |
 | 4 | "Aim" alone, on the whole body | What the upper body of copy 1 must match |
 | 5 | As copy 1 at weight 1, and a second layer that adds "Breathe" on every bone | Additive mode |
+| 6 to 9, behind | "Walk", with the aim layer at weight 1 until frame 150. Then it goes: eased out over 0.3 seconds, set to 0 at once, stopped, and for the ninth the whole component is removed | From then on each must be copy 2 exactly: a layer that is gone leaves nothing behind |
 
 The two lines of text show the weight of copy 1's aim and of copy 5's breath.
 
@@ -292,7 +307,7 @@ converts the new file.
 
 Everything is in `examples/layers/src/lib.rs`.
 
-From `examples/layers/src/lib.rs`, lines 99-106:
+From `examples/layers/src/lib.rs`, lines 113-120:
 
 ```rust
     App::new()
@@ -300,21 +315,21 @@ From `examples/layers/src/lib.rs`, lines 99-106:
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (start, controls, hud))
+        .add_systems(Update, (start, controls, take_out, hud))
         .add_systems(First, (watch, checks).chain())
         .run();
 ```
 
-**`setup`** (in `Startup`) makes the ground, loads the figure, spawns the five copies
+**`setup`** (in `Startup`) makes the ground, loads the figure, spawns the nine copies
 (quoted under [Animation layers](#animation-layers)), a camera and the two lines of
 text. `Place(n)` on each copy says which one it is.
 
-**`start`** (in `Update`) waits until all five players exist, then starts them in one
+**`start`** (in `Update`) waits until all nine players exist, then starts them in one
 frame, so that every animation is as far through as the others; the checks depend on
 that. It is the third quote under [Animation layers](#animation-layers). A missing
 animation stops the game with a message, not silently:
 
-From `examples/layers/src/lib.rs`, lines 168-173:
+From `examples/layers/src/lib.rs`, lines 184-189:
 
 ```rust
     let number = |name: &str| {
@@ -328,10 +343,38 @@ From `examples/layers/src/lib.rs`, lines 168-173:
 **`controls`** eases the two layers in and out with `get_mut` and `fade_to` (quoted
 above). **`hud`** reads `layer.weight` every fifth frame and writes it on screen.
 
+**`take_out`** runs every frame and does its work in one, frame 150: the four copies at the
+back lose their aim layer, each another way:
+
+From `examples/layers/src/lib.rs`, lines 255-274:
+
+```rust
+        if copy.0 == 8 {
+            // The component itself goes: the bones only its layer moved go back too.
+            commands.entity(entity).remove::<AnimationLayers>();
+            continue;
+        }
+        let Some(layer) = layers.get_mut(AIM) else {
+            continue;
+        };
+        match copy.0 {
+            5 => {
+                layer.fade_to(0.0, 0.3);
+            }
+            6 => {
+                layer.fade_to(0.0, 0.0);
+            }
+            7 => layer.stop(),
+            _ => {}
+        }
+    }
+}
+```
+
 **`watch`** (in `First`, every frame up to 300) is the proof. It reads the `Transform`
 of a bone of a copy by name:
 
-From `examples/layers/src/lib.rs`, lines 257-260:
+From `examples/layers/src/lib.rs`, lines 318-321:
 
 ```rust
     let bone = |copy: usize, name: &str| -> Option<Transform> {
@@ -344,7 +387,7 @@ and compares. From the first frame, every bone of copy 3 must **equal** the same
 copy 2. Once copy 1's fade is over, its six bones under the mask are compared with copy
 4's and its other eight with copy 2's:
 
-From `examples/layers/src/lib.rs`, lines 282-295:
+From `examples/layers/src/lib.rs`, lines 356-369:
 
 ```rust
     for name in MASKED {
@@ -371,7 +414,7 @@ plus the distance in metres. For the breath, `watch` works out the turn that tak
 
 ### What it checks
 
-8 checks (`./x pc layers --test`); the program prints each with `ok` or `FAIL`:
+10 checks (`./x pc layers --test`); the program prints each with `ok` or `FAIL`:
 
 - the mask from "Torso" picked the torso, the head and the four arm bones
 - the aim layer eased in and holds at weight 1
@@ -380,6 +423,8 @@ plus the distance in metres. For the breath, `watch` works out the turn that tak
 - bones outside the mask follow the base (1e-4)
 - a layer at weight 0 leaves the base exactly as it is
 - the additive breath turns the torso up to 4 degrees, about its x axis only
+- a layer taken out leaves no pose behind: eased out, at once, or stopped (1e-6)
+- removing the whole AnimationLayers component leaves no pose behind either (1e-6)
 - something was drawn
 
 What they prove:
@@ -397,6 +442,9 @@ What they prove:
 - **"the additive breath…"**: copy 5's torso was turned from copy 1's by up to 0.0694
   rad (4 degrees is 0.0698), about x only: the breath was added to the aim, not put in
   its place.
+- **The two about a layer that is gone**: from frame 150 on, on more than a hundred frames,
+  the upper bodies of the four copies behind were the walk alone, to within 0.000001. "Walk"
+  does not key the head, so a layer that left its last pose would leave the head tipped.
 
 ### Ideas to change
 
@@ -414,20 +462,20 @@ Others:
 
 | Feature or property | Where in this example |
 |---|---|
-| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 146 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 162; `.animation` at line 170 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 170 |
-| [Bone names](bones.md#bone-names) | `BoneMask` at `src/lib.rs` line 50; `.entity_named` at line 258 |
-| [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
+| [Text](../2d/text.md) | `Text` at `src/lib.rs` line 162 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 178; `.animation` at line 186 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 186 |
+| [Bone names](bones.md#bone-names) | `BoneMask` at `src/lib.rs` line 56; `.entity_named` at line 319 |
+| [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 145; `BoneMask` at line 56; `LayerMode` at line 207 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Layered.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 100 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 111; `SceneId` at line 74 |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 114 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 125; `SceneId` at line 83 |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Layered.glb` |
-| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 197 |
-| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 198; `GamepadButton` at line 209 |
-| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 201 |
-| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 117; `Camera3d` at line 136 |
-| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 337 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 216 |
+| [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 217; `GamepadButton` at line 228 |
+| [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 220 |
+| [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 131; `Camera3d` at line 152 |
+| [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 411 |
 - **Engine types:** [`AnimationLayers`](../reference.md#animationlayers),
   [`AnimationPlayer`](../reference.md#animationplayer),
   [`BoneMask`](../reference.md#bonemask), [`Camera3d`](../reference.md#camera3d),

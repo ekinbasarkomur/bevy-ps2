@@ -133,6 +133,7 @@ in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `AnimationBlend` at `examples/extras/src/lib.rs` line 300 | Holds the fish half "Idle", half "Swim" in step, then cross-fades "Swim" into "Roll"; three checks measure it |
+| [`states`](states.md#the-states-example) | `AnimationBlend` at `examples/states/src/lib.rs` line 366 | The cross-fade of the walk, the run and the jump, driven by the tables |
 
 ### What it costs
 
@@ -260,6 +261,8 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 | Counts the fish's "Beat" and "Over" from Blender and "Sway" from code, and checks that each came once each time |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `AnimationEvents` at `examples/hitboxes/src/lib.rs` line 170 | Two moments of the cut switch the hit area on and off |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `AnimationEvents` at `examples/reactions/src/lib.rs` line 384; `AnimationEvent` at line 550 | A step sounds as the foot lands |
 
 ### What it costs
 
@@ -404,6 +407,8 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` | `Event.Swim.Beat` and `Event.Roll.Over` on the armature `LumenRig`; the example counts the messages and checks that they are in the file |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `"Event.` at `examples/hitboxes/make-assets.py` line 33 | `hit_on` and `hit_off` on the animation `Slash` |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `"Event.` at `examples/reactions/make-assets.py` line 30 | `StepL` and `StepR` on the animation `Walk` |
 
 ### Limits and messages
 

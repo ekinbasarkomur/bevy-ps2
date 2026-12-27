@@ -131,9 +131,12 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`draw-distance`](../draw-distance.md#the-draw-distance-example) | `Skin` at `examples/draw-distance/src/lib.rs` line 556 | Its checks look at the reed's skin while it is out of range |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `Skin` at `examples/extras/src/lib.rs` line 427 | Measures how wide the fish bends while two animations are mixed |
+| [`occluders`](../occluders.md#the-occluders-example) | `Skin` at `examples/occluders/src/lib.rs` line 728 | Its checks look at the reed's skin while it is hidden |
 | [`puppet`](#the-puppet-example) | `Skin` at `examples/puppet/src/lib.rs` line 196 | Shows the bone count, and measures with `bounds()` how far each animation bends the fish |
 | [`scene`](../examples/scene.md) | `Skin` at `examples/scene/src/lib.rs` line 255 | The flag: 24 triangles on four bones, checked to be bent and to keep moving |
+| [`workflow`](../workflow/example.md#the-workflow-example) | `Skin` at `examples/workflow/src/lib.rs` line 343 | Its checks: each guard's meshes have their skin |
 
 The figures of `climb`, `feet` and `layers` are boned meshes too; their code never
 names `Skin`, because there is nothing to do with one.
@@ -214,7 +217,7 @@ Bones cannot be made in code either; they come with the file. Code finds them. W
 player of the scene's root, `entity_named` is a lookup in a sorted list, with no walk
 over entities:
 
-From `examples/layers/src/lib.rs`, lines 257-260:
+From `examples/layers/src/lib.rs`, lines 318-321:
 
 ```rust
     let bone = |copy: usize, name: &str| -> Option<Transform> {
@@ -285,8 +288,12 @@ the words looked for are the ones in this sentence):
 | [`climb`](../climbing/climb.md#the-climb-example) | `.entity_named` at `examples/climb/src/lib.rs` line 544 | Finds `LowerArm.L` and `LowerArm.R` to measure where the hands are |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `BoneAttachment` at `examples/extras/src/lib.rs` line 310 | Hangs a box on the fish's bone `Fin` |
 | [`feet`](../ik.md#the-feet-example) | `.entity_named` at `examples/feet/src/lib.rs` line 349 | Finds `Foot.L` and `Foot.R` to measure each foot's gap to the floor |
-| [`layers`](layers.md#the-layers-example) | `BoneMask` at `examples/layers/src/lib.rs` line 50; `.entity_named` at line 258 | A mask from `Torso` and all under it; the checks compare the copies' bones by name |
-| [`levels`](../levels/example.md#the-levels-example) | `.entity_named` at `examples/levels/src/lib.rs` line 384 | Not a bone: finds the level's object `Hut`, to show that any object's name works |
+| [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `.entity_named` at `examples/hitboxes/src/lib.rs` line 254 | The hit area hangs on the bone `Blade` |
+| [`layers`](layers.md#the-layers-example) | `BoneMask` at `examples/layers/src/lib.rs` line 56; `.entity_named` at line 319 | A mask from `Torso` and all under it; the checks compare the copies' bones by name |
+| [`levels`](../levels/example.md#the-levels-example) | `.entity_named` at `examples/levels/src/lib.rs` line 393 | Not a bone: finds the level's object `Hut`, to show that any object's name works |
+| [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `.entity_named` at `examples/ragdoll/src/lib.rs` line 639 | Finds the bone each limb of the ragdoll moves |
+| [`reactions`](../hits/reactions.md#the-reactions-example) | `.entity_named` at `examples/reactions/src/lib.rs` line 472 | The steps' sound comes from `FootL` |
+| [`states`](states.md#the-states-example) | `BoneMask` at `examples/states/src/lib.rs` line 67; `.entity_named` at line 657 | The upper body, from `Torso` up, plays the aim |
 
 ### Limits and messages
 
