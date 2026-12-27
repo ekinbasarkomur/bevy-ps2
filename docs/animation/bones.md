@@ -478,14 +478,14 @@ and [Bones and skins](#bones-and-skins) have more edits to this example. Others:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 120 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
-| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Tank.glb` |
-| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 137; `.animation` at line 181 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 181 |
 | [Bones and skins](#bones-and-skins) | `Skin` at `src/lib.rs` line 196 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 88 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 98; `SceneId` at line 55 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Tank.glb` |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 132 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 135; `GamepadButton` at line 154 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 144 |

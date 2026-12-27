@@ -173,13 +173,13 @@ What they prove:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 134 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 102 |
-| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Statue.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/lod.toml` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 90 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 102 |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Statue.glb` |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 146 |
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 86 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 87 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 87 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 189 |
 | [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 123 |
 | [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 154; `lods_from_names` at line 95 |
@@ -505,13 +505,13 @@ the constants at the top of `src/lib.rs` say the same; that is what they are for
 |---|---|
 | [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 287; `TextureId` at line 250 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 294 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 184; `SceneId` at line 184 |
-| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Urns.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/lod.toml` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 171 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 184; `SceneId` at line 184 |
+| [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Urns.glb` |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 312 |
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 167 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 168 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 168 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 351 |
 | [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 319; `lods_from_names` at line 177 |
 | [`<name>_LOD1`, `_LOD2`, `_LOD3` object names](../lod.md#name_lod1-_lod2-_lod3-object-names) | `"_LOD` at `src/lib.rs` line 192; `lods_from_names` at line 177 |

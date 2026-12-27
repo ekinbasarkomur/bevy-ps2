@@ -9,7 +9,8 @@ units, DMA, the graphics chip and the I/O processor are; how a picture and a sou
 from your code to the TV; how much memory there is and where it goes; and why this
 engine does some things the way it does (small programs, `f32` only, baked light,
 textures with 256 colours). You do not need any of it to make your first game, but it
-explains almost every rule in the other guides.
+explains almost every rule in the other chapters. Words that come back all through the
+book are also in the [Glossary](glossary.md), one line each.
 
 On this page: [one frame, start to finish](#one-frame-start-to-finish) ·
 [the whole machine](#the-whole-machine-in-one-picture) ·
@@ -63,6 +64,9 @@ of a second) of one frame of a PAL game made with this engine, such as `examples
 8. **At the next vertical blank** the finished picture is shown and the one shown so far
    becomes the next one to draw into. Then it all starts again.
 
+![A frame on the console: game systems, the bevy_ps2 renderer, packets in main memory, DMA, VU1 for 3D, the GS, the TV](images/frame-flow.svg)
+*Steps 3 to 6 as a path: from the game's systems to the TV.*
+
 In `rally`, steps 2 to 7 take **6.6 ms of the 20** (measured on a console; see
 [Performance](performance.md#what-things-cost)). If they took more than 20, nothing
 would break: the picture would be shown one vertical blank later, and the game would run
@@ -81,7 +85,7 @@ cards, the disc, USB, the network) is connected to it.
 | Part | What it is | Its memory | Its speed |
 |---|---|---|---|
 | EE core (R5900) | The main processor: runs your game | 32 MB main RAM, shared by everything in the EE | 294.912 MHz |
-| VU0 | Vector unit 0: four-float maths, next to the core | 4 KB for its program, 4 KB for data | as the core |
+| VU0 | Vector unit 0: four-float maths, as a part of the core | 4 KB for its program, 4 KB for data | as the core |
 | VU1 | Vector unit 1: four-float maths, feeds the graphics chip | 16 KB for its program, 16 KB for data | as the core |
 | DMAC | DMA controller: copies data between memory and the units | none | half the core's clock (the bus) |
 | GS | Graphics Synthesizer: draws pixels | 4 MB video memory | 147.456 MHz |
@@ -168,7 +172,8 @@ And it makes float maths faster: the compiler does not trust this FPU, so it tur
 every `a * b` into a call to a small routine; the tool puts the one multiply
 instruction back in place of the call. Without the tool, an ordinary float comparison
 somewhere in Bevy or in your game could stop the console, and you would have no way to
-tell which. [Bevy on the PS2](bevy-on-ps2.md) tells that story in full.
+tell which. [Rust on the R5900](inside/rust-on-the-r5900.md#5-floats-an-fpu-that-is-not-quite-standard)
+tells that story in full.
 
 ### 128-bit instructions
 
@@ -176,7 +181,8 @@ The R5900's registers (the core's own tiny set of variables) are 128 bits wide, 
 has *multimedia instructions* that work on all 128 bits at once: four 32-bit numbers
 added to four others in one instruction, for example. Rust's compiler does not write
 these by itself, and the engine does not use them by hand; they are mentioned so that
-the word "128-bit" in the console's descriptions makes sense.
+the word "128-bit" in the console's descriptions makes sense. (The engine's four-float
+maths goes to VU0 instead, see below.)
 
 ## The two vector units: VU0 and VU1
 
@@ -203,7 +209,7 @@ Each vector unit has:
 | Data memory | 4 KB | 16 KB |
 | Can be used as part of the core | yes (*macro mode*) | no |
 | Sends its results straight to the graphics chip | no | yes (PATH1, below) |
-| In this engine | planned | transforms and lights every 3D mesh |
+| In this engine | does the matrix maths of transforms, bones and cut meshes, in macro mode | transforms and lights every 3D mesh |
 
 ### VU1: what this engine does with it today
 
@@ -228,27 +234,34 @@ triangles in 2.5 ms (measured on a console).
 
 On a PC and in a browser there is no VU1, so the same steps are done by a Rust function
 written to match the program step by step (`ps2_gs::vu1::reference`), and
-`examples/vu1test` checks on a console that the two agree bit for bit. More in
-[Architecture](ARCHITECTURE.md#the-vector-unit-vu1).
+[`vu1test`](measuring/pictures.md#the-vu1test-example) checks on a console that the two agree
+bit for bit. More in [Architecture](ARCHITECTURE.md#the-vector-unit-vu1).
 
-### VU0: what it can do, and what is planned
+### VU0: what it can do, and what this engine does with it
 
 VU0 can work in two ways:
 
 - **Macro mode**: VU0 acts as part of the core (its *coprocessor 2*). The core's own
   program contains VU0 instructions, and they run as if they were the core's. Good for
-  short pieces of maths in the middle of ordinary code: multiplying a matrix, a cross
-  product, normalising a vector.
+  short pieces of maths in the middle of ordinary code: multiplying a matrix by a
+  matrix or by a vector.
 - **Micro mode**: VU0 runs a small program of its own from its 4 KB of micro memory,
   while the core does something else.
 
-This engine does **not use VU0 yet**. Using it is planned: Bevy's maths (positions,
-rotations, matrices) would reach VU0 through small functions in the engine. VU0 wants
-its data in whole quadwords that start at a multiple of 16 bytes. A `Vec3` (three
-floats, 12 bytes) does not fit that; a `Vec3A` or a `Vec4` (16 bytes) does. That is
-why the memory layout of Bevy's `Transform` (where its position, rotation and scale
-lie) is being prepared for VU0, and why new code that does a lot of maths, such as
-collision and particles, is written with 16-byte types.
+This engine uses VU0 in **macro mode**, in three places, on the console only: where a
+child's place in the world is worked out from its parent's (every entity under another
+that moved), for the bones of skinned meshes, and for meshes the core must cut at the
+edge of the view. A game can call the same functions (`ps2_rt::vu0`) for its own maths;
+on a PC and the web they do the ordinary maths with the same result. It was measured on
+a console: each function runs 3 to 18 times faster than on the FPU, and a frame's work
+is 12.8 % less in `puppet` and 4.3 % less in `rally`. Micro mode is not built.
+[Vector maths on VU0](vu0.md) is the chapter.
+
+VU0 wants its data in whole quadwords that start at a multiple of 16 bytes. A `Vec3`
+(three floats, 12 bytes) does not fit that; a `Vec3A` or a `Vec4` (16 bytes) does. That
+is why the engine changes the memory layout of Bevy's `Transform` (where its position,
+rotation and scale lie), and why code that does a lot of maths, such as collision and
+particles, is written with 16-byte types.
 
 ## DMA and the GIF: moving data without the CPU
 
@@ -342,8 +355,9 @@ colours.
   ([why](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)).
 - **Blend** a pixel with what is already there, by one fixed formula
   `((A − B) × C >> 7) + D`, which gives transparency, adding (glows) and subtracting
-  (shade) ([Effects](effects.md)).
-- **Fog**: mix each pixel with one fog colour by an amount given per corner.
+  (shade) ([Blend modes](effects/blend-modes.md)).
+- **Fog**: mix each pixel with one fog colour by an amount given per corner
+  ([Fog by distance](effects/fog.md)).
 - **Test** each pixel's depth and its alpha, and skip it (cut-outs such as leaves).
 
 It does all that very fast: Sony's own figure is about 2.4 billion pixels a second
@@ -360,8 +374,8 @@ without a texture, and 1.2 billion with one. A full PAL screen is 327,680 pixels
   (painted into the corners' colours) and only moving things are lit while the game
   runs ([Light, shadows and sky](lighting.md)).
 - **No large textures.** The chip's registers allow up to 1024 × 1024; this engine
-  takes up to 512 × 512, and sides must be powers of two (32, 64, 128, ...). The build
-  pads other sizes.
+  takes up to 512 × 512, and sides must be powers of two (32, 64, 128, ...). A picture
+  of another size is padded to the next power of two ([Pictures](2d/pictures.md)).
 - **Little memory.** 4 MB holds the pictures and only some hundreds of KB of
   textures at a time; there is no "the rest stays in RAM and is fetched when needed".
   Textures are loaded per level and freed together
@@ -419,19 +433,23 @@ find out about memory without a console ([Three platforms](PLATFORMS.md)).
 ### Why the size of the program matters here
 
 On a PC nobody counts the size of a program. Here every byte of code is a byte less for
-the game's data, and the 4 MiB limit is real. This engine's console programs are 2 to
-4 MB:
+the game's data, and the 4 MiB limit is real. This engine's console programs are 1.6 to
+3.4 MB:
 
 | Program | RAM it takes on the console |
 |---|---|
-| `quads`, the smallest game with the plugin | 2,349 KiB |
-| `rally`, a 3D racing game with a level from Blender | 2,825 KiB |
-| `gleamway`, the largest example | 3,709 KiB |
+| `quads`, the smallest game with the plugin | 1,633 KiB |
+| `rally`, a 3D racing game with a level from Blender | 2,111 KiB |
+| `gleamway`, a whole small game | 3,400 KiB |
 
-About 2 MB of every game is Bevy and what it is built on. That is why the engine goes to
-some trouble to keep features a game does not use out of its program
-([what a game pays for what it does not use](performance.md#what-a-game-pays-for-what-it-does-not-use)),
-and why `small_app()` exists: it saves 400 KB of code that a `no_std` game never calls.
+(The figures are the [changelog](../CHANGELOG.md)'s for version 0.11.0, the last time
+the three were recorded together; a game grows a little with every feature it uses.)
+More than half of `quads` is Bevy and what it is built on: about 917 KiB of it, by the
+count in [Program size](inside/program-size.md). That is why the engine goes to some
+trouble to keep what a game does not use out of its program
+([what a game pays for what it does not use](performance.md#what-a-game-pays-for-what-it-does-not-use)):
+four parts of Bevy that a console game never calls are left out, which made these
+programs a quarter smaller than they were.
 
 ### A frame is 20 or 16.7 milliseconds
 
@@ -464,6 +482,7 @@ the GS time too.
 | A 295 MHz core | Keep per-entity work small; measure on a console with `FrameStats` |
 | An FPU without `f64` or NaN | Use `f32`; do not rely on exact float equality between platforms |
 | VU1 for vertices | Join small static meshes into larger ones; fewer meshes, not only fewer triangles |
+| VU0 for four floats at once | Nothing to do: the engine's matrix maths uses it already. Use 16-byte types (`Vec3A`) for heavy maths of your own |
 | No shaders, no light per pixel | Bake the level's light in Blender; light only what moves |
 | 4 MB of video memory | Textures with 256 colours, at most 512 × 512, loaded per level |
 | 32 MB of RAM, 4 MiB for code | Watch the build's size line; leave out what you do not use |
@@ -475,7 +494,8 @@ Everything here is from open sources, never from Sony's development kit:
 
 - **The repository itself**: the clock (`ps2_rt::time::CYCLES_PER_SECOND`), the memory
   budgets (`crates/ps2-rt/src/heap.rs`, `tools/elf-size.py`), VU1's memory and batch
-  size (`crates/ps2-gs/src/vu1.rs`), the video memory layout
+  size (`crates/ps2-gs/src/vu1.rs`), what VU0 does (`crates/ps2-rt/src/vu0.rs`,
+  [Vector maths on VU0](vu0.md)), the video memory layout
   (`crates/ps2-gs/src/display.rs`), the FPU's compares (`tools/r5900-fixup.py`), and
   every time marked as measured ([changelog](../CHANGELOG.md),
   [performance](performance.md)).
@@ -503,4 +523,6 @@ Everything here is from open sources, never from Sony's development kit:
 - [Bevy in brief](bevy-in-brief.md): entities, components and systems, with one tiny game.
 - [Getting started](getting-started.md): install the tools and run a game.
 - [Bevy on the PS2](bevy-on-ps2.md): what it took to make Bevy run on this machine.
-- [Performance](performance.md): the frame budget in practice.
+- [Three platforms](PLATFORMS.md): how a PC and a browser keep this machine's limits.
+- [Performance](performance.md): the frame budget in practice, and
+  [Optimising for the console](optimise/README.md): what to do when a frame is too long.

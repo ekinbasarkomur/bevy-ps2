@@ -80,11 +80,7 @@ NEEDED = {
 # Sub-sections a section may still lack: those written before the book asked for a walk
 # through real code everywhere. One that is there must be in its place.
 # (Empty once every chapter has been brought up; nothing new may be added here.)
-OPTIONAL = {
-    "examples": {"Its assets", "A tour of the source", "Ideas to change"},
-    "properties": {"The same from code", "What the converter and the loader do", "Try changing", "Common mistakes"},
-    "features": {"Try changing", "Common mistakes"},
-}
+OPTIONAL = {"examples": set(), "properties": set(), "features": set()}
 # Code quoted from the repository: a line "From `path`:" or "From `path`, lines 10-24:"
 # right above a code block. tools/check-docs.py checks that the block is still in the file.
 QUOTE = re.compile(r"^From `([\w./-]+)`(?:, lines? (\d+)(?:-(\d+))?)?:[ \t]*\n\n?(```[^\n]*\n.*?^```)", re.M | re.S)

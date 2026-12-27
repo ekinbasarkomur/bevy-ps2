@@ -415,14 +415,14 @@ Others:
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 146 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 111; `SceneId` at line 74 |
-| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Layered.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 162; `.animation` at line 170 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 170 |
 | [Bone names](bones.md#bone-names) | `BoneMask` at `src/lib.rs` line 50; `.entity_named` at line 258 |
 | [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Layered.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 100 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 111; `SceneId` at line 74 |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Layered.glb` |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 197 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 198; `GamepadButton` at line 209 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 201 |

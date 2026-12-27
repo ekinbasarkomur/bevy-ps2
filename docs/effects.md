@@ -402,11 +402,11 @@ then the example); the last is an edit to `examples/surfaces/src/lib.rs`.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 166 |
+| [Assets by name](assets.md#assets-by-name) | the file `assets/levels/LVL_Surfaces.glb` |
+| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 120 |
 | [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
 | [`LVL_<Name>` collections](blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Surfaces.glb` |
 | [Marker names: `<name>`, `<name>.001`, `<name>.002`](blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 142 |
-| [Assets by name](assets.md#assets-by-name) | the file `assets/levels/LVL_Surfaces.glb` |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 120 |
 | [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 351 |
 | [Blend modes: glow and shade](effects/blend-modes.md) | `Blend` at `src/lib.rs` line 204 |
 | [The `Blend` property](effects/blend-modes.md#the-blend-property) | `"Blend"` at `make-assets.py` line 156 |

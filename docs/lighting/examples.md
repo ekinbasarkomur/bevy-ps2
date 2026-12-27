@@ -285,13 +285,13 @@ file back.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 137 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 110; `SceneId` at line 64 |
-| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Yard.glb` |
-| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Yard.glb` |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/collision/COL_Yard.glb` |
 | [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 413 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 96 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 152 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 110; `SceneId` at line 64 |
+| [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Yard.glb` |
+| [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Yard.glb` |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 151 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Yard.glb` |
 | [Baked light](../lighting.md#baked-light) | `"emissiveFactor"` in `assets/levels/LVL_Yard.glb` |
@@ -608,11 +608,11 @@ the file back.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 318 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 218; `SceneId` at line 113 |
 | [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 698 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 127 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 218; `SceneId` at line 113 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 439; `View` at line 413 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 270; `.ground` at line 573 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 270; `.collision` at line 572 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 412 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 418 |
 | [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 198 |

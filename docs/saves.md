@@ -421,6 +421,7 @@ rows of "Try changing" under [A save by name](#a-save-by-name) are not repeated 
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 32 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 22 |
 | [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 37 |
+| [Disc images](disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 24 |
 | [A save by name](#a-save-by-name) | `Saves` at `src/lib.rs` line 24; `SaveError` at line 48 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 42 |
 - **Engine types:** [`ClearColor`](reference.md#clearcolor),

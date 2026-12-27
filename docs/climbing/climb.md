@@ -502,20 +502,21 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | Feature or property | Where in this example |
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 255 |
-| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 196; `SceneId` at line 104 |
-| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Climber.glb` |
 | [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 350; `.animation` at line 469 |
 | [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 469 |
 | [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 544 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Climber.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 159 |
+| [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 196; `SceneId` at line 104 |
+| [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Climber.glb` |
 | [Grab points and vaulting](../climbing.md#grab-points-and-vaulting) | `Ledges` at `src/lib.rs` line 102; `vault_check` at line 361; `Grab` at line 285; `LedgeRules` at line 213 |
 | [Climbing](climb.md) | `Climb` at `src/lib.rs` line 114; `ClimbInput` at line 279; `ClimbRules` at line 103; `ClimbState` at line 296 |
-| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 101; `.ground` at line 504 |
-| [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 494; `.nearest` at line 460 |
+| [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 101; `.collision` at line 356 |
+| [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 494 |
+| [The nearest surface, and overlaps](../collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_capsule` at `src/lib.rs` line 385 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 341 |
 | [Feet on the ground](../ik.md#feet-on-the-ground) | `Leg` at `src/lib.rs` line 231 |
-| [Hands on points](../ik.md#hands-on-points) | `HandIk` at `src/lib.rs` line 230; `Leg` at line 231 |
+| [Hands on points](../ik.md#hands-on-points) | `HandIk` at `src/lib.rs` line 230 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 278; `GamepadButton` at line 332 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 280 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 245 |

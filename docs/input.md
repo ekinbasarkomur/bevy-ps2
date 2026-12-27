@@ -524,6 +524,7 @@ they pass in a test, where no controller is ever connected.
 
 | Feature or property | Where in this example |
 |---|---|
+| [A window on the PC build](PLATFORMS.md#a-window-on-the-pc-build) | `desktop::install` at `src/main.rs` line 6 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 16 |
 - **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
   `ps2-rt`, `ps2-gs`, `ps2-pad`.

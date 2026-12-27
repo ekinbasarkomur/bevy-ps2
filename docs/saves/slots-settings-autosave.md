@@ -728,6 +728,7 @@ Edits to `examples/slots/src/lib.rs`; `git checkout examples/slots` puts it back
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 210 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 182 |
+| [Disc images](../disc-images.md#disc-images) | `"SLUS_990` at `src/lib.rs` line 26 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/lib.rs` line 184; `SaveError` at line 69 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 58; `SaveWriter` at line 62; `SaveReader` at line 69 |
 | [Save slots](#save-slots) | `Slot` at `src/lib.rs` line 172 |

@@ -954,23 +954,23 @@ More are under [Try changing](#try-changing) (billboards) and
 |---|---|
 | [Sprites](../2d.md#sprites) | `TextureId` at `src/lib.rs` line 197 |
 | [Sprite sheets and animation](../2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 272; `SpriteAnimation` at line 275 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
+| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 295 |
+| [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
+| [Bone names](../animation/bones.md#bone-names) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [Mixing and cross-fading animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |
+| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
+| [The `Event.<animation>.<name>` property](../animation/mixing-and-events.md#the-eventanimationname-property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
+| [Things attached to bones](../animation/mixing-and-events.md#things-attached-to-bones) | `BoneAttachment` at `src/lib.rs` line 310 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 186 |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 210; `SceneId` at line 108 |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Crate.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Lumen.glb` |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 334; `.animation` at line 295 |
-| [Bones and skins](../animation/bones.md#bones-and-skins) | `Skin` at `src/lib.rs` line 427 |
-| [Mixing and cross-fading animations](../animation/mixing-and-events.md#mixing-and-cross-fading-animations) | `AnimationBlend` at `src/lib.rs` line 300 |
-| [Animation events](../animation/mixing-and-events.md#animation-events) | `AnimationEvents` at `src/lib.rs` line 301; `AnimationEvent` at line 440 |
-| [Things attached to bones](../animation/mixing-and-events.md#things-attached-to-bones) | `BoneAttachment` at `src/lib.rs` line 310 |
-| [Animation names: the names of NLA tracks](../animation.md#animation-names-the-names-of-nla-tracks) | `.animation` at `src/lib.rs` line 295 |
-| [Bone names](../animation/bones.md#bone-names) | `BoneAttachment` at `src/lib.rs` line 310 |
-| [The `Event.<animation>.<name>` property](../animation/mixing-and-events.md#the-eventanimationname-property) | `"Event.` in `assets/characters/CH_Lumen.glb` |
-| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 186 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 397; `View` at line 396 |
 | [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 409 |
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 182 |
-| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 183 |
+| [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 183 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 357 |
 | [Markers and templates](../levels/placing.md#markers-and-templates) | `.spawn_prop` at `src/lib.rs` line 286 |
 | [Level of detail by distance](../lod.md#level-of-detail-by-distance) | `Lod` at `src/lib.rs` line 422; `lods_from_names` at line 191 |
