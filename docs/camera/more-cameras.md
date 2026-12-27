@@ -594,7 +594,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `CameraPriority` at `examples/cameras/src/lib.rs` line 333; `CameraBlend` at line 233 | Four cameras; △ gives the next one priority 1, and the view glides to it in a second |
-| [`debugs`](../debugging.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `CameraPriority` at `examples/debugs/src/script.rs` line 248 | Checks that the engine's fly camera takes over with `CameraPriority(i32::MAX)`, the highest there is |
 | [`gleamway`](../examples/gleamway.md) | `CameraPriority` at `examples/gleamway/src/demo.rs` line 545; `CameraBlend` at `examples/gleamway/src/world.rs` line 361; `Ease` at line 425 | The follow camera has priority 1, above the level's own camera; the gate camera is raised to 2 for a moment and glides both ways |
 | [`tweens`](../time/tweens.md#the-tweens-example) | `Ease` at `examples/tweens/src/lib.rs` line 59 | Shows every curve side by side (for tweens; a blend takes the same ones) |
 
@@ -836,7 +836,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`cameras`](#the-cameras-example) | `.world_to_screen` at `examples/cameras/src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 | A marker and a name over the character's head; a ray back through the marker; a pick ray onto the ground; "up" on the stick from `view.eye()` |
-| [`debugs`](../debugging.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 | In its checks: finds the pixels where debug lines should be drawn |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.world_to_screen` at `examples/debugs/src/script.rs` line 268; `View` at line 241 | In its checks: finds the pixels where debug lines should be drawn |
 | [`display`](../display.md#the-display-example) | `.world_to_screen` at `examples/display/src/lib.rs` line 267; `View` at line 243 | In its checks: where a cube's corner should be on screen, in each picture shape |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `.world_to_screen` at `examples/extras/src/lib.rs` line 397; `View` at line 396 | In its checks: the pixel of the picture at a point of the world (`pixel_at`) |
 | [`gleamway`](../examples/gleamway.md) | `.world_to_screen` at `examples/gleamway/src/world.rs` line 704; `View` at line 678 | A "+1" in 2D where a glint was picked up |
@@ -1180,7 +1180,7 @@ put the file back with `git checkout examples/cameras`.
 | [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 211 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200; `.collision` at line 361 |
 | [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 589; `.segment` at line 507 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 306 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 306 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 307; `GamepadButton` at line 324 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 226 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 316; `self_play` at line 313 |

@@ -677,7 +677,7 @@ Edits to `examples/targets/src/lib.rs`, beyond those under
 | [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 254; `Overlaps` at line 460; `.with_layers` at line 256 |
 | [Trigger zones](collision/colliders-and-triggers.md#trigger-zones) | `.as_trigger` at `src/lib.rs` line 285 |
 | [Debugging tools](debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 199; `DebugDraw` at line 593 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 347 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 347 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 348; `GamepadButton` at line 392 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 353 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 242; `Camera3d` at line 300 |

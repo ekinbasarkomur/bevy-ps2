@@ -688,7 +688,7 @@ more, in the same file:
 | [The character controller](#the-character-controller) | `Character` at `src/lib.rs` line 260; `CharacterShape` at line 261 |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 254; `.collision` at line 370 |
 | [The nearest surface, and overlaps](collision/sweeps.md#the-nearest-surface-and-overlaps) | `.overlap_ball` at `src/lib.rs` line 479 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 323 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 323 |
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 178 |
 | [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 179 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 341; `GamepadButton` at line 351 |

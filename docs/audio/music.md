@@ -235,7 +235,7 @@ From `examples/music/src/lib.rs`, lines 91-101:
 
 `music_seconds()` counts within one pass, so a value under 1.2 after four seconds can
 only mean that the tune started over. `stats.work_micros` is the time the frame's work
-took ([Frame counters](../debugging.md#frame-counters)): reading a file every frame must
+took ([Frame counters](../debugging/counters-and-example.md#frame-counters)): reading a file every frame must
 not eat the frame. `t.finish()` ends the program.
 
 ### What it checks
@@ -279,7 +279,7 @@ to this example.
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 37; `Sound` at line 43; `SoundId` at line 20 |
 | [Music from a file](music.md) | `.play_music` at `src/lib.rs` line 39; `MusicError` at line 21 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 29 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 69 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 69 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 60; `GamepadButton` at line 63 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 75 |
 - **Engine types:** [`Audio`](../reference.md#audio),
@@ -516,7 +516,7 @@ of [music from a file](#music-from-a-file).
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 129; `Sound` at line 132; `SoundId` at line 62; `Voice` at line 86 |
 | [Music from a file](music.md) | `.play_music` at `src/lib.rs` line 262; `.stop_music` at line 266; `MusicError` at line 90 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 115 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 181 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 181 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 181; `GamepadButton` at line 201 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 183 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 376 |

@@ -226,7 +226,7 @@ words looked for are the ones in this sentence):
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Scenes` at `examples/bumps/src/lib.rs` line 268 | Loads a hand-written `.gltf` level by its path and reads its triggers' properties |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Scenes` at `examples/cameras/src/lib.rs` line 185; `SceneId` at line 97 | No file: gives triangles made in code to `add_collision`, to get a `SceneId` for the camera |
 | [`climb`](../climbing/climb.md#the-climb-example) | `Scenes` at `examples/climb/src/lib.rs` line 196; `SceneId` at line 104 | Loads the boned figure `CH_Climber` and finds its bones by name |
-| [`debugs`](../debugging.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 | No file: `add_collision` with triangles made in code, so that the debug drawing has a level |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Scenes` at `examples/debugs/src/lib.rs` line 131 | No file: `add_collision` with triangles made in code, so that the debug drawing has a level |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `Scenes` at `examples/dusk/src/lib.rs` line 110; `SceneId` at line 64 | Loads and spawns the baked level `Yard` with its suns and its collision |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `Scenes` at `examples/extras/src/lib.rs` line 210; `SceneId` at line 108 | `load_prop`, `spawn_prop` and a character loaded by path |
 | [`feet`](../ik.md#the-feet-example) | `Scenes` at `examples/feet/src/lib.rs` line 137; `SceneId` at line 79 | Loads the boned figure `CH_Strider` |

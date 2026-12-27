@@ -697,7 +697,7 @@ lines), and the run ends `6 passed, 0 failed`: the picture check is only made at
 |---|---|
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 79 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 42 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 125 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 125 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 123; `GamepadButton` at line 141 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 168 |
 - **Engine types:** [`ClearColor`](reference.md#clearcolor),

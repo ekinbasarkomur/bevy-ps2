@@ -531,7 +531,7 @@ The edits to the three loads and to the asset script are under
 | [Assets by name](#assets-by-name) | the file `assets/chime.wav` |
 | [Sound effects](audio.md#sound-effects) | `Audio` at `src/lib.rs` line 50 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 37 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 95 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 95 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 83; `Camera3d` at line 70 |
 | [Materials](models/materials.md) | `.textured` at `src/lib.rs` line 83 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 108 |

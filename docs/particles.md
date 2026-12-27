@@ -585,7 +585,7 @@ listing them for the renderer; 32 bytes a particle are read and written) and its
 *drawing* (putting each one on screen and writing its registers).
 `FrameStats::profile` has both, as `particle_step_micros` and `particle_draw_micros`,
 and `FrameStats::particles` says how many were sent to the graphics chip (see
-[Frame counters](debugging.md#frame-counters)). `embers` shows the three on screen:
+[Frame counters](debugging/counters-and-example.md#frame-counters)). `embers` shows the three on screen:
 
 From `examples/embers/src/lib.rs`, lines 416-421:
 

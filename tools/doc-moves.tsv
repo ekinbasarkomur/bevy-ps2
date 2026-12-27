@@ -10,7 +10,7 @@ docs/examples/bumps.md	docs/collision/colliders-and-triggers.md#the-bumps-exampl
 docs/examples/cameras.md	docs/camera/more-cameras.md#the-cameras-example
 docs/examples/climb.md	docs/climbing/climb.md#the-climb-example
 docs/examples/cubes.md	docs/models.md#the-cubes-example
-docs/examples/debugs.md	docs/debugging.md#the-debugs-example
+docs/examples/debugs.md	docs/debugging/counters-and-example.md#the-debugs-example
 docs/examples/display.md	docs/display.md#the-display-example
 docs/examples/dusk.md	docs/lighting/examples.md#the-dusk-example
 docs/examples/echoes.md	docs/audio/volumes-and-places.md#the-echoes-example
@@ -98,7 +98,7 @@ docs/features/follow-camera.md	docs/camera.md#a-camera-that-follows
 docs/features/fonts.md	docs/2d/text.md#fonts-from-a-picture
 docs/features/foot-ik.md	docs/ik.md#feet-on-the-ground
 docs/features/frame-clock.md	docs/display.md#a-clock-that-steps-one-tv-frame
-docs/features/frame-counters.md	docs/debugging.md#frame-counters
+docs/features/frame-counters.md	docs/debugging/counters-and-example.md#frame-counters
 docs/features/gamepad.md	docs/input.md#the-controller
 docs/features/grab-points.md	docs/climbing.md#grab-points-and-vaulting
 docs/features/hand-ik.md	docs/ik.md#hands-on-points

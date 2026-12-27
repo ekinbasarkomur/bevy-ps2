@@ -296,7 +296,7 @@ words looked for are the ones in this sentence):
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Gamepad` at `examples/bumps/src/lib.rs` line 370; `GamepadButton` at line 407 | Stick or d-pad walks, ✕ jumps |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Gamepad` at `examples/cameras/src/lib.rs` line 307; `GamepadButton` at line 324 | The left stick walks; △ is the next camera, ✕ a shake |
 | [`climb`](climbing/climb.md#the-climb-example) | `Gamepad` at `examples/climb/src/lib.rs` line 278; `GamepadButton` at line 332 | Stick or d-pad walks and moves along a ledge; ✕ grabs and pulls up, □ lets go |
-| [`debugs`](debugging.md#the-debugs-example) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 | Names the buttons its recording holds to open the debugging tools |
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `GamepadButton` at `examples/debugs/src/script.rs` line 88 | Names the buttons its recording holds to open the debugging tools |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 | The d-pad picks and changes a volume; ✕ the other tune, □ the hum |
 | [`embers`](particles/examples.md#the-embers-example) | `Gamepad` at `examples/embers/src/lib.rs` line 377; `GamepadButton` at line 404 | Stick or d-pad and ✕ work the emitters |
 | [`feet`](ik.md#the-feet-example) | `Gamepad` at `examples/feet/src/lib.rs` line 247; `GamepadButton` at line 272 | The left stick walks; ✕ marches on the spot, △ switches the foot placing |

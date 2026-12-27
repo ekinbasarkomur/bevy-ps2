@@ -640,7 +640,7 @@ The marks and the size of the menu's text are in [Menus: Try changing](#try-chan
 | [Rectangles](2d.md#rectangles) | `Quad` at `src/lib.rs` line 263 |
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 183 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 381 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 381 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 349; `GamepadButton` at line 358 |
 | [A second controller](input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 169 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 163; `self_play` at line 143 |

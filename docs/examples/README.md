@@ -150,7 +150,7 @@ Where to begin reading.
 |---|---|---|
 | [`tweens`](../time/tweens.md#the-tweens-example) | Time helpers on one screen: sixteen easing curves side by side, a sequence, a delay, a cooldown on a button, fixed steps, and stars placed by the seeded random number generator | <img src="../images/examples/tweens.png" width="128" alt="tweens"> |
 | [`display`](../display.md#the-display-example) | Display options: a clock that steps one TV frame per update, so a bar is at the same place in every run, and a switch from 4:3 to 16:9 with a cube that stays square and a disc that stays round on the TV | <img src="../images/examples/display.png" width="128" alt="display"> |
-| [`debugs`](../debugging.md#the-debugs-example) | The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion | <img src="../images/examples/debugs.png" width="128" alt="debugs"> |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders and triggers shown, the frame time overlay, a camera to fly round with, pause, single frames and slow motion | <img src="../images/examples/debugs.png" width="128" alt="debugs"> |
 
 ## Saving and files
 

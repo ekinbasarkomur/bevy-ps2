@@ -109,7 +109,7 @@ sentence):
 |---|---|---|
 | [`aim`](../aim/assist.md#the-aim-example) | `Port` at `examples/aim/src/lib.rs` line 308 | Says where its recording plays: port 1 |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Port` at `examples/cameras/src/lib.rs` line 226 | Tells the cameras whose right stick turns them, and where the recording plays |
-| [`debugs`](../debugging.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
 | [`menu`](../ui.md#the-menu-example) | `Port` at `examples/menu/src/lib.rs` line 169 | Says where its recording plays: port 1 |
 | [`motor`](../characters/intent.md#the-motor-example) | `Port` at `examples/motor/src/lib.rs` line 336 | Gives the follow camera controller 1's right stick; plays its recording there |
@@ -666,7 +666,7 @@ words looked for are the ones in this sentence):
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `self_play` at `examples/bumps/src/lib.rs` line 376 | A script walks a path and jumps where the floor ends |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Recording` at `examples/cameras/src/lib.rs` line 316; `self_play` at line 313 | A script walks; a recording holds the right stick to turn the camera |
 | [`climb`](../climbing/climb.md#the-climb-example) | `self_play` at `examples/climb/src/lib.rs` line 280 | A script gives the climbing controls frame by frame |
-| [`debugs`](../debugging.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Recording` at `examples/debugs/src/script.rs` line 92; `self_play` at `examples/debugs/src/lib.rs` line 185 | A recording holds the button chords that open each debugging tool |
 | [`echoes`](../audio/volumes-and-places.md#the-echoes-example) | `self_play` at `examples/echoes/src/lib.rs` line 181 | A script works the volume menu; for a person the music is simply left on |
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |

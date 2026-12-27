@@ -733,7 +733,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 | Runs a level seen through four kinds of camera in turn |
 | [`climb`](climbing/climb.md#the-climb-example) | `Ps2Plugin` at `examples/climb/src/lib.rs` line 159 | Runs a climbing figure on a scripted path |
 | [`cubes`](models.md#the-cubes-example) | `Ps2Plugin` at `examples/cubes/src/lib.rs` line 36 | Runs the first 3D program: lit cubes and a camera |
-| [`debugs`](debugging.md#the-debugs-example) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 | Added to an `App` kept in a variable (`let mut app`), so that the debugging script is added only with the `debug` feature |
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Ps2Plugin` at `examples/debugs/src/lib.rs` line 94 | Added to an `App` kept in a variable (`let mut app`), so that the debugging script is added only with the `debug` feature |
 | [`display`](display.md#the-display-example) | `Ps2Plugin` at `examples/display/src/lib.rs` line 85 | Added after a `DisplaySettings`: the example of what must come before the plugin |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Ps2Plugin` at `examples/dusk/src/lib.rs` line 96 | Runs a yard with baked light, coloured lights and blob shadows |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Ps2Plugin` at `examples/echoes/src/lib.rs` line 112 | Runs a sound mixer worked from a menu |
@@ -802,7 +802,7 @@ too, and Bevy can no longer tell that the two queries never meet. No check runs
   430 KiB of the program, of which `small_app()` gives about 400 KB back.
 
 Related features: [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame),
-[Frame counters](debugging.md#frame-counters), [The controller](input.md#the-controller).
+[Frame counters](debugging/counters-and-example.md#frame-counters), [The controller](input.md#the-controller).
 Reference: [`Ps2Plugin`](reference.md#ps2plugin), [`small_app`](reference.md#small_app).
 
 ## A game to type in yourself: Coin Catch

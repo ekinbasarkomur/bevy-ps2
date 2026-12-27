@@ -466,7 +466,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 196; `Camera3d` at line 228 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
 | [`climb`](climbing/climb.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 | Boxes for the wall and the shelf |
 | [`cubes`](#the-cubes-example) | `Mesh3d` at `examples/cubes/src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 | The whole example: seven boxes, a default camera, a light along the view |
-| [`debugs`](debugging.md#the-debugs-example) | `Mesh3d` at `examples/debugs/src/lib.rs` line 138; `Camera3d` at line 163 | Boxes for the small level the debugging tools draw over |
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Mesh3d` at `examples/debugs/src/lib.rs` line 138; `Camera3d` at line 163 | Boxes for the small level the debugging tools draw over |
 | [`display`](display.md#the-display-example) | `Mesh3d` at `examples/display/src/lib.rs` line 107; `Camera3d` at line 103; `Light` at line 88 | A cube and a disc that must keep their shapes in PAL, NTSC and 16:9 |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Mesh3d` at `examples/dusk/src/lib.rs` line 124; `Camera3d` at line 188 | A smooth white ball under coloured lights; reads the level's camera from Blender |
 | [`embers`](particles/examples.md#the-embers-example) | `Mesh3d` at `examples/embers/src/lib.rs` line 202; `Camera3d` at line 227 | An unlit wall and a pane of glass for the particles to be seen against |
@@ -581,7 +581,7 @@ over it, with no camera of its own. That is how a game shows a score over its wo
 picture they read is the same on every machine, then turns the small cubes.
 
 **4. `checks`** runs once, at frame 20. It first reads counters the engine keeps
-([Frame counters](debugging.md#frame-counters)):
+([Frame counters](debugging/counters-and-example.md#frame-counters)):
 
 From `examples/cubes/src/lib.rs`, lines 113-118:
 
@@ -689,7 +689,7 @@ face gets its full colour. Smooth shading is for round things.*
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 85 |
 | [Files on the development machine](assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 159 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 36 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 90 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 90 |
 | [3D meshes, a camera and a light](#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 60; `Camera3d` at line 55; `Light` at line 39 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 104 |
 - **Engine types:** [`Camera3d`](reference.md#camera3d),

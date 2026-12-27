@@ -719,7 +719,7 @@ properties.
 | [Your own properties](../blender-properties.md#your-own-properties) | `.property` at `src/lib.rs` line 153; `.property_with` at line 155; `Properties` at line 70 |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 171; `SceneId` at line 136 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Range.glb` |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 258 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 258 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 259 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 221 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 355; `Camera3d` at line 184 |

@@ -481,7 +481,7 @@ Sweeps and overlaps have tables of their own above
 | [Sweeps: things that move](#sweeps-things-that-move) | `.sweep_ball` at `src/lib.rs` line 259; `.sweep_capsule` at line 318; `SweepHit` at line 149 |
 | [The nearest surface, and overlaps](#the-nearest-surface-and-overlaps) | `.closest_point` at `src/lib.rs` line 502; `.overlap_ball` at line 274; `.overlap_capsule` at line 341 |
 | [Debugging tools](../debugging.md#debugging-tools) | `DebugPlugin` at `src/lib.rs` line 164; `DebugDraw` at line 370 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 281 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 281 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 283 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 291 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 206; `Camera3d` at line 231 |

@@ -513,7 +513,7 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 | [Climbing](climb.md) | `Climb` at `src/lib.rs` line 114; `ClimbInput` at line 279; `ClimbRules` at line 103; `ClimbState` at line 296 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 101; `.ground` at line 504 |
 | [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.sweep_capsule` at `src/lib.rs` line 494; `.nearest` at line 460 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 341 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 341 |
 | [Feet on the ground](../ik.md#feet-on-the-ground) | `Leg` at `src/lib.rs` line 231 |
 | [Hands on points](../ik.md#hands-on-points) | `HandIk` at `src/lib.rs` line 230; `Leg` at line 231 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 278; `GamepadButton` at line 332 |

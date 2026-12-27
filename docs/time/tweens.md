@@ -339,7 +339,7 @@ From `examples/sparks/src/lib.rs`, lines 93-97:
 
 For a game that differs from run to run, seed it with something the player decides
 without knowing, such as the frame in which START was first pressed:
-`rng.seed(stats.frame)` with the [`FrameStats`](../debugging.md#frame-counters) resource.
+`rng.seed(stats.frame)` with the [`FrameStats`](../debugging/counters-and-example.md#frame-counters) resource.
 No example does that, because the examples' checks want the same run every time.
 
 A generator of your own, apart from the plugin's (one for the level's layout, one for
@@ -671,7 +671,7 @@ tables of the parts above have more, each with what the checks say:
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 181 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 164 |
 | [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `Ease` at `src/lib.rs` line 59 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 309 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 309 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 309; `GamepadButton` at line 313 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 310 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 290; `Camera3d` at line 285 |

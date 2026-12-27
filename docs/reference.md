@@ -140,15 +140,17 @@ What it sets up:
 | Time | What Bevy's `TimePlugin` sets up (added by `Ps2Plugin` itself, so a game does not add the plugin), driven by the CPU's cycle counter on the console. On PC and web the clock moves exactly one TV frame per frame. With [`Clock::Frame`](#clock) it steps one TV frame per update everywhere |
 | Input | The controllers in ports 1 and 2 as `Gamepad` entities, each with a [`Port`](#port), filled in by the plugin (not Bevy's `InputPlugin`); `GamepadConnectionEvent` when one is plugged in or pulled out; Bevy's `GamepadRumbleRequest` drives their motors |
 | Transforms | `GlobalTransform` for every entity, passed down from parents each frame (skipping trees in which nothing moved) |
-| Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions) |
-| Systems | Controller reading in `First`; actions in `PreUpdate`, after Bevy's input; animation and `Rotate` in `PostUpdate`, then transforms, then bones, overlaps, sound in space and the lists the renderer draws from (tile maps, styled text, shadows, lamps, fog, sky); drawing, sound, rumble and the wait for the next frame in `Last` |
+| Resources | [`Display`](#display), [`ClearColor`](#clearcolor), [`FrameStats`](#framestats), [`Meshes`](#meshes), [`Scenes`](#scenes), [`Levels`](#levels), [`Audio`](#audio), [`Light`](#light), [`Controllers`](#controllers), [`Actions`](#actions), [`Rng`](#rng), [`Overlaps`](#overlaps), [`Camera2d`](#camera2d), [`View`](#view). The plugin inserts each of them itself, the [`ClearColor`](#clearcolor) as black: one inserted before the plugin is added is replaced, so insert yours after `add_plugins(Ps2Plugin)` |
+| Systems | Controller reading in `First`; drawing, sound, rumble and the wait for the next frame in `Last`; and three small systems that run the work of the features a game uses: level switches and actions in `PreUpdate`, once the controllers have been read; animation, tweens, timers and `Rotate` in `PostUpdate`, then transforms, then bones, overlaps, sound in space and the lists the renderer draws from (tile maps, styled text, shadows, lamps, fog, sky) |
 | Only what is used | The work of a feature starts when the game first uses it: when the first entity gets the component (an `AnimationPlayer`, a `Collider`, a `TileMap`, a `Fog`...), or at the first call (`Levels::switch_to`, `Actions::bind`). Until then the feature takes no time in a frame, and its code is not in the program ([Performance](performance.md#what-a-game-pays-for-what-it-does-not-use)) |
 
 ### `small_app`
 
 `bevy_ps2::small_app()` is `App::new()` without Bevy's list of reflected types: the
-same schedules and messages, and about 400 KB less of program on the console. For a
-game that comes near the 4 MiB a program may take; see
+same schedules and messages. It matters only in a game built with this crate's
+`reflect` feature, where it is about 400 KB less of program on the console. With the
+feature off, which is the default, `App::new()` makes no such list and `small_app()`
+returns `App::new()`: nothing is saved. See
 [Performance](performance.md#what-a-game-pays-for-what-it-does-not-use).
 
 ```rust
@@ -192,7 +194,7 @@ Resource. The screen and its textures.
 | `clock() -> Clock` | What `Time` follows, as chosen in [`DisplaySettings`](#displaysettings) |
 | `aspect() -> Aspect` | The shape of the TV the picture is drawn for |
 | `set_aspect(Aspect)` | Draws for a TV of another shape from the next frame on; see [`Aspect`](#aspect) |
-| `load_texture(width, height, &pixels) -> TextureId` | A texture from pixels made in code. Sides must be powers of two up to 256; each pixel is `0xAABBGGRR` with alpha `0x80` opaque and 0 transparent |
+| `load_texture(width, height, &pixels) -> TextureId` | A texture from pixels made in code. Sides must be powers of two: 4 to 512 wide and up to 512 high (anything else panics); each pixel is `0xAABBGGRR` with alpha `0x80` opaque and 0 transparent |
 | `load_image(&Image) -> TextureId` | A decoded image of any size up to 512x512; one with at most 256 colours becomes a palette texture, a quarter of the size |
 | `load_image_asset(name) -> Result<TextureId, ImageError>` | One of the game's `.qoi` pictures, by its name in `assets/` |
 | `load_image_file(path) -> Result<TextureId, ImageError>` | A `.qoi` file by full path (`host:hero.qoi`, `mass:/art/hero.qoi`) |
@@ -504,6 +506,11 @@ sparks.gravity = Vec3::new(0.0, -500.0, 0.0);
 sparks.color(Color(255, 220, 110), Color(110, 36, 44));
 commands.spawn((sparks, Transform::from_xyz(0.0, -150.0, 5.0)));
 ```
+
+A particle keeps only its place, its velocity and its age. So a change to `gravity`,
+`drag`, `size`, `colors`, `opacity` or `texture` acts on every living particle at once;
+a change to `lifetime`, `velocity`, `spread`, `speed` or `area` only on particles
+started from then on.
 
 Particles are added to the picture ([`Blend::Add`](#blend)) unless the entity has a
 `Blend` of its own. In 2D a [`Parallax`](#parallax) beside the emitter works as for a
@@ -870,8 +877,9 @@ A [`PointLight`](#pointlight) adds a lantern's light to the lit meshes near it.
 ### `Sun`
 
 Component. A coloured light that shines in one direction everywhere: along its
-entity's own −z axis. A sun placed in Blender arrives as an entity with this component,
-with Blender's colour and strength.
+entity's own −z axis. A sun placed in Blender arrives as an entity with this component.
+The converter turns Blender's colour and strength into the numbers the screen uses, so
+they are not the same figures: a strength of 0.6 arrives as a brightness of 0.80.
 
 Guide: [Light, shadows and sky: Coloured lights for what moves](lighting.md#coloured-lights-for-what-moves).
 
@@ -1004,7 +1012,7 @@ Resource. The sky behind everything 3D, in three colours that stay with the hori
 the camera looks up and down. Without it the background is the
 [`ClearColor`](#clearcolor).
 
-Guide: [Light, shadows and sky: A picture as the sky](lighting/shadows-and-sky.md#a-picture-as-the-sky).
+Guide: [Blob shadows and a sky: Three colours](lighting/shadows-and-sky.md#three-colours).
 
 | Field | |
 |---|---|
@@ -1065,7 +1073,9 @@ commands.spawn((Mesh3d::new(beacon, Color(255, 220, 40)), NoFog, Transform::from
 
 Component: the entity's [`Mesh3d`](#mesh3d) and those of its children, their children
 and so on are not drawn, until it is removed. The entities go on moving, animating and
-colliding; a [`BlobShadow`](#blobshadow) stays. For a player the camera has come too
+colliding; a [`BlobShadow`](#blobshadow) stays. A [`Billboard`](#billboard) is not
+hidden by it. On an entity with [`Instances`](#instances) it hides every copy, while
+`FrameStats::instances` still counts them. For a player the camera has come too
 close to, a thing that blinks, a model kept for later. A game that never uses it has
 none of its code. Guide: [Cameras: The right stick, and keeping out of walls](camera.md#the-right-stick-and-keeping-out-of-walls).
 
@@ -1082,14 +1092,15 @@ there such a mesh is drawn by the main CPU for now.
 
 | Field | |
 |---|---|
-| `speed: Vec2` | Turns of the texture a second, across and down. `Vec2::new(0.25, 0.0)` slides the picture a quarter of its width a second, towards smaller texture coordinates |
+| `speed: Vec2` | Turns of the texture a second, along u (across) and along v. The offset is added to the texture coordinates, so the picture moves towards smaller ones: `Vec2::new(0.25, 0.0)` slides it a quarter of its width a second, and on a model from Blender, where v is 0 at the top of the picture, a positive v speed moves an upright picture up and a negative one down |
 | `offset: Vec2` | What is added to the mesh's texture coordinates right now, 0..1 each way. Moved along by `speed`; with `speed` at zero, written by the game. Kept within 0..1 by the engine (−0.25 becomes 0.75) |
 
 ```rust
 commands.spawn((pond, UvScroll::new(Vec2::new(0.25, 0.1)), Transform::default()));
 ```
 
-From Blender: the custom properties `ScrollU` and `ScrollV` on the object, each a speed.
+From Blender: the custom properties `ScrollU` and `ScrollV` on the object, each a speed
+(a negative `ScrollV` for a waterfall that flows down).
 A mesh's own texture coordinates times the texture's width, plus one more width, must
 stay under about 2047 texels: the graphics chip's coordinates reach no further.
 
@@ -1322,7 +1333,7 @@ Guide: [Cameras: Fixed cameras and cameras on a rail](camera/more-cameras.md#fix
 | `RailCamera::new(target, &points)` | A rail through these points in order; `RailCamera::POINTS` (8) at most, more are left out |
 | `look_height` | 1: it looks at a point this far above the target's origin |
 | `speed` | 5: how quickly it goes to its place, as `FollowCamera::speed`; 0: no easing |
-| `points() -> &[Vec3]` | The rail |
+| `points() -> &[Vec3]` | The rail. It is kept in fields a game cannot name: make a `RailCamera` with `new` and set `look_height` and `speed` afterwards; a struct literal does not compile in a game |
 | `nearest(point) -> Vec3` | The place on the rail nearest to a point |
 
 ```rust
@@ -1376,7 +1387,10 @@ Guide: [Cameras: Camera shake](camera/more-cameras.md#camera-shake).
 `add(amount)` shakes harder; `shaking()` says whether it shakes; `now()` is the
 movement and turn at this moment. `tick(seconds)` moves the shake on by a frame (the
 wobble goes on, the trauma fades): the engine calls it once a frame, so a game does not. The wobble comes from the time alone and is the same
-on every platform.
+on every platform. A shake fades whether or not its camera is the one in use. The
+component has one field of its own that a game cannot name, so make it with
+`CameraShake::default()` and then set fields; `CameraShake { trauma: 0.5,
+..Default::default() }` does not compile in a game.
 
 ```rust
 fn crash(mut shakes: Query<&mut CameraShake>) {
@@ -1457,7 +1471,7 @@ Resource. Every scene that is loaded.
 | `load_level(name, ..) -> Result<SceneId, SceneError>` | `levels/LVL_<name>` with `collision/COL_<name>` if there is one, and the props its `PropSpawn` objects ask for |
 | `load_bytes(&bytes, ..)` | Like `load`, from a scene file already in memory (`include_bytes!`) |
 | `spawn(scene, &mut commands) -> Entity` | Makes the scene's entities. Returns the root, which every top-level object is a child of: move it to move everything, despawn it to remove everything. The root carries the scene's [`AnimationPlayer`](#animationplayer) |
-| `spawn_under(scene, root, &mut commands)` | The same under an entity of your own (which needs a `Transform`) |
+| `spawn_under(scene, root, &mut commands)` | The same under an entity of your own (which needs a `Transform`). `root` always gets an [`AnimationPlayer`](#animationplayer), whether or not the scene has animations |
 | `collision(level) -> Option<&Collision>` | What to collide with in a level loaded by `load_level` |
 | `add_collision(collision) -> SceneId` | Hands over the [`Collision`](#collision) of a level made in code, so that it has a `SceneId` like a loaded one: for [`FollowCamera::walls`](#followcamera), and for [`BlobShadow`](#blobshadow)s, which then find its floor |
 | `set_collision(level, collision)` | Puts new collision in the place of a level's (a door that opened) |
@@ -1476,7 +1490,7 @@ Resource. Every scene that is loaded.
 | `spawn_prop(name, transform, &mut commands, ..) -> Result<Entity, SceneError>` | One more copy of that prop at a place; all copies share its meshes and textures |
 | `is_loaded(scene) -> bool`, `len()`, `is_empty()` | Whether a scene is still loaded; how many are; whether none is |
 | `mesh_named(scene, name) -> Option<Mesh3d>` | The mesh of that object as the scene draws it (its first material), to draw more of it yourself: for [`Instances`](#instances) |
-| `add_animation_event(scene, animation, time, name) -> bool` | Declares an event `time` seconds into an animation; see [`AnimationEvents`](#animationevents). False if there is no such animation |
+| `add_animation_event(scene, animation, time, name) -> bool` | Declares an event `time` seconds into an animation; see [`AnimationEvents`](#animationevents). False if there is no such animation. The time is not checked: one past the animation's end is accepted, returns true, and is never reached |
 | `animation_events(scene, animation)` | That animation's events in the order of their times: (seconds, name) |
 | `event_name(&event) -> &str` | The name of the event an [`AnimationEvent`](#animationevent) is about |
 | `apply_lods(&player, &mut commands) -> usize` | Gives a spawned scene's objects their [`Lod`](#lod)s from their names; what [`lods_from_names`](#lods_from_names) calls |
@@ -1568,10 +1582,10 @@ What to collide with in a level: the triangles of its `COL_` collection and of i
 
 | Method | |
 |---|---|
-| `Collision::from_triangles(Vec<[Vec3; 3]>) -> Collision` | Collision from triangles of your own (corners anticlockwise seen from the front), for a level built in code. At most 65 535 triangles. Allocates: build it when a level starts or changes, not every frame |
+| `Collision::from_triangles(Vec<[Vec3; 3]>) -> Collision` | Collision from triangles of your own (corners anticlockwise seen from the front), for a level built in code. At most 65 535 triangles: more are dropped without a message. Allocates: build it when a level starts or changes, not every frame |
 | `ray(from, direction, reach) -> Option<Hit>` | The first surface a ray meets, no further than `reach` metres. `direction` can have any length but zero. Surfaces count from both sides |
 | `segment(from, to) -> Option<Hit>` | The first surface the straight line between two points meets; `None` means they see each other |
-| `ground(point, step) -> Option<f32>` | The height of the floor under `point`: the highest walkable surface that is not above the point by more than `step` (the height of a ledge one can step onto). `None` over a hole or outside the level |
+| `ground(point, step) -> Option<f32>` | The height of the floor under `point`: the highest walkable surface that is not above the point by more than `step` (for a walking ball, the height of a ledge it can step onto). `None` over a hole or outside the level |
 | `push_out(centre, radius) -> Vec3` | Moves a ball out of any wall it overlaps and returns where it ends up. Call it with where the player wants to be: sliding along walls comes for free |
 | `sweep_ball(from, to, radius) -> Option<SweepHit>` | Where a ball moving in a straight line from `from` to `to` first touches the level ([`SweepHit`](#sweephit)), `None` if it gets there freely. Exact, so nothing passes through a thin wall however fast. Surfaces count from both sides. A ball that already overlaps a surface touches it at time 0 if it moves further in, and passes it by if it moves away or along it |
 | `sweep_capsule(from, to, radius, half_height) -> Option<SweepHit>` | The same for an upright capsule: a ball of `radius` round every point from `half_height` below its middle to as far above. `from`, `to` are where its middle is |
@@ -1579,7 +1593,7 @@ What to collide with in a level: the triangles of its `COL_` collection and of i
 | `overlap_ball(centre, radius) -> bool`, `overlap_capsule(centre, radius, half_height) -> bool` | Whether the shape overlaps any surface (touching does not count): "is there room to stand up here?" |
 | `overlap_ball_into(centre, radius, &mut Vec<usize>)` | The numbers of the triangles a ball overlaps, into a list that is emptied first; nothing is allocated while it has room |
 | `triangle(index) -> Option<[Vec3; 3]>` | The corners of a triangle, by the number a sweep or an overlap gave |
-| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres (0.5 to 32) instead of 4. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision/costs.md#choosing-the-cell-size) |
+| `Collision::from_triangles_with_cell(triangles, cell) -> Collision` | `from_triangles` with lookup cells of `cell` metres instead of 4: a cell over 32 counts as 32, and one under 0.5 (or not a number) as 4, not as 0.5. A grid has at most 64 cells a side, so in a level wider than 64 cells the cells grow to cover it, without a message. The answers are the same; how many triangles each question tries changes. See [Choosing the cell size](collision/costs.md#choosing-the-cell-size) |
 | `Collision::suggested_cell(&triangles) -> f32` | The cell the asset converter would choose for these triangles. Allocates |
 | `cell_size() -> f32` | This collision's lookup cell, in metres |
 | `len()`, `is_empty()` | The number of collision triangles |
@@ -1609,7 +1623,9 @@ or above the feet, never far below.
 ## More for models
 
 Billboards, level of detail, mixed animations, events, bones to hang things on, many
-copies. The guide is [More for models](models.md); `examples/extras` uses all of it.
+copies. The guides are [Models, materials and copies](models.md),
+[Levels of detail](lod.md), [Animation](animation.md) and
+[Feet on the ground, hands on points](ik.md); `examples/extras` uses most of it.
 **Not run on a console yet.** Each of these enlists its own work when the first one is
 spawned: a game without them has no code for them.
 
@@ -1629,9 +1645,9 @@ Guide: [Models, materials and copies: Billboards](models/billboards-and-copies.m
 | `.soft()` | Mixed over what is behind it instead of cut out: smoke, a glow |
 | `texture: TextureId`, `size: Vec2` | `size` is in metres, times the entity's scale |
 | `region: Option<(u32, u32, u32, u32)>` | `None` = all of the texture |
-| `tint: Color`, `opacity: u8` | Multiplies the texture's colour; 255 = as opaque as the texture says |
+| `tint: Color`, `opacity: u8` | Multiplies the texture's colour; 255 = as opaque as the texture says. Below 255 a cut-out billboard is mixed over what is behind it too |
 | `offset: Vec2` | Where the picture is relative to the entity, in widths and heights: (0, 0) centred, (0, 0.5) standing on it |
-| `upright: bool` | Turn only about the vertical axis (shorter seen from above), or face the camera fully |
+| `upright: bool` | Turn only about the vertical axis (shorter seen from above, and not drawn at all from straight above, where it has no height), or face the camera fully |
 | `cutout: Option<u8>` | Pixels with alpha below this are left out and the rest hide what is behind them. `None`: soft; drawn after the others, farthest first, hiding nothing |
 
 ```rust
@@ -1744,7 +1760,7 @@ Positions and scales are mixed along a straight line, rotations the shorter way 
 Component, on the entity with the [`AnimationPlayer`](#animationplayer) (beside an
 [`AnimationBlend`](#animationblend) or not). Up to `MAX_LAYERS` (8) more animations over
 what the player (and the blend) play, each on the bones of a [`BoneMask`](#bonemask). The
-guide is [More for models](animation/layers.md#animation-layers).
+guide is [Animation layers](animation/layers.md#animation-layers).
 
 | Member | |
 |---|---|
@@ -1767,12 +1783,12 @@ pose under it exactly. Layers send no animation events. Not run on a console yet
 
 One layer of an [`AnimationLayers`](#animationlayers).
 
-Guide: [Models, materials and copies](models.md).
+Guide: [Animation layers](animation/layers.md#animation-layers).
 
 | Member | |
 |---|---|
 | `play(animation)`, `stop()`, `animation()` | Plays an animation from its beginning (the same one again changes nothing); stops; what plays |
-| `mask(BoneMask)`, `mask_size()`, `masks(object)` | Sets the bones it moves; how many the mask picked (after its first frame); whether it picked object number `object` |
+| `mask(BoneMask)`, `mask_size()`, `masks(object)` | Sets the bones it moves; how many the mask picked; whether it picked object number `object`. A mask is matched against the scene in the first frame the layer plays at a weight above 0: until then, and for a layer held at weight 0, `mask_size()` is 0. A known fault: for `BoneMask::all()` `mask_size()` counts in whole groups of 32, so a scene of 16 objects reports 32; `masks(object)` and the pose are right |
 | `hold(weight)`, `fade_to(weight, seconds)`, `fading()` | Sets the weight at once, or eases it there along `ease` |
 | `speed_to(speed, seconds)` | Eases the speed there |
 | `with_mode(LayerMode)` | Override or additive |
@@ -1816,7 +1832,7 @@ Guide: [Animation: Layers: another animation on part of the body](animation/laye
 How a name of a [`BoneMask`](#bonemask) picks bones: `Below` (the bone and all under
 it), `Only` (the bone alone), `NotBelow` (takes the bone and all under it out).
 
-Guide: [Models, materials and copies](models.md).
+Guide: [Animation layers: Masks](animation/layers.md#masks).
 
 ### `MAX_LAYERS`
 
@@ -1830,7 +1846,7 @@ Guide: [Animation: Layers: another animation on part of the body](animation/laye
 Constant, 8: how many names one [`BoneMask`](#bonemask) holds besides its `bones` list;
 more are left out.
 
-Guide: [Models, materials and copies](models.md).
+Guide: [Animation layers: Masks](animation/layers.md#masks).
 
 ### `AnimationEvents`
 
@@ -1863,7 +1879,9 @@ fn footsteps(scenes: Res<Scenes>, mut events: MessageReader<AnimationEvent>) {
 
 Sent when the animation's time passes the event, forwards or backwards, each time round
 a repeating animation; one at time 0 also when the animation starts. At most a frame
-late.
+late. A known fault: an event at exactly time 0 of a repeating animation is sent far too
+often (167 times in 4 seconds were counted in `examples/extras`, where 3 were due). Until
+that is mended, put such an event a little after the start, at 0.02 seconds.
 
 ### `BoneAttachment`
 
@@ -1875,7 +1893,7 @@ Guide: [Animation: Attaching to a bone](animation/mixing-and-events.md#things-at
 
 | Member | |
 |---|---|
-| `BoneAttachment::new(root, bone)` | `root` is the entity the scene was spawned on or under; `bone` the name in Blender |
+| `BoneAttachment::new(root, bone)` | `root` is the entity the scene was spawned on or under; `bone` the name in Blender. With a wrong `root` or a name the scene does not have it waits for ever, without a message |
 | `.in_metres()` | Keep the `Transform` in metres even if the armature is scaled |
 | `root: Entity`, `bone`, `in_metres: bool` | |
 | `bone_entity() -> Option<Entity>` | The bone's entity once attached |
@@ -1895,7 +1913,7 @@ Component, on the entity a character was spawned under (the one with its
 ground. Every frame, after the animations and blends, it puts each foot on the floor
 under it (in every loaded level's collision), lowers the hips when a foot must reach
 lower, and turns each thigh and shin with [`two_bone_ik`](#two_bone_ik). The guide is
-[More for models](ik.md#feet-on-the-ground); `examples/feet` shows it. Not run on
+[Feet on the ground, hands on points](ik.md#feet-on-the-ground); `examples/feet` shows it. Not run on
 a console yet.
 
 | Member | |
@@ -2002,7 +2020,7 @@ Guide: [Levels and loading: 2. Switching levels](levels.md#switching-and-unloadi
 
 | Method | |
 |---|---|
-| `switch_to(name) -> &mut Levels` | Asks for the level `LVL_<name>`. At the start of the next frame the level in play is despawned and unloaded, with everything loaded since the first `switch_to`; then the new one is loaded a part each frame and spawned |
+| `switch_to(name) -> &mut Levels` | Asks for the level `LVL_<name>`. At the start of the next frame the level in play is despawned and unloaded, with everything loaded since the first switch was carried out; then the new one is loaded a part each frame and spawned |
 | `with_prop(name) -> &mut Levels` | With the level just asked for, also load `PROP_<name>` (for `Scenes::spawn_prop`) |
 | `unload()` | Takes the level away without loading another |
 | `progress() -> Option<f32>` | While a switch is asked for or under way: 0 to 1. `None` otherwise |
@@ -2026,8 +2044,12 @@ fn loading_bar(levels: Res<Levels>, mut bars: Query<&mut Quad, With<Bar>>) {
 }
 ```
 
-Everything loaded after the first `switch_to`, by the engine or by the game, belongs to
-a level and is unloaded at the next one: load what stays for the whole game first.
+Everything loaded after the first switch is carried out, by the engine or by the game,
+belongs to a level and is unloaded at the next one: load what stays for the whole game
+first. The mark is taken when the switch is carried out, at the start of the frame
+after the first `switch_to`, not at the call: what the game loads later in the frame of
+that call still stays. The work of switching is enlisted by the first `switch_to`: a
+game that never calls it has none of that code and no system for it.
 
 ### `Loading`
 
@@ -2590,8 +2612,10 @@ Not run on a console yet.
 Component: something that may be aimed at. Every `AimAssist` entity is helped onto the
 entities that carry it and a `GlobalTransform`; remove it and the entity pulls no more.
 From Blender with the property `AimTarget` once the game has registered it
-(`app.property::<AimTarget>("AimTarget")`): a number is the priority (a switch's on is
-1, text 0), and `AimHeight` beside it lifts the aim point.
+(`app.property::<AimTarget>("AimTarget")`): the property being there makes the object a
+target, whatever its value. A number is the priority (a switch's on is 1); 0, an
+unticked box and text all give priority 0 and still a target. To make an object no
+target, delete the property. `AimHeight` beside it lifts the aim point.
 
 | Field | Default | |
 |---|---|---|
@@ -2729,14 +2753,14 @@ is where its feet are.
 | `radius` | 0.35 | Half its width: a ball of this radius at waist height is what walls feel |
 | `waist` | 0.65 | How far above the feet the middle of that ball is |
 | `height` | 1.7 | A ceiling this far above the feet stops a jump |
-| `step` | 0.3 | A ledge this far above the feet is stepped onto; one this far below is walked down without leaving the ground. Keep it at least `waist - radius` |
+| `step` | 0.3 | For the `Ball`: a ledge this far above the feet is stepped onto; one this far below is walked down without leaving the ground. Keep it at least `waist - radius`. For the `Capsule` it is how far it is lifted before it moves forward, and not a limit: its round bottom rides up an edge, so with `step` 0.05 it still climbs stairs of 0.25 m |
 | `max_slope` | 60 | The steepest slope that is floor, in degrees from level; steeper is a wall |
 | `gravity` | 20 | Metres a second lost each second |
 | `jump` | 7.5 | Metres a second upwards when a jump starts |
 | `rising` | 0 | Metres a second upwards right now; set it to throw the character up or stop a fall |
 | `grounded` | false | Whether the feet were on a floor after the last `walk` |
 | `shape` | `Ball` | How it feels the level: see [`CharacterShape`](#charactershape) |
-| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a walk that would drop the feet more than that, or over nothing, keeping the part along the edge (along x or z). Jumps are not limited |
+| `max_drop` | `None` | The ledge guard: `Some(metres)` refuses a walk that would drop the feet more than that, or over nothing, keeping the part along the edge (along x or z). Jumps are not limited. A small one (0.2) also stops a capsule going up stairs: riding up a stair, its feet are for a moment that far above the floor under them |
 | `crouching` | false | Crouched: `crouch_height` is then how tall it is. Set it with `crouch` |
 | `crouch_height` | 1 | How tall it is crouched |
 | `held_at_ledge` | false | Whether the ledge guard held it back in the last `walk` |
@@ -2951,7 +2975,8 @@ Custom properties set on objects in Blender arrive on their entities.
 ### `Properties`
 
 Component: `Properties(pub Vec<(String, Value)>)`. All of an object's custom
-properties, the five the engine understands and any of your own.
+properties: those the engine understands (they are listed in
+[All properties and names](properties.md)) and any of your own.
 
 Guide: [Properties in Blender, components in the game: Behaviour: custom properties](blender-properties.md#behaviour-from-custom-properties).
 
@@ -3069,8 +3094,9 @@ Guide: [Properties in Blender, components in the game: Behaviour: custom propert
 ### `PropSpawn`
 
 Component, from the property `PropSpawn` (a prop's name): `PropSpawn { prop }`. The
-collection `PROP_<prop>` is spawned as this entity's child when the level is, with an
-[`AnimationPlayer`](#animationplayer) on this entity if the prop has animations.
+collection `PROP_<prop>` is spawned as this entity's child when the level is, always with
+an [`AnimationPlayer`](#animationplayer) on this entity, whether or not the prop has
+animations.
 Despawning the entity removes the prop. To place props from code instead (enemies,
 pickups), see `Scenes::spawn_prop` and [markers and templates](levels/placing.md#markers-and-templates).
 
@@ -3091,15 +3117,15 @@ Guide: [Sound and music: Voices: changing a sound while it plays](audio.md#voice
 | `play(sound, volume) -> Option<Voice>` | Plays it once at `volume` (0..=255) |
 | `play_looped(sound, volume) -> Option<Voice>` | Plays it over and over until stopped |
 | `play_with(sound, Playback) -> Option<Voice>` | Plays it with everything said: group, pan, priority, fade in, looped |
-| `set_volume(voice, volume)`, `set_pitch(voice, per_mille)`, `stop(voice)`, `is_playing(voice)` | Change or stop one playback. Pitch 1000 is as recorded, 2000 an octave higher, 500 one lower (50 to 8000) |
+| `set_volume(voice, volume)`, `set_pitch(voice, per_mille)`, `stop(voice)`, `is_playing(voice)` | Change or stop one playback. Pitch 1000 is as recorded, 2000 an octave higher, 500 one lower (50 to 8000). `is_playing` takes `&mut self` too: a system that only asks still needs `ResMut<Audio>` |
 | `set_pan(voice, pan)` | −127 left speaker only, 0 the middle, 127 right only |
-| `fade_out(voice, millis)`, `fade_in(voice, millis)` | Dies away, then stops and frees its voice; rises from silence |
+| `fade_out(voice, millis)`, `fade_in(voice, millis)` | Dies away, then stops and frees its voice; rises from silence (a sound that is already playing drops to silence first). A fade is ten minutes at most |
 | `stop_all()`, `playing() -> usize` | Stops every voice (not the music); how many voices are busy |
 | `volumes() -> Volumes`, `set_volumes(Volumes)` | The volume controls: master, music, effects, voice |
 | `play_music(name, repeat) -> Result<(), MusicError>` | Starts music from a file, replacing any already playing |
 | `crossfade_music(name, repeat, millis) -> Result<(), MusicError>` | Starts music fading in while the music playing fades out (two files are read meanwhile) |
 | `fade_out_music(millis)`, `music_fading() -> bool` | Lets the music die away; true while music is still on its way out |
-| `stop_music()`, `set_music_volume(volume)`, `music_seconds() -> Option<f32>` | |
+| `stop_music()`, `set_music_volume(volume)`, `music_seconds() -> Option<f32>` | `set_music_volume` (0 to 255) speaks only to the piece playing at that moment: with no music it does nothing, and each new piece starts at 255 again. For a setting that lasts, use `Volumes::music` |
 | `peak() -> i16` | The loudest sample of the last frame's mix, 0 to 32767 |
 | `levels() -> (i16, i16)` | The same for the left and the right speaker (equal unless a sound is panned) |
 | `available() -> bool` | False if the console's sound driver could not be loaded: the game then runs silent |
@@ -3211,6 +3237,13 @@ the nearer the listener is and from the side it is on. See
 repeats; `.with_volume(v)` and `.with_group(g)` set the rest. `voice()` is the voice it
 plays on now, `finished()` is true once a sound that is not looped has played.
 
+A sound that is not looped plays, and holds a voice, from when it is added, in range or
+not; if no voice is free then, it is marked finished without having played. A looped
+one gives its voice back out of range and takes one again in range. The distance is
+measured in all three directions, so in a 2D game z counts as well. Removing the
+component, or despawning the entity, fades the sound out over 20 milliseconds rather
+than cutting it.
+
 ```rust
 commands.spawn((SoundEmitter::looped(sounds.fire, 25.0), Transform::from_xyz(3.0, 0.0, -8.0)));
 ```
@@ -3219,7 +3252,8 @@ commands.spawn((SoundEmitter::looped(sounds.fire, 25.0), Transform::from_xyz(3.0
 
 Component: marks the entity that hears the emitters (its place, and its +x as the
 right speaker). Without one the first `Camera3d` listens, and in a game with neither,
-the middle of the screen.
+the world's point (0, 0, 0), facing along −z. In a 2D game that is the middle of the
+screen only while the [`Camera2d`](#camera2d) is at (0, 0).
 
 Guide: [Sound and music](audio.md).
 
@@ -3335,7 +3369,9 @@ Guide: [Input](input.md).
 
 ### `Action`
 
-One thing a player can do, by number: `const JUMP: Action = Action(0);`. 0 to 15.
+One thing a player can do, by number: `const JUMP: Action = Action(0);`. 0 to 15. A
+number above 15 is not refused: it is treated as 15, so two such actions share their
+bindings.
 
 Guide: [Input](input.md).
 
@@ -3419,7 +3455,8 @@ and the web, in `examples/slots`).
 
 Resource, inserted by the game: `Saves::new(game_id, title)`. `game_id` is the disc's
 ID (`SLUS_990.21`), which names the save folder; `title` is what the console's browser
-shows (up to 32 letters, digits and spaces).
+shows: up to 32 letters, digits, spaces and the marks `-` `.` `:` `!` `?`. Any other
+character is shown as a space.
 
 Guide: [Saves: The game ID and the title](saves.md#a-save-by-name).
 
@@ -3435,9 +3472,9 @@ Guide: [Saves: The game ID and the title](saves.md#a-save-by-name).
 | `load_slot(slot) -> Result<Vec<u8>, SaveError>` | The bytes given to `store_slot`; `NotFound` for an empty slot, `Damaged` for a broken one |
 | `delete_slot(slot)` | Empties it |
 | `slot(slot) -> Slot`, `slots(count) -> Vec<Slot>` | What is in one slot, or in the first `count`: see [`Slot`](#slot). Reads each slot whole: once per screen, not per frame |
-| `newest_slot(count) -> Option<u8>` | The slot with the highest stamp, for "continue" |
+| `newest_slot(count) -> Option<u8>` | The slot with the highest stamp, for "continue"; among equal stamps, the highest slot number |
 | `free_space() -> Result<u32, SaveError>` | Bytes free on the card (`NoCard`, `NotFormatted`); always 8 MB on a PC and the web |
-| `pretend_card(state)` | Behave as if the card were in this state: `Some(Err(SaveError::NoCard))`, `Some(Ok(2048))` for 2 KB left, `None` for the real card. For trying out messages on a PC |
+| `pretend_card(state)` | Report the card as being in this state: `Some(Err(SaveError::NoCard))`, `Some(Ok(2048))` for 2 KB left, `None` for the real card. For trying out messages on a PC. It decides `store` (and so `store_data` and `store_slot`) and `free_space`. It does not hide a save that is really there: `load`, `exists`, `slot` and `delete` try the file first and ask the card only when that fails |
 
 ```rust
 app.insert_resource(Saves::new("SLUS_990.21", "Launch Counter"));
@@ -3565,8 +3602,8 @@ Guide: [Saves: Step 5: an autosave with its notice](saves/slots-settings-autosav
 
 | Field or method | |
 |---|---|
-| `lead_frames: u32` | Frames the notice is drawn before the write. 2 |
-| `hold_frames: u32` | Frames it stays after the write. 50 |
+| `lead_frames: u32` | Frames the notice is drawn before the write. 2; 0 counts as 1 |
+| `hold_frames: u32` | Frames it stays after the write, counting the frame of the write. 50 |
 | `interval_frames: u32` | The fewest frames between two writes. 1500 |
 | `Autosave::new(lead, hold, interval)` | With other timings |
 | `request(name, bytes)` | Store these bytes under this name when the next write is due. A request replaces one that is still waiting |
@@ -3633,7 +3670,7 @@ console yet**; they pass their checks on a PC and on the web.
 
 `Delay`, `Cooldown` and `Tween` components are moved on by the plugin once a frame,
 after the game's `Update` systems, by `Time::delta()`: stop or slow Bevy's clock
-(`Time<Virtual>`) and they stop or slow with it.
+(`Time<Virtual>`) and they stop or slow with it. A negative length counts as 0.
 
 ### `Delay`
 
@@ -3732,6 +3769,10 @@ commands.spawn((
 ));
 ```
 
+A tween only changes a component that is there. `Tween::translate`, `rotate` and
+`scale` need a `Transform` on the entity, and do not add one: a bare entity with only
+the tween is not moved. `tint` and `fade` likewise need the thing they colour.
+
 A tween is a fixed size (four steps) and allocates nothing. While it runs it writes its
 value every frame, over anything a system of the game wrote to the same field. Also in
 `bevy_ps2::tween`: `ease_at(Ease, t) -> f32`, a curve's height at `t` without a tween,
@@ -3768,7 +3809,7 @@ Guide: [Time, tweens and random numbers: Random numbers](time/tweens.md#random-n
 |---|---|
 | `next_u32() -> u32` | Any `u32` but 0 |
 | `next_f32() -> f32` | 0 up to, not including, 1 |
-| `below(count: u32) -> u32` | 0 up to, not including, `count` |
+| `below(count: u32) -> u32` | 0 up to, not including, `count`; 0 when `count` is 0 |
 | `range(low: f32, high: f32) -> f32` | `low` up to, not including, `high` |
 | `chance(probability: f32) -> bool` | True that often |
 | `choose(&[T]) -> Option<&T>` | One element; `None` from an empty slice |
@@ -4035,7 +4076,12 @@ fade.start(Color(0, 0, 0), 0.5);
 ### `FadeCovered`
 
 Message: the frame on the TV shows only the fade's colour. Change the state or the
-level now; the screen stays covered for this frame and the next.
+level now; the screen stays covered for this frame and the next, and then clears over
+the fade's time. Only work done in the system that reads the message is waited for. A
+load that happens a frame later (in an `OnEnter` system of the state that system set)
+falls into the clearing, which runs on real time: after a long frame the screen is
+clear in one jump. For a change that takes longer, use `Fade::cover` and, when the
+work is done, `Fade::uncover`.
 
 Guide: [Menus, HUDs and screens: A fade between screens](ui/screens.md#fades-between-screens).
 

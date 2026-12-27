@@ -871,7 +871,7 @@ From `examples/extras/src/lib.rs`, lines 481-486:
 
 and after 60 more frames to one repeated mesh
 ([quoted above](#meshrepeated-one-mesh-of-many-copies)). Each time the frame's
-counters ([Frame counters](../debugging.md#frame-counters)) are summed and their means
+counters ([Frame counters](../debugging/counters-and-example.md#frame-counters)) are summed and their means
 printed, which is where the table under [Measured on a PC](#measured-on-a-pc) comes
 from. Then the last check is made and the report printed.
 
@@ -968,7 +968,7 @@ More are under [Try changing](#try-changing) (billboards) and
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 186 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 397; `View` at line 396 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 409 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 409 |
 | [Display options: PAL, NTSC and 16:9](../display.md#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 182 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 183 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 357 |

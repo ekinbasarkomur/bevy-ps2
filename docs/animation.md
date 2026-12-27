@@ -223,7 +223,7 @@ words looked for are the ones in this sentence):
   checks there).
 - Each playing animation is sampled once a frame on the main CPU: two keys found and
   mixed for every position, rotation or scale it moves. The time is inside
-  `late_micros` of the [frame counters](debugging.md#frame-counters); the cure for a
+  `late_micros` of the [frame counters](debugging/counters-and-example.md#frame-counters); the cure for a
   high number is fewer animated objects and fewer keys.
 - A game that spawns no scene has none of this code.
 - At most 65,535 keys on one object in one animation; the build stops beyond that.

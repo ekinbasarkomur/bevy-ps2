@@ -447,7 +447,7 @@ Edits to `examples/aim/src/lib.rs`, beyond those under
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 171 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 208 |
 | [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 528 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 294 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 294 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 295; `GamepadButton` at line 116 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 308 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 302; `self_play` at line 281 |

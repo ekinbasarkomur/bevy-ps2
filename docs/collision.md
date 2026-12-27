@@ -266,7 +266,7 @@ words looked for are the ones in this sentence):
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Collision` at `examples/bumps/src/lib.rs` line 82; `.collision` at line 94 | The yard built in code, and built again when the door opens or shuts |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Collision` at `examples/cameras/src/lib.rs` line 200; `.collision` at line 361 | A yard built in code and handed to `Scenes` with `add_collision`, so that the follow camera stays out of its walls |
 | [`climb`](climbing/climb.md#the-climb-example) | `Collision` at `examples/climb/src/lib.rs` line 101; `.collision` at line 356 | A climbing wall built in code, kept beside its ledges |
-| [`debugs`](debugging.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 | A small level handed to `Scenes`, to be drawn by the debug tools |
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `Collision` at `examples/debugs/src/lib.rs` line 142 | A small level handed to `Scenes`, to be drawn by the debug tools |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `.collision` at `examples/dusk/src/lib.rs` line 151 | `load_level("Yard")`, then `ground` under a bouncing ball |
 | [`feet`](ik.md#the-feet-example) | `Collision` at `examples/feet/src/lib.rs` line 189; `.collision` at line 293 | A slope built in code; `ground` puts the character on it and under each foot |
 | [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 241; `.collision` at `examples/gleamway/src/demo.rs` line 434; `.push_out` at `examples/gleamway/src/world.rs` line 640 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
@@ -543,7 +543,7 @@ the ones in this sentence):
 | [`aim`](aim/assist.md#the-aim-example) | `.ray` at `examples/aim/src/lib.rs` line 528 | Checks that the wall is between the eye and a hidden target |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `.ray` at `examples/bumps/src/lib.rs` line 754; `.segment` at line 530 | The watcher's line of sight, the camera kept out of walls, and four checks of known rays |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `.ray` at `examples/cameras/src/lib.rs` line 589; `.segment` at line 507 | A ray from a point of the screen onto the ground; a check that nothing is between the head and the follow camera |
-| [`debugs`](debugging.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `.ray` at `examples/debugs/src/script.rs` line 163 | Not a level ray: `DebugDraw::ray` draws a line |
 | [`gleamway`](examples/gleamway.md) | `.ray` at `examples/gleamway/src/demo.rs` line 436; `.segment` at line 642 | A ray that meets the gate while it is shut and passes once it is open; a check that the camera is not behind a wall |
 | [`ledges`](climbing.md#the-ledges-example) | `.ray` at `examples/ledges/src/lib.rs` line 524 | Not a level ray: `DebugDraw::ray` draws the direction of a grab |
 

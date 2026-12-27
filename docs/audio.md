@@ -539,7 +539,7 @@ this example.
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 54 |
 | [Sound effects](#sound-effects) | `Audio` at `src/lib.rs` line 39; `Sound` at line 41; `SoundId` at line 22; `Voice` at line 24 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 32 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 72 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 72 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 87; `GamepadButton` at line 101 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 76 |
 - **Engine types:** [`Audio`](reference.md#audio),

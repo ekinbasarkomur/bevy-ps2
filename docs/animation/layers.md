@@ -225,7 +225,7 @@ files; the words looked for are the ones in this sentence):
 ## What it costs
 
 - Console status: **built for the console, not run on one yet**. The time is inside
-  `late_micros` of the [frame counters](../debugging.md#frame-counters).
+  `late_micros` of the [frame counters](../debugging/counters-and-example.md#frame-counters).
 - Each layer at a weight above 0 samples one more animation a frame, and its mask costs
   a bit test a bone. A layer at weight 0 costs almost nothing.
 - Only bones that the player, the blend or a layer moves are written, and only when
@@ -423,7 +423,7 @@ Others:
 | [Animation layers](layers.md) | `AnimationLayers` at `src/lib.rs` line 129; `BoneMask` at line 50; `LayerMode` at line 188 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Layered.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 100 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 197 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 197 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 198; `GamepadButton` at line 209 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 201 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 117; `Camera3d` at line 136 |

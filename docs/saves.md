@@ -359,7 +359,7 @@ fn checks(stats: Res<FrameStats>, mut saves: ResMut<Saves>) {
     let second: Vec<u8> = (0..40u32).map(|i| (i * 13 % 241) as u8).collect();
 ```
 
-[`FrameStats`](debugging.md#frame-counters) is the engine's count of frames. The two
+[`FrameStats`](debugging/counters-and-example.md#frame-counters) is the engine's count of frames. The two
 lists of bytes are patterns, not a real save: 300 bytes and then 40, so that the second
 write is shorter than the first and a leftover tail of the first would be noticed. The
 four calls that follow are quoted above. The rest asks three more questions:
@@ -420,7 +420,7 @@ rows of "Try changing" under [A save by name](#a-save-by-name) are not repeated 
 |---|---|
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 32 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 22 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 37 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 37 |
 | [A save by name](#a-save-by-name) | `Saves` at `src/lib.rs` line 24; `SaveError` at line 48 |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 42 |
 - **Engine types:** [`ClearColor`](reference.md#clearcolor),

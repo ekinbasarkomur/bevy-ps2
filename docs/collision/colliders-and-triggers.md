@@ -189,7 +189,7 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `Collider` at `examples/bumps/src/lib.rs` line 323; `Overlaps` at line 457; `.with_layers` at line 325; `OverlapStarted` at line 458; `OverlapEnded` at line 459 | The player, three coins, two triggers and a crowd of 200, on four layers; the list and both messages |
-| [`debugs`](../debugging.md#the-debugs-example) | `Collider` at `examples/debugs/src/lib.rs` line 148 | A box, a ball and a trigger, drawn by the debug tools |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `Collider` at `examples/debugs/src/lib.rs` line 148 | A box, a ball and a trigger, drawn by the debug tools |
 | [`gleamway`](../examples/gleamway.md) | `Collider` at `examples/gleamway/src/world.rs` line 325; `Overlaps` at line 677; `.with_layers` at line 327; `OverlapStarted` at line 761 | The player and the things to take or walk into; pick-ups by the list, ways on by the message |
 | [`targets`](../aim.md#the-targets-example) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460; `.with_layers` at line 256 | The player, targets and crates on layers of their own, for shots and swings to find |
 
@@ -307,7 +307,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf`; `OverlapStarted` at `examples/bumps/src/lib.rs` line 458; `OverlapEnded` at line 459 | `Plate` opens the door while the player stands on it; `Finish` ends the walk |
-| [`debugs`](../debugging.md#the-debugs-example) | `.as_trigger` at `examples/debugs/src/lib.rs` line 156 | A trigger in code, drawn in the triggers' colour |
+| [`debugs`](../debugging/counters-and-example.md#the-debugs-example) | `.as_trigger` at `examples/debugs/src/lib.rs` line 156 | A trigger in code, drawn in the triggers' colour |
 | [`gleamway`](../examples/gleamway.md) | `.as_trigger` at `examples/gleamway/src/world.rs` line 434; `OverlapStarted` at line 761 | The pad and the ways on to the next level: triggers in code, heard by `OverlapStarted` |
 | [`targets`](../aim.md#the-targets-example) | `.as_trigger` at `examples/targets/src/lib.rs` line 285 | A trigger in code that every shot crosses and none hits |
 
@@ -908,7 +908,7 @@ The tables above have more: [the level's collision](../collision.md#try-changing
 | [The `Trigger` property](#the-trigger-property) | `"Trigger"` in `assets/levels/LVL_Bumps.gltf` |
 | [The `Layers` property](#the-layers-property) | `"Layers"` in `assets/levels/LVL_Bumps.gltf` |
 | [The `Mask` property](#the-mask-property) | `"Mask"` in `assets/levels/LVL_Bumps.gltf` |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 368 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 368 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 370; `GamepadButton` at line 407 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 376 |
 | [Spawn points](../levels/placing.md#spawn-points) | `SpawnPoint` at `src/lib.rs` line 311 |

@@ -292,7 +292,7 @@ file back.
 | [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 413 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 96 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 152 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
 | [The `SpawnPoint` property](../levels/placing.md#the-spawnpoint-property) | `"SpawnPoint"` in `assets/levels/LVL_Yard.glb` |
 | [Baked light](../lighting.md#baked-light) | `"emissiveFactor"` in `assets/levels/LVL_Yard.glb` |
 | [Coloured lights for what moves](../lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 100; `Sun` at line 189 |
@@ -613,7 +613,7 @@ the file back.
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 127 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 439; `View` at line 413 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 270; `.ground` at line 573 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 412 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 412 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 418 |
 | [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 198 |
 | [Coloured lights for what moves](../lighting.md#coloured-lights-for-what-moves) | `Ambient` at `src/lib.rs` line 131; `Sun` at line 274 |

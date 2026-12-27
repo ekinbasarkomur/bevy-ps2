@@ -705,7 +705,7 @@ are under [Try changing](#try-changing) above.
 | [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 191 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 209 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 81 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 319 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 319 |
 | [Blend modes: glow and shade](blend-modes.md) | `Blend` at `src/lib.rs` line 166; `AlphaMode` at line 246 |
 | [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 112 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 110; `Camera3d` at line 215 |

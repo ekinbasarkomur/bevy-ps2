@@ -1,92 +1,183 @@
 # Debugging a running game
 
-Tools for looking into a game while it runs: lines, shapes and labels drawn over the
-picture; every collider and the level's collision shown at the press of a button; an
-overlay that says where the frame's time went; a camera to fly round the level with;
-and a clock that can be stopped, stepped one frame at a time and slowed down.
+A game that misbehaves is hard to understand from the outside. "Why can I not walk
+there?" has an answer you can see, if only the invisible wall were drawn. "Why is it
+slow?" has an answer in numbers, if only they were on the screen. This chapter is about
+the tools that show them: lines, shapes and labels drawn over the picture; every
+collider and the level's collision shown at the press of a button; a panel that says
+where the frame's time went; a camera to fly round the level with; a clock that can be
+stopped, stepped one frame at a time and slowed down; and the counters all of it reads.
+
+![A level with a red line, a green box round a crate, a blue ball of three circles, a grey grid on the ground and the label HELLO 42 in the sky](images/debugging/shapes.png)
+*`examples/debugs` in the frames in which its script draws one of every shape over the
+level.*
+
 `examples/debugs` uses all of it and is the place to copy from:
 
 ```sh
 ./x pc debugs --run     # or: ./x web debugs --run, ./x ps2 debugs --release --run
 ```
 
-None of it is in a game that does not ask for it: the code is compiled only with the
-`debug` feature of `bevy_ps2`, and does something only where `DebugPlugin` is added.
+None of the tools is in a game that does not ask for them: their code is compiled only
+with the `debug` feature of `bevy_ps2`, and does something only where `DebugPlugin` is
+added. The counters are different: [`FrameStats`](reference.md#framestats) is in every
+game that has `Ps2Plugin`.
 
-**Not run on a console yet.** Everything on this page passes its checks on a PC and in
-a browser (`examples/debugs`, 41 checks, and unit tests) and compiles for the console.
-What it costs there has not been measured; the costs below are counts of what is sent
-to the graphics chip, and times on a PC, which say little about a console.
+**The tools are not run on a console yet.** They pass their checks on a PC and in a
+browser (`examples/debugs`, 41 checks, and unit tests) and compile for the console.
+What they cost there has not been measured; the costs in this chapter are counts of
+what is sent to the graphics chip, and times on a PC, which say little about a console.
+The frame counters are run on a real PlayStation 2.
 
 | Want | Use | Cost |
 |---|---|---|
 | A line, a box, a ball, a label where something is | [`DebugDraw`](reference.md#debugdraw) | two small triangles a line; nothing when nothing is drawn |
 | To see colliders, triggers and level collision | `DebugDraw::colliders`, `DebugDraw::level` | 12 lines a box, 48 a ball, 3 a collision triangle |
-| Where the frame's time goes, on screen | [`DebugOverlay`](reference.md#debugoverlay) | hidden: nothing. Shown: about 30 rectangles and 250 characters |
+| Where the frame's time goes, on screen | [`DebugOverlay`](reference.md#debugoverlay) | hidden: nothing. Shown: 20 rectangles and about 250 characters |
 | To look round a level | [`FlyCamera`](reference.md#flycamera) | one extra camera entity while it flies |
 | To stop the game and go on frame by frame | [`DebugTime`](reference.md#debugtime) | nothing |
+| The numbers themselves, in code | [`FrameStats`](reference.md#framestats) | nothing: the engine fills them in anyway |
 
-## 1. Add the plugin
+## In this chapter
 
-Two lines. In the game's `Cargo.toml`, switch the feature on:
+- [Debugging tools](#debugging-tools), in six steps:
+  [add the plugin](#1-add-the-plugin), [draw things](#2-draw-things),
+  [the overlay](#3-the-overlay), [the fly camera](#4-the-fly-camera),
+  [pause, single frames and slow motion](#5-pause-single-frames-slow-motion) and
+  [keeping it all out of a release](#6-keep-it-out-of-a-release).
+- [Frame counters](debugging/counters-and-example.md#frame-counters): `FrameStats`, the numbers behind the overlay, for
+  your own meters and checks.
+- [The `debugs` example](debugging/counters-and-example.md#the-debugs-example): every tool on a small level, worked by a
+  recording.
+- [Related chapters](#related-chapters).
+
+## Debugging tools
+
+**Why:** the things that go wrong in a game are mostly things you cannot see: a
+collider a little too large, a trigger in the wrong place, a ray that points the wrong
+way, a frame that takes too long. These tools make them visible while the game runs,
+on the machine it runs on, and cost nothing in the game you ship.
+
+### 1. Add the plugin
+
+Two steps. In the game's `Cargo.toml`, switch the feature on:
 
 ```toml
 bevy_ps2 = { workspace = true, features = ["debug"] }
 ```
 
-and add the plugin beside `Ps2Plugin`:
+and add [`DebugPlugin`](reference.md#debugplugin) beside `Ps2Plugin`. This is how
+`examples/ledges` does it, with a system of its own that draws:
+
+From `examples/ledges/src/lib.rs`, lines 174-178:
 
 ```rust
-use bevy_ps2::{DebugPlugin, Ps2Plugin};
-
-App::new().add_plugins((Ps2Plugin, DebugPlugin))
-```
-
-Nothing shows yet. With a controller in port 1 (or the keys that stand in for one, see
-[Input](input.md)) these combinations now work; all of them hold SELECT:
-
-| Hold | And press | Does |
-|---|---|---|
-| SELECT + L1 | R1 | shows and hides the overlay |
-| SELECT + L1 | □ | shows and hides colliders and level collision |
-| SELECT + L2 | R2 | takes the fly camera, and hands back |
-| SELECT | START | stops and starts the game's clock |
-| SELECT | d-pad right | one frame, with the clock stopped |
-| SELECT | d-pad down | slow motion, and back |
-
-A combination fires in the frame its last button goes down while the others are held.
-**The game sees these buttons too**: nothing is taken away from it, so a game whose
-START pauses will also pause on SELECT + START. If one of them clashes with your game,
-change it in the [`DebugKeys`](reference.md#debugkeys) resource (an empty set switches
-a combination off):
-
-```rust
-fn setup(mut keys: ResMut<DebugKeys>) {
-    keys.pause = &[GamepadButton::Select, GamepadButton::North];
-    keys.slow = &[];            // no slow motion from the controller
-    keys.port = Port::TWO;      // or: debug from the second controller
+#[cfg(feature = "debug")]
+{
+    app.add_plugins(bevy_ps2::DebugPlugin)
+        .add_systems(Update, draw.after(run));
 }
 ```
 
-## 2. Draw things
+The `#[cfg(feature = "debug")]` line is explained in
+[step 6](#6-keep-it-out-of-a-release); without it the two lines inside work the same.
 
-`DebugDraw` is a resource. Ask it for what you want to see, every frame, from any
-system; it is drawn after the scene and forgotten. There is nothing to spawn and
-nothing to clean up.
+Nothing shows yet. With a controller in port 1 (or the keys that stand in for one, see
+[Keyboard and mouse](input.md#keyboard-and-mouse)) these combinations now work. All of
+them hold SELECT:
+
+| Hold | And press | PC keys | Does |
+|---|---|---|---|
+| SELECT + L1 | R1 | Tab + Q, then E | shows and hides the overlay |
+| SELECT + L1 | □ | Tab + Q, then C | shows and hides colliders and level collision |
+| SELECT + L2 | R2 | Tab + right mouse button, then the left one | takes the fly camera, and hands back |
+| SELECT | START | Tab, then Enter | stops and starts the game's clock |
+| SELECT | d-pad right | Tab, then → | one frame, with the clock stopped |
+| SELECT | d-pad down | Tab, then ↓ | slow motion, and back |
+
+A combination fires in the frame its last button goes down while the others are held
+(`fires` in `crates/bevy_ps2/src/debug/mod.rs`). Holding it on does not fire it again.
+
+**The game sees these buttons too.** Nothing is taken away from it, so a game whose
+START pauses will also pause on SELECT + START. If a combination clashes with your
+game, change it in the [`DebugKeys`](reference.md#debugkeys) resource, in a start-up
+system that takes `ResMut<DebugKeys>`. Each field (`overlay`, `colliders`, `fly`,
+`pause`, `step`, `slow`) is a set of buttons, so
+`keys.pause = &[GamepadButton::Select, GamepadButton::North]` moves the pause to
+SELECT + △, and an empty set (`keys.slow = &[]`) switches a combination off.
+`keys.port = Port::TWO` reads them from the second controller, and `keys.slow_speed`
+is how slow slow motion is. No example changes `DebugKeys`; two rows of
+[Try changing](#try-changing) do it in a copy of `debugs`.
+
+### 2. Draw things
+
+[`DebugDraw`](reference.md#debugdraw) is a resource. Ask it for what you want to see,
+every frame, from any system; it is drawn after the scene and forgotten. There is
+nothing to spawn and nothing to clean up. This is the whole of what `debugs` draws in
+the picture at the top of the chapter:
+
+From `examples/debugs/src/script.rs`, lines 155-169:
 
 ```rust
-use bevy_ps2::{Color, DebugDraw};
+/// Draws one of everything.
+fn shapes(debug: &mut DebugDraw) {
+    debug.grid(GRID, 8.0, 2.0, GREY);
+    debug.line(LINE.0, LINE.1, RED);
+    debug.cuboid(CRATE, CRATE_HALF, GREEN);
+    debug.sphere(BALL, BALL_RADIUS, BLUE);
+    debug.cross(CROSS, 1.0, MAGENTA);
+    debug.point(DOT, YELLOW);
+    debug.ray(RAY.0, RAY.1, ORANGE);
+    debug.label_args(LABEL, WHITE, format_args!("HELLO {}", 42));
+    debug.line(HIDDEN.0, HIDDEN.1, PINK);
+    debug.line(ON_GROUND.0, ON_GROUND.1, VIOLET);
+    debug.line_2d(FLAT.0, FLAT.1, CYAN);
+    debug.rect_2d(FRAME.0, FRAME.1, CYAN);
+}
+```
 
-fn show_guards(mut debug: ResMut<DebugDraw>, guards: Query<(&Transform, &Guard)>) {
-    for (at, guard) in &guards {
-        let eyes = at.translation + Vec3::Y * 1.6;
-        debug.sphere(at.translation, guard.hearing, Color(255, 200, 0));   // how far it hears
-        debug.ray(eyes, at.rotation * Vec3::NEG_Z * 5.0, Color(255, 0, 0)); // where it looks
-        debug.label_args(eyes + Vec3::Y * 0.5, Color(255, 255, 255),
-                         format_args!("{:?} {}", guard.state, guard.health));
+Every call takes places in the world (`Vec3`, in metres) and a
+[`Color`](reference.md#color). `debug` here is the `ResMut<DebugDraw>` of the system
+that calls `shapes`. The pink line is behind the wall and shows through it; the last
+two calls are in 2D, in pixels.
+
+A game draws what its own code worked out. `examples/ledges` draws the grab points near
+its character in yellow, and in white the move that ✕ would start:
+
+From `examples/ledges/src/lib.rs`, lines 502-528:
+
+```rust
+fn draw(
+    level: Res<Level>,
+    story: Res<Story>,
+    mut debug: ResMut<bevy_ps2::DebugDraw>,
+    runners: Query<&Transform, With<Runner>>,
+) {
+    for at in &runners {
+        debug.ledges(
+            &level.ledges,
+            at.translation + Vec3::Y,
+            4.0,
+            Color(255, 220, 60),
+        );
+    }
+    let white = Color(255, 255, 255);
+    match story.offer {
+        Some(LedgeMove::Vault(vault)) => {
+            debug.cross(vault.top, 0.25, white);
+            debug.cross(vault.over_to, 0.25, white);
+        }
+        Some(LedgeMove::Grab(grab)) => {
+            debug.cross(grab.hands, 0.25, white);
+            debug.ray(grab.hands, grab.normal * 0.5, white);
+        }
+        None => {}
     }
 }
 ```
+
+The system runs in `Update`, after the system that decides (`draw.after(run)` in step
+1), so that what is drawn is this frame's answer and not the last one's.
 
 | Method | Draws |
 |---|---|
@@ -95,16 +186,21 @@ fn show_guards(mut debug: ResMut<DebugDraw>, guards: Query<(&Transform, &Guard)>
 | `point(at, colour)` | a dot, three pixels across at any distance |
 | `cross(at, size, colour)` | three short lines along the axes |
 | `aabb(low, high, colour)`, `cuboid(centre, half, colour)` | the twelve edges of a box along the world's axes |
-| `circle(centre, across, up, radius, colour)` | a circle in the plane of two directions |
+| `circle(centre, across, up, radius, colour)` | a circle of 16 lines in the plane of two directions |
 | `sphere(centre, radius, colour)` | a ball: three circles |
+| `capsule(centre, radius, half_height, colour)`, `capsule_between(a, b, radius, colour)` | an upright capsule, or one between two points: two balls and four lines |
 | `grid(centre, size, step, colour)` | a level square of lines, to judge distances by |
-| `label(at, "TEXT", colour)`, `label_args(at, colour, format_args!(..))` | text over a point, in the built-in font (capitals, digits, punctuation; 32 characters) |
+| `label(at, "TEXT", colour)`, `label_args(at, colour, format_args!(..))` | text centred over a point, in the built-in font; at most 32 characters |
 | `line_2d(a, b, colour)`, `rect_2d(centre, size, colour)`, `label_2d(at, "TEXT", colour)` | the same in the 2D world, in pixels: the frame round a sprite |
+| `collision_near(collision, centre, reach, colour)` | the level's collision triangles within `reach` metres of a point |
+| `ledges(ledges, centre, reach, colour)` | the [grab points](climbing.md) near a point |
+| `sweep_hit(hit, radius, half_height, colour)`, `first_hit(from, to, hit, colour)` | where a [sweep](collision/sweeps.md) or a [shot](aim.md) stopped: the shape or the line, a cross on the point, a short line along the normal |
 
 Positions are in the 3D world and seen through the camera in use (through
-[`View`](reference.md#view), so a line sits exactly on what it marks); the `_2d` ones
+[`View`](reference.md#view), so a line sits exactly on what it marks). The `_2d` ones
 are in the coordinates of a `Quad` and scroll with the `Camera2d`. A 2D game can use
-the `_2d` methods without a 3D camera.
+the `_2d` methods without a 3D camera. The built-in font has capitals, digits and
+punctuation; small letters are drawn as capitals, and anything else as `?`.
 
 **Over everything, or hidden by what is nearer.** By default lines are drawn over the
 whole picture, so that a collider inside a wall or an enemy behind a door can be seen.
@@ -114,23 +210,43 @@ floor is not half sunk into it; far from the camera, where the depth buffer is c
 a line just behind a thin wall can therefore still show.) Labels and 2D lines are
 always on top.
 
+![The same shapes; the pink line behind the wall is gone, and the grid stops where the wall and the crate stand on it](images/debugging/depth-test.png)
+*The same shapes with `debug.depth_test = true`: the pink line behind the wall is
+hidden, and so are the grid under the crate and the far edges of the green box. Compare
+with the picture at the top.*
+
 **A fixed amount of room.** There is room for 2048 lines and 64 labels a frame, set
 aside once, and nothing is allocated while the game runs. What does not fit is left
-out, and `debug.dropped()` says how many were. Change the room once, at the start:
-`debug.set_capacity(8192, 128)` (a line takes 32 bytes).
+out, and `debug.dropped()` says how many were. `debugs` asks for 3000 lines in one
+frame to show it, and prints `flood: drawn (2048, 0), left out 952`. Change the room
+once, at the start: `debug.set_capacity(8192, 128)` (a line takes 32 bytes, a label
+52). `debug.drawn()` is what the last frame drew: the lines and labels that were in
+view.
 
-**Colliders and level collision.** Two flags, or SELECT + L1 + □ for both:
+**Colliders and level collision.** Two flags, or SELECT + L1 + □ for both. `debugs`
+sets them for one frame of its script:
+
+From `examples/debugs/src/script.rs`, lines 211-211:
 
 ```rust
-debug.colliders = true;   // every Collider: boxes and balls; triggers in another colour
-debug.level = true;       // the triangles of every level's Collision
+(debug.colliders, debug.level) = (frame == SOLIDS, frame == SOLIDS);
 ```
+
+`colliders` draws every [`Collider`](reference.md#collider): boxes and balls, triggers
+in another colour. `level` draws the triangles of every level's
+[`Collision`](reference.md#collision).
+
+![Green outlines round the crate and a ball, a yellow box behind them, and blue triangles over the ground and the wall](images/debugging/colliders.png)
+*Both flags on in `debugs`: the crate's box and the unseen ball in green, the trigger
+in yellow, the level's collision in blue, each face cut into two triangles.*
 
 A box is drawn as the overlap pass sees it: along the world's axes, around the turned
 and scaled shape. Of a level with more than 300 collision triangles only those over
-the squares of ground round the camera are drawn (4 m squares, nine of them), so that
-a large level does not use up the room. The colours are `collider_color`,
-`trigger_color` and `level_color`.
+the squares of ground round the camera are drawn (nine squares of the collision's own
+grid: 4 m each unless the converter chose another size for the level; `outlines` in
+`crates/bevy_ps2/src/debug/mod.rs`), so that a large level does not use up the room.
+The colours are `collider_color` (green), `trigger_color` (yellow) and `level_color`
+(blue).
 
 **Lines are thin quads.** The graphics chip can draw lines itself, but the software
 model of it that the PC and the web use has no line rasteriser, and this project
@@ -138,11 +254,16 @@ models nothing of the chip that has not been measured on a console. So each line
 two flat triangles, one pixel wide, which every platform already draws alike. It costs
 ten register writes a line where a chip line would cost four.
 
-## 3. The overlay
+### 3. The overlay
 
 SELECT + L1 + R1, or `overlay.shown = true` on the
 [`DebugOverlay`](reference.md#debugoverlay) resource. It is a panel in the top left
 corner, inside the [safe area](ui.md) of the TV:
+
+![A dark panel with nine named bars, a white line down them, and six lines of counts under them](images/debugging/overlay.png)
+*The overlay in `debugs`: the top left quarter of the screen at full size. This run was
+in a browser, whose times are not a console's: only the counts under the bars mean
+something here.*
 
 ```text
 WORK     ████████████│      12.3      the whole frame's work, against the budget line
@@ -162,10 +283,11 @@ ENTITIES 148 KINDS 71
 DEBUG DRAWING 0 US
 ```
 
-Each bar is a time in milliseconds from [`FrameStats`](reference.md#framestats). The
-white line is the time a frame may take: **20 ms** on a PAL console, **16.7 ms** on an
-NTSC one. A bar that reaches the line fills a frame by itself; the track goes on a
-quarter past it, and `WORK` turns red when the frame took too long.
+Each bar is a time in milliseconds from [`FrameStats`](debugging/counters-and-example.md#frame-counters). The white line
+is the time a frame may take: **20 ms** on a PAL console, **16.7 ms** on an NTSC one. A
+bar that reaches the line fills a frame by itself; the track goes on a quarter past it,
+and a bar turns red when its time is over the budget, which for `WORK` means the frame
+took too long.
 
 | Bar | From | It is long when |
 |---|---|---|
@@ -193,56 +315,71 @@ Move it with an [`Anchor`](reference.md#anchor): `overlay.anchor = Anchor::BOTTO
 A game with `UiPlugin` has a `SafeArea` resource, which the overlay respects; without
 one it keeps the default 32 and 24 pixels from the edges.
 
-**What it costs.** Hidden: one look at a flag a frame, nothing sent to the graphics
-chip. Shown: 20 filled rectangles and about 250 characters (one small sprite each),
-and its numbers put together without allocating. On a PC that took 0.3 to 0.5 ms; **on a console it has not been measured**. The overlay says what it cost itself
-(`DEBUG DRAWING`), and its own time is part of the next frame's `WORK`. It is drawn
-straight to the screen, with no entities of its own, so it changes none of the counts
-it shows. [`DebugOverlay::readout`](reference.md#overlayreadout) has the numbers for
-code that wants them.
+![The whole screen of debugs with the overlay's panel in the bottom right corner](images/debugging/overlay-bottom-right.png)
+*`overlay.anchor = Anchor::BOTTOM_RIGHT` in `debugs`: the whole screen, at half size.*
 
-## 4. The fly camera
+[`DebugOverlay::readout`](reference.md#overlayreadout) has the numbers the panel last
+showed, for code that wants them; `debugs` checks the panel against it.
+
+### 4. The fly camera
 
 SELECT + L2 + R2, or `fly.active = true` on the
 [`FlyCamera`](reference.md#flycamera) resource. It starts from where the picture is
 being drawn and takes over:
 
-| | |
-|---|---|
-| Left stick | forward and back the way it looks, and sideways |
-| Right stick | look around |
-| L1 / R1 | down / up |
-| R2 (held) | four times as fast |
+| Controller | PC keys | Does |
+|---|---|---|
+| Left stick | W A S D | forward and back the way it looks, and sideways |
+| Right stick | the mouse | look around |
+| L1 / R1 | Q / E | down / up |
+| R2 (held) | left mouse button | four times as fast |
 
 Press the combination again and the picture is the game's own once more. The game's
 cameras are never touched: the fly camera is a camera of its own with the highest
 [`CameraPriority`](reference.md#camerapriority), removed when it hands back.
 
+![The level from another place: the wall at the left edge of the picture and the far edge of the ground, with blue lines over both](images/debugging/fly-camera.png)
+*`debugs` a second into its flight, with the collider view switched on for the picture:
+the recording has flown the camera forward and turned it to the right, so the wall is
+now at the left. The blue lines are the level's collision.*
+
 **The game stands still while it flies.** The sticks that fly the camera would walk
 the player too, so the game's clock is paused for as long as the camera flies (see the
 next step for what exactly stops). To let the game run on underneath, set
 `fly.freeze = false`; the game then sees the sticks as well. Speeds are `fly.speed`
-(6 m/s), `fly.boost` (×4) and `fly.turn_speed`; `fly.invert` is for those who fly
-planes. In a game without a 3D camera it does nothing.
+(6 m/s), `fly.boost` (×4) and `fly.turn_speed` (2 radians a second); `fly.invert` is
+for those who fly planes, and `fly.boost_button` is R2 unless changed. The camera
+cannot look quite straight up or down. In a game without a 3D camera it does nothing.
 
 Together with the collider view it answers most "why can I not walk there" questions:
 fly to the place, SELECT + L1 + □, look.
 
-## 5. Pause, single frames, slow motion
+### 5. Pause, single frames, slow motion
 
 SELECT + START stops the game's clock; SELECT + d-pad right lets it run for exactly
-one frame; SELECT + d-pad down runs it at a quarter of its speed. From code, on the
-[`DebugTime`](reference.md#debugtime) resource:
+one frame; SELECT + d-pad down runs it at a quarter of its speed. From code it is the
+[`DebugTime`](reference.md#debugtime) resource. `debugs` asks it for a step of five
+frames and for slow motion, from its script (`clock` is a `ResMut<DebugTime>`):
+
+From `examples/debugs/src/script.rs`, lines 216-224:
 
 ```rust
-fn freeze_on_hit(mut clock: ResMut<DebugTime>, mut hits: MessageReader<OverlapStarted>) {
-    if hits.read().next().is_some() {
-        clock.pause();          // look at the frame it happened in
-    }
+if frame == STEP_API {
+    clock.step(5);
 }
-// clock.step(1): one frame more.   clock.set_speed(0.1): a tenth of the speed.
-// clock.resume(): on with the game.
+if frame == SLOW {
+    clock.set_speed(SLOW_SPEED);
+}
+if frame == SLOW_END {
+    clock.set_speed(1.0);
+}
 ```
+
+`clock.pause()` stops the clock from the next frame on, `clock.resume()` lets it run,
+`clock.toggle()` does whichever applies, `clock.step(n)` lets a stopped clock run for
+`n` frames more (and stops a running one after them), and `clock.set_speed(0.1)` is a
+tenth of the speed. A typical use: call `clock.pause()` in the system that notices a
+hit, and look at the frame it happened in.
 
 This is Bevy's own `Time<Virtual>`, worked for you: a pause is `Time<Virtual>::pause`,
 slow motion is `set_relative_speed`, and a step unpauses it for one frame, which then
@@ -265,7 +402,7 @@ and when every debug control is off again the clock is put back as the game had 
 (A game that changes its own pause *while* a debug control is on finds the old state
 restored afterwards.)
 
-## 6. Keep it out of a release
+### 6. Keep it out of a release
 
 The tools are for the builds you debug with. Two things keep them out of the game you
 ship, and the first is enough:
@@ -275,30 +412,130 @@ ship, and the first is enough:
    not ask for it, is the same size to the byte with and without this module in the
    engine.
 2. **Make it a feature of your game**, so that one flag decides, and guard what uses
-   it:
+   it. In the game's `Cargo.toml`:
 
 ```toml
-# The game's Cargo.toml
 [features]
 debug = ["bevy_ps2/debug"]
 ```
 
-```rust
-let mut app = App::new();
-app.add_plugins(Ps2Plugin);
-#[cfg(feature = "debug")]
-app.add_plugins(bevy_ps2::DebugPlugin).add_systems(Update, show_guards);
-```
+and in its code `#[cfg(feature = "debug")]` in front of everything that names a debug
+type, as in the lines of `examples/ledges` in [step 1](#1-add-the-plugin), and in
+front of the drawing system itself (`fn draw` there has the same line above it).
 
-`examples/debugs` is set up this way (with the feature on by default, since the
-example is about it): `cargo build -p debugs --no-default-features` builds the same
+`examples/debugs`, `ledges`, `sweeps` and `targets` are set up this way, with the
+feature on by default, since they are about it: their `Cargo.toml` says
+`default = ["debug"]`. `cargo build -p debugs --no-default-features` builds the same
 level with no debugging in it.
 
 With the feature on but nothing drawn and the overlay hidden, a frame costs five
-systems that return at once, and the picture is the game's own, pixel for pixel
-(`examples/debugs` compares checksums).
+systems that return at once, and the picture is the game's own, pixel for pixel:
+`debugs` built without the feature prints the same checksum of its picture as `debugs`
+built with it prints before anything is drawn (the last row of
+[Try changing](#try-changing)).
 
-## What there is not
+### Settings and defaults
+
+| Setting | Default | What it is |
+|---|---|---|
+| `DebugDraw::enabled` | `true` | `false`: nothing is drawn, and what is asked for is forgotten at once |
+| `DebugDraw::colliders`, `level` | off; SELECT + L1 + □ | Every `Collider`, and the triangles of the level's collision |
+| `DebugDraw::depth_test` | `false` | `true`: lines are hidden by nearer things |
+| `DebugDraw::set_capacity(lines, labels)` | 2048 and 64 | The room for a frame's lines and labels |
+| `collider_color`, `trigger_color`, `level_color` | green (80, 255, 80), yellow (255, 220, 0), blue (90, 160, 255) | The colours of the collider view |
+| [`DebugOverlay`](reference.md#debugoverlay)`::shown` | `false`; SELECT + L1 + R1 | The panel of frame time bars and counts |
+| `DebugOverlay::anchor` | `Anchor::TOP_LEFT` | Where the panel is, inside the safe area |
+| [`FlyCamera`](reference.md#flycamera)`::active` | `false`; SELECT + L2 + R2 | A camera of its own |
+| `FlyCamera::speed`, `boost`, `turn_speed` | 6 m/s, ×4, 2 radians a second | How fast it flies and turns |
+| `FlyCamera::freeze` | `true` | The game's clock is paused while it flies |
+| `FlyCamera::invert`, `boost_button` | `false`, R2 | Stick up looks down; the button that makes it faster |
+| [`DebugTime`](reference.md#debugtime) | running, speed 1; SELECT + START, d-pad right, d-pad down | Pause, one frame, slow motion |
+| [`DebugKeys`](reference.md#debugkeys) | port 1, the combinations above | The button combinations; an empty set switches one off |
+| `DebugKeys::slow_speed` | `0.25` | The speed SELECT + d-pad down switches to |
+
+There are no Blender properties: all of this is set in code.
+
+### Try changing
+
+All of these are in `examples/debugs`; the file is `src/script.rs` unless the row says
+otherwise. Its script runs in a test, and in the window after F1; the checks are what
+`./x pc debugs --test` prints. Put the example back with `git checkout examples/debugs`.
+
+Three rows change a resource the script does not touch. For those, add the parameter
+named in the row to the system `direct` (after `mut controllers: ResMut<Controllers>,`)
+and the line as the first line of its body.
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| `debug.depth_test = true;` to `false` | In the frame of the depth test the shapes are drawn over everything, as they were the first time: the pink line shows through the wall | "with the depth test a line behind a wall is hidden" fails; the other 40 pass |
+| The label's text `"HELLO {}"` to `"HELLO {} THIS LABEL IS FAR TOO LONG TO FIT"` | The label is cut after its 32nd character: `HELLO 42 THIS LABEL IS FAR TOO L` (`Writer` in `crates/bevy_ps2/src/debug/draw.rs`) | all 41 checks still pass: the label is still drawn over its point |
+| In `src/lib.rs`, delete `.as_trigger()` | In the collider view the box at the back is green like the other colliders, not yellow | "a trigger is shown in another colour" fails; the other 40 pass |
+| Parameter `mut keys: ResMut<bevy_ps2::DebugKeys>`, line `keys.pause = &[];` | SELECT + START does nothing. The first SELECT + d-pad right still stops the clock, after its one frame, and nothing starts it again | 6 checks fail: "SELECT + START stops the game's clock, and the real one goes on", the two about steps, "SELECT + START lets the clock run again" and the two about slow motion from code |
+| The same parameter, line `keys.slow_speed = 0.5;` | SELECT + d-pad down runs the game at half speed instead of a quarter | "SELECT + down is slow motion too" fails (it expects 0.25); the other 40 pass |
+| Parameter `mut fly: ResMut<FlyCamera>`, line `fly.freeze = false;` | The game runs on while the camera flies: after the script the yellow cross is further along and its seconds are higher | 3 checks fail: "while it flies the game's clock is stopped", "the game underneath did not move, and its camera was left alone" and "the same buttons hand back: the fly camera is gone and the game goes on" |
+| Parameter `mut panel: ResMut<DebugOverlay>`, line `panel.anchor = bevy_ps2::Anchor::BOTTOM_RIGHT;` | The overlay opens in the bottom right corner (the picture under [The overlay](#3-the-overlay)) | "SELECT + L1 + R1 opens the overlay, inside the safe area" fails: it looks for the panel 32 pixels from the left. The other 40 pass |
+| In `Cargo.toml`, `default = ["debug"]` to `default = []` | The same level with no tools in the program: no combination does anything | 1 check, "the level was drawn", passes. It prints `the level without the debugging tools: crc32 = 0xeb09d4d6`, the checksum the full build prints for `the level before anything is drawn over it` |
+
+### Common mistakes
+
+- **`DebugDraw` cannot be found, or `DebugPlugin` does not exist**: the `debug` feature
+  of `bevy_ps2` is off. See [step 1](#1-add-the-plugin).
+- **A line shows for one frame and is gone**: that is how it works. Ask for it every
+  frame for as long as you want to see it.
+- **A line is a frame behind what it marks**: the system that draws runs before the
+  system that moves the thing. Order them (`draw.after(run)`).
+- **Lines are missing when many are drawn**: there is room for 2048 a frame. Look at
+  `debug.dropped()`, and raise the room once with `set_capacity`.
+- **A label is missing**: a label is drawn only if all of it is on the screen and its
+  point is in front of the camera; text after the 32nd character is left out.
+- **The combinations do nothing**: there is no controller in the port `DebugKeys` reads
+  (port 1), or, in the PC's window and on the web page, the game does not have the
+  keyboard yet: click it once. The mouse buttons for L2 and R2 need the same click.
+- **SELECT + START also opens the game's own pause menu**: the game sees the buttons
+  too. Move the combination in `DebugKeys`.
+- **The game does not stop when paused**: something moves a fixed amount per frame, or
+  counts frames. Only what reads `Time` stops.
+- **The fly camera does nothing**: the game has no `Camera3d`. It is for 3D games.
+- **The bars of the overlay are empty**: on a PC and the web they nearly are. Only a
+  console's times mean anything.
+
+### Used in
+
+Every example in which `DebugPlugin`, `DebugDraw`, `DebugOverlay`, `OverlayReadout`,
+`FlyCamera`, `DebugTime` or `DebugKeys` is found (looked for by `tools/doc-page.py index`
+in every example's code, asset scripts and asset files; the words looked for are the ones
+in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`debugs`](debugging/counters-and-example.md#the-debugs-example) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 | Draws one of every shape, shows colliders, opens the overlay, flies the camera and stops, steps and slows the clock, from a script and a recording |
+| [`ledges`](climbing.md#the-ledges-example) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 | Draws the grab points near the character, and a cross where a vault or a grab would put the hands |
+| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 | Draws the level's triangles near its ball and capsule, the capsule, and where each sweep stopped |
+| [`targets`](aim.md#the-targets-example) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 | Draws each shot's line as far as its hit, and the blade's capsule |
+
+Try it in `sweeps`: run `./x pc sweeps --run`, hold Tab and Q and press E for the
+overlay, then Tab and Q and C for every collider. The example's own lines are there
+from the start, because its `draw` system asks for them every frame.
+
+### What it costs
+
+- Console status: **built for the console, not run on one yet**. What it costs there has
+  not been measured.
+- With the feature off, nothing: none of the code is in the program.
+- With the feature on but nothing drawn and the overlay hidden: five systems that
+  return at once, and nothing sent to the graphics chip.
+- A line is two flat triangles, one pixel wide: ten register writes. A box is 12 lines,
+  a ball 48, a collision triangle 3. The room for lines is set aside once: 32 bytes a
+  line and 52 a label, so about 67 KB at the default size.
+- The overlay, shown: 20 filled rectangles and about 250 characters (one small sprite
+  each), and its numbers put together without allocating. On a PC that took 0.3 to
+  0.5 ms; **on a console it has not been measured**. The overlay says what it cost
+  itself (`DEBUG DRAWING`), and its own time is part of the next frame's `WORK`. It is
+  drawn straight to the screen, with no entities of its own, so it changes none of the
+  counts it shows.
+- The fly camera is one more camera entity while it flies. The clock costs nothing.
+
+### What there is not
 
 - **Time per system.** Bevy's diagnostics are not in the part of Bevy that runs here
   (`no_std`), and a list of times per system would mean wrapping every system. The
@@ -309,354 +546,23 @@ systems that return at once, and the picture is the game's own, pixel for pixel
 - **Lines of any width, or boxes turned with their entity**: draw the twelve edges
   with `line` if you need one.
 
-## The features of this chapter, one by one
+## Related chapters
 
-### Debugging tools
-
-#### What it is
-
-Tools for looking into a game while it runs: lines, shapes and labels drawn over the
-picture; every collider and the level's collision shown at the press of a button; an
-overlay that says where the frame's time went; a camera to fly round the level with; and
-a clock that can be stopped, stepped one frame at a time and slowed down.
-
-#### Turn it on
-
-Two steps. Switch on the `debug` cargo feature of `bevy_ps2`, and add
-[`DebugPlugin`](reference.md#debugplugin) beside `Ps2Plugin`. Without the feature none
-of the code is compiled: a game that does not ask has none of it.
-
-#### Smallest example
-
-```toml
-bevy_ps2 = { workspace = true, features = ["debug"] }
-```
-
-```rust
-use bevy_ps2::{Color, DebugDraw, DebugPlugin, Ps2Plugin};
-
-App::new().add_plugins((Ps2Plugin, DebugPlugin))
-
-fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) {
-    for at in &players {
-        debug.label(at.translation + Vec3::Y * 2.2, "PLAYER", Color(255, 255, 255));
-    }
-}
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| [`DebugDraw`](reference.md#debugdraw) | room for 2048 lines and 64 labels a frame | `line`, `ray`, `cuboid`, `sphere`, `capsule`, `grid`, `label` and more, asked for every frame |
-| `DebugDraw::colliders`, `level` | off; SELECT + L1 + □ | Every `Collider`, and the triangles of the level's collision |
-| `DebugDraw::depth_test` | `false` | `true`: lines are hidden by nearer things |
-| [`DebugOverlay`](reference.md#debugoverlay)`::shown` | `false`; SELECT + L1 + R1 | The panel of frame time bars and counts |
-| [`FlyCamera`](reference.md#flycamera)`::active` | `false`; SELECT + L2 + R2 | A camera of its own; 6 metres a second, four times that with R2 |
-| [`DebugTime`](reference.md#debugtime) | SELECT + START, d-pad right, d-pad down | Pause, one frame, slow motion at a quarter speed |
-| [`DebugKeys`](reference.md#debugkeys) | port 1 | The button combinations; an empty set switches one off |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`debugs`](#the-debugs-example): every tool on a small level, worked by a recording.
-- [`sweeps`](collision/sweeps.md#the-sweeps-example), [`ledges`](climbing.md#the-ledges-example),
-  [`targets`](aim.md#the-targets-example): draw what their queries found with `DebugDraw`.
-
-#### Used in
-
-Every example in which `DebugPlugin`, `DebugDraw`, `DebugOverlay`, `OverlayReadout`,
-`FlyCamera`, `DebugTime` or `DebugKeys` is found (looked for by `tools/doc-page.py index`
-in every example's code, asset scripts and asset files; the words looked for are the ones
-in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`debugs`](#the-debugs-example) | `DebugPlugin` at `examples/debugs/src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |  |
-| [`ledges`](climbing.md#the-ledges-example) | `DebugPlugin` at `examples/ledges/src/lib.rs` line 176; `DebugDraw` at line 505 |  |
-| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `DebugPlugin` at `examples/sweeps/src/lib.rs` line 164; `DebugDraw` at line 370 |  |
-| [`targets`](aim.md#the-targets-example) | `DebugPlugin` at `examples/targets/src/lib.rs` line 199; `DebugDraw` at line 593 |  |
-
-#### Cost and limits
-
-- Console status: **built for the console, not run on one yet**. What it costs there has
-  not been measured.
-- With the feature on but nothing drawn and the overlay hidden, a frame costs five
-  systems that return at once, and the picture is the game's own, pixel for pixel.
-- A line is two flat triangles, one pixel wide. What does not fit the room is left out,
-  and `dropped()` says how many.
-- The game sees the debug buttons too: SELECT + START also pauses a game whose START does.
-- No time per system, no property editor, no picking with a pointer.
-
-#### Guide and reference
-
-- Guide: [Debugging a running game](#1-add-the-plugin),
-  [keep it out of a release](#6-keep-it-out-of-a-release)
-- Reference: [`DebugPlugin`](reference.md#debugplugin),
+- [Performance](performance.md#measure-first): what each bar of the overlay means for
+  your game, and what to do when one is long.
+- [Testing a game](testing.md): checks at a fixed frame, which begin with
+  `FrameStats::frame`, and reading the picture back.
+- [Measuring programs](measuring.md): `stress` and the other examples that exist to be
+  measured on a console.
+- [Collision and movement](collision.md) and
+  [Colliders and triggers](collision/colliders-and-triggers.md): what the collider view
+  shows.
+- [Camera](camera.md): the game's own cameras, which the fly camera leaves alone.
+- [Menus and screens](ui.md): the safe area the overlay keeps to, and a
+  [pause](ui/screens.md#pause) of the game's own.
+- [Troubleshooting](troubleshooting.md): what to do when a game stops with a message.
+- [Reference](reference.md): [`DebugPlugin`](reference.md#debugplugin),
   [`DebugDraw`](reference.md#debugdraw), [`DebugOverlay`](reference.md#debugoverlay),
   [`OverlayReadout`](reference.md#overlayreadout), [`FlyCamera`](reference.md#flycamera),
-  [`DebugTime`](reference.md#debugtime), [`DebugKeys`](reference.md#debugkeys)
-- Related features: [Frame counters](#frame-counters), [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers),
-  [Pause](ui.md#pause)
-
-### Frame counters
-
-#### What it is
-
-[`FrameStats`](reference.md#framestats) is a resource the engine fills in every frame
-with counts and timings of the frame before: how long the work took, how many triangles,
-sprites and particles were drawn, and, in its [`Profile`](reference.md#profile), where
-the time went. It is what on-screen meters and checks read.
-
-#### Turn it on
-
-Nothing to do: the plugin inserts `FrameStats`. Ask for it with `Res<FrameStats>`. To sum
-the counters over a whole run, build with the `frame-log` cargo feature.
-
-#### Smallest example
-
-```rust
-fn meter(stats: Res<FrameStats>) {
-    if stats.frame % 50 == 0 {
-        println!("work {} us of {} us; {:?}", stats.work_micros, stats.period_micros, stats.profile);
-    }
-}
-```
-
-```sh
-PS2_FRAME_LOG=100..700 ./x ps2 rally --release --features=bevy_ps2/frame-log
-```
-
-#### Settings and defaults
-
-| Setting | Default | What it is |
-|---|---|---|
-| `frame` | | Frames presented so far |
-| `work_micros` | | Microseconds of work in the last frame. Must stay under 20,000 (PAL) or 16,667 (NTSC) |
-| `period_micros` | | Microseconds between the last two frames |
-| `quads`, `sprites`, `texts`, `tiles`, `billboards`, `particles`, `triangles` | | How many of each were drawn |
-| `draw_3d_micros`, `draw_2d_micros` | | The part of the work spent drawing |
-| `profile` | | The phases of the frame: early, update, late, collecting, the vector unit |
-| cargo feature `frame-log` | off | Sums every counter over a range of frames and prints one block |
-| `PS2_FRAME_LOG=FROM..TO` | `100..700` | The range, read when the game is built |
-
-#### Blender properties
-
-None: this is set in code.
-
-#### Example program
-
-- [`stress`](measuring.md#the-stress-example): grids of 16 to 256 turning meshes with the profile
-  on screen and on the output.
-- [`quads`](first-programs.md#the-quads-example): prints a frame's work and period with its checks.
-- [`debugs`](#the-debugs-example): the same numbers as bars, in the debug overlay.
-
-#### Used in
-
-Every example in which `FrameStats` or `Profile` is found (looked for by
-`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
-words looked for are the ones in this sentence):
-
-| Example | Where | What it does there |
-|---|---|---|
-| [`aim`](aim.md#the-aim-example) | `FrameStats` at `examples/aim/src/lib.rs` line 294 |  |
-| [`aim-targets`](aim.md#the-aim-targets-example) | `FrameStats` at `examples/aim-targets/src/lib.rs` line 258 |  |
-| [`assets`](assets.md#the-assets-example) | `FrameStats` at `examples/assets/src/lib.rs` line 95 |  |
-| [`auto-lod`](lod/examples.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 146 |  |
-| [`beep`](audio.md#the-beep-example) | `FrameStats` at `examples/beep/src/lib.rs` line 72 |  |
-| [`bigvram`](measuring.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 |  |
-| [`bricks`](examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 235 |  |
-| [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 |  |
-| [`cameras`](camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 |  |
-| [`climb`](climbing/climb.md#the-climb-example) | `FrameStats` at `examples/climb/src/lib.rs` line 341 |  |
-| [`cubes`](models.md#the-cubes-example) | `FrameStats` at `examples/cubes/src/lib.rs` line 90 |  |
-| [`debugs`](#the-debugs-example) | `FrameStats` at `examples/debugs/src/lib.rs` line 184 |  |
-| [`display`](display.md#the-display-example) | `FrameStats` at `examples/display/src/lib.rs` line 241 |  |
-| [`dusk`](lighting/examples.md#the-dusk-example) | `FrameStats` at `examples/dusk/src/lib.rs` line 184 |  |
-| [`echoes`](audio.md#the-echoes-example) | `FrameStats` at `examples/echoes/src/lib.rs` line 178 |  |
-| [`embers`](particles/examples.md#the-embers-example) | `FrameStats` at `examples/embers/src/lib.rs` line 374 |  |
-| [`extras`](models/billboards-and-copies.md#the-extras-example) | `FrameStats` at `examples/extras/src/lib.rs` line 409 |  |
-| [`feet`](ik.md#the-feet-example) | `FrameStats` at `examples/feet/src/lib.rs` line 244 |  |
-| [`fog`](effects/fog.md#the-fog-example) | `FrameStats` at `examples/fog/src/lib.rs` line 259 |  |
-| [`forage`](examples/forage.md) | `FrameStats` at `examples/forage/src/lib.rs` line 302 |  |
-| [`fullcolour`](2d/pictures.md#the-fullcolour-example) | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 |  |
-| [`gallery`](examples/gallery.md) | `FrameStats` at `examples/gallery/src/lib.rs` line 166 |  |
-| [`gleamway`](examples/gleamway.md) | `FrameStats` at `examples/gleamway/src/demo.rs` line 533 |  |
-| [`grabs`](climbing.md#the-grabs-example) | `FrameStats` at `examples/grabs/src/lib.rs` line 278 |  |
-| [`hopper`](examples/hopper.md) | `FrameStats` at `examples/hopper/src/lib.rs` line 206 |  |
-| [`jukebox`](audio.md#the-jukebox-example) | `FrameStats` at `examples/jukebox/src/lib.rs` line 181 |  |
-| [`lantern`](lighting/examples.md#the-lantern-example) | `FrameStats` at `examples/lantern/src/lib.rs` line 412 |  |
-| [`launches`](assets.md#the-launches-example) | `FrameStats` at `examples/launches/src/lib.rs` line 150 |  |
-| [`layers`](animation/layers.md#the-layers-example) | `FrameStats` at `examples/layers/src/lib.rs` line 197 |  |
-| [`ledges`](climbing.md#the-ledges-example) | `FrameStats` at `examples/ledges/src/lib.rs` line 314 |  |
-| [`levels`](levels/example.md#the-levels-example) | `FrameStats` at `examples/levels/src/lib.rs` line 464 |  |
-| [`lod-props`](lod/examples.md#the-lod-props-example) | `FrameStats` at `examples/lod-props/src/lib.rs` line 312 |  |
-| [`menu`](ui.md#the-menu-example) | `FrameStats` at `examples/menu/src/lib.rs` line 381 |  |
-| [`mist`](effects/fog.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 |  |
-| [`mixes`](effects/blend-modes.md#the-mixes-example) | `FrameStats` at `examples/mixes/src/lib.rs` line 319 |  |
-| [`models`](models/materials.md#the-models-example) | `FrameStats` at `examples/models/src/lib.rs` line 117 |  |
-| [`motor`](characters/intent.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 |  |
-| [`music`](audio.md#the-music-example) | `FrameStats` at `examples/music/src/lib.rs` line 69 |  |
-| [`pictures`](2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 |  |
-| [`puppet`](animation/bones.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 |  |
-| [`quads`](first-programs.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 |  |
-| [`rally`](examples/rally.md) | `FrameStats` at `examples/rally/src/lib.rs` line 531 |  |
-| [`saves`](saves.md#the-saves-example) | `FrameStats` at `examples/saves/src/lib.rs` line 37 |  |
-| [`scene`](examples/scene.md) | `FrameStats` at `examples/scene/src/lib.rs` line 246 |  |
-| [`screens`](ui.md#the-screens-example) | `FrameStats` at `examples/screens/src/lib.rs` line 816 |  |
-| [`sparks`](particles/examples.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 |  |
-| [`sprites`](2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 |  |
-| [`stress`](measuring.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 |  |
-| [`surfaces`](effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 |  |
-| [`sweeps`](collision/sweeps.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 |  |
-| [`targets`](aim.md#the-targets-example) | `FrameStats` at `examples/targets/src/lib.rs` line 347 |  |
-| [`tiles`](examples/tiles.md) | `FrameStats` at `examples/tiles/src/lib.rs` line 580 |  |
-| [`tweens`](time.md#the-tweens-example) | `FrameStats` at `examples/tweens/src/lib.rs` line 309 |  |
-| [`walker`](characters.md#the-walker-example) | `FrameStats` at `examples/walker/src/lib.rs` line 323 |  |
-
-#### Cost and limits
-
-- Console status: **run on a real PlayStation 2**; the measurements in the README and
-  the changelog were read from these counters.
-- The times are **only meaningful on the PS2**. A PC is far faster, and its times say
-  nothing about a console. The counts are the same on every platform.
-- The numbers are of the previous frame.
-- There is no time per system: wrap a system's body in `ps2_rt::time::measure` for that.
-- Without the `frame-log` feature none of the log is in the program.
-
-#### Guide and reference
-
-- Guide: [Performance: Measure first](performance.md#measure-first),
-  [measuring a whole run](performance.md#measuring-a-whole-run)
-- Reference: [`FrameStats`](reference.md#framestats), [`Profile`](reference.md#profile)
-- Related features: [Debugging tools](#debugging-tools),
-  [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere)
-
-## The examples of this chapter
-
-### The `debugs` example
-
-#### What it shows
-
-The debugging tools: lines, boxes, balls, a grid and labels drawn over a level, colliders
-and triggers shown, the frame time overlay, a camera to fly round with, pause, single
-frames and slow motion.
-
-#### Picture
-
-![The example debugs on screen](images/examples/debugs.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc debugs --run` |
-| In a browser | `./x web debugs --run` |
-| On a console | `./x ps2 debugs --release --run` |
-| Its checks | `./x pc debugs --test`, `./x web debugs --test`, `./x ps2 debugs --release --test` |
-
-#### Controls
-
-SELECT + L1 + R1: the overlay. SELECT + L1 + Square: colliders. SELECT + L2 + R2: the fly
-camera (left stick moves, right stick looks, L1 and R1 down and up, R2 faster). SELECT +
-START: pause. SELECT + d-pad right: one frame. SELECT + d-pad down: slow motion. In a test
-and on a console a recording plays the first seconds.
-
-#### What it checks
-
-41 checks in a run on a PC (`./x pc debugs --test`); the program prints each with `ok` or
-`FAIL`:
-
-- an idle debugger draws nothing
-- a line is on the pixels between its ends
-- a box has its edges
-- a ball is three circles
-- a cross and a dot are where they were put
-- a grid has a line every step, and a ray ends in a dot
-- a label is written over its point
-- 2D lines are on the pixels they name
-- by default a line shows through what is in front of it
-- everything asked for was drawn, and nothing left out
-- what was drawn is gone the frame after
-- with the depth test a line behind a wall is hidden
-- and lines in the open and on the ground still show
-- more lines than there is room for: the rest is left out and counted
-- colliders are shown: a box and a ball
-- a trigger is shown in another colour
-- the level's collision is shown: the wall's triangles
-- with nothing asked for the picture is the level's own
-- two buttons of the three do not open the overlay
-- SELECT + L1 + R1 opens the overlay, inside the safe area
-- it has a bar for each part of the frame, and the budget line
-- the bars stand for the times in FrameStats
-- its counts are the engine's: triangles, meshes, memory, entities
-- and they are written out
-- the same buttons close it, and the picture is the level's own again
-- SELECT + L2 + R2: the fly camera takes over from where the picture was
-- while it flies the game's clock is stopped
-- the left stick flies it the way it looks
-- the right stick turns it
-- R1 lifts it, and R2 makes it faster
-- the game underneath did not move, and its camera was left alone
-- the same buttons hand back: the fly camera is gone and the game goes on
-- SELECT + START stops the game's clock, and the real one goes on
-- three presses of SELECT + right are exactly three frames
-- a step of five frames from code is exactly five
-- SELECT + START lets the clock run again
-- in slow motion the game's clock runs at a quarter of the real one
-- and at its own speed again afterwards
-- SELECT + down is slow motion too
-- and SELECT + down again ends it
-- after all that the picture is the level's own
-
-The source has 4 `.check(` calls: some run more than once, or only on some platforms.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 131 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 94 |
-| [Several cameras and glides between them](camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/script.rs` line 248 |
-| [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/script.rs` line 268; `View` at line 241 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 142 |
-| [Rays](collision.md#rays) | `.ray` at `src/script.rs` line 163 |
-| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/lib.rs` line 148 |
-| [Debugging tools](#debugging-tools) | `DebugPlugin` at `src/script.rs` line 143; `DebugDraw` at line 156; `DebugOverlay` at line 243; `FlyCamera` at line 139; `DebugTime` at line 175 |
-| [Frame counters](#frame-counters) | `FrameStats` at `src/lib.rs` line 184 |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 86 |
-| [The controller](input.md#the-controller) | `GamepadButton` at `src/script.rs` line 88 |
-| [A second controller](input/more.md#a-second-controller) | `Port` at `src/script.rs` line 214 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/script.rs` line 92; `self_play` at `src/lib.rs` line 185 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 138; `Camera3d` at line 163 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 190 |
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`CameraPriority`](reference.md#camerapriority),
-  [`ClearColor`](reference.md#clearcolor), [`Collider`](reference.md#collider),
-  [`Collision`](reference.md#collision), [`Color`](reference.md#color),
-  [`Controllers`](reference.md#controllers), [`DebugDraw`](reference.md#debugdraw),
-  [`DebugOverlay`](reference.md#debugoverlay),
-  [`DebugPlugin`](reference.md#debugplugin), [`DebugTime`](reference.md#debugtime),
-  [`Display`](reference.md#display), [`FlyCamera`](reference.md#flycamera),
-  [`FrameStats`](reference.md#framestats), [`Mesh`](reference.md#mesh),
-  [`Mesh3d`](reference.md#mesh3d), [`Meshes`](reference.md#meshes),
-  [`Port`](reference.md#port), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Recording`](reference.md#recording), [`Scenes`](reference.md#scenes),
-  [`View`](reference.md#view). Crates under them: `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Not run on a console yet.
-
-#### Files
-
-`examples/debugs/src/lib.rs`, and `script.rs` beside it: the recording and the checks.
-
-#### See also
-
-- Guide: [Debugging a running game](debugging.md)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+  [`DebugTime`](reference.md#debugtime), [`DebugKeys`](reference.md#debugkeys),
+  [`FrameStats`](reference.md#framestats), [`Profile`](reference.md#profile).

@@ -693,7 +693,7 @@ hold the edits to the settings, the bar and the squeeze. A few more:
 | [Text](2d/text.md) | `Text` at `src/lib.rs` line 134 |
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 85 |
 | [World to screen and screen to world](camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 267; `View` at line 243 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 241 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 241 |
 | [Display options: PAL, NTSC and 16:9](#display-options-pal-ntsc-and-169) | `DisplaySettings` at `src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |
 | [A clock that steps one TV frame](#a-clock-that-steps-one-tv-frame) | `Clock::Frame` at `src/lib.rs` line 82; `Clock::Real` at line 203 |
 | [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 107; `Camera3d` at line 103; `Light` at line 88 |

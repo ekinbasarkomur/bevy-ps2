@@ -505,7 +505,7 @@ The first three were run with `./x pc launches --test`, where every run is a fir
 |---|---|
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 138 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 150 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 150 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 184; `GamepadButton` at line 196 |
 | [A save by name](../saves.md#a-save-by-name) | `Saves` at `src/lib.rs` line 114; `SaveError` at line 63 |
 | [Typed saves and versions](../saves.md#typed-saves-and-versions) | `SaveData` at `src/lib.rs` line 55; `SaveWriter` at line 59; `SaveReader` at line 63 |

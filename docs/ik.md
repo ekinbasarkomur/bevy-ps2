@@ -512,7 +512,7 @@ above.
 | [Scenes from Blender](blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 137; `SceneId` at line 79 |
 | [`CH_<Name>` collections](blender/names.md#ch_name-collections) | the file `assets/characters/CH_Strider.glb` |
 | [Level collision from Blender](collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 189; `.collision` at line 293 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 244 |
+| [Frame counters](debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 244 |
 | [Feet on the ground](#feet-on-the-ground) | `FootIk` at `src/lib.rs` line 207; `Leg` at line 210 |
 | [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 247; `GamepadButton` at line 272 |
 | [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 258 |

@@ -132,6 +132,7 @@ it costs on the console.
 | Page | What is in it |
 |---|---|
 | [Debugging a running game](debugging.md) | Lines and labels drawn over the picture, the frame-time overlay, a free camera, pause and slow motion |
+| [Frame counters and the `debugs` example](debugging/counters-and-example.md) | How long a frame took, how many triangles, how much memory: `FrameStats`; a tour of the `debugs` example |
 | [Testing a game](testing.md) | How a game checks itself, and how to run those checks on a PC, in a browser and on a console |
 | [Troubleshooting](troubleshooting.md) | Crash screens, build errors, and what the tools' messages mean |
 

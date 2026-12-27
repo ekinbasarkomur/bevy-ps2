@@ -254,7 +254,7 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 | [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 580 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 464 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 464 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 424; `GamepadButton` at line 453 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 450 |
 | [Switching and unloading levels](../levels.md#switching-and-unloading-levels) | `Levels` at `src/lib.rs` line 200 |

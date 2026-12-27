@@ -759,7 +759,7 @@ a whole:
 | [A scrolling 2D camera and parallax](../2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax) | `Parallax` at `src/lib.rs` line 485 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 267 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 816 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 816 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 770; `GamepadButton` at line 310 |
 | [A second controller](../input/more.md#a-second-controller) | `Port` at `src/lib.rs` line 365 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `Recording` at `src/lib.rs` line 310; `self_play` at line 279 |

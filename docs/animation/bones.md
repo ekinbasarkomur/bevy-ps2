@@ -486,7 +486,7 @@ and [Bones and skins](#bones-and-skins) have more edits to this example. Others:
 | [Bones and skins](#bones-and-skins) | `Skin` at `src/lib.rs` line 196 |
 | [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Lumen.glb` |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 88 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 132 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 132 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 135; `GamepadButton` at line 154 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 144 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 258 |

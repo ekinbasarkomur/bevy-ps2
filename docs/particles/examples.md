@@ -354,7 +354,7 @@ All in `examples/embers/src/lib.rs`. Put the file back with `git checkout exampl
 | [Sprite sheets and animation](../2d/sheets-and-tiles.md#sprite-sheets-and-animation) | `SpriteSheet` at `src/lib.rs` line 137 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 242 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 156 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 374 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 374 |
 | [Blend modes: glow and shade](../effects/blend-modes.md) | `Blend` at `src/lib.rs` line 238; `AlphaMode` at line 238 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 377; `GamepadButton` at line 404 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 476 |
@@ -591,7 +591,7 @@ t.check(
 ```
 
 `stats.quads` is the engine's count of rectangles drawn in the frame before
-([Frame counters](../debugging.md#frame-counters)).
+([Frame counters](../debugging/counters-and-example.md#frame-counters)).
 
 ### What it checks
 
@@ -652,7 +652,7 @@ All in `examples/sparks/src/lib.rs`. Put the file back with `git checkout exampl
 | [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 168 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 113 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 95 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 120 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 120 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 122; `GamepadButton` at line 140 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 125 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 239 |

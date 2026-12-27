@@ -736,7 +736,7 @@ stretched over the whole pond.*
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 206 |
 | [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 497 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 110 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 277 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 277 |
 | [Fog by distance](fog.md) | `Fog` at `src/lib.rs` line 233; `NoFog` at line 166 |
 | [Textures that move](moving-textures.md) | `UvScroll` at `src/lib.rs` line 200 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 281 |
@@ -946,7 +946,7 @@ Edits to `examples/fog/src/lib.rs`; `git checkout examples/fog` puts it back.
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 131 |
 | [Files on the development machine](../assets/files.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 329 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 78 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 259 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 259 |
 | [Fog by distance](fog.md) | `Fog` at `src/lib.rs` line 136 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 260 |
 | [Baked light](../lighting.md#baked-light) | `.unlit` at `src/lib.rs` line 116 |

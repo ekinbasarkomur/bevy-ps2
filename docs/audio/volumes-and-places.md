@@ -771,7 +771,7 @@ example. Four more:
 | [Volume groups, fades and crossfades](#volume-groups-fades-and-crossfades) | `.set_volumes` at `src/lib.rs` line 248; `Group` at line 303; `Playback` at line 268; `.fade_out` at line 266; `.fade_out_music` at line 260 |
 | [Sounds placed in the world](#sounds-placed-in-the-world) | `SoundEmitter` at `src/lib.rs` line 282; `SoundListener` at line 142 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 112 |
-| [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 178 |
+| [Frame counters](../debugging/counters-and-example.md#frame-counters) | `FrameStats` at `src/lib.rs` line 178 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 178; `GamepadButton` at line 220 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 181 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 483 |
