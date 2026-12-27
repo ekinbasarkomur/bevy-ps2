@@ -1,40 +1,40 @@
 //! Reactions: what a thing does when something happens to it, said with a component
 //! instead of a system of the game.
 //!
-//! - a sound: [`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`] (a moment of an
-//!   animation: a footstep, a swing), [`SoundOnEnter`] (something enters a trigger);
+//! - a sound: [`SoundOnHit`], [`SoundOnEvent`] (a moment of an animation: a footstep,
+//!   a swing), [`SoundOnEnter`] (something enters a trigger);
 //! - particles: [`BurstOnHit`] (sparks at the point of the hit, thrown off the
-//!   surface), [`BurstOnEvent`] (dust at a foot), [`BurstOnDeath`];
+//!   surface), [`BurstOnEvent`] (dust at a foot);
 //! - [`FlashOnHit`]: its colour changes for a moment;
-//! - [`KnockOnHit`]: it is pushed back by the hit's [`Damage::knock`](crate::Damage);
-//! - clean-up: [`DespawnOnDeath`] (gone a while after it died) and
-//!   [`DespawnWhenFinished`] (a one-shot sound, burst, sprite animation or delay that
-//!   removes its entity when it is over).
+//! - clean-up: [`DespawnWhenFinished`] (a one-shot sound, burst, sprite animation or
+//!   delay that removes its entity when it is over).
 //!
-//! Each listens to a message the engine already sends ([`HitLanded`], [`Died`],
+//! Each listens to a message the engine already sends ([`HitLanded`],
 //! [`AnimationEvent`], [`OverlapStarted`]) and reacts for its own entity, or for
 //! another one it names (`of`): so a thing can have several reactions of one kind, each
 //! on a child entity of its own.
+//!
+//! These are the ones that are only what is seen and heard of something the engine
+//! itself reports. What answers a *rule* of the game (a death, the push of a hit) is
+//! not here: the example library `crates/rules` has `SoundOnDeath`, `BurstOnDeath`,
+//! `DespawnOnDeath` and `KnockOnHit`, written the same way on [`Cue`], [`burst_at`] and
+//! [`HitWhen`], which are public for that.
 //!
 //! The reactions run after the game's `Update`, before transforms are passed down, and
 //! hear what was sent up to then: a hit of one frame is answered in the next, the same
 //! frame a system of the game in `Update` would read it.
 //!
 //! Each kind has a job of its own, put on the list by its component's `on_add` hook: a
-//! game has the code of the kinds it uses and of no other. None of them asks for
-//! another feature's component (a [`SoundOnHit`] does not bring [`Health`] in): they
-//! only read messages.
+//! game has the code of the kinds it uses and of no other. They only read messages.
 //!
 //! Every function here is `#[inline]`: see the note at the top of `hits.rs`.
 //!
 //! `docs/hits.md` has the guide, in "Reactions".
-//!
-//! [`Health`]: crate::Health
 use crate::Color;
 use crate::animation::AnimationEvent;
 use crate::audio::{Audio, SoundEmitter};
 use crate::collide::OverlapStarted;
-use crate::damage::{self, Died, HitLanded};
+use crate::damage::{self, HitLanded};
 use crate::jobs::{self, State};
 use crate::particles::Emitter;
 use crate::random::Rng;
@@ -53,8 +53,9 @@ use core::marker::PhantomData;
 use core::time::Duration;
 use ps2_audio::{Group, Playback, SoundId, Voice};
 
-/// Half a millisecond: a wait of half a second at 60 frames a second is over after 30
-/// frames, not 31 because the last bit of thirty additions fell the other way.
+/// Half a millisecond: a wait of an eighth of a second at 60 frames a second is over
+/// after the frames it should take, not one more because the last bit of the additions
+/// fell the other way.
 const SLACK: f32 = 0.0005;
 
 /// A sound and how a reaction plays it.
@@ -178,8 +179,9 @@ pub enum HitSide {
     Attacker,
 }
 
-/// Which hits a reaction answers: a part of [`SoundOnHit`], [`BurstOnHit`],
-/// [`FlashOnHit`] and [`KnockOnHit`]. The default: every hit on the entity.
+/// Which hits a reaction answers: a part of [`SoundOnHit`], [`BurstOnHit`] and
+/// [`FlashOnHit`], and of a reaction of the game's own. The default: every hit on the
+/// entity.
 ///
 /// ```ignore
 /// // Only fire, and only when it takes 5 or more.
@@ -236,16 +238,15 @@ impl HitWhen {
 ///
 /// ```ignore
 /// commands.spawn((
-///     Health::new(30.0),
 ///     Collider::sphere(0.5),
 ///     SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.1)),
 ///     Transform::IDENTITY,
 /// ));
 /// ```
 ///
-/// A hit is answered whether or not it hurt: a target that is safe for a moment after
-/// a hit still sounds. (To answer only what hurt, read [`Hurt`](crate::Hurt) in a
-/// system.)
+/// A hit is answered whether or not the game's rules made anything of it: a target
+/// that is safe for a moment after a hit still sounds. (To answer only what hurt, read
+/// the message the game's health sends, in a system.)
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist_sound_on_hit)]
 pub struct SoundOnHit {
@@ -302,68 +303,6 @@ fn sound_on_hit(world: &mut World, state: &mut State, _: Duration) {
             for hit in hits.read() {
                 for (entity, mut sound) in &mut sounds {
                     if sound.when.matches(hit, sound.of.unwrap_or(entity))
-                        && sound.cue.play(&mut audio, &mut chance).is_some()
-                    {
-                        sound.played += 1;
-                    }
-                }
-            }
-        },
-    );
-}
-
-/// Plays a sound when the entity's [`Health`](crate::Health) reaches zero ([`Died`]).
-///
-/// ```ignore
-/// commands.entity(enemy).insert((SoundOnDeath::new(sounds.groan), DespawnOnDeath::after(0.5)));
-/// ```
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_sound_on_death)]
-pub struct SoundOnDeath {
-    pub cue: Cue,
-    /// Whose death, when not this entity's own.
-    pub of: Option<Entity>,
-    /// How many times it has played.
-    pub played: u32,
-}
-
-impl SoundOnDeath {
-    /// This sound when the entity dies.
-    pub fn new(cue: impl Into<Cue>) -> SoundOnDeath {
-        SoundOnDeath {
-            cue: cue.into(),
-            of: None,
-            played: 0,
-        }
-    }
-
-    /// The same, for the death of `entity`.
-    pub const fn of(mut self, entity: Entity) -> SoundOnDeath {
-        self.of = Some(entity);
-        self
-    }
-}
-
-fn enlist_sound_on_death(mut world: DeferredWorld, _: HookContext) {
-    damage::message::<Died>(&mut world);
-    jobs::enlist::<SoundOnDeath>(&mut world, sound_on_death);
-}
-
-type DeathSounds<'w, 's> = (
-    MessageReader<'w, 's, Died>,
-    Query<'w, 's, (Entity, &'static mut SoundOnDeath)>,
-    ResMut<'w, Audio>,
-    Local<'s, Rng>,
-);
-
-fn sound_on_death(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<DeathSounds>(
-        world,
-        state,
-        |(mut deaths, mut sounds, mut audio, mut chance)| {
-            for died in deaths.read() {
-                for (entity, mut sound) in &mut sounds {
-                    if sound.of.unwrap_or(entity) == died.entity
                         && sound.cue.play(&mut audio, &mut chance).is_some()
                     {
                         sound.played += 1;
@@ -729,92 +668,6 @@ fn burst_on_event(world: &mut World, state: &mut State, _: Duration) {
     );
 }
 
-/// Throws particles when the entity's [`Health`](crate::Health) reaches zero
-/// ([`Died`]): from where the entity is, moved by `offset`, as the emitter's settings
-/// say (upright). See [`BurstOnHit`] for `effect`.
-///
-/// ```ignore
-/// commands.entity(enemy).insert((
-///     BurstOnDeath::new(smoke, 24).with_offset(Vec3::Y * 0.8),
-///     DespawnOnDeath::after(0.3),
-/// ));
-/// ```
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_burst_on_death)]
-pub struct BurstOnDeath {
-    /// The entity with the [`Emitter`].
-    pub effect: Entity,
-    pub count: u32,
-    /// From the entity's place to where the burst starts, in the world's directions.
-    pub offset: Vec3,
-    /// Whose death, when not this entity's own.
-    pub of: Option<Entity>,
-    /// How many bursts it has started.
-    pub bursts: u32,
-}
-
-impl BurstOnDeath {
-    /// `count` particles of `effect` when the entity dies.
-    pub const fn new(effect: Entity, count: u32) -> BurstOnDeath {
-        BurstOnDeath {
-            effect,
-            count,
-            offset: Vec3::ZERO,
-            of: None,
-            bursts: 0,
-        }
-    }
-
-    /// The same, starting this far from the entity's place.
-    pub const fn with_offset(mut self, offset: Vec3) -> BurstOnDeath {
-        self.offset = offset;
-        self
-    }
-
-    /// The same, for the death of `entity`.
-    pub const fn of(mut self, entity: Entity) -> BurstOnDeath {
-        self.of = Some(entity);
-        self
-    }
-}
-
-fn enlist_burst_on_death(mut world: DeferredWorld, _: HookContext) {
-    damage::message::<Died>(&mut world);
-    jobs::enlist::<BurstOnDeath>(&mut world, burst_on_death);
-}
-
-type DeathBursts<'w, 's> = (
-    MessageReader<'w, 's, Died>,
-    Query<'w, 's, (Entity, &'static mut BurstOnDeath)>,
-    Query<'w, 's, &'static GlobalTransform>,
-    Query<'w, 's, &'static mut Emitter>,
-);
-
-fn burst_on_death(world: &mut World, state: &mut State, _: Duration) {
-    jobs::with::<DeathBursts>(
-        world,
-        state,
-        |(mut deaths, mut bursts, places, mut emitters)| {
-            for died in deaths.read() {
-                for (entity, mut burst) in &mut bursts {
-                    let ours = burst.of.unwrap_or(entity);
-                    if ours != died.entity {
-                        continue;
-                    }
-                    let (Ok(place), Ok(mut emitter)) =
-                        (places.get(ours), emitters.get_mut(burst.effect))
-                    else {
-                        continue;
-                    };
-                    let point = place.translation() + burst.offset;
-                    burst_at(&mut emitter, burst.count, point, None);
-                    burst.bursts += 1;
-                }
-            }
-        },
-    );
-}
-
 /// Shows the entity in another colour for a moment each time it is hit: the white
 /// blink of something that took a blow.
 ///
@@ -960,224 +813,6 @@ fn flash_on_hit(world: &mut World, state: &mut State, delta: Duration) {
     });
 }
 
-/// Pushes the entity back when it is hit, by the hit's
-/// [`Damage::knock`](crate::Damage): away from what hit it, at `knock × scale` metres
-/// a second, slowing down by `drag`.
-///
-/// The push is kept in [`velocity`](KnockOnHit::velocity). With
-/// [`moves`](KnockOnHit::moves) on (the default) the entity's `Transform` is moved by
-/// it, through anything in the way: right for a dummy, a crate, an enemy on open
-/// ground. A thing that walks on a level with a [`Character`](crate::Character)
-/// switches `moves` off ([`carried`](KnockOnHit::carried)) and adds `velocity` to the
-/// velocity it hands to [`Character::walk`](crate::Character::walk), so that walls
-/// stop it.
-///
-/// ```ignore
-/// commands.entity(dummy).insert(KnockOnHit::new(1.0));
-/// // With a character:
-/// commands.entity(enemy).insert(KnockOnHit::new(1.0).carried());
-/// // ... in the enemy's walking system:
-/// place.translation = character.walk(level, place.translation, wish + knock.velocity, false, seconds);
-/// ```
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_knock_on_hit)]
-pub struct KnockOnHit {
-    /// What the hit's knock is multiplied by: 1 as the attack says, 0.3 for something
-    /// heavy, 0 for none.
-    pub scale: f32,
-    /// The share of its speed the push loses a second (8 unless set). A push of 4
-    /// metres a second with a drag of 8 carries about half a metre: speed ÷ drag.
-    pub drag: f32,
-    /// Whether the entity's `Transform` is moved by the push.
-    pub moves: bool,
-    pub when: HitWhen,
-    /// Whose hits, when not this entity's own.
-    pub of: Option<Entity>,
-    /// The push now, in metres a second, in the world's directions. Zero when at rest.
-    pub velocity: Vec3,
-}
-
-impl KnockOnHit {
-    /// Pushed by `scale` times each hit's knock, and moved by it.
-    pub const fn new(scale: f32) -> KnockOnHit {
-        KnockOnHit {
-            scale,
-            drag: 8.0,
-            moves: true,
-            when: HitWhen::ANY,
-            of: None,
-            velocity: Vec3::ZERO,
-        }
-    }
-
-    /// The same, losing this share of its speed a second.
-    pub const fn with_drag(mut self, drag: f32) -> KnockOnHit {
-        self.drag = drag;
-        self
-    }
-
-    /// The same, not moved: the game reads `velocity` and moves the thing itself.
-    pub const fn carried(mut self) -> KnockOnHit {
-        self.moves = false;
-        self
-    }
-
-    /// The same, only for these hits.
-    pub const fn when(mut self, when: HitWhen) -> KnockOnHit {
-        self.when = when;
-        self
-    }
-
-    /// The same, for the hits of `entity`.
-    pub const fn of(mut self, entity: Entity) -> KnockOnHit {
-        self.of = Some(entity);
-        self
-    }
-
-    /// The push `hit` gives: away from what hit, for the one that was hit; the other
-    /// way for the one that hit (a recoil).
-    pub fn push_of(&self, hit: &HitLanded) -> Vec3 {
-        let away = match self.when.side {
-            HitSide::Target => -hit.normal,
-            HitSide::Attacker => hit.normal,
-        };
-        away * (hit.damage.knock * self.scale)
-    }
-
-    /// Moves the push on by `seconds`: returns how far it carries in that time, and
-    /// slows it. The job calls this each frame.
-    pub fn step(&mut self, seconds: f32) -> Vec3 {
-        if self.velocity == Vec3::ZERO {
-            return Vec3::ZERO;
-        }
-        let moved = self.velocity * seconds;
-        self.velocity *= (1.0 - self.drag * seconds).max(0.0);
-        // Slower than a centimetre a second: at rest.
-        if self.velocity.length_squared() < 1.0e-4 {
-            self.velocity = Vec3::ZERO;
-        }
-        moved
-    }
-}
-
-fn enlist_knock_on_hit(mut world: DeferredWorld, _: HookContext) {
-    damage::message::<HitLanded>(&mut world);
-    jobs::enlist::<KnockOnHit>(&mut world, knock_on_hit);
-}
-
-type Knocks<'w, 's> = (
-    MessageReader<'w, 's, HitLanded>,
-    Query<'w, 's, (Entity, &'static mut KnockOnHit, &'static mut Transform)>,
-);
-
-fn knock_on_hit(world: &mut World, state: &mut State, delta: Duration) {
-    jobs::with::<Knocks>(world, state, |(mut hits, mut knocks)| {
-        for hit in hits.read() {
-            for (entity, mut knock, _) in &mut knocks {
-                if knock.when.matches(hit, knock.of.unwrap_or(entity)) {
-                    let push = knock.push_of(hit);
-                    if push != Vec3::ZERO {
-                        knock.velocity += push;
-                    }
-                }
-            }
-        }
-        let seconds = delta.as_secs_f32();
-        for (_, mut knock, mut place) in &mut knocks {
-            if knock.velocity == Vec3::ZERO {
-                continue;
-            }
-            let moved = knock.step(seconds);
-            if knock.moves {
-                place.translation += moved;
-            }
-        }
-    });
-}
-
-/// Despawns the entity (with its children) `after` seconds after its
-/// [`Health`](crate::Health) reached zero ([`Died`]). The engine never removes what
-/// dies by itself; this is the usual answer for an enemy, a crate, a pot.
-///
-/// With 0 it is gone in the frame its other reactions answer the death, after them:
-/// a [`SoundOnDeath`] and a [`BurstOnDeath`] on it still happen.
-///
-/// ```ignore
-/// commands.spawn((Health::new(30.0), Collider::sphere(0.5), DespawnOnDeath::after(0.5), Transform::IDENTITY));
-/// ```
-#[derive(Component, Clone, Copy, Debug, PartialEq)]
-#[component(on_add = enlist_despawn_on_death)]
-pub struct DespawnOnDeath {
-    /// Seconds from the death to the despawn.
-    pub after: f32,
-    /// Whose death, when not this entity's own: a health bar that goes with its
-    /// owner.
-    pub of: Option<Entity>,
-    /// The seconds left, once it has died.
-    left: Option<f32>,
-}
-
-impl DespawnOnDeath {
-    /// Gone `seconds` after it died.
-    pub const fn after(seconds: f32) -> DespawnOnDeath {
-        DespawnOnDeath {
-            after: seconds,
-            of: None,
-            left: None,
-        }
-    }
-
-    /// The same, after the death of `entity`.
-    pub const fn of(mut self, entity: Entity) -> DespawnOnDeath {
-        self.of = Some(entity);
-        self
-    }
-
-    /// The seconds left until it is despawned; `None` while it lives.
-    pub fn remaining(&self) -> Option<f32> {
-        self.left
-    }
-}
-
-fn enlist_despawn_on_death(mut world: DeferredWorld, _: HookContext) {
-    damage::message::<Died>(&mut world);
-    // After the other reactions of the frame: what they need of the entity is there.
-    jobs::enlist_first::<DespawnOnDeath>(&mut world, jobs::POSE, despawn_on_death);
-}
-
-type DeathDespawns<'w, 's> = (
-    MessageReader<'w, 's, Died>,
-    Query<'w, 's, (Entity, &'static mut DespawnOnDeath)>,
-    Commands<'w, 's>,
-);
-
-fn despawn_on_death(world: &mut World, state: &mut State, delta: Duration) {
-    jobs::with::<DeathDespawns>(world, state, |(mut deaths, mut waits, mut commands)| {
-        let seconds = delta.as_secs_f32();
-        for (entity, mut wait) in &mut waits {
-            let Some(left) = wait.left else {
-                continue;
-            };
-            if left - seconds <= SLACK {
-                commands.entity(entity).try_despawn();
-            } else {
-                wait.left = Some(left - seconds);
-            }
-        }
-        for died in deaths.read() {
-            for (entity, mut wait) in &mut waits {
-                if wait.of.unwrap_or(entity) != died.entity || wait.left.is_some() {
-                    continue;
-                }
-                wait.left = Some(wait.after);
-                if wait.after <= SLACK {
-                    commands.entity(entity).try_despawn();
-                }
-            }
-        }
-    });
-}
-
 /// Something that plays once and is then over: what [`DespawnWhenFinished`] waits for.
 /// It is implemented for [`SoundEmitter`] (a sound that is not looped has played),
 /// [`Emitter`] (no particle left and none to come), [`SpriteAnimation`] (a
@@ -1289,28 +924,6 @@ fn despawn_finished<T: Finishes>(world: &mut World, state: &mut State, _: Durati
     });
 }
 
-/// `app.property::<KnockOnHit>("KnockOnHit")`: the property's number is the scale (on
-/// alone is 1); `KnockDrag` beside it the share of its speed lost a second, and
-/// `HitKind` and `MinDamage` which hits count ([`HitWhen`]).
-impl crate::FromProperty for KnockOnHit {
-    fn from_property(value: &Value, all: &Properties) -> Option<Self> {
-        let mut when = HitWhen::ANY.at_least(all.number("MinDamage").unwrap_or(0.0));
-        if let Some(kind) = all.number("HitKind") {
-            when = when.of_kind(kind as u8);
-        }
-        let knock = KnockOnHit::new(value.number()?).when(when);
-        Some(knock.with_drag(all.number("KnockDrag").unwrap_or(knock.drag)))
-    }
-}
-
-/// `app.property::<DespawnOnDeath>("DespawnOnDeath")`: the property's number is the
-/// seconds between dying and going.
-impl crate::FromProperty for DespawnOnDeath {
-    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
-        Some(DespawnOnDeath::after(value.number()?))
-    }
-}
-
 /// The sounds loaded for properties, by the names the properties gave: a file is
 /// loaded once, however many objects name it.
 #[derive(Resource, Default)]
@@ -1375,24 +988,6 @@ impl crate::FromScene for SoundOnHit {
     }
 }
 
-/// `app.property_in_scene::<SoundOnDeath>("SoundOnDeath")`: the sound file played when
-/// the object dies; `DeathSoundVolume` beside it.
-impl crate::FromScene for SoundOnDeath {
-    fn from_scene(
-        value: &Value,
-        all: &Properties,
-        _: &crate::InScene,
-        entity: &mut bevy_ecs::system::EntityCommands,
-    ) {
-        with_cue(
-            value,
-            all.number("DeathSoundVolume"),
-            entity,
-            SoundOnDeath::new,
-        );
-    }
-}
-
 /// `app.property_in_scene::<SoundOnEvent>("SoundOnEvent")`: the sound file played at
 /// the animation event `SoundEvent` names (without one there is nothing to wait for,
 /// and no component); `EventSoundVolume` beside it.
@@ -1449,24 +1044,6 @@ impl crate::FromScene for BurstOnHit {
     ) {
         if let Some(effect) = scene.named(value) {
             entity.insert(BurstOnHit::new(effect, burst_count(all, "HitBurstCount")));
-        }
-    }
-}
-
-/// `app.property_in_scene::<BurstOnDeath>("BurstOnDeath")`: the object with the
-/// [`Emitter`], and `DeathBurstCount` beside it.
-impl crate::FromScene for BurstOnDeath {
-    fn from_scene(
-        value: &Value,
-        all: &Properties,
-        scene: &crate::InScene,
-        entity: &mut bevy_ecs::system::EntityCommands,
-    ) {
-        if let Some(effect) = scene.named(value) {
-            entity.insert(BurstOnDeath::new(
-                effect,
-                burst_count(all, "DeathBurstCount"),
-            ));
         }
     }
 }
@@ -1543,8 +1120,8 @@ impl<T: Finishes> crate::FromProperty for DespawnWhenFinished<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::damage::Damage;
     use crate::damage::testing::{frame, world};
-    use crate::damage::{Damage, Health};
     use ps2_audio::Sound;
 
     const FRAME: f32 = 1.0 / 60.0;
@@ -1626,50 +1203,6 @@ mod tests {
     }
 
     #[test]
-    fn a_death_sounds_once_and_the_dead_go_when_their_time_is_up() {
-        let (mut world, sound) = with_sound();
-        let slow = world
-            .spawn((
-                Health::new(5.0),
-                SoundOnDeath::new(sound),
-                DespawnOnDeath::after(0.1),
-            ))
-            .id();
-        let quick = world
-            .spawn((
-                Health::new(5.0),
-                SoundOnDeath::new(sound),
-                DespawnOnDeath::after(0.0),
-            ))
-            .id();
-        let bar = world.spawn(DespawnOnDeath::after(0.0).of(slow)).id();
-        let bystander = world
-            .spawn((Health::new(5.0), DespawnOnDeath::after(0.0)))
-            .id();
-        world.flush();
-        world.write_message(hit(slow, Damage::new(9.0)));
-        world.write_message(hit(quick, Damage::new(9.0)));
-        // The frame of the hits: health takes them at its end. Nobody has reacted yet.
-        frame(&mut world, FRAME);
-        assert!(world.get::<Health>(quick).is_some_and(Health::is_dead));
-        assert_eq!(world.resource::<Audio>().playing(), 0);
-        // The frame after: both sound; the quick one and the bar are gone.
-        frame(&mut world, FRAME);
-        assert_eq!(world.resource::<Audio>().playing(), 2);
-        assert_eq!(world.get::<SoundOnDeath>(slow).map(|s| s.played), Some(1));
-        assert!(world.get_entity(quick).is_err() && world.get_entity(bar).is_err());
-        // The slow one: six frames of a sixtieth are a tenth of a second.
-        for _ in 0..5 {
-            frame(&mut world, FRAME);
-            assert!(world.get_entity(slow).is_ok());
-        }
-        frame(&mut world, FRAME);
-        assert!(world.get_entity(slow).is_err());
-        assert!(world.get_entity(bystander).is_ok());
-        assert_eq!(world.resource::<Audio>().playing(), 2);
-    }
-
-    #[test]
     fn something_entering_a_trigger_sounds() {
         let (mut world, sound) = with_sound();
         let door = world.spawn(SoundOnEnter::new(sound)).id();
@@ -1714,30 +1247,6 @@ mod tests {
         assert_eq!(emitter.live(), 8);
         let last = emitter.particles()[7];
         assert!((last.velocity - Vec3::Y * 2.0).length() < 1.0e-4);
-    }
-
-    #[test]
-    fn a_death_bursts_where_the_dead_stand() {
-        let mut world = world();
-        let effect = sparks(&mut world);
-        let target = world
-            .spawn((
-                Health::new(1.0),
-                BurstOnDeath::new(effect, 4).with_offset(Vec3::Y),
-                DespawnOnDeath::after(0.0),
-                Transform::from_xyz(5.0, 0.0, -2.0),
-                GlobalTransform::IDENTITY,
-            ))
-            .id();
-        world.flush();
-        world.write_message(hit(target, Damage::new(1.0)));
-        frame(&mut world, FRAME);
-        frame(&mut world, FRAME);
-        let emitter = world.get::<Emitter>(effect).unwrap();
-        assert_eq!(emitter.live(), 4);
-        assert!((emitter.particles()[0].position - Vec3::new(5.0, 1.0, -2.0)).length() < 1.0e-4);
-        // It burst although it was despawned in the same frame.
-        assert!(world.get_entity(target).is_err());
     }
 
     fn mesh(color: Color) -> Quad {
@@ -1799,41 +1308,6 @@ mod tests {
     }
 
     #[test]
-    fn a_knock_pushes_away_from_the_hit_and_comes_to_rest() {
-        let mut world = world();
-        let target = world
-            .spawn((KnockOnHit::new(0.5), Transform::IDENTITY))
-            .id();
-        let carried = world
-            .spawn((KnockOnHit::new(1.0).carried(), Transform::IDENTITY))
-            .id();
-        world.flush();
-        // A knock of 4 from +x: pushed towards −x at 2 metres a second.
-        world.write_message(hit(target, Damage::new(1.0).with_knock(4.0)));
-        world.write_message(hit(carried, Damage::new(1.0).with_knock(4.0)));
-        frame(&mut world, FRAME);
-        let knock = *world.get::<KnockOnHit>(target).unwrap();
-        assert!(knock.velocity.x < -1.5 && knock.velocity.x > -2.0);
-        let moved = world.get::<Transform>(target).unwrap().translation;
-        assert!((moved - Vec3::NEG_X * 2.0 * FRAME).length() < 1.0e-5);
-        for _ in 0..120 {
-            frame(&mut world, FRAME);
-        }
-        // About speed ÷ drag: a quarter of a metre, and then still.
-        let place = world.get::<Transform>(target).unwrap().translation;
-        assert!((place.x + 0.25).abs() < 0.03 && place.y == 0.0 && place.z == 0.0);
-        assert_eq!(
-            world.get::<KnockOnHit>(target).unwrap().velocity,
-            Vec3::ZERO
-        );
-        // The carried one felt the push and was left where it was.
-        assert_eq!(
-            world.get::<Transform>(carried).unwrap().translation,
-            Vec3::ZERO
-        );
-    }
-
-    #[test]
     fn what_is_finished_removes_itself() {
         let mut world = world();
         let timed = world
@@ -1857,27 +1331,6 @@ mod tests {
     }
 
     #[test]
-    fn blender_properties_make_a_push_and_a_clean_up() {
-        use crate::FromProperty;
-        use alloc::string::String;
-        let all = Properties(alloc::vec![
-            (String::from("KnockDrag"), Value::Number(4.0)),
-            (String::from("HitKind"), Value::Number(2.0)),
-            (String::from("MinDamage"), Value::Number(5.0)),
-        ]);
-        let knock = KnockOnHit::from_property(&Value::Number(1.5), &all).unwrap();
-        let when = HitWhen::ANY.of_kind(2).at_least(5.0);
-        assert_eq!(knock, KnockOnHit::new(1.5).with_drag(4.0).when(when));
-        let plain = KnockOnHit::from_property(&Value::Number(1.0), &Properties::default());
-        assert_eq!(plain, Some(KnockOnHit::new(1.0)));
-        let text = Value::Text(String::from("hard"));
-        assert!(KnockOnHit::from_property(&text, &all).is_none());
-        let gone = DespawnOnDeath::from_property(&Value::Number(0.5), &all);
-        assert_eq!(gone, Some(DespawnOnDeath::after(0.5)));
-        assert!(DespawnOnDeath::from_property(&text, &all).is_none());
-    }
-
-    #[test]
     fn reactions_that_name_things_from_properties() {
         use crate::FromProperty;
         use crate::properties::place_for_test;
@@ -1894,13 +1347,11 @@ mod tests {
         let all = Properties(alloc::vec![
             (String::from("SoundOnHit"), text("sounds/hit")),
             (String::from("HitSoundVolume"), Value::Number(128.0)),
-            (String::from("SoundOnDeath"), text("sounds/hit")),
             (String::from("SoundOnEvent"), text("sounds/hit")),
             (String::from("SoundEvent"), text("step")),
             (String::from("SoundOnEnter"), text("sounds/none")),
             (String::from("BurstOnHit"), text("Sparks")),
             (String::from("HitBurstCount"), Value::Number(12.0)),
-            (String::from("BurstOnDeath"), text("Sparks")),
             (String::from("BurstOnEvent"), text("Sparks")),
             (String::from("BurstEvent"), text("land")),
             (String::from("FlashOnHit"), text("1 0 0")),
@@ -1908,14 +1359,12 @@ mod tests {
         ]);
         let pot = world.spawn_empty().id();
         place_for_test::<SoundOnHit>(&mut world, pot, "SoundOnHit", &all, &scene);
-        place_for_test::<SoundOnDeath>(&mut world, pot, "SoundOnDeath", &all, &scene);
         place_for_test::<SoundOnEvent>(&mut world, pot, "SoundOnEvent", &all, &scene);
         place_for_test::<SoundOnEnter>(&mut world, pot, "SoundOnEnter", &all, &scene);
         assert_eq!(
             world.get::<SoundOnHit>(pot).unwrap().cue,
             Cue::new(sound).with_volume(128)
         );
-        assert_eq!(world.get::<SoundOnDeath>(pot).unwrap().cue, Cue::new(sound));
         let on_event = world.get::<SoundOnEvent>(pot).unwrap();
         assert_eq!((&*on_event.event, on_event.cue), ("step", Cue::new(sound)));
         // A file that is not there: no component, and the name is not tried again.
@@ -1923,15 +1372,10 @@ mod tests {
         assert_eq!(world.resource::<NamedSounds>().0.len(), 2);
 
         place_for_test::<BurstOnHit>(&mut world, pot, "BurstOnHit", &all, &scene);
-        place_for_test::<BurstOnDeath>(&mut world, pot, "BurstOnDeath", &all, &scene);
         place_for_test::<BurstOnEvent>(&mut world, pot, "BurstOnEvent", &all, &scene);
         assert_eq!(
             world.get::<BurstOnHit>(pot),
             Some(&BurstOnHit::new(sparks, 12))
-        );
-        assert_eq!(
-            world.get::<BurstOnDeath>(pot),
-            Some(&BurstOnDeath::new(sparks, 8))
         );
         let on_event = world.get::<BurstOnEvent>(pot).unwrap();
         assert_eq!(

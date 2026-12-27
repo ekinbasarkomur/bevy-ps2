@@ -34,11 +34,10 @@
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps, by a call each frame or by itself from what a
 //!   [`MoveIntent`] says it wants, with a [`CharacterState`] to read;
-//! - **reactions**: what a thing does when it is hit, dies, steps or is entered, as
-//!   components: a sound ([`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`],
-//!   [`SoundOnEnter`]), particles ([`BurstOnHit`], [`BurstOnEvent`], [`BurstOnDeath`]),
-//!   a [`FlashOnHit`], a push ([`KnockOnHit`]) and clean-up ([`DespawnOnDeath`],
-//!   [`DespawnWhenFinished`]);
+//! - **reactions**: what a thing does when it is hit, steps or is entered, as
+//!   components: a sound ([`SoundOnHit`], [`SoundOnEvent`], [`SoundOnEnter`]),
+//!   particles ([`BurstOnHit`], [`BurstOnEvent`]), a [`FlashOnHit`] and clean-up
+//!   ([`DespawnWhenFinished`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;
@@ -192,9 +191,7 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
-pub use damage::{
-    Damage, Died, Health, HitGate, HitLanded, HitSides, Hurt, Hurtbox, InLevel, Team,
-};
+pub use damage::{Damage, HitGate, HitLanded, HitSides, Hurtbox, InLevel};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
@@ -238,9 +235,8 @@ pub use ps2_image::Image;
 pub use ragdoll::{Ragdoll, RagdollBody, RagdollBone, RagdollFrame, RagdollHinge};
 pub use random::Rng;
 pub use reactions::{
-    BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,
-    FlashOnHit, HitSide, HitWhen, KnockOnHit, SoundOnDeath, SoundOnEnter, SoundOnEvent, SoundOnHit,
-    burst_at,
+    BurstOnEvent, BurstOnHit, Cue, DespawnWhenFinished, Finishes, FlashOnHit, HitSide, HitWhen,
+    SoundOnEnter, SoundOnEvent, SoundOnHit, burst_at,
 };
 pub use record::{Recording, RecordingError};
 pub use render::{
