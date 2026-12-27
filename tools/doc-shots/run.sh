@@ -3,7 +3,7 @@
 #
 #   tools/doc-shots/run.sh [path-to-blender]
 #
-# It opens a Blender window twice, for about half a minute each time, on a small scene the script builds
+# It opens a Blender window three times, for about half a minute each time, on a small scene the script builds
 # in memory, and closes it. Blender runs with a settings folder of its own, made new in
 # a temporary folder: your own settings, add-ons and list of recent files are neither
 # read nor changed, and none of them can end up in a picture. Needs Blender 5.1 (the
@@ -26,4 +26,7 @@ python3 tools/doc-shots/crop.py "$WORK/raw" docs/images/blender
 mkdir -p "$WORK/addon" "$WORK/game"
 "$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/workflow_shots.py -- "$WORK/addon" "$WORK/game" > "$WORK/addon.log" 2>&1
 grep "doc-shots:.*\(failed\|stopped\)" "$WORK/addon.log" || true
+# Collections inside collections, in the Outliner (docs/workflow/addon-roles.md).
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/nesting_shots.py -- "$WORK/addon" > "$WORK/nesting.log" 2>&1
+grep "doc-shots:" "$WORK/nesting.log" || true
 python3 tools/doc-shots/crop.py "$WORK/addon" docs/images/workflow --addon

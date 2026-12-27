@@ -26,6 +26,7 @@ yard with a guard, crates, lamps, a door and a spawner. Each page quotes it.
 | In Godot | Here | Page |
 |---|---|---|
 | The scene tree of nodes | Blender's objects and their parents, exported as they are | [From Blender to the PS2](../BLENDER.md) |
+| Nodes nested in nodes, shown as a tree | Objects parented to objects are the tree. Collections are not nodes: one with a role is a file, and a plain one inside it only a folder for the eye | [Collections inside collections](addon-roles.md#collections-inside-collections) |
 | A saved scene (`.tscn`), instanced many times | A `PROP_` or `CH_` collection; a collection instance places a copy | [Copies and what they may change](overrides.md) |
 | "Editable children" / changing an instance's exported variable | A field set on the copy: only that copy changes | [Copies and what they may change](overrides.md) |
 | A script attached to a node | A kind: `Kind` = `Guard` on the object, `impl Kind for Guard` in Rust | [Kinds](kinds.md) |

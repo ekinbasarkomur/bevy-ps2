@@ -1509,6 +1509,52 @@
    "from": "engine"
   },
   {
+   "name": "Rope",
+   "type": "number",
+   "default": 3.0,
+   "about": "A rope that hangs from the object: its length. On alone is the usual 3 metres.",
+   "group": "Behaviour",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Rope>(\"Rope\")",
+   "on": "any object",
+   "marker": true,
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "RopeSegments",
+   "type": "whole",
+   "default": 12,
+   "about": "How many pieces the rope is made of: more bend more smoothly and cost more.",
+   "group": "Behaviour",
+   "min": 1,
+   "max": 31,
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
+   "name": "RopeCollide",
+   "type": "switch",
+   "default": false,
+   "about": "The level stops the rope: it lies on floors and against walls.",
+   "group": "Behaviour",
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
+   "name": "RopeRadius",
+   "type": "number",
+   "default": 0.04,
+   "about": "How thick the rope is, for what stops it.",
+   "group": "Behaviour",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": "Rope",
+   "from": "engine"
+  },
+  {
    "name": "Character",
    "type": "marker",
    "about": "A character the game or the engine walks on the level.",

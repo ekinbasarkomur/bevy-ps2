@@ -320,6 +320,54 @@ def main():
     coarse = bpy.data.objects.get("Door_LOD1")
     check("Add a coarser version copies the object as <name>_LOD1 with a distance", coarse is not None and coarse["LodDistance"] == 20.0 and list(coarse.keys()) == ["LodDistance"] and coarse.data != door.data)
 
+    # -- Collections inside collections. -----------------------------------------------
+    import json as _json
+    import struct as _struct
+
+    def inside(parent, name, thing_name, at):
+        made = bpy.data.collections.new(name)
+        parent.children.link(made)
+        return made, box(thing_name, made, at)
+
+    def in_file(name):
+        """The names of the objects Blender's exporter writes for the collection."""
+        path = os.path.join(WORK, name + ".nesting.glb")
+        bpy.ops.export_scene.gltf(filepath=path, collection=name, use_active_collection=False, export_format="GLB")
+        data = open(path, "rb").read()
+        length = _struct.unpack("<I", data[12:16])[0]
+        return {node.get("name") for node in _json.loads(data[20 : 20 + length]).get("nodes", [])}
+
+    level = core.home_collection(ground)
+    tidy, kerb = inside(level, "Kerbs", "Kerb", (20.0, 0.0, 0.0))
+    deeper, sign = inside(tidy, "Signs", "Sign", (22.0, 0.0, 0.0))
+    check("an object in a plain collection inside a level, at any depth, is a part of that level", core.home_collection(kerb) == level and core.home_collection(sign) == level)
+    check("which is what Blender's exporter writes", {"Kerb", "Sign", "Ground"} <= in_file(level.name))
+    check("and Check scene has nothing to say about it", core.nesting_findings(bpy.context.scene) == [])
+    bin_, bin_box = inside(level, "PROP_Bin", "Bin", (24.0, 0.0, 0.0))
+    walls, wall = inside(tidy, "COL_Kerbs", "Wall", (26.0, 0.0, 0.0))
+    notes, note = inside(level, "DEV_Notes", "Note", (28.0, 0.0, 0.0))
+    off, ghost = inside(level, "Later", "Ghost", (30.0, 0.0, 0.0))
+    bpy.context.view_layer.layer_collection.children[level.name].children["Later"].exclude = True
+    written = in_file(level.name)
+    check("a prop, collision, notes and a switched-off collection inside a level are all written into the level's file", {"Bin", "Wall", "Note", "Ghost"} <= written)
+    check("and the prop into its own file as well", in_file("PROP_Bin") == {"Bin"})
+    found = {(item.thing, item.level): item.message for item in core.nesting_findings(bpy.context.scene)}
+    print("\n".join(f"      {key}: {message}" for key, message in found.items()))
+    check("Check scene warns that the nested prop is exported twice, and says what to do", "exported twice" in found.get(("PROP_Bin", "warning"), "") and "collection instance" in found[("PROP_Bin", "warning")])
+    check("that nested collision would be drawn", "draws what should only be collided with" in found.get(("COL_Kerbs", "warning"), ""))
+    check("that DEV_ does not leave out a collection inside a level", "exported with " + level.name in found.get(("DEV_Notes", "warning"), ""))
+    check("and notes that a switched-off collection is exported all the same", "all the same" in found.get(("Later", "note"), "") and len(found) == 4)
+    check("the same findings are in Check scene's list", all(any(item.thing == name for item in core.check_scene()) for name in ("PROP_Bin", "COL_Kerbs", "DEV_Notes", "Later")))
+    shelf, _ = inside(bpy.context.scene.collection, "Shelf", "Spare", (40.0, 0.0, 0.0))
+    level.children.unlink(bin_)
+    shelf.children.link(bin_)
+    found = [item.thing for item in core.nesting_findings(bpy.context.scene)]
+    check("a prop inside a plain collection is in order: only its own file has it", "PROP_Bin" not in found and in_file("PROP_Bin") == {"Bin"} and "Bin" not in in_file(level.name))
+    for thing in (kerb, sign, bin_box, wall, note, ghost, bpy.data.objects["Spare"]):
+        bpy.data.objects.remove(thing)
+    for made in (deeper, walls, tidy, bin_, notes, off, shelf):
+        bpy.data.collections.remove(made)
+
     # -- Check scene, and what it fixes. ------------------------------------------------
     check("a scene made with the panel has nothing wrong", core.check_scene() == [])
     crates[0]["Wieght"] = 5.0

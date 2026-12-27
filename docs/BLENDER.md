@@ -39,6 +39,13 @@ it is and where it goes:
 A level is the pair with the same name: `LVL_Island` and `COL_Island`. The collision
 collection is optional (`examples/gallery` has none).
 
+Collections may be nested for tidiness, with one rule: a collection is exported with
+everything in the collections inside it. A plain collection inside `LVL_Island` is
+fine (its objects are the level's); a `PROP_`, `COL_` or `DEV_` collection inside it
+is not what it looks like, because its objects go into the level's file too. Keep the
+collections that have a prefix at the top:
+[Collections inside collections](workflow/addon-roles.md#collections-inside-collections).
+
 ![Blender's Outliner with five collections: LVL_Yard, COL_Yard, PROP_Lantern, CH_Walker and DEV_Notes, each with its objects](images/blender/collections.png)
 
 *Blender's Outliner for a small level. `LVL_Yard` is what you see and `COL_Yard` what you

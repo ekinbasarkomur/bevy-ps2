@@ -254,6 +254,14 @@ on a console yet**.
   `impl FromScene` of the engine, however it is written. In Blender's 3D view the
   add-on draws a viewer's range and cone, a hit area's capsule or box, and a ground
   probe's line down.
+- **Collections inside collections: the rule, and a check.** Blender's exporter writes
+  a collection with every object of the collections inside it. A plain collection
+  inside a level is tidiness and nothing else; a `PROP_`, `CH_`, `COL_` or `DEV_`
+  collection inside a level is exported into the level's file as well.
+  docs/workflow/addon-roles.md states it with an Outliner picture; the add-on's Role
+  line follows it ("In LVL_City (through Street)"), and **Check scene** warns about
+  each nesting that will not do what it looks like. The add-on's test exports every
+  case and reads the files.
 - **A kind's place in the frame, measured.** `examples/workflow` records when a lamp's
   kind is set up and what the frame's `Update` can read: all in the frame the level
   arrives in, the setup before `Update`. docs/lifecycle/objects.md has the kinds

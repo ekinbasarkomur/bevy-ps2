@@ -536,7 +536,10 @@ def draw_role(layout, context, thing):
     column = body.column(align=True)
     home = core.home_collection(thing)
     if home:
-        column.label(text=f"In {home.name}: {core.ROLE_TEXT[core.role_of(home.name)[0]]}")
+        # (Through a plain collection inside it, the object is a part of the same file.)
+        direct = [c.name for c in thing.users_collection]
+        through = "" if home.name in direct else f" (through {', '.join(direct)})"
+        column.label(text=f"In {home.name}{through}: {core.ROLE_TEXT[core.role_of(home.name)[0]]}")
     else:
         inside = ", ".join(c.name for c in thing.users_collection) or "no collection"
         column.label(text=f"In {inside}: not exported", icon="ERROR")
