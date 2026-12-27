@@ -16,7 +16,7 @@ Example: the kind `Guard` and the empty `Nest` in
 fn setup(entity: &mut EntityCommands, fields: &Fields) -> Self {
     let speed = fields.number("Speed");
     entity.insert((
-        Model::prop("Bot"),                                              // its figure
+        Model::character("Guard"),                                       // its figure: CH_Guard, with bones
         MoveIntent::default().speeds(speed, speed * 2.0, speed / 2.0),   // the engine walks it
         FaceMovement::default(),                                         // it turns the way it walks
         Reach(fields.number("Reach")),
@@ -85,6 +85,16 @@ What a spawner makes:
 - is built exactly as an object with that `Kind` would be: `setup` runs, `Ready`
   follows for its model.
 
+References are the exception: a field that names another object (`Round`) is not
+handed on, because what a spawner makes belongs to no scene in which the name could be
+looked up. The example's spawned guards have no round, and stand.
+
+**A spawner whose kind the game does not have makes nothing.** It gets an
+[`UnknownKind`](../reference.md#unknownkind) with the name it asked for, the game
+prints `Kind: there is no kind called 'Gard'` once, and the spawner waits: `made`
+stays 0 and it is never `finished()`. `Query<(&UnknownKind, &Spawner)>` finds such
+spawners. The build catches the same mistake earlier ([Checks](validation.md)).
+
 ## A spawner in code
 
 ```rust
@@ -143,13 +153,59 @@ To keep the dead dead across a level reload, remember it in the game (a resource
 with the spawner's name) and despawn the spawner when the level arrives: a spawner is
 a component like any other.
 
-## Characters with bones
+## Bots with bones
 
-`Model::character("Guard")` loads `characters/CH_Guard.scn` the same way
-`Model::prop` loads a prop: the same loader, the same spawn. The example uses a prop
-(two boxes) as the figure. A boned `CH_` file spawned through `Model` has **not been
-run** yet in an example; nothing in the code treats it differently from
-`Scenes::load("characters/..")`, which `examples/character` uses.
+A guard's figure is a character: the collection `CH_Guard`, one mesh on three bones
+(the hips and two legs) with two animations, `Walk` and `Idle`. `Model::character`
+loads `characters/CH_Guard.scn` and spawns it under the guard, bones and all. The
+file is read once, however many guards there are; every guard gets entities of its own
+for the bones and an [`AnimationPlayer`](../reference.md#animationplayer) of its own,
+**on the guard's entity**. So the kind's system reaches the player with an ordinary
+query:
+
+```rust
+// examples/workflow/src/kinds/guard.rs
+fn animate(scenes: Res<Scenes>, mut guards: Query<(&MoveIntent, &mut AnimationPlayer), With<Guard>>) {
+    for (intent, mut player) in &mut guards {
+        // Walking if it wants to go somewhere, looking about if not.
+        let name = if intent.wish == Vec2::ZERO { "Idle" } else { "Walk" };
+        let wanted = scenes.animation(player.scene(), name);
+        if wanted.is_some() && player.playing() != wanted {
+            player.play(wanted.unwrap_or(0)).repeat = true;
+        }
+    }
+}
+```
+
+A guard has no player in the frame its `setup` runs: the figure is spawned a moment
+later (it has a [`Ready`](order.md) of its own). The query above simply does not match
+until then.
+
+To keep the first guard from stopping the game while the file is read, read it at
+startup:
+
+```rust
+// examples/workflow/src/lib.rs, in setup
+if let Err(error) = scenes.load("characters/CH_Guard.scn", &mut display, &mut meshes) {
+    println!("CH_Guard: {error:?}");
+}
+```
+
+What the example checks, for the guard placed in the level and the two the spawner
+made:
+
+```
+bots 3, player times [0.059997477, 0.5399965, 0.17999758], legs walking 0.28418982 standing 0, hips standing 0.124674715
+  ok    every guard, placed or spawned, has the boned figure: a mesh with a Skin under it
+  ok    each has a player of its own: the one on its round plays Walk, the spawned ones Idle
+  ok    each animates in its own time: no two players are at the same moment
+  ok    the bones moved: the walker's legs swung, the standing ones' hips turned and their legs did not
+```
+
+In Blender the character is an ordinary `CH_` collection: an armature, a mesh with
+vertex groups, and the animations as NLA tracks ([More for models](../models.md)).
+`KindInfo::model("CH_Guard")` makes **Add → bevy-ps2 → Guard** place a copy of it to
+look at ([Placing copies](addon-copies.md)).
 
 ## Try changing
 
@@ -160,6 +216,10 @@ Each was done on `examples/workflow`.
 | `SpawnMaxAlive` 2 → 3 | All three are alive at once before the game removes one. The check "it never had more alive than its limit" fails: most alive is 3 |
 | `SpawnRespawn` on | The same picture here: three made, one gone, two alive (the limit). But the spawner is never `finished()`: every one the game removes is made again. The check "...and made its count in all" fails on that |
 | Remove `Speed` from `Nest` | Its guards walk at the kind's default, 2 |
+| `Spawner` = `Gard` (with `unknown_kind = "warn"`, or the build stops) | The game prints `Kind: there is no kind called 'Gard'` once. Nothing is made: `spawner Some((0, 0, 0)), spawned 0`, and `Nest` has an `UnknownKind("Gard")` |
+| Take `animate` out of the guard's systems | Every guard stands in its rest pose and slides along: `player times [0.0, 0.0, 0.0]`. Three checks fail ("each has a player of its own: ... plays Walk", "each animates in its own time", "the bones moved") |
+| Delete the `scenes.load("characters/CH_Guard.scn", ..)` lines in `setup` | Nothing changes in what is checked: the file is read when the first guard appears instead. On a console that is a pause in the middle of play |
+| Set `Facing` on `Nest` to another direction | The spawned guards look that way; the guard placed in the level keeps the default. See [Vector fields](field-vector.md#which-way-is-up) for the axes |
 | Delete `.property::<Spawner>("Spawner")` | `Nest` is a plain empty: nothing is made. The panel says under the property: "This game does not read it. In Rust: `app.property::<Spawner>("Spawner")`" |
 
 Next: [The list file](list-file.md)

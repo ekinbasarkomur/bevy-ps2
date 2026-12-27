@@ -3399,7 +3399,8 @@ App::new()
 Trait for a component made from a custom property:
 `fn from_property(value: &Value, all: &Properties) -> Option<Self>`. `value` is the
 property's, `all` the object's other properties (for a setting beside it); `None` gives
-no component.
+no component, and on a copy of a prop takes off the one the prop's own value made
+([Copies](workflow/overrides.md#a-copy-that-switches-something-off)).
 
 ```rust
 impl FromProperty for Points {
@@ -3502,7 +3503,8 @@ kind's name. `Query<&KindOf>` finds every object of any kind.
 ### `UnknownKind`
 
 Component `UnknownKind(pub String)`: on an entity whose `Kind` names a kind the game
-did not register, with the name asked for. The game also prints
+did not register, and on a [`Spawner`](#spawner) whose kind is not registered (which
+then makes nothing), with the name asked for. The game also prints
 `Kind: there is no kind called '<name>'`. See [Checks](workflow/validation.md).
 
 ### `KindCommands`
@@ -3520,15 +3522,20 @@ let guard = commands.spawn_kind("Guard", Transform::from_xyz(4.0, 0.0, 2.0),
 ### `Model`
 
 Component `Model(pub String)`: loads a prop or character file and spawns it as the
-entity's child, when the component is added. `Model::prop("Bot")` is
-`props/PROP_Bot.scn`, `Model::character("Guard")` is `characters/CH_Guard.scn`,
+entity's child, when the component is added. `Model::prop("Lamp")` is
+`props/PROP_Lamp.scn`, `Model::character("Guard")` is `characters/CH_Guard.scn`,
 `Model::collection("CH_Guard")` takes the whole name and gives an `Option<Model>`
 (`None` for a name that starts with neither `PROP_` nor `CH_`). A kind's `setup` inserts it to
 give an empty its figure; it is also a [`FromProperty`](#fromproperty), for a `Model`
 property in Blender. The file is loaded the first time and shared after that (have it
-loaded with the level: `levels.switch_to("Yard").with_prop("Bot")`). The spawned
-scene gets a [`Ready`](#ready) of its own, with the entity as its root. A file that
-cannot be loaded prints a line and leaves the entity as it was.
+loaded beforehand: `levels.switch_to("Yard").with_prop("Lamp")` for a prop,
+`scenes.load("characters/CH_Guard.scn", ..)` for a character). The spawned
+scene gets a [`Ready`](#ready) of its own, with the entity as its root, and the entity
+gets the scene's [`AnimationPlayer`](#animationplayer): a character's bones and
+animations work as when it is spawned any other way. If the entity has
+[`Properties`](#properties), those the scene's root also has are that copy's values
+([Copies](workflow/overrides.md#copies-made-in-code-and-props-that-arrive-later)).
+A file that cannot be loaded prints a line and leaves the entity as it was.
 
 ### `Field`
 
@@ -3603,7 +3610,7 @@ How a kind is described to the tools ([`Kind::info`](#kind), or
 `app.describe_kind(..)` for a kind made with `app.kind`): `KindInfo::new(name)` and
 then `.about(text)`, `.group(heading)` (in the add-on's Add menu),
 `.shape(KindShape, size)` (how an empty of the kind is drawn in Blender),
-`.color(Color)` (its label and viewport colour), `.model("PROP_Bot")` (a collection it
+`.color(Color)` (its label and viewport colour), `.model("CH_Guard")` (a collection it
 looks like: **Add → bevy-ps2** places a copy of it). Everything but the name is
 compiled only with the `describe` feature.
 
@@ -3653,7 +3660,8 @@ properties are handed to each one made. Guide: [Spawners and bots](workflow/spaw
 
 `alive() -> &[Entity]`: the ones still there. `finished()`: it has made its count and
 does not respawn. What it makes is a sibling of the spawner and carries
-[`SpawnedBy`](#spawnedby). One job, on the plugin's list from the first `Spawner`.
+[`SpawnedBy`](#spawnedby). A spawner whose kind is not registered makes nothing and
+gets an [`UnknownKind`](#unknownkind) itself, with one printed line. One job, on the plugin's list from the first `Spawner`.
 
 ```rust
 commands.spawn((

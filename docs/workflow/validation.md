@@ -77,6 +77,7 @@ what each mistake turns into:
 | In the file | In the game |
 |---|---|
 | `Kind` = `Gost` | The entity gets [`UnknownKind("Gost")`](../reference.md#unknownkind) and the game prints `Kind: there is no kind called 'Gost'`. `Query<(&UnknownKind, &Name)>` finds them all |
+| `Spawner` = `Gard` | The spawner makes nothing and gets `UnknownKind("Gard")` itself; the same line is printed once ([Spawners](spawners.md)) |
 | `Brightnes` = 3 | Nothing reads it. `Brightness` is the default, 1 |
 | `Brightness` = 9 (range 0 to 4) | 9. A range is for the tools; clamp in `setup` if the game needs it: `fields.number("Brightness").clamp(0.0, 4.0)` |
 | `Weight` = `heavy` | `fields.number("Weight")` is the default, 10: text where a number belongs counts as not set |

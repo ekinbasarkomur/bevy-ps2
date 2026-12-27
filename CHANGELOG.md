@@ -105,6 +105,8 @@ on a console yet**.
   `entity`, `entities`. `Value` gains `numbers`, `color`, `color_alpha`, `vector2`,
   `vector3`, `flags` and `list`. A scene file still holds only numbers and text: a
   colour or vector is the text of its numbers, a reference the other object's name.
+  A `vector3` or `direction` is written in Blender in Blender's axes (z up) and turned
+  to the game's (y up) by the converter, as an object's place is.
   `app.property_object` and `app.property_objects` turn a property that names other
   objects of the scene into a component made from their entities.
 - **Copies of a prop may change its values.** The properties on a `PROP_` collection's
@@ -112,7 +114,10 @@ on a console yet**.
   prop also has (on its root, or as a field of its kind) is that copy's value and
   reaches the root's `Properties`, components and kind. A value comes from the copy,
   then the prop's root, then the game-wide `app.property_default(name, value)`, then
-  the field's declared default.
+  the field's declared default. A rule whose component the prop's value made and the
+  copy's value does not (`from_property` gives `None`) leaves that copy without it. The
+  same holds for a scene spawned under an entity with `Properties` (a `Model`) and for
+  a prop that arrives later under its marker (streamed by `Tiles`).
 - **`Ready`, bottom-up.** A scene's objects are spawned parents first and get their
   property rules at once; when all exist, each copy's prop is settled first, then
   references are found and kinds built, and `Ready { root, scene }` is sent (the root
@@ -126,6 +131,8 @@ on a console yet**.
   and `SpawnRespawn`; the spawner's other properties are handed to each one it makes.
   `Spawned` and `SpawnedGone` messages, `SpawnedBy` on what it made, `made`, `gone`,
   `alive()` and `finished()` on the spawner. One job, enlisted by the first `Spawner`.
+  A spawner whose kind is not registered makes nothing: it gets `UnknownKind` itself,
+  with one printed line, and begins if the kind turns up.
 - **The list of a game's kinds and properties, written from its Rust code.** Every
   `./x` build of a game that registers kinds or properties first writes
   `assets/properties.json` when the registrations changed (`./x props <game>` does only
@@ -169,7 +176,9 @@ on a console yet**.
 - **`examples/workflow`.** A yard made by `make-assets.py` as Blender would export it:
   the kinds `Guard`, `Crate`, `Lamp` and `Door`, one file each; a prop with defaults on
   its root and two copies, one with values of its own; a door that names another
-  object; a spawner; a second level with a mistake in every object. 28 checks.
+  object; a spawner; the guards' figure a character with bones (`CH_Guard`, made by the
+  script, with `Walk` and `Idle`), every guard animated by its own player; every type of
+  field used by some kind; a second level with a mistake in every object. 36 checks.
   **Not run on a console yet.**
 - **Docs: `docs/workflow/`**, twenty-seven short pages from "From Godot to Blender +
   bevy-ps2" (what each Godot idea is here) through kinds, when code runs, a page for

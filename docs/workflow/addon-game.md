@@ -87,6 +87,6 @@ picture.
 | Press **Check scene** on the yard with its three planted mistakes | "5 to look at": the unknown kind `Gost` (red), `Brightnes` with "did you mean", `Brightness` 9 out of range, `WalkSpeed` renamed, `Weight` as text |
 | Click **Ghost** in the list | The object `Ghost` is selected and active |
 | Press **Fix renamed** | `WalkSpeed` = 2.0 becomes `Speed` = 2.0 on the crate; four entries are left |
-| Press **Export for bevy-ps2** in a game folder with `PROP_Lamp`, `PROP_Bot` and `LVL_Yard` | `assets/levels/LVL_Yard.glb`, `assets/props/PROP_Bot.glb` and `assets/props/PROP_Lamp.glb` are written; the converter takes them without a warning, and the `.scn` has every property set in the panel |
+| Press **Export for bevy-ps2** in a game folder with `PROP_Lamp`, `CH_Guard` and `LVL_Yard` | `assets/characters/CH_Guard.glb`, `assets/levels/LVL_Yard.glb` and `assets/props/PROP_Lamp.glb` are written; the converter takes them without a warning, and the `.scn` has every property set in the panel |
 
 Back to [the overview](README.md)

@@ -3,9 +3,27 @@
 A field that names something the game loads: a prop, a character, a level, a picture,
 a sound, an animation, a spawn point, or a kind.
 
-Example: the `Spawner` property of `Nest` in
-[`examples/workflow`](../examples.md#workflow) names a kind, and `PropSpawn` on the
-lamps' markers names a prop. Both are the engine's own asset fields.
+Example: `Leads` of the door in [`examples/workflow`](../examples.md#workflow) names
+a level. The engine's own `Spawner` (on `Nest`, a kind) and `PropSpawn` (on the
+lamps' markers, a prop) are asset fields too.
+
+```rust
+// examples/workflow/src/kinds/door.rs
+Field::asset("Leads", Asset::Level, "").about("The level behind it")
+
+// in setup: the name, kept for when the door is used
+Door { leads: String::from(fields.text("Leads")), .. }
+
+// later, wherever the game opens the door:
+levels.switch_to(&door.leads);
+```
+
+![Leads on the door: a picker of the game's levels](../images/workflow/panel-asset.png)
+
+The example checks that the door of the yard has `leads == "Wrong"`: the name of its
+second level, as picked.
+
+Every sort of asset:
 
 ```rust
 use bevy_ps2::{Asset, Field};
@@ -61,7 +79,9 @@ where Blender sets each.
 
 | Change | What happens |
 |---|---|
-| Set `Spawner` to `Gard` by hand | Red in the panel with "did you mean 'Guard'?". The build stops: `'Spawner' is 'Gard', and the game has no kind called that`. With `unknown_kind = "warn"` it goes on, with the warning `'Spawner' is 'Gard', and the game has no kind called that (did you mean 'Guard'?)`; at run time the spawner still makes its three, but each is an empty entity with an `UnknownKind("Gard")`, and the game prints `Kind: there is no kind called 'Gard'` for each |
-| Rename the collection `PROP_Lamp` to `PROP_Lantern` | The copies in the level still say `PropSpawn` = `Lamp`. **Mark copies** (and every export) writes the new name on them |
+| Set `Spawner` to `Gard` by hand | Red in the panel with "did you mean 'Guard'?". The build stops: `'Spawner' is 'Gard', and the game has no kind called that`. With `unknown_kind = "warn"` it goes on, with the warning `object 'Nest': 'Spawner' is 'Gard', and the game has no kind called that (did you mean 'Guard'?)`. At run time the game prints `Kind: there is no kind called 'Gard'` once and the spawner makes nothing: `spawner Some((0, 0, 0)), spawned 0`. Eight of the example's checks fail, among them the one that expects `Gost` to be the only unknown kind |
+| Set `Leads` to `Wrnog` | The converter says nothing: it sees one file at a time and cannot know the game's levels. **Check scene** in Blender warns `'Leads' names the level 'Wrnog', which is not there`. In the game `door.leads` is `"Wrnog"`, and the example's check for the name fails |
+| Rename the collection `PROP_Lamp` to `PROP_Lantern` | The copies in the level still say `PropSpawn` = `Lamp`, and **Check scene** lists each twice: `'PropSpawn' names the prop 'Lamp', which is not there` and `a copy of PROP_Lantern that does not say so yet: press Mark copies`. **Mark copies** (and every export) writes `PropSpawn` = `Lantern` on them. The add-on's test does exactly this |
+| Write `Model::character("Gard")` in `Guard::setup` | The game prints `Model: could not load characters/CH_Gard.scn: File(Error(-1))` for every guard, placed or spawned. The guards are there and walk, without a figure, a skin or a player |
 
 Back to [Fields and their types](fields.md)

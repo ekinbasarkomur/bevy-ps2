@@ -65,18 +65,18 @@ a copy whether or not it is a collection instance. That is all the add-on writes
 ## A kind's figure, shown in Blender
 
 A guard is an empty with `Kind` = `Guard`; its figure is loaded by the game
-(`Model::prop("Bot")` in `Guard::setup`). An empty is hard to place by eye, so a kind
+(`Model::character("Guard")` in `Guard::setup`). An empty is hard to place by eye, so a kind
 can say what it looks like:
 
 ```rust
 // examples/workflow/src/kinds/guard.rs
-KindInfo::new(Self::NAME).model("PROP_Bot")
+KindInfo::new(Self::NAME).model("CH_Guard")
 ```
 
-**Add → bevy-ps2 → Guard** then makes a collection instance of `PROP_Bot` with
-`Kind` = `Guard` and `InstanceOf` = `PROP_Bot`, and **no** `PropSpawn`: the copy is
+**Add → bevy-ps2 → Guard** then makes a collection instance of `CH_Guard` with
+`Kind` = `Guard` and `InstanceOf` = `CH_Guard`, and **no** `PropSpawn`: the copy is
 only to look at, the converter leaves it out, and the kind loads the figure. The Role
-section says "Shown as PROP_Bot, which its kind loads in the game".
+section says "Shown as CH_Guard, which its kind loads in the game".
 
 The rule the add-on goes by: an instance gets `PropSpawn`, unless its own `Kind` names
 that collection as its `model` and the collection's root is not of that kind already.
@@ -84,7 +84,7 @@ that collection as its `model` and the collection's root is not of that kind alr
 | What you add | The .blend has the collection | You get |
 |---|---|---|
 | **Add → bevy-ps2 → Lamp** (`model("PROP_Lamp")`, and the root of `PROP_Lamp` has `Kind` = `Lamp`) | yes | A plain copy: `InstanceOf`, `PropSpawn` = `Lamp`. No `Kind` of its own: the prop's root has it |
-| **Add → bevy-ps2 → Guard** (`model("PROP_Bot")`, the root of `PROP_Bot` has no kind) | yes | A copy to look at: `Kind` = `Guard`, `InstanceOf`. No `PropSpawn` |
+| **Add → bevy-ps2 → Guard** (`model("CH_Guard")`, the root of `CH_Guard` has no kind) | yes | A copy to look at: `Kind` = `Guard`, `InstanceOf`. No `PropSpawn` |
 | **Add → bevy-ps2 → Crate** (no model) | | An empty in the kind's shape (a cube, 0.4) with `Kind` = `Crate` |
 | Any kind with a model | no | An empty in the kind's shape and colour |
 

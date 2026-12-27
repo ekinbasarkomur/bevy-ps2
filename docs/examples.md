@@ -94,7 +94,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`tweens`](#tweens) | One feature | Easing curves, delays, cooldowns, fixed steps, seeded random numbers | [Time, tweens and random numbers](time.md) |
 | [`vu1test`](#vu1test) | Measuring | The vector unit's programs compared with the Rust reference | [Architecture](ARCHITECTURE.md) |
 | [`walker`](#walker) | One feature | A capsule character and a third-person camera | [A capsule, crouching and a ledge guard](collision.md#a-capsule-crouching-and-a-ledge-guard), [Keeping it out of walls](camera.md#2-keeping-it-out-of-walls) |
-| [`workflow`](#workflow) | One feature | Kinds, typed fields, copies of a prop with their own values, `Ready`, a spawner; the list file and the checks | [From Godot to Blender + bevy-ps2](workflow/README.md) |
+| [`workflow`](#workflow) | One feature | Kinds, every type of field, copies of a prop with their own values, `Ready`, a spawner, bots with bones; the list file and the checks | [From Godot to Blender + bevy-ps2](workflow/README.md) |
 
 ## Small complete games
 
@@ -488,13 +488,13 @@ Aim assist by property: a small range made by a script the way Blender would exp
 
 ### `workflow`
 
-A yard laid out as Blender would export it and set up by **kinds**, the way a scene of nodes with scripts is in Godot: `Guard`, `Crate`, `Lamp` and `Door` are one Rust type and one file each, an object says which it is with the property `Kind`, and its fields are custom properties with defaults in the code. A prop's root holds its copies' defaults and one copy changes two of them; a door names another object and gets its entity; `Ready` comes for the copies before the level; a spawner makes three guards, two at a time. A second level has a mistake in every object, which the build reports and the game shows the effect of.
+A yard laid out as Blender would export it and set up by **kinds**, the way a scene of nodes with scripts is in Godot: `Guard`, `Crate`, `Lamp` and `Door` are one Rust type and one file each, an object says which it is with the property `Kind`, and its fields are custom properties with defaults in the code. A prop's root holds its copies' defaults and one copy changes two of them; a door names another object and gets its entity; `Ready` comes for the copies before the level; a spawner makes three guards, two at a time. A guard's figure is a character with bones and two animations, and every guard, placed or spawned, walks or looks about in its own time. Between them the kinds use every type of field. A second level has a mistake in every object, which the build reports and the game shows the effect of.
 
 | | |
 |---|---|
 | Run | `./x pc workflow --run` (a window), `./x web workflow --run` (a browser), `./x ps2 workflow --release --run` (a console) |
 | Controls | None: the guard walks its round |
-| Checks | 28 on a PC (`./x pc workflow --test`); `python3 tools/props.py --self-test` checks the converter on its two levels; `tools/blender/test-addon.sh` builds a scene like it in Blender |
+| Checks | 36 on a PC (`./x pc workflow --test`); `python3 tools/props.py --self-test` checks the converter on its two levels; `tools/blender/test-addon.sh` builds a scene like it in Blender |
 | Console | Not run on a console yet |
 | Guide | [From Godot to Blender + bevy-ps2](workflow/README.md), and every page of that folder |
 | Files | `examples/workflow/src/lib.rs`, `examples/workflow/src/kinds/` (one file a kind), `examples/workflow/make-assets.py`, `examples/workflow/assets/properties.json` (written by the build) |

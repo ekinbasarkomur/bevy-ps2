@@ -27,10 +27,20 @@ Example: [`examples/workflow`](../examples.md#workflow). The state examples are
 
 ```rust
 // examples/workflow/src/lib.rs
-fn setup(mut commands: Commands, mut levels: ResMut<Levels>) {
+fn setup(
+    mut commands: Commands,
+    mut levels: ResMut<Levels>,
+    mut scenes: ResMut<Scenes>,
+    mut display: ResMut<Display>,
+    mut meshes: ResMut<Meshes>,
+) {
     commands.spawn((Camera3d { fov_degrees: 55.0, near: 0.3, far: 80.0 },
                     Transform::from_xyz(0.0, 11.0, 13.0).looking_at(Vec3::new(0.0, 0.0, -1.0), Vec3::Y)));
-    levels.switch_to("Yard").with_prop("Bot");      // load the level; have PROP_Bot ready with it
+    // The guards' figure is read now, not when the first guard appears.
+    if let Err(error) = scenes.load("characters/CH_Guard.scn", &mut display, &mut meshes) {
+        println!("CH_Guard: {error:?}");
+    }
+    levels.switch_to("Yard");                       // load the level
 }
 
 app.add_systems(Startup, setup);

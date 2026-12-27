@@ -219,6 +219,10 @@ def main():
     check("an asset field's picker offers what there is of its sort: the levels", core.candidates(leads, door) == ["Yard"])
     bpy.ops.bevy_ps2.pick(name="Leads", value="Yard")
     check("and keeps the name, without the collection's prefix", door["Leads"] == "Yard")
+    door["Leads"] = "Wrnog"
+    missing = [f.message for f in core.check_scene() if f.thing == "Door"]
+    check("a level that is not there is found by the check", missing == ["'Leads' names the level 'Wrnog', which is not there"])
+    door["Leads"] = "Yard"
 
     # -- Copies of a prop: collection instances. ----------------------------------------
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children["LVL_Yard"]
@@ -318,6 +322,25 @@ def main():
     bpy.data.objects.remove(stray)
     check("after the fixes the scene is clean again", core.check_scene() == [])
 
+    # -- A collection renamed: the copies follow at the next marking. ------------------
+    lamp.name = "PROP_Lantern"
+    check("a renamed collection leaves its copies saying the old name", second["PropSpawn"] == "Lamp" and second["InstanceOf"] == "PROP_Lamp")
+    stale = [f for f in core.check_scene() if f.thing in ("Lamp.A", "Lamp.B")]
+    print("\n".join(f"      {f.thing}: {f.message}" for f in stale))
+    check("the check finds both, and says how to mend them", sorted(f.thing for f in stale if f.fix == "stamp") == ["Lamp.A", "Lamp.B"])
+    bpy.ops.bevy_ps2.mark_copies()
+    check("Mark copies writes the new name on them", second["PropSpawn"] == "Lantern" and second["InstanceOf"] == "PROP_Lantern" and first["PropSpawn"] == "Lantern")
+    lamp.name = "PROP_Lamp"
+    bpy.ops.bevy_ps2.mark_copies()
+    check("and back again", second["PropSpawn"] == "Lamp" and core.check_scene() == [])
+
+    # A text field left empty is still a property of the object.
+    blank = box("Door.Blank", yard, (-6.0, 3.0, 0.0))
+    select(blank)
+    bpy.ops.bevy_ps2.pick(name="Kind", value="Door")
+    bpy.ops.bevy_ps2.set_field(name="Sign")
+    check("a text field given a value of its own starts empty", blank["Sign"] == "")
+
     # -- Export, convert, and look in the .scn. -----------------------------------------
     bpy.ops.wm.save_mainfile()
     bpy.ops.bevy_ps2.export()
@@ -338,6 +361,8 @@ def main():
                         ("Opens", b"Lamp.B"), ("Sign", b"Keep out\nBy order"), ("Contents", b"coin, key"), ("Points", number(50.0)),
                         ("Tint", b"1 0.5 0.25"), ("Spill", b"0.5 1 0"), ("Lid", b"Crate.2.Lid"), ("Facing", b"1 0 0"), ("Glow", b"0.2 0.6 1 0.2"), ("Leads", b"Yard"), ("Brightness", number(3.5)), ("PropSpawn", b"Lamp"), ("Spawner", b"Guard"), ("SpawnCount", number(3.0))):
         check(f"the level's .scn carries {name}", name.encode() in level and value in level)
+    exported = open(os.path.join(assets, "levels", "LVL_Yard.glb"), "rb").read()
+    check("an empty text is exported, and kept by the converter", b'"Sign":""' in exported.replace(b" ", b"") and level.count(b"Sign") == 2)
     check("the prop's .scn carries its root's defaults", b"Kind" in prop and b"Lamp" in prop and number(2.0) in prop)
     check("what is only for the tools is not in the game's file", b"InstanceOf" not in level and b"LodLevels" not in level)
     check("the copies under the collection instances were left out", level.count(b"Lamp.Head") == 0 and prop.count(b"Lamp.Head") >= 1 and b"Bot" not in level)

@@ -30,13 +30,13 @@ Lamp.A's prop:  rules → kind (Lamp::setup) → Ready { root: Lamp.A }
 Lamp.B's prop:  rules → kind (Lamp::setup) → Ready { root: Lamp.B }
 the yard:       references → kinds (Guard, Crate, Door...) → Ready { root: the level }
 LevelLoaded { level: "Yard" }
-later the same frame: each guard's Model (PROP_Bot) is spawned → Ready { root: the guard }
+later the same frame: each guard's Model (CH_Guard) is spawned → Ready { root: the guard }
 ```
 
 The example prints what it recorded:
 
 ```
-ready [56v0, 57v0, 47v0, 53v0, 74v0, 78v0, 84v0, 88v0], level Some(47v0)
+ready [57v0, 58v0, 47v0, 53v0, 76v0, 82v0, 87v0, 92v0], level Some(47v0)
 ```
 
 `56v0` and `57v0` are the markers `Lamp.A` and `Lamp.B`; `47v0` is the level; `53v0`
@@ -75,7 +75,7 @@ to 6. A game with none has none of this code.
 
 - **Not "drawn"**. `Ready` is sent in the frame the scene is spawned; the picture
   comes at the end of that frame.
-- **Not "its models are there"**. A kind that inserts `Model::prop("Bot")` gets its
+- **Not "its models are there"**. A kind that inserts `Model::character("Guard")` gets its
   figure a moment later, with a `Ready` of its own (the root is the kind's entity).
   The example checks that too: "a model a kind asked for has a Ready of its own".
 - **Not per object**. There is one `Ready` a scene, not one an object. An object's own

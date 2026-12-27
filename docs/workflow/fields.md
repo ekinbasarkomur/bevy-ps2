@@ -98,5 +98,5 @@ the first: the panel shows it under it, and **Remove** takes both.
 |---|---|
 | `.range(0.0, 10.0)` → `.range(0.0, 2.0)` on `Speed`, build | The guard's `Speed` = 3 turns red in the panel, and the build warns `'Speed' is 3, outside 0 to 2`. The game still walks it at 3 |
 | Rename `Speed` to `Pace` and write `.renamed_from("Speed")` | The build warns `object 'Guard': 'Speed' is now called 'Pace'` (and the same for `Nest`). Guards walk at the default, 2, until the files are fixed: **Fix renamed** in Blender does all of them at once |
-| Remove `.group("Patrol")` from `Round` and `Reach` | Both rows move up under the kind's name, in the order of `FIELDS` |
+| Remove `.group("Patrol")` from `Round` and `Reach` | The list file has them without a group, and the heading "Patrol" is gone. Before, the plain rows came first (`Speed`, `Mood`, `Team`, `Facing`) and the heading after them; now all six are under the kind's name in the order of `FIELDS`: `Speed`, `Round`, `Reach`, `Mood`, `Team`, `Facing` |
 | Press the pencil on `Reach`, then **Reset** | The object gets `Reach` = 0.3 as a custom property, then loses it again: the file is as before |

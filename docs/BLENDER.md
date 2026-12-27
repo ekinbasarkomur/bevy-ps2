@@ -404,8 +404,10 @@ Rules for all of them:
 
 - A value is a number, an on/off switch (which arrives as 1 or 0) or text. A list of
   numbers (Blender's Float Array: a colour, a vector) arrives as text, the numbers
-  with spaces between: `1 0.5 0.25`. A property that points at another object
-  arrives as that object's name. `Event.…` and the `Lod…` settings are lists read by
+  with spaces between: `1 0.5 0.25`. Three numbers that the game's list knows as a
+  vector or a direction are turned from Blender's axes (z up) to the game's (y up) on
+  the way ([Vector fields](workflow/field-vector.md)). A property that points at
+  another object arrives as that object's name. `Event.…` and the `Lod…` settings are lists read by
   the converter. [Fields and their types](workflow/fields.md) has what each type is
   stored as.
 - If the game has a list of its properties (`assets/properties.json`, written by the

@@ -133,7 +133,7 @@ with the kind's name.
 fn setup(entity: &mut EntityCommands, fields: &Fields) -> Self {
     let speed = fields.number("Speed");
     entity.insert((
-        Model::prop("Bot"),                                  // what it looks like: PROP_Bot, spawned under it
+        Model::character("Guard"),                           // what it looks like: CH_Guard, spawned under it
         MoveIntent::default().speeds(speed, speed * 2.0, speed / 2.0),   // the engine walks it
         FaceMovement::default(),
         Reach(fields.number("Reach")),
@@ -143,7 +143,7 @@ fn setup(entity: &mut EntityCommands, fields: &Fields) -> Self {
 ```
 
 [`Model`](../reference.md#model) loads a prop or character file and spawns it as a
-child: `Model::prop("Bot")`, `Model::character("Guard")`, or
+child: `Model::prop("Lamp")`, `Model::character("Guard")`, or
 `Model::collection("CH_Guard")` (an `Option`: `None` for a name without `PROP_` or `CH_`). This is how an empty in Blender becomes a figure in
 the game.
 

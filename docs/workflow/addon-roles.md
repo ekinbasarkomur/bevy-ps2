@@ -15,7 +15,7 @@ names make of the selected object, and has buttons that do the renaming.
 | "In Collection: not exported" (with a warning sign) | The object is in no collection with a role: the game never sees it |
 | "A coarser version of 'Rock' (level 1), by its name" | The object is called `Rock_LOD1`: [Level of detail](../BLENDER.md#level-of-detail) |
 | "A copy of PROP_Lamp" | It is a collection instance: [Placing copies](addon-copies.md) |
-| "Shown as PROP_Bot, which its kind loads in the game" | A collection instance used only to see the kind's figure in Blender |
+| "Shown as CH_Guard, which its kind loads in the game" | A collection instance used only to see the kind's figure in Blender |
 | "The root of PROP_Lamp: its values are every copy's defaults" | The first top-level object of a prop or character collection: [Copies](overrides.md) |
 
 ## The prefixes

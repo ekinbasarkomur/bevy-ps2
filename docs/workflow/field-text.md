@@ -42,7 +42,7 @@ another object use [a reference](field-asset.md), which the tools can check.
 
 | Change | What happens |
 |---|---|
-| Put a number, 5, into a text field | The converter keeps the number, and warns that the field should be text. `fields.text` gives the default |
-| Leave `Sign` empty | `fields.text("Sign")` is `""`, and `fields.is_set("Sign")` is true: the object *has* the property, with nothing in it |
+| Put a number, 5, into the door's `Sign` | The build warns `object 'Door': 'Sign' should be text, and is 5`, and keeps the number. `fields.text("Sign")` gives the default, `""`; `fields.is_set("Sign")` is true, since the object has the property |
+| Leave `Sign` empty (press **Set** and type nothing) | Blender exports the empty text and the converter keeps it: `fields.text("Sign")` is `""`, and `fields.is_set("Sign")` is true: the object *has* the property, with nothing in it |
 
 Back to [Fields and their types](fields.md)

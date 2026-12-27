@@ -67,13 +67,77 @@ A copy's object is also an object of the level, with properties of its own (it h
 if the prop has it too:
 
 - the prop's root has a property of that name, or
-- it is a field of the root's kind (or of a `Kind` the copy sets itself).
+- it is a field of the root's kind (or, when the copy changes the root's `Kind`, of
+  the kind it names).
 
 Anything else stays the copy object's own. So `Brightness` on `Lamp.B` reaches the
 lamp, and `Rotate` on `Lamp.B` turns the marker (and the lamp with it, being its
 child) without the prop knowing.
 
 A copy may even set `Kind`: the prop's objects with another kind's behaviour.
+
+## A copy that switches something off
+
+A property rule may make nothing of a value: `from_property` returns `None`
+([Kinds](kinds.md)). If the prop's own value made a component and the copy's value
+makes none, that copy has no such component: it is taken off before the copy's values
+are applied.
+
+```rust
+#[derive(Component)]
+struct Worth(u32);
+
+impl FromProperty for Worth {
+    fn from_property(value: &Value, _: &Properties) -> Option<Self> {
+        let worth = value.number()?;
+        (worth >= 0.0).then_some(Worth(worth as u32))     // a negative number: worth nothing
+    }
+}
+```
+
+| Object | `Worth` in Blender | In the game |
+|---|---|---|
+| The root of `PROP_Coin` | 5 | |
+| The copy `Coin.A` | (not set) | `Worth(5)` |
+| The copy `Coin.B` | -1 | no `Worth` at all |
+| The copy `Coin.C` | 9 | `Worth(9)` |
+
+(The engine's test `a_copy_whose_value_makes_nothing_loses_the_component` is exactly
+this table.) Only components made by rules are taken off. What a kind's `setup`
+inserted is the kind's business: `setup` runs once, on the merged values.
+
+## Copies made in code, and props that arrive later
+
+The level's own spawning is not the only way a prop gets under something. The same
+rule holds in two more cases:
+
+**A `Model` on an entity that has properties.** The entity's values that the prop's
+root also has (or that are fields of the root's kind) are that copy's values:
+
+```rust
+// A lamp of the prop PROP_Lamp, brighter than the prop says.
+commands.spawn((
+    Transform::from_xyz(2.0, 0.0, 5.0),
+    Properties::default().with("Brightness", 3.5),
+    Model::prop("Lamp"),
+));
+```
+
+The entity's own `Kind` stays its own: a guard with a `Model` does not turn its
+figure's root into a guard.
+
+**A prop streamed in a world of tiles** ([Large worlds](../tiles.md)). There the
+marker is spawned first and its prop comes under a child of it when the player is near
+(and again when a coarser or finer version takes over). Each time, the marker's values
+are applied to the new root as above. Two differences from a level loaded whole, both
+because the prop is not there when the marker is settled: the marker keeps the rule
+components of all its properties too, and a value that names another object is not
+looked up for the prop's root.
+
+**Not this way:** putting a `PropSpawn` component on an entity yourself. `PropSpawn`
+is what the loader leaves on a marker; by itself it spawns nothing, and its property
+rules wait for a level to settle it. In code, use `Properties` with a `Model` as
+above, or `scenes.spawn_prop` for a plain copy.
 
 ## In the game: who has what
 
