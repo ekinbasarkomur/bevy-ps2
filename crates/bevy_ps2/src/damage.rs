@@ -208,19 +208,26 @@ impl HitSides<'_, '_> {
     /// attacker itself, or one its [`HitGate`] does not send.
     #[inline]
     pub fn target_of(&self, attacker: Entity, collider: Entity) -> Option<Entity> {
-        let target = self
-            .hurtboxes
+        let target = self.owner_of(collider);
+        (target != attacker && self.sends(attacker, target)).then_some(target)
+    }
+
+    /// The entity a collider is a part of: the owner its [`Hurtbox`] names, or itself.
+    #[inline]
+    pub fn owner_of(&self, collider: Entity) -> Entity {
+        self.hurtboxes
             .get(collider)
-            .map_or(collider, |part| part.owner);
-        if target == attacker {
-            return None;
+            .map_or(collider, |part| part.owner)
+    }
+
+    /// Whether the game lets a hit by `attacker` on `target` through: `false` only
+    /// when both have a [`HitGate`] and the attacker's function says so.
+    #[inline]
+    pub fn sends(&self, attacker: Entity, target: Entity) -> bool {
+        match (self.gates.get(attacker), self.gates.get(target)) {
+            (Ok(ours), Ok(theirs)) => (ours.sends)(ours.key, theirs.key),
+            _ => true,
         }
-        if let (Ok(ours), Ok(theirs)) = (self.gates.get(attacker), self.gates.get(target))
-            && !(ours.sends)(ours.key, theirs.key)
-        {
-            return None;
-        }
-        Some(target)
     }
 }
 
@@ -277,7 +284,7 @@ pub(crate) mod testing {
 
     /// Something that takes hits, for the tests of what sends them: what is `left` goes
     /// down by the amount of every [`HitLanded`] on the entity, in the frame it is
-    /// sent. (Health is a rule of games, and lives outside the engine.)
+    /// sent, and not below nothing. (Health is a rule of games, and lives outside the engine.)
     #[derive(Component)]
     #[component(on_add = enlist_target)]
     pub(crate) struct Target {
@@ -301,7 +308,7 @@ pub(crate) mod testing {
             jobs::with::<Taking>(world, state, |(mut hits, mut targets)| {
                 for hit in hits.read() {
                     if let Ok(mut target) = targets.get_mut(hit.target) {
-                        target.left -= hit.damage.amount;
+                        target.left = (target.left - hit.damage.amount).max(0.0);
                     }
                 }
             });

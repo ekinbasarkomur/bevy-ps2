@@ -516,6 +516,38 @@
    "from": "engine"
   },
   {
+   "name": "Occluder",
+   "type": "marker",
+   "about": "Nothing can be seen through the box of the object's mesh: what stands wholly behind it is not drawn. Not for anything with a hole.",
+   "group": "Distances",
+   "reads": "game",
+   "register": "app.property::<Occluder>(\"Occluder\")",
+   "on": "a mesh object that is a box, or nearly",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "OccluderMargin",
+   "type": "number",
+   "default": 0.0,
+   "about": "Taken off every side of the occluder's box, for what sticks out of the body.",
+   "group": "Distances",
+   "min": 0,
+   "max": 10000,
+   "unit": "metres",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
+   "name": "OccluderOnly",
+   "type": "switch",
+   "default": false,
+   "about": "The object only gives the occluder's box and is never drawn.",
+   "group": "Distances",
+   "companion_of": "Occluder",
+   "from": "engine"
+  },
+  {
    "name": "AimTarget",
    "type": "number",
    "default": 0.0,
@@ -562,58 +594,6 @@
    "from": "engine"
   },
   {
-   "name": "Health",
-   "type": "number",
-   "default": 30.0,
-   "about": "Hits wear it down; messages say when it is hurt and when it dies.",
-   "group": "Hits",
-   "min": 0,
-   "reads": "game",
-   "register": "app.property::<Health>(\"Health\")",
-   "on": "an object with a collider",
-   "from": "engine",
-   "registered": false
-  },
-  {
-   "name": "Invulnerable",
-   "type": "number",
-   "default": 0.0,
-   "about": "No hit counts for that long after one that did.",
-   "group": "Hits",
-   "min": 0,
-   "unit": "seconds",
-   "companion_of": "Health",
-   "from": "engine"
-  },
-  {
-   "name": "DespawnOnDeath",
-   "type": "number",
-   "default": 0.0,
-   "about": "The object is removed that long after it died.",
-   "group": "Hits",
-   "min": 0,
-   "unit": "seconds",
-   "reads": "game",
-   "register": "app.property::<DespawnOnDeath>(\"DespawnOnDeath\")",
-   "on": "an object with Health",
-   "from": "engine",
-   "registered": false
-  },
-  {
-   "name": "Team",
-   "type": "whole",
-   "default": 0,
-   "about": "The same team does not hit itself.",
-   "group": "Hits",
-   "min": 0,
-   "max": 255,
-   "reads": "game",
-   "register": "app.property::<Team>(\"Team\")",
-   "on": "an attacker or a target",
-   "from": "engine",
-   "registered": false
-  },
-  {
    "name": "Hitbox",
    "type": "number",
    "default": 0.1,
@@ -643,7 +623,7 @@
    "name": "Damage",
    "type": "number",
    "default": 1.0,
-   "about": "How much health each hit takes.",
+   "about": "How much each hit carries: a number the game's rules give meaning to (the health it takes, in a game with health).",
    "group": "Hits",
    "companion_of": "Hitbox",
    "from": "engine"
@@ -738,69 +718,16 @@
    "from": "engine"
   },
   {
-   "name": "KnockOnHit",
-   "type": "number",
-   "default": 1.0,
-   "about": "Hits push the object: how much of each hit's knock.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property::<KnockOnHit>(\"KnockOnHit\")",
-   "on": "an object with a collider",
-   "from": "engine",
-   "registered": false
-  },
-  {
-   "name": "KnockDrag",
-   "type": "number",
-   "default": 8.0,
-   "about": "The share of its speed lost a second.",
-   "group": "Hits",
-   "min": 0,
-   "companion_of": "KnockOnHit",
-   "from": "engine"
-  },
-  {
-   "name": "HitKind",
-   "type": "whole",
-   "default": 0,
-   "about": "Only hits of that kind of damage count.",
-   "group": "Hits",
-   "min": 0,
-   "max": 255,
-   "companion_of": "KnockOnHit",
-   "from": "engine"
-  },
-  {
-   "name": "MinDamage",
-   "type": "number",
-   "default": 0.0,
-   "about": "Only hits of at least that much damage count.",
-   "group": "Hits",
-   "min": 0,
-   "companion_of": "KnockOnHit",
-   "from": "engine"
-  },
-  {
    "name": "Hurtbox",
    "type": "object",
    "default": "",
-   "about": "A part of something else: a hit on this object's collider is a hit on the object named here (a head, a shield).",
+   "about": "A part of something else: a hit on this object's collider is a hit on the object named here (a head, a shield). The hit says which part was met.",
    "group": "Hits",
    "reads": "game",
    "register": "app.property_in_scene::<Hurtbox>(\"Hurtbox\")",
    "on": "an object with a collider",
    "from": "engine",
    "registered": false
-  },
-  {
-   "name": "HurtScale",
-   "type": "number",
-   "default": 1.0,
-   "about": "What the damage is multiplied by: 2 for a head, 0 for a shield.",
-   "group": "Hits",
-   "companion_of": "Hurtbox",
-   "min": 0,
-   "from": "engine"
   },
   {
    "name": "SoundOnHit",
@@ -822,30 +749,6 @@
    "about": "How loud: 0 to 255.",
    "group": "Hits",
    "companion_of": "SoundOnHit",
-   "min": 0,
-   "max": 255,
-   "from": "engine"
-  },
-  {
-   "name": "SoundOnDeath",
-   "type": "asset",
-   "default": "",
-   "about": "A sound file of the game's assets, played when the object dies.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property_in_scene::<SoundOnDeath>(\"SoundOnDeath\")",
-   "on": "an object with Health",
-   "asset": "sound",
-   "from": "engine",
-   "registered": false
-  },
-  {
-   "name": "DeathSoundVolume",
-   "type": "whole",
-   "default": 255,
-   "about": "How loud: 0 to 255.",
-   "group": "Hits",
-   "companion_of": "SoundOnDeath",
    "min": 0,
    "max": 255,
    "from": "engine"
@@ -931,29 +834,6 @@
    "from": "engine"
   },
   {
-   "name": "BurstOnDeath",
-   "type": "object",
-   "default": "",
-   "about": "The object with the particle emitter: it throws a burst when the object dies, where it stands.",
-   "group": "Hits",
-   "reads": "game",
-   "register": "app.property_in_scene::<BurstOnDeath>(\"BurstOnDeath\")",
-   "on": "an object with Health",
-   "from": "engine",
-   "registered": false
-  },
-  {
-   "name": "DeathBurstCount",
-   "type": "whole",
-   "default": 8,
-   "about": "How many particles each burst has.",
-   "group": "Hits",
-   "companion_of": "BurstOnDeath",
-   "min": 0,
-   "max": 10000,
-   "from": "engine"
-  },
-  {
    "name": "BurstOnEvent",
    "type": "object",
    "default": "",
@@ -1023,6 +903,193 @@
    "on": "an object with an emitter",
    "from": "engine",
    "registered": false
+  },
+  {
+   "name": "Blast",
+   "type": "number",
+   "default": 3.0,
+   "about": "Damage over an area at the object, from the moment it is spawned: how far it reaches. With BlastEvery beside it, an area that goes on hurting; without, it goes off once.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Blast>(\"Blast\")",
+   "on": "an empty",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BlastOnHit",
+   "type": "number",
+   "default": 2.5,
+   "about": "Each hit of the hit area sets a blast off at the point of contact: how far it reaches.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<BlastOnHit>(\"BlastOnHit\")",
+   "on": "an object with Hitbox",
+   "from": "engine",
+   "registered": false
+  },
+  {
+   "name": "BlastDamage",
+   "type": "number",
+   "default": 1.0,
+   "about": "The damage at the middle of the blast.",
+   "group": "Hits",
+   "min": 0,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastKind",
+   "type": "whole",
+   "default": 0,
+   "about": "Which kind of damage: 0 physical, 1 fire, 4 and up the game's own.",
+   "group": "Hits",
+   "min": 0,
+   "max": 255,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastKnock",
+   "type": "number",
+   "default": 0.0,
+   "about": "How hard the blast pushes at its middle, away from it.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres a second",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastInner",
+   "type": "number",
+   "default": 0.0,
+   "about": "Within this distance of the middle the damage is whole.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastEdge",
+   "type": "number",
+   "default": 0.0,
+   "about": "The share of the damage left at the edge: 0 falls to nothing, 1 is the same everywhere.",
+   "group": "Hits",
+   "min": 0,
+   "max": 1,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastFalloff",
+   "type": "choice",
+   "default": "linear",
+   "about": "How the damage goes down from the inner radius to the edge.",
+   "group": "Hits",
+   "choices": [
+    "none",
+    "linear",
+    "smooth"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastMask",
+   "type": "flags",
+   "default": 65535,
+   "about": "Which collision layers the blast hits. Without it: every layer.",
+   "group": "Hits",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastWalls",
+   "type": "switch",
+   "default": false,
+   "about": "The level's walls shelter from the blast.",
+   "group": "Hits",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ],
+   "from": "engine"
+  },
+  {
+   "name": "BlastSpareHit",
+   "type": "switch",
+   "default": false,
+   "about": "The one the blade hit is left out of the blast.",
+   "group": "Hits",
+   "companion_of": "BlastOnHit",
+   "from": "engine"
+  },
+  {
+   "name": "BlastEvery",
+   "type": "number",
+   "default": 0.5,
+   "about": "The blast is applied again every so often: a patch that burns.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast",
+   "from": "engine"
+  },
+  {
+   "name": "BlastLife",
+   "type": "number",
+   "default": 2.0,
+   "about": "For how long a blast with BlastEvery goes on. Without it: until the object is removed.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast",
+   "from": "engine"
   },
   {
    "name": "LineOfSight",

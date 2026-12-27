@@ -814,6 +814,178 @@
    "on": "an object with an emitter"
   },
   {
+   "name": "Blast",
+   "type": "number",
+   "default": 3.0,
+   "about": "Damage over an area at the object, from the moment it is spawned: how far it reaches. With BlastEvery beside it, an area that goes on hurting; without, it goes off once.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<Blast>(\"Blast\")",
+   "on": "an empty"
+  },
+  {
+   "name": "BlastOnHit",
+   "type": "number",
+   "default": 2.5,
+   "about": "Each hit of the hit area sets a blast off at the point of contact: how far it reaches.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "reads": "game",
+   "register": "app.property::<BlastOnHit>(\"BlastOnHit\")",
+   "on": "an object with Hitbox"
+  },
+  {
+   "name": "BlastDamage",
+   "type": "number",
+   "default": 1.0,
+   "about": "The damage at the middle of the blast.",
+   "group": "Hits",
+   "min": 0,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastKind",
+   "type": "whole",
+   "default": 0,
+   "about": "Which kind of damage: 0 physical, 1 fire, 4 and up the game's own.",
+   "group": "Hits",
+   "min": 0,
+   "max": 255,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastKnock",
+   "type": "number",
+   "default": 0.0,
+   "about": "How hard the blast pushes at its middle, away from it.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres a second",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastInner",
+   "type": "number",
+   "default": 0.0,
+   "about": "Within this distance of the middle the damage is whole.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "metres",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastEdge",
+   "type": "number",
+   "default": 0.0,
+   "about": "The share of the damage left at the edge: 0 falls to nothing, 1 is the same everywhere.",
+   "group": "Hits",
+   "min": 0,
+   "max": 1,
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastFalloff",
+   "type": "choice",
+   "default": "linear",
+   "about": "How the damage goes down from the inner radius to the edge.",
+   "group": "Hits",
+   "choices": [
+    "none",
+    "linear",
+    "smooth"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastMask",
+   "type": "flags",
+   "default": 65535,
+   "about": "Which collision layers the blast hits. Without it: every layer.",
+   "group": "Hits",
+   "choices": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16"
+   ],
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastWalls",
+   "type": "switch",
+   "default": false,
+   "about": "The level's walls shelter from the blast.",
+   "group": "Hits",
+   "companion_of": [
+    "Blast",
+    "BlastOnHit"
+   ]
+  },
+  {
+   "name": "BlastSpareHit",
+   "type": "switch",
+   "default": false,
+   "about": "The one the blade hit is left out of the blast.",
+   "group": "Hits",
+   "companion_of": "BlastOnHit"
+  },
+  {
+   "name": "BlastEvery",
+   "type": "number",
+   "default": 0.5,
+   "about": "The blast is applied again every so often: a patch that burns.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast"
+  },
+  {
+   "name": "BlastLife",
+   "type": "number",
+   "default": 2.0,
+   "about": "For how long a blast with BlastEvery goes on. Without it: until the object is removed.",
+   "group": "Hits",
+   "min": 0,
+   "unit": "seconds",
+   "companion_of": "Blast"
+  },
+  {
    "name": "LineOfSight",
    "type": "flags",
    "default": 1,

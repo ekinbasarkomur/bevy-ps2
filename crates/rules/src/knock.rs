@@ -171,8 +171,8 @@ impl FromProperty for KnockOnHit {
 }
 
 /// Registers the Blender properties of this rule and describes them for the tools:
-/// `KnockOnHit` and `KnockDrag`. (`HitKind` and `MinDamage` beside it are the engine's:
-/// they belong to every reaction to a hit.)
+/// `KnockOnHit`, `KnockDrag`, and the two that say which hits push: `HitKind` and
+/// `MinDamage`.
 pub fn properties(app: &mut App) {
     app.property::<KnockOnHit>("KnockOnHit")
         .describe(
@@ -181,6 +181,20 @@ pub fn properties(app: &mut App) {
                 .group("Rules")
                 .on("an object with a collider")
                 .about("Pushed back by a hit: what the hit's knock is multiplied by."),
+        )
+        .describe(
+            Field::whole("HitKind", 0)
+                .range(0.0, 255.0)
+                .group("Rules")
+                .companion_of("KnockOnHit")
+                .about("Only hits of this kind of damage push."),
+        )
+        .describe(
+            Field::number("MinDamage", 0.0)
+                .range(0.0, 1.0e6)
+                .group("Rules")
+                .companion_of("KnockOnHit")
+                .about("Only hits of at least this much damage push."),
         )
         .describe(
             Field::number("KnockDrag", 8.0)

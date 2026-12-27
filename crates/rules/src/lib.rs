@@ -18,6 +18,7 @@
 //! | [`Team`] | `team.rs` | none: a component | The same side does not hit itself |
 //! | [`KnockOnHit`] | `knock.rs` | [`KnockPlugin`] | Pushed back by a hit |
 //! | [`SoundOnDeath`], [`BurstOnDeath`], [`DespawnOnDeath`] | `death.rs` | [`SoundOnDeathPlugin`], [`BurstOnDeathPlugin`], [`DespawnOnDeathPlugin`] | What a death looks and sounds like, and the clean-up |
+//! | [`BlastOnDeath`] | `blast.rs` | [`BlastOnDeathPlugin`] | Something that bursts when it dies |
 //! | [`ComeBack`], [`TellRevived`], [`Revived`] | `revive.rs` | [`ComeBackPlugin`], [`TellRevivedPlugin`] | The dead stand up again |
 //! | [`HealOnTouch`] | `pickup.rs` | [`HealOnTouchPlugin`] | Something that gives health to who walks into it |
 //!
@@ -27,6 +28,7 @@
 
 extern crate alloc;
 
+pub mod blast;
 pub mod death;
 pub mod health;
 pub mod knock;
@@ -36,6 +38,7 @@ pub mod resist;
 pub mod revive;
 pub mod team;
 
+pub use blast::{BlastOnDeath, BlastOnDeathPlugin};
 pub use death::{
     BurstOnDeath, BurstOnDeathPlugin, DespawnOnDeath, DespawnOnDeathPlugin, SoundOnDeath,
     SoundOnDeathPlugin,
