@@ -125,11 +125,11 @@ Without a controller it plays itself.
 | [Tweens](../time.md#tweens) | `Tween` at `src/world.rs` line 443; `Ease` at line 425; `Repeat` at line 445 |
 | [Random numbers that repeat](../time.md#random-numbers-that-repeat) | `Rng` at `src/world.rs` line 585 |
 | [Menus](../ui.md#menus) | `Menu` at `src/demo.rs` line 344; `MenuItem` at `src/lib.rs` line 499; `MenuChosen` at `src/demo.rs` line 342; `MenuChanged` at `src/lib.rs` line 612; `MenuBack` at line 614 |
-| [Panels, bars and icons](../ui.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar` at line 352 |
-| [Anchors and the TV's safe area](../ui.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 435; `SafeArea` at `src/demo.rs` line 340 |
-| [Fades between screens](../ui.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 670 |
-| [Pause](../ui.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 826 |
-| [A text box that types](../ui.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 796 |
+| [Panels, bars and icons](../ui/hud.md#panels-bars-and-icons) | `NineSlice` at `src/demo.rs` line 350; `Bar` at line 352 |
+| [Anchors and the TV's safe area](../ui/hud.md#anchors-and-the-tvs-safe-area) | `Anchor` at `src/lib.rs` line 435; `SafeArea` at `src/demo.rs` line 340 |
+| [Fades between screens](../ui/screens.md#fades-between-screens) | `Fade` at `src/demo.rs` line 533; `FadeCovered` at `src/lib.rs` line 670 |
+| [Pause](../ui/screens.md#pause) | `Paused` at `src/demo.rs` line 322; `.pause` at `src/lib.rs` line 826 |
+| [A text box that types](../ui/screens.md#a-text-box-that-types) | `TextBox` at `src/demo.rs` line 345; `TextBoxFinished` at `src/lib.rs` line 796 |
 - **Engine types:** [`Action`](../reference.md#action),
   [`Actions`](../reference.md#actions), [`Align`](../reference.md#align),
   [`Anchor`](../reference.md#anchor),

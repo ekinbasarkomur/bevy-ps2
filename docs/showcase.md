@@ -64,7 +64,7 @@ despawns them.
 - **Pause**: `pause`, `open_paused`, `resume_clock`, `pause_menu`. Entering the state
   calls `Time<Virtual>::pause`, leaving it `unpause`. The menu, the fade and the
   autosave's notice run on real time and so keep going
-  ([Time](time.md), [ui.md](ui.md#5-pause)).
+  ([Time](time.md), [ui.md](ui/screens.md#pause)).
 - **A text box**: `open_talk` and `talk`: a `TextBox` on a `NineSlice` panel, and a
   `TextBoxFinished` message that leads on.
 

@@ -142,7 +142,7 @@ Where to begin reading.
 | Example | What it shows | Picture |
 |---|---|---|
 | [`menu`](../ui.md#the-menu-example) | Which screen the game is on is a Bevy state: a title screen, an options screen, a game and a pause screen, with the menus of `UiPlugin` | <img src="../images/examples/menu.png" width="128" alt="menu"> |
-| [`screens`](../ui.md#the-screens-example) | The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause, a text box that types, and fades between screens | <img src="../images/examples/screens.png" width="128" alt="screens"> |
+| [`screens`](../ui/screens.md#the-screens-example) | The menu and HUD kit (`UiPlugin`): a title menu, options with a toggle, a slider and a scrolling list, a HUD anchored inside the safe area with a panel and a health bar, pause, a text box that types, and fades between screens | <img src="../images/examples/screens.png" width="128" alt="screens"> |
 
 ## Time, display and debugging
 

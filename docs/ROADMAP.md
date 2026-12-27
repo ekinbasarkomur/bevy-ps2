@@ -349,7 +349,7 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - `bevy_state` and `bevy_color` in `Ps2Plugin`'s companion list. (`bevy_state` already
   builds and runs off-console in `examples/menu` and `examples/screens`; it has not been
   on a console. It stays a dependency of the games that want it: see the pause pattern
-  in [ui.md](ui.md#5-pause).)
+  in [ui.md](ui/screens.md#pause).)
 
 ### 1.0.0 — Finish
 - ~~A window on the PC build.~~ Done (after 0.10.1): `./x pc <game> --run` shows the

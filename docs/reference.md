@@ -3800,7 +3800,7 @@ on a PC and on the web.
 The plugin for everything in this group; `Ps2Plugin` does not include it, so that a
 game without menus does not carry the code.
 
-Guide: [Menus, HUDs and screens: Add the plugin](ui.md#0-add-the-plugin).
+Guide: [Menus, HUDs and screens: Add the plugin](ui.md#adding-the-plugin).
 
 ```rust
 App::new().add_plugins((Ps2Plugin, UiPlugin))
@@ -3817,7 +3817,7 @@ work while `Time<Virtual>` is paused.
 
 Resource. Which buttons work menus and text boxes.
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 | Field | |
 |---|---|
@@ -3850,7 +3850,7 @@ order they were added. The plugin places them: the first at the menu's own place
 others `spacing` apart below (and beside) it. `Menu::list(row_height)`,
 `Menu::grid(columns, spacing)`; then `.rows(n)`, `.style(style)`, `.no_wrap()`.
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 | Field | |
 |---|---|
@@ -3878,7 +3878,7 @@ Component, on a child of a [`Menu`](#menu). `MenuItem::button(label)`,
 `.step(n)`). The plugin gives the entity a `Text` in the menu's style if it has none,
 and rewrites it when the label, the value or the focus changes.
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 | | |
 |---|---|
@@ -3901,14 +3901,14 @@ How a menu's items look: `scale` (the text size given to an item without a `Text
 `plain` and `focused` (colours), and `marks`: what is written before and after the item
 with the focus (`("* ", " *")`; `("", "")` for nothing).
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 ### `MenuChosen`
 
 Message: confirm was pressed on a button. `menu`, `item` (entities) and `index` (the
 item's place in the menu).
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 ```rust
 fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
@@ -3923,7 +3923,7 @@ fn menus(mut chosen: MessageReader<MenuChosen>, items: Query<&MyItem>) {
 Message: a toggle was switched or a slider moved. `menu`, `item`, `index`, and `value`:
 the slider's new number, or 1 or 0 for a toggle.
 
-Guide: [Menus, HUDs and screens: A menu](ui.md#1-a-menu).
+Guide: [Menus, HUDs and screens: A menu](ui.md#menus).
 
 ### `MenuBack`
 
@@ -3947,7 +3947,7 @@ stretch along their side, the middle both ways. Centred on its entity. Drawn as 
 child sprites, set again only when the component changes.
 `NineSlice::new(texture, border, size)`, then `.region(..)`, `.scale(n)`.
 
-Guide: [Menus, HUDs and screens: Panels, bars and icons](ui.md#2-panels-bars-and-icons).
+Guide: [Menus, HUDs and screens: Panels, bars and icons](ui/hud.md#panels-bars-and-icons).
 
 | Field | |
 |---|---|
@@ -3968,7 +3968,7 @@ Component. A meter: a rectangle of which the left `value` part (0 to 1) is fille
 whole pixels. Centred on its entity. Drawn as two child quads. `Bar::new(size, fill,
 back)`, `.value(v)`; `filled()` is the filled width in pixels.
 
-Guide: [Menus, HUDs and screens: What is not there](ui.md#what-is-not-there).
+Guide: [Menus, HUDs and screens: Panels, bars and icons](ui/hud.md#panels-bars-and-icons).
 
 | Field | |
 |---|---|
@@ -3985,7 +3985,7 @@ each frame. The entity's own edge is lined up (for a quad, sprite, panel, bar or
 anything else is a point. Adds [`Parallax::FIXED`](#parallax). For entities without a
 parent.
 
-Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
+Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui/hud.md#anchors-and-the-tvs-safe-area).
 
 `Anchor::TOP_LEFT`, `TOP`, `TOP_RIGHT`, `LEFT`, `CENTRE`, `RIGHT`, `BOTTOM_LEFT`,
 `BOTTOM`, `BOTTOM_RIGHT`, or `Anchor::new(Align, VAlign)`.
@@ -4007,13 +4007,13 @@ Resource. `SafeArea { x, y }`: pixels kept clear at the left and right, and at t
 and bottom, for the part of the picture a tube TV hides. Default 32 and 24 (a twentieth
 of the picture on each side). Changing it moves everything anchored.
 
-Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui.md#3-corners-edges-and-the-safe-area).
+Guide: [Menus, HUDs and screens: Corners, edges and the safe area](ui/hud.md#anchors-and-the-tvs-safe-area).
 
 ### `Fade`
 
 Resource. Fades the whole screen to a colour and back, on real time.
 
-Guide: [Menus, HUDs and screens: A fade between screens](ui.md#4-a-fade-between-screens).
+Guide: [Menus, HUDs and screens: A fade between screens](ui/screens.md#fades-between-screens).
 
 | Method | |
 |---|---|
@@ -4037,7 +4037,7 @@ fade.start(Color(0, 0, 0), 0.5);
 Message: the frame on the TV shows only the fade's colour. Change the state or the
 level now; the screen stays covered for this frame and the next.
 
-Guide: [Menus, HUDs and screens: A fade between screens](ui.md#4-a-fade-between-screens).
+Guide: [Menus, HUDs and screens: A fade between screens](ui/screens.md#fades-between-screens).
 
 ### `FadeFinished`
 
@@ -4089,7 +4089,7 @@ commands.spawn((
 
 Message: the player dismissed the last page of the text box `entity`.
 
-Guide: [Menus, HUDs and screens: A text box](ui.md#6-a-text-box).
+Guide: [Menus, HUDs and screens: A text box](ui/screens.md#a-text-box-that-types).
 
 ## Debugging
 

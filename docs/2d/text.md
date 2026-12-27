@@ -313,7 +313,7 @@ words looked for are the ones in this sentence):
 | [`rally`](../examples/rally.md) | `Text` at `examples/rally/src/lib.rs` line 223 | Its HUD, through a closure that makes white texts |
 | [`saves`](../saves.md#the-saves-example) | `Text` at `examples/saves/src/lib.rs` line 32 | The word SAVING in the middle of the screen |
 | [`scene`](../examples/scene.md) | `Text` at `examples/scene/src/lib.rs` line 93 | A line of help under the scene |
-| [`screens`](../ui.md#the-screens-example) | `Text` at `examples/screens/src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 | Screen headings, and a score lined up right with a shadow |
+| [`screens`](../ui/screens.md#the-screens-example) | `Text` at `examples/screens/src/lib.rs` line 372; `TextStyle` at line 501; `Align` at line 502; `VAlign` at line 503 | Screen headings, and a score lined up right with a shadow |
 | [`slots`](../saves.md#the-slots-example) | `Text` at `examples/slots/src/lib.rs` line 210 | The title, one line for each save slot, and small notes |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `Text` at `examples/sparks/src/lib.rs` line 113 | A meter line at the top |
 | [`sprites`](pictures.md#the-sprites-example) | `Text` at `examples/sprites/src/lib.rs` line 136 | Three lines at three scales and a frame counter rewritten each frame |

@@ -20,7 +20,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Text](2d/text.md#text) | A `Text` draws words in the engine's built-in font: capitals, digits and punctuation, every character the same width | [`sprites`](2d/pictures.md#the-sprites-example), [`bricks`](examples/bricks.md), [`tiles`](examples/tiles.md) |
 | [Sprite sheets and animation](2d/sheets-and-tiles.md#sprite-sheets-and-animation) | A sprite sheet is one texture with many pictures of the same size in a grid | [`forage`](examples/forage.md), [`tiles`](examples/tiles.md), [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Tile maps](2d/sheets-and-tiles.md#tile-maps) | A `TileMap` is a level drawn as a grid of tiles from one sprite sheet | [`tiles`](examples/tiles.md) |
-| [A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax) | `Camera2d` is the point of the 2D world at the centre of the screen | [`tiles`](examples/tiles.md), [`screens`](ui.md#the-screens-example) |
+| [A scrolling 2D camera and parallax](2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax) | `Camera2d` is the point of the 2D world at the centre of the screen | [`tiles`](examples/tiles.md), [`screens`](ui/screens.md#the-screens-example) |
 | [Fonts from a picture](2d/text.md#fonts-from-a-picture) | The built-in font has capitals only and every character is 8 pixels wide | [`tiles`](examples/tiles.md) |
 
 ## Drawing 3D and models
@@ -128,7 +128,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 |---|---|---|
 | [The controller](input.md#the-controller) | The controller in port 1 is a Bevy `Gamepad` | [`quads`](first-programs.md#the-quads-example), [`players`](input/more.md#the-players-example), [`gamepad`](input.md#the-gamepad-example) |
 | [Keyboard and mouse as the controller](input.md#keyboard-and-mouse-as-the-controller) | Games read only the controller | none yet |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | A `Recording` is what a controller did, frame by frame | [`players`](input/more.md#the-players-example), [`screens`](ui.md#the-screens-example), [`walker`](characters.md#the-walker-example), [`gleamway`](examples/gleamway.md) |
+| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | A `Recording` is what a controller did, frame by frame | [`players`](input/more.md#the-players-example), [`screens`](ui/screens.md#the-screens-example), [`walker`](characters.md#the-walker-example), [`gleamway`](examples/gleamway.md) |
 | [A second controller](input/more.md#a-second-controller) | Each plugged-in controller is an entity with a `Gamepad` | [`players`](input/more.md#the-players-example) |
 | [An action map](input/more.md#an-action-map) | A game that asks "is ✕ pressed?" everywhere cannot let the player choose another button | [`players`](input/more.md#the-players-example), [`gleamway`](examples/gleamway.md) |
 | [Rumble](input/more.md#rumble) | A controller has two motors | [`players`](input/more.md#the-players-example) |
@@ -137,12 +137,12 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [Menus](ui.md#menus) | A menu worked with the d-pad: a list or a grid of buttons, toggles and sliders, with a focus that moves, values that change with left and right, and lists that scroll | [`screens`](ui.md#the-screens-example), [`menu`](ui.md#the-menu-example), [`gleamway`](examples/gleamway.md) |
-| [Panels, bars and icons](ui.md#panels-bars-and-icons) | The pieces of a HUD | [`screens`](ui.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
-| [Anchors and the TV's safe area](ui.md#anchors-and-the-tvs-safe-area) | A TV with a picture tube hides the outermost part of the picture, and a PAL picture is taller than an NTSC one | [`screens`](ui.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
-| [Fades between screens](ui.md#fades-between-screens) | The whole screen fades to a colour and back | [`screens`](ui.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
-| [Pause](ui.md#pause) | Pausing is Bevy's own: a state that the game's systems are tied to, and the game's clock | [`screens`](ui.md#the-screens-example), [`menu`](ui.md#the-menu-example), [`gleamway`](examples/gleamway.md) |
-| [A text box that types](ui.md#a-text-box-that-types) | Text that is typed out letter by letter, a page at a time, as in a conversation | [`screens`](ui.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
+| [Menus](ui.md#menus) | A menu worked with the d-pad: a list or a grid of buttons, toggles and sliders, with a focus that moves, values that change with left and right, and lists that scroll | [`screens`](ui/screens.md#the-screens-example), [`menu`](ui.md#the-menu-example), [`gleamway`](examples/gleamway.md) |
+| [Panels, bars and icons](ui/hud.md#panels-bars-and-icons) | The pieces of a HUD | [`screens`](ui/screens.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
+| [Anchors and the TV's safe area](ui/hud.md#anchors-and-the-tvs-safe-area) | A TV with a picture tube hides the outermost part of the picture, and a PAL picture is taller than an NTSC one | [`screens`](ui/screens.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
+| [Fades between screens](ui/screens.md#fades-between-screens) | The whole screen fades to a colour and back | [`screens`](ui/screens.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
+| [Pause](ui/screens.md#pause) | Pausing is Bevy's own: a state that the game's systems are tied to, and the game's clock | [`screens`](ui/screens.md#the-screens-example), [`menu`](ui.md#the-menu-example), [`gleamway`](examples/gleamway.md) |
+| [A text box that types](ui/screens.md#a-text-box-that-types) | Text that is typed out letter by letter, a page at a time, as in a conversation | [`screens`](ui/screens.md#the-screens-example), [`gleamway`](examples/gleamway.md) |
 
 ## Time and tweens
 

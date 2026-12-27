@@ -485,7 +485,7 @@ the bar can step back a little once.
 
 ### Behind a fade
 
-With a [fade](ui.md#fades-between-screens) round the switch (cover, switch, load,
+With a [fade](ui/screens.md#fades-between-screens) round the switch (cover, switch, load,
 uncover) the fade's sprite stays in front of everything up to `Fade::Z`, which is 1000.
 Give the loading screen's text and bar a `z` above it, or they are drawn behind a black
 screen:
@@ -504,7 +504,7 @@ const Z_LOADING: f32 = Fade::Z + 1.0;
     ));
 ```
 
-`gleamway` uses the engine's own [`Bar`](ui.md#panels-bars-and-icons) here, which is
+`gleamway` uses the engine's own [`Bar`](ui/hud.md#panels-bars-and-icons) here, which is
 given a value from 0 to 1 and does the arithmetic itself.
 
 ### What still stops the picture

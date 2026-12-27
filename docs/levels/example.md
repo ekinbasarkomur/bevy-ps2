@@ -241,17 +241,17 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 | [Rectangles](../2d.md#rectangles) | `Quad` at `src/lib.rs` line 258 |
 | [Sprites](../2d.md#sprites) | `Sprite` at `src/lib.rs` line 234; `TextureId` at line 125 |
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 253 |
+| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 326 |
+| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 384 |
+| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
+| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
+| [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
 | [Scenes from Blender](../blender/in-the-game.md#scenes-from-blender) | `Scenes` at `src/lib.rs` line 197; `SceneId` at line 98 |
 | [`LVL_<Name>` collections](../blender/names.md#lvl_name-collections) | the file `assets/levels/LVL_Hamlet.glb` |
 | [`COL_<Name>` collections](../blender/names.md#col_name-collections) | the file `assets/collision/COL_Hamlet.glb` |
 | [`PROP_<Name>` collections](../blender/names.md#prop_name-collections) | the file `assets/props/PROP_Flag.glb` |
 | [`CH_<Name>` collections](../blender/names.md#ch_name-collections) | the file `assets/characters/CH_Walker.glb` |
 | [Marker names: `<name>`, `<name>.001`, `<name>.002`](../blender/names.md#marker-names-name-name001-name002) | `.marker` at `src/lib.rs` line 594; `.markers` at line 348 |
-| [Animations from Blender](../animation.md#animations-from-blender) | `AnimationPlayer` at `src/lib.rs` line 326 |
-| [Bone names](../animation/bones.md#bone-names) | `.entity_named` at `src/lib.rs` line 384 |
-| [Assets by name](../assets.md#assets-by-name) | the file `assets/characters/CH_Walker.glb` |
-| [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 167 |
-| [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.collision` at `src/lib.rs` line 580 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 464 |
@@ -266,7 +266,6 @@ screen](../levels.md#try-changing-1), [markers](placing.md#try-changing-2).
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 230 |
 | [Materials](../models/materials.md) | `.textured` at `src/lib.rs` line 230 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 493 |
-| [Panels, bars and icons](../ui.md#panels-bars-and-icons) | `Bar` at `src/lib.rs` line 104 |
 
 - **Engine types:** [`AnimationPlayer`](../reference.md#animationplayer),
   [`ClearColor`](../reference.md#clearcolor), [`Color`](../reference.md#color),

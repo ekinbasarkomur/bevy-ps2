@@ -55,6 +55,8 @@ it costs on the console.
 | [Text and fonts](2d/text.md) | Text on screen: measuring, lining up, wrapping, a shadow; a font of your own from a picture |
 | [Sheets, tile maps, scrolling](2d/sheets-and-tiles.md) | Animation from a sprite sheet, a level made of tiles, a camera that follows over a wide world, parallax |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
+| [Panels, bars and the TV's safe area](ui/hud.md) | A framed panel, a health bar, an icon; things pinned to a corner or an edge inside the part of the picture every television shows |
+| [Fades, pause and a text box](ui/screens.md) | A fade between screens, a pause that freezes play but not the menu, a box whose text types itself; the `screens` example |
 
 ## 3D basics
 
