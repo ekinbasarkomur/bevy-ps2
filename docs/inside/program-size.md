@@ -135,6 +135,18 @@ growth is its own: its level is read by the scene loader, which now builds colli
 props and the like from what the file says, and what a file says is not known when the
 program is linked.
 
+**Required components could cost a game that has none of them.** A component may
+bring others with it (`#[require(ActionState)]` on `PlayerInput`). The function the
+derive writes for that is an ordinary, not an `#[inline]`, function, so it is compiled
+into the engine whether a game uses the component or not; the linker then drops it,
+but while a crate was compiled in several pieces it had by then changed how the rest
+was split up and inlined. For `PlayerInput` and `MoveFromAction` (`action_state.rs`)
+that made `quads` 13 KB and `rally` 18 KB larger on the web, though neither names
+them, and their `impl Component` was written out by hand to avoid it. Since release
+builds compile each crate as one piece ([below](#one-piece-a-crate-in-every-release-build)) the derive
+costs nothing: both are derived again, and the size guard's six programs came out the
+same to the byte. So: run the size guard, and trust it.
+
 **What it costs in time.** Three tests a frame of "is anything on this list", three of
 "has a method asked for its job", and a call through a pointer where a feature draws.
 Nothing per triangle. The three runners replace some twenty systems that each did
@@ -429,6 +441,29 @@ pieces are no longer needed for that. The programs are 5 to 7 % smaller as well.
 pictures did not change (the reference checksums are the same). **Not measured on a
 console:** the frame's time with one piece and `opt-level = 2`; with `"z"` it made no
 difference (above).
+
+One thing still moves a game that does not use a new module, by a few bytes: a query
+or system parameter of exactly the same type as one the game does use. The draw
+distance's job first asked for the cameras with the renderer's own query type
+(`Query<(Entity, &Camera3d, &GlobalTransform, Option<&CameraPriority>)>`), for places
+with a plain `Query<&GlobalTransform>`, and for the meshes with `Res<Meshes>`. While
+the crate is compiled, before anything unused is dropped, the code Bevy makes for such
+a type then has two users and is kept as a function of its own instead of being folded
+into its one user: `rally`, which has no draw distance, came out 128 bytes larger on
+the console and 21 smaller on the web. Measured one at a time (bytes, `rally`):
+
+| The job asks for | console | web |
+|---|---|---|
+| all three as above | +128 | −21 |
+| queries of its own (`With<Camera3d>` as a filter; the place together with a `Has<..>`), still `Res<Meshes>` | +128 | 0 |
+| the same, `Option<Res<Meshes>>` | +128 | |
+| the same, the meshes through `World::try_resource_scope` | +640 | |
+| the same, the meshes through `World::get_resource`, the rest read with `SystemState::get` | 0 | 0 |
+
+So the job reads the world with parameter types nobody else has and takes what it
+changes out of the world first (`limit` in `crates/bevy_ps2/src/draw_distance.rs`). To
+find such a thing: leave the new module's job out of its `on_add`, then put its
+parameters back one at a time, building `rally` each time.
 
 **Size everywhere, speed where the frame goes** (`exp/size-opt-z-hot`). The console
 build reads a file of its own, `tools/ps2-profile.toml`, with `"z"` for everything but

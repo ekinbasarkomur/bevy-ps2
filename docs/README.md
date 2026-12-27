@@ -58,16 +58,20 @@ first run to a disc image, assuming you know none of them.
 | [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes |
 | [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
-| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
+| [Draw distance](draw-distance.md) | Drawing only what is near the camera while the rest of the world goes on living: a distance for the game and for single things, large level meshes cut into pieces by the converter, fog to hide the edge, what it saves |
+| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, an action map, input as a component on each character (`ActionState`), rumble, recorded input |
 | [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |
-| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras |
+| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras; anything that trails after something on a spring; a 2D camera with a dead zone |
 | [Collision and movement](collision.md) | Walls and floors from Blender, rays, colliders, trigger zones, a character that walks and jumps (by a call, or by itself from a `MoveIntent` component), and what it all costs |
+| [Hits: hit areas, damage and projectiles](hits.md) | Health and damage, a blade whose hit area is on only during the cut, balls that fly, shots that arrive at once, and the messages that say who was hit: all by components. Also [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): the sound, the sparks, the blink and the push of a hit, footsteps from animation events, and things that remove themselves |
+| [Seeing and sensing](sight.md) | Guards that see: line of sight as a component, with a range, a cone, walls in the way and a memory; a state machine built on its messages; the ground under a crate or a shadow |
 | [Ropes, chains and cables](rope.md) | A rope as one component: hanging, pinned at both ends, tied to something that moves, lying on the level; what each parameter changes, with the example to try it in |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels; doors between levels by components (`LevelExit`, `Traveller`, `PlaceAtSpawn`) and messages for the game's state machine |
+| [Large worlds](tiles.md) | A world in tiles loaded and given back around the player, objects spawned near and prop files loaded further out, props in versions by distance, memory in fixed slots |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
 | [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
 | [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |
-| [2D games](2d.md) | Sprite sheets and animation, tile maps, a scrolling camera, text on screen, fonts from a picture |
+| [2D games](2d.md) | Sprite sheets and animation, tile maps, a body that walks, jumps and climbs on them (`TileBody`, `Move2d`), a scrolling camera, text on screen, fonts from a picture |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
 | [Sound and music](audio.md) | Sound effects made in code or from WAV files, music, volume controls, fades, sounds placed in the world |
 | [Saves](saves.md) | Saving to the memory card, a PC folder or the browser; save slots, settings, errors, an autosave |

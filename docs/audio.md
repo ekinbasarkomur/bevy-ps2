@@ -272,6 +272,40 @@ How it is heard:
 
 A game with no emitters pays for none of this: the system returns at its first line.
 
+## Sounds that play themselves: reactions
+
+Many sounds belong to something that happens to a thing: it is hit, it dies, its foot
+lands, something walks into it. For these you do not need a system that reads a message
+and calls `audio.play`. Put a component on the thing:
+
+```rust
+commands.entity(enemy).insert((
+    SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.15)),
+    SoundOnDeath::new(sounds.groan),
+));
+commands.entity(hero).insert((AnimationEvents::default(), SoundOnEvent::new("Step", sounds.step)));
+commands.spawn((Collider::sphere(1.5).with_layers(0, PLAYER).as_trigger(), SoundOnEnter::new(sounds.chime), Transform::from_xyz(4.0, 1.0, -6.0)));
+```
+
+| Component | Plays when |
+|---|---|
+| [`SoundOnHit`](reference.md#soundonhit) | the entity is hit (or lands a hit) |
+| [`SoundOnDeath`](reference.md#soundondeath) | its health reaches zero |
+| [`SoundOnEvent`](reference.md#soundonevent) | its animation plays through an event of that name |
+| [`SoundOnEnter`](reference.md#soundonenter) | something begins to overlap its collider |
+
+A [`Cue`](reference.md#cue) is the sound with a volume, a group and a `pitch_spread`,
+which plays it a little higher or lower each time. And a one-shot
+[`SoundEmitter`](#sounds-in-the-world) with `DespawnWhenFinished::sound()` beside it
+removes its entity when it has played.
+
+The whole of it, with particles, flashes and clean-up, is in
+[Hits, section 14: Reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component);
+`examples/reactions` shows and checks them.
+
+In a test, each of these components counts what it has played (`played`), and
+`audio.playing()` says how many voices are busy.
+
 ## One speaker or two
 
 The mixer made one stream for one speaker, and still does for as long as nothing asks

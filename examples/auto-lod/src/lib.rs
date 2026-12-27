@@ -77,6 +77,8 @@ struct Seen {
     /// Triangles drawn with the statue at each of its versions (the first frame seen).
     triangles_at: [u32; 4],
     shown: usize,
+    /// The texture the statue was drawn with at each of its versions.
+    textures: [Option<Option<bevy_ps2::TextureId>>; 4],
 }
 
 fn main() {
@@ -193,6 +195,13 @@ fn note(
     if let Some((lod, distance)) = versions(&lods, "Statue") {
         seen.statue.push((distance, lod.level()));
         let level = lod.level();
+        let texture = lods
+            .iter()
+            .find(|(n, ..)| n.as_str() == "Statue")
+            .map(|(_, _, part, _)| part.texture);
+        if let Some(slot) = seen.textures.get_mut(level) {
+            slot.get_or_insert(texture.flatten());
+        }
         if seen.shown & 1 << level == 0 {
             seen.shown |= 1 << level;
             seen.triangles_at[level] = stats.triangles;
@@ -294,6 +303,13 @@ fn checks(
         "the column's version follows its distance, each way once",
         followed(&seen.column, &starts(&COLUMN))
             && switches(&seen.column) == [(0, 1), (1, 2), (2, 1), (1, 0)],
+    );
+    // Each version has its own smaller texture (lod.toml: 128, 64, 32), drawn with it.
+    let textures = seen.textures;
+    t.check(
+        "each version is drawn with its own texture",
+        textures.iter().all(|t| matches!(t, Some(Some(_))))
+            && (0..4).all(|a| (a + 1..4).all(|b| textures[a] != textures[b])),
     );
     let at = seen.triangles_at;
     t.check(

@@ -654,7 +654,7 @@ def guide_for(name, header, docs, readme):
 
 # The pages of docs/ that are guides to one subject (the others are lists and overviews).
 GUIDES = {"2d", "assets", "audio", "BLENDER", "camera", "collision", "debugging", "disc-images", "display", "effects", "first-game",
-          "input", "levels", "lighting", "models", "performance", "physics-trial", "saves", "time", "ui", "testing"}
+          "input", "levels", "lighting", "models", "performance", "physics-trial", "saves", "tiles", "time", "ui", "testing"}
 _texts = {}
 
 

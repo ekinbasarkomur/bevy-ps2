@@ -1,0 +1,17 @@
+[package]
+name = "guards"
+description = "A state machine made of one component: guards that patrol, chase, search and return, driven by SightChanged messages and a Delay and moved through MoveIntent; a sentry behind a wall, cameras that take turns to look, a drone on a spring with its shadow on the ground, a crate laid along a slope, a radar that scrolls with a dead zone."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

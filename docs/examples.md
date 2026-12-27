@@ -21,6 +21,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 | Example | Group | What it shows | Guide |
 |---|---|---|---|
+| [`actors`](#actors) | One feature | Input as a component: two players and a robot walked through the same `ActionState` | [Input as a component](input.md#input-as-a-component-actionstate) |
 | [`aim`](#aim) | One feature | Aim assist alone, with five targets near and far | [Aim assist](collision.md#aim-assist) |
 | [`aim-targets`](#aim-targets) | One feature | Aim assist by property, and properties that become components | [Your own properties as components](BLENDER.md#your-own-properties-as-components) |
 | [`assets`](#assets) | One feature | A model, a picture and a sound loaded by name | [Assets and file names](assets.md) |
@@ -37,19 +38,23 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`debugs`](#debugs) | One feature | The debugging tools on a small level | [Debugging a running game](debugging.md) |
 | [`display`](#display) | One feature | The frame clock, PAL or NTSC, and a 16:9 picture | [Display options](display.md) |
 | [`doors`](#doors) | One feature | Doors between two levels, with phases, messages and a game state following them | [Level flow](levels.md) |
+| [`draw-distance`](#draw-distance) | One feature | Only what is within 60 m is drawn, on a 512 m ground cut into pieces | [Draw distance](draw-distance.md) |
 | [`dusk`](#dusk) | One feature | Baked light, coloured lights, blob shadows and a sky | [Light, shadows and sky](lighting.md) |
 | [`echoes`](#echoes) | One feature | Volume groups, fades, a crossfade, a circling sound | [Volume controls](audio.md#volume-controls-master-music-effects-voice) |
 | [`ecs-bench`](#ecs-bench) | Measuring | What Bevy's `App` and ECS cost in time and memory | [What things cost](performance.md#what-things-cost) |
 | [`embers`](#embers) | One feature | Particles from the engine's `Emitter`, in 2D and 3D | [Particles](effects.md#particles) |
 | [`extras`](#extras) | One feature | Billboards, level of detail, mixed animations, many copies | [More for models](models.md) |
 | [`feet`](#feet) | One feature | Feet put on stairs and a slope by two-bone IK | [Feet on the ground](models.md#7-feet-on-the-ground) |
+| [`fields`](#fields) | One feature | A world in tiles: tiles come and go, seams, objects and prop versions by distance | [Large worlds](tiles.md) |
 | [`files`](#files) | One feature | Writes a file on the development machine, reads it back | [Reading and writing files directly](assets.md#reading-and-writing-files-directly) |
 | [`fog`](#fog) | One feature | Fog by distance out to 100 metres, on the vector unit | [Fog](effects.md) |
 | [`forage`](#forage) | Game | A top-down collecting game with animated sprites | [Play an animation](2d.md#3-play-an-animation) |
 | [`gallery`](#gallery) | One feature | Five props from Blender on a turning stand | [Materials](BLENDER.md#materials) |
 | [`gamepad`](#gamepad) | One feature | The controller without Bevy: a square to move | [Without Bevy](input.md#without-bevy) |
 | [`gleamway`](#gleamway) | Game | A whole game in two levels, using the newer parts | [A whole small game](showcase.md) |
+| [`guards`](#guards) | One feature | Guards that see: a state machine of one component driven by line of sight | [Seeing and sensing](sight.md) |
 | [`hello`](#hello) | One feature | The smallest program: print a line and report success | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`hitboxes`](#hitboxes) | One feature | Hit areas on a blade, on only during the cut, and dummies with health | [Hits](hits.md) |
 | [`hopper`](#hopper) | Game | A 3D platform game: jumping across a pond | [The character controller](collision.md#5-the-character-controller) |
 | [`jukebox`](#jukebox) | One feature | Tones, a sequenced tune, music from a file, a meter | [Sound and music](audio.md) |
 | [`lantern`](#lantern) | One feature | A picture as the sky, a fitted shadow, a point light | [A picture as the sky](lighting.md#a-picture-as-the-sky) |
@@ -57,6 +62,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`layers`](#layers) | One feature | Animation layers: legs walk while the body aims | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | [`ledges`](#ledges) | One feature | Grab points and vaulting on a row of blocks | [Grab points and vaulting](collision.md#2d-grab-points-and-vaulting) |
 | [`levels`](#levels) | One feature | Two levels switched behind a loading screen | [Levels and loading](levels.md) |
+| [`lod`](#lod) | One feature | Versions by distance: a prop in four files, a `Lod` of six meshes | [Versions by distance](tiles.md#3-versions-by-distance) |
 | [`menu`](#menu) | One feature | Screens as Bevy states: title, options, game, pause | [A menu](ui.md#1-a-menu) |
 | [`mist`](#mist) | One feature | Fog by distance and a texture that moves | [Fog](effects.md#fog) |
 | [`mixes`](#mixes) | One feature | Blend modes: things added to and taken from the picture | [Glow: additive and subtractive blending](effects.md#glow-additive-and-subtractive-blending) |
@@ -65,10 +71,14 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`music`](#music) | One feature | Music played from a file, a sound effect over it | [Music from a file](audio.md#music-from-a-file) |
 | [`oops`](#oops) | Measuring | A program that fails on purpose, to show the message | [Failures while the game runs](troubleshooting.md#failures-while-the-game-runs) |
 | [`pictures`](#pictures) | One feature | Pictures loaded from files, and one built into the program | [How a game finds its files](assets.md#how-a-game-finds-its-files) |
+| [`platformer`](#platformer) | One feature | Bodies on a tile map: a hero with a forgiving jump, an enemy, things that fall | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
 | [`players`](#players) | One feature | Two controllers, an action map, rumble, recorded input | [A second controller](input.md#a-second-controller) |
+| [`projectiles`](#projectiles) | One feature | Balls that fly and shots that arrive at once, from muzzles, with messages | [Hits: projectiles](hits.md#5-projectiles) |
 | [`puppet`](#puppet) | One feature | A fish bent by five bones, with three animations | [Bones](BLENDER.md#bones) |
 | [`quads`](#quads) | One feature | A Bevy game loop: 500 bouncing quads and a player square | [First run: a PC](getting-started.md#first-run-a-pc) |
+| [`ragdoll`](#ragdoll) | One feature | A figure that goes limp, tumbles down steps and gets up; a chain on a pin | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | [`rally`](#rally) | Game | A 3D race: three laps against three computer drivers | [From Blender to the PS2](BLENDER.md#the-layout) |
+| [`reactions`](#reactions) | One feature | What things do when hit: a sound, sparks, a blink, a push, and gone after dying | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
 | [`rope`](#rope) | One feature | Four ropes by component: one from a Blender property, a cable, one under a moving trolley, one lying over a crate | [Ropes, chains and cables](rope.md) |
 | [`saves`](#saves) | One feature | A save written to the memory card and read back | [Saves](saves.md) |
 | [`scene`](#scene) | Game | A walk round a Blender level; the starter for `./x new` | [Your first game](first-game.md), [Behaviour: custom properties](BLENDER.md#behaviour-custom-properties) |
@@ -79,6 +89,8 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`sparks`](#sparks) | One feature | A particle fountain of a few hundred small quads | [Particles](effects.md#particles) |
 | [`spin`](#spin) | Measuring | A program that hangs on purpose | [The protocol](testing.md#the-protocol) |
 | [`sprites`](#sprites) | One feature | Textures, tints, transparency and text | [The rules of 2D](2d.md#the-rules-of-2d-in-one-place) |
+| [`states`](#states) | One feature | Animations chosen by a state component: legs by one state machine, the upper body by another | [Animation from a state machine](models.md#animation-from-a-state-machine) |
+| [`streaming`](#streaming) | One feature | One level streamed by distance: spawn and load radii | [Two radii](tiles.md#2-two-radii-loaded-then-spawned) |
 | [`stress`](#stress) | Measuring | A 3D load test: grids of 16 to 256 meshes | [Measure first](performance.md#measure-first) |
 | [`sweeps`](#sweeps) | One feature | Collision for things that move: swept balls and capsules | [Sweeps: things that move](collision.md#2b-sweeps-things-that-move) |
 | [`targets`](#targets) | One feature | Hit queries: aiming, shots and a swung blade | [Hit queries: shots, aiming and swings](collision.md#3b-hit-queries-shots-aiming-and-swings) |
@@ -555,6 +567,51 @@ Two levels switched back and forth behind a loading screen: unloading with memor
 | Guide | [Levels and loading](levels.md) |
 | Files | `examples/levels/src/lib.rs`; `assets/` holds the levels and props of `scene` and `hopper` |
 
+### `fields`
+
+![The example fields on screen](images/examples/fields.png)
+
+A world streamed in tiles: a runner crosses four tiles of 128 m in a line. Tiles come in (the sea to the west among them) and go again in fixed slots; the runner walks across the seams without a stop or a fall, no ledge appears where two tiles meet, objects are spawned near and despawned far, and a beacon is loaded at 300 m, spawned at 80 m and drawn in three versions by distance without flicker.
+
+| | |
+|---|---|
+| Run | `./x pc fields --run` (a window), `./x web fields --run` (a browser), `./x ps2 fields --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 1,800 frames |
+| Checks | 15 on a PC (`./x pc fields --test`) |
+| Console | Not run on a console yet |
+| Guide | [Large worlds](tiles.md) |
+| Files | `examples/fields/src/lib.rs`, `examples/fields/make-assets.py` |
+
+### `streaming`
+
+![The example streaming on screen](images/examples/streaming.png)
+
+One level streamed by distance (`Tiles::level`): ten pieces of ground, five crates and a barrel spawned within 100 m and despawned beyond, their prop files loaded within 320 m and given back beyond; a crate with a spawn radius of its own, and memory kept in its slots.
+
+| | |
+|---|---|
+| Run | `./x pc streaming --run` (a window), `./x web streaming --run` (a browser), `./x ps2 streaming --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 2,050 frames |
+| Checks | 10 on a PC (`./x pc streaming --test`) |
+| Console | Not run on a console yet |
+| Guide | [Two radii: loaded, then spawned](tiles.md#2-two-radii-loaded-then-spawned) |
+| Files | `examples/streaming/src/lib.rs`, `examples/streaming/make-assets.py` |
+
+### `lod`
+
+![The example lod on screen](images/examples/lod.png)
+
+Versions by distance: a tower in four files, drawn in the one for its distance, with its finest version not in memory while it is far and nothing loaded beyond 150 m, and no flicker while standing at a switching distance; beside it a `Lod` of six meshes made in code, hidden far away.
+
+| | |
+|---|---|
+| Run | `./x pc lod --run` (a window), `./x web lod --run` (a browser), `./x ps2 lod --release --run` (a console) |
+| Controls | Left stick: run. In a test and on a console a script runs the first 1,900 frames |
+| Checks | 8 on a PC (`./x pc lod --test`) |
+| Console | Not run on a console yet |
+| Guide | [Versions by distance](tiles.md#3-versions-by-distance) |
+| Files | `examples/lod/src/lib.rs`, `examples/lod/make-assets.py` |
+
 ### `debugs`
 
 ![The example debugs on screen](images/examples/debugs.png)
@@ -599,6 +656,21 @@ Automatic levels of detail: a statue of 20,160 triangles, cut by the converter t
 | Console | Not run on a console yet |
 | Guide | [Automatic levels of detail](lod.md) |
 | Files | `examples/auto-lod/src/lib.rs`; `assets/` holds `lod.toml` (the converter's settings) and the statue and column, made by `make-assets.py` |
+
+### `draw-distance`
+
+![The example draw-distance on screen](images/examples/draw-distance.png)
+
+Draw distance: a camera flies 400 m across a ground of 512 m, and only what is within 60 m of it is drawn. The ground is there four times, whole and cut by the converter into pieces of 64, 32 and 16 m; the same view is measured with each, without and with the distance, and the table is printed (the whole ground: 8,701 triangles; in 32 m pieces: 655). Crates that slide and a reed that sways go on doing so while they are not drawn.
+
+| | |
+|---|---|
+| Run | `./x pc draw-distance --run` (a window), `./x web draw-distance --run` (a browser), `./x ps2 draw-distance --release --run` (a console) |
+| Controls | None: it runs by itself |
+| Checks | 23 on a PC (`./x pc draw-distance --test`) |
+| Console | Not run on a console yet |
+| Guide | [Draw distance](draw-distance.md) |
+| Files | `examples/draw-distance/src/lib.rs`; `assets/` holds `lod.toml` (the converter's `DrawCell`) and the level and the reed, made by `make-assets.py` |
 
 ### `dusk`
 
@@ -700,7 +772,7 @@ Animation layers: five copies of one figure. The legs walk while a layer holds a
 |---|---|
 | Run | `./x pc layers --run` (a window), `./x web layers --run` (a browser), `./x ps2 layers --release --run` (a console) |
 | Controls | Cross: ease the first copy's aim layer out, or in again. Square: the fifth copy's breathing off or on |
-| Checks | 8 on a PC (`./x pc layers --test`) |
+| Checks | 9 on a PC (`./x pc layers --test`) |
 | Console | Not run on a console yet |
 | Guide | [Layers: another animation on part of the body](models.md#layers-another-animation-on-part-of-the-body) |
 | Files | `examples/layers/src/lib.rs`; `assets/characters/` holds the figure, made by `make-assets.py` |
@@ -892,6 +964,109 @@ Level flow by components: two small levels with a door in each. A character walk
 | Guide | [Level flow](levels.md) |
 | Files | `examples/doors/src/lib.rs`, `examples/doors/make-assets.py` |
 
+### `hitboxes`
+
+Hit areas by components: a figure from Blender's pipeline whose blade hurts only between two events of its attack animation. Dummies with `Health` stand in its arc (hit once a swing; one dies on the third, one is safe for a while after each hit), in its follow-through and behind it (both untouched). Beside it a blade turned 50 degrees a frame: its swept hit area finds a thin post that an unswept one misses.
+
+| | |
+|---|---|
+| Run | `./x pc hitboxes --run` (a window), `./x web hitboxes --run` (a browser), `./x ps2 hitboxes --release --run` (a console) |
+| Controls | Square: the fencer slashes. Cross: the flail swings. In a test and on a console a script swings for the first seconds. |
+| Checks | 12 on a PC (`./x pc hitboxes --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits](hits.md) |
+| Files | `examples/hitboxes/src/lib.rs`, `examples/hitboxes/make-assets.py` |
+
+### `projectiles`
+
+Projectiles and shots by components, in six lanes: balls launched from muzzles that stop at a target (three from a magazine of two rounds, past a friend of the muzzle's own team), go through two targets and stop at the third, stop at a wall, are lobbed over a low wall and bounce to rest; and shots that arrive at once. The game only puts a `Launch` or a `Shoot` on a muzzle and reads the messages.
+
+| | |
+|---|---|
+| Run | `./x pc projectiles --run` (a window), `./x web projectiles --run` (a browser), `./x ps2 projectiles --release --run` (a console) |
+| Controls | Cross: every lane fires again. In a test and on a console a script fires for the first seconds. |
+| Checks | 17 on a PC (`./x pc projectiles --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits: projectiles](hits.md#5-projectiles) |
+| Files | `examples/projectiles/src/lib.rs` |
+
+### `reactions`
+
+Reactions by components: dummies that thud, throw sparks from the point of the hit, blink and are pushed when a blade or a ball hits them, and are removed half a second after dying; one that reacts only to fire of 50 damage or more; a walker from Blender's pipeline whose animation events play steps and puff dust at each foot; a trigger that chimes; and things that remove themselves when their sound or delay is over. No system of the game plays a sound, starts a particle or despawns anything.
+
+| | |
+|---|---|
+| Run | `./x pc reactions --run` (a window), `./x web reactions --run` (a browser), `./x ps2 reactions --release --run` (a console) |
+| Controls | Square: the blade swings. Cross: the muzzles fire. In a test and on a console a script swings and fires for the first seconds. |
+| Checks | 19 on a PC (`./x pc reactions --test`) |
+| Console | Not run on a console yet |
+| Guide | [Hits: reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component) |
+| Files | `examples/reactions/src/lib.rs`, `examples/reactions/make-assets.py` |
+
+### `ragdoll`
+
+A ragdoll of points and sticks: a figure goes limp at the top of four steps, tumbles down and comes to rest, is dragged up by its head, let go, and pulled back to its feet where its animation takes over. Beside the steps a chain swings down from a pin and hangs: the same engine with other data. The body (points, sticks, a rigid trunk, one-way knees and elbows, the bones the points turn) is the game's own data.
+
+| | |
+|---|---|
+| Run | `./x pc ragdoll --run` (a window), `./x web ragdoll --run` (a browser), `./x ps2 ragdoll --release --run` (a console) |
+| Controls | Triangle: go limp, or get up. R2 held: take the point nearest the middle of the screen and move it with the right stick. In a test and on a console a script plays the first seconds. |
+| Checks | 10 on a PC (`./x pc ragdoll --test`) |
+| Console | Not run on a console yet |
+| Guide | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
+| Files | `examples/ragdoll/src/lib.rs`, `examples/ragdoll/src/rest.rs`, `examples/ragdoll/make-assets.py` |
+
+### `states`
+
+Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player.
+
+| | |
+|---|---|
+| Run | `./x pc states --run` (a window), `./x web states --run` (a browser), `./x ps2 states --release --run` (a console) |
+| Controls | Left stick: walk. Square held: run. Cross: jump. R1 held: aim. In a test and on a console a recording holds the controller. |
+| Checks | 15 on a PC (`./x pc states --test`) |
+| Console | Not run on a console yet |
+| Guide | [Animation from a state machine](models.md#animation-from-a-state-machine) |
+| Files | `examples/states/src/lib.rs`, `examples/states/make-assets.py` |
+
+### `actors`
+
+Input as a component: two characters on controller ports 1 and 2 and a robot the game steers, all three through an `ActionState` and walked by `MoveFromAction`. No system reads a controller or writes a `MoveIntent`. One player has a jump buffer and the other has none; then a player is taken from its controller and handed to the other port, so one controller walks two characters.
+
+| | |
+|---|---|
+| Run | `./x pc actors --run` (a window), `./x web actors --run` (a browser), `./x ps2 actors --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. Cross: jump. Circle held: crouch. Player two needs a second controller. In a test and on a console two recordings play the first seconds. |
+| Checks | 16 on a PC (`./x pc actors --test`) |
+| Console | Not run on a console yet |
+| Guide | [Input as a component](input.md#input-as-a-component-actionstate) |
+| Files | `examples/actors/src/lib.rs` |
+
+### `guards`
+
+A state machine made of one component: guards with an `enum Guard { Patrol, Chase, Search, Return }`, changed only by `SightChanged` messages, a `Delay` and arriving at a post, and walked through their `MoveIntent`. They see with a `LineOfSight` (a range, a cone, a memory). Round them: a sentry that looks all round and a wall that hides the player from it, eight cameras that take turns to look, a drone that follows on a spring with a `GroundProbe` for its shadow, a crate that lies along the slope its probe found, and a 2D radar scrolled by `Follow2d`. No system of the game casts a ray or calls `walk`.
+
+| | |
+|---|---|
+| Run | `./x pc guards --run` (a window), `./x web guards --run` (a browser), `./x ps2 guards --release --run` (a console) |
+| Controls | Left stick or d-pad: walk. R1 held: run. In a test and on a console a recording plays the first seconds. |
+| Checks | 21 on a PC (`./x pc guards --test`) |
+| Console | Not run on a console yet |
+| Guide | [Seeing and sensing](sight.md) |
+| Files | `examples/guards/src/lib.rs` |
+
+### `platformer`
+
+Bodies on a tile map moved by components alone: a hero whose `Move2d` is written from the controller (a jump that is still made just after an edge, buffered before landing and as high as the button is held; planks passed from below and dropped through; a ladder), an enemy that turns at walls and at the end of its floor from its `TileContact`, a crate, a stone and a dart that never pass through a tile however fast, and a bug seen from above on a second tile map. No system of the game asks the map whether a place is free.
+
+| | |
+|---|---|
+| Run | `./x pc platformer --run` (a window), `./x web platformer --run` (a browser), `./x ps2 platformer --release --run` (a console) |
+| Controls | Left stick or d-pad: walk, and up and down on the ladder. Cross: jump (hold for a higher one). Down and Cross: drop through a plank. In a test and on a console a recording plays the first seconds. |
+| Checks | 23 on a PC (`./x pc platformer --test`) |
+| Console | Not run on a console yet |
+| Guide | [A body on a tile map](2d.md#8-a-body-on-a-tile-map) |
+| Files | `examples/platformer/src/lib.rs` |
 ### `rope`
 
 ![The example rope on screen](images/examples/rope.png)

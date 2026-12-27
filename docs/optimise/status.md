@@ -26,11 +26,11 @@ is the compiler and linker.
 | Status | Rows |
 |---|---|
 | built, run on a console | 17 |
-| built, not run on a console | 16 |
-| partly built | 31 |
-| not built | 41 |
+| built, not run on a console | 19 |
+| partly built | 30 |
+| not built | 40 |
 | decided against | 0 (parts of rows are: dot products and particles on VU0) |
-| **total** | **105** |
+| **total** | **106** |
 
 By page:
 
@@ -38,12 +38,12 @@ By page:
 |---|---|---|---|---|---|
 | [The main CPU](cpu-and-memory.md) (measuring, code and data) | 19 | 5 | 4 | 7 | 3 |
 | [Collision](collision.md) | 13 | 1 | 5 | 1 | 6 |
-| [Physics](physics.md) | 9 | 0 | 0 | 1 | 8 |
+| [Physics](physics.md) | 10 | 0 | 3 | 0 | 7 |
 | [Animation](animation.md) | 5 | 1 | 1 | 2 | 1 |
 | [Vector unit 1](vu1.md) | 18 | 4 | 2 | 7 | 5 |
 | [Vector unit 0](vu0.md) | 3 | 2 | 0 | 0 | 1 |
 | [The graphics chip](gs.md) | 18 | 2 | 1 | 8 | 7 |
-| [Memory and loading](memory-and-loading.md) | 10 | 0 | 2 | 4 | 4 |
+| [Memory and loading](memory-and-loading.md) | 10 | 0 | 4 | 4 | 2 |
 | [Program size](program-size.md) | 3 | 2 | 0 | 0 | 1 |
 | [What does not carry over](README.md#what-does-not-carry-over-to-this-hardware) | 7 | 0 | 0 | 0 | 7 |
 
@@ -96,9 +96,10 @@ By page:
 
 ## Physics
 
-The engine has no rigid-body physics: every row but the spring and the rope is **not built** in `bevy_ps2`. The
-[physics trial](../physics-trial.md) (`crates/physics-trial`, run on a console, not
-offered to games) has three of them in its prototype; the evidence column says which.
+The engine has no rigid bodies: of these rows only the spring, the ragdoll of points
+and sticks and the rope are built in `bevy_ps2`. The [physics trial](../physics-trial.md)
+(`crates/physics-trial`, run on a console, not offered to games) has three of the others
+in its prototype; the evidence column says which.
 
 | Technique | Page | Runs on | Status | Evidence | Differs | Counter |
 |---|---|---|---|---|---|---|
@@ -109,7 +110,8 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Limiting contacts and shrinking the solver's data | [physics](physics.md#limiting-contacts-and-shrinking-the-solvers-data) | EE | not built | the trial's contact record is 120 bytes, no cap | — | contacts (trial only) |
 | Swept-sphere guard | [physics](physics.md#swept-sphere-guard) | EE | not built | no continuous collision in the trial | **differs**: `Character` cuts its move into pieces instead | none |
 | Critically damped spring | [physics](physics.md#critically-damped-spring) | EE | built, not run on a console | `Spring` (`spring.rs`), used by `Climb` (`examples/climb`, 0.12.0 work); the camera's `.spring()` has its own copy | — | none |
-| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | partly built | the rope: `Rope` (`rope.rs`), `examples/rope`, not run on a console; no ragdoll, no cloth | — | `RopePoints::resting()`, `touches()`, `stretch()` |
+| Ragdoll, rope and cloth from particles and sticks | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Ragdoll` (`ragdoll.rs`), `examples/ragdoll` (a person down steps, a chain), 0.13.0 work | **differs**: holds touching points outside their surfaces every round, and a grip; no cloth | `Ragdoll::speed()`, `stretch()` |
+| A rope as one component (points and sticks in a line) | [physics](physics.md#ragdoll-rope-and-cloth-from-particles-and-sticks) | EE, later VU0 | built, not run on a console | `Rope` (`rope.rs`), `examples/rope` (18 checks on a PC and the web), 0.13.0 work | — | `RopePoints::resting()`, `touches()`, `stretch()` |
 | Raycast vehicle | [physics](physics.md#raycast-vehicle) | EE | not built | searched `raycast vehicle`, `suspension`, `wheel`; `rally` has its own simple driving | — | none |
 
 ## Animation and characters
@@ -119,8 +121,8 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Skinning, and moving it off the CPU | [animation](animation.md#skinning-and-moving-it-off-the-cpu) | EE, VU0 macro; VU1 later | partly built | `skin.rs`: one bend a position, two bones a corner; sums on VU0, `puppet` 3,970 → 3,434 µs a frame *(console)*; nothing on VU1; bent whether seen or not | — | `late_micros`; none for skinning alone |
 | Character made of rigid parts | [animation](animation.md#character-made-of-rigid-parts) | EE, VU1 | built, run on a console | object animation, `examples/scene` on a console (changelog 0.9.0); `BoneAttachment` not run on a console | — | `late_micros`, `vu1_meshes` |
 | Two-bone inverse kinematics | [animation](animation.md#two-bone-inverse-kinematics) | EE | built, not run on a console | `ik.rs` (`two_bone_ik`, `FootIk`); `examples/feet` (0.12.0 work) | — | none |
-| Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0; `AnimationLayers` with `BoneMask` (`layers.rs`, `examples/layers`, 0.13.0 work); not run on a console; no pose written by code | — | inside `late_micros` |
-| Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | not built | no rate by distance; skinned meshes bent every frame; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
+| Animation blending | [animation](animation.md#animation-blending) | EE | partly built | `AnimationBlend` (`animation.rs`), 0.11.0; `AnimationLayers` with `BoneMask` (`layers.rs`, `examples/layers`, 0.13.0 work); `AnimateByState<S>` starts the fades from a game's state component (`anim_states.rs`, `examples/states`, 0.13.0 work); not run on a console; no pose written by code | — | inside `late_micros` |
+| Updating far characters less often; fewer animation keys | [animation](animation.md#updating-far-characters-less-often-fewer-animation-keys) | EE, converter | partly built, not run on a console | out of the draw distance a skinned mesh is not bent (`DrawDistance::resting_skins`, [guide](../draw-distance.md#7-figures-with-bones)); no rate by distance inside it; `gltf2scene.py` reduces no keys | — | `late_micros`; none per character |
 
 ## Vector unit 1
 
@@ -128,7 +130,7 @@ offered to games) has three of them in its prototype; the evidence column says w
 |---|---|---|---|---|---|---|
 | VU1 program and batches | [vu1](vu1.md#vu1-program-and-batches) | VU1, data path, EE | built, run on a console | `crates/ps2-gs/src/vu1.rs:28` (110 triangles); 70 / 82 cycles a triangle; 900 lit triangles 2.5 ms *(console)* | **differs**: one DMA chain a frame, one wait at the end | `vu1_wait_micros`, `vu1_queue_micros` |
 | Sending data without copying | [vu1](vu1.md#sending-data-without-copying) | data path, EE | built, run on a console | `REF` tags, `crates/ps2-gs/src/vu1.rs:952` | — | `vu1_queue_micros` |
-| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; converter splitting a level: not built | — | `culled_meshes` |
+| Frustum culling | [vu1](vu1.md#frustum-culling) | EE | built, run on a console | `Profile::culled_meshes`; the converter cuts a large mesh into pieces (`DrawCell`), and a draw distance leaves the far ones out before the view test (`DrawDistance`, [guide](../draw-distance.md)): both built, not run on a console | — | `culled_meshes` |
 | Clipping and the guard band | [vu1](vu1.md#clipping-and-the-guard-band) | VU1, EE | built, run on a console | [Architecture](../ARCHITECTURE.md#the-vector-unit-vu1); cut pieces stay on the CPU | — | `cpu_micros`, `cpu_meshes`, `cpu_reasons` |
 | The ground in tiles, negative scale applied | [vu1](vu1.md#cutting-the-ground-into-tiles-and-applying-negative-scale) | art, EE | partly built | the rule and counters; 0.3 ms *(console)*; the converter does not tile | — | `cpu_micros`, `cpu_reasons` |
 | Merging static pieces | [vu1](vu1.md#merging-static-pieces) | art, converter | partly built | by hand; `Mesh::repeated` (`render3d.rs:568`, *(PC)*); converter splitting: not built | **differs**: also in code | `collect_micros`, `vu1_meshes` |
@@ -184,8 +186,8 @@ offered to games) has three of them in its prototype; the evidence column says w
 | Loading and unloading with marks | [memory](memory-and-loading.md#loading-and-unloading-levels-with-marks) | EE | built, not run on a console | `Levels::switch_to` (`levels.rs:84`), `Scenes::unload_since` (`scene.rs:1626`); same to the byte *(PC)* | **differs**: marks on `Scenes`, `Display`, `Meshes` | `heap::used`, `free_texture_kb` |
 | Loading a part each frame | [memory](memory-and-loading.md#loading-a-part-each-frame) | EE | built, not run on a console | `Loading` (`scene.rs:919-937`), 64 KB parts | — | none for a read's time |
 | A reader thread | [memory](memory-and-loading.md#a-reader-thread) | EE, IOP | not built | searched `CreateThread` | — | none |
-| A level in tiles | [memory](memory-and-loading.md#a-level-in-tiles) | converter, EE | not built | one grid per level (`scene.rs:1929`) | — | — |
-| Streaming the world | [memory](memory-and-loading.md#streaming-the-world) | EE, IOP | not built | [Roadmap](../ROADMAP.md#levels-and-loading-unreleased-not-run-on-a-console-yet) | — | — |
+| A level in tiles | [memory](memory-and-loading.md#a-level-in-tiles) | converter, EE | built, not run on a console | `Tiles` (`tiles.rs`); tiles made in Blender, not cut by the converter | — | `TileStats` |
+| Streaming the world | [memory](memory-and-loading.md#streaming-the-world) | EE, IOP | built, not run on a console | `Tiles`: load and spawn radii, fixed slots, versions by distance; 103 KB heap and 2 KB video a 128 m tile, at most 1.3 to 4.4 ms loading a frame *(PC)*; no reader thread | — | `TileStats` |
 | Fixed pools | [memory](memory-and-loading.md#fixed-pools) | EE | partly built | fixed capacities inside features; no general pool | — | `Overlaps::dropped()` |
 | A budget per level, modules as features | [memory](memory-and-loading.md#a-budget-per-level-and-modules-as-features) | build, EE | partly built | cargo features and jobs; no per-level capacities | — | — |
 | Heavy work in the converter | [memory](memory-and-loading.md#doing-the-heavy-work-in-the-converter) | converter | partly built | palettes, VU1 layout, LOD names, automatic LOD versions, report; the collision grid is built on the console | — | build report |
@@ -234,8 +236,8 @@ and the web, none run on a console:
 | Piece | State | What was built | Still missing |
 |---|---|---|---|
 | 1. Collision queries | built, not run on a console | ball and capsule sweeps, closest point, overlaps, `CollisionStats`, a cell chosen by the converter (opt-in); `examples/sweeps` | a grid per tile; 100 rays timed on a console |
-| 2. Character and camera | built, not run on a console | `CharacterShape::Capsule` in three stages, `max_drop`, crouching with `room_to_stand`; `FollowCamera` tilt, aim, ball sweep, spring; `Hidden`; `examples/walker`. Driven by components: `MoveIntent`, `CharacterState`, `FaceMovement`, `MoveRelativeTo`, `WalkOn`, messages `Jumped`/`Landed`/`HeldAtLedge` (`motor.rs`, job rank `MOVE`); `examples/motor` | moving platforms; a ledge guard along diagonal edges |
+| 2. Character and camera | built, not run on a console | `CharacterShape::Capsule` in three stages, `max_drop`, crouching with `room_to_stand`; `FollowCamera` tilt, aim, ball sweep, spring; `Hidden`; `examples/walker`. Driven by components: `MoveIntent`, `CharacterState`, `FaceMovement`, `MoveRelativeTo`, `WalkOn`, messages `Jumped`/`Landed`/`HeldAtLedge` (`motor.rs`, job rank `MOVE`); `examples/motor`. From input as a component: `PlayerInput`, `ActionState`, `MoveFromAction` (`action_state.rs`); `examples/actors`. Sensors and following by component: `LineOfSight` with `Seen` and `SightChanged`, looks spread over frames by `every` (`sight.rs`), `GroundProbe`, `SpringFollow`, `Follow2d` (`follow.rs`); `examples/guards` | moving platforms; a ledge guard along diagonal edges |
 | 3. Pose tools, two-bone IK | built, not run on a console | `two_bone_ik`, `FootIk` at the job rank `POSE`; `examples/feet` | IK on a console; a rate by distance |
 | 4. Grab points | built, not run on a console | the converter writes ledges (`NoGrab`, `Ledge`); `Ledges::near`, `vault_check`; `examples/ledges` | ledges on moving objects |
 | 5. A body on a spring | built, not run on a console | `Spring`, `Climb` (along, up, over the top, let go), `HandIk`; `examples/climb` | climbing down, round corners, across gaps; a swinging body |
-| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`, aim assist (`Assist`, `FollowCamera::assist`; by property with `AimTarget` and `AimAssist`; not run on a console); `examples/targets`, `examples/aim`, `examples/aim-targets` | the surface type |
+| 6. Hit queries | partly built | rays, sweeps and areas against colliders, `HitFilter`, `HitOnce`, `View::aimed_at`, aim assist (`Assist`, `FollowCamera::assist`; by property with `AimTarget` and `AimAssist`; not run on a console); as components: `Hitbox`, `HitboxWindow`, `Health`, `Projectile`, `Launch`, `Shoot`, `AimProbe`, and reactions to hits (`SoundOnHit`, `BurstOnHit`, `FlashOnHit`, `KnockOnHit`, `DespawnOnDeath`) ([Hits](../hits.md); not run on a console); `examples/targets`, `examples/aim`, `examples/aim-targets`, `examples/hitboxes`, `examples/projectiles`, `examples/reactions` | the surface type |

@@ -394,6 +394,37 @@ A game that has no `Emitter` has none of this code in its program and does none 
 this work: the emitters' job and their drawing are put in place by the first emitter
 that is made.
 
+### Bursts that start themselves: reactions
+
+Sparks where a blade lands, dust under a foot, smoke where something died: a burst
+tied to something that happens. A component does it, with no system of the game:
+
+```rust
+let mut sparks = Emitter::new_3d(96);
+sparks.rate = 0.0;               // only bursts
+sparks.velocity = Vec3::Y * 3.0; // along its own +y
+sparks.spread = Spread::Cone(50.0);
+let sparks = commands.spawn(sparks).id();
+
+commands.entity(enemy).insert((BurstOnHit::new(sparks, 8), BurstOnDeath::new(smoke, 12)));
+commands.entity(hero).insert(BurstOnEvent::new("Step", dust, 4).at(left_foot));
+```
+
+| Component | Bursts when | Where |
+|---|---|---|
+| [`BurstOnHit`](reference.md#burstonhit) | the entity is hit | at the point of the hit, thrown off the surface |
+| [`BurstOnEvent`](reference.md#burstonevent) | its animation plays through an event of that name | where it is, or at another entity (a foot) |
+| [`BurstOnDeath`](reference.md#burstondeath) | its health reaches zero | where it stands, plus an offset |
+
+One emitter entity holds the particles of every burst of its kind, wherever they start:
+nothing is spawned for a burst. [`burst_at`](reference.md#burst_at) is the same for a
+burst of your own at any point, and `DespawnWhenFinished::particles()` removes an
+emitter's entity when its last particle has died.
+
+The guide is
+[Hits, section 14: Reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component);
+`examples/reactions` shows and checks them.
+
 ### Limits
 
 - **4096 particles** (`Emitter::MOST`) is the most one emitter can hold and the most
@@ -497,6 +528,17 @@ at one corner and "all fog" at another, and a straight blend between the two is 
 what the middle should look like. Give floors and long walls an edge every few metres
 (`examples/mist` uses ground pieces of four metres). A level cut into tiles for baked
 light is already fine.
+
+### 5. Pair it with a draw distance
+
+Fog hides the far end of the world; a [draw distance](draw-distance.md) stops drawing
+it. Together nothing is seen to appear: let the fog close a little before the distance
+at which things come back.
+
+```rust
+commands.insert_resource(DrawDistance::new(60.0));    // out from 66 m, back from 54 m
+commands.insert_resource(Fog::new(SKY, 30.0, 52.0));
+```
 
 ### How it works
 

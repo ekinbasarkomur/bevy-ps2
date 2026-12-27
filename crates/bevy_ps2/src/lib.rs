@@ -24,7 +24,8 @@
 //!   meshes from a distance ([`Lod`]), many copies of a mesh from one entity
 //!   ([`Instances`]), two animations mixed ([`AnimationBlend`]), events at moments in
 //!   an animation ([`AnimationEvent`]) and things that follow a bone
-//!   ([`BoneAttachment`]);
+//!   ([`BoneAttachment`]); the animation that goes with a state of the game's own
+//!   ([`AnimateByState`], and [`SpriteAnimByState`] for sprites);
 //! - **levels that come and go**: [`Levels`] unloads one level and loads the next a
 //!   part each frame ([`Loading`]), behind a loading screen; doors between them
 //!   ([`LevelExit`], [`Traveller`], [`PlaceAtSpawn`]) and what is going on as a phase
@@ -33,6 +34,11 @@
 //!   ([`Collider`], [`Overlaps`], triggers made in Blender) and a [`Character`] that
 //!   walks, climbs steps and jumps, by a call each frame or by itself from what a
 //!   [`MoveIntent`] says it wants, with a [`CharacterState`] to read;
+//! - **reactions**: what a thing does when it is hit, dies, steps or is entered, as
+//!   components: a sound ([`SoundOnHit`], [`SoundOnDeath`], [`SoundOnEvent`],
+//!   [`SoundOnEnter`]), particles ([`BurstOnHit`], [`BurstOnEvent`], [`BurstOnDeath`]),
+//!   a [`FlashOnHit`], a push ([`KnockOnHit`]) and clean-up ([`DespawnOnDeath`],
+//!   [`DespawnWhenFinished`]);
 //! - **sound**: the [`Audio`] resource plays [`Sound`]s through a small mixer, and music
 //!   from a file, with volume controls ([`Volumes`]) and fades; a [`SoundEmitter`] is a
 //!   sound at a place in the world;
@@ -91,8 +97,10 @@
 #![no_std]
 extern crate alloc;
 
+mod action_state;
 mod actions;
 mod aim;
+mod anim_states;
 mod animation;
 mod attach;
 mod audio;
@@ -101,6 +109,7 @@ mod billboard;
 mod camera;
 mod climb;
 mod collide;
+mod damage;
 #[cfg(any(feature = "debug", test))]
 mod debug;
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
@@ -108,8 +117,10 @@ extern crate std;
 
 #[cfg(not(any(target_arch = "mips64", target_arch = "wasm32")))]
 pub mod desktop;
+mod follow;
 mod grab;
 mod hands;
+mod hitbox;
 mod hits;
 mod ik;
 mod input;
@@ -123,8 +134,11 @@ mod lod;
 mod motor;
 mod options;
 mod particles;
+mod projectile;
 mod properties;
+mod ragdoll;
 mod random;
+mod reactions;
 mod record;
 mod render;
 mod render3d;
@@ -135,21 +149,28 @@ mod saves;
 mod scene;
 mod self_play;
 mod sheet;
+mod sight;
 mod skin;
 mod small_app;
 mod spring;
 mod store;
 mod sweep;
 mod text;
+mod tile_body;
 mod tilemap;
+mod tiles;
 mod time;
 mod timers;
 mod transform;
 pub mod tween;
 mod ui;
 
+pub use action_state::{ActionState, MoveFromAction, PlayerInput};
 pub use actions::{Action, ActionMap, Actions, Binding};
 pub use aim::{AimAssist, AimFrom, AimHelp, AimTarget};
+pub use anim_states::{
+    AnimateByState, ClipName, SpriteAnimByState, StateClip, StateFrames, StateKey,
+};
 pub use animation::{AnimationBlend, AnimationEvent, AnimationEvents};
 pub use attach::BoneAttachment;
 pub use audio::{Audio, SoundEmitter, SoundListener};
@@ -163,14 +184,18 @@ pub use climb::{Climb, ClimbInput, ClimbRules, ClimbState};
 pub use collide::{
     Character, CharacterShape, Collider, Hit, OverlapEnded, OverlapStarted, Overlaps, Shape,
 };
+pub use damage::{Damage, Died, Health, HitLanded, Hurt, Hurtbox, InLevel, Team};
 #[cfg(feature = "debug")]
 pub use debug::{
     DebugDraw, DebugKeys, DebugOverlay, DebugPlugin, DebugTime, FlyCamera, OverlayReadout,
+    draw_hit_areas,
 };
+pub use follow::{Follow2d, SpringFollow, spring_toward};
 pub use grab::{
     Climber, Grab, Ledge, LedgeMove, LedgePoint, LedgeRules, Ledges, Vault, vault_check,
 };
 pub use hands::HandIk;
+pub use hitbox::{AimProbe, Aimed, HitShape, Hitbox, HitboxWindow, PlacedHitbox};
 pub use hits::{
     Assist, AssistHelp, AssistPrefer, ColliderHit, FirstHit, HitFilter, HitOnce, HitStats,
 };
@@ -190,12 +215,21 @@ pub use motor::{
 };
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};
+pub use projectile::{
+    Launch, Magazine, OnHit, Projectile, ProjectileStopped, Shoot, Shot, StoppedBy,
+};
 pub use properties::{FromProperty, PropertyApp, PropertyComponents};
 pub use ps2_audio::{Group, MusicError, Playback, Sound, SoundId, Voice, Volumes};
 pub use ps2_gs::Region;
 pub use ps2_gs::Rgb as Color;
 pub use ps2_image::Image;
+pub use ragdoll::{Ragdoll, RagdollBody, RagdollBone, RagdollFrame, RagdollHinge};
 pub use random::Rng;
+pub use reactions::{
+    BurstOnDeath, BurstOnEvent, BurstOnHit, Cue, DespawnOnDeath, DespawnWhenFinished, Finishes,
+    FlashOnHit, HitSide, HitWhen, KnockOnHit, SoundOnDeath, SoundOnEnter, SoundOnEvent, SoundOnHit,
+    burst_at,
+};
 pub use record::{Recording, RecordingError};
 pub use render::{
     Blend, Camera2d, ClearColor, Display, DisplayMark, Flip, FrameStats, ImageError, Parallax,
@@ -216,12 +250,20 @@ pub use scene::{
 };
 pub use self_play::{self_play, self_play_asked};
 pub use sheet::{Frames, SpriteAnimation, SpriteAnimationFinished, SpriteSheet};
+pub use sight::{Ground, GroundProbe, LineOfSight, Seen, SightChanged, SightTarget, sees};
 pub use skin::Skin;
 pub use small_app::small_app;
 pub use spring::{Spring, SpringStep};
 pub use sweep::{CollisionStats, Nearest, SweepHit};
 pub use text::{Align, FontId, TextStyle, VAlign};
+pub use tile_body::{
+    Move2d, TileBody, TileBumped, TileContact, TileHit, TileJumped, TileKinds, TileLanded,
+    TileSide, TileSweep, sweep_tiles,
+};
 pub use tilemap::{TileMap, TileMapError};
+pub use tiles::{
+    PieceDespawned, PieceSpawned, TileCoord, TileLoaded, TileStats, TileUnloaded, Tiles,
+};
 pub use timers::{Cooldown, Delay};
 pub use tween::{Ease, Repeat, Tween};
 pub use ui::{
@@ -388,6 +430,11 @@ impl Plugin for Ps2Plugin {
         }
     }
 }
+
+// The draw distance, down here for the same reason as what follows: adding it moved no
+// line above.
+mod draw_distance;
+pub use draw_distance::{DrawDistance, DrawDistanceStats, DrawFrom, DrawWithin, OutOfDrawRange};
 
 // Last in the file, so that turning it off leaves every line number above (which panic
 // messages carry) as it was: a build without it is byte for byte the same.

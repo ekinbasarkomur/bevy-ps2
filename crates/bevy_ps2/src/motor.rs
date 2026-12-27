@@ -496,6 +496,32 @@ fn place(world: &World, entity: Entity) -> Option<(Vec3, Quat)> {
     }
 }
 
+/// `app.property::<MoveIntent>("MoveIntent")`: an intent that wants nothing yet, with
+/// the speeds of the numbers beside the property: `WalkSpeed`, `RunSpeed` and
+/// `CrouchSpeed` (metres a second; the usual ones unless set).
+impl crate::FromProperty for MoveIntent {
+    fn from_property(_: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let usual = MoveIntent::default();
+        Some(MoveIntent {
+            walk_speed: all.number("WalkSpeed").unwrap_or(usual.walk_speed),
+            run_speed: all.number("RunSpeed").unwrap_or(usual.run_speed),
+            crouch_speed: all.number("CrouchSpeed").unwrap_or(usual.crouch_speed),
+            ..usual
+        })
+    }
+}
+
+/// `app.property::<FaceMovement>("FaceMovement")`: the property's number is the turning
+/// speed in radians a second; a switch that is on (it arrives as 1) means the usual 10.
+impl crate::FromProperty for FaceMovement {
+    fn from_property(value: &crate::Value, _: &crate::Properties) -> Option<Self> {
+        Some(match value.number() {
+            Some(speed) if speed > 0.0 && speed != 1.0 => FaceMovement { turn_speed: speed },
+            _ => FaceMovement::default(),
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -839,5 +865,28 @@ mod tests {
         frames(&mut app, 3);
         assert!(intent(&mut app, walker).jump);
         assert_eq!(state(&app, walker), CharacterState::Idle);
+    }
+
+    #[test]
+    fn blender_properties_make_an_intent_and_its_turning() {
+        use crate::{FromProperty, Properties, Value};
+        use alloc::string::String;
+        let all = Properties(vec![
+            (String::from("WalkSpeed"), Value::Number(3.0)),
+            (String::from("RunSpeed"), Value::Number(5.0)),
+            (String::from("CrouchSpeed"), Value::Number(1.5)),
+        ]);
+        let on = Value::Number(1.0);
+        let intent = MoveIntent::from_property(&on, &all).unwrap();
+        assert_eq!(intent, MoveIntent::default().speeds(3.0, 5.0, 1.5));
+        let plain = MoveIntent::from_property(&on, &Properties::default());
+        assert_eq!(plain, Some(MoveIntent::default()));
+        // A switch is the usual turning; another number is radians a second.
+        assert_eq!(
+            FaceMovement::from_property(&on, &all),
+            Some(FaceMovement::default())
+        );
+        let slow = FaceMovement::from_property(&Value::Number(6.0), &all);
+        assert_eq!(slow, Some(FaceMovement { turn_speed: 6.0 }));
     }
 }

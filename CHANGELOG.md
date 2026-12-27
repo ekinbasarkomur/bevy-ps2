@@ -6,6 +6,10 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 
 ## [Unreleased]
 
+Large worlds: tiles streamed around the player, objects and props by distance, versions
+by distance. Built and checked on a PC and the web, and linked for the console; **none of it has run
+on a console yet**.
+
 ### Added
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,
   stiffness, gravity, damping, start, end, lay, collide, radius, friction }` on an
@@ -44,6 +48,81 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
   the crate, two ropes with the same parameters the same bit for bit every frame, ten
   frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
+- **A world in tiles (`Tiles`).** A resource: `Tiles::new("Tile_{x:02}x{y:02}", 512.0)`
+  loads the tiles (each an ordinary `LVL_`/`COL_` level, exported around its middle)
+  around the point given to `center_on` each frame, a part at a time within a time
+  budget (4 ms unless set), nearest first, and gives back those too far away, in any
+  order. Which tiles: a rectangle (`around`, `around_xy`) or a load radius. Names by a
+  pattern (`{x}`, `{y:02}`, with `origin` and `flip`) or a function (`named`); `limits`;
+  a missing file is the sea. `tiles.collision(&scenes)` answers rays, sweeps, the ground
+  and a `Character` across every loaded tile as one level; `tiles.ledges()` holds every
+  tile's grab points, without the false ones along tile edges (`seam_margin`). Messages
+  `TileLoaded` and `TileUnloaded`; `TileCoord`; counters in `TileStats`. Memory in fixed
+  slots: every tile and prop slot has its own stretch of video memory taken once, and the
+  heap each keeps is measured against a budget (`tile_budget`, `prop_budget`). Guide:
+  [Large worlds](docs/tiles.md); example `fields`. Not run on a console.
+- **Objects spawned and props loaded by distance.** Inside loaded tiles (or one level,
+  `Tiles::level(name)`), each top-level object is spawned within the spawn radius
+  (100 m unless set) and despawned beyond it, and each prop a `PropSpawn` places is read
+  within the load radius (or `prop_radius`) and given back beyond it, with a margin
+  (`hysteresis`, 8 m) and a few each frame (`spawns_per_frame`), nearest first. Blender
+  properties `SpawnRadius` and `LoadRadius` set one object's own. Messages
+  `PieceSpawned` and `PieceDespawned` with the object's number. Example `streaming`.
+  Not run on a console.
+- **Props in versions by distance.** `PROP_<name>`, `PROP_<name>_LOD1`,
+  `PROP_<name>_LOD2` ... (any number) are drawn by distance (`lod_distances`,
+  `prop_lods`, or the object's `PropLodDistances` property), with a margin so a version does
+  not flicker, and only the versions near their distance are in memory; beyond
+  `lod_hide` (or `LodHide`) nothing is drawn or loaded. A version not in yet is stood in
+  for by the nearest one that is. Example `lod`. Not run on a console.
+- `Lod` takes any number of meshes, and `Lod::hide_beyond(distance)` draws nothing
+  beyond the last one; `Lod::textures` gives each mesh its own texture, swapped with
+  it. From Blender names, `Rock_LOD1` to `Rock_LOD31`, each with its own material's
+  texture (the converter's smaller ones), and a `LodHide` property work.
+- `Scenes::keep_ledges()`, then `Scenes::ledges(level)` or `Ledges::of_level`: a
+  loaded level's grab points, read with the level instead of reading its `COL_` file
+  again (`Ledges::load` still works). A game that never calls `keep_ledges` has none
+  of this code.
+  `Ledges::translate` and `Ledges::drop_along_square`.
+- **Draw distance.** `DrawDistance { distance, hysteresis, from, flat, every }`, a
+  resource: nothing 3D farther than `distance` metres from the camera (or from an
+  entity or a point, `DrawFrom`) is drawn. It stays spawned and goes on moving,
+  animating and colliding; only its drawing stops, before any of its corners are worked
+  on. `DrawWithin { distance, radius }` on an entity is its own distance (farther for a
+  landmark, nearer for clutter, `DrawWithin::ALWAYS`), for it and everything under it;
+  without the resource only what carries one is limited. From Blender: the custom
+  property `DrawDistance` (metres, 0 for always) with `DrawRadius`, registered with
+  `app.property::<DrawWithin>("DrawDistance")`. The distance is measured to the nearest
+  point of a mesh's ball, never to its origin, so a large mesh the camera stands on is
+  at distance 0. What is too far carries the marker `OutOfDrawRange` (readable with
+  `Added`, `Without`, `RemovedComponents`) and nothing else: the game's own `Hidden` is
+  never touched. A thing leaves a little past the distance and returns a little inside
+  it (`hysteresis`, a tenth), each thing can be looked at once in `every` frames, and
+  what is spawned out of range is never drawn first. Covered: meshes, each copy of an
+  `Instances`, billboards, blob shadows, 3D emitters; not lights. With
+  `.resting_skins()` a skinned mesh out of range is not bent to its bones either, while
+  its animation goes on. `DrawDistanceStats` counts what was left out. Two jobs,
+  enlisted by the first `DrawDistance` or `DrawWithin`: a game with neither has none of
+  this code. (`docs/draw-distance.md`.) **Not run on a console yet.**
+- **Large meshes cut into pieces by the converter: `DrawCell`.** A mesh is drawn whole
+  or not at all, so one ground of 512 m is always drawn whole. With `DrawCell` (metres;
+  a custom property of the object, `DrawCell` in `assets/lod.toml` for the game, a
+  folder or a file, or `--draw-cell`), `tools/gltf2scene.py` cuts a mesh over a grid:
+  each triangle goes whole to the square its middle is in, and each piece is a mesh of
+  its own that the draw distance and the edge of the view leave out by itself. Nothing
+  is cut through and nothing is added. Left whole: meshes with bones, animated objects,
+  objects with levels of detail, and a mesh no larger than one square. 0, the default,
+  cuts nothing, and files converted before come out byte for byte the same. The build
+  prints the pieces and their triangles. `Mesh::ball()` gives a mesh's bounding ball.
+- **`examples/draw-distance`.** A camera flies 400 m across a ground of 512 m with a
+  draw distance of 60 m: 23 checks. Looking along the ground from one end, the frame has
+  8,701 triangles with the ground whole, 1,416 with pieces of 64 m, 655 with 32 m and
+  510 with 16 m (without a draw distance: 11,701, 9,831, 8,793, 8,354). In flight every
+  mesh out of its range is marked and none in range is, the piece under the camera is
+  always drawn, and a frame has 407 to 667 triangles from one end to the other. Movers
+  and an animated, skinned reed go on while not drawn; hovering at the edge changes
+  nothing; distances of an entity's own hold both ways, from code and from Blender;
+  what the game hid stays hidden in range. **Not run on a console yet.**
 - **Custom properties become components of the game's choosing.** A game says once
   which Blender custom property becomes which component: `app.property::<T>("Name")`
   for a component that implements `FromProperty` (made from the property's value and
@@ -72,6 +151,110 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   priority wins over closeness, stickiness keeps one of two equal targets while the
   view shakes (an entity without it flips every frame), removing either component stops
   the help. **Not run on a console yet.**
+- **Input as a component: `PlayerInput`, `ActionState`.** `PlayerInput(port)` on an
+  entity says which controller drives it; its `ActionState` is filled before `Update`
+  from that port's part of the action map and answers `pressed`, `just_pressed`,
+  `just_released`, `value` and `axis` for the entity, plus `held(action)` (seconds
+  down, still there in the frame it comes up) and `pressed_within(action, seconds)`
+  with `consume` (a buffered press, for jumps and attacks). An entity without a
+  `PlayerInput` is written by the game (`press`, `release`, `tap`, `set_axis`,
+  `set_value`, `release_all`), from the next frame on, so guards and demos go through
+  the same component and the same systems; a `Recording` played on a port reaches
+  whatever has that port. Removing `PlayerInput` lets every action go; inserting it
+  with another port hands the entity over. `Actions`, `ActionMap` and the fixed
+  keyboard layout are unchanged. New file `action_state.rs`; a game without the
+  components has none of the code (`hello`, `quads` and `rally` pass the size guard).
+  Guide: docs/input.md, "Input as a component: ActionState". **Not run on a console
+  yet.**
+- **Characters and players from Blender properties.** `Character` (`Radius`, `Height`,
+  `Step`, `Jump`), `MoveIntent` (`WalkSpeed`, `RunSpeed`, `CrouchSpeed`),
+  `FaceMovement` and `PlayerInput` (the property `Player`, 1 or 2) implement
+  `FromProperty`: `app.property::<Character>("Character")` and the like make them from
+  custom properties. `MoveFromAction`, `MoveRelativeTo` and `WalkOn` are not made from
+  properties yet. A game that registers none has none of the code.
+- **`MoveFromAction`.** `MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH)
+  .buffer(0.15)` writes the entity's `MoveIntent` from its `ActionState` after
+  `Update` and before the characters are walked: a player on foot with no system of
+  the game's, and the same for anything whose `ActionState` the game writes. With a
+  buffer, a jump pressed in the air shortly before landing is made on landing; one
+  press is one jump. **Not run on a console yet.**
+- **`examples/actors`.** Two characters on ports 1 and 2 and a robot the game steers,
+  all three by `ActionState` and `MoveFromAction`: no system reads a controller or
+  writes a `MoveIntent`. 16 checks, played by two `Recording`s: each port moves only
+  its own character, a press held ten frames is `just_pressed` once and `held` says
+  ten frames' time, the buffered jump is made and the unbuffered one lost, a character
+  whose `PlayerInput` is removed stands though its stick is pushed and then walks with
+  the other player's controller. **Not run on a console yet.**
+- **Line of sight by component: `LineOfSight`, `Seen`, `SightChanged`.** An entity
+  with a `LineOfSight` looks for a target: one entity (`LineOfSight::of(player)`) or
+  anything whose collider is on some layers (`of_layers(ENEMY)`, the nearest it can
+  see, kept for as long as it sees it). The fields are the question: `range`,
+  `half_angle` (a cone about the entity's −z; π is all round), `eye_height` and
+  `target_height`, `every` (looks once in so many frames, the viewers taking turns so
+  that the lines are spread over the frames), `memory` (seconds a lost target is still
+  remembered) and `blockers` (collider layers that block as the level's walls do). The
+  answer is in the entity's `Seen { target, point, distance, seconds_since }`, written
+  only when it is different; `SightChanged { viewer, target, visible }` is sent only
+  when `Seen::target` changes, so a memory holds the message back. `sees(level, eye,
+  facing, point, range, half_angle)` is the question alone. The message is made known
+  by the first `LineOfSight`; a game without one has none of the code (`hello`,
+  `quads` and `rally` are the same size as before on the console, and on the web but
+  for 5 bytes in `rally`). New file `sight.rs`; guide: docs/sight.md. **Not run on a
+  console yet.**
+- **`GroundProbe` and `Ground`.** The ground under an entity that is not a
+  `Character`: a line straight down into the level each frame, and
+  `Ground { found, height, normal, distance }` on the entity, written only when it is
+  different. For a crate laid along a slope, a shadow or a marker put on the ground, a
+  hovering car. **Not run on a console yet.**
+- **`SpringFollow` and `spring_toward`.** An entity's `Transform` follows another's
+  place plus an `offset` (in the world's axes, or the target's with `relative`) on a
+  spring: `stiffness`, and a `damping` where 1 is the engine's critically damped
+  `Spring`, less swings and more creeps, each by the exact solution so that it is the
+  same at any frame rate. For a drone, a pet, a floating marker, a camera of the
+  game's own. `spring_toward` is the arithmetic on a `Vec3`. New file `follow.rs`;
+  guide: docs/camera.md, "Following on a spring". **Not run on a console yet.**
+- **`Follow2d`.** The `Camera2d` follows an entity: a dead zone (a box the target moves
+  in without the picture moving), a top speed, limits and an offset on the screen.
+  Guide: docs/camera.md, "A 2D camera that follows", and docs/2d.md. **Not run on a
+  console yet.**
+- **Viewers and probes from Blender properties.** `LineOfSight` (a layer mask, with
+  `Range`, `Cone`, `EyeHeight`, `Memory`, `Every`, `Blockers`) and `GroundProbe` (the
+  reach, with `Lift`) implement `FromProperty`. A `LineOfSight` that looks for one
+  named object, and following by name, are not made from properties yet.
+- **`examples/guards`.** A state machine made of one component, the pattern for
+  per-entity behaviour: `enum Guard { Patrol, Chase, Search, Return }`, changed in one
+  system by `SightChanged`, a `Delay` and arriving; entered through `Changed<Guard>`;
+  acted out through `MoveIntent`. Round it a sentry that looks for a layer and is
+  blinded by a wall, eight cameras that take turns to look, a drone on a spring with
+  its shadow from a `GroundProbe`, a crate laid along a slope and a radar scrolled by
+  `Follow2d`. 21 checks, played by a `Recording`. **Not run on a console yet.**
+- **A body on a tile map: `TileBody` and `Move2d`.** A `TileBody { half_size, velocity,
+  gravity, max_fall, on }` is a box the engine moves against the solid tiles of the
+  tile maps, after `Update`: sideways and then up or down, looking at every cell on
+  the way, so no speed passes through a tile (a body at 800 pixels a frame stops at a
+  wall one tile thick). `Move2d` beside it is what the body wants, written by the game
+  for a player or by its own logic for anyone else: `wish`, `jump` (taken by the
+  engine), `jump_held`, `drop_through`, and as fields `speed`, `jump_speed`, `coyote`
+  (a jump still made just after an edge), `jump_buffer` (a press just before landing),
+  `variable_jump` with `jump_cut` (a tap is a hop), `climb_speed` and `acceleration`.
+  With `gravity` zero it is a body seen from above, moved both ways by `wish`.
+  `TileKinds` on the map's entity says which tile numbers are one-way platforms and
+  which are ladders. `TileContact` (`floor`, `ceiling`, `left`, `right`, `ledge_left`,
+  `ledge_right`, `ladder`, `climbing`) is written only when it is different, for
+  `Changed<TileContact>`; the messages `TileJumped`, `TileLanded { speed }` and
+  `TileBumped { side, tile, map, cell }` tell of the moments. `sweep_tiles` is the
+  move as a plain function (`TileSweep`, `TileHit`, `TileSide`). One job at the rank
+  `MOVE`, enlisted by the first `TileBody`, which also makes the messages known: a
+  game without one has none of the code (`hello`, `quads` and `rally` are byte for
+  byte the size they were). `TileMap::blocked` is unchanged. New file `tile_body.rs`;
+  guide: docs/2d.md, "A body on a tile map". **Not run on a console yet.**
+- **`examples/platformer`.** A level of tiles made in code and no question to the map
+  in the game: a hero by the controller (up through a plank, a tap and a held jump,
+  down through the plank, a jump four frames after the edge of a pit, a press before
+  landing, a ladder and its top, a drop, a post), an enemy that turns at a post and
+  at the pit, a crate, a stone and a dart that are stopped at any speed, and a bug in
+  a second map seen from above. 23 checks, played by a `Recording` on a clock of
+  1/50 s a frame, so the same on PAL and NTSC. **Not run on a console yet.**
 - **Characters moved by components: `MoveIntent`.** The game writes what a character
   wants (`wish`, a stick's two numbers; `run`, `jump`, `crouch`; the three speeds are
   fields) and the engine crouches and walks it on the level, after `Update` and before
@@ -102,6 +285,74 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `Recording`: the states seen once each and in order through
   `Changed<CharacterState>`, the messages counted, a `Character` without an intent
   left alone. **Not run on a console yet.**
+- **Hit areas, damage and projectiles, by components.** A game sets components and
+  reads messages; it asks no hit query and counts no targets itself.
+  - `Health { now, max, invulnerable, safe }` on a target with a `Collider`; `Damage
+    { amount, kind, knock }` carried by whatever hits; `Hurtbox` (a part of a body:
+    whose health, and a scale for the damage); `Team` (the same team does not hit
+    itself). Messages `HitLanded` (always), `Hurt` (a health went down), `Died` (once).
+  - `Hitbox`: a capsule, ball or box in its entity's own space that follows the entity
+    (a blade, a child of a bone). While `active` it is swept from last frame's place to
+    this frame's (the paths of its ends and up to `sweep` shapes between), so a fast
+    swing does not pass through a thin target; each target is hit once until it is
+    switched off and on again. `HitboxWindow` switches it: between two animation events
+    (`hit_on`, `hit_off`, any names) or for a stretch of time after `start()`.
+  - `Projectile` (velocity, gravity, radius, life, damage, filter; `OnHit::Stop`,
+    `Pierce(n)` or `Bounce(keep)`), moved as a swept ball against the level and the
+    colliders; `ProjectileStopped` says where it ended. `Launch` on a muzzle fires one;
+    a `Magazine` beside it reuses rounds made once, hidden while they wait.
+  - `Shoot` on a muzzle: a shot that arrives at once; `Shot` says where its line ended.
+  - `AimProbe` on a camera writes what is under the middle of the screen to `Aimed`.
+  - `InLevel(SceneId)` names the level whose walls they meet, for a level made in code.
+  - With the `debug` feature: `draw_hit_areas`, `DebugDraw::hitbox` and `::projectile`.
+  - From Blender: `Health`, `Team`, `Hitbox` and `HitboxWindow` implement
+    `FromProperty`, so `app.property::<Health>("Health")` and the like make them from
+    custom properties (`Invulnerable`; `HitLength`, `Damage`, `DamageKind`, `Knock`,
+    `Mask`; `HitboxWindowOff`). `Hurtbox` and the projectile components are not made
+    from properties yet.
+  Each job is enlisted by its component's `on_add` hook and the messages are registered
+  there too, so a game without these components has none of the code (`hello`, `quads`
+  and `rally` are within the size guard; registering the five messages in the plugin
+  instead made `quads` 49 KB larger). A system that reads one of the messages before
+  the first such component exists adds `app.add_message::<...>()`. New guide:
+  [Hits](docs/hits.md). **Not run on a console yet.**
+- **`examples/hitboxes`**: a figure made by the Blender pipeline whose blade hurts only
+  between the two events of its "Slash" animation; dummies in the arc (hit once a
+  swing; one dies on the third, one is safe for a second and a half after each hit), in
+  the follow-through and behind (untouched); and a blade turned 50 degrees a frame
+  whose swept hit area finds a 4 cm post that an unswept one misses. 12 checks. **Not
+  run on a console yet.**
+- **`examples/projectiles`**: six lanes: balls that stop at a target (three from a
+  magazine of two rounds, past a friend of the muzzle's team), go through two targets
+  and stop at the third, stop at a wall, are lobbed over a low wall and bounce to rest;
+  shots that arrive at once and stop at the wall. 17 checks. **Not run on a console
+  yet.**
+- **Animation from a state machine.** `AnimateByState<S>` goes on a character beside a
+  state component `S` of the game's own (an enum: `Idle`, `Walk`, `Run`,
+  `Jump { .. }`) and is a table from each state to an animation: by name or number,
+  with a speed, repeating or once, and the seconds the change takes (`StateClip`). The
+  game only writes the state; when it becomes another, the animation is cross-faded
+  with the entity's `AnimationBlend` (0.2 s unless set), or switched at once without
+  one. Writing the same state again restarts nothing. `StateKey` gives a state its
+  number, so a state that carries data decides what counts as a change. `pace`, a field
+  the game writes, scales the speed of `paced()` entries (a walk that keeps up with the
+  ground). A table with `on_layer(slot, mask)` drives a layer of the entity's
+  `AnimationLayers` instead of the whole body, so a second state machine (aiming or
+  not) animates the upper body over whatever the legs do. A change during a cross-fade
+  starts from whichever of the two animations has more than half the weight.
+  `SpriteAnimByState<S>` is the same for a `SpriteAnimation`: a table from a state to
+  frames of the sheet (`StateFrames`), shown in the frame the state changes. Jobs made
+  for each state type a game uses; a game that uses neither has none of the code.
+  **Not run on a console yet.**
+- **`examples/states`: two state machines and their tables.** A figure made by a script
+  (animations Idle, Walk, Run, Jump and Aim) with a `Move` and an `Upper` state written
+  from the controller and nothing else; a twin without the upper state; a sprite on the
+  same `Move`. Fifteen checks, played by a `Recording`: every state plays its
+  animation, nine changes begin nine cross-fades though the state is written every
+  frame, each fade lasts its set time within a frame, the paced walk plays at its pace,
+  the jump plays once and holds, the upper-body state never moves a bone outside its
+  mask, and the sprite shows a new state's first frame in the frame it changed. **Not
+  run on a console yet.**
 - **Aim assist.** `Assist::help(eye, yaw, pitch, targets, level, seconds)`: a target
   near the middle of the screen draws the aim onto itself, a share of the angle each
   frame (never past it), and the stick turns more slowly over it. Every number is a
@@ -128,7 +379,6 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `Cargo.toml`, `PS2_TEST_FRAMES` in the environment, or `--frames N` give it more, for a
   self-test that plays longer. When it gives up it says after how many frames.
   ([Testing](docs/testing.md#a-longer-self-test-on-the-web).)
-
 - **Level flow by components and messages** (`level_flow.rs`, beside `Levels`, which
   is unchanged). A door is a trigger with `LevelExit { to, at }`; who may use it
   carries `Traveller`; when the two begin to overlap the engine switches the level
@@ -144,7 +394,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   (the guide shows how). In Blender a door is an object with `Trigger`, `LevelExit`
   and `SpawnAt` properties, read with `LevelExit::from_properties`. One job, put on
   the list by the first `LevelExit` or `PlaceAtSpawn` or by `LevelFlowPlugin`; a game
-  that names none of them has none of the code. ([Levels and
+  that names none of them has none of the code. It runs in `PreUpdate`, right after
+  `Levels`' own job, so a level's things are on their spawn points the frame it
+  arrives and `Update` reads the messages the same frame. ([Levels and
   loading](docs/levels.md#7-level-flow-by-components-and-messages).) **Not run on a
   console yet.**
 - **`examples/doors`: level flow on its own.** Two small levels made by a script as
@@ -154,11 +406,83 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `States` enum go in order, each level goes while the fade covers the screen,
   `LevelLoaded` and `LevelUnloaded` name the levels in turn, the player stands on the
   spawn point each door names. **Not run on a console yet.**
+- **Reactions, by components**: what a thing does when something happens to it, with no
+  system of the game.
+  - Sounds: `SoundOnHit`, `SoundOnDeath`, `SoundOnEvent { event, .. }` (an animation
+    event by name: footsteps, swings) and `SoundOnEnter` (something begins to overlap
+    its collider). Each plays a `Cue { sound, volume, pitch_spread, group, priority }`
+    and counts in `played`.
+  - Particles: `BurstOnHit` (from the point of the hit, thrown along its normal),
+    `BurstOnEvent` (where the figure is, or `at` a foot) and `BurstOnDeath`. They burst
+    an `Emitter` entity that is made once and shared; nothing is spawned or allocated
+    for a burst. `burst_at(&mut emitter, count, point, along)` is the same for a game's
+    own bursts.
+  - `FlashOnHit { color, seconds }`: the entity's `Mesh3d`, `Quad` or `Sprite` in
+    another colour for a moment, then the old one back.
+  - `KnockOnHit { scale, drag, moves, velocity }`: pushed by the hit's `Damage::knock`;
+    moves the `Transform` itself, or with `.carried()` only keeps `velocity` for the
+    game's `Character::walk`.
+  - `DespawnOnDeath::after(seconds)`, and `DespawnWhenFinished` for a one-shot
+    `SoundEmitter`, `Emitter`, `SpriteAnimation` or `Delay` (or any component with the
+    new trait `Finishes`).
+  - `HitWhen { side, min_damage, kind }` on the four hit reactions: only some kinds of
+    damage, only so much or more, or the hits the entity lands (`HitSide::Attacker`).
+    Every reaction can answer for another entity with `.of(entity)`.
+  Each kind has its own job, enlisted by its component's `on_add` hook; none asks for
+  another feature's component, so a game has the code of the kinds it uses only
+  (`hello`, `quads` and `rally` are within the size guard). They run after `Update` and
+  answer a hit in the frame after it landed. Guide:
+  [Hits, section 14](docs/hits.md#14-reactions-sounds-sparks-and-clean-up-by-component),
+  with short sections in the audio and effects guides. From Blender: `KnockOnHit` and
+  `DespawnOnDeath` implement `FromProperty` (`KnockDrag`, `HitKind`, `MinDamage`
+  beside the first); the sounds, bursts and the flash are not made from properties
+  yet. **Not run on a console yet.**
+- **`examples/reactions`**: dummies hit by a swinging blade and by balls that thud,
+  spark at the point of the hit, blink and are pushed, and are gone half a second after
+  dying; one that answers only fire of 50 or more; a walker made by the Blender
+  pipeline whose "Walk" events play steps and puff dust at each foot; a post with a
+  trigger that chimes; a sound and a crate that remove themselves. 19 checks. **Not run
+  on a console yet.**
+- **Ragdolls, ropes and chains: `Ragdoll`, a body of points and sticks.** Moved by
+  Verlet's method a fixed step at a time (0.02 s, at most two a frame) and stopped by a
+  loaded level's collision; on a character, the points turn the bones of its scene after
+  the animations and blends and before `FootIk` and `HandIk` (a new job rank,
+  `jobs::SIMULATE`). The body is the game's data, a `RagdollBody`: points with their
+  sizes, sticks held exactly or only at a least share of their length, an optional trunk
+  held in its rest shape (`RagdollFrame` gives the body's up and across), hinges that bend
+  one way (`RagdollHinge`: knees, elbows, any number or none) and the bones the points
+  turn (`RagdollBone`: name, the two points, its parent in the table, the line that gives
+  its turn, its length). Fixed limits (48 points, 96 sticks, 8 hinges, 16 trunk points,
+  24 bones); the body is copied into the component, so it can be constants or made in
+  code; no allocation in a step. A game goes limp from the animated pose with a speed
+  (`Ragdoll::limp`, `go_limp`; the `AnimationPlayer` is stopped), reads and moves points
+  (`points`, `point_mut`, `set_point`, `move_by`), pins them (`pin`: the top of a rope),
+  takes the point nearest a line and drags it (`nearest_to_line`, `drag`, `let_go`),
+  pulls the body into a pose to get up (`pull_to`) and gives the bones back (`stop`). It
+  sleeps once still (`settled`): no cost until woken. Gravity, the shares of speed kept,
+  grip, rounds, step, sleep and the drag and pull shares are fields. Measured on a PC
+  (Apple M-series, release): 20 to 40 µs a step for a 17-point person; thrown down steps
+  forty ways it comes to rest in 250 steps (median, 531 the worst), every rigid stick
+  within 1 % at rest (0.71 % the worst) and about 5 % off (up to 15 %) while it tumbles.
+  **Not run on a console**; expected near a millisecond a step there. Based on the
+  ragdoll of the game FFNano, made general, with three additions that let a body come to
+  rest on steps: touching points held outside their surface in every round, a grip, and
+  a smoothed stillness with extra damping once nearly still. Guide:
+  [Ragdolls, ropes and chains](docs/collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks).
+- **`examples/ragdoll`**: a figure of boxes (made by `examples/ragdoll/make-assets.py`,
+  which also writes its rest points) goes limp at the top of four steps, tumbles down,
+  comes to rest, is dragged up by its head with R2 and the right stick, let go, and
+  pulled back to its feet with △, where its animation takes over; beside it a chain of
+  thirteen points made in code swings down from a pin and hangs, its end on the ground.
+  Scripted, 10 checks, passing on the PC and the web; compiles for the console, not run
+  on one.
 
 ### Documentation
 - New guide, [Ropes, chains and cables](docs/rope.md): the smallest rope, the four of
   the example line by line, a table of changes to try with what each one does
   (measured in the example), common mistakes, costs and limits.
+- New guide [Hits: hit areas, damage and projectiles](docs/hits.md), linked from the
+  collision guide's section on a swept blade.
 - Collision guide, section 3b: a swept blade (`hits_in_capsule` along the blade and
   along the path of its tip since last frame, with one `HitOnce` a swing), and aim
   assist.
@@ -184,13 +508,13 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   texture, bytes and distance, and warns when one is over its target; `--report` lists
   every object's versions. A model under its budget with no `LodLevels` is converted
   byte for byte as before (checked against every example's files). The engine's `Lod`
-  still takes four meshes and swaps only the mesh, so versions past `_LOD3` are drawn
-  as objects of their own and the smaller textures are not shown yet. Guide:
+  takes them all (up to `_LOD31` from names) and shows each version's own smaller
+  texture. Guide:
   [Automatic levels of detail](docs/lod.md).
 - **`examples/auto-lod`**: a statue of 20,160 triangles with a 512x512 texture, made by
   a script, cut to 2,000 triangles and three coarser versions (500, 160, 40; textures
   128, 64, 32), and a column whose version made by hand is kept beside one made
-  automatically; both slide away and back. 8 checks, passing on the PC and the web;
+  automatically; both slide away and back; each version drawn with its own texture. 9 checks, passing on the PC and the web;
   the converted files are checked by `python3 tools/lod.py --self-test` (also in CI).
   Compiles for the console, **not run on one**.
 - **Animation layers: another animation on part of the body.** `AnimationLayers` goes on
@@ -210,8 +534,9 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
 - **`examples/layers`**: five copies of a figure made by `examples/layers/make-assets.py`
   ("Walk", "Aim", "Breathe"); every frame the bones under a mask from "Torso" are the
   "Aim" alone's, the others the "Walk" alone's, a layer at weight 0 is the walk exactly,
-  and an additive breath turns the torso about its x axis only. 8 checks, passing on the
-  PC and the web; compiles for the console, not run on one.
+  and an additive breath turns the torso about its x axis only; three more copies lose
+  their layer (eased out, at once, stopped) and must then be the walk alone exactly. 9
+  checks, passing on the PC and the web; compiles for the console, not run on one.
 - **Fog on the vector unit.** The two vector-unit programs with fog and moving texture
   points (`mesh_fog.vsm`, `mesh_lit_fog.vsm`) are assembled, and on a console a game
   with a `Fog` now draws its fogged meshes there instead of on the main CPU: the first
@@ -232,22 +557,6 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   the thick one under coloured lights. 11 checks (each block against the graphics
   chip's mix for its distance), passing on the PC and the web; links for the console,
   not run on one.
-
-### Changed
--- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
-  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
-- `examples/vu1test` loads the fog programs and compares them on a console (two checks
-  more on a PC, six more on a console).
-- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
-- A console game with fog grows by the two programs and the code that sends batches to
-  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
-  (the renderer now decides at run time whether a fogged mesh can go to the vector
-  unit).
-
-### Fixed
-
-- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
 - **Everything documented, and a check that keeps it so.** New pages:
   [Every example](docs/examples.md) (all 65: what it shows, a picture, how to run it,
   its controls, its checks, whether it has run on a console) and
@@ -265,6 +574,49 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   not in the README's tables and the examples' index, when a custom property the
   loader or the converter reads is not in `docs/BLENDER.md`, or when a cargo feature or
   an environment variable is not in `docs/settings.md`. No behaviour changed.
+
+### Changed
+- **Breaking:** `Lod` is no longer `Copy` (it holds a list of any length); it is still
+  `Clone`. `Lod::LEVELS` stays, but is no longer a limit.
+- **Breaking (small):** `Ledges::iter()` is a plain `Iterator`, no longer an
+  `ExactSizeIterator` (`len()` still says how many).
+- Levels loaded by `Tiles` use the lookup cell the converter chose for them, whatever
+  the game's own setting.
+- Release builds compile each crate as one piece (`codegen-units = 1`). Programs are 5 to 7 % smaller (console `rally` 2,163,653 → 2,004,677 bytes, web 2,209,403 → 2,109,226), and a game no longer changes size when a module it does not use is added, which the size guard used to see as up to 10 KB either way. Builds take longer. The size guard's recorded figures are lowered to match. Not measured on a console: the frame's time.
+- `ps2_gs::vu1::fog_ready()` is gone: ask the `Vu1` (`Vu1::fog_ready`), after
+  `Vu1::load_fog_programs`. On PC and web both do nothing and say yes.
+- `examples/vu1test` loads the fog programs and compares them on a console (two checks
+  more on a PC, six more on a console).
+- `tools/build-vu.sh` runs on a Mac as well (its size count used GNU `stat`).
+- A console game with fog grows by the two programs and the code that sends batches to
+  them; `quads`, which has scenes and so the moving-texture code, grew by 512 bytes
+  (the renderer now decides at run time whether a fogged mesh can go to the vector
+  unit).
+
+### Fixed
+- **In the PC's window the mouse now turns the camera without end** (macOS and Windows).
+  The window library cannot hold the pointer, so at the screen's edge the mouse used to
+  stop turning the right stick. Now, while the game has the mouse (after a click, until
+  Escape) and its window is in front, the cursor is put back at the window's centre
+  whenever it is more than an eighth of the window from it, with the system's own call
+  (CoreGraphics `CGWarpMouseCursorPosition` on macOS, `SetCursorPos` on Windows, through
+  `extern "C"`, no new crate), and only the player's movement counts, never the jump
+  (`desktop/recentre.rs`, six unit tests of the arithmetic). Linux is as before. Desktop
+  code only: console and web builds, the tests' runs (no window, the mouse never taken)
+  and the reference pictures are untouched (quads 0x3d83e41d on PC). Checked on this Mac:
+  the tests, a 90-frame window run, and the system calls themselves (a warp to where the
+  cursor already was succeeds); and a person tried it with a real mouse on a Mac
+  (`./x pc cameras --run`) and reported that it works. Windows only type-checked, not run.
+- Collision in a level wider than the lookup grid (64 cells a side: 256 m at 4 m cells, 512 m at 8 m): beyond the 64th cell the lookups took a place for outside the level, so a character there fell through the ground (found by FFNano with a 1536 m world: 38 of 53 checks failed). The cells now grow to cover the level. The converter warns about such a level, with the triangles in its fullest cell, and stops the build over 65 535 collision triangles instead of dropping the rest silently.
+- **A layer that went out left its last pose on bones only it moved.** When a layer of
+  an `AnimationLayers` came to weight 0 or was stopped, a masked bone that the
+  animation under it does not move (the head, in a walk that only moves limbs) kept the
+  layer's last pose: a few ten-thousandths after an eased fade, the whole pose after
+  `hold(0.0)`, a fade of no seconds or `stop()`. Such bones are now put back to how
+  they stand in the file in the frame the layer goes out, and likewise the bones of a
+  mask that is replaced. A layer that stays out costs nothing more. Found by
+  `examples/states`; `examples/layers` has a check for it. (Layers are new in this
+  release: no released version had the fault.)
 
 ## [0.12.0] - 2026-12-20
 

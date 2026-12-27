@@ -155,6 +155,24 @@ impl Texture {
     }
 }
 
+/// What takes a texture's blocks from a stretch set by [`Screen::set_texture_arena`].
+pub(crate) type TakeFromArena = fn(&mut Screen, u32, u32, u32) -> u32;
+
+fn take_from_arena(screen: &mut Screen, blocks: u32, width: u32, height: u32) -> u32 {
+    let Some((next, end, _)) = &mut screen.arena else {
+        return 0;
+    };
+    assert!(
+        blocks <= *end - *next,
+        "out of a stretch of video memory: {width}x{height} texture needs {} KB, {} KB left (a tile's or a prop's slot: see Tiles)",
+        blocks.div_ceil(4),
+        (*end - *next) / 4
+    );
+    let start = *next;
+    *next += blocks;
+    start
+}
+
 impl Screen {
     /// Blocks of video memory (256 bytes each) not yet used by the screen buffers and textures.
     pub fn free_texture_blocks(&self) -> u32 {
@@ -240,9 +258,37 @@ impl Screen {
         let _ = mark.far;
     }
 
+    /// Takes `blocks` of video memory off the stack of textures for good (until a
+    /// [`Screen::free_textures_since`] from before it) and returns the first: a stretch
+    /// that [`Screen::set_texture_arena`] can later fill and empty again by itself, in
+    /// any order with other stretches. Panics if the memory cannot hold it.
+    pub fn reserve_texture_blocks(&mut self, blocks: u32) -> u32 {
+        let arena = self.arena.take();
+        let start = self.take_blocks(blocks, blocks, 1);
+        self.arena = arena;
+        start
+    }
+
+    /// From now on, until set to `None`, textures are uploaded into the stretch of video
+    /// memory from block `next` to block `end` (one made by
+    /// [`Screen::reserve_texture_blocks`]), not onto the stack. A texture that does not
+    /// fit in what is left of it panics. To empty the stretch, set it again from its start.
+    pub fn set_texture_arena(&mut self, arena: Option<(u32, u32)>) {
+        self.arena = arena.map(|(next, end)| (next, end, take_from_arena as TakeFromArena));
+    }
+
+    /// The stretch textures are uploaded into now, if one is set: its next free block
+    /// and its end.
+    pub fn texture_arena(&self) -> Option<(u32, u32)> {
+        self.arena.map(|(next, end, _)| (next, end))
+    }
+
     /// Takes `blocks` of video memory for a `width` x `height` image, or panics if the
     /// PS2's 4 MB cannot hold it.
     fn take_blocks(&mut self, blocks: u32, width: u32, height: u32) -> u32 {
+        if let Some((_, _, take)) = self.arena {
+            return take(self, blocks, width, height);
+        }
         // PC and web, started with more video memory than a PS2 has: what does not fit the
         // first 4 MB goes past them. (The two parts are not one piece: the depth buffer
         // lies between, so a texture is wholly in one or the other.)
