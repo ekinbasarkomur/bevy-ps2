@@ -13,3 +13,8 @@ bevy_app = { version = "0.20", default-features = false }
 bevy_ecs = { version = "0.20", default-features = false }
 bevy_transform = { version = "0.20", default-features = false }
 bevy_math = { version = "0.20", default-features = false }
+
+[features]
+# The timing run instead of the flight: one line of microseconds for each draw distance
+# and size of piece (docs/draw-distance.md, "What it costs"; src/measure.rs).
+measure = []

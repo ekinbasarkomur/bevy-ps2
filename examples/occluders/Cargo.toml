@@ -22,3 +22,6 @@ default = ["debug"]
 # left out to the box that hides it; □ shows and hides them. Built without it
 # (`--no-default-features`) the example is the same, without the lines.
 debug = ["bevy_ps2/debug"]
+# The timing run instead of the walk: one line of microseconds for each place with
+# occlusion off, with eight occluders and with four (docs/occluders.md; src/measure.rs).
+measure = []

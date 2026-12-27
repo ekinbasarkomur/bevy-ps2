@@ -33,7 +33,11 @@
 //!
 //! On the console and in the tests, for the first [`CHECK_FRAME`] frames a script
 //! presses, so that the automatic checks see the same thing on every machine.
+//!
+//! Built with `--features=measure`, blasts go off one after another instead and the run
+//! prints the microseconds of the frame each goes off in (`src/measure.rs`).
 #![no_std]
+#![cfg_attr(feature = "measure", allow(dead_code))]
 extern crate alloc;
 use alloc::{format, vec::Vec};
 use bevy_app::prelude::*;
@@ -48,6 +52,9 @@ use bevy_ps2::{
 };
 use bevy_transform::components::Transform;
 use ps2_rt::{println, test::Checks};
+
+#[cfg(feature = "measure")]
+mod measure;
 
 ps2_rt::entry!(main);
 
@@ -213,10 +220,14 @@ fn main() {
     // properties become the engine's components of the same names.
     .property::<Health>("Health")
     .property::<BlastOnDeath>("BlastOnDeath")
-    .add_systems(Startup, setup)
-    .add_systems(Update, (dress, act, burn_fuses, swing, record, hud).chain())
-    .add_systems(First, checks);
-    #[cfg(feature = "debug")]
+    .add_systems(Startup, setup);
+    #[cfg(not(feature = "measure"))]
+    app.add_systems(Update, (dress, act, burn_fuses, swing, record, hud).chain())
+        .add_systems(First, checks);
+    // (For the times in the documentation only: see `src/measure.rs`.)
+    #[cfg(feature = "measure")]
+    app.add_systems(Update, dress).add_plugins(measure::plugin);
+    #[cfg(all(feature = "debug", not(feature = "measure")))]
     {
         app.add_plugins(bevy_ps2::DebugPlugin)
             .add_systems(Update, (bevy_ps2::draw_blasts, bevy_ps2::draw_hit_areas));

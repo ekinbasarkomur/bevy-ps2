@@ -21,3 +21,6 @@ default = ["debug"]
 # areas (`draw_blasts`, `draw_hit_areas`). Built without it (`--no-default-features`)
 # the example is the same, without the lines.
 debug = ["bevy_ps2/debug"]
+# The timing run instead of the script: the microseconds of the frame a blast goes off in
+# and of those round it (docs/blast.md, "What it costs"; src/measure.rs).
+measure = []

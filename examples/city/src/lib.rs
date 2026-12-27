@@ -36,7 +36,11 @@
 //! (`src/tour.rs`), and the checks then look at what happened. In the PC's window and
 //! on the web page the player is yours from the start; F1 (or "Play by itself" on the
 //! page) starts the tour.
+//!
+//! Built with `--features=measure`, the player stands still instead and the run prints
+//! the microseconds of a frame for each setting (`src/measure.rs`).
 #![no_std]
+#![cfg_attr(feature = "measure", allow(dead_code))]
 extern crate alloc;
 use alloc::format;
 use bevy_app::prelude::*;
@@ -53,6 +57,8 @@ use bevy_transform::components::Transform;
 use ps2_rt::println;
 
 pub mod kinds;
+#[cfg(feature = "measure")]
+mod measure;
 #[cfg(feature = "shots")]
 mod shots;
 mod tour;
@@ -89,7 +95,10 @@ pub(crate) const PROP_HEAP_KB: u32 = 256;
 
 const SKY_TOP: Color = Color(96, 140, 200);
 const HAZE: Color = Color(176, 196, 214);
+#[cfg(not(feature = "measure"))]
 pub(crate) const START: Vec3 = Vec3::new(0.0, 0.0, 5.0);
+#[cfg(feature = "measure")]
+pub(crate) const START: Vec3 = measure::CORNER;
 
 /// What the d-pad has chosen.
 #[derive(Resource, Clone, Copy, PartialEq, Debug)]
@@ -173,10 +182,15 @@ fn main() {
         // Each block's coarser versions (`Block_LOD1`, and the rotunda's made by the
         // converter) become a `Lod` on the block when it is spawned.
         .add_systems(Update, bevy_ps2::lods_from_names)
-        .add_systems(Startup, setup)
-        .add_systems(Update, (arrive, follow, keys, apply, count, hud).chain())
+        .add_systems(Startup, setup);
+    #[cfg(not(feature = "measure"))]
+    app.add_systems(Update, (arrive, follow, keys, apply, count, hud).chain())
         // The tour and the checks: `src/tour.rs`.
         .add_plugins(tour::plugin);
+    // (For the times in the documentation only: see `src/measure.rs`.)
+    #[cfg(feature = "measure")]
+    app.add_systems(Update, (arrive, follow, apply).chain())
+        .add_plugins(measure::plugin);
     // (For the documentation's pictures only: see `src/shots.rs`.)
     #[cfg(feature = "shots")]
     app.add_plugins(shots::plugin);
