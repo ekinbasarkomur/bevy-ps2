@@ -583,7 +583,7 @@ pub(crate) fn ball_triangle(
 
 /// [`ball_triangle`] for a ball that does not overlap the triangle at the start.
 #[inline]
-fn moving_ball_triangle(
+pub(crate) fn moving_ball_triangle(
     p: Vec3A,
     d: Vec3A,
     radius: f32,

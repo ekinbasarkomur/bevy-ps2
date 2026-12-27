@@ -1102,27 +1102,42 @@ impl Ragdoll {
         mask
     }
 
-    /// One round over the sticks.
+    /// One round over the sticks. (The dearest loop of a step: with the FPU's operations
+    /// by name, see [`ps2_rt::float`].)
+    #[optimize(speed)]
     fn keep_sticks(&mut self) {
-        for k in 0..self.stick_count as usize {
-            let stick = self.sticks[k];
+        use ps2_rt::float::{add, div, mul, sub};
+        for stick in &self.sticks[..self.stick_count as usize] {
             let (a, b) = (stick.a as usize, stick.b as usize);
-            let (wa, wb) = (self.weight(a), self.weight(b));
-            if wa + wb == 0.0 {
-                continue;
-            }
-            let gap = self.now[b] - self.now[a];
-            let squared = gap.length_squared();
-            if squared < 1e-12 {
-                continue;
-            }
-            if !stick.rigid && squared >= stick.length * stick.length {
+            let (from, to) = (self.now[a], self.now[b]);
+            let gap = [sub(to.x, from.x), sub(to.y, from.y), sub(to.z, from.z)];
+            let squared = add(
+                add(mul(gap[0], gap[0]), mul(gap[1], gap[1])),
+                mul(gap[2], gap[2]),
+            );
+            if squared < 1e-12 || (!stick.rigid && squared >= mul(stick.length, stick.length)) {
                 continue;
             }
             let length = sqrt(squared);
-            let fix = gap * ((length - stick.length) / (length * (wa + wb)));
-            self.now[a] += fix * wa;
-            self.now[b] -= fix * wb;
+            // Half the error each, or all of it to the one that is not pinned.
+            let free = [a, b].map(|i| self.pinned & (1 << i) == 0);
+            let over = match free {
+                [true, true] => add(length, length),
+                [false, false] => continue,
+                _ => length,
+            };
+            let share = div(sub(length, stick.length), over);
+            let fix = gap.map(|part| mul(part, share));
+            if free[0] {
+                self.now[a] = Vec3A::new(
+                    add(from.x, fix[0]),
+                    add(from.y, fix[1]),
+                    add(from.z, fix[2]),
+                );
+            }
+            if free[1] {
+                self.now[b] = Vec3A::new(sub(to.x, fix[0]), sub(to.y, fix[1]), sub(to.z, fix[2]));
+            }
         }
     }
 

@@ -11,13 +11,18 @@
 //! tests on the same triangles. A question that reaches out of the box, or a level with
 //! more triangles near the body than there is room for, is asked of the level itself.
 use crate::scene::{Collision, FLOOR, closest_point};
-use crate::sweep::ball_triangle;
+use crate::sweep::{ball_triangle, moving_ball_triangle};
 use bevy_math::{Vec3, Vec3A};
 use core::mem::MaybeUninit;
-use ps2_rt::float::sqrt;
+use ps2_rt::float::{add, mul, sqrt, sub};
 
 /// The most triangles kept. (Nine kilobytes on the stack, touched only as far as filled.)
 const ROOM: usize = 64;
+
+#[inline(always)]
+fn dot(a: Vec3A, b: Vec3A) -> f32 {
+    add(add(mul(a.x, b.x), mul(a.y, b.y)), mul(a.z, b.z))
+}
 
 /// A triangle, and what every question would work out about it again.
 #[derive(Clone, Copy)]
@@ -168,16 +173,30 @@ impl<'a> Near<'a> {
         let along = to - from;
         let mut best: Option<(f32, Vec3A, Vec3A)> = None;
         self.meeting(low, high, |triangle| {
-            // Farther from the triangle's plane than its radius all the way, on one side
-            // of it: it cannot touch. (With a hair of slack.)
-            let height = (from - triangle.corners[0]).dot(triangle.unit);
-            let end = height + along.dot(triangle.unit);
-            let far = radius + 1e-4;
-            if (height > far && end > far) || (height < -far && end < -far) {
+            let limit = best.map_or(1.0, |(time, ..)| time);
+            // How far its middle is from the triangle's plane, and how fast it comes
+            // nearer.
+            let [corner, ..] = triangle.corners;
+            let height = dot(from - corner, triangle.unit);
+            let nearing = -dot(along, triangle.unit);
+            let (height, nearing) = if height < 0.0 {
+                (-height, -nearing)
+            } else {
+                (height, nearing)
+            };
+            // (With a hair of slack.)
+            let clear = height > radius + 1e-4;
+            // It cannot touch the triangle before it reaches the plane: not at all, or
+            // not before what it touches already.
+            if clear && sub(height, radius) >= mul(nearing, limit) {
                 return true;
             }
-            let limit = best.map_or(1.0, |(time, ..)| time);
-            if let Some((time, point)) = ball_triangle(from, along, radius, triangle.corners, limit)
+            let found = if clear {
+                moving_ball_triangle(from, along, radius, triangle.corners, limit)
+            } else {
+                ball_triangle(from, along, radius, triangle.corners, limit)
+            };
+            if let Some((time, point)) = found
                 && best.is_none_or(|(known, ..)| time < known)
             {
                 best = Some((time, point, triangle.unit));
@@ -232,5 +251,87 @@ impl<'a> Near<'a> {
             }
         }
         centre
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec::Vec;
+
+    /// A floor of `side` × `side` squares of a metre, and steps going up along x from the
+    /// middle, 0.4 m each.
+    fn steps(side: usize) -> Collision {
+        let mut triangles: Vec<[Vec3; 3]> = Vec::new();
+        let mut quad = |a: Vec3, b: Vec3, c: Vec3, d: Vec3| {
+            triangles.extend([[a, b, c], [a, c, d]]);
+        };
+        for i in 0..side * side {
+            let (x, z) = ((i % side) as f32, (i / side) as f32);
+            let up = (x - side as f32 / 2.0).max(0.0) * 0.4;
+            let at = |dx: f32, y: f32, dz: f32| Vec3::new(x + dx, y, z + dz);
+            quad(
+                at(0.0, up, 0.0),
+                at(0.0, up, 1.0),
+                at(1.0, up, 1.0),
+                at(1.0, up, 0.0),
+            );
+            quad(
+                at(0.0, up - 0.4, 0.0),
+                at(0.0, up - 0.4, 1.0),
+                at(0.0, up, 1.0),
+                at(0.0, up, 0.0),
+            );
+        }
+        // (One cell, so that both go through the triangles in the same order: of two walls
+        // the one met first pushes first, and in two cells one pushes twice.)
+        Collision::from_triangles_with_cell(triangles, 32.0)
+    }
+
+    #[test]
+    fn the_answers_are_the_levels_own() {
+        // Few triangles; and more than there is room for, where the level is asked.
+        for (side, kept) in [(4, true), (12, false)] {
+            let level = steps(side);
+            let size = side as f32;
+            let near = Near::gather(
+                &level,
+                Vec3A::splat(-1.0),
+                Vec3A::new(size + 1.0, 4.0, size + 1.0),
+            );
+            assert_eq!(near.count > 0, kept);
+            let mut seed = 7u32;
+            let mut random = |to: f32| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (seed >> 8) as f32 / 16_777_216.0 * to
+            };
+            let (mut hits, mut pushed) = (0, 0);
+            for _ in 0..4000 {
+                let from = Vec3A::new(random(size), random(1.5), random(size));
+                let by = Vec3A::new(random(0.6), random(0.6), random(0.6)) - 0.3;
+                let radius = 0.03 + random(0.15);
+                let own = level.sweep_ball(from.into(), (from + by).into(), radius);
+                let ours = near.sweep_ball(from, from + by, radius);
+                assert_eq!(own.is_some(), ours.is_some(), "{from} by {by}, {radius}");
+                if let (Some(own), Some(ours)) = (own, ours) {
+                    hits += 1;
+                    // (Where it stops. Which way it is pushed can differ when it starts
+                    // in two surfaces at once: whichever is looked at first.)
+                    let off = ours.centre.distance(own.centre.into());
+                    assert!(off < 1e-4, "{from} by {by}, {radius}: {off} apart");
+                    if own.time > 0.0 {
+                        assert!(ours.normal.distance(own.normal.into()) < 1e-2);
+                    }
+                }
+                let own = level.push_out(from.into(), radius);
+                let ours = near.push_out(from, radius);
+                pushed += (ours != from) as u32;
+                assert!(
+                    ours.distance(own.into()) < 1e-4,
+                    "{from}, {radius}: {own} {ours}"
+                );
+            }
+            assert!(hits > 200 && pushed > 50, "{hits} hits, {pushed} pushed");
+        }
     }
 }
