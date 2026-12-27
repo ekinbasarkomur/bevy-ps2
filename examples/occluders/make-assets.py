@@ -16,11 +16,13 @@ The level, as Blender would export it, with custom properties on its objects (gl
     Arch          (nothing)                 two pillars and a beam across the east end
                                             of the street. One can see through it, so
                                             it is no occluder
-    Silo          DrawDistance = 120        an eight-sided tower beyond the arch: not a box
-    Silo.Core     Occluder = 1,             a plain box modelled inside the silo. It
-                  OccluderOnly = 1,         gives the silo's occluder and is never drawn.
-                  DrawDistance = 120        It has the silo's own draw distance, so that
-                                            it stops hiding when the silo is not drawn
+    Silo          DrawDistance = 60         an eight-sided tower beyond the arch, 24 m
+                                            across: not a box
+    Silo.Core     Occluder = 1,             a plain box modelled inside the silo, 15 m
+                  OccluderOnly = 1,         square. It gives the silo's occluder and is
+                  DrawDistance = 60         never drawn. It has the silo's own draw
+                                            distance, so that it stops hiding when the
+                                            silo is not drawn
 
 `Occluder`, `OccluderMargin` and `OccluderOnly` are for the game, which registers
 `Occluder` as the component of the same name, and `DrawDistance` as `DrawWithin`.
@@ -208,9 +210,9 @@ def level():
     # The silo beyond it, and the box inside it that is its occluder.
     # (Both are drawn, and used, from the same distance: a box that stands for something
     # must stop hiding when that thing is no longer drawn.)
-    add("Silo", prism(8, 8.0, -SUNK, 20.0), 4, (130.0, 0.0, 0.0), {"DrawDistance": 120})
-    core = {"Occluder": 1, "OccluderOnly": 1, "DrawDistance": 120}
-    add("Silo.Core", box((-5.0, -SUNK, -5.0), (5.0, 19.5, 5.0)), 4, (130.0, 0.0, 0.0), core)
+    add("Silo", prism(8, 12.0, -SUNK, 24.0), 4, (130.0, 0.0, 0.0), {"DrawDistance": 60})
+    core = {"Occluder": 1, "OccluderOnly": 1, "DrawDistance": 60}
+    add("Silo.Core", box((-7.5, -SUNK, -7.5), (7.5, 23.5, 7.5)), 4, (130.0, 0.0, 0.0), core)
     materials = [
         ("Ground", [1.0, 1.0, 1.0, 1.0]),
         ("Brick", [0.62, 0.42, 0.34, 1.0]),

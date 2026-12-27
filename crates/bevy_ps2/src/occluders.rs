@@ -652,6 +652,20 @@ impl Edge {
     }
 }
 
+/// Every mesh, with what says whether it is tested.
+type Parts<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static GlobalTransform,
+        &'static Mesh3d,
+        Has<Occluded>,
+        Has<OutOfDrawRange>,
+        Has<Skin>,
+    ),
+>;
+
 /// What [`occlude`] reads. Nothing here is changed through it: the job takes what it
 /// changes out of the world first, so that it can read the game's meshes beside these.
 /// (Every query here is of a type nothing else in the engine asks for: see
@@ -681,19 +695,7 @@ type Reading<'w, 's> = (
             Has<OutOfDrawRange>,
         ),
     >,
-    Query<
-        'w,
-        's,
-        (
-            Entity,
-            &'static GlobalTransform,
-            &'static Mesh3d,
-            Has<Occluded>,
-            Has<OutOfDrawRange>,
-            Has<Skin>,
-        ),
-    >,
-    Query<'w, 's, (&'static GlobalTransform, Has<Occluded>, Has<Occluder>)>,
+    Parts<'w, 's>,
 );
 
 /// What the job changes of the renderer's: the copies of meshes and the list of what
@@ -704,6 +706,8 @@ struct Lists {
     hidden: Vec<Entity>,
     bent: Vec<crate::skin::Bent>,
     aspect: f32,
+    /// Where things are hidden from, when that is not the camera.
+    elsewhere: Option<Vec3>,
 }
 
 /// The job: chooses the frame's occluders, marks what is wholly behind one with
@@ -725,11 +729,21 @@ fn occlude(world: &mut World, state: &mut State, _: Duration) {
         hidden: core::mem::take(&mut display.extra.hidden),
         bent: core::mem::take(&mut display.extra.bent),
         aspect: display.aspect().ratio(),
+        elsewhere: None,
     };
     display.extra.drop_hidden = Some(crate::render3d::drop_hidden);
     let mut stats = match world.get_resource_mut::<OcclusionStats>() {
         Some(mut stats) => core::mem::take(stats.bypass_change_detection()),
         None => OcclusionStats::default(),
+    };
+    // (Looked up here and not by a query of the job's: each kind of query is some ten
+    // kilobytes of program.)
+    lists.elsewhere = match world.get_resource::<Occlusion>().map(|game| game.from) {
+        Some(DrawFrom::Entity(entity)) => world
+            .get::<GlobalTransform>(entity)
+            .map(GlobalTransform::translation),
+        Some(DrawFrom::Point(point)) => Some(point),
+        _ => None,
     };
     // The rest is only read, the game's meshes beside it.
     let reading = state.get_or_insert_with(|| Box::new(SystemState::<Reading>::new(world)));
@@ -798,7 +812,7 @@ fn measure(world: &mut World, entity: Entity) -> bool {
 
 #[inline]
 fn occlude_with(
-    (game, view, cameras, occluders, parts, places): SystemParamItem<Reading>,
+    (game, view, cameras, occluders, parts): SystemParamItem<Reading>,
     meshes: &Meshes,
     stats: &mut OcclusionStats,
     lists: &mut Lists,
@@ -835,15 +849,9 @@ fn occlude_with(
     let clearance = lens.near * sqrt(1.0 + 1.0 / (zoom.0 * zoom.0) + 1.0 / (zoom.1 * zoom.1));
     // Where from, and the edge of the view: only what the camera itself sees is worth
     // testing. (Hidden from somewhere else, everything is tested.)
-    let (from, edge) = match game.from {
-        DrawFrom::Camera => (eye.translation, Some(Edge::new(&eye, lens.near, zoom))),
-        DrawFrom::Entity(entity) => (
-            places
-                .get(entity)
-                .map_or(eye.translation, |(at, ..)| at.translation()),
-            None,
-        ),
-        DrawFrom::Point(point) => (point, None),
+    let (from, edge) = match lists.elsewhere {
+        None => (eye.translation, Some(Edge::new(&eye, lens.near, zoom))),
+        Some(point) => (point, None),
     };
     let eye = Vec3A::from(from);
     let in_view = |centre: Vec3A, radius: f32| {
@@ -998,17 +1006,7 @@ fn occlude_with(
 
 /// Takes the marker off everything that carries it: nothing is hidden this frame.
 #[inline]
-fn unmark_all(
-    parts: &Query<(
-        Entity,
-        &'static GlobalTransform,
-        &'static Mesh3d,
-        Has<Occluded>,
-        Has<OutOfDrawRange>,
-        Has<Skin>,
-    )>,
-    stats: &mut OcclusionStats,
-) {
+fn unmark_all(parts: &Parts, stats: &mut OcclusionStats) {
     if stats.marked > 0 {
         for (entity, _, _, was, ..) in parts {
             if was {

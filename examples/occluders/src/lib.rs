@@ -170,8 +170,8 @@ const PLACES: [Place; 11] = [
     },
     Place {
         name: "WITH A DRAW DISTANCE",
-        eye: Vec3::new(START, EYE, 0.0),
-        look: Vec3::new(0.0, EYE, 0.0),
+        eye: Vec3::new(44.0, EYE, 0.0),
+        look: Vec3::new(130.0, 5.0, 0.0),
         up: Vec3::Y,
         with: Special::DrawDistance,
     },
@@ -269,10 +269,12 @@ struct Story {
     /// Each place, with occlusion on and off.
     shots: [[Shot; 2]; PLACES.len()],
     /// At the places with something special: whether the block or box that must not
-    /// be used was, and whether what stands behind it was marked.
+    /// be used was, whether the silo and its box were both out of range, and whether
+    /// what stands behind them was marked.
     nose_used: bool,
     hid_used: bool,
     far_used: bool,
+    silo_out: bool,
     beacon_marked: bool,
     /// Microseconds summed over the timed frames, with occlusion on and off: the
     /// whole frame's work, the part before drawing, and drawing the 3D picture.
@@ -367,7 +369,7 @@ fn setup(
     for x in [108.0, 114.0, 120.0] {
         commands.spawn(crate_at(x, 2.0, Color(230, 200, 60)));
     }
-    for (x, z) in [(142.0, -2.0), (142.0, 2.0), (146.0, 0.0), (150.0, -2.0)] {
+    for (x, z) in [(148.0, -3.0), (148.0, 3.0), (156.0, 0.0), (160.0, -3.0)] {
         commands.spawn(crate_at(x, z, Color(120, 230, 120)));
     }
     // Two that slide along an alley each, half a lap apart.
@@ -376,7 +378,7 @@ fn setup(
     }
     // Two beacons that are always drawn: one behind the silo, one in the north yard.
     let pole = meshes.add(Mesh::cuboid(Vec3::new(1.0, 8.0, 1.0)));
-    for (x, z) in [(142.0, 0.0), (60.0, 40.0)] {
+    for (x, z) in [(152.0, 0.0), (60.0, 40.0)] {
         commands.spawn((
             Beacon(x > 100.0),
             Mesh3d::new(pole, Color(255, 140, 30)),
@@ -727,6 +729,7 @@ fn note(
     movers: Query<(&Mover, &GlobalTransform, Has<Occluded>)>,
     reeds: Query<(&Reed, &AnimationPlayer)>,
     beacons: Query<(&Beacon, Has<Occluded>)>,
+    ranged: Query<(&Name, Has<OutOfDrawRange>)>,
 ) {
     // (`First` sees the frame before: its picture, its counts, its places.)
     let frame = stats.frame;
@@ -856,7 +859,12 @@ fn note(
                 NOSE => story.nose_used = used(FACED),
                 GAME_HID => story.hid_used = used(FACED),
                 DISTANCE => {
-                    story.far_used = used("Silo.Core") || used("Block.N3") || used("Block.S3");
+                    story.far_used = used("Silo.Core");
+                    story.silo_out = ranged
+                        .iter()
+                        .filter(|(name, out)| name.starts_with("Silo") && *out)
+                        .count()
+                        == 2;
                     story.beacon_marked = beacons.iter().any(|(beacon, marked)| beacon.0 && marked);
                 }
                 _ => {}
@@ -1063,7 +1071,10 @@ fn checks(
     );
     t.check(
         "with a draw distance, an occluder out of range hides nothing: the beacon behind the silo is drawn",
-        !story.far_used && !story.beacon_marked && story.shots[DISTANCE][0].used > 0,
+        story.silo_out
+            && !story.far_used
+            && !story.beacon_marked
+            && story.shots[DISTANCE][0].used > 0,
     );
     t.report();
 }
