@@ -337,7 +337,7 @@ impl Saves {
             return Ok(data.into());
         }
         load_card_driver();
-        fs::read(&path).map_err(|_| self.why_missing())
+        read_file(&path).map_err(|_| self.why_missing())
     }
 
     /// Whether a save by that name exists.
@@ -560,6 +560,18 @@ impl Disk for Files {
     fn card(&self, _: i32) -> Card {
         ask_card()
     }
+}
+
+/// Reads a save's file through the card's own service.
+#[cfg(target_arch = "mips64")]
+fn read_file(path: &str) -> Result<Vec<u8>, fs::Error> {
+    ps2_rt::card::read(path)
+}
+
+/// Reads a save's file.
+#[cfg(not(target_arch = "mips64"))]
+fn read_file(path: &str) -> Result<Vec<u8>, fs::Error> {
+    fs::read(path)
 }
 
 /// Asks the memory card in slot 1 how it is.

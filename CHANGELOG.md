@@ -20,7 +20,8 @@ on a console yet**.
   wait for each other, `load` gives what is on its way, `store` and `delete` wait for
   the rest, and the end of the program waits for the file being written. Opt-in: an
   `Autosave` stops the game as before unless told otherwise. On a console `examples/saves`
-  writes 20,000 bytes in 79 frames, with 2.9 ms of work in the longest of them. On a PC
+  writes 20,000 bytes in 79 frames, with 2.9 ms of work in the longest of them. `slots`,
+  `launches` and `gleamway` have not run on a console since. On a PC
   and the web a file is still written at once. ([Writing while the game goes
   on](docs/saves.md#step-6-writing-while-the-game-goes-on).)
 - `ps2_rt::card`: the memory card's own service, for work that goes on while the game

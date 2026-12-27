@@ -9,6 +9,9 @@
 //!
 //! What the service is asked at once ([`read`], [`info`], [`remove`]) may come while a
 //! task is under way: it waits for the one call the card is busy with, not for the task.
+//! [`crate::fs`] does not look out for a task when it reads, writes or opens `mc0:` (a look
+//! there would put this whole module into every game that reads a file): use this module
+//! for the card, or wait until nothing is [`running`].
 //!
 //! Paths are the ones of [`crate::fs`]: `mc0:/FOLDER/name`.
 use crate::fs::{Error, MAX_PATH};

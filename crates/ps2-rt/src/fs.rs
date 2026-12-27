@@ -394,19 +394,8 @@ mod imp {
         // C wants a NUL-terminated string.
         let mut buf = [0u8; MAX_PATH + 1];
         buf[..path.len()].copy_from_slice(path.as_bytes());
-        let go = || unsafe { libc::open(buf.as_ptr() as *const c_char, flags, 0o644) };
-        let fd = between(path, go);
+        let fd = unsafe { libc::open(buf.as_ptr() as *const c_char, flags, 0o644) };
         if fd < 0 { Err(Error(fd)) } else { Ok(fd) }
-    }
-
-    /// Does something with a file; on the memory card, not while the card is busy with
-    /// a call of its own service (see [`crate::card`]).
-    fn between<T>(path: &str, go: impl FnOnce() -> T) -> T {
-        if path.starts_with("mc0:") {
-            crate::card::between(go)
-        } else {
-            go()
-        }
     }
 
     /// A file open for reading piece by piece. Closed when dropped.
@@ -511,7 +500,10 @@ mod imp {
     ///
     /// Run on a console for the memory card only.
     pub fn list(path: &str) -> Result<Vec<Entry>, Error> {
-        between(path, || list_now(path))
+        if path.starts_with("mc0:") {
+            return crate::card::between(|| list_now(path));
+        }
+        list_now(path)
     }
 
     fn list_now(path: &str) -> Result<Vec<Entry>, Error> {
@@ -550,9 +542,6 @@ mod imp {
 
     /// Reads a whole file into memory.
     pub fn read(path: &str) -> Result<Vec<u8>, Error> {
-        if path.starts_with("mc0:") {
-            return crate::card::read(path);
-        }
         let fd = open(path, libc::O_RDONLY)?;
         // Ask for the size first, so memory is taken once and exactly (growing a buffer
         // piece by piece would need up to three times the file's size for a moment), and
