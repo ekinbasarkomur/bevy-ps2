@@ -1,7 +1,7 @@
 # Draw distance (`DrawDistance`, `DrawWithin`, the converter's `DrawCell`)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
-instructions, 2,292 KiB of RAM with its level); never run on one. The guide is
+instructions, 2,299 KiB of RAM with its level); never run on one. The guide is
 `docs/draw-distance.md`.
 
 ## Run

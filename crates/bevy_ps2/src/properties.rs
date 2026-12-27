@@ -108,9 +108,11 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 use bevy_app::App;
+use bevy_ecs::entity_disabling::DefaultQueryFilters;
 use bevy_ecs::message::{MessageRegistry, Messages};
 use bevy_ecs::prelude::*;
 use bevy_ecs::system::EntityCommands;
+use core::any::TypeId;
 
 /// A component that can be made from a custom property: its value, and the object's
 /// other properties beside it. `None` leaves the object without the component (a value
@@ -151,6 +153,11 @@ type Refer = Box<dyn Fn(Vec<Entity>, &mut EntityCommands) + Send + Sync>;
 /// What builds a kind on an entity.
 type Build = Box<dyn Fn(&mut EntityCommands, &Fields) + Send + Sync>;
 
+/// [`PropertyComponents::refer_all`], as the registry keeps it.
+type Refers = fn(&PropertyComponents, &Properties, &Find, SceneId, &mut EntityCommands);
+/// [`PropertyComponents::build_named`], as the registry keeps it.
+type Builds = fn(&PropertyComponents, &Properties, &Find, &mut EntityCommands) -> bool;
+
 struct KindRule {
     name: &'static str,
     fields: &'static [Field],
@@ -165,6 +172,11 @@ pub struct PropertyComponents {
     refers: Vec<(&'static str, Refer)>,
     placed: Vec<(&'static str, Place)>,
     kinds: Vec<KindRule>,
+    /// What finds the objects that properties name, and what builds a kind: set by the
+    /// first rule of that sort and the first kind, so a game with neither has neither
+    /// function (see `docs/inside/program-size.md`).
+    refer: Option<Refers>,
+    build: Option<Builds>,
     kind_property: &'static str,
     pub(crate) settings: Vec<(&'static str, Value)>,
     #[cfg(feature = "describe")]
@@ -181,6 +193,8 @@ impl Default for PropertyComponents {
             refers: Vec::new(),
             placed: Vec::new(),
             kinds: Vec::new(),
+            refer: None,
+            build: None,
             kind_property: "Kind",
             settings: Vec::new(),
             #[cfg(feature = "describe")]
@@ -292,8 +306,31 @@ impl PropertyComponents {
         (over, mine)
     }
 
-    /// Gives `entity` the components its references to other objects call for.
+    /// Gives `entity` the components its references to other objects call for, if the
+    /// game has a rule for references.
     fn refer(
+        &self,
+        properties: &Properties,
+        find: &Find,
+        scene: SceneId,
+        entity: &mut EntityCommands,
+    ) {
+        if let Some(refer) = self.refer {
+            refer(self, properties, find, scene, entity);
+        }
+    }
+
+    /// Builds the kind the properties name on `entity`, if the game has kinds and the
+    /// properties name one. `false` when they name a kind nobody registered.
+    fn build(&self, properties: &Properties, find: &Find, entity: &mut EntityCommands) -> bool {
+        match self.build {
+            Some(build) => build(self, properties, find, entity),
+            None => properties.text(self.kind_property).is_none(),
+        }
+    }
+
+    /// What [`PropertyComponents::refer`] does in a game with a rule for references.
+    fn refer_all(
         &self,
         properties: &Properties,
         find: &Find,
@@ -325,17 +362,19 @@ impl PropertyComponents {
         }
     }
 
-    /// Builds the kind the properties name on `entity`, if they name one. `false`
-    /// when they name a kind nobody registered.
-    fn build(&self, properties: &Properties, find: &Find, entity: &mut EntityCommands) -> bool {
+    /// What [`PropertyComponents::build`] does in a game with kinds.
+    fn build_named(
+        &self,
+        properties: &Properties,
+        find: &Find,
+        entity: &mut EntityCommands,
+    ) -> bool {
         let Some(name) = properties.text(self.kind_property) else {
             return true;
         };
         let Some(kind) = self.kinds.iter().find(|kind| kind.name == name) else {
-            if !self.kinds.is_empty() {
-                ps2_rt::println!("Kind: there is no kind called '{}'", name);
-                entity.insert(UnknownKind(String::from(name)));
-            }
+            ps2_rt::println!("Kind: there is no kind called '{}'", name);
+            entity.insert(UnknownKind(String::from(name)));
             return false;
         };
         let fields = Fields {
@@ -588,7 +627,7 @@ impl PropertyApp for App {
                     true
                 }
                 (None, Pass::Withdraw) => {
-                    entity.remove::<T>();
+                    take_off(entity, TypeId::of::<T>());
                     false
                 }
                 (made, _) => made.is_some(),
@@ -609,7 +648,9 @@ impl PropertyApp for App {
                 entity.insert(make(first));
             }
         });
-        registry(self.world_mut()).refers.push((name, rule));
+        let mut registry = registry(self.world_mut());
+        registry.refer = Some(PropertyComponents::refer_all);
+        registry.refers.push((name, rule));
         self
     }
 
@@ -622,14 +663,18 @@ impl PropertyApp for App {
         let rule: Refer = Box::new(move |found, entity| {
             entity.insert(make(found));
         });
-        registry(self.world_mut()).refers.push((name, rule));
+        let mut registry = registry(self.world_mut());
+        registry.refer = Some(PropertyComponents::refer_all);
+        registry.refers.push((name, rule));
         self
     }
 
     #[inline]
     fn property_in_scene<T: FromScene>(&mut self, name: &'static str) -> &mut Self {
         let place: Place = Box::new(T::from_scene);
-        registry(self.world_mut()).placed.push((name, place));
+        let mut registry = registry(self.world_mut());
+        registry.refer = Some(PropertyComponents::refer_all);
+        registry.placed.push((name, place));
         self
     }
 
@@ -640,7 +685,9 @@ impl PropertyApp for App {
         fields: &'static [Field],
         build: impl Fn(&mut EntityCommands, &Fields) + Send + Sync + 'static,
     ) -> &mut Self {
-        registry(self.world_mut()).kinds.push(KindRule {
+        let mut registry = registry(self.world_mut());
+        registry.build = Some(PropertyComponents::build_named);
+        registry.kinds.push(KindRule {
             name,
             fields,
             build: Box::new(build),
@@ -690,6 +737,20 @@ impl PropertyApp for App {
     }
 }
 
+/// Takes the component of the type `component` off the entity, if it has one: what
+/// `entity.remove::<T>()` does, as one function for every rule in place of one for each
+/// rule's type.
+fn take_off(entity: &mut EntityCommands, component: TypeId) {
+    entity.queue_handled(
+        move |mut entity: EntityWorldMut| {
+            if let Some(id) = entity.world().components().get_valid_id(component) {
+                entity.remove_by_id(id);
+            }
+        },
+        bevy_ecs::error::warn,
+    );
+}
+
 /// The game's rules; the first time, with the two observers and the message.
 #[inline]
 fn registry(world: &mut World) -> Mut<'_, PropertyComponents> {
@@ -704,69 +765,74 @@ fn registry(world: &mut World) -> Mut<'_, PropertyComponents> {
     world.resource_mut::<PropertyComponents>()
 }
 
+/// An entity's properties and whether it is a copy's marker, as a query would give
+/// them: nothing for an entity that is gone or disabled.
+///
+/// The two observers below read the world this way, and take `&World` in place of
+/// queries. A query is code of its own for each set of components it names, and one
+/// that names `ChildOf` brings everything a hierarchy needs into a game that has none
+/// (see `docs/inside/program-size.md`).
+fn object(world: &World, entity: Entity) -> Option<(Option<&Properties>, bool)> {
+    let entity = world.get_entity(entity).ok()?;
+    if let Some(filters) = world.get_resource::<DefaultQueryFilters>()
+        && filters.disabling_ids().any(|id| entity.contains_id(id))
+    {
+        return None;
+    }
+    Some((entity.get::<Properties>(), entity.contains::<PropSpawn>()))
+}
+
 /// Whenever an entity is given [`Properties`]: the components they call for. (A
 /// copy's marker waits until its prop is spawned: see [`on_scene`].)
-fn on_properties(
-    inserted: On<Insert<Properties>>,
-    rules: Res<PropertyComponents>,
-    properties: Query<(&Properties, Has<PropSpawn>)>,
-    mut commands: Commands,
-) {
+fn on_properties(inserted: On<Insert<Properties>>, world: &World, mut commands: Commands) {
     let entity = inserted.entity;
-    if let Ok((properties, false)) = properties.get(entity) {
+    if let Some(rules) = world.get_resource::<PropertyComponents>()
+        && let Some((Some(properties), false)) = object(world, entity)
+    {
         rules.apply(properties, &mut commands.entity(entity));
     }
 }
 
 /// What [`settle`] reads.
-struct Settling<'a, 'w, 's> {
+struct Settling<'a> {
     rules: &'a PropertyComponents,
     scenes: &'a Scenes,
-    players: &'a Query<'w, 's, (&'static AnimationPlayer, Option<&'static SceneReady>)>,
-    objects: &'a Query<'w, 's, (Option<&'static Properties>, Has<PropSpawn>)>,
+    world: &'a World,
 }
-
-/// The objects' properties and whether each is a copy's marker; and what is under what.
-type Placed<'w, 's> = (
-    Query<'w, 's, (Option<&'static Properties>, Has<PropSpawn>)>,
-    Query<'w, 's, &'static ChildOf>,
-);
 
 /// Whenever a scene has been spawned under an entity (it gets the scene's
 /// [`AnimationPlayer`] last of all): overrides, references, kinds, then [`Ready`].
-fn on_scene(
-    inserted: On<Insert<AnimationPlayer>>,
-    rules: Res<PropertyComponents>,
-    scenes: Option<Res<Scenes>>,
-    players: Query<(&'static AnimationPlayer, Option<&'static SceneReady>)>,
-    (objects, parents): Placed,
-    mut ready: MessageWriter<Ready>,
-    mut commands: Commands,
-) {
+fn on_scene(inserted: On<Insert<AnimationPlayer>>, world: &World, mut commands: Commands) {
     let root = inserted.entity;
-    let (Some(scenes), Ok((player, done))) = (scenes, players.get(root)) else {
+    let (Some(rules), Some(scenes)) = (
+        world.get_resource::<PropertyComponents>(),
+        world.get_resource::<Scenes>(),
+    ) else {
+        return;
+    };
+    let (Some((own, marker)), Some(player)) =
+        (object(world, root), world.get::<AnimationPlayer>(root))
+    else {
         return;
     };
     // A copy's marker is settled by the scene it stands in. And a player given to a
     // root for the second time (another animation on the same entities) is no new
     // scene.
-    let marker = objects.get(root).is_ok_and(|(_, marker)| marker);
+    let done = world.get::<SceneReady>(root);
     if marker || done.is_some_and(|done| Some(done.0) == player.entities.first().copied()) {
         return;
     }
     let settling = Settling {
-        rules: &rules,
-        scenes: &scenes,
-        players: &players,
-        objects: &objects,
+        rules,
+        scenes,
+        world,
     };
     // A scene spawned outside a level's own spawning, on an entity that has properties
     // (a `Model` on an object or on what a spawner made) or under a copy's marker
     // (a prop streamed in later): what that entity sets of the scene's root's values
     // is this copy's.
-    let own = objects.get(root).ok().and_then(|(own, _)| own);
     let above = || {
-        let (set, marker) = objects.get(parents.get(root).ok()?.parent()).ok()?;
+        let (set, marker) = object(world, world.get::<ChildOf>(root)?.parent())?;
         set.filter(|_| marker)
     };
     let set = own
@@ -776,13 +842,13 @@ fn on_scene(
         let root_has = player
             .entities
             .first()
-            .and_then(|&first| objects.get(first).ok())
+            .and_then(|&first| object(world, first))
             .and_then(|(properties, _)| properties);
         rules.split(root_has, set, kind_too).0
     });
     let nothing = |_: &str| None;
     let copy = over.as_ref().map(|over| (over, &nothing as _));
-    settle(&settling, root, player, copy, &mut ready, &mut commands);
+    settle(&settling, root, player, copy, &mut commands);
 }
 
 /// Steps 2 and 3 of the [module](self)'s order for the scene spawned under `root`.
@@ -793,14 +859,12 @@ fn settle(
     root: Entity,
     player: &AnimationPlayer,
     copy: Option<(&Properties, crate::fields::Lookup)>,
-    ready: &mut MessageWriter<Ready>,
     commands: &mut Commands,
 ) {
     let Settling {
         rules,
         scenes,
-        players,
-        objects,
+        world,
     } = *settling;
     // (In a part of a scene, spawned by itself in a world of tiles, the objects of
     // other parts have no entity.)
@@ -814,7 +878,7 @@ fn settle(
         outer: None,
     };
     for (number, &entity) in player.entities.iter().enumerate() {
-        let Ok((own, marker)) = objects.get(entity) else {
+        let Some((own, marker)) = object(world, entity) else {
             continue;
         };
         if marker {
@@ -822,22 +886,15 @@ fn settle(
             // The marker's properties that its prop also has go to the prop's root;
             // the rest are the marker's own.
             let mine;
-            if let Ok((inner, _)) = players.get(entity) {
+            if let Some(inner) = world.get::<AnimationPlayer>(entity) {
                 let root_has = inner
                     .entities
                     .first()
-                    .and_then(|&first| objects.get(first).ok())
+                    .and_then(|&first| object(world, first))
                     .and_then(|(properties, _)| properties);
                 let (over, rest) = rules.split(root_has, all, true);
                 mine = rest;
-                settle(
-                    settling,
-                    entity,
-                    inner,
-                    Some((&over, &lookup)),
-                    ready,
-                    commands,
-                );
+                settle(settling, entity, inner, Some((&over, &lookup)), commands);
             } else {
                 mine = all.clone();
             }
@@ -889,9 +946,14 @@ fn settle(
     if let Some(&first) = player.entities.first() {
         commands.entity(root).insert(SceneReady(first));
     }
-    ready.write(Ready {
+    // (Written when the commands above are carried out: an observer that reads the
+    // whole world cannot write to it.)
+    let ready = Ready {
         root,
         scene: player.scene,
+    };
+    commands.queue(move |world: &mut World| {
+        world.write_message(ready);
     });
 }
 
@@ -1260,6 +1322,70 @@ mod tests {
             let worth = value.number()?;
             (worth >= 0.0).then_some(Worth(worth as u32))
         }
+    }
+
+    /// A game with property rules and no kinds: copies are settled and `Ready` is
+    /// sent all the same, and a `Kind` property is one more property.
+    #[test]
+    fn rules_without_kinds_settle_copies_and_send_ready() {
+        let mut app = App::new();
+        app.property::<Points>("Points").property::<Worth>("Worth");
+        let mut scenes = Scenes::default();
+        let coin = scenes.scene_for_test(
+            &[(
+                "Coin",
+                None,
+                &[
+                    ("Points", Value::Number(1.0)),
+                    ("Worth", Value::Number(5.0)),
+                    ("Kind", text("Coin")),
+                ],
+            )],
+            &[],
+        );
+        let yard = scenes.scene_for_test(
+            &[
+                (
+                    "Coin.A",
+                    None,
+                    &[
+                        ("PropSpawn", text("Coin")),
+                        ("Points", Value::Number(9.0)),
+                        ("Worth", Value::Number(-1.0)),
+                    ],
+                ),
+                ("Sign", None, &[("Kind", text("Sign"))]),
+            ],
+            &[(0, coin)],
+        );
+        let world = app.world_mut();
+        let root = scenes.spawn(yard, &mut world.commands());
+        world.insert_resource(scenes);
+        world.flush();
+        let marker = named(world, "Coin.A", root);
+        let coin = named(world, "Coin", marker);
+        assert_eq!(world.get::<Points>(coin), Some(&Points(9)));
+        assert_eq!(world.get::<Worth>(coin), None);
+        assert!(world.get::<Points>(marker).is_none());
+        let sign = named(world, "Sign", root);
+        assert!(world.get::<UnknownKind>(sign).is_none() && world.get::<KindOf>(sign).is_none());
+        assert!(world.get::<UnknownKind>(coin).is_none());
+        let ready: Vec<Entity> = world
+            .resource_mut::<Messages<Ready>>()
+            .drain()
+            .map(|ready| ready.root)
+            .collect();
+        assert_eq!(ready, [marker, root]);
+        assert!(world.get::<SceneReady>(root).is_some());
+        // A disabled object is passed over, as a query would pass it over.
+        let hidden = world
+            .spawn((
+                bevy_ecs::entity_disabling::Disabled,
+                properties(&[("Points", Value::Number(3.0))]),
+            ))
+            .id();
+        world.flush();
+        assert!(world.get::<Points>(hidden).is_none());
     }
 
     #[test]

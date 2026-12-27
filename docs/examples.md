@@ -688,7 +688,7 @@ The three distances at work: a small city of eight tiles laid out in Blender, wh
 | Run | `./x pc city --run` (a window), `./x web city --run` (a browser), `./x ps2 city --release --run` (a console) |
 | Controls | Left stick: walk. R1 held: run. Right stick: look round. Cross: jump. D-pad left and right: the draw distance (40, 60, 80, 120 m, off). D-pad up: the ground's pieces (64, 32, 16 m). D-pad down: fog. F1, a test and a console: the tour. |
 | Checks | 25 on a PC and in a browser (`./x pc city --release --test`, `./x web city --release --test`) |
-| Console | Not run on a console yet (linked: 3,051 KiB of RAM of 4,096) |
+| Console | Not run on a console yet (linked: 3,003 KiB of RAM of 4,096) |
 | Guide | [The three distances](distances.md); [the tour of the example](city.md) |
 | Files | `examples/city/src/lib.rs`, `examples/city/src/kinds/` (one file a kind), `examples/city/src/tour.rs` (the tour and the checks), `examples/city/make-city.py` and `make-city.sh` (the city as a Blender file, `art/City.blend`, and its export) |
 
