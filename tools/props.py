@@ -467,7 +467,9 @@ def example_checks(check):
 
     said, stopped = convert("LVL_Yard")
     check("the example's yard has no warnings", stopped is None and "warning" not in said and "ERROR" not in said)
-    check("the copies under its collection instances are left out", "14 objects, 9 meshes" in said)
+    # (The file has 21 objects and 12 meshes: the two copies' three objects each and
+    # the lamp's two meshes go.)
+    check("the copies under its collection instances are left out", "15 objects, 10 meshes" in said)
     said, stopped = convert("LVL_Wrong", **{"unknown-kind": "warn"})
     for caught in (
         "object 'Ghost': 'Kind' is 'Gost', and the game has no kind called that",
