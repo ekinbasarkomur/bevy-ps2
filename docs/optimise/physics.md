@@ -35,6 +35,7 @@ are [at the end of the page](#sources).
 | [Swept-sphere guard](#swept-sphere-guard) | not built | no |
 | [Critically damped spring](#critically-damped-spring) | built, not run on a console | no |
 | [Ragdoll, rope and cloth from particles and sticks](#ragdoll-rope-and-cloth-from-particles-and-sticks) | built, not run on a console (ragdolls, ropes, chains; no cloth) | no |
+| [A rope as one component](#ragdoll-rope-and-cloth-from-particles-and-sticks) (the same points and sticks, in a line) | built, not run on a console (`Rope`) | no |
 | [Raycast vehicle](#raycast-vehicle) | not built | no |
 
 ---
@@ -302,6 +303,8 @@ Verlet's method, instead of rigid bodies with joints.
 | Our status | **built, not run on a console**: [`Ragdoll`](../reference.md#ragdoll) (`ragdoll.rs`), any body as data, ropes and chains too; no cloth drawn |
 | Evidence | `examples/ragdoll`; the engine's `many_throws` test; [the guide](../collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | Reach for it | a body that goes limp, a rope or a chain; `Ragdoll::speed()`, `stretch()` and the step's time (`examples/ragdoll` prints it) |
+| The rope alone | **built, not run on a console**: [`Rope`](../reference.md#rope) (`rope.rs`), a line of up to 32 points as one component, with pins, the level and sleep; nothing allocated. `Ragdoll` makes ropes and chains too, as bodies of data; `Rope` is the one to reach for when a rope is all that is wanted |
+| Evidence for it | `examples/rope` (18 checks on a PC and the web); guide: [Ropes, chains and cables](../rope.md) |
 
 **How it works:**
 

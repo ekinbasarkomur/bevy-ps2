@@ -32,7 +32,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Large worlds](#large-worlds) | [`Tiles`](#tiles) · [`TileCoord`](#tilecoord) · [`TileLoaded`](#tileloaded) · [`TileUnloaded`](#tileunloaded) · [`PieceSpawned`](#piecespawned) · [`PieceDespawned`](#piecedespawned) · [`TileStats`](#tilestats) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopeCollide`](#ropecollide) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`PlayerInput`](#playerinput) · [`ActionState`](#actionstate) · [`MoveFromAction`](#movefromaction) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -110,7 +110,7 @@ run between the first and the second.
 | | 3 | Characters and bodies are moved by what they intend: [`MoveIntent`](#moveintent), [`TileBody`](#tilebody) |
 | | 4, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
 | | 5 | Bones moved by simulation: [`Ragdoll`](#ragdoll) |
-| | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik) |
+| | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik); and [`Rope`](#rope)s, whose pins are then where this frame put them |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
 | | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
@@ -3302,6 +3302,133 @@ Three points that bend one way: `RagdollHinge::new(root, middle, end, bend)`, `b
 the body's rest space (forwards for a knee). `margin` (0.03 m) is how far the middle
 stays on its side; `.in_frame(frame)` carries `bend` by points of its own rather than
 the body's frame.
+
+### Ropes
+
+A rope, chain or cable: a [`Rope`](#rope) on an entity says what it is, the engine keeps
+its points in a [`RopePoints`](#ropepoints) beside it, and an [`Instances`](#instances)
+on the same entity draws it. Guide: [Ropes, chains and cables](rope.md). The job is
+enlisted by the first `Rope`: a game without one has none of its code (with one, 34 to
+37 KiB on the console). `examples/rope`
+checks it. Not run on a console yet.
+
+#### `Rope`
+
+Component: a line of points with `segments` equal segments between them, moved once a
+frame after everything else that moves things (so a rope pinned to an entity is where
+that entity is this frame). Adds a `RopePoints`. Every field may be changed at any
+time; changing `segments` lays the rope out afresh. From Blender with the property
+`Rope` once the game has registered it (`app.property::<Rope>("Rope")`): the value is
+the length in metres, and `RopeSegments`, `RopeCollide` and `RopeRadius` beside it set
+those fields; such a rope hangs from its object.
+
+| Field | Default | |
+|---|---|---|
+| `length: f32` | 3.0 | Its whole length, metres. Changed a little each frame, it reels in or pays out |
+| `segments: u8` | 12 | How many segments, 1 to `Rope::MAX_SEGMENTS` (31): more bend more smoothly and cost more |
+| `iterations: u8` | 8 | Times a frame the segments are pulled to their length: more hold the length better and cost more |
+| `stiffness: f32` | 1.0 | Share of a segment's error put right each time; less is elastic |
+| `gravity: Vec3` | (0, −9.8, 0) | Pull on every point, metres a second squared |
+| `damping: f32` | 1.0 | Share of a point's speed lost each second; 0 swings for ever |
+| `start: RopePin` | `Here` | What holds the first point ([`RopePin`](#ropepin)) |
+| `end: RopePin` | `Free` | What holds the last point |
+| `lay: Vec3` | down | The direction it is first laid out in from its held end (or its entity); between two pins it is laid straight |
+| `collide: RopeCollide` | `RopeCollide::OFF` | Whether the level stops its points: `RopeCollide::LEVEL` for yes ([`RopeCollide`](#ropecollide)) |
+| `radius: f32` | 0.04 | How thick it is against the level, metres from its middle |
+| `friction: f32` | 0.5 | Share of a point's speed along a surface it touches lost each frame |
+
+| Member | |
+|---|---|
+| `Rope::hanging(length)` | Hangs from its own entity; `Rope::default()` is `hanging(3.0)` |
+| `Rope::between(start, end, length)` | Held at both ends: a cable, a bridge's rope |
+| `Rope::loose(length, lay)` | Held by nothing, laid out along `lay` from its entity |
+| `.with_segments(n)`, `.colliding()` | The same with other segments, or stopped by the level |
+| `segment_count() -> usize`, `segment_length() -> f32` | Segments as really used (1 to 31), and the length each is held at |
+| `Rope::MAX_SEGMENTS` | 31: the most segments, and so 32 points |
+
+```rust
+let link = meshes.add(Mesh::cuboid(Vec3::new(0.06, 1.0, 0.06)));
+commands.spawn((
+    Rope::hanging(3.0),
+    Instances::new(Mesh3d::new(link, Color(200, 170, 110)), 12),
+    Transform::from_xyz(0.0, 4.0, 0.0),
+));
+```
+
+With an [`Instances`](#instances) on the same entity, the engine lays one copy of its
+mesh along each segment (as many as it has room for): make the mesh one unit tall
+along y. The level's collision is asked about the rope's points, not the segments
+between them: keep segments shorter than what the rope lies over.
+
+#### `RopeCollide`
+
+Whether the level stops the points of a [`Rope`](#rope): the type of its `collide`
+field.
+
+| Value | |
+|---|---|
+| `RopeCollide::OFF` | Nothing stops them (the default) |
+| `RopeCollide::LEVEL` | The level does. It is found as [`collision_for`](#collision_for) finds it, or named by a [`WalkOn`](#walkon) on the rope's entity |
+| `is_on() -> bool` | Whether it is `LEVEL` |
+
+```rust
+let rope = Rope::hanging(3.0).colliding();                       // sets LEVEL
+let rope = Rope { collide: RopeCollide::LEVEL, ..Rope::default() };
+rope.collide = RopeCollide::OFF;                                  // at any time
+```
+
+It is a value and not `true` or `false` for the program's size: everything that asks
+the level about a rope (23 KiB on the console in a game that asks its level nothing
+else, 12 in one with a character controller) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only
+hang has none of it. Guide: [Ropes: what it costs](rope.md#what-it-costs).
+
+#### `RopePin`
+
+What holds an end of a [`Rope`](#rope).
+
+| Variant | |
+|---|---|
+| `Free` | Nothing: the end hangs or falls |
+| `Here` | The rope's own entity: its origin, wherever it and its parents are this frame |
+| `Point(Vec3)` | A point of the world |
+| `Entity(entity, offset)` | The point `offset` in another entity's own space; an entity that is gone holds nothing |
+
+```rust
+rope.start = RopePin::Free;                          // let go
+rope.end = RopePin::Entity(hand, Vec3::ZERO);        // tie the other end to a hand
+```
+
+#### `RopePoints`
+
+Component, written by the engine on every entity with a [`Rope`](#rope): where its
+points are, in the world. Empty until the rope's first frame. It is marked changed
+only in frames in which the rope moved.
+
+| Member | |
+|---|---|
+| `points() -> &[Vec3A]`, `len()`, `is_empty()` | Every point from start to end: one more than the segments |
+| `point(index) -> Vec3`, `start()`, `end()` | One point; past the end, the last one |
+| `segment(index) -> Transform` | Where a mesh one unit tall along y goes to lie from point `index` to the next, in the world |
+| `length() -> f32` | How long the rope is now, point to point |
+| `stretch() -> f32` | How much too long the longest segment was after the last step, as a share of its length |
+| `speed() -> f32` | The fastest point of the last step, metres a second |
+| `resting() -> bool` | Asleep: no point has moved more than 12 mm for a second and a half. It costs nothing until a pin moves, a field of the `Rope` changes or one of the calls below is made |
+| `touching(index) -> bool`, `touches() -> u32` | Whether a point touched the level in the last step; how many did |
+| `nearest(to: Vec3) -> Option<(usize, f32)>` | The point nearest to a place, and how far |
+| `push(index, velocity)`, `push_all(velocity)` | Adds speed (metres a second) to a point, or to all: wind, a kick |
+| `set_point(index, at)` | Puts a point somewhere with no speed; every frame, holds it there |
+| `wake()` | Wakes a rope that rests |
+| `reset()` | Forgets the points: the next frame lays the rope out afresh from its pins |
+| `step(&rope, pins, origin, seconds, collision) -> bool` | One step by hand, for a test or a rope the game drives itself; the engine calls it once a frame |
+| `RopePoints::NONE` | No points yet |
+
+```rust
+fn lantern(ropes: Query<&RopePoints, With<LanternRope>>, mut lanterns: Query<&mut Transform, With<Lantern>>) {
+    if let (Ok(points), Ok(mut at)) = (ropes.single(), lanterns.single_mut()) {
+        at.translation = points.end();   // read in `Update`: where the last frame left it
+    }
+}
+```
 
 ### `Collider`
 

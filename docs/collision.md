@@ -432,6 +432,13 @@ it is dragged, pulled or a point is moved. `points()`, `point_mut(i)` and `set_p
 at)` read and move the points: a game decides from them which way the body lies and
 where it gets up.
 
+For a rope that is only a rope there is also the [`Rope`](reference.md#rope) component
+([Ropes, chains and cables](rope.md), `examples/rope`): one component with a length and
+pins, tied to an entity that moves by `RopePin::Entity`, made in Blender by a property
+and drawn by an `Instances` with no code.
+[Which of the two](rope.md#rope-or-a-ragdoll-body) is on that page. A `Ragdoll` is the
+one for what is not a single line, or needs points of different sizes.
+
 **A rope or a chain** is the same with no bones, trunk or hinges: points along it, a
 rigid stick between each two, the top one pinned:
 
