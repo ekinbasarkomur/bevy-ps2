@@ -1030,6 +1030,12 @@ on a console yet**.
   unit).
 
 ### Fixed
+
+- `./x ps2 <game> --test` tells the game to play by itself, whether or not a controller is
+  plugged into the console: `gleamway` used to wait for a player there and its test never
+  ended.
+- `vu1test` on a console: the reference of the programs with fog multiplies the texture
+  point with the console's own instruction, whose last bit differs (28 of 28 checks).
 - **A game with property rules and no kinds carried the kinds' code.** Since kinds
   arrived, the first `app.property` brought in what builds a kind (`KindOf`,
   `UnknownKind`), what finds the objects a property names, a remove command for each
