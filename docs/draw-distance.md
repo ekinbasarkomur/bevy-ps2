@@ -243,7 +243,10 @@ draws 407 to 679 triangles a frame.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-DDROWS
+| `RADIUS` 60 → 100 | More ground: 407 to 1,399 triangles a frame, 112 to 143 meshes in range instead of 64 to 73 | 20 passed, 3 failed: "in flight, every mesh out of its range is marked and every ...", "triangles drawn stay about the same all the way across the ground", "and comes back where its rule puts it" |
+| `FLIGHT_GROUND` 2 → 0, the ground in one piece | Nothing of the ground can be left out: 8,476 to 8,693 triangles a frame | 22 passed, 1 failed: "the piece of ground under the camera is always drawn" |
+| `SLACK` 0.1 → 0.0 | No margin: a mesh at the edge comes and goes with every step to and fro | 21 passed, 2 failed: "in flight, every mesh out of its range is marked and every ...", "hovering at the edge changes nothing: out stays out, one step nearer ..." |
+| `.resting_skins()` taken out | The picture and the counts are the same; the skin of the reed that is out of range is bent all the same | 22 passed, 1 failed: "its skin rested meanwhile, and is back now that it is in range" |
 
 ### Common mistakes
 
@@ -383,7 +386,9 @@ Edits of `examples/draw-distance/make-assets.py` (run it again after each) and o
 
 | Change | What you see | What the checks report |
 |---|---|---|
-DDPROP
+| `make-assets.py`: the tower's `"DrawDistance": 400` → `50` | The tower goes with the ground round it; a frame has 12 triangles less | 21 passed, 2 failed: "the Blender property sets the distance: tower 400 m with its radius, ...", "a farther, a nearer and an unlimited distance of an entity's own all hold" |
+| `make-assets.py`: `"DrawRadius": 20` taken off the tower | Its distance is measured without the 20 metres | 22 passed, 1 failed: "the Blender property sets the distance: tower 400 m with its radius, ..." |
+| `assets/lod.toml`: `DrawCell = 32` → `128` | That ground comes in pieces of 128 m: 1,299 to 2,432 triangles a frame in place of 407 to 679 | 21 passed, 2 failed: "the converter cut the ground into 64, 256 and 1,024 pieces, and left one whole", "the smaller the pieces, the fewer triangles are drawn" |
 
 ### Common mistakes
 
@@ -556,7 +561,8 @@ the rest.
 
 | Change | What happens |
 |---|---|
-DDIDEAS
+| The near crate: `DrawWithin::new(10.0)` → `60.0` | It shows from six times as far; no count in the flight changes. All checks pass |
+| The far crate without its `DrawWithin::new(150.0)` | It follows the 60 m of everything else, and a frame has 12 triangles less. All checks pass |
 
 ### Uses
 
