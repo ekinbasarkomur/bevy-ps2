@@ -1,7 +1,7 @@
 # The three distances in a city (`examples/city`)
 
 Built and checked on a PC and the web; linked for the console (no forbidden
-instructions, 3,050 KiB of RAM of 4,096 with nothing loaded); never run on one. The
+instructions, 3,051 KiB of RAM of 4,096 with nothing loaded); never run on one. The
 guide is `docs/distances.md`, the tour of the example `docs/city.md`.
 
 ## Run
@@ -19,7 +19,7 @@ guide is `docs/distances.md`, the tour of the example `docs/city.md`.
 - The triangle counts at the corner should be the PC's, or near (a car or pedestrian
   may be a frame off): 2,875 without a draw distance; 1,170 at 80 m with pieces of
   32 m; 1,937 with 64 m; 932 with 16 m; 1,586 at 120 m; 986 at 60 m; 836 at 40 m.
-- The line "all of it as one number" is `0x8367b610` on a PC. Run twice: the same
+- The line "all of it as one number" is `0x8367b610` on a PC and in a browser. Run twice: the same
   both times is what matters. Another number than the PC's is expected if the frame
   rate or a float's last bits differ; write it down.
 - Memory: the PC used 286 KB of heap for six tiles and 165 KB for eight prop files.

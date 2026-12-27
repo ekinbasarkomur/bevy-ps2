@@ -46,7 +46,7 @@ on a console yet**.
   the example. Pictures are made again by `tools/doc-shots/run.sh` (Blender),
   `tools/doc-shots/city-frames.sh` (the game, by a photo tour behind the example's
   feature `shots`) and `tools/doc-shots/city_rings.py`. No engine code changed.
-  Linked for the console at 3,050 KiB of RAM of 4,096. **Not run on a console yet**
+  Linked for the console at 3,051 KiB of RAM of 4,096. **Not run on a console yet**
   (`console-todo/city.md`).
 <<<<<<< HEAD
 - **Ropes, chains and cables by component.** `Rope { length, segments, iterations,

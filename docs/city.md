@@ -8,7 +8,7 @@ to read its code. The guide to the distances themselves, with the measurements, 
 
 ![The same street in Blender and in the game](images/distances/city-blender-game.png)
 
-Built and checked on a PC and the web, and linked for the console (3,050 KiB of RAM
+Built and checked on a PC and the web, and linked for the console (3,051 KiB of RAM
 of 4,096). **Not run on a console yet.**
 
 ## Run it
@@ -211,7 +211,7 @@ what happened; at the end 25 checks look at the notes.
 The tour also prints what is not a check: what it found for billboards and 2D sprites
 off the sides of the screen, the estimate of what is hidden behind buildings, and one
 number made of all the counts, which is the same in every run on the same machine
-(`0x8367b610` on a PC). [The three distances](distances.md#13-what-the-city-measured)
+(`0x8367b610` on a PC and in a browser). [The three distances](distances.md#13-what-the-city-measured)
 has them.
 
 ## Experiments

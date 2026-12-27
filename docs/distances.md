@@ -555,7 +555,7 @@ pieces; d-pad down: the fog); the numbers are the tour's at the street corner.
 
 ## 13. What the city measured
 
-On a PC; the counts are the same on the web page except where said.
+On a PC, and the same on the web page except where said.
 
 | | |
 |---|---|
@@ -566,12 +566,12 @@ On a PC; the counts are the same on the web page except where said.
 | Entities | About 1,000 alive; 165 meshes shown, of which about 32 drawn, 64 too far, 69 out of view |
 | Triangles | 836 to 1,937 a frame with a draw distance, 2,875 without (at the corner) |
 | Memory | Tiles 286 KB of heap (may: 512); 8 prop files, 165 KB of heap (may: 256) and 2 KB of textures; never over a budget |
-| Console program | 3,050 KiB of RAM of 4,096 (linked; not run) |
+| Console program | 3,051 KiB of RAM of 4,096 (linked; not run) |
 
 On the web page the heap figures are smaller (246 KB and 101 KB: pointers are half
-the size), and one count differs by 3 in 13,159 (the looks at things with their own
-draw distance). Every other number is the same, and two runs on the same machine
-print the same.
+the size). Every other number is the same there, and two runs on the same machine
+print the same: the example ends with one number made of all its counts,
+`0x8367b610` on a PC and in a browser.
 
 ### Hidden behind buildings
 
