@@ -124,8 +124,12 @@ struct Level {
     /// Moves a ball through the level.
     reach: Reach,
     /// One frame of one rope with the level found for it.
-    sway: fn(&mut World, Entity, &Rope, [Option<Vec3>; 2], Vec3, f32) -> bool,
+    sway: SwayOn,
 }
+
+/// One frame of one rope (the world, its entity, the rope, its pins, where it is laid
+/// out from, the seconds): whether it moved.
+type SwayOn = fn(&mut World, Entity, &Rope, [Option<Vec3>; 2], Vec3, f32) -> bool;
 
 /// A ball moved through the level from one place towards another, either to where it
 /// first touches or sliding on: where it ends, and the last surface it met (a point
