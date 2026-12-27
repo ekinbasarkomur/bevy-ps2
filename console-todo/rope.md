@@ -37,7 +37,7 @@ instructions); never run on one.
   all asleep (about frame 700): the difference is what five ropes cost. On a PC a step
   of a 16-segment rope takes 2 microseconds without collision and 5 to 8 with it;
   nothing is known for the console. Per rope and frame the work is `segments × iterations`
-  square roots (128 for the trolley's rope) and, with `collide` on, about two
+  square roots (128 for the trolley's rope) and, with `collide: RopeCollide::LEVEL`, about two
   `sweep_ball` questions a free point (32 a step for 16 segments, measured on a PC).
 - `CollisionStats` across one frame with the loose rope falling: questions, cells and
   triangles (`--features=bevy_ps2/frame-log` prints them). The level here is 24
@@ -45,7 +45,7 @@ instructions); never run on one.
 - Whether `sqrt` on the console (the FPU's own instruction) makes the segments' step
   cheap enough for 31 segments at 16 iterations, which is what a rope that long needs
   to stay within 4 per cent of its length.
-- The program: `./x ps2 rope --release` printed "program uses 2046 KiB of RAM" on the
+- The program: `./x ps2 rope --release` printed "program uses 2039 KiB of RAM" on the
   Mac's link. `quads`, `hello` and `rally` were byte for byte unchanged.
 
 ## Then

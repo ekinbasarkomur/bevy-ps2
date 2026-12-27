@@ -18,7 +18,7 @@
 //!   it go (`rope.start = RopePin::Free`) and it falls on the floor; ✕ again pins it
 //!   back.
 //! - **The loose rope** is held by nothing ([`Rope::loose`]) and has
-//!   [`collide`](Rope::collide) on: it falls over the crate and lies on it and on the
+//!   [`collide`](Rope::collide) at [`RopeCollide::LEVEL`]: it falls over the crate and lies on it and on the
 //!   floor, then sleeps.
 //!
 //! The level is made by `make-assets.py`, as Blender would export it.
@@ -40,7 +40,7 @@ use bevy_math::Vec3;
 use bevy_ps2::{
     Camera3d, ClearColor, Clock, CollisionStats, Color, Controllers, Display, DisplaySettings,
     FrameStats, Instances, Mesh, Mesh3d, MeshId, Meshes, Port, PropertyApp, Ps2Plugin, Recording,
-    Rope, RopePin, RopePoints, Scenes, Text,
+    Rope, RopeCollide, RopePin, RopePoints, Scenes, Text,
 };
 use bevy_time::Time;
 use bevy_transform::components::{GlobalTransform, Transform};
@@ -243,7 +243,7 @@ fn setup(
             Rope {
                 length: 3.2,
                 segments: 16,
-                collide: true,
+                collide: RopeCollide::LEVEL,
                 ..Rope::default()
             },
             drawn(Color(215, 180, 120), 16),
@@ -308,7 +308,7 @@ fn dress(
             && rope.segments == 14
             && rope.radius == 0.05
             && rope.start == RopePin::Here
-            && !rope.collide;
+            && !rope.collide.is_on();
         commands.entity(entity).insert((
             Which::Bell,
             Instances::new(
@@ -434,7 +434,7 @@ fn watch(
         if points.resting() {
             log.too_long_asleep[slot] = log.too_long_asleep[slot].max(too_long);
         }
-        if rope.collide {
+        if rope.collide.is_on() {
             for point in points.points() {
                 log.lowest = log.lowest.min(point.y - rope.radius);
             }

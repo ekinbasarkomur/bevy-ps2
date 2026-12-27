@@ -15,7 +15,7 @@
 //! Either end can be held ([`RopePin`]): at the rope's own entity, at a point of the
 //! world, or at another entity (a hook on a crane, a bone of a character). With both
 //! ends held it is a cable or a bridge; with none it falls. With
-//! [`collide`](Rope::collide) on, its points are stopped by the level's
+//! [`collide`](Rope::collide) at [`RopeCollide::LEVEL`], its points are stopped by the level's
 //! [`Collision`], asked with the same questions a character asks
 //! ([`Collision::sweep_ball`]).
 //!
@@ -29,19 +29,24 @@
 //! game's: change the pins, push points, read where they are.
 //!
 //! [`Rope`] is a job (see [`crate::jobs`]): a game that never makes one has none of
-//! its code. `docs/rope.md` is the guide; `examples/rope` shows every part.
-use crate::ik::world_of;
+//! its code. And a game whose ropes never collide has none of the code that asks the
+//! level: that is reached only through [`RopeCollide::LEVEL`]. The same for drawing:
+//! the job looks for an [`Instances`] without naming it in a query, so a game without
+//! one has no code for them. `docs/rope.md` is the guide; `examples/rope` shows every part.
 use crate::instances::Instances;
 use crate::jobs;
 use crate::level_ref::WalkOn;
 use crate::levels::Levels;
 use crate::scene::{Collision, Properties, Scenes, Value};
+use alloc::boxed::Box;
+use alloc::vec::Vec;
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
 use bevy_math::{Affine3A, Quat, Vec3, Vec3A};
 use bevy_transform::components::Transform;
+use core::time::Duration;
 use ps2_rt::float::{cos, sin, sqrt};
 
 /// The most segments a [`Rope`] can have.
@@ -107,6 +112,55 @@ pub enum RopePin {
 /// metres) makes a rope that hangs from the object, with `RopeSegments`, `RopeCollide`
 /// (on or off) and `RopeRadius` beside it. The game registers it once:
 /// `app.property::<Rope>("Rope")`.
+/// Whether the level stops a rope's points: [`OFF`](Self::OFF) or
+/// [`LEVEL`](Self::LEVEL). (A value of its own and not `true` or `false`, so that the
+/// code that asks the level is part of a game only if the game names `LEVEL`, through
+/// [`Rope::colliding`] or the `RopeCollide` property or by hand.)
+#[derive(Clone, Copy, Default)]
+pub struct RopeCollide(Option<&'static Level>);
+
+/// What [`RopeCollide::LEVEL`] holds: the two functions that know the level.
+struct Level {
+    /// Moves a ball through the level.
+    reach: Reach,
+    /// One frame of one rope with the level found for it.
+    sway: fn(&mut World, Entity, &Rope, [Option<Vec3>; 2], Vec3, f32) -> bool,
+}
+
+/// A ball moved through the level from one place towards another, either to where it
+/// first touches or sliding on: where it ends, and the last surface it met (a point
+/// just off it, and its direction).
+type Reach = fn(&Collision, Vec3A, Vec3A, f32, bool) -> (Vec3A, Option<(Vec3A, Vec3A)>);
+
+impl RopeCollide {
+    /// Nothing stops the points.
+    pub const OFF: RopeCollide = RopeCollide(None);
+    /// The level stops them. It is found as for a character
+    /// ([`collision_for`](crate::collision_for)); with several levels loaded, say
+    /// which with a [`WalkOn`] on the rope's entity.
+    pub const LEVEL: RopeCollide = RopeCollide(Some(&Level {
+        reach,
+        sway: sway_on_level,
+    }));
+
+    /// Whether anything stops the points.
+    pub const fn is_on(self) -> bool {
+        self.0.is_some()
+    }
+}
+
+impl PartialEq for RopeCollide {
+    fn eq(&self, other: &Self) -> bool {
+        self.is_on() == other.is_on()
+    }
+}
+
+impl core::fmt::Debug for RopeCollide {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(if self.is_on() { "LEVEL" } else { "OFF" })
+    }
+}
+
 #[derive(Component, Clone, Copy, Debug, PartialEq)]
 #[component(on_add = enlist)]
 pub struct Rope {
@@ -134,10 +188,8 @@ pub struct Rope {
     /// entity, when neither end is held): down. A rope held at both ends is laid
     /// straight from one to the other.
     pub lay: Vec3,
-    /// Whether the level stops its points: off. The level is found as for a character
-    /// ([`collision_for`](crate::collision_for)); with several levels loaded, say
-    /// which with a [`WalkOn`] on the rope's entity.
-    pub collide: bool,
+    /// Whether the level stops its points: [`RopeCollide::OFF`].
+    pub collide: RopeCollide,
     /// How thick it is against the level, metres from its middle: 0.04.
     pub radius: f32,
     /// Of a point's speed along a surface it touches, the share lost each frame: 0.5.
@@ -166,7 +218,7 @@ impl Rope {
             start: RopePin::Here,
             end: RopePin::Free,
             lay: Vec3::NEG_Y,
-            collide: false,
+            collide: RopeCollide::OFF,
             radius: 0.04,
             friction: 0.5,
         }
@@ -198,7 +250,7 @@ impl Rope {
 
     /// The same, stopped by the level.
     pub const fn colliding(mut self) -> Rope {
-        self.collide = true;
+        self.collide = RopeCollide::LEVEL;
         self
     }
 
@@ -228,7 +280,9 @@ impl crate::FromProperty for Rope {
         if let Some(radius) = all.number("RopeRadius") {
             rope.radius = radius.max(0.0);
         }
-        rope.collide = all.get("RopeCollide").is_some_and(Value::is_on);
+        if all.get("RopeCollide").is_some_and(Value::is_on) {
+            rope.collide = RopeCollide::LEVEL;
+        }
         Some(rope)
     }
 }
@@ -445,7 +499,7 @@ impl RopePoints {
         rope: &Rope,
         pins: [Option<Vec3A>; 2],
         origin: Vec3A,
-        collision: Option<&Collision>,
+        level: Option<(Reach, &Collision)>,
     ) {
         let segments = rope.segment_count();
         let rest = rope.segment_length();
@@ -459,12 +513,12 @@ impl RopePoints {
                 }
             }
             [None, Some(end)] => {
-                self.lay_from(end, lay, rest, collision.map(|level| (level, rope.radius)));
+                self.lay_from(end, lay, rest, level, rope.radius);
                 self.now[..segments + 1].reverse();
             }
             [start, None] => {
                 let from = start.unwrap_or(origin);
-                self.lay_from(from, lay, rest, collision.map(|level| (level, rope.radius)));
+                self.lay_from(from, lay, rest, level, rope.radius);
             }
         }
         self.before = self.now;
@@ -472,13 +526,20 @@ impl RopePoints {
 
     /// Points one after another from `from` along `lay`, `rest` apart. With a level,
     /// a point that would go into it goes along its surface instead.
-    fn lay_from(&mut self, from: Vec3A, lay: Vec3A, rest: f32, level: Option<(&Collision, f32)>) {
+    fn lay_from(
+        &mut self,
+        from: Vec3A,
+        lay: Vec3A,
+        rest: f32,
+        level: Option<(Reach, &Collision)>,
+        radius: f32,
+    ) {
         self.now[0] = from;
         for index in 1..self.count as usize {
             let last = self.now[index - 1];
             let mut next = last + lay * rest;
-            if let Some((collision, radius)) = level {
-                let (reached, plane) = slide(collision, last, next, radius);
+            if let Some((reach, collision)) = level {
+                let (reached, plane) = reach(collision, last, next, radius, true);
                 next = reached;
                 if let (Some((_, normal)), true) =
                     (plane, last.distance_squared(next) < rest * rest * 0.25)
@@ -488,11 +549,21 @@ impl RopePoints {
                     let across = flat(Vec3A::X)
                         .or_else(|| flat(Vec3A::Z))
                         .unwrap_or(Vec3A::X);
-                    next = slide(collision, next, next + across * rest, radius).0;
+                    next = reach(collision, next, next + across * rest, radius, true).0;
                 }
             }
             self.now[index] = next;
         }
+    }
+
+    /// Whether a step now would change nothing at all: it sleeps, and nothing that
+    /// wakes it has happened.
+    fn sleeps_through(&self, rope: &Rope, pins: [Option<Vec3>; 2]) -> bool {
+        self.asleep
+            && !self.moved
+            && self.count as usize == rope.segment_count() + 1
+            && self.seen == Some(*rope)
+            && self.held == pins.map(|pin| pin.map(Vec3A::from))
     }
 
     /// Moves the rope on by `seconds` (at most a twentieth of a second): the job calls
@@ -500,8 +571,11 @@ impl RopePoints {
     ///
     /// `pins` is where the first and the last point are held now (`None`: free);
     /// `origin` is where a rope with no pin is first laid out from; `collision` is the
-    /// level, used only when the rope's [`collide`](Rope::collide) is on. Returns
+    /// level, used only when the rope's [`collide`](Rope::collide) is
+    /// [`RopeCollide::LEVEL`]. Returns
     /// whether anything moved: `false` while it sleeps.
+    // (Called from two places, [`sway`] and what `RopeCollide::LEVEL` holds: one copy.)
+    #[inline(never)]
     pub fn step(
         &mut self,
         rope: &Rope,
@@ -510,12 +584,12 @@ impl RopePoints {
         seconds: f32,
         collision: Option<&Collision>,
     ) -> bool {
-        let collision = collision.filter(|_| rope.collide);
+        let level = rope.collide.0.map(|level| level.reach).zip(collision);
         let pins = pins.map(|pin| pin.map(Vec3A::from));
         let segments = rope.segment_count();
         let fresh = self.count as usize != segments + 1;
         if fresh {
-            self.lay_out(rope, pins, origin.into(), collision);
+            self.lay_out(rope, pins, origin.into(), level);
         }
         // What wakes a sleeping rope: a pin that moved, was added or let go, and any
         // change to its parameters.
@@ -573,15 +647,13 @@ impl RopePoints {
         self.touching = 0;
         let mut planes = [(Vec3A::ZERO, Vec3A::ZERO); MAX_POINTS];
         let slide_keep = 1.0 - rope.friction.clamp(0.0, 1.0);
-        if let Some(collision) = collision {
+        if let Some((reach, collision)) = level {
             for index in 0..=segments {
                 if pinned(index).is_some() {
                     continue;
                 }
-                let (from, to) = (started[index].into(), self.now[index].into());
-                if let Some(hit) = collision.sweep_ball(from, to, rope.radius) {
-                    let normal = Vec3A::from(hit.normal);
-                    let at = Vec3A::from(hit.centre) + normal * SKIN;
+                let (from, to) = (started[index], self.now[index]);
+                if let (at, Some((_, normal))) = reach(collision, from, to, rope.radius, false) {
                     let moved = self.now[index] - self.before[index];
                     let along = moved - normal * moved.dot(normal);
                     self.now[index] = at;
@@ -591,7 +663,7 @@ impl RopePoints {
                     // would stand on its end like a pole.
                     if touched & (1 << index) == 0 && along.length_squared() < 1e-10 {
                         let step = aside(normal, index) * (ASIDE_SPEED * dt);
-                        self.now[index] = slide(collision, at, at + step, rope.radius).0;
+                        self.now[index] = reach(collision, at, at + step, rope.radius, true).0;
                     }
                     self.touching |= 1 << index;
                     planes[index] = (at, normal);
@@ -639,13 +711,13 @@ impl RopePoints {
         // What the segments pulled into the level elsewhere comes back out: each
         // point's move by the segments is swept through the level and slides along
         // what it meets.
-        if let Some(collision) = collision {
+        if let Some((reach, collision)) = level {
             let grip = GRIP_SPEED * dt;
             for index in 0..=segments {
                 if pinned(index).is_some() {
                     continue;
                 }
-                let (to, plane) = slide(collision, free[index], self.now[index], rope.radius);
+                let (to, plane) = reach(collision, free[index], self.now[index], rope.radius, true);
                 self.now[index] = to;
                 if let Some(plane) = plane {
                     self.touching |= 1 << index;
@@ -661,8 +733,8 @@ impl RopePoints {
                     if along.length_squared() < grip * grip {
                         let stay = self.now[index] - along;
                         // (Only if staying does not put it into another surface.)
-                        if collision
-                            .sweep_ball(self.now[index].into(), stay.into(), rope.radius)
+                        if reach(collision, self.now[index], stay, rope.radius, false)
+                            .1
                             .is_none()
                         {
                             self.now[index] = stay;
@@ -745,6 +817,29 @@ fn along(from: Vec3A, by: Vec3A) -> Transform {
     }
 }
 
+/// What [`RopeCollide::LEVEL`] holds: a ball moved from `from` towards `to` through
+/// the level. Not `slides`: to where it first touches. `slides`: on along what it
+/// meets.
+fn reach(
+    collision: &Collision,
+    from: Vec3A,
+    to: Vec3A,
+    radius: f32,
+    slides: bool,
+) -> (Vec3A, Option<(Vec3A, Vec3A)>) {
+    if slides {
+        return slide(collision, from, to, radius);
+    }
+    match collision.sweep_ball(from.into(), to.into(), radius) {
+        Some(hit) => {
+            let normal = Vec3A::from(hit.normal);
+            let at = Vec3A::from(hit.centre) + normal * SKIN;
+            (at, Some((at, normal)))
+        }
+        None => (to, None),
+    }
+}
+
 /// A ball moved from `from` towards `to` through the level, sliding along what it
 /// meets (up to three surfaces): where it ends, and the last surface it met (a point
 /// just off it and its direction).
@@ -787,79 +882,151 @@ fn enlist(mut world: DeferredWorld, context: HookContext) {
         .commands()
         .entity(context.entity)
         .insert_if_new(RopePoints::NONE);
-    jobs::enlist_first::<Rope>(&mut world, jobs::POSE, |world, state, delta| {
-        let seconds = delta.as_secs_f32();
-        jobs::with::<Swaying>(world, state, |(scenes, levels, ropes, places)| {
-            sway(seconds, scenes, levels, ropes, places)
-        });
-    });
+    jobs::enlist_first::<Rope>(&mut world, jobs::POSE, sway);
 }
 
-/// What [`sway`] reads and changes of each rope.
-type Swayed = (
-    Entity,
-    &'static Rope,
-    &'static mut RopePoints,
-    Option<&'static WalkOn>,
-    Option<&'static mut Instances>,
-);
-
-/// And everything it is handed.
-type Swaying<'w, 's> = (
-    Option<Res<'w, Scenes>>,
-    Option<Res<'w, Levels>>,
-    Query<'w, 's, Swayed>,
-    Query<'w, 's, (&'static mut Transform, Option<&'static ChildOf>)>,
-);
+/// What [`sway`] keeps from frame to frame: its query for the ropes, and their
+/// entities this frame (kept to reuse its memory).
+struct Kept {
+    ropes: QueryState<Entity, With<Rope>>,
+    found: Vec<Entity>,
+}
 
 /// One frame of every [`Rope`]: its pins found, its points stepped, and the copies of
 /// its [`Instances`], if it has one, laid along its segments.
-fn sway(
-    seconds: f32,
-    scenes: Option<Res<Scenes>>,
-    levels: Option<Res<Levels>>,
-    mut ropes: Query<Swayed>,
-    places: Query<(&mut Transform, Option<&ChildOf>)>,
-) {
-    for (entity, rope, mut points, walk_on, instances) in &mut ropes {
-        let own = world_of(entity, &places);
+///
+/// Everything but the list of ropes is looked up by entity (`world.get`), not asked
+/// for in a query. A query that names a component makes the component known to the
+/// world, with its hook, and through the hook of [`Instances`] comes all the code that
+/// draws copies, into a game that has none. And each query is three kilobytes of code.
+fn sway(world: &mut World, state: &mut jobs::State, delta: Duration) {
+    let seconds = delta.as_secs_f32();
+    let kept = state.get_or_insert_with(|| {
+        Box::new(Kept {
+            ropes: world.query_filtered(),
+            found: Vec::new(),
+        })
+    });
+    let Some(Kept { ropes, found }) = kept.downcast_mut::<Kept>() else {
+        return;
+    };
+    found.clear();
+    found.extend(ropes.iter(world));
+    for &entity in found.iter() {
+        let Some(&rope) = world.get::<Rope>(entity) else {
+            continue;
+        };
+        let own = place_of(world, entity);
         let pin = |pin: RopePin| match pin {
             RopePin::Free => None,
             RopePin::Here => Some(Vec3::from(own.translation)),
             RopePin::Point(point) => Some(point),
-            RopePin::Entity(other, offset) => places
-                .contains(other)
-                .then(|| world_of(other, &places).transform_point3(offset)),
+            RopePin::Entity(other, offset) => world
+                .get::<Transform>(other)
+                .is_some()
+                .then(|| place_of(world, other).transform_point3(offset)),
         };
-        // The level, by the rules of `collision_for`.
-        let collision = match (rope.collide, scenes.as_deref()) {
-            (true, Some(scenes)) => match walk_on {
-                Some(&WalkOn(level)) => scenes.collision(level),
-                None => levels
-                    .as_deref()
-                    .and_then(Levels::scene)
-                    .and_then(|level| scenes.collision(level))
-                    .or_else(|| scenes.only_collision()),
-            },
-            _ => None,
-        };
-        // (Looked at without marking it changed: a rope that sleeps changes nothing.)
         let pins = [pin(rope.start), pin(rope.end)];
-        let state = points.bypass_change_detection();
-        if !state.step(rope, pins, own.translation.into(), seconds, collision) && !state.moved {
+        let origin = Vec3::from(own.translation);
+        let moved = match rope.collide.0 {
+            Some(level) => (level.sway)(world, entity, &rope, pins, origin, seconds),
+            None => {
+                let Some(mut points) = world.get_mut::<RopePoints>(entity) else {
+                    continue;
+                };
+                // (Looked at without marking it changed: a rope that sleeps changes
+                // nothing.)
+                let state = points.bypass_change_detection();
+                let moved = state.step(&rope, pins, origin, seconds, None) || state.moved;
+                if moved {
+                    state.moved = false;
+                    points.set_changed();
+                }
+                moved
+            }
+        };
+        if !moved {
             continue;
         }
-        points.set_changed();
-        points.moved = false;
-        if let Some(mut instances) = instances {
-            draw(&points, &mut instances, &own);
+        // Its copies. (The points are copied out first: half a kilobyte, and the
+        // world can then be asked for the `Instances`.)
+        let Some(points) = world.get::<RopePoints>(entity) else {
+            continue;
+        };
+        let (now, count) = (points.now, points.len());
+        if let Some(mut instances) = world.get_mut::<Instances>(entity) {
+            draw(&now[..count], &mut instances, &own);
         }
     }
 }
 
-/// Lays a copy of `instances` along each segment (as many as it has room for). The
-/// copies' places are relative to the rope's entity, which is at `own`.
-fn draw(points: &RopePoints, instances: &mut Instances, own: &Affine3A) {
+/// Where `entity` is in the world now, from the `Transform`s of it and its parents
+/// (their `GlobalTransform`s are last frame's until transforms are passed down).
+fn place_of(world: &World, entity: Entity) -> Affine3A {
+    let mut place = Affine3A::IDENTITY;
+    let mut at = Some(entity);
+    // (A limit, in case of a loop.)
+    for _ in 0..64 {
+        let Some(this) = at else { break };
+        let Some(transform) = world.get::<Transform>(this) else {
+            break;
+        };
+        place = transform.compute_affine() * place;
+        at = world.get::<ChildOf>(this).map(ChildOf::parent);
+    }
+    place
+}
+
+/// What [`RopeCollide::LEVEL`] holds: one frame of one rope that the level stops.
+/// Returns whether it moved.
+///
+/// The level is in a resource and the points are in a component, and the world hands
+/// out one of them at a time. So a rope that is awake is stepped in a copy of its
+/// points and the copy put back (1.7 KB each way; the questions it asks the level in
+/// that step cost many times that). A rope that sleeps is only looked at.
+fn sway_on_level(
+    world: &mut World,
+    entity: Entity,
+    rope: &Rope,
+    pins: [Option<Vec3>; 2],
+    origin: Vec3,
+    seconds: f32,
+) -> bool {
+    let Some(points) = world.get::<RopePoints>(entity) else {
+        return false;
+    };
+    if points.sleeps_through(rope, pins) {
+        return false;
+    }
+    let mut points = points.clone();
+    // The level, by the rules of `collision_for`.
+    let collision =
+        world
+            .get_resource::<Scenes>()
+            .and_then(|scenes| match world.get::<WalkOn>(entity) {
+                Some(&WalkOn(level)) => scenes.collision(level),
+                None => world
+                    .get_resource::<Levels>()
+                    .and_then(Levels::scene)
+                    .and_then(|level| scenes.collision(level))
+                    .or_else(|| scenes.only_collision()),
+            });
+    let moved = points.step(rope, pins, origin, seconds, collision) || points.moved;
+    points.moved = false;
+    let Some(mut kept) = world.get_mut::<RopePoints>(entity) else {
+        return false;
+    };
+    // (Put back without marking it changed, unless it moved.)
+    *kept.bypass_change_detection() = points;
+    if moved {
+        kept.set_changed();
+    }
+    moved
+}
+
+/// Lays a copy of `instances` along each segment between `points` (as many as it has
+/// room for). The copies' places are relative to the rope's entity, which is at `own`.
+fn draw(points: &[Vec3A], instances: &mut Instances, own: &Affine3A) {
     let segments = points.len().saturating_sub(1).min(instances.capacity());
     if instances.len() != segments {
         instances.clear();
@@ -873,7 +1040,7 @@ fn draw(points: &RopePoints, instances: &mut Instances, own: &Affine3A) {
     } else {
         own.inverse()
     };
-    for (index, pair) in points.points().windows(2).take(segments).enumerate() {
+    for (index, pair) in points.windows(2).take(segments).enumerate() {
         let place = if at_origin {
             along(pair[0], pair[1] - pair[0])
         } else {
@@ -1060,7 +1227,7 @@ mod tests {
         assert!(points.touching(16) && !points.touching(4));
         // Without `collide` the same rope hangs through the floor.
         let through = Rope {
-            collide: false,
+            collide: RopeCollide::OFF,
             ..rope
         };
         let mut points = RopePoints::NONE;
@@ -1209,7 +1376,7 @@ mod tests {
         ]);
         let rope = Rope::from_property(&Value::Number(4.5), &all).unwrap();
         assert_eq!((rope.length, rope.segments), (4.5, 20));
-        assert!(rope.collide && rope.radius == 0.1);
+        assert!(rope.collide.is_on() && rope.radius == 0.1);
         assert_eq!((rope.start, rope.end), (RopePin::Here, RopePin::Free));
         // Text and nothing beside it: the usual rope. Too many segments: the most.
         let plain = Rope::from_property(&Value::Text(String::from("yes")), &Properties::default());

@@ -88,7 +88,7 @@ The example's version of this is the rope under the trolley
             Rope {
                 length: 3.2,
                 segments: 16,
-                collide: true,
+                collide: RopeCollide::LEVEL,
                 ..Rope::default()
             },
             drawn(Color(215, 180, 120), 16),
@@ -98,7 +98,7 @@ The example's version of this is the rope under the trolley
 
 `Which` is the example's own label for its four ropes; `Link` keeps the mesh for the
 rope that arrives later from the level. The fields are all public with sensible
-defaults, so `Rope { length: 3.2, segments: 16, collide: true, ..Rope::default() }`
+defaults, so `Rope { length: 3.2, segments: 16, collide: RopeCollide::LEVEL, ..Rope::default() }`
 names only what differs.
 
 ## What the engine does each frame
@@ -110,10 +110,10 @@ step:
 ```text
 1. pins      where is each held end now? (the entity's place this frame)
 2. move      every free point: new = now + (now − before) · keep + gravity · step²
-3. level     (collide on) a point that moved into the level stops where it first touched it
+3. level     (collide: LEVEL) a point that moved into the level stops where it first touched it
 4. segments  each pair of neighbours is moved towards or away from each other until
              they are a segment's length apart; all of them, `iterations` times
-5. level     (collide on) what the segments pulled into the level slides back out along it
+5. level     (collide: LEVEL) what the segments pulled into the level slides back out along it
 6. draw      (Instances on the entity) one copy laid along each segment
 ```
 
@@ -250,9 +250,34 @@ In the example's run the rope is let go at frame 330, lies on the floor with all
 points by frame 560 (check 10), is pinned again there and hangs straight down again
 (check 11).
 
+A note on check 10, "let go, the hook rope fell, came to rest and lies flat on the
+floor". While the example was being written this check counted points: it passed
+when exactly 17 points touched the level and the rope's *first* point was under
+20 cm. It was replaced, at the same time as the engine learned to tip a rope that
+lands dead straight, by: the rope is asleep, at most one of its points does not touch
+the level, and its *highest* point is under 20 cm. What that changes, plainly:
+
+- **Stricter in what it is for.** The old form looked at the height of one point, so
+  a rope with a loop standing up in its middle passed it. The new form looks at the
+  highest point of all: nothing of the rope may stand 20 cm off the floor. The
+  kinks that the [Try changing](#try-changing) rows report (40 cm with 8 segments,
+  21 cm with 16 iterations) fail it for that reason.
+- **Weaker in one way.** One point may be off the level where the old form wanted
+  all of them on it. A point lying on its two neighbours' ends can rest a millimetre
+  above the surface without counting as touching, and the count of touching points
+  is not what "lies flat" means; the height is. In the run as it stands no point is
+  off the floor (the line printed is "0 points off the floor, the highest 0.041
+  up"), so the old form would pass too.
+- **No longer tied to 16 segments.** The fixed 17 was the trolley rope's point count
+  written out. A rope with another count could not pass, whatever it did.
+
+
 ## Lying on the level
 
-With `collide: true` (or `.colliding()`) the level stops the rope's points. Each point
+With `collide: RopeCollide::LEVEL` (or `.colliding()`, which sets it) the level stops
+the rope's points. (It is a value of its own and not `true`, so that the code which
+asks the level is in a game only if the game names it: see
+[What it costs](#what-it-costs).) Each point
 is a small ball of `radius` (4 cm unless you say otherwise) swept through the level's
 [`Collision`](collision.md) from where it was to where it is going, the same question
 a character's walk asks. Which level? The one a character on the same entity would
@@ -302,7 +327,7 @@ an empty named `Bell rope` at the end of the gallows' arm, with custom propertie
 | `Rope` | 3.5 | the component, `length` 3.5 m; it hangs from the object (`start: Here`) |
 | `RopeSegments` | 14 | `segments` |
 | `RopeRadius` | 0.05 | `radius` |
-| `RopeCollide` | (not set here) on | `collide: true` |
+| `RopeCollide` | (not set here) on | `collide: RopeCollide::LEVEL` |
 
 In Blender: select the object, Object Properties (the orange square), Custom
 Properties, New, and name the property `Rope`
@@ -487,7 +512,7 @@ asleep with 16 points on the level; every rope asleep at frame 677; 18 checks pa
 | add `gravity: Vec3::new(4.0, -9.8, 0.0),` | A steady wind from the left: it hangs at an angle, its end 1.3 m to the right of the trolley | Its end at x 6.22 (the trolley is at 4.90); still swinging at the gust; checks 11, 16 and 17 fail |
 | add `start: RopePin::Free,` | Nothing holds it from the first frame: it drops, falls over and lies on the floor under the trolley. ✕ then pins it | "17 points on the level" before the gust (the recording's second ✕ let it go again); checks 6 and 11 fail |
 | add `stiffness: 0.2,` | A bungee cord: it stretches to nearly half as long again and keeps bobbing | 39 per cent long at worst (one segment 63); awake at the gust; 6 checks fail |
-| `collide: true` → `false` | No difference until ✕: then it falls through the floor and is gone | "dropped: never came to rest"; check 10 fails |
+| `collide: RopeCollide::LEVEL` → `RopeCollide::OFF` | No difference until ✕: then it falls through the floor and is gone | "dropped: never came to rest"; check 10 fails |
 | `length: 3.2` → `6.0` | Longer than the trolley is high (5.15 m): its tail lies on the floor and is dragged along when the trolley moves | "3 points on the level" before the gust, and still awake then; checks 11, 16 and 17 fail |
 | `length: 3.2` → `1.5` | A short rope that is oddly springy | 3.8 per cent long asleep, 14.6 at worst: its 16 segments are only 9 cm each, and gravity moves a point 4 mm a frame whatever the segment's length. Short ropes want fewer segments. Checks 7 and 8 fail |
 | add `lay: Vec3::X,` | No difference at first (it was laid out before you could see). After ✕ ✕ it is laid out sideways from the trolley and swings down | Still awake at the gust; 4 checks fail |
@@ -535,7 +560,7 @@ What the rows add up to:
 
 | What you see | Why | Do |
 |---|---|---|
-| The rope falls through the floor | `collide` is off unless you turn it on | `collide: true` or `.colliding()`; and the level needs collision (`ColliderMarker` objects or a `COL_` collection, [Collision](collision.md)) |
+| The rope falls through the floor | `collide` is off unless you turn it on | `.colliding()` or `collide: RopeCollide::LEVEL`; and the level needs collision (`ColliderMarker` objects or a `COL_` collection, [Collision](collision.md)) |
 | Nothing is drawn | The rope's entity has no `Instances` | Add one, with a mesh one unit tall along y |
 | Only the first part of the rope is drawn | The `Instances` has room for fewer copies than the rope has segments | `Instances::new(mesh, segments)`, or `Rope::MAX_SEGMENTS` |
 | Each piece is far too long or too short | The mesh is not one unit tall along y: the engine stretches it by the segment's length | `Mesh::cuboid(Vec3::new(thickness, 1.0, thickness))` |
@@ -558,23 +583,78 @@ byte the size they were before ropes existed, on the console and on the web. The
 that moves ropes is enlisted when the first `Rope` is added, so without one it is not
 in the program.
 
-**The first rope adds about 75 KiB to the program.** A single
-`commands.spawn(Rope::default())` added to another example and built for release:
+**The first rope adds 34 to 37 KiB to a console program; the first rope that the
+level stops, 46 to 60.** One line added to another example,
+`commands.spawn(Rope::default());` or the same with `.colliding()`, built for release
+and compared with the unchanged program by `python3 tools/size-by-crate.py`
+([how](inside/program-size.md#8-looking-at-a-programs-size-yourself)):
 
-| Program | Console | Web |
+| Program, and what it already has | A rope | A rope with `.colliding()` |
 |---|---|---|
-| `quads` (2D, no level) | +81,408 bytes | +69,439 bytes |
-| `rally` (3D, a level with collision) | +76,544 bytes | +64,323 bytes |
+| `quads`: 2D, no level, no other job | +37.3 KiB | +60.2 KiB |
+| `rally`: a 3D level, drives on it by rays | +34.4 KiB | +59.9 KiB |
+| `extras`: uses `Instances` | +34.5 KiB | +57.7 KiB |
+| `walker`: a character that walks on a level (asks it with `sweep_capsule`) | +34.4 KiB | +46.2 KiB |
 
-Most of that is not the rope's own arithmetic. It is what a rope touches: the job with
-its queries, the copies (`Instances`), the level's collision and the Blender property.
-A second rope adds no code.
+On the web the plain rope adds 35,018 bytes to `quads` and 31,963 to `rally`. A second
+rope adds no code anywhere.
+
+Where the 37.3 KiB in `quads` are, by function:
+
+| Bytes | What | Whose |
+|---|---|---|
+| 5,976 | `RopePoints::step`: the points moved, the segments pulled to length, sleep | The rope's own |
+| about 3,400 | `draw`: one copy laid along each segment | The rope's own (it is there even without an `Instances`: the job cannot know before it runs) |
+| 2,720 | `place_of`: where an entity is from its `Transform` and its parents' | The rope's own |
+| about 7,300 | The rest of the job: the list of ropes, each rope's pins, components looked up by entity | The rope's own, mostly Bevy's lookups compiled for the rope's types |
+| 5,904 | Adding a `RopePoints` beside each `Rope` (Bevy's code to insert a component, compiled once per component type) | Bevy's price per component type |
+| 4,160 | `commands.spawn(Rope::default())` itself: Bevy's code to spawn that bundle | The game's line; every bundle a game spawns costs this |
+| 3,108 | The query "every entity with a `Rope`" | Bevy's price per query |
+| about 2,400 | Copying and describing `Rope` and `RopePoints` as components | Bevy's price per component type |
+| about 3,700 | Putting the job on the list (the first job in `quads`) | Shared: a game with any other job-driven feature has most of it already, which is why the other three programs grow 3 KiB less |
+| about 2,000 | Constants and tables | |
+
+What the level adds (`.colliding()`), in `quads`, 22.9 KiB:
+
+| Bytes | What | Whose |
+|---|---|---|
+| 11,284 | `Collision::sweep`: a ball moved through the level's triangles | Shared with every character controller, camera and `sweep_ball` of the game's own: `walker` has it already and pays 11.8 KiB in all |
+| 3,728 | The parts of `step` that stop points at the level and let them slide and grip | The rope's own |
+| 3,024 | `reach`: slide along up to three surfaces | The rope's own |
+| 2,844 | Finding the level for a rope and stepping it there | The rope's own |
+| 1,576 | Laying a new rope out along the floor instead of into it | The rope's own |
+| about 1,300 | Lookups by entity for that | Bevy's |
+
+**It was 62 to 80 KiB before it was measured this way**, with the level's code in
+every game that had a rope. What was changed, and what each change gave in `quads`:
+
+| Change | `quads` with one rope |
+|---|---|
+| As first written: one job with a `SystemState` of two queries and two resources; `collide: bool`; `Option<&mut Instances>` in the query | +79.5 KiB |
+| The `Instances` no longer named in a query (a query makes its components known to the world, with their hooks, and the hook of `Instances` brought all the code that draws copies into a game that has none); the level reached only through `RopeCollide::LEVEL` | +52.6 KiB |
+| No `SystemState` and no query but one: everything else looked up by entity (`world.get`) | +37.3 KiB |
+
+The same four programs before: `quads` +79.5, `rally` +74.6, `extras` +65.0, `walker`
++61.7 KiB, colliding or not. The example runs to the same number
+(`points 0x22dffc5a`) before and after: nothing a rope does changed.
+
+What was looked at and left:
+
+- **The 5,904 bytes that add `RopePoints`.** Keeping the points inside `Rope` would
+  save them and make `Rope` 1.8 KB that a game copies about when it writes
+  `Rope { .. }`; and `Changed<RopePoints>` would stop meaning "it moved".
+- **`draw` in a game that draws no rope.** The job finds out at run time whether a
+  rope has an `Instances`; nothing a game writes says so when the program is linked.
 
 **Memory: 1,824 bytes a rope**, whatever its `segments`: 96 for `Rope` and 1,728 for
 `RopePoints` (32 points now, 32 before, 32 anchors for the sleep test, and a few
-counters). Nothing is allocated when a rope is added or while it moves. The rope's
+counters). Nothing is allocated when a rope is added or while it moves (the job keeps
+one list of the ropes' entities, which grows to their number once). A rope the level
+stops is stepped in a copy of its points while it is awake, because the world hands
+out the level and the points one at a time: 1.7 KB copied out and back a frame, next to
+some thirty questions to the level. The rope's
 `Instances` is the game's: 16 copies are 16 transforms. The whole example links to
-2,046 KiB of the console's RAM.
+2,039 KiB of the console's RAM.
 
 **Time: one step a rope a frame.** Measured on a PC (one step, release build; a
 console is many times slower and has not been measured, see

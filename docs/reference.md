@@ -31,7 +31,7 @@ bevy_math = { version = "0.20", default-features = false }
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
 | [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Rope`](#rope) · [`RopeCollide`](#ropecollide) · [`RopePin`](#ropepin) · [`RopePoints`](#ropepoints) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
 | [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
@@ -2595,7 +2595,8 @@ Guide: [Collision and movement](collision.md).
 A rope, chain or cable: a [`Rope`](#rope) on an entity says what it is, the engine keeps
 its points in a [`RopePoints`](#ropepoints) beside it, and an [`Instances`](#instances)
 on the same entity draws it. Guide: [Ropes, chains and cables](rope.md). The job is
-enlisted by the first `Rope`: a game without one has none of its code. `examples/rope`
+enlisted by the first `Rope`: a game without one has none of its code (with one, 34 to
+37 KiB on the console). `examples/rope`
 checks it. Not run on a console yet.
 
 #### `Rope`
@@ -2619,7 +2620,7 @@ those fields; such a rope hangs from its object.
 | `start: RopePin` | `Here` | What holds the first point ([`RopePin`](#ropepin)) |
 | `end: RopePin` | `Free` | What holds the last point |
 | `lay: Vec3` | down | The direction it is first laid out in from its held end (or its entity); between two pins it is laid straight |
-| `collide: bool` | `false` | Whether the level stops its points; the level is found as [`collision_for`](#collision_for) finds it, or named by a [`WalkOn`](#walkon) on the rope's entity |
+| `collide: RopeCollide` | `RopeCollide::OFF` | Whether the level stops its points: `RopeCollide::LEVEL` for yes ([`RopeCollide`](#ropecollide)) |
 | `radius: f32` | 0.04 | How thick it is against the level, metres from its middle |
 | `friction: f32` | 0.5 | Share of a point's speed along a surface it touches lost each frame |
 
@@ -2645,6 +2646,28 @@ With an [`Instances`](#instances) on the same entity, the engine lays one copy o
 mesh along each segment (as many as it has room for): make the mesh one unit tall
 along y. The level's collision is asked about the rope's points, not the segments
 between them: keep segments shorter than what the rope lies over.
+
+#### `RopeCollide`
+
+Whether the level stops the points of a [`Rope`](#rope): the type of its `collide`
+field.
+
+| Value | |
+|---|---|
+| `RopeCollide::OFF` | Nothing stops them (the default) |
+| `RopeCollide::LEVEL` | The level does. It is found as [`collision_for`](#collision_for) finds it, or named by a [`WalkOn`](#walkon) on the rope's entity |
+| `is_on() -> bool` | Whether it is `LEVEL` |
+
+```rust
+let rope = Rope::hanging(3.0).colliding();                       // sets LEVEL
+let rope = Rope { collide: RopeCollide::LEVEL, ..Rope::default() };
+rope.collide = RopeCollide::OFF;                                  // at any time
+```
+
+It is a value and not `true` or `false` for the program's size: everything that asks
+the level about a rope (23 KiB on the console in a game that asks its level nothing
+else, 12 in one with a character controller) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only
+hang has none of it. Guide: [Ropes: what it costs](rope.md#what-it-costs).
 
 #### `RopePin`
 

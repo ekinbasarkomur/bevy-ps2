@@ -15,7 +15,7 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   `Entity(entity, offset)`: another entity, where it is this frame), so the same
   component is a hanging rope, a cable between two posts, or a rope tied to something
   that moves; `Rope::hanging`, `Rope::between` and `Rope::loose` make the three. With
-  `collide` on, its points are stopped by the level (`Collision::sweep_ball`; the level
+  `collide: RopeCollide::LEVEL` (or `.colliding()`), its points are stopped by the level (`Collision::sweep_ball`; the level
   found as `collision_for` finds it, or named by `WalkOn`) and lie on it with friction.
   The engine keeps the points in a `RopePoints` beside the rope: read them (`points`,
   `end`, `segment`, `length`, `stretch`, `nearest`, `touching`), push them (`push`,
@@ -29,6 +29,12 @@ uses [Semantic Versioning](https://semver.org/). Before 1.0, minor versions may 
   game's: change the pins, push points, read where they are. One job, put on the list
   by the first `Rope` after everything else that moves things; a game without one has
   none of the code (the size guard's three programs are byte for byte as they were).
+  The first rope adds 34 to 37 KiB to a console program, measured by adding one to
+  `quads`, `rally`, `extras` and `walker`; the code that asks the level (12 to 26 KiB
+  more) is reached only through `RopeCollide::LEVEL`, so a game whose ropes only hang
+  has none of it, and the job names no `Instances` in a query, so a game that draws no
+  copies has no code for them. As first written it was 62 to 80 KiB; the guide has the
+  table by function.
   ([Ropes, chains and cables](docs/rope.md).) **Not run on a console yet.**
 - **`examples/rope`: four ropes.** A bell rope made by a `Rope` property in a level
   written by a script, pushed so that it sways to rest; a cable pinned to a point and
