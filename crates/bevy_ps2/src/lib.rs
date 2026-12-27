@@ -140,6 +140,7 @@ mod level_ref;
 mod levels;
 mod lod;
 mod motor;
+mod near;
 mod options;
 mod particles;
 mod projectile;

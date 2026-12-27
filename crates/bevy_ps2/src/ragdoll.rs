@@ -28,6 +28,7 @@
 //! its code.
 use crate::ik::{direction, parent_of, rotation_of, world_of};
 use crate::jobs::{self, State};
+use crate::near::Near;
 use crate::scene::{AnimationPlayer, Collision, SceneId, Scenes};
 use bevy_ecs::hierarchy::ChildOf;
 use bevy_ecs::lifecycle::HookContext;
@@ -611,9 +612,17 @@ impl Ragdoll {
     /// world (a rope hung up, a dummy standing), all at rest.
     pub fn at_rest(body: &RagdollBody, place: Transform) -> Ragdoll {
         let mut ragdoll = Ragdoll::new(body);
-        let place = place.compute_affine();
+        // Neither turned nor scaled: only moved. (Not the matrix: on the console even a
+        // number times one can lose its last bit, and a point pinned at 3.4 metres would
+        // hang from 3.3999999.)
+        let only_moved = place.rotation == Quat::IDENTITY && place.scale == Vec3::ONE;
+        let matrix = place.compute_affine();
         for i in 0..ragdoll.count as usize {
-            ragdoll.now[i] = place.transform_point3a(ragdoll.rest[i]);
+            ragdoll.now[i] = if only_moved {
+                ragdoll.rest[i] + matrix.translation
+            } else {
+                matrix.transform_point3a(ragdoll.rest[i])
+            };
         }
         ragdoll.before = ragdoll.now;
         ragdoll.on = true;
@@ -923,26 +932,29 @@ impl Ragdoll {
         self.touching = 0;
         let mut planes = [Vec3A::ZERO; MAX_POINTS];
         let mut normals = [Vec3A::ZERO; MAX_POINTS];
-        if let Some(collision) = collision {
+        // The level's triangles round the whole body, gathered once for the step's questions.
+        let largest = self.radii[..n].iter().fold(0.0f32, |most, &r| most.max(r));
+        let mut near =
+            collision.map(|level| Near::around(level, &start[..n], &self.now[..n], largest));
+        if let Some(near) = &near {
             for i in 0..n {
                 if self.weight(i) == 0.0 {
                     continue;
                 }
                 // (From where it was at the start of the step: a pull moves `before`
                 // too, and it must not carry the point through a wall.)
-                let (from, now) = (Vec3::from(start[i]), Vec3::from(self.now[i]));
-                if let Some(hit) = collision.sweep_ball(from, now, self.radii[i]) {
+                if let Some(hit) = near.sweep_ball(start[i], self.now[i], self.radii[i]) {
                     self.touching |= 1 << i;
-                    let normal = Vec3A::from(hit.normal);
+                    let normal = hit.normal;
                     let moved = self.now[i] - self.before[i];
                     let along = moved - normal * moved.dot(normal);
-                    let at = Vec3A::from(hit.centre) + normal * 0.001;
+                    let at = hit.centre + normal * 0.001;
                     (planes[i], normals[i]) = (at, normal);
                     if self.pull.is_some() {
                         // Pulled into a pose, the point goes on along what it touched
                         // (over the edge of a step, rather than stopping at its top
                         // each step), with no speed of its own.
-                        let (end, plane) = slide(collision, at, self.now[i], self.radii[i]);
+                        let (end, plane) = slide(near, at, self.now[i], self.radii[i]);
                         self.now[i] = end;
                         self.before[i] = end;
                         if let Some(plane) = plane {
@@ -968,19 +980,22 @@ impl Ragdoll {
         // it touches (so a hand pulled across the edge of a step goes up its face and
         // over, rather than holding its forearm stretched round the corner), then it is
         // pushed out of any wall it still overlaps.
-        if let Some(collision) = collision {
+        if let (Some(level), Some(near)) = (collision, &mut near) {
+            if !near.covers(&free[..n], &self.now[..n], largest) {
+                *near = Near::around(level, &free[..n], &self.now[..n], largest);
+            }
             for i in 0..n {
                 if self.weight(i) == 0.0 {
                     continue;
                 }
                 let radius = self.radii[i];
-                let (to, plane) = slide(collision, free[i], self.now[i], radius);
+                let (to, plane) = slide(near, free[i], self.now[i], radius);
                 if let Some(plane) = plane {
                     self.touching |= 1 << i;
                     (planes[i], normals[i]) = plane;
                 }
                 self.now[i] = to;
-                let out = Vec3A::from(collision.push_out(self.now[i].into(), radius));
+                let out = near.push_out(self.now[i], radius);
                 if out != self.now[i] {
                     self.touching |= 1 << i;
                     let moved = self.now[i] - self.before[i];
@@ -1243,18 +1258,18 @@ type Driving<'w, 's> = (
 /// touches (up to three surfaces): where it ends, and the last surface it touched (a
 /// point on it and its direction).
 fn slide(
-    collision: &Collision,
+    near: &Near,
     mut from: Vec3A,
     mut to: Vec3A,
     radius: f32,
 ) -> (Vec3A, Option<(Vec3A, Vec3A)>) {
     let mut plane = None;
     for _ in 0..3 {
-        let Some(hit) = collision.sweep_ball(from.into(), to.into(), radius) else {
+        let Some(hit) = near.sweep_ball(from, to, radius) else {
             break;
         };
-        let normal = Vec3A::from(hit.normal);
-        let at = Vec3A::from(hit.centre) + normal * 0.001;
+        let normal = hit.normal;
+        let at = hit.centre + normal * 0.001;
         plane = Some((at, normal));
         let rest = to - at;
         (from, to) = (at, at + rest - normal * rest.dot(normal).min(0.0));

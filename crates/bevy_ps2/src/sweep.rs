@@ -184,6 +184,33 @@ impl Collision {
         (looked, found)
     }
 
+    /// Calls `each` once with every triangle whose own box meets the box from `low` to
+    /// `high`: its corners, and the low and high corner of its box. `each` returns false
+    /// to stop. One question in [`CollisionStats`], however many are asked of what it
+    /// found (see [`crate::near`]).
+    #[optimize(speed)]
+    pub(crate) fn each_within(
+        &self,
+        low: Vec3A,
+        high: Vec3A,
+        each: &mut dyn FnMut([Vec3A; 3], Vec3A, Vec3A) -> bool,
+    ) {
+        if let Some(pieces) = &self.pieces {
+            pieces.each(&mut |_, piece| piece.each_within(low, high, &mut *each));
+            return;
+        }
+        let Some(rect) = self.rect(low, high) else {
+            return;
+        };
+        self.each_in(rect, |_, [a, b, c]| {
+            let (least, most) = (a.min(b).min(c), a.max(b).max(c));
+            if least.cmpgt(high).any() || low.cmpgt(most).any() {
+                return true;
+            }
+            each([a, b, c], least, most)
+        });
+    }
+
     /// Calls `each` once with every triangle that has a part in the box `centre` ±
     /// `reach`; not counted in [`CollisionStats`] (for drawing).
     #[cfg(any(feature = "debug", test))]
@@ -532,7 +559,7 @@ fn inside(p: Vec3A, a: Vec3A, b: Vec3A, c: Vec3A, normal: Vec3A) -> bool {
 /// When a ball of `radius` whose middle moves from `p` along `d` (time 0 to 1) first
 /// touches triangle `abc`, and the point it touches, if that is before `limit`.
 #[inline]
-fn ball_triangle(
+pub(crate) fn ball_triangle(
     p: Vec3A,
     d: Vec3A,
     radius: f32,
