@@ -611,6 +611,7 @@ Guide: [2D games: 3. Play an animation](2d.md#3-play-an-animation).
 | `.with_repeat(repeat)` | |
 | `.play(first, last)` | Switches frames; does nothing if they are already playing |
 | `.restart()` | Back to the first frame |
+| `.seek(seconds)` | Shows the frame due `seconds` after the first one began, at speed 1, by its `repeat`: the last frame past the end of a `Once`, round again for a `Loop`, back and forth for a `PingPong`. Set, not played to: nothing is finished and no message is sent |
 | `.frame()`, `.finished()` | The sheet frame showing; whether a `Once` animation has ended |
 | `.advance(seconds)` | Moves it on by hand (the plugin does this); true when a `Once` animation ends |
 
@@ -660,6 +661,7 @@ when the state becomes another, the frames follow in the same frame. The guide i
 | `.with(state, frames)` | In `state`, show `frames`: a pair `(first, last)` or a [`StateFrames`](#stateframes). A second entry for a state replaces the first |
 | `.with_key(key, frames)` | The same by the state's number |
 | `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `time: f32` | The seconds into its frames that a `driven()` entry shows; 0 unless the game writes it |
 | `get(&state)` | The state's entry, if any |
 | `current()` | The number of the state last shown |
 | `restart()` | Starts the current state's frames again next frame |
@@ -694,7 +696,8 @@ One entry of a [`SpriteAnimByState`](#spriteanimbystate) table.
 | `.with_repeat(repeat)`, `.once()` | What happens after the last frame (`Repeat::Loop` unless set) |
 | `.with_speed(speed)` | The animation's speed (1 unless set) |
 | `.paced()` | The speed is multiplied by the table's `pace` every frame |
-| `frames`, `frame_seconds`, `repeat`, `speed`, `paced` | The same as public fields |
+| `.driven()` | The game sets its time: every frame the sprite shows the frame due at the table's `time` ([`SpriteAnimation::seek`](#spriteanimation)), and nothing plays by itself |
+| `frames`, `frame_seconds`, `repeat`, `speed`, `paced`, `driven` | The same as public fields |
 
 ```rust
 StateFrames::list(&[12, 13, 12, 14]).with_seconds(0.05).once()
@@ -2291,6 +2294,7 @@ whole body. The guide is [More for models](models.md#animation-from-a-state-mach
 | `.with_blend(seconds)` | The change takes this long for entries that do not say (0.2 s unless set; 0: at once) |
 | `.on_layer(slot, mask)` | The whole table plays on layer `slot`, on the bones of `mask` |
 | `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `time: f32` | The seconds into its animation that a `driven()` entry shows; 0 unless the game writes it. Read after `Update`, before the frame's pose is made |
 | `set(&state, clip)` | Adds or replaces an entry while the game runs |
 | `get(&state)`, `blend()` | The state's entry, if any; the table's blend time |
 | `animation(&state)` | The number of the animation the state's entry was matched to in the scene (after its first frame) |
@@ -2351,13 +2355,15 @@ One entry of an [`AnimateByState`](#animatebystate) table.
 | `.once()` | Played once, stopping on the last pose (it repeats unless set) |
 | `.with_blend(seconds)` | Seconds the change to this state takes; 0: at once. Without it, the table's |
 | `.paced()` | The speed is multiplied by the table's `pace` every frame |
+| `.driven()` | The game sets its time: the table switches and cross-fades to the animation but never plays it; every frame it shows the pose at the table's `time`. Past the end: the last pose with `once()`, round again without. `speed` and `paced` are not used, and the animation's events are not sent |
 | `.on_layer(slot, mask)` | Played on that layer of the entity's `AnimationLayers`, on the bones of the [`BoneMask`](#bonemask) |
 | `.with_weight(weight)` | On a layer: the weight it is brought to (1 unless set) |
-| `clip`, `speed`, `repeat`, `blend`, `paced`, `layer`, `weight` | The same as public fields |
+| `clip`, `speed`, `repeat`, `blend`, `paced`, `layer`, `weight`, `driven` | The same as public fields |
 
 ```rust
 StateClip::named("Run").with_speed(1.2).with_blend(0.15)
 StateClip::named("Aim").on_layer(0, BoneMask::from_bone("Torso"))
+StateClip::named("Vault").driven().once()     // by_state.time = progress * VAULT_SECONDS;
 ```
 
 ### `ClipName`

@@ -347,6 +347,7 @@ AnimateByState::<Move>::new()
 | `.once()` | Played once, stopping on its last pose (it repeats unless set) |
 | `.with_blend(0.15)` | Seconds the change to this state takes; 0 switches at once. Without it: the table's `with_blend`, 0.2 s unless set |
 | `.paced()` | Its speed is multiplied by the table's `pace` every frame |
+| `.driven()` | Never played: it shows the pose at the table's `time`, which the game writes. See [below](#a-clip-whose-time-the-game-sets-driven) |
 | `.on_layer(slot, mask)`, `.with_weight(w)` | Played on a layer: see below |
 | `StateClip::off()` | The state plays nothing: the player stops (on a layer: the layer fades out) |
 
@@ -416,6 +417,84 @@ aim, run and aim, jump and aim, with no animation made for any pair. An entry ca
 name a layer of its own (`StateClip::named("Wave").on_layer(1, ARM)`), and an entity
 can have a table for each state type it has.
 
+#### A clip whose time the game sets: `driven()`
+
+Some animations are not played, they are *followed*. A vault over a wall must be
+half-way through when the body is half-way over, however long the wall took. A
+pull-up, a lever pulled by a held button, a door the character pushes open, a charge
+that fills: in each the game has a number that says how far the move has got, and the
+animation should show exactly that moment. A player that runs the animation at a speed
+can only come close.
+
+Mark the entry `driven()`, and write the time into the table:
+
+```rust
+AnimateByState::<Feat>::new()
+    .with_blend(BLEND)
+    .with(Feat::Waiting, "Idle")
+    .with(Feat::PullUp, StateClip::named("Jump").driven().once()),
+```
+
+```rust
+if let Some(mut by_state) = by_state {
+    by_state.time = time;
+}
+```
+
+That is `examples/states`: `Feat` is a third state machine of the example, and `time`
+comes from the game's own clock (`feat_time`), which runs up to the animation's end and
+back down again, something no player plays.
+
+- **`driven()`** on the entry: the table still does everything else. It switches to
+  the animation when the state becomes `Feat::PullUp` and cross-fades to it over the
+  entry's blend time. It only never *plays* it: the animation's speed is 0.
+- **`by_state.time`** is seconds into the animation, a public field of the table like
+  `pace`. Every frame the state has a driven entry, the pose shown is the animation's
+  pose at that time: during the cross-fade (the animation coming in stands at the
+  game's time while the one going out plays on) and after it.
+- **`once()`** decides what a time past the end shows: the last pose with it, round
+  again from the start without it. Keep the time at 0 or above.
+- A progress from 0 to 1 becomes a time by multiplying with the animation's length:
+  `by_state.time = progress * scenes.animation_length(character, clip)`, or with a
+  constant you know from Blender.
+- On a layer (`.on_layer(slot, mask)` with `.driven()`) the layer's animation stands at
+  the time: a hand on a lever while the legs walk.
+
+**When the time is read.** Write it in `Update`. The table reads it after `Update` and
+before the frame's pose is mixed, so the pose on screen in a frame is the pose at the
+time written in that frame. (As for a change of state: on an entity with neither an
+`AnimationBlend` nor `AnimationLayers` it shows a frame later.) The example checks it
+bone for bone: beside the driven figure stands one with a bare `AnimationPlayer` whose
+time is set by hand to the same number, and on every one of 222 frames compared the two
+skeletons are the same to 0.00001.
+
+**Events are not sent.** A driven clip is set, not played through, so its
+[animation events](#4-animation-events) do not fire. Send your own from the progress.
+
+For a sprite the same word does the same: `StateFrames::range(8, 11).driven()` and
+`sprite_by_state.time` ([2D](2d.md#frames-from-a-state-machine)).
+
+**Try changing** (each row was tried in `examples/states`):
+
+| Change | What the run says |
+|---|---|
+| Take `.driven()` off the entry | The jump plays by itself, once, at its own speed. The player's time is not the game's on any of the 240 frames, and the bones are up to 0.97 away from the figure set by hand. Two checks fail |
+| Do not write `by_state.time` | The time stays 0: the figure fades to the jump's first pose and stands in it. Off the game's time on 238 of 240 frames, bones up to 1.22 away. Two checks fail |
+| `FEAT_SECONDS` from 0.4 to 0.8, so that the time runs past the animation's end (0.4 s) | With `once()` the last pose is held: the bones still match the figure set by hand on every frame (0.000000). The player's own time stops at the end, so it is not the number written on 118 of the 240 frames, and the check that compares the two numbers fails; the pose check holds |
+| The same, and `.once()` taken off | Past the end the animation goes round again from its start: the bones are up to 0.94 away from the figure that holds its last pose. Two checks fail |
+
+**Common mistakes.**
+
+- *Writing the time and forgetting `driven()`.* The entry plays by itself and `time`
+  is not read.
+- *Writing a progress from 0 to 1 as the time.* It is seconds: the animation would
+  stand in its first second.
+- *Writing the time in a system that runs after the engine's jobs* (in `PostUpdate`,
+  or in `Last`). It is read for the next frame's pose: one frame late.
+- *Leaving the time where the last move ended.* `time` belongs to the table, not to
+  an entry: when the state comes back to a driven entry, the first pose shown is at
+  whatever `time` still holds. Write it in the frame you write the state.
+
 Good to know:
 
 - The table acts in the frame the state changes: your `Update` system writes the
@@ -438,7 +517,8 @@ Good to know:
   [2D](2d.md#frames-from-a-state-machine).
 - `examples/states` shows all of it: a figure with a `Move` and an `Upper` state
   machine driven from the controller, a twin without the upper one to compare its
-  bones with, and a sprite on the same state.
+  bones with, a sprite on the same state, and a figure and a sprite whose `Feat` state
+  has a driven entry.
 
 ## 4. Animation events
 

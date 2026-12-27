@@ -25,6 +25,17 @@
 //! - The sprite at the bottom has `SpriteAnimByState<Move>`: the same state chooses
 //!   frames of a sprite sheet (made in code).
 //!
+//! And a third state machine, [`Feat`], whose animation is not played but *set*:
+//!
+//! - The figure at the far left does a move tied to the game's own clock: every four
+//!   seconds or so it goes through "Jump" and back out of it, slowly, by a time that
+//!   [`pull`] writes into its table each frame ([`StateClip::driven`]). The table
+//!   cross-fades to the animation as to any other and never moves it on.
+//! - The figure at the far right has no table: its `AnimationPlayer` stands in "Jump"
+//!   at the same time, set by hand. It is what the left one's pose must match.
+//! - The small sprite beside the first has `SpriteAnimByState<Feat>` with driven
+//!   frames ([`StateFrames::driven`]): the same time chooses its frame.
+//!
 //! Left stick (WASD on a keyboard): walk. □ (C) held: run. ✕ (Space): jump. R1 (E)
 //! held: aim. In a test a [`Recording`] holds the controller.
 #![no_std]
@@ -65,6 +76,14 @@ const AIM_BLEND: f32 = 0.25;
 const WALK_PACE: f32 = 1.25;
 /// Seconds a jump lasts: longer than its animation (0.4 s), which then holds its end.
 const JUMP_SECONDS: f32 = 0.8;
+/// The move by the game's clock: frames in one round, the frame of a round it begins
+/// in, and the seconds of "Jump" it goes through and back (the animation's length).
+const FEAT_ROUND: u32 = 240;
+const FEAT_FROM: u32 = 120;
+const FEAT_SECONDS: f32 = 0.4;
+/// Seconds each frame of the driven sprite is due for, and its frames in the sheet.
+const FEAT_FRAME_SECONDS: f32 = 0.1;
+const FEAT_FRAMES: (u32, u32) = (8, 11);
 /// The figure's bones, as make-assets.py names them; the first six are under the mask.
 const MASKED: [&str; 6] = [
     "Torso",
@@ -123,6 +142,37 @@ impl StateKey for Upper {
     }
 }
 
+/// What the third figure does: the third state machine. Its move's time is the
+/// game's, not the animation player's.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
+enum Feat {
+    Waiting,
+    PullUp,
+}
+
+impl StateKey for Feat {
+    fn key(&self) -> u32 {
+        *self as u32
+    }
+}
+
+/// The game's clock for the move: the seconds into "Jump" that frame `frame` shows,
+/// or `None` while the figure waits. Up to the animation's end in a second, and back
+/// down in another: no animation player plays that.
+fn feat_time(frame: u32) -> Option<f32> {
+    let into = (frame % FEAT_ROUND).checked_sub(FEAT_FROM)?;
+    let half = (FEAT_ROUND - FEAT_FROM) / 2;
+    let steps = if into <= half { into } else { 2 * half - into };
+    Some(FEAT_SECONDS * steps as f32 / half as f32)
+}
+
+/// The figure whose "Jump" is driven by its table, and the one whose player is set by
+/// hand to compare it with.
+#[derive(Component)]
+struct Puller;
+#[derive(Component)]
+struct Shadow;
+
 /// The figure with both tables, and the one with the `Move` table only.
 #[derive(Component)]
 struct Hero;
@@ -180,6 +230,22 @@ struct Story {
     sprite_late: u32,
     sprite_last: Option<u32>,
     sprite_jump_ended: u32,
+    /// The driven move. Frames in it; those in which its animation was not where the
+    /// game's clock had put it (in the blend while it fades in, in the player after),
+    /// or was given a speed; frames it faded in; frames the time came down again.
+    feat_frames: u32,
+    feat_off_time: u32,
+    feat_fading: u32,
+    feat_backwards: u32,
+    feat_last_time: f32,
+    feat_was_alone: bool,
+    /// Frames its pose was compared with the figure set by hand, and the most any bone
+    /// differed.
+    feat_compared: u32,
+    feat_pose_off: f32,
+    /// The driven sprite: frames it showed another frame than the one due.
+    feat_sprite_frames: u32,
+    feat_sprite_wrong: u32,
 }
 
 fn main() {
@@ -189,8 +255,11 @@ fn main() {
         .insert_resource(ClearColor(SKY))
         .init_resource::<Story>()
         .add_systems(Startup, setup)
-        .add_systems(Update, (drive, hud))
-        .add_systems(First, (watch, watch_upper, watch_sprite, checks).chain())
+        .add_systems(Update, (drive, pull, hud))
+        .add_systems(
+            First,
+            (watch, watch_upper, watch_sprite, watch_feat, checks).chain(),
+        )
         .run();
 }
 
@@ -314,6 +383,27 @@ fn setup(
     scenes.spawn_under(figure, twin, &mut commands);
     commands.insert_resource(Figure(figure));
 
+    // The third state machine: its "Jump" is driven. The table switches to it and
+    // cross-fades as for any state; the time is `by_state.time`, which `pull` writes.
+    let puller = commands
+        .spawn((
+            Puller,
+            Feat::Waiting,
+            AnimationBlend::new(),
+            AnimateByState::<Feat>::new()
+                .with_blend(BLEND)
+                .with(Feat::Waiting, "Idle")
+                .with(Feat::PullUp, StateClip::named("Jump").driven().once()),
+            Transform::from_xyz(-2.4, 0.0, -0.6),
+        ))
+        .id();
+    scenes.spawn_under(figure, puller, &mut commands);
+    // What it is compared with: no table, no blend. `pull` sets its player by hand.
+    let shadow = commands
+        .spawn((Shadow, Transform::from_xyz(2.4, 0.0, -0.6)))
+        .id();
+    scenes.spawn_under(figure, shadow, &mut commands);
+
     // The same state machine on a 2D sprite: frames of a sheet in place of animations.
     let sheet = SpriteSheet::grid(display.load_texture(64, 64, &sheet_pixels()), 16, 16, 4, 4);
     commands.spawn((
@@ -332,6 +422,22 @@ fn setup(
                 StateFrames::range(8, 11).with_seconds(0.08).once(),
             ),
         Transform::from_xyz(0.0, 56.0 - display.screen.height as f32 / 2.0, 1.0),
+    ));
+    // The driven move on a sprite: the frame due at the same time.
+    commands.spawn((
+        Feat::Waiting,
+        sheet.sprite(0, Vec2::splat(48.0)),
+        SpriteAnimation::new(sheet, 0, 3, 0.2),
+        SpriteAnimByState::<Feat>::new()
+            .with(Feat::Waiting, StateFrames::range(0, 3).with_seconds(0.2))
+            .with(
+                Feat::PullUp,
+                StateFrames::range(FEAT_FRAMES.0, FEAT_FRAMES.1)
+                    .with_seconds(FEAT_FRAME_SECONDS)
+                    .driven()
+                    .once(),
+            ),
+        Transform::from_xyz(-96.0, 56.0 - display.screen.height as f32 / 2.0, 1.0),
     ));
 
     commands.spawn((
@@ -401,6 +507,53 @@ fn drive(
         } else {
             Upper::Relaxed
         };
+    }
+}
+
+/// The third state machine, and the time of its move: the game's own clock (here the
+/// frame's number), written into the tables. Nothing else is needed to drive a clip.
+#[allow(clippy::type_complexity)]
+fn pull(
+    stats: Res<FrameStats>,
+    scenes: Res<Scenes>,
+    figure: Option<Res<Figure>>,
+    mut feats: Query<(
+        &mut Feat,
+        Option<&mut AnimateByState<Feat>>,
+        Option<&mut SpriteAnimByState<Feat>>,
+    )>,
+    mut shadows: Query<&mut AnimationPlayer, With<Shadow>>,
+) {
+    let time = feat_time(stats.frame);
+    for (mut feat, by_state, sprite_by_state) in &mut feats {
+        let now = match time {
+            Some(_) => Feat::PullUp,
+            None => Feat::Waiting,
+        };
+        if *feat != now {
+            *feat = now;
+        }
+        let Some(time) = time else {
+            continue;
+        };
+        if let Some(mut by_state) = by_state {
+            by_state.time = time;
+        }
+        if let Some(mut by_state) = sprite_by_state {
+            by_state.time = time;
+        }
+    }
+    // The figure to compare with: a plain player standing in "Jump" at the same time.
+    // (Only for the checks: a game has no use for it.)
+    let jump = figure.and_then(|figure| scenes.animation(figure.0, "Jump"));
+    for mut player in &mut shadows {
+        if let Some(jump) = jump
+            && player.playing() != Some(jump)
+        {
+            player.play(jump);
+            (player.speed, player.repeat) = (0.0, false);
+        }
+        player.time = time.unwrap_or(0.0);
     }
 }
 
@@ -576,6 +729,87 @@ fn watch_sprite(
     }
 }
 
+/// Follows the driven move: where its animation's time is, and whether the pose is
+/// the animation's at that time. This runs at the start of a frame and sees what the
+/// frame before left, so the time to expect is that frame's.
+#[allow(clippy::type_complexity)]
+fn watch_feat(
+    stats: Res<FrameStats>,
+    scenes: Res<Scenes>,
+    figure: Option<Res<Figure>>,
+    mut story: ResMut<Story>,
+    pullers: Query<(&Feat, &AnimationPlayer, &AnimationBlend), With<Puller>>,
+    shadows: Query<&AnimationPlayer, With<Shadow>>,
+    sprites: Query<(&Feat, &SpriteAnimation)>,
+    transforms: Query<&Transform>,
+) {
+    let (Some(figure), Ok((feat, player, blend)), Ok(shadow)) =
+        (figure, pullers.single(), shadows.single())
+    else {
+        return;
+    };
+    if stats.frame < 3 || stats.frame > CHECK_FRAME {
+        return;
+    }
+    let (Some(time), Feat::PullUp) = (feat_time(stats.frame - 1), *feat) else {
+        return;
+    };
+    let story = &mut *story;
+    let jump = scenes.animation(figure.0, "Jump");
+    story.feat_frames += 1;
+    if time < story.feat_last_time {
+        story.feat_backwards += 1;
+    }
+    story.feat_last_time = time;
+    // While it fades in the animation is the blend's; after, the player's. Either way
+    // it stands exactly at the game's time, at no speed. (The speed is not asked in
+    // the frame the cross-fade arrived: the table gives the player its entry's speed
+    // in the next, before that frame is played. The time is asked in every frame.)
+    let fading_in = blend.fading() && blend.animation() == jump;
+    let alone = player.playing() == jump && blend.animation().is_none();
+    let right = if fading_in {
+        blend.time == time && blend.speed == 0.0
+    } else {
+        alone && player.time == time && (player.speed == 0.0 || !story.feat_was_alone)
+    };
+    if !right {
+        story.feat_off_time += 1;
+    }
+    story.feat_was_alone = alone;
+    if fading_in {
+        story.feat_fading += 1;
+    }
+    // The pose: every bone as the figure set by hand has it.
+    if alone {
+        let off = MASKED
+            .iter()
+            .chain(&UNMASKED)
+            .map(|name| {
+                let bone = |player: &AnimationPlayer| {
+                    transforms.get(scenes.entity_named(player, name)?).ok()
+                };
+                match (bone(player), bone(shadow)) {
+                    (Some(a), Some(b)) => apart(a, b),
+                    _ => f32::MAX,
+                }
+            })
+            .fold(0.0, f32::max);
+        story.feat_compared += 1;
+        story.feat_pose_off = story.feat_pose_off.max(off);
+    }
+    // The sprite: the frame due at that time, the last one from the end on.
+    for (feat, animation) in &sprites {
+        if *feat != Feat::PullUp {
+            continue;
+        }
+        let due = ((time / FEAT_FRAME_SECONDS) as u32).min(FEAT_FRAMES.1 - FEAT_FRAMES.0);
+        story.feat_sprite_frames += 1;
+        if animation.frame() != FEAT_FRAMES.0 + due {
+            story.feat_sprite_wrong += 1;
+        }
+    }
+}
+
 fn hud(
     stats: Res<FrameStats>,
     heroes: Query<(&Move, &Upper, &AnimationLayers), With<Hero>>,
@@ -653,6 +887,19 @@ fn checks(
         story.sprite_jump_ended,
         stats.work_micros
     );
+    println!(
+        "  driven move: {} frames, its time off the game's on {}; faded in for {} frames; \
+         the time came down on {} frames; pose compared on {} frames, off by {:.6}; its \
+         sprite off the frame due on {} of {} frames",
+        story.feat_frames,
+        story.feat_off_time,
+        story.feat_fading,
+        story.feat_backwards,
+        story.feat_compared,
+        story.feat_pose_off,
+        story.feat_sprite_wrong,
+        story.feat_sprite_frames
+    );
     t.check(
         "the script went through idle, walk, run and jump",
         story.in_state.iter().all(|&frames| frames > 20),
@@ -718,6 +965,26 @@ fn checks(
     t.check(
         "the sprite's jump plays once and stands on its last frame",
         story.sprite_jump_ended > 10,
+    );
+    t.check(
+        "a driven clip stands at the time the game wrote, on every frame, and is never played",
+        story.feat_frames > 200 && story.feat_off_time == 0,
+    );
+    t.check(
+        "it is cross-faded to like any other clip, at the game's time while it fades in",
+        story.feat_fading >= 2 * ((BLEND / dt) as u32 - 2),
+    );
+    t.check(
+        "the game's time ran backwards as well as forwards, and the clip followed",
+        story.feat_backwards > 100,
+    );
+    t.check(
+        "its pose is the animation's pose at the game's time, bone for bone (1e-5)",
+        story.feat_compared > 150 && story.feat_pose_off <= 1e-5,
+    );
+    t.check(
+        "a driven sprite shows the frame due at the game's time",
+        story.feat_sprite_frames > 200 && story.feat_sprite_wrong == 0,
     );
     t.check("something was drawn", stats.triangles > 100);
     t.report(); // the test runner stops here; the figures are yours from now on

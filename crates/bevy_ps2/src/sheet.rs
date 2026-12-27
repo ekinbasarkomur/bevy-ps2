@@ -192,6 +192,36 @@ impl SpriteAnimation {
         (self.step, self.shown, self.backwards, self.finished) = (0, 0.0, false, false);
     }
 
+    /// Shows the frame that is due `seconds` after the first one began, at speed 1:
+    /// `seconds ÷ frame_seconds` frames on, by the animation's `repeat` (the last
+    /// frame after the end of a [`Repeat::Once`], round again for a [`Repeat::Loop`],
+    /// back and forth for a [`Repeat::PingPong`]). The frame is set, not played to:
+    /// nothing is finished and no message is sent. For frames the game times itself;
+    /// [`StateFrames::driven`](crate::StateFrames::driven) calls it every frame.
+    pub fn seek(&mut self, seconds: f32) {
+        let last = self.frames.count() - 1;
+        let (on, into) = if self.frame_seconds > 0.0 && seconds > 0.0 {
+            let on = (seconds / self.frame_seconds) as u32;
+            (on, seconds - on as f32 * self.frame_seconds)
+        } else {
+            (0, 0.0)
+        };
+        let (step, backwards) = match self.repeat {
+            Repeat::Once => (on.min(last), false),
+            Repeat::PingPong if last > 0 => {
+                let lap = on % (2 * last);
+                if lap > last {
+                    (2 * last - lap, true)
+                } else {
+                    (lap, false)
+                }
+            }
+            _ => (on % (last + 1), false),
+        };
+        (self.step, self.shown, self.backwards, self.finished) =
+            (step, into.max(0.0), backwards, false);
+    }
+
     /// The sheet frame showing now.
     pub fn frame(&self) -> u32 {
         self.frames.at(self.step.min(self.frames.count() - 1))
@@ -384,6 +414,30 @@ mod tests {
         animation.paused = true;
         animation.advance(10.0);
         assert_eq!(animation.frame(), 6);
+    }
+
+    #[test]
+    fn seek_shows_the_frame_due_at_a_time() {
+        let mut animation = SpriteAnimation::new(sheet(), 0, 3, 0.5);
+        animation.seek(1.2);
+        assert_eq!(animation.frame(), 2);
+        // Past the end it goes round again; and it plays on from where it was put.
+        animation.seek(2.2);
+        assert_eq!(animation.frame(), 0);
+        animation.advance(0.3);
+        assert_eq!(animation.frame(), 1);
+        animation.seek(-1.0);
+        assert_eq!(animation.frame(), 0);
+        // Once: the last frame, and nothing is finished by being put there.
+        let mut once = SpriteAnimation::new(sheet(), 0, 3, 0.5).with_repeat(Repeat::Once);
+        once.seek(9.0);
+        assert_eq!((once.frame(), once.finished()), (3, false));
+        // Back and forth: 0 1 2 1 0 ..., so the fourth frame is 1 on the way back.
+        let mut back = SpriteAnimation::new(sheet(), 0, 2, 0.5).with_repeat(Repeat::PingPong);
+        back.seek(1.6);
+        assert_eq!(back.frame(), 1);
+        back.advance(0.5);
+        assert_eq!(back.frame(), 0);
     }
 
     #[test]

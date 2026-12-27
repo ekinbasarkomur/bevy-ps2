@@ -1033,13 +1033,13 @@ A ragdoll of points and sticks: a figure goes limp at the top of four steps, tum
 
 ### `states`
 
-Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player.
+Animation from a state machine: the game writes what a character is doing into two enums of its own (`Move`: idle, walk, run, jump; `Upper`: relaxed or aiming) and `AnimateByState` tables play the animation that goes with each, cross-faded, the second on a layer masked to the upper body. A second figure with only the `Move` table shows what the legs must match, and a sprite's frames follow the same state through `SpriteAnimByState`. Nothing in the game calls an animation player. A third state machine has a `driven()` entry: its animation stands at a time the game writes each frame (up to the end and back down), checked bone for bone against a player set by hand; a sprite does the same with frames.
 
 | | |
 |---|---|
 | Run | `./x pc states --run` (a window), `./x web states --run` (a browser), `./x ps2 states --release --run` (a console) |
 | Controls | Left stick: walk. Square held: run. Cross: jump. R1 held: aim. In a test and on a console a recording holds the controller. |
-| Checks | 15 on a PC (`./x pc states --test`) |
+| Checks | 20 on a PC (`./x pc states --test`) |
 | Console | Not run on a console yet |
 | Guide | [Animation from a state machine](models.md#animation-from-a-state-machine) |
 | Files | `examples/states/src/lib.rs`, `examples/states/make-assets.py` |
