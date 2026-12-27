@@ -283,7 +283,7 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`assets`](../assets.md#the-assets-example) | `.textured` at `examples/assets/src/lib.rs` line 83 | Wraps a bark picture loaded from a file over the tree from an OBJ file |
-| [`bigvram`](../measuring.md#the-bigvram-example) | `.textured` at `examples/bigvram/src/lib.rs` line 149 | An unlit ball wrapped in a very large texture |
+| [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `.textured` at `examples/bigvram/src/lib.rs` line 149 | An unlit ball wrapped in a very large texture |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `.double_sided` at `examples/bumps/src/lib.rs` line 285 | A ramp made of one sheet of triangles, drawn from both sides |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `.unlit` at `examples/cameras/src/lib.rs` line 207 | The character's hat is unlit: it shows exactly its own colour |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `.smooth` at `examples/dusk/src/lib.rs` line 124 | A white ball shaded smoothly under coloured lights |
@@ -296,7 +296,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`mist`](../effects/fog.md#the-mist-example) | `.textured` at `examples/mist/src/lib.rs` line 193; `.unlit` at line 144 | An unlit ground and beacon; an unlit pond with a texture that slides |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `AlphaMode` at `examples/mixes/src/lib.rs` line 246; `.textured` at line 241; `.unlit` at line 112 | Unlit tiles, one of them textured, and a see-through pane to compare the blend modes with |
 | [`models`](#the-models-example) | `.textured` at `examples/models/src/lib.rs` line 103; `.smooth` at line 96 | The same ball flat, smooth, and smooth with a texture |
-| [`stress`](../measuring.md#the-stress-example) | `.smooth` at `examples/stress/src/lib.rs` line 203 | Sets `smooth` when the load is balls rather than boxes |
+| [`stress`](../measuring/time-and-memory.md#the-stress-example) | `.smooth` at `examples/stress/src/lib.rs` line 203 | Sets `smooth` when the load is balls rather than boxes |
 | [`surfaces`](../effects.md#the-surfaces-example) | `.unlit` at `examples/surfaces/src/lib.rs` line 452 | Checks that the water from Blender arrived with a texture, repeating and unlit |
 
 ## What it costs

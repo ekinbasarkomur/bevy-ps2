@@ -321,7 +321,7 @@ words looked for are the ones in this sentence):
 | [`screens`](ui/screens.md#the-screens-example) | `Gamepad` at `examples/screens/src/lib.rs` line 770; `GamepadButton` at line 310 | START pauses, ✕ opens a text box; the menus read the rest |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Gamepad` at `examples/sparks/src/lib.rs` line 122; `GamepadButton` at line 140 | Stick or d-pad moves the nozzle; ✕ is a burst; d-pad up and down change the count |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Gamepad` at `examples/sprites/src/lib.rs` line 163 | Stick or d-pad moves a sprite |
-| [`stress`](measuring.md#the-stress-example) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 | D-pad up and down change the load; ✕ and △ change what is drawn |
+| [`stress`](measuring/time-and-memory.md#the-stress-example) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 | D-pad up and down change the load; ✕ and △ change what is drawn |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 | Stick or d-pad pushes the ball |
 | [`targets`](aim.md#the-targets-example) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 | The right stick aims; L2 held aims closer; R2 fires or swings |
 | [`tiles`](examples/tiles.md) | `Gamepad` at `examples/tiles/src/lib.rs` line 582; `GamepadButton` at line 603 | Stick or d-pad walks the chick, ✕ jumps |

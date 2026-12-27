@@ -690,7 +690,7 @@ words looked for are the ones in this sentence):
 | [`puppet`](../animation/bones.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
 | [`screens`](../ui/screens.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
-| [`stress`](../measuring.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
+| [`stress`](../measuring/time-and-memory.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
 | [`targets`](../aim.md#the-targets-example) | `self_play` at `examples/targets/src/lib.rs` line 353 | A script sets the aim at each test's start and leaves the rest to the assist |

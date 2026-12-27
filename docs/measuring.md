@@ -1,592 +1,113 @@
 # The measuring examples
 
-Small programs that measure or diagnose one thing on the console: the triangle
-rate, the vector unit's program, the cost of Bevy's ECS, video memory, texture
-sampling. Each has a section here.
+Eleven small programs that each put one question to the machine and print or draw the
+answer: how long does a frame of Bevy take, what does the vector unit really compute,
+which point of a texture does the graphics chip pick for a pixel, does a stuck program
+lock up the console. None of them is a game. They are how this engine knows what it
+knows about the PlayStation 2.
 
-## The examples of this chapter
+## Why measure at all
 
-### The `triangle` example
+A game for this engine is written and tested on a PC, and runs on a console that is
+nothing like a PC. Three things cannot be known from the PC:
 
-#### What it shows
+- **Time.** The console's main processor runs at 294 MHz with small caches. A PC is so
+  much faster that a time printed there says nothing; the PC and web builds even hold
+  the clock to one TV frame per frame, so that a game behaves as it would on a console
+  that keeps its frame rate. Only a console can say what a frame costs.
+- **The graphics chip's arithmetic.** On a PC and on the web, pictures are drawn by a
+  *software model* of the console's graphics chip (`crates/ps2-softgs`): a program that
+  does what the chip does, pixel for pixel. How the chip rounds a colour or picks a
+  point of a texture is written in no manual. The rule of this project is that such
+  arithmetic is **measured on a console first** and only then built into the model. The
+  measuring programs here are those measurements.
+- **The console's own behaviour**: its threads, its loader, what happens when a program
+  hangs.
 
-The first picture: a shaded triangle and a flat rectangle on a dark blue background. Then
-it reads the framebuffer back and checks pixels exactly.
+So each program here is run on a console once (or again after a change), and what it
+found is written down: in the model, in a checksum that every platform must then
+reproduce, or in a table of costs. On a PC the same program still runs, and its checks
+still pass, but there it proves less: usually only that the program itself is sound.
+Each section says what a PC run shows and what only a console run shows.
 
-#### Picture
+Numbers in this chapter come from two places, and each is marked. **Console numbers**
+are from runs on a real PlayStation 2 that the repository recorded (the changelog, the
+[Performance](performance.md) page); they are quoted as they were written down.
+**PC numbers** were taken for this chapter from `./x pc <name> --release --test`; they
+show what the output looks like and nothing about speed.
 
-![The example triangle on screen](images/examples/triangle.png)
+## Which program answers which question
 
-#### Run it
+| The question | Program | What a console said so far |
+|---|---|---|
+| What does Bevy's `App` and ECS cost, in time and memory? | [`ecs-bench`](measuring/time-and-memory.md#the-ecs-bench-example) | An empty frame is 297 µs; 5000 moving entities 1137 µs |
+| What does a 3D scene of so many meshes cost, and where does the frame's time go? | [`stress`](measuring/time-and-memory.md#the-stress-example) | Its checks passed; no times are recorded yet |
+| Does the engine hold textures past a PS2's 4 MB, on a PC and the web? | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | Not run on a console (there it is the 4 MB case) |
+| Does drawing work at all, and is the picture exactly the console's? | [`triangle`](measuring/pictures.md#the-triangle-example) | Checksum `0x22115fbb`, now the same everywhere |
+| Do the vector unit's programs compute what their Rust twins compute? | [`vu1test`](measuring/pictures.md#the-vu1test-example) | Bit for bit, for the two programs without fog |
+| How does the chip step colours across a triangle? | [`shades`](measuring/pictures.md#the-shades-example) | 52 pictures, all reproduced exactly by the model |
+| Which point of a texture does each pixel take? | [`texels`](measuring/pictures.md#the-texels-example) | 32 pictures and 14 probe sets, the 32 reproduced exactly |
+| Does the chip blend as its documentation says? | [`blends`](measuring/pictures.md#the-blends-example) | Not run on a console yet |
+| How does the chip smooth a texture (bilinear filtering)? | [`bilin`](measuring/pictures.md#the-bilin-example) | Not run on a console yet |
+| Which threads are alive, at which priority? | [`threads`](#the-threads-example) | ps2link's thread is at priority 20 |
+| Can a program that hangs lock up the console? | [`spin`](#the-spin-example) | No: the console can still be reset over the network |
 
-| Where | Command |
+The chapter has three parts, each of which can be read alone:
+[Time and memory](measuring/time-and-memory.md#time-and-memory-ecs-bench-stress-and-bigvram),
+[The picture, pixel for pixel](measuring/pictures.md#the-picture-pixel-for-pixel-triangle-vu1test-shades-texels-blends-and-bilin)
+and [The console itself](#the-console-itself-threads-and-spin).
+
+### How every one of them is run and read
+
+All eleven are run the same way as any example, and end the same way:
+
+```sh
+./x pc  triangle --test            # on this machine, through the software model
+./x web triangle --test            # the same in WebAssembly, under Node
+./x ps2 triangle --release --test  # on the console (needs PS2HOSTNAME)
+```
+
+The last line a program prints is `PS2TEST status=N`, with N the number of checks that
+failed; the runner stops there and exits with N
+([the protocol](testing.md#the-protocol)). The lines above it are the measurement.
+Several of the programs also write files to the development machine through `host:`
+([Files on the development machine](assets/files.md#files-on-the-development-machine)):
+pictures as raw bytes, and a text list of what each picture holds. Where those land:
+
+| Run | Where `host:` files land |
 |---|---|
-| In a window on a PC | `./x pc triangle --run` |
-| In a browser | `./x web triangle --run` |
-| On a console | `./x ps2 triangle --release --run` |
-| Its checks | `./x pc triangle --test`, `./x web triangle --test`, `./x ps2 triangle --release --test` |
-
-#### Controls
-
-None: it draws, checks and ends.
-
-#### What it checks
-
-5 checks (`./x pc triangle --test`); the program prints each with `ok` or `FAIL`:
-
-- corner is background
-- bottom-right is background
-- rectangle inside is orange
-- rectangle edge is exclusive
-- triangle centre is blended, not background
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 51 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 52 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/triangle/src/lib.rs`.
-
-#### See also
-
-- Guide: [Checking the picture](testing.md#checking-the-picture)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `vu1test` example
-
-#### What it shows
-
-The vector unit step by step: it runs both of the unit's programs (one white light;
-coloured lights) on a few triangles, compares what they wrote with the Rust reference, and
-checks the picture.
-
-#### Picture
-
-![The example vu1test on screen](images/examples/vu1test.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc vu1test --run` |
-| In a browser | `./x web vu1test --run` |
-| On a console | `./x ps2 vu1test --release --run` |
-| Its checks | `./x pc vu1test --test`, `./x web vu1test --test`, `./x ps2 vu1test --release --test` |
-
-#### Controls
-
-None: it runs its steps and ends.
-
-#### What it checks
-
-20 checks in a run on a PC (`./x pc vu1test --test`); the program prints each with `ok` or
-`FAIL`:
-
-- VU1 accepts its program
-- VU1 ran the batch
-- VU1 and the GS are idle afterwards
-- a batch with coloured lights knows it
-- the batch says what its program will send
-- VU1 ran the lit batch
-- VU1 and the GS are idle after the lit batch
-- VU1 takes the programs with fog
-- VU1 takes the programs with fog
-- red triangle at the centre
-- green triangle up and to the right
-- a surface turned from the light is half as bright
-- a triangle facing away is not drawn
-- triangles reaching in front of near, beyond far, or off to the side are skipped
-- a triangle crossing the far distance is still drawn
-- a lit surface adds its lights' colours to the sky's and the ground's
-- a tilted surface gets each light by how it faces it, and more sky than ground
-- light stronger than full stops at full, times the corner's own colour
-- the lit program skips what faces away or reaches outside
-- background elsewhere
-
-The source has 25 `.check(` calls: some run more than once, or only on some platforms.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Fog by distance](effects/fog.md) | `Fog` at `src/lib.rs` line 252 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 26 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/vu1test/src/lib.rs`.
-
-#### See also
-
-- Guide: [Architecture](ARCHITECTURE.md)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `ecs-bench` example
-
-#### What it shows
-
-How much Bevy costs on the PS2: the frame time and memory of Bevy's `App` and ECS, empty
-and then with 1000 and 5000 moving entities.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc ecs-bench --run` |
-| In a browser | `./x web ecs-bench --run` |
-| On a console | `./x ps2 ecs-bench --release --run` |
-| Its checks | `./x pc ecs-bench --test`, `./x web ecs-bench --test`, `./x ps2 ecs-bench --release --test` |
-
-#### Controls
-
-None: it prints its lines and ends.
-
-#### What it checks
-
-3 checks (`./x pc ecs-bench --test`); the program prints each with `ok` or `FAIL`:
-
-- 5000 entities exist
-- movement system updated every entity
-- empty frame fits a 60 Hz budget
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 37 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/ecs-bench/src/lib.rs`.
-
-#### See also
-
-- Guide: [What things cost](performance.md#what-things-cost)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `stress` example
-
-#### What it shows
-
-A 3D load test: a grid of turning cubes or balls, and where each frame's time went, on
-screen and once a second on the output.
-
-#### Picture
-
-![The example stress on screen](images/examples/stress.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc stress --run` |
-| In a browser | `./x web stress --run` |
-| On a console | `./x ps2 stress --release --run` |
-| Its checks | `./x pc stress --test`, `./x web stress --test`, `./x ps2 stress --release --test` |
-
-#### Controls
-
-D-pad up and down: more or fewer meshes (16 to 256). Cross: cubes or balls. Triangle: move
-the camera in, so that part of the grid leaves the view. In a test and on a console a
-script plays the first seconds.
-
-#### What it checks
-
-5 checks (`./x pc stress --test`); the program prints each with `ok` or `FAIL`:
-
-- 16 cubes: every mesh and every triangle is counted
-- 64 cubes likewise
-- 36 balls likewise
-- with all of the grid in view nothing is skipped or cut on the main CPU
-- with the camera moved in, meshes outside the view are skipped
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 119 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 85 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 126 |
-| [The controller](input.md#the-controller) | `Gamepad` at `src/lib.rs` line 126; `GamepadButton` at line 159 |
-| [Recorded input and games that play by themselves](input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 127 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 202; `Camera3d` at line 108 |
-| [Materials](models/materials.md) | `.smooth` at `src/lib.rs` line 203 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 324 |
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
-  [`FrameStats`](reference.md#framestats), [`Mesh`](reference.md#mesh),
-  [`Mesh3d`](reference.md#mesh3d), [`MeshId`](reference.md#meshid),
-  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Text`](reference.md#text). Crates under them: `ps2-rt`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/stress/src/lib.rs`.
-
-#### See also
-
-- Guide: [Measure first](performance.md#measure-first)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `bigvram` example
-
-#### What it shows
-
-More video memory than a PS2 has, on a PC and in a browser. With 8 MB it loads seventeen
-textures, over 4 MB of them; with a PS2's 4 MB it loads three. Every texture is shown as a
-tile and read back.
-
-#### Picture
-
-![The example bigvram on screen](images/examples/bigvram.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc bigvram --run` |
-| In a browser | `./x web bigvram --run` |
-| On a console | `./x ps2 bigvram --release --run` |
-| Its checks | `./x pc bigvram --test`, `./x web bigvram --test`, `./x ps2 bigvram --release --test` |
-
-#### Controls
-
-None: it runs by itself.
-
-#### What it checks
-
-9 checks in a run on a PC (`./x pc bigvram --test`); the program prints each with `ok` or
-`FAIL`:
-
-- free video memory went down by the textures' size
-- the textures alone are more than a PS2's video memory
-- video memory is not taken from the game's RAM
-- all tiles and the ball are drawn
-- the first texture shows its colour
-- every texture shows its own colour
-- the last texture (a palette one, last in video memory) shows its colour
-- a 3D mesh shows the last 32-bit texture
-- background between the tiles
-
-The source has 10 `.check(` calls: some run more than once, or only on some platforms.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 136; `TextureId` at line 112 |
-| [Text](2d/text.md) | `Text` at `src/lib.rs` line 154 |
-| [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 58 |
-| [Frame counters](debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 168 |
-| [3D meshes, a camera and a light](models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 147; `Camera3d` at line 142 |
-| [Materials](models/materials.md) | `.textured` at `src/lib.rs` line 149 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 172 |
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
-  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
-  [`Mesh`](reference.md#mesh), [`Mesh3d`](reference.md#mesh3d),
-  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Sprite`](reference.md#sprite), [`Text`](reference.md#text),
-  [`TextureId`](reference.md#textureid). Crates under them: `ps2-rt`, `ps2-gs`,
-  `ps2-image`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Not run on a console yet. There it is the 4 MB case.
-
-#### Files
-
-`examples/bigvram/src/lib.rs`.
-
-#### See also
-
-- Guide: [More video memory than a PS2
-  has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `shades` example
-
-#### What it shows
-
-A measuring program: it draws one shaded triangle after another and writes each picture to
-the development machine, so that the way a real console steps colours across a triangle
-could be built into the software model of the graphics chip.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc shades --run` |
-| In a browser | `./x web shades --run` |
-| On a console | `./x ps2 shades --release --run` |
-| Its checks | `./x pc shades --test`, `./x web shades --test`, `./x ps2 shades --release --test` |
-
-#### Controls
-
-None: it runs by itself.
-
-#### What it checks
-
-1 checks in a run on a PC (`./x pc shades --test`); the program prints each with `ok` or
-`FAIL`:
-
-- every picture was written
-
-That every picture was written. It is a measuring program, and the sweeps of every example
-on a PC and on the web leave it out.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 265 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 280 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/shades/src/lib.rs`.
-
-#### See also
-
-- Guide: [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `texels` example
-
-#### What it shows
-
-A measuring program: it draws textured triangles over a texture whose every point says
-where it is, and writes each picture to the development machine, to work out which point
-of a texture each pixel takes.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc texels --run` |
-| In a browser | `./x web texels --run` |
-| On a console | `./x ps2 texels --release --run` |
-| Its checks | `./x pc texels --test`, `./x web texels --test`, `./x ps2 texels --release --test` |
-
-#### Controls
-
-None: it runs by itself.
-
-#### What it checks
-
-2 checks in a run on a PC (`./x pc texels --test`); the program prints each with `ok` or
-`FAIL`:
-
-- every picture was written
-- every probe picture was written
-
-That every picture was written. It is a measuring program, and the sweeps of every example
-on a PC and on the web leave it out.
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 258 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 293 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/texels/src/lib.rs`.
-
-#### See also
-
-- Guide: [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `blends` example
-
-#### What it shows
-
-A measuring program for blending: it draws grids of blended pixels, reads them back and
-compares every one with the blend formula of the software model. Run on a console, it is
-the measurement that formula still needs.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc blends --run` |
-| In a browser | `./x web blends --run` |
-| On a console | `./x ps2 blends --release --run` |
-| Its checks | `./x pc blends --test`, `./x web blends --test`, `./x ps2 blends --release --test` |
-
-#### Controls
-
-None: it runs by itself.
-
-#### What it checks
-
-3 checks (`./x pc blends --test`); the program prints each with `ok` or `FAIL`:
-
-- every picture and the list were written
-- ordinary transparency is as it was measured (the control)
-- every blended pixel is what the documented formula says
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 287 |
-| [Level collision from Blender](collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 240 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 328 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Not run on a console yet.
-
-#### Files
-
-`examples/blends/src/lib.rs`.
-
-#### See also
-
-- Guide: [What is not confirmed](effects/blend-modes.md#what-is-not-confirmed)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `bilin` example
-
-#### What it shows
-
-A measuring program for smoothed (bilinear) textures, which the engine does not offer yet:
-it draws each probe smoothed and again with its texture coordinates, to be dumped from a
-console and fitted with `tools/fit-bilinear.py`.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc bilin --run` |
-| In a browser | `./x web bilin --run` |
-| On a console | `./x ps2 bilin --release --run` |
-| Its checks | `./x pc bilin --test`, `./x web bilin --test`, `./x ps2 bilin --release --test` |
-
-#### Controls
-
-None: it runs by itself.
-
-#### What it checks
-
-3 checks (`./x pc bilin --test`); the program prints each with `ok` or `FAIL`:
-
-- every picture and the list were written
-- unsmoothed pictures agree with the places read back (the controls)
-- every smoothed pixel is what the candidate says
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Sprites](2d.md#sprites) | `Sprite` at `src/lib.rs` line 94 |
-| [Files on the development machine](assets.md#files-on-the-development-machine) | `fs` at `src/lib.rs` line 765 |
-| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 90 |
-| [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 854 |
-- **Engine types:** none of `bevy_ps2`: it is written without Bevy. Its crates:
-  `ps2-rt`, `ps2-gs`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Not run on a console yet.
-
-#### Files
-
-`examples/bilin/src/lib.rs`.
-
-#### See also
-
-- Guide: [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+| `./x ps2 <name> --release --test` | beside the program, in `target/ps2/release/` |
+| `./x pc <name> --run` | `target/pc/debug/<name>/` (`target/pc/release/<name>/` with `--release`) |
+| `./x pc <name> --test` | a temporary folder that the runner deletes: the files are checked, not kept |
+| `./x web <name> --test` and a web page | not into files: a web build keeps what a game writes in the page's own storage, which is meant for saves and holds a few megabytes in a browser (`web/ps2.js`) |
+
+A raw picture is the whole screen, 640 pixels a row, four bytes a pixel (red, green,
+blue, alpha), with no header. Eight of the eleven are written without Bevy, straight on
+the two lowest crates (`ps2-rt`, the runtime, and `ps2-gs`, the graphics chip's
+commands), so that nothing stands between the program and the thing it measures. Those
+eight open no window with `./x pc <name> --run`: they print, write their files and end.
+
+## The console itself: `threads` and `spin`
+
+Two tiny programs about the machine under every game, written for one question each
+when the first tests on a console kept getting stuck. A program on a console is started
+over the network by a loader, *ps2link*, which stays in memory so that the development
+machine can reset the console and start the next program. If a program hangs and the
+loader no longer gets a turn, the console must be reset by hand, and an unattended run
+of many tests stops at the first one that hangs. `threads` found out why that happened;
+`spin` proves it no longer does. Neither draws, and on a PC and the web both do almost
+nothing: they are programs for the console.
 
 ### The `threads` example
 
 #### What it shows
 
-A diagnostic: it lists the threads alive on the console and their priorities, which
-decides the priority a program must run at.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
+A diagnostic: it lists the threads alive on the console and the priority of each. A
+*thread* is one strand of work that the console's kernel switches between; the kernel
+always runs the most urgent one that is ready (priority 1 is the most urgent, 127 the
+least) and does not take turns between priorities. So a program that never sleeps
+starves every thread less urgent than itself. The list shows where ps2link's thread
+stands, and so where a program must stand to stay below it. It has no picture.
 
 #### Run it
 
@@ -597,13 +118,85 @@ console only.
 | On a console | `./x ps2 threads --release --run` |
 | Its checks | `./x pc threads --test`, `./x web threads --test`, `./x ps2 threads --release --test` |
 
+#### Reading the output
+
+On a PC and the web it prints `threads` and `PS2TEST status=0`: there is nothing to
+list. On a console it prints a line for every thread that exists, in this form (from
+the `println!` in the source; the repository holds no saved output of a console run):
+
+```text
+thread  N (this program) status 0x.. priority  .. (initial  ..) entry 0x........ stack .. KB
+```
+
+`priority` is what the thread has now and `initial` what it was made with; `entry` is
+the address its code starts at, `stack` its stack size. What the run found is written
+down in the runtime: ps2link's thread is at priority 20, and a program starts at 1,
+far above it.
+
+From `crates/ps2-rt/src/platform.rs`, lines 15-21:
+
+```rust
+    /// The priority programs run at (1 is the most urgent, 127 the least).
+    ///
+    /// A program starts at priority 1. ps2link, which stays in memory so the console can be
+    /// reset over the network, has its thread at priority 20: a program that loops without
+    /// sleeping would starve it, and the console could then only be reset by hand. Running
+    /// below ps2link means it can always interrupt us, whatever our code is doing.
+    pub const PRIORITY: i32 = 64;
+```
+
+Since then the runtime moves every program to priority 64 before `main` starts
+(changelog, version 0.8.0).
+
 #### Controls
 
 None: it prints its lines and ends.
 
+#### Its assets
+
+None.
+
+#### A tour of the source
+
+One file, `examples/threads/src/lib.rs`, 33 lines, and it uses only the runtime crate
+and the kernel's own calls.
+
+From `examples/threads/src/lib.rs`, lines 11-19:
+
+```rust
+fn main() {
+    println!("threads");
+    #[cfg(target_arch = "mips64")]
+    unsafe {
+        use ps2_sys::kernel::{GetThreadId, ReferThreadStatus, ThreadStatus};
+        let me = GetThreadId();
+        for id in 0..256 {
+            let mut status: ThreadStatus = core::mem::zeroed();
+            if ReferThreadStatus(id, &mut status) >= 0 && status.status != 0 {
+```
+
+- `#[cfg(target_arch = "mips64")]` keeps the block for the console's build alone.
+- `ps2_sys::kernel` is the crate of the kernel's calls as they are, which is why the
+  block is `unsafe`: a game never needs it.
+- `GetThreadId()` is this program's own thread, so that its line can be marked.
+- The kernel has no call that lists threads, so the loop asks about every number from
+  0 to 255 with `ReferThreadStatus` and prints those that answer and are alive.
+
+The program ends with `ps2_rt::test::finish(0)`: it prints `PS2TEST status=0` and
+stops. It has no `Checks`, because it judges nothing: a person reads the list.
+
 #### What it checks
 
-No named checks. None: it lists the threads and reports success
+No named checks. None: it lists the threads and reports success. A run "passes" when
+the program got as far as its last line. What the list means is for the reader.
+
+#### Ideas to change
+
+| Change | What happens |
+|---|---|
+| Report a failure: `ps2_rt::test::finish(1);` | `PS2TEST status=1` and the runner says `FAIL status=1`. The number after `status=` is all a runner knows of a program |
+| Ask about fewer numbers: `for id in 0..16` | By reading `main`: on a console only threads with a number under 16 are listed. On a PC nothing changes; the loop is not compiled there |
+| Delete the last line, `ps2_rt::test::finish(0);` | By reading `tools/pc-test`: `main` returns without a result line, and the runner reports `TIMEOUT or crash before a result` (the same happened with `spin` below) |
 
 #### Uses
 
@@ -614,29 +207,18 @@ No feature's or property's section finds its names in this example.
 
 #### Console status
 
-Passed on a real PlayStation 2.
-
-#### Files
-
-`examples/threads/src/lib.rs`.
-
-#### See also
-
-- Guide: [Running tests](testing.md#running-tests)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+Passed on a real PlayStation 2. Files: `examples/threads/src/lib.rs`. See also
+[Running tests](testing.md#running-tests).
 
 ### The `spin` example
 
 #### What it shows
 
-A program that hangs on purpose: after reporting, it loops for ever. It proves that a
-stuck program cannot lock up the console: any other console test run after it must still
-work.
-
-#### Picture
-
-No picture: it draws nothing a picture could be taken of, or it is a program for the
-console only.
+A program that hangs on purpose. It reports success, then loops for ever without ever
+sleeping: the worst a stuck game can do. It proves that such a program cannot lock up
+the console: the next test started after it must still work, because the runtime runs
+every program at a less urgent priority than ps2link's thread, which can therefore
+always interrupt and reset. It has no picture.
 
 #### Run it
 
@@ -647,13 +229,72 @@ console only.
 | On a console | `./x ps2 spin --release --run` |
 | Its checks | `./x pc spin --test`, `./x web spin --test`, `./x ps2 spin --release --test` |
 
+The experiment is two commands, on a console:
+
+```sh
+./x ps2 spin --release --test       # reports, then hangs for ever
+./x ps2 triangle --release --test   # must still start and pass
+```
+
+The second command begins by resetting the console over the network. If the reset gets
+through, the proof is made.
+
+#### Reading the output
+
+```text
+spin: reporting, then looping forever
+PS2TEST status=0
+```
+
+The runner stops reading at the `PS2TEST` line and reports a pass; it does not wait
+for the program to end, which on a console it never does. On a PC and the web the
+program ends after the two lines.
+
 #### Controls
 
 None.
 
+#### Its assets
+
+None.
+
+#### A tour of the source
+
+One file, `examples/spin/src/lib.rs`, and this is all of its code:
+
+From `examples/spin/src/lib.rs`, lines 11-18:
+
+```rust
+fn main() {
+    println!("spin: reporting, then looping forever");
+    println!("PS2TEST status=0");
+    #[cfg(target_arch = "mips64")]
+    loop {
+        core::hint::spin_loop();
+    }
+}
+```
+
+It prints the result line itself, without `ps2_rt::test::finish`, because `finish`
+ends the program and this one must go on. `core::hint::spin_loop()` tells the
+processor that the loop is a wait; it does not sleep and does not let any other thread
+of the same or a lower priority run. What makes the proof work is not in this file: it
+is the runtime's change of priority before `main`, shown under
+[`threads`](#the-threads-example).
+
 #### What it checks
 
-No named checks. None: it reports success, then hangs
+No named checks. None: it reports success, then hangs. The check is the *next*
+program: that it starts.
+
+#### Ideas to change
+
+| Change | What happens |
+|---|---|
+| Delete the line `println!("PS2TEST status=0");` | On a PC the program prints its first line and ends; the runner reports `pc-test: TIMEOUT or crash before a result` and exits with 124. A program that says nothing counts as hung |
+| Report a failure: `println!("PS2TEST status=3");` | `pc-test: FAIL status=3`. The runner takes the number as it is |
+| Remove `#[cfg(target_arch = "mips64")]` above the loop | By reading `tools/pc-test`: the runner stops reading at the result line, so the test still passes on a PC; the program itself would loop until the runner's time limit ends it |
+| Remove the loop | By reading `main` and `entry!` in `crates/ps2-rt/src/lib.rs`: an ordinary program that reports and ends, on every platform. Nothing is proved any more |
 
 #### Uses
 
@@ -664,13 +305,25 @@ No feature's or property's section finds its names in this example.
 
 #### Console status
 
-Passed on a real PlayStation 2.
+Passed on a real PlayStation 2. Files: `examples/spin/src/lib.rs`. See also
+[The protocol](testing.md#the-protocol) and
+[Troubleshooting](troubleshooting.md), for a console that does not answer.
 
-#### Files
+## Related chapters
 
-`examples/spin/src/lib.rs`.
-
-#### See also
-
-- Guide: [The protocol](testing.md#the-protocol)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+- [Performance](performance.md): what to do with a measured number, and the costs
+  measured so far.
+- [Debugging](debugging.md): the frame counters that `stress` prints, on screen in your
+  own game.
+- [Testing](testing.md): the checks and the `PS2TEST` protocol all of these use, and
+  `selftest`, the engine's own test.
+- [Platforms](PLATFORMS.md): what is the same on a console, a PC and the web, and what
+  cannot be promised.
+- [Architecture](ARCHITECTURE.md): the vector unit and the path of a triangle.
+- [Vector maths on VU0](vu0.md): the other vector unit, and why floats differ between
+  a console and a PC.
+- [Blend modes](effects/blend-modes.md): what `blends` is waiting to confirm.
+- [The physics trial](physics-trial.md): two more programs that measure, for one
+  decision.
+- [The examples' gallery](gallery.md) runs each of these in a web page, with its code
+  beside it.

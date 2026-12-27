@@ -158,6 +158,8 @@ it costs on the console.
 | [Performance](performance.md) | How much time a frame has, how to measure it, and what is cheap or dear on this console |
 | [Vector maths on VU0](vu0.md) | The console's vector unit 0 doing Bevy's matrix and vector maths, why the same sum can come out different on two processors, and using it in a game |
 | [The measuring examples](measuring.md) | The small programs that measure one thing on the console: triangles, the vector unit's program, the ECS, video memory, texture sampling |
+| [Time and memory: `ecs-bench`, `stress` and `bigvram`](measuring/time-and-memory.md) | What a frame costs and where memory goes: the three programs that count |
+| [The picture, pixel for pixel](measuring/pictures.md) | `triangle`, `vu1test`, `shades`, `texels`, `blends` and `bilin`: programs that draw a known picture and compare it |
 | [The physics trial](physics-trial.md) | One small game on three physics engines, and what each costs on a real console |
 
 ## How Bevy runs on a PS2

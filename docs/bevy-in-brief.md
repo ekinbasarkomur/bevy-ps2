@@ -727,7 +727,7 @@ words looked for are the ones in this sentence):
 | [`assets`](assets.md#the-assets-example) | `Ps2Plugin` at `examples/assets/src/lib.rs` line 37 | Runs a program that loads a model, a picture and a sound by name in `Startup` |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Ps2Plugin` at `examples/auto-lod/src/lib.rs` line 90 | Added after a `DisplaySettings` with the frame clock, so the slide past the model repeats exactly |
 | [`beep`](audio.md#the-beep-example) | `Ps2Plugin` at `examples/beep/src/lib.rs` line 32 | Runs a sound test with only `Startup` and `Update` systems |
-| [`bigvram`](measuring.md#the-bigvram-example) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
+| [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Ps2Plugin` at `examples/bigvram/src/lib.rs` line 58 | Runs a picture-only test: everything is made in `Startup`, checked in `First` |
 | [`bricks`](examples/bricks.md) | `Ps2Plugin` at `examples/bricks/src/lib.rs` line 128 | Runs a whole small 2D game; `Update` is three chained systems |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Ps2Plugin` at `examples/bumps/src/lib.rs` line 167 | Runs a small level with triggers, overlaps and a scripted character |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Ps2Plugin` at `examples/cameras/src/lib.rs` line 149 | Runs a level seen through four kinds of camera in turn |
@@ -771,7 +771,7 @@ words looked for are the ones in this sentence):
 | [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Ps2Plugin` at `examples/slots/src/lib.rs` line 182 | Added before `AutosavePlugin` and a `SettingsPlugin`; has systems in `PostUpdate` and `Last` as well as `Update` |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Ps2Plugin` at `examples/sparks/src/lib.rs` line 95 | Runs a fountain of a few hundred quads inside the frame budget |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Ps2Plugin` at `examples/sprites/src/lib.rs` line 35 | Runs textured, tinted and transparent sprites with text |
-| [`stress`](measuring.md#the-stress-example) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 | Runs a 3D load test and prints where each frame's time went |
+| [`stress`](measuring/time-and-memory.md#the-stress-example) | `Ps2Plugin` at `examples/stress/src/lib.rs` line 85 | Runs a 3D load test and prints where each frame's time went |
 | [`surfaces`](effects.md#the-surfaces-example) | `Ps2Plugin` at `examples/surfaces/src/lib.rs` line 120 | Runs a level whose surfaces are set by Blender properties |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Ps2Plugin` at `examples/sweeps/src/lib.rs` line 156 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; runs a ball and a capsule swept through a level |
 | [`targets`](aim.md#the-targets-example) | `Ps2Plugin` at `examples/targets/src/lib.rs` line 187 | Added to an `App` kept in a variable, so that `DebugPlugin` is added after it only with the `debug` feature; eight systems chained in `Update` |
@@ -794,7 +794,7 @@ too, and Bevy can no longer tell that the two queries never meet. No check runs
   `App::update()` takes 297 µs; 5000 entities with one movement system take 1137 µs a
   frame; an empty `App` uses 43 KB of heap and 5000 entities 693 KB. (A 50 Hz frame is
   20 000 µs long, and the console has 32 MB of memory.) The example
-  [`ecs-bench`](measuring.md#the-ecs-bench-example) is the program that measures it.
+  [`ecs-bench`](measuring/time-and-memory.md#the-ecs-bench-example) is the program that measures it.
 - Only Bevy's core runs here: `bevy_ecs`, `bevy_app`, `bevy_time`, the gamepad part of
   `bevy_input`, `bevy_transform`, `bevy_math`. Bevy's own renderer, windows, sound,
   assets and UI do not; the engine has its own in their place.

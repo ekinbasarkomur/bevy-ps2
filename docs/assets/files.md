@@ -142,8 +142,8 @@ sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
-| [`bilin`](../measuring.md#the-bilin-example) | `fs` at `examples/bilin/src/lib.rs` line 765 | Writes each measured picture and a list of them, `bilin.txt` |
-| [`blends`](../measuring.md#the-blends-example) | `fs` at `examples/blends/src/lib.rs` line 287 | Writes each test picture (`blend_NN.raw`) and a report, `blends.txt` |
+| [`bilin`](../measuring/pictures.md#the-bilin-example) | `fs` at `examples/bilin/src/lib.rs` line 765 | Writes each measured picture and a list of them, `bilin.txt` |
+| [`blends`](../measuring/pictures.md#the-blends-example) | `fs` at `examples/blends/src/lib.rs` line 287 | Writes each test picture (`blend_NN.raw`) and a report, `blends.txt` |
 | [`cubes`](../models.md#the-cubes-example) | `fs` at `examples/cubes/src/lib.rs` line 159 | Writes the checked picture as `cubes.raw` |
 | [`dusk`](../lighting/examples.md#the-dusk-example) | `fs` at `examples/dusk/src/lib.rs` line 413 | Writes the checked picture as `dusk.raw` |
 | [`files`](#the-files-example) | `fs` at `examples/files/src/lib.rs` line 16 | Writes a file, reads it back, compares; asks for a missing file and a missing device |
@@ -154,10 +154,10 @@ sentence):
 | [`models`](../models/materials.md#the-models-example) | `fs` at `examples/models/src/lib.rs` line 191 | Writes the checked picture as `models.raw` |
 | [`oops`](../troubleshooting.md#the-oops-example) | `fs` at `examples/oops/src/lib.rs` line 35 | Reads a text asset with `fs::asset` |
 | [`pictures`](../2d/pictures.md#the-pictures-example) | `fs` at `examples/pictures/src/lib.rs` line 169 | Writes the checked picture as `pictures.raw` |
-| [`shades`](../measuring.md#the-shades-example) | `fs` at `examples/shades/src/lib.rs` line 265 | Writes each test picture (`shade_NN.raw`) and a list of them |
+| [`shades`](../measuring/pictures.md#the-shades-example) | `fs` at `examples/shades/src/lib.rs` line 265 | Writes each test picture (`shade_NN.raw`) and a list of them |
 | [`sprites`](../2d/pictures.md#the-sprites-example) | `fs` at `examples/sprites/src/lib.rs` line 202 | Writes the checked picture as `sprites.raw` |
-| [`texels`](../measuring.md#the-texels-example) | `fs` at `examples/texels/src/lib.rs` line 258 | Reads an optional file of questions, `probes.bin`; writes each picture and a list |
-| [`triangle`](../measuring.md#the-triangle-example) | `fs` at `examples/triangle/src/lib.rs` line 51 | Writes the checked picture as `triangle.raw`, without Bevy |
+| [`texels`](../measuring/pictures.md#the-texels-example) | `fs` at `examples/texels/src/lib.rs` line 258 | Reads an optional file of questions, `probes.bin`; writes each picture and a list |
+| [`triangle`](../measuring/pictures.md#the-triangle-example) | `fs` at `examples/triangle/src/lib.rs` line 51 | Writes the checked picture as `triangle.raw`, without Bevy |
 
 ### What it costs
 

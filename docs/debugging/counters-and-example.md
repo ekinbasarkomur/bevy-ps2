@@ -214,7 +214,7 @@ words looked for are the ones in this sentence):
 | [`assets`](../assets.md#the-assets-example) | `FrameStats` at `examples/assets/src/lib.rs` line 95 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `FrameStats` at `examples/auto-lod/src/lib.rs` line 146 | Reads `frame` (to act and check in fixed frames) and `triangles` |
 | [`beep`](../audio.md#the-beep-example) | `FrameStats` at `examples/beep/src/lib.rs` line 72 | Reads `frame` (to act and check in fixed frames) |
-| [`bigvram`](../measuring.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 | Reads `frame` (to act and check in fixed frames), `sprites` and `triangles` |
+| [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `FrameStats` at `examples/bigvram/src/lib.rs` line 168 | Reads `frame` (to act and check in fixed frames), `sprites` and `triangles` |
 | [`bricks`](../examples/bricks.md) | `FrameStats` at `examples/bricks/src/lib.rs` line 235 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads` and `texts` |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `FrameStats` at `examples/bumps/src/lib.rs` line 368 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `FrameStats` at `examples/cameras/src/lib.rs` line 306 | Reads `frame` (to act and check in fixed frames) and `triangles` |
@@ -256,7 +256,7 @@ words looked for are the ones in this sentence):
 | [`screens`](../ui/screens.md#the-screens-example) | `FrameStats` at `examples/screens/src/lib.rs` line 816 | Reads `frame` (to act and check in fixed frames), `quads`, `sprites` and `texts` |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `texts` and `draw_2d_micros` |
 | [`sprites`](../2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 | Writes `frame` on screen as a counter, and prints the counts of quads, sprites and texts with its checks |
-| [`stress`](../measuring.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 | Prints the whole profile for each grid of meshes and writes the times on screen: the example to measure a console with |
+| [`stress`](../measuring/time-and-memory.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 | Prints the whole profile for each grid of meshes and writes the times on screen: the example to measure a console with |
 | [`surfaces`](../effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |
 | [`targets`](../aim.md#the-targets-example) | `FrameStats` at `examples/targets/src/lib.rs` line 347 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |

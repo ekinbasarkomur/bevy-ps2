@@ -276,7 +276,7 @@ words looked for are the ones in this sentence):
 | [`assets`](../assets.md#the-assets-example) | `Text` at `examples/assets/src/lib.rs` line 90 | The names of the three files it loaded |
 | [`auto-lod`](../lod/examples.md#the-auto-lod-example) | `Text` at `examples/auto-lod/src/lib.rs` line 134 | One read-out line at the top |
 | [`beep`](../audio.md#the-beep-example) | `Text` at `examples/beep/src/lib.rs` line 54 | The title "SOUND TEST" at scale 4 |
-| [`bigvram`](../measuring.md#the-bigvram-example) | `Text` at `examples/bigvram/src/lib.rs` line 154 | How much video memory there is and how many textures fit |
+| [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example) | `Text` at `examples/bigvram/src/lib.rs` line 154 | How much video memory there is and how many textures fit |
 | [`bricks`](../examples/bricks.md) | `Text` at `examples/bricks/src/lib.rs` line 190 | The score, the lives and a message in the middle |
 | [`bumps`](../collision/colliders-and-triggers.md#the-bumps-example) | `Text` at `examples/bumps/src/lib.rs` line 361 | One read-out line at the top |
 | [`cameras`](../camera/more-cameras.md#the-cameras-example) | `Text` at `examples/cameras/src/lib.rs` line 293 | The name tag "HERO" and a read-out line |
@@ -317,7 +317,7 @@ words looked for are the ones in this sentence):
 | [`slots`](../saves/slots-settings-autosave.md#the-slots-example) | `Text` at `examples/slots/src/lib.rs` line 210 | The title, one line for each save slot, and small notes |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `Text` at `examples/sparks/src/lib.rs` line 113 | A meter line at the top |
 | [`sprites`](pictures.md#the-sprites-example) | `Text` at `examples/sprites/src/lib.rs` line 136 | Three lines at three scales and a frame counter rewritten each frame |
-| [`stress`](../measuring.md#the-stress-example) | `Text` at `examples/stress/src/lib.rs` line 119 | Small lines filled in while it runs |
+| [`stress`](../measuring/time-and-memory.md#the-stress-example) | `Text` at `examples/stress/src/lib.rs` line 119 | Small lines filled in while it runs |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Text` at `examples/surfaces/src/lib.rs` line 166 | The example's name in a corner |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `Text` at `examples/sweeps/src/lib.rs` line 240 | One read-out line at the top |
 | [`targets`](../aim.md#the-targets-example) | `Text` at `examples/targets/src/lib.rs` line 320 | One read-out line at the top |

@@ -415,9 +415,9 @@ sentence):
 | [`assets`](assets.md#the-assets-example) | `Checks` at `examples/assets/src/lib.rs` line 108 | 8 `.check(` calls; ends with `report()`, and the game plays on |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Checks` at `examples/auto-lod/src/lib.rs` line 241 | 8 `.check(` calls; ends with `report()`, and the game plays on |
 | [`beep`](audio.md#the-beep-example) | `Checks` at `examples/beep/src/lib.rs` line 76 | 2 `.check(` calls; ends with `report()`, and the game plays on |
-| [`bigvram`](measuring.md#the-bigvram-example) | `Checks` at `examples/bigvram/src/lib.rs` line 172 | 10 `.check(` calls; ends with `report()`, and the game plays on |
-| [`bilin`](measuring.md#the-bilin-example) | `Checks` at `examples/bilin/src/lib.rs` line 854 | 3 `.check(` calls; ends with `finish()`, which ends the program |
-| [`blends`](measuring.md#the-blends-example) | `Checks` at `examples/blends/src/lib.rs` line 328 | 3 `.check(` calls; ends with `finish()`, which ends the program |
+| [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Checks` at `examples/bigvram/src/lib.rs` line 172 | 10 `.check(` calls; ends with `report()`, and the game plays on |
+| [`bilin`](measuring/pictures.md#the-bilin-example) | `Checks` at `examples/bilin/src/lib.rs` line 854 | 3 `.check(` calls; ends with `finish()`, which ends the program |
+| [`blends`](measuring/pictures.md#the-blends-example) | `Checks` at `examples/blends/src/lib.rs` line 328 | 3 `.check(` calls; ends with `finish()`, which ends the program |
 | [`bricks`](examples/bricks.md) | `Checks` at `examples/bricks/src/lib.rs` line 413 | 8 `.check(` calls; ends with `report()`, and the game plays on |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Checks` at `examples/bumps/src/lib.rs` line 646 | 19 `.check(` calls; ends with `report()`, and the game plays on |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Checks` at `examples/cameras/src/lib.rs` line 659 | 5 `.check(` calls; ends with `report()`, and the game plays on |
@@ -427,7 +427,7 @@ sentence):
 | [`display`](display.md#the-display-example) | `Checks` at `examples/display/src/lib.rs` line 74 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `Checks` at `examples/dusk/src/lib.rs` line 80 | 24 `.check(` calls; ends with `report()` and plays on; one path ends the program with `finish()` |
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Checks` at `examples/echoes/src/lib.rs` line 483 | 18 `.check(` calls; ends with `report()`, and the game plays on |
-| [`ecs-bench`](measuring.md#the-ecs-bench-example) | `Checks` at `examples/ecs-bench/src/lib.rs` line 37 | 3 `.check(` calls; ends with `finish()`, which ends the program |
+| [`ecs-bench`](measuring/time-and-memory.md#the-ecs-bench-example) | `Checks` at `examples/ecs-bench/src/lib.rs` line 37 | 3 `.check(` calls; ends with `finish()`, which ends the program |
 | [`embers`](particles/examples.md#the-embers-example) | `Checks` at `examples/embers/src/lib.rs` line 142 | 11 `.check(` calls; ends with `report()`, and the game plays on |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `Checks` at `examples/extras/src/lib.rs` line 173 | 19 `.check(` calls; ends with `report()`, and the game plays on |
 | [`feet`](ik.md#the-feet-example) | `Checks` at `examples/feet/src/lib.rs` line 385 | 11 `.check(` calls; ends with `report()`, and the game plays on |
@@ -462,19 +462,19 @@ sentence):
 | [`scene`](examples/scene.md) | `Checks` at `examples/scene/src/lib.rs` line 266 | 18 `.check(` calls; ends with `finish()`, which ends the program |
 | [`screens`](ui/screens.md#the-screens-example) | `Checks` at `examples/screens/src/lib.rs` line 907 | 20 `.check(` calls; ends with `report()`, and the game plays on |
 | [`selftest`](#the-selftest-example) | `Checks` at `examples/selftest/src/lib.rs` line 28 | 28 `.check(` calls; ends with `finish()`, which ends the program |
-| [`shades`](measuring.md#the-shades-example) | `Checks` at `examples/shades/src/lib.rs` line 280 | 1 `.check(` call; ends with `finish()`, which ends the program |
+| [`shades`](measuring/pictures.md#the-shades-example) | `Checks` at `examples/shades/src/lib.rs` line 280 | 1 `.check(` call; ends with `finish()`, which ends the program |
 | [`slots`](saves/slots-settings-autosave.md#the-slots-example) | `Checks` at `examples/slots/src/lib.rs` line 158 | 21 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sparks`](particles/examples.md#the-sparks-example) | `Checks` at `examples/sparks/src/lib.rs` line 239 | 7 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Checks` at `examples/sprites/src/lib.rs` line 189 | 12 `.check(` calls; ends with `report()`, and the game plays on |
-| [`stress`](measuring.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 | 5 `.check(` calls; ends with `report()`, and the game plays on |
+| [`stress`](measuring/time-and-memory.md#the-stress-example) | `Checks` at `examples/stress/src/lib.rs` line 324 | 5 `.check(` calls; ends with `report()`, and the game plays on |
 | [`surfaces`](effects.md#the-surfaces-example) | `Checks` at `examples/surfaces/src/lib.rs` line 102 | 17 `.check(` calls; ends with `report()`, and the game plays on |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Checks` at `examples/sweeps/src/lib.rs` line 407 | 12 `.check(` calls; ends with `report()`, and the game plays on |
 | [`targets`](aim.md#the-targets-example) | `Checks` at `examples/targets/src/lib.rs` line 618 | 15 `.check(` calls; ends with `report()`, and the game plays on |
-| [`texels`](measuring.md#the-texels-example) | `Checks` at `examples/texels/src/lib.rs` line 293 | 2 `.check(` calls; ends with `finish()`, which ends the program |
+| [`texels`](measuring/pictures.md#the-texels-example) | `Checks` at `examples/texels/src/lib.rs` line 293 | 2 `.check(` calls; ends with `finish()`, which ends the program |
 | [`tiles`](examples/tiles.md) | `Checks` at `examples/tiles/src/lib.rs` line 747 | 29 `.check(` calls; ends with `report()`, and the game plays on |
-| [`triangle`](measuring.md#the-triangle-example) | `Checks` at `examples/triangle/src/lib.rs` line 52 | 5 `.check(` calls; ends with `finish()`, which ends the program |
+| [`triangle`](measuring/pictures.md#the-triangle-example) | `Checks` at `examples/triangle/src/lib.rs` line 52 | 5 `.check(` calls; ends with `finish()`, which ends the program |
 | [`tweens`](time/tweens.md#the-tweens-example) | `Checks` at `examples/tweens/src/lib.rs` line 485 | 22 `.check(` calls; ends with `report()`, and the game plays on |
-| [`vu1test`](measuring.md#the-vu1test-example) | `Checks` at `examples/vu1test/src/lib.rs` line 26 | 25 `.check(` calls; ends with `finish()`, which ends the program |
+| [`vu1test`](measuring/pictures.md#the-vu1test-example) | `Checks` at `examples/vu1test/src/lib.rs` line 26 | 25 `.check(` calls; ends with `finish()`, which ends the program |
 | [`walker`](characters.md#the-walker-example) | `Checks` at `examples/walker/src/lib.rs` line 570 | 4 `.check(` calls; ends with `report()`, and the game plays on |
 
 ### What it costs

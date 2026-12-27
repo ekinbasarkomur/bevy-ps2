@@ -720,7 +720,7 @@ uses 1,602 KiB of main memory.
 
 - [The `pictures` example](#the-pictures-example): loading pictures and handling the
   errors.
-- [`bigvram`](../measuring.md#the-bigvram-example): what fits in video memory.
+- [`bigvram`](../measuring/time-and-memory.md#the-bigvram-example): what fits in video memory.
 - [The examples' gallery](../gallery.md) runs it in a web page with its code beside it.
 
 ## The `sprites` example

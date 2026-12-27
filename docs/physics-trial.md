@@ -1,53 +1,119 @@
 # The physics trial
 
 One small game, built three times on three physics engines, so that all three can be
-run on a real PlayStation 2 and their cost compared. It is an experiment, not a
-feature: the engine has no physics yet, and this is how to find out which kind it can
-afford.
+run on a real PlayStation 2 and their cost compared. A *physics engine* is the code
+that makes boxes fall, stack, topple and push each other. The trial is an experiment,
+not a feature: `bevy_ps2` has no physics yet, and this is how the project found out
+which kind the console can afford.
+
+![A walled yard of green squares with many small boxes and balls scattered over it, and five lines of figures at the top](images/physics-trial/own-50.png)
+*`trial-own` late in its self-test, with 50 bodies after the stack has fallen: 39 still
+awake, and a step of 63 µs on the machine that drew this picture (a web build on a PC;
+the times mean something only on a console).*
 
 **Measured on a console on 2026-12-19** (a PAL slim, SCPH-70004, over ps2link): the
 prototype and `bullet-physics` run there and pass their self-test; Rapier links, but
 its program is larger than the project's memory budget allows, so it was not run. The
-figures are under [On the console](#on-the-console-measured). In short: the prototype
-is the fastest of the two that ran, and both are slower than the report estimated;
-neither fits 50 bodies of this scene into the 2 to 4 ms a game has for physics.
+figures are under [On the console](#on-the-console-measured).
 
-| Example | Engine | Branch |
+**What was concluded**, in short:
+
+- The project's own prototype is the fastest of the two that ran: 2 to 2.6 times
+  faster than `bullet-physics`, with a fifth of the memory and 660 KiB less program.
+- Both are slower than the research had estimated, and neither fits 50 bodies of this
+  scene into the 2 to 4 ms a game has for physics. The prototype fits 10, and is at
+  the edge with 25.
+- Rapier does not fit: 4,973 KiB of program where 4,096 are allowed.
+- The repository has not written down a decision. Physics bodies are a later step of
+  the [road map](ROADMAP.md); what the prototype would need first is listed under
+  [What to change in the prototype](#what-to-change-in-the-prototype-if-it-is-the-one-that-stays).
+
+| Example | Engine | Where it is |
 |---|---|---|
-| `trial-own` | The project's own prototype, 978 lines (`crates/physics-trial/src/own.rs`) | `feat/physics-trial-own`, and both branches below |
-| `trial-bullet` | [`bullet-physics`](https://crates.io/crates/bullet-physics) 0.3.0, a Rust port of Bullet, as published | `feat/physics-trial-bullet`, and the branch below |
-| `trial-rapier` | [Rapier](https://rapier.rs) 0.36.1 (`rapier3d`), patched to build for the console | `feat/physics-trial-rapier` only |
+| [`trial-own`](#the-trial-own-example) | The project's own prototype (`crates/physics-trial/src/own.rs`, 1,177 lines with its comments) | `examples/trial-own`; first made on the branch `feat/physics-trial-own` |
+| [`trial-bullet`](#the-trial-bullet-example) | [`bullet-physics`](https://crates.io/crates/bullet-physics) 0.3.0, a Rust port of Bullet, as published | `examples/trial-bullet`; first made on the branch `feat/physics-trial-bullet` |
+| `trial-rapier` | [Rapier](https://rapier.rs) 0.36.1 (`rapier3d`), patched to build for the console | on the branch `feat/physics-trial-rapier` only, which also has the other two |
 
 Rapier needs four patched crates and a compiler switch
 (`third_party/physics-trial/README.md` on its branch), which is why it lives on a
-branch of its own that is not meant to be merged.
+branch of its own that is not meant to be merged. There is no `examples/trial-rapier`
+folder beside the other two.
+
+## In this chapter
+
+- [The game](#the-game): the yard, the controls, what the screen shows, the self-test.
+- [The engines and their settings](#the-engines-and-their-settings).
+- [The `trial-own` example](#the-trial-own-example) and
+  [the `trial-bullet` example](#the-trial-bullet-example): running them, their source,
+  what to change.
+- [Figures](#figures): on a PC and the web for scale, then the console's.
+- [Running it on the console](#running-it-on-the-console).
+- [What was checked, and what was not](#what-was-checked-and-what-was-not).
+- [The research's comparison](#the-researchs-comparison-counted-in-the-r5900-interpreter):
+  the estimates made before the trial.
+- [What to change in the prototype](#what-to-change-in-the-prototype-if-it-is-the-one-that-stays).
 
 ## The game
 
-A walled yard, 12 m square, on slightly uneven ground: a triangle mesh made in code,
-288 triangles of ground with bumps of up to 0.3 m and 96 of wall. Boxes (0.5 m cubes)
-and balls (0.25 m radius), half and half and 1 kg each, are dropped into it: half of
-them as a stack in the middle that topples, the rest scattered. Every starting position
-comes from integers, so every engine on every platform starts from the same numbers.
-The player rolls one larger, heavier ball (0.35 m, 4 kg) through them.
+The game exists to give three engines the same work. It is a walled yard, 12 m square,
+on slightly uneven ground: a triangle mesh made in code, 288 triangles of ground with
+bumps of up to 0.3 m and 96 of wall. Boxes (0.5 m cubes) and balls (0.25 m radius),
+half and half and 1 kg each, are dropped into it: half of them as a stack in the middle
+that topples, the rest scattered. Every starting position comes from integers, so every
+engine on every platform starts from the same numbers. The player rolls one larger,
+heavier ball (0.35 m, 4 kg) through them.
 
-| | Console | PC window and web |
+| | Controller | Keyboard, in the PC's window and on the web |
 |---|---|---|
-| Roll the ball | Left stick or d-pad | W A S D or arrows |
+| Roll the ball | Left stick or d-pad | W A S D or the arrow keys |
 | Jump | ✕ | Space |
 | Fewer / more bodies (10, 25, 50, 100) | L1 / R1 | Q / E |
 | Build the scene again | START | Enter |
 
-The body count does not include the player's ball: "10 bodies" is 11 in the engine.
+(These are the fixed keys of every game here:
+[Keyboard and mouse](input.md#keyboard-and-mouse-as-the-controller).) The body count
+does not include the player's ball: "10 bodies" is 11 in the engine.
 
 **One physics step is taken per TV frame**: 1/50 s on a PAL display, 1/60 s on an NTSC
 one, chosen from the display and not from how long the frame took. If a step does not
 fit in a frame, the game slows down. That is the result, not a failure.
 
-The game is `crates/physics-trial`. It knows no engine: it talks to a small trait,
-`Backend` (build a world from the ground mesh and a list of bodies, step it, read a
-body's position and rotation, add to a body's velocity, count the bodies awake). Each
-example is the game with one implementation of that trait and nothing else.
+The game is the crate `crates/physics-trial`. It knows no engine: it talks to a small
+trait (a list of functions an engine must offer), and each example is the game with
+one implementation of that trait and nothing else:
+
+From `crates/physics-trial/src/lib.rs`, lines 28-49:
+
+```rust
+pub trait Backend: 'static {
+    /// Shown on screen and in the log.
+    const NAME: &'static str;
+
+    /// A world with the ground as a static triangle mesh and one dynamic body per entry.
+    fn build(ground: &Ground, bodies: &[BodySpec]) -> Self;
+
+    /// Advances the world by `dt` seconds, with the engine's default solver settings.
+    fn step(&mut self, dt: f32);
+
+    /// Where a body's centre is.
+    fn position(&self, body: usize) -> [f32; 3];
+
+    /// How a body is turned: a quaternion as x, y, z, w.
+    fn rotation(&self, body: usize) -> [f32; 4];
+
+    /// Adds to a body's velocity, in metres a second, and wakes it if it sleeps.
+    fn add_velocity(&mut self, body: usize, change: [f32; 3]);
+
+    /// Bodies the engine is still simulating: not asleep.
+    fn awake(&self) -> usize;
+}
+```
+
+Six functions are all the game asks: build a world, step it, read where a body is and
+how it is turned, push a body, count the bodies awake. The game never asks an engine
+for a velocity or for what touches what, so an engine cannot look better or worse by
+how it answers such questions. ("Asleep" is a physics engine's word for a body that has
+come to rest and is left out of the work until something touches it.)
 
 ### What it shows
 
@@ -67,6 +133,9 @@ own: 25 bodies, 12 awake, step mean 44 us worst 100 us (last 50 frames), heap 94
   in a step is not available*; a step that allocates and frees the same amount shows
   as `+0`.
 
+The times mean something only on a console. On a PC the same lines are printed, but
+they are a far faster machine's ([Performance](performance.md#measure-first)).
+
 ### The self-test, and the game playing itself
 
 Left alone, the game first tests itself in the style of [Testing](testing.md): 300
@@ -81,17 +150,19 @@ and 300. Then it checks, over all 300 frames:
 - no huge or non-finite coordinate,
 
 and ends with `PS2TEST status=N`, N being the number of checks that failed. A slow step
-fails nothing.
+fails nothing: the checks are about where bodies may be, never about speed, and never
+about where exactly a body is.
 
 After that it plays by itself, a minute at each body count, steering the ball along a
 fixed route through the stack and around the yard and jumping every third second, and
 prints a summary each minute. Touching the controller at any time takes over: during
-the self-test that abandons the test.
+the self-test that abandons the test (the program says so and prints no verdict).
 
 ## The engines and their settings
 
-Each engine runs at its own default solver settings. Gravity is 9.81 m/s² downwards,
-friction 0.5 and restitution 0 on all three.
+Each engine runs at its own default solver settings, so that the trial measures the
+engines as a game would first meet them. Gravity is 9.81 m/s² downwards, friction 0.5
+and restitution (bounce) 0 on all three.
 
 | | `trial-own` | `trial-bullet` | `trial-rapier` |
 |---|---|---|---|
@@ -107,12 +178,457 @@ friction 0.5 and restitution 0 on all three.
 | Step length | the frame's | the frame's | the frame's (`integration_parameters.dt`) |
 | Maths | `f32`: add, subtract, multiply, divide, square root | `f32` with some `f64` in the step; `libm` | `f32`; glam and nalgebra |
 
+The words of that table, briefly: the *solver* is the part that stops bodies from
+sinking into each other, by pushing them apart a little, several times over (the
+*iterations*); *warm starting* begins each step from the pushes of the step before;
+*CCD* (continuous collision detection) stops a fast body from passing through a thin
+wall between two steps. [The optimisation catalog](optimise/physics.md) explains each.
+
+The prototype's column can be read off its constants:
+
+From `crates/physics-trial/src/own.rs`, lines 496-503:
+
+```rust
+const GRAVITY: f32 = -9.81;
+const ITERATIONS: usize = 8;
+const FRICTION: f32 = 0.5;
+const SLOP: f32 = 0.01;
+const PUSH_OUT: f32 = 0.2;
+const MARGIN: f32 = 0.02;
+const SLEEP_SPEED2: f32 = 0.05 * 0.05;
+const SLEEP_AFTER: f32 = 0.5;
+```
+
 Known limits of the prototype, kept as they are for this trial: a box touches the mesh
 with its eight corners only (right on ground and walls, wrong on a mesh's outward
 edges); a ball keeps one contact with the mesh; no continuous collision; no joints.
 
-`bullet-physics` is never asked to cast a ray against the level: the report found that
-its ray walks every triangle.
+`bullet-physics` is never asked to cast a ray against the level: the research found
+that its ray walks every triangle.
+
+## The `trial-own` example
+
+### What it shows
+
+The physics trial on the project's own prototype engine: the walled yard of boxes and
+balls, a larger red ball to roll through them, and what a physics step costs, in five
+lines at the top of the screen. The picture at the top of this chapter is this example
+late in its self-test, with 50 bodies; this is its start, with 10:
+
+![A walled yard of green squares with a few boxes and balls, and five lines of figures at the top](images/examples/trial-own.png)
+*`trial-own` in its self-test with 10 bodies: the figures at the top are the result.*
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc trial-own --run` |
+| In a browser | `./x web trial-own --run` |
+| On a console | `./x ps2 trial-own --release --run` |
+| Its checks | `./x pc trial-own --test`, `./x web trial-own --test`, `./x ps2 trial-own --release --test` |
+
+A `--test` run on a PC prints this (PC numbers: they say nothing about a console):
+
+```text
+physics trial: own
+own: self-test, 300 frames at each of 10, 25 and 50 bodies, 50 steps a second
+own: 10 bodies, 11 awake, step mean 32 us worst 110 us (last 50 frames), heap 926 KiB, last step +0 B
+…
+own: 10 bodies, 300 frames at 50 Hz: step mean 20 us, worst 110 us; world 23 KiB, heap peak 1052 KiB, largest heap change in one step +1920 B
+own: 10 bodies: checksum of positions at frame 100 = 4da7e2c78bf713d4, at frame 300 = 1308e698b96f13f1
+  ok    10 bodies: no body below the ground
+  ok    10 bodies: no body outside the walls
+  ok    10 bodies: no body above where it started
+  ok    10 bodies: no huge coordinate
+…
+own: 50 bodies, 300 frames at 50 Hz: step mean 135 us, worst 1822 us; world 31 KiB, heap peak 1337 KiB, largest heap change in one step +7680 B
+own: 50 bodies: checksum of positions at frame 100 = 777df319f212fde8, at frame 300 = c11097cc4ab86f7e
+…
+12 passed, 0 failed
+PS2TEST status=0
+```
+
+The lines that end in `(last 50 frames)` come once a second; the line with
+`300 frames at 50 Hz` is a stage's result; the checksums are the same in every run on
+one platform ([Checksums](#checksums-is-a-run-the-same-on-pc-and-web)), and the times
+are not.
+
+### Controls
+
+Left stick or d-pad (W A S D or the arrow keys): roll the ball. ✕ (Space): jump. L1 and
+R1 (Q and E): fewer or more bodies (10, 25, 50, 100). START (Enter): build the scene
+again. Left alone it tests itself, then plays by itself; touching the controller takes
+over. A press during the self-test ends the test without a verdict.
+
+### Its assets
+
+None. The yard, the boxes and the balls are made in code from integers (`ground` and
+`bodies` in `crates/physics-trial/src/lib.rs`), so there is no file that could differ
+between two machines.
+
+### A tour of the source
+
+The example itself is five lines: it names the engine and hands over to the game.
+
+From `examples/trial-own/src/lib.rs`, lines 8-12:
+
+```rust
+ps2_rt::entry!(main);
+
+fn main() {
+    physics_trial::run::<physics_trial::own::Own>();
+}
+```
+
+`run::<...>` is the game, written once for any engine: the type between the angle
+brackets is the `Backend` to use. Everything else is in
+`crates/physics-trial/src/game.rs`, in this order.
+
+**The `App`.** One resource per thing the game remembers, one start-up system, and five
+systems that run in a fixed order every frame:
+
+From `crates/physics-trial/src/game.rs`, lines 358-374:
+
+```rust
+pub fn run<B: Backend>() {
+    println!("physics trial: {}", B::NAME);
+    App::new()
+        .add_plugins(Ps2Plugin)
+        .insert_resource(ClearColor(SKY))
+        .insert_resource(Light {
+            direction: Vec3::new(-0.35, -1.0, -0.5),
+            ambient: 0.45,
+        })
+        .init_resource::<Intent>()
+        .add_systems(Startup, setup::<B>)
+        .add_systems(
+            Update,
+            (control::<B>, simulate::<B>, dress::<B>, show::<B>, hud::<B>).chain(),
+        )
+        .run();
+}
+```
+
+- `setup` picks 50 or 60 steps a second from the display's height, builds the yard as
+  one mesh (a chequered lawn and plain walls), the three meshes bodies are drawn with,
+  the camera and five lines of text, and builds the first world: 10 bodies.
+- `control` reads the controller into an `Intent` (roll, jump, change the count, start
+  again), or stands in for it while the game plays by itself.
+- `simulate` pushes the player's ball, takes **one step**, and keeps the figures.
+- `dress` spawns the bodies on screen again after a new world was built.
+- `show` moves what is on screen to where the engine says each body is.
+- `hud` writes the five lines, twice a second.
+
+**The measurement** is three lines in `simulate`, and nothing but the engine's step is
+inside it:
+
+From `crates/physics-trial/src/game.rs`, lines 566-572:
+
+```rust
+    // The step, and nothing else, inside the measurement.
+    let heap_before = heap::used();
+    let cycles = time::measure(|| world.step(dt));
+    let heap_change = heap::used() as isize - heap_before as isize;
+    trial.figures.add(time::micros(cycles), heap_change);
+    trial.frame += 1;
+    trial.watch();
+```
+
+`time::measure` counts the CPU's cycles while the closure runs; `time::micros` turns
+them into microseconds. The heap is read before and after, which is how a step that
+allocates shows up. `dt` is the length of one TV frame, whatever the frame took.
+
+**The watching.** After every step, `watch` looks at every body and notes the first
+frame at which something happened that must never happen:
+
+From `crates/physics-trial/src/game.rs`, lines 222-233:
+
+```rust
+            // The ground is nowhere below 0, and a centre is a quarter metre above it.
+            if y < 0.0 {
+                faults.below_ground.get_or_insert(frame);
+            }
+            if x.abs() > HALF_YARD || z.abs() > HALF_YARD {
+                faults.outside_walls.get_or_insert(frame);
+            }
+            // Nothing pushes upwards in the self-test: a body above where it was dropped
+            // from was thrown there by the solver.
+            if y > spec.at[1] + 0.01 {
+                faults.above_start.get_or_insert(frame);
+            }
+```
+
+These are loose on purpose. Three engines on three kinds of machine do not put a body
+in the same place to the last digit, so the checks ask only what every correct engine
+must give.
+
+**The self-test and the part that plays by itself** are a small state machine, `Mode`:
+`SelfTest(stage)`, then `Demo`, and `Play` as soon as the controller is touched. At
+frame 300 of each self-test stage `judge` prints the figures and turns the four notes
+into four checks; after the third stage the verdict is reported and the demo begins.
+In the demo, `control` steers the ball towards the next point of a fixed route:
+
+From `crates/physics-trial/src/game.rs`, lines 505-520:
+
+```rust
+        Mode::Demo { leg, since } => {
+            let at = trial.world().position(trial.player());
+            let goal = ROUTE[leg % ROUTE.len()];
+            let way = Vec2::new(goal[0] - at[0], goal[1] - at[2]);
+            // On to the next point when this one is reached, or cannot be (ten seconds).
+            if way.length_squared() < 0.6 * 0.6 || trial.frame - since > 10 * trial.hz {
+                trial.mode = Mode::Demo {
+                    leg: leg + 1,
+                    since: trial.frame,
+                };
+            }
+            let way = way.normalize_or_zero();
+            intent.roll = Vec2::new(way.x, -way.y);
+            // A jump every third second, from the second second on.
+            intent.jump = trial.frame % (3 * trial.hz) == 2 * trial.hz;
+        }
+```
+
+The self-playing game sets the same `Intent` a player's stick would, so the engine gets
+its pushes through the same `add_velocity` either way.
+
+**The prototype engine** is `crates/physics-trial/src/own.rs`: its own small vector
+types, a tree over the level's triangles, a broad phase (the cheap first pass that finds
+which bodies might touch) that sorts along x, the contact tests, the solver and the
+sleeping. Its last block is its `Backend`, a thin wrapper. It is kept as the research
+measured it and "exists to be measured, not to be shipped" (its own first comment).
+
+### What it checks
+
+12 checks (`./x pc trial-own --test`); the program prints each with `ok` or `FAIL`:
+
+- 10 bodies: no body below the ground
+- 10 bodies: no body outside the walls
+- 10 bodies: no body above where it started
+- 10 bodies: no huge coordinate
+- 25 bodies: no body below the ground
+- 25 bodies: no body outside the walls
+- 25 bodies: no body above where it started
+- 25 bodies: no huge coordinate
+- 50 bodies: no body below the ground
+- 50 bodies: no body outside the walls
+- 50 bodies: no body above where it started
+- 50 bodies: no huge coordinate
+
+Four at each of 10, 25 and 50 bodies. What they prove:
+
+- **below the ground**: no body fell through the triangle mesh, not even a box whose
+  corner landed on a bump.
+- **outside the walls**: no body was pushed through a wall by the pile behind it.
+- **above where it started**: the solver never threw a body upwards. An engine that
+  pushes sinking bodies apart too hard does exactly that.
+- **no huge coordinate**: nothing blew up into numbers that are not positions any more
+  (over 1,000 m, or not a number at all).
+
+A check that fails says at which frame it first broke, for example
+`10 bodies: no body above where it started (broken first at frame 12)`.
+
+### Ideas to change
+
+The example's own file has nothing to change but the engine's name. The numbers that
+matter are constants of the game and of the prototype in `crates/physics-trial/src/`;
+each row names the file. Put a change back with `git checkout crates/physics-trial`.
+
+| Change | What happens |
+|---|---|
+| Test 100 bodies in place of 50: `const TEST_LEVELS: [usize; 3] = [0, 1, 3];` in `game.rs` | The third stage prints `own: 100 bodies, 300 frames at 50 Hz: …; world 41 KiB, heap peak 1677 KiB, largest heap change in one step +15360 B`, and all 12 checks pass. (The first line of the output still says "10, 25 and 50": that text is written out, not made from the list) |
+| One solver iteration in place of eight: `const ITERATIONS: usize = 1;` in `own.rs` | All 12 checks still pass, every checksum changes, and the step is several times shorter on a PC (24 µs against 77 to 135 at 50 bodies, single runs). The checks ask where bodies may be, not how well a pile stands; whether one iteration looks right is for the eye |
+| Never let bodies sleep: `const SLEEP_AFTER: f32 = 1000.0;` in `own.rs` | All 12 pass and every checksum changes: sleeping changes where bodies end up, not only what a step costs. The heap peak at 25 bodies rose by 7 KiB |
+| Make the watch stricter: `y > spec.at[1] + 0.01` to `y > spec.at[1]` in `watch` in `game.rs` | By reading `watch`: a body that rises by less than a centimetre above its start is now a fault. Whether that happens depends on the engine; the 0.01 is there so that a resting body's last digits do not fail the test |
+| Shorten a stage: `const TEST_FRAMES: u32 = 200;` in `game.rs` | By reading `simulate` in `game.rs`: each stage is judged at that frame, while the checksums are taken at the frames of `SUM_FRAMES` (100 and 300). The stage ends before frame 300, so the second checksum printed is not one of that stage's positions. The first is unchanged |
+
+### Uses
+
+No feature's or property's section finds its names in this example.
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`MeshId`](reference.md#meshid),
+  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Text`](reference.md#text). Crates under them: `ps2-rt`, `physics-trial`.
+- **Assets:** none: everything is made in code.
+
+### Console status
+
+Passed on a real PlayStation 2: 12 of 12, in the debug and the release build, and a
+minute of play by itself at each body count. The figures are under
+[On the console](#on-the-console-measured).
+
+### Files
+
+`examples/trial-own/src/lib.rs` only says which engine; the game is
+`crates/physics-trial` (`lib.rs`: the yard and the bodies; `game.rs`: the game;
+`own.rs`: the prototype engine).
+
+## The `trial-bullet` example
+
+### What it shows
+
+The physics trial on `bullet-physics` 0.3.0, a Rust port of Bullet: the same yard of
+boxes and balls as [`trial-own`](#the-trial-own-example), with this engine behind it.
+The picture is the same but for the engine's name and its numbers.
+
+![The same yard, with BULLET in the first line of figures](images/examples/trial-bullet.png)
+*`trial-bullet` in its self-test with 10 bodies.*
+
+### Run it
+
+| Where | Command |
+|---|---|
+| In a window on a PC | `./x pc trial-bullet --run` |
+| In a browser | `./x web trial-bullet --run` |
+| On a console | `./x ps2 trial-bullet --release --run` |
+| Its checks | `./x pc trial-bullet --test`, `./x web trial-bullet --test`, `./x ps2 trial-bullet --release --test` |
+
+### Controls
+
+The same as [`trial-own`](#controls).
+
+### Its assets
+
+None, as in `trial-own`. Its one difference is a dependency, in its `Cargo.toml`:
+
+```toml
+# As published, without `std`: its maths comes from `libm`.
+bullet-physics = { version = "0.3.0", default-features = false, features = ["f32", "libm"] }
+```
+
+### A tour of the source
+
+This example is the game plus one engine's `Backend`: `examples/trial-bullet/src/lib.rs`
+holds all of it. `main` is one line, `physics_trial::run::<Bullet>()`; the rest says how
+each of the game's six questions is put to `bullet-physics`.
+
+**Building the world**: gravity, the yard as one static triangle mesh, then one dynamic
+body for each entry of the game's list:
+
+From `examples/trial-bullet/src/lib.rs`, lines 34-62:
+
+```rust
+    fn build(ground: &Ground, bodies: &[BodySpec]) -> Self {
+        let mut world = PhysicsWorld::new();
+        world.set_gravity(Vector3::new(0.0, -9.81, 0.0));
+        let vertices = ground
+            .vertices
+            .iter()
+            .map(|v| Vector3::new(v[0], v[1], v[2]))
+            .collect();
+        world.add_body(RigidBody::new_static(
+            CollisionShape::triangle_mesh(vertices, ground.triangles.clone()),
+            Vector3::ZERO,
+        ));
+        let bodies = bodies
+            .iter()
+            .map(|body| {
+                let shape = match body.shape {
+                    Shape::Box { half } => CollisionShape::box_shape(Vector3::splat(half)),
+                    Shape::Ball { radius } => CollisionShape::sphere(radius),
+                };
+                let at = Vector3::new(body.at[0], body.at[1], body.at[2]);
+                world.add_body(
+                    RigidBody::new_dynamic(shape, at, body.mass)
+                        .friction(0.5)
+                        .restitution(0.0),
+                )
+            })
+            .collect();
+        Bullet { world, bodies }
+    }
+```
+
+The game's own `Shape` and `BodySpec` are plain numbers; this is where they become the
+engine's types. The handles `add_body` returns are kept in a list in the game's order,
+because the game knows a body only by its place in that list.
+
+**The step and the push**:
+
+From `examples/trial-bullet/src/lib.rs`, lines 64-66:
+
+```rust
+    fn step(&mut self, dt: f32) {
+        self.world.step_simulation(dt);
+    }
+```
+
+One call, one step of the frame's length, the engine's default settings: this is the
+line the game times.
+
+From `examples/trial-bullet/src/lib.rs`, lines 78-82:
+
+```rust
+    fn add_velocity(&mut self, body: usize, change: [f32; 3]) {
+        let body = self.world.body_mut(self.bodies[body]);
+        body.linear_velocity += Vector3::new(change[0], change[1], change[2]);
+        body.activate();
+    }
+```
+
+`activate` wakes a sleeping body: without it the player's ball, once at rest, would not
+answer the stick. `position`, `rotation` and `awake` read the engine's own fields. The
+game around it is the one toured under [`trial-own`](#a-tour-of-the-source).
+
+### What it checks
+
+12 checks (`./x pc trial-bullet --test`); the program prints each with `ok` or `FAIL`:
+
+- 10 bodies: no body below the ground
+- 10 bodies: no body outside the walls
+- 10 bodies: no body above where it started
+- 10 bodies: no huge coordinate
+- 25 bodies: no body below the ground
+- 25 bodies: no body outside the walls
+- 25 bodies: no body above where it started
+- 25 bodies: no huge coordinate
+- 50 bodies: no body below the ground
+- 50 bodies: no body outside the walls
+- 50 bodies: no body above where it started
+- 50 bodies: no huge coordinate
+
+Four at each of 10, 25 and 50 bodies: the same checks as `trial-own`, from the same
+code, and they prove the same four things of this engine
+([what they prove](#what-it-checks)).
+
+### Ideas to change
+
+Each is a change to `examples/trial-bullet/src/lib.rs`; run `./x pc trial-bullet --test`
+and put it back with `git checkout examples/trial-bullet`.
+
+| Change | What happens |
+|---|---|
+| Turn gravity upside down: `world.set_gravity(Vector3::new(0.0, 9.81, 0.0));` | 3 of 12 fail, one at each body count: `no body above where it started (broken first at frame 2)`. Nothing goes below the ground or outside the walls, and in six seconds no body gets far enough for "huge" |
+| Make everything bouncy: `.restitution(0.9)` | All 12 pass. The checksums at 25 and 50 bodies change and those at 10 bodies do not. A bounce never carries a body above where it was dropped from |
+| Give the engine balls twice as large as the game draws: `CollisionShape::sphere(radius * 2.0)` | 2 fail: at 25 and at 50 bodies `no body above where it started (broken first at frame 1)`. The balls of the stack now overlap at the start and the engine pushes them apart, upwards. With 10 bodies all four pass |
+| Step half the time: `self.world.step_simulation(dt * 0.5);` | All 12 pass with other checksums: the world runs in slow motion, and nothing in the checks asks how far bodies fell. On a PC the mean step fell from 228 to 143 µs at 50 bodies, in a single run of each |
+| Remove `body.activate();` from `add_velocity` | By reading `game.rs`: the self-test never pushes a body, so its 12 checks are untouched. In play, by the port's rule that a sleeping body is left out of the step, the ball would stop answering once it has come to rest |
+
+### Uses
+
+No feature's or property's section finds its names in this example.
+- **Engine types:** [`Camera3d`](reference.md#camera3d),
+  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
+  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
+  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
+  [`Mesh3d`](reference.md#mesh3d), [`MeshId`](reference.md#meshid),
+  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
+  [`Text`](reference.md#text). Crates under them: `ps2-rt`, `physics-trial`,
+  `bullet-physics`.
+- **Assets:** none: everything is made in code.
+
+### Console status
+
+Passed on a real PlayStation 2: 12 of 12, in the debug and the release build. The
+figures are under [On the console](#on-the-console-measured).
+
+### Files
+
+`examples/trial-bullet/src/lib.rs` is the engine behind the game; the game is
+`crates/physics-trial`.
 
 ## Figures
 
@@ -431,151 +947,24 @@ Not done here: the engine is the one the report measured.
 
 ## Licences
 
-`bullet-physics` is under the Zlib licence; Rapier, Parry under Apache-2.0; rstar and
-downcast-rs under MIT or Apache-2.0. If `trial-bullet` is ever merged into a release
-branch, `THIRD_PARTY.md` needs a line for `bullet-physics` and its four crates; the
-trial did not edit that file.
+`bullet-physics` is under the Zlib licence; Rapier and Parry under Apache-2.0; rstar and
+downcast-rs under MIT or Apache-2.0. `THIRD_PARTY.md` lists `bullet-physics` 0.3.0 and
+its three parts (`bullet-collision`, `bullet-dynamics`, `bullet-math`) as used by
+`examples/trial-bullet` alone. Rapier and its patched crates are not in this tree, so
+they are not in that list.
 
-## The examples of this chapter
+## Related chapters
 
-### The `trial-own` example
-
-#### What it shows
-
-The physics trial on the project's own prototype engine: a walled yard of boxes and balls,
-a larger ball to roll through them, and what a physics step costs.
-
-#### Picture
-
-![The example trial-own on screen](images/examples/trial-own.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc trial-own --run` |
-| In a browser | `./x web trial-own --run` |
-| On a console | `./x ps2 trial-own --release --run` |
-| Its checks | `./x pc trial-own --test`, `./x web trial-own --test`, `./x ps2 trial-own --release --test` |
-
-#### Controls
-
-Left stick or d-pad: roll the ball. Cross: jump. L1 and R1: fewer or more bodies (10, 25,
-50, 100). START: build the scene again. Left alone it tests itself, then plays by itself;
-touching the controller takes over.
-
-#### What it checks
-
-12 checks (`./x pc trial-own --test`); the program prints each with `ok` or `FAIL`:
-
-- 10 bodies: no body below the ground
-- 10 bodies: no body outside the walls
-- 10 bodies: no body above where it started
-- 10 bodies: no huge coordinate
-- 25 bodies: no body below the ground
-- 25 bodies: no body outside the walls
-- 25 bodies: no body above where it started
-- 25 bodies: no huge coordinate
-- 50 bodies: no body below the ground
-- 50 bodies: no body outside the walls
-- 50 bodies: no body above where it started
-- 50 bodies: no huge coordinate
-
-Four at each of 10, 25 and 50 bodies (`./x pc trial-own --test`).
-
-#### Uses
-
-No feature's or property's section finds its names in this example.
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
-  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
-  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
-  [`Mesh3d`](reference.md#mesh3d), [`MeshId`](reference.md#meshid),
-  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Text`](reference.md#text). Crates under them: `ps2-rt`, `physics-trial`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2 (see the guide).
-
-#### Files
-
-`examples/trial-own/src/lib.rs` only says which engine; the game is `crates/physics-trial`.
-
-#### See also
-
-- Guide: [The physics trial](physics-trial.md)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
-
-### The `trial-bullet` example
-
-#### What it shows
-
-The physics trial on `bullet-physics` 0.3.0, a Rust port of Bullet: the same yard of boxes
-and balls as [`trial-own`](#the-trial-own-example), with this engine behind it.
-
-#### Picture
-
-![The example trial-bullet on screen](images/examples/trial-bullet.png)
-
-#### Run it
-
-| Where | Command |
-|---|---|
-| In a window on a PC | `./x pc trial-bullet --run` |
-| In a browser | `./x web trial-bullet --run` |
-| On a console | `./x ps2 trial-bullet --release --run` |
-| Its checks | `./x pc trial-bullet --test`, `./x web trial-bullet --test`, `./x ps2 trial-bullet --release --test` |
-
-#### Controls
-
-The same as [`trial-own`](#the-trial-own-example).
-
-#### What it checks
-
-12 checks (`./x pc trial-bullet --test`); the program prints each with `ok` or `FAIL`:
-
-- 10 bodies: no body below the ground
-- 10 bodies: no body outside the walls
-- 10 bodies: no body above where it started
-- 10 bodies: no huge coordinate
-- 25 bodies: no body below the ground
-- 25 bodies: no body outside the walls
-- 25 bodies: no body above where it started
-- 25 bodies: no huge coordinate
-- 50 bodies: no body below the ground
-- 50 bodies: no body outside the walls
-- 50 bodies: no body above where it started
-- 50 bodies: no huge coordinate
-
-Four at each of 10, 25 and 50 bodies (`./x pc trial-bullet --test`).
-
-#### Uses
-
-| Feature or property | Where in this example |
-|---|---|
-| [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | `Shape` at `src/lib.rs` line 50 |
-- **Engine types:** [`Camera3d`](reference.md#camera3d),
-  [`ClearColor`](reference.md#clearcolor), [`Color`](reference.md#color),
-  [`Display`](reference.md#display), [`FrameStats`](reference.md#framestats),
-  [`Light`](reference.md#light), [`Mesh`](reference.md#mesh),
-  [`Mesh3d`](reference.md#mesh3d), [`MeshId`](reference.md#meshid),
-  [`Meshes`](reference.md#meshes), [`Ps2Plugin`](reference.md#ps2plugin),
-  [`Text`](reference.md#text). Crates under them: `ps2-rt`, `physics-trial`,
-  `bullet-physics`.
-- **Assets:** none: everything is made in code.
-
-#### Console status
-
-Passed on a real PlayStation 2 (see the guide).
-
-#### Files
-
-`examples/trial-bullet/src/lib.rs` is the engine behind the game; the game is
-`crates/physics-trial`.
-
-#### See also
-
-- Guide: [The physics trial](physics-trial.md)
-- [The examples' gallery](gallery.md) runs it in a web page, with its code beside it.
+- [Collision](collision.md): what the engine has today in place of a physics engine:
+  walking on level geometry, colliders and triggers, without bodies that push each
+  other.
+- [The optimisation catalog: physics](optimise/physics.md): the techniques the settings
+  table names, and the research's reasons.
+- [Performance](performance.md): the frame's budget that the step times are held
+  against, and how to measure.
+- [The measuring examples](measuring.md): the other programs that put a question to
+  the console.
+- [Testing](testing.md): the `PS2TEST` protocol the self-test ends with.
+- [The road map](ROADMAP.md): where physics bodies stand.
+- [The examples' gallery](gallery.md) runs both examples in a web page, with their code
+  beside them.

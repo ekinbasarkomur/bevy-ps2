@@ -320,7 +320,7 @@ in this sentence):
 | [`fog`](#the-fog-example) | `Fog` at `examples/fog/src/lib.rs` line 136 | Inserts a wide fog, replaces it by a thick one, removes it, and puts it back under coloured lights |
 | [`mist`](#the-mist-example) | `Fog` at `examples/mist/src/lib.rs` line 233; `NoFog` at line 166 | Fog from 8 to 30 metres in the sky's horizon colour; the beacon carries `NoFog` |
 | [`surfaces`](../effects.md#the-surfaces-example) | `Fog` at `examples/surfaces/src/lib.rs` line 176; `NoFog` at line 206 | Fog from 10 to 30 metres; reads which objects of the level got `NoFog` from Blender's property |
-| [`vu1test`](../measuring.md#the-vu1test-example) | `Fog` at `examples/vu1test/src/lib.rs` line 252 | Not the resource: the graphics crate's own `Fog`, to compare the vector unit's fog programs with their references |
+| [`vu1test`](../measuring/pictures.md#the-vu1test-example) | `Fog` at `examples/vu1test/src/lib.rs` line 252 | Not the resource: the graphics crate's own `Fog`, to compare the vector unit's fog programs with their references |
 
 ## What fog costs
 
@@ -975,6 +975,6 @@ Not run on a console yet; the checksum it prints is the software model's.
 ### See also
 
 - [`mist`](#the-mist-example): fog with a sky, a beacon and a pond, the scene to copy.
-- [`vu1test`](../measuring.md#the-vu1test-example) compares the vector unit's fog programs
+- [`vu1test`](../measuring/pictures.md#the-vu1test-example) compares the vector unit's fog programs
   with their references on a console.
 - [The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.

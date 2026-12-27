@@ -221,7 +221,7 @@ The software model's version of ordinary transparency was measured on a console.
 | A result above 255 or below 0 | stops at 255 or 0 (the engine always sets "clamp") | documentation |
 | The alpha left in the picture | the source's | measured for `Over` |
 
-[`examples/blends`](../measuring.md#the-blends-example) is the measurement: 14 grids of 512
+[`examples/blends`](../measuring/pictures.md#the-blends-example) is the measurement: 14 grids of 512
 blended cells each (every combination of eight source values, eight alphas and eight
 destination values, with and without a texture, with the alpha coming from the texture
 and from the corner), each read back and compared with the formula. On a PC it compares
@@ -725,7 +725,7 @@ are under [Try changing](#try-changing) above.
 ### Console status
 
 Not run on a console yet. Its checksum is the software model's; a console is not held to
-it until [`blends`](../measuring.md#the-blends-example) has measured the arithmetic there.
+it until [`blends`](../measuring/pictures.md#the-blends-example) has measured the arithmetic there.
 
 ### Files
 
@@ -733,7 +733,7 @@ it until [`blends`](../measuring.md#the-blends-example) has measured the arithme
 
 ### See also
 
-- [`blends`](../measuring.md#the-blends-example): grids of blended pixels to read back on a
+- [`blends`](../measuring/pictures.md#the-blends-example): grids of blended pixels to read back on a
   console: the measurement the formula still needs.
 - [`embers`](../particles/examples.md#the-embers-example): particles, which are added to the picture.
 - [`surfaces`](../effects.md#the-surfaces-example): the same modes set from Blender.

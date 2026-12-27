@@ -461,7 +461,7 @@ words looked for are the ones in this sentence):
 | [`aim-targets`](aim/targets-by-property.md#the-aim-targets-example) | `Mesh3d` at `examples/aim-targets/src/lib.rs` line 355; `Camera3d` at line 184 | Changes the `Mesh3d` of the Blender object that is being helped towards, so that it lights up |
 | [`assets`](assets.md#the-assets-example) | `Mesh3d` at `examples/assets/src/lib.rs` line 83; `Camera3d` at line 70 | Draws a tree loaded from an OBJ file five times, textured |
 | [`auto-lod`](lod/examples.md#the-auto-lod-example) | `Mesh3d` at `examples/auto-lod/src/lib.rs` line 116; `Camera3d` at line 107 | An unlit ground under the model; a camera that sets only `near` and `far` |
-| [`bigvram`](measuring.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |
+| [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | `Mesh3d` at `examples/bigvram/src/lib.rs` line 147; `Camera3d` at line 142 | One ball wrapped in a large texture, to show that 3D can draw from it |
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `Mesh3d` at `examples/bumps/src/lib.rs` line 278; `Camera3d` at line 352 | Boxes for the level, and a ramp made with `Mesh::new` |
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `Mesh3d` at `examples/cameras/src/lib.rs` line 196; `Camera3d` at line 228 | Boxes for the level; one lens (`Camera3d`) shared by its four cameras |
 | [`climb`](climbing/climb.md#the-climb-example) | `Mesh3d` at `examples/climb/src/lib.rs` line 203; `Camera3d` at line 245 | Boxes for the wall and the shelf |
@@ -488,7 +488,7 @@ words looked for are the ones in this sentence):
 | [`motor`](characters/intent.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 | Characters built from two boxes each, as children of the entity that moves |
 | [`rally`](examples/rally.md) | `Mesh3d` at `examples/rally/src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 | Repaints each car's body from Blender; a brighter light (`ambient` 0.45) and `far` 150 |
 | [`scene`](examples/scene.md) | `Mesh3d` at `examples/scene/src/lib.rs` line 250; `Camera3d` at line 106 | Asks which Blender objects have a `Mesh3d`; finds the level's own camera |
-| [`stress`](measuring.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 | Grids of turning boxes or smooth balls, to time a frame |
+| [`stress`](measuring/time-and-memory.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 | Grids of turning boxes or smooth balls, to time a frame |
 | [`surfaces`](effects.md#the-surfaces-example) | `Mesh3d` at `examples/surfaces/src/lib.rs` line 203; `Camera3d` at line 157 | Reads the `Mesh3d`s of a level from Blender to check their materials |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Mesh3d` at `examples/sweeps/src/lib.rs` line 206; `Camera3d` at line 231 | Boxes for the small level the ball bounces in |
 | [`targets`](aim.md#the-targets-example) | `Mesh3d` at `examples/targets/src/lib.rs` line 242; `Camera3d` at line 300 | Boxes for the walls and the crates that are shot at |
