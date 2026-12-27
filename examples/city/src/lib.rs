@@ -53,6 +53,8 @@ use bevy_transform::components::Transform;
 use ps2_rt::println;
 
 pub mod kinds;
+#[cfg(feature = "shots")]
+mod shots;
 mod tour;
 use kinds::{Bin, Building, Car, Glow, GlowTexture, Ground, Lamp, Pedestrian, PieceSize, Player};
 
@@ -99,6 +101,11 @@ pub(crate) struct Settings {
     pub fog: bool,
 }
 
+/// Settings from the places in [`DRAW`] and [`PIECES`], and the fog.
+pub(crate) const fn with(draw: usize, pieces: usize, fog: bool) -> Settings {
+    Settings { draw, pieces, fog }
+}
+
 /// What the game starts with.
 pub(crate) const START_SETTINGS: Settings = Settings {
     draw: START_DRAW,
@@ -128,7 +135,8 @@ struct Hud;
 
 fn main() {
     println!("city");
-    App::new()
+    let mut app = App::new();
+    app
         // The frame clock: every run moves by the same steps on every machine.
         .insert_resource(DisplaySettings {
             clock: Clock::Frame,
@@ -168,8 +176,11 @@ fn main() {
         .add_systems(Startup, setup)
         .add_systems(Update, (arrive, follow, keys, apply, count, hud).chain())
         // The tour and the checks: `src/tour.rs`.
-        .add_plugins(tour::plugin)
-        .run();
+        .add_plugins(tour::plugin);
+    // (For the documentation's pictures only: see `src/shots.rs`.)
+    #[cfg(feature = "shots")]
+    app.add_plugins(shots::plugin);
+    app.run();
 }
 
 fn setup(
@@ -189,7 +200,7 @@ fn setup(
         Transform::from_translation(START + Vec3::new(-7.0, 3.2, 0.0))
             .looking_at(START + Vec3::Y, Vec3::Y),
     ));
-    commands.insert_resource(Sky::new(SKY_TOP, HAZE, Color(120, 130, 120)));
+    commands.insert_resource(Sky::new(SKY_TOP, HAZE, HAZE));
     commands.insert_resource(Ambient::new(Color(150, 160, 175), Color(90, 90, 80)));
     commands.spawn((
         Sun::new(Color(255, 244, 225)),

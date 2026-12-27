@@ -17,7 +17,7 @@
 //! The notes are taken in `First`: what the last frame drew, the marks the draw
 //! distance left and where everything was then all belong to the same frame there.
 use crate::kinds::{Bin, Building, Car, Glow, GlowTexture, Ground, Pedestrian, Player};
-use crate::{Counts, DRAW, PIECES, SLACK, START, START_SETTINGS, Settings};
+use crate::{Counts, DRAW, PIECES, SLACK, START, START_SETTINGS, Settings, with};
 use alloc::vec::Vec;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
@@ -71,10 +71,6 @@ const ROUTE: [(f32, f32, Stop); 7] = [
     (310.0, 5.0, Stop::Look(0.4)),
 ];
 
-const fn with(draw: usize, pieces: usize, fog: bool) -> Settings {
-    Settings { draw, pieces, fog }
-}
-
 /// Which of [`DRAW`] is "off".
 const OFF: usize = DRAW.len() - 1;
 /// The settings the triangles are counted with at the corner. (The numbers are the
@@ -115,7 +111,7 @@ fn tour(
     let Ok((entity, mut player, mut intent, at)) = players.single_mut() else {
         return;
     };
-    if story.done.is_some() || !bevy_ps2::self_play() {
+    if story.done.is_some() || !bevy_ps2::self_play() || cfg!(feature = "shots") {
         return;
     }
     let now = time.elapsed_secs();
@@ -837,7 +833,7 @@ fn checks(
     tiles: Res<Tiles>,
     mut story: ResMut<Story>,
 ) {
-    if story.reported || !bevy_ps2::self_play() {
+    if story.reported || !bevy_ps2::self_play() || cfg!(feature = "shots") {
         return;
     }
     // Five frames after the tour, or at the last frame allowed.

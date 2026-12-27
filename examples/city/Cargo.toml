@@ -15,3 +15,8 @@ bevy_input = { version = "0.20", default-features = false }
 bevy_time = { version = "0.20", default-features = false }
 bevy_transform = { version = "0.20", default-features = false }
 bevy_math = { version = "0.20", default-features = false }
+
+[features]
+# The photo tour instead of the tour: for the pictures of docs/distances.md
+# (tools/doc-shots/city-frames.sh).
+shots = []
