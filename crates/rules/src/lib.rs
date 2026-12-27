@@ -88,6 +88,7 @@ pub enum RuleSet {
 
 /// Puts the sets in their places. Every plugin of this crate calls it; doing so again
 /// changes nothing.
+#[inline]
 pub fn order(app: &mut App) {
     app.configure_sets(
         PostUpdate,
@@ -114,8 +115,10 @@ pub fn order(app: &mut App) {
 
 /// Makes [`HitLanded`](bevy_ps2::HitLanded) known to the world, the way the engine
 /// does when the first hitbox or projectile appears: a system that reads it may then
-/// run before there is one. (Through the engine's own function, so that the program
-/// has that code once.)
+/// run before there is one. (Through the engine's own function, and `#[inline]` like
+/// it and like every plugin's `build` here: Bevy's code for making a message known is
+/// then compiled once, into the game, and not once more into this crate.)
+#[inline]
 pub fn expect_hits(app: &mut App) {
     bevy_ps2::expect_hits(app.world_mut());
 }

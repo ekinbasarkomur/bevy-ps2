@@ -162,9 +162,11 @@ pub(crate) fn message<M: Message>(world: &mut DeferredWorld) {
 /// app.add_systems(PostUpdate, take_hits.after(Ps2Systems::LateJobs));
 /// ```
 ///
-/// (A function of the engine's and not `register_message::<HitLanded>` in the game:
-/// the code that makes a message known is some 7 KiB for each message *and each crate
-/// that asks*, and through this one the game shares the engine's.)
+/// (The code that makes a message known is some 7 KiB for each message, and once more
+/// for each crate it is compiled in. This function is `#[inline]`, like the hooks that
+/// do the same for the engine's components: all of them are compiled into the game,
+/// and the game has that code once.)
+#[inline]
 pub fn expect_hits(world: &mut World) {
     message::<HitLanded>(&mut DeferredWorld::from(&mut *world));
     world.flush();

@@ -147,6 +147,7 @@ pub struct Died {
 pub struct HealthPlugin;
 
 impl Plugin for HealthPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

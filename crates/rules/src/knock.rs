@@ -120,6 +120,7 @@ impl KnockOnHit {
 pub struct KnockPlugin;
 
 impl Plugin for KnockPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

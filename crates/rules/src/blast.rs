@@ -70,6 +70,7 @@ impl BlastOnDeath {
 pub struct BlastOnDeathPlugin;
 
 impl Plugin for BlastOnDeathPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

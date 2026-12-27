@@ -90,6 +90,7 @@ impl Default for Resistance {
 pub struct ResistancePlugin;
 
 impl Plugin for ResistancePlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::expect_hits(app);
         crate::order(app);

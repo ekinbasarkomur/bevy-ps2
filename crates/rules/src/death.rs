@@ -65,6 +65,7 @@ impl SoundOnDeath {
 pub struct SoundOnDeathPlugin;
 
 impl Plugin for SoundOnDeathPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_message::<Died>()
@@ -143,6 +144,7 @@ impl BurstOnDeath {
 pub struct BurstOnDeathPlugin;
 
 impl Plugin for BurstOnDeathPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_message::<Died>()
@@ -221,6 +223,7 @@ impl DespawnOnDeath {
 pub struct DespawnOnDeathPlugin;
 
 impl Plugin for DespawnOnDeathPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_message::<Died>()

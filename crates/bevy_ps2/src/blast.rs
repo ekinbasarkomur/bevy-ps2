@@ -804,6 +804,7 @@ fn blast_on_hit(world: &mut World, state: &mut State, _: Duration) {
 /// Makes the messages of a blast known ([`HitLanded`], [`BlastHit`], [`Blasted`]) to a
 /// world in which no [`Blast`] or [`BlastOnHit`] exists yet: for a game whose own system
 /// sets blasts off with [`Blasts`], or reads them from its first frame.
+#[inline]
 pub fn expect_blasts(world: &mut World) {
     messages(&mut DeferredWorld::from(&mut *world));
     world.flush();

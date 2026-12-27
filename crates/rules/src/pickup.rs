@@ -55,6 +55,7 @@ impl HealOnTouch {
 pub struct HealOnTouchPlugin;
 
 impl Plugin for HealOnTouchPlugin {
+    #[inline]
     fn build(&self, app: &mut App) {
         crate::order(app);
         app.add_systems(PostUpdate, heal_on_touch.in_set(RuleSet::Touch));
