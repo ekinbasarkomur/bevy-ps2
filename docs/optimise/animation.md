@@ -178,6 +178,8 @@ blend, positions along a line and rotations the shorter way, and can keep the tw
 step (`in_step`). `AnimationLayers` puts up to eight more animations over that, each on
 a `BoneMask` (a bone and what is under it, or a list), in place of the pose under it or
 added to it, with its own time, speed and eased weight: the upper body on another pose.
+`AnimateByState<S>` starts the fades and the layers from a state component of the
+game's own, so no game code calls either (`anim_states.rs`, `examples/states`).
 Missing: mixing a pose given by code with an animation (the IK components write after
 the animation instead), and weights between 0 and 1 for single bones of a mask.
 

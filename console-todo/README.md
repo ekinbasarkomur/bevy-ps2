@@ -100,6 +100,7 @@ Then the rest, in any order:
 | File | What |
 |---|---|
 | [collision.md](collision.md) | Shapes, triggers, sweeps |
+| [ragdoll.md](ragdoll.md) | Ragdolls, ropes and chains: the cost of a step |
 | [camera.md](camera.md) | Camera rigs |
 | [2d.md](2d.md) | Tile maps, sprite sheets, the 2D camera |
 | [ui.md](ui.md) | The UI kit, and `menu` on it |
@@ -113,8 +114,15 @@ Then the rest, in any order:
 | [vram.md](vram.md) | More video memory on PC and web only: the console must be unchanged |
 | [showcase.md](showcase.md) | Gleamway, the whole small game: its frame budget was only ever checked here. Needs no controller in port 1 for its self-play |
 | [motor.md](motor.md) | Characters moved by `MoveIntent`: the checks, the job's cost for a crowd |
+| [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
+| [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
+| [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
+| [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 29 checks of `examples/lifecycle`, at 50 and at 60 Hz |
 | [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |
 | [animation-layers.md](animation-layers.md) | Animation layers on bone masks: the checks, the cost against no layers |
+| [hits.md](hits.md) | Hit areas, health, projectiles and shots as components: the two examples' checks, the cost of a swept hit area and of projectiles |
+| [reactions.md](reactions.md) | Reactions as components (sounds, bursts, flash, push, clean-up): the example's checks, voices on the sound chip, the cost of each job |
+| [anim-states.md](anim-states.md) | Animation from a state machine (`AnimateByState`, `SpriteAnimByState`): the checks, the lengths of the fades |
 | [loose-ends.md](loose-ends.md) | The web page, the build report, the Docker digest |
 
 ## 6. Only a console can answer

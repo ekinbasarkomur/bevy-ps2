@@ -1,0 +1,22 @@
+[package]
+name = "projectiles"
+description = "Projectiles and shots by components: balls launched from muzzles that stop at a target, go through three, stop at a wall, are lobbed over one and bounce; a magazine of two rounds used in turn; shots that arrive at once; health that goes down and a death."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# Each projectile's ball and the way it flies, drawn as lines (`draw_hit_areas`). Built
+# without it (`--no-default-features`) the example is the same, without the lines.
+debug = ["bevy_ps2/debug"]

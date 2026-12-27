@@ -14,10 +14,12 @@
 //! - [`DebugKeys`]: the button combinations that switch each of them.
 mod draw;
 mod fly;
+mod hits;
 mod overlay;
 
 pub use draw::DebugDraw;
 pub use fly::FlyCamera;
+pub use hits::draw_hit_areas;
 pub use overlay::{DebugOverlay, OverlayReadout};
 
 use crate::camera::View;

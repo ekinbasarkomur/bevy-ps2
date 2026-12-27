@@ -8,13 +8,14 @@ On this page: [buttons](#buttons) · [keyboard and mouse](#keyboard-and-mouse) �
 [the three platforms](#the-three-platforms) ·
 [games that play by themselves](#games-that-play-by-themselves) ·
 [a second controller](#a-second-controller) · [an action map](#an-action-map) ·
+[input as a component](#input-as-a-component-actionstate) ·
 [rumble](#rumble) · [a dead zone for the sticks](#a-dead-zone-for-the-sticks) ·
 [pressure-sensitive buttons](#pressure-sensitive-buttons) ·
 [recorded input for tests](#recorded-input-for-tests) · [without Bevy](#without-bevy).
 
-**Not run on a console yet:** the second controller, rumble, pressure and the dead zone
-were written and tested on PC and web. Reading one controller's buttons and sticks is
-as it was, and that has run on a console.
+**Not run on a console yet:** the second controller, rumble, pressure, the dead zone
+and input as a component (`ActionState`) were written and tested on PC and web. Reading
+one controller's buttons and sticks is as it was, and that has run on a console.
 
 ```rust
 use bevy_input::gamepad::{Gamepad, GamepadAxis, GamepadButton};
@@ -197,7 +198,8 @@ fn steer(gamepads: Query<(&Gamepad, &Port)>, mut players: Query<(&Player, &mut T
   gamepad is port 2. The multitap is not supported.
 
 With an [action map](#an-action-map) none of this is needed: actions are asked for per
-port.
+port. With a [`PlayerInput`](#input-as-a-component-actionstate) on each player's entity
+the port is said once, and the entity carries its own input.
 
 ## An action map
 
@@ -272,6 +274,197 @@ The keyboard and mouse of the web and PC builds need no bindings of their own: t
 arrive as the controller in port 1 (see [Keyboard and mouse](#keyboard-and-mouse)). The map has a fixed size and allocates
 nothing; a game that binds nothing pays nothing for it. `examples/players` uses all of
 this.
+
+## Input as a component: ActionState
+
+`actions.player(Port::ONE)` asks a *port*. Most of a game asks about a *character*:
+does this fighter attack, where does this one want to go. With two components the
+answer is on the entity, and the same systems serve a player, a second player, a
+guard the game steers and a replay.
+
+- [`PlayerInput(port)`](reference.md#playerinput) says which controller drives the
+  entity.
+- [`ActionState`](reference.md#actionstate) is the entity's actions this frame. The
+  engine fills it from that port's part of the action map before `Update`. On an
+  entity without a `PlayerInput` the game writes it.
+
+**1. Bind the actions** as in [An action map](#an-action-map). Nothing changes there.
+
+**2. Put a `PlayerInput` on what a player drives.** It brings the `ActionState` with it.
+
+```rust
+use bevy_ps2::{ActionState, PlayerInput, Port};
+
+commands.spawn((Fighter, PlayerInput(Port::ONE)));
+commands.spawn((Fighter, PlayerInput(Port::TWO)));
+```
+
+**3. Read the entity's actions**, in any system from `Update` on. One system for every
+fighter, whoever plays it:
+
+```rust
+fn fight(mut fighters: Query<(&ActionState, &mut Fighter)>) {
+    for (actions, mut fighter) in &mut fighters {
+        if actions.just_pressed(ATTACK) { fighter.swing(); }     // this frame only
+        if actions.pressed(BLOCK) { fighter.block(); }           // while held
+        fighter.lean = actions.axis(MOVE).x;                     // Vec2, up is +y
+    }
+}
+```
+
+`pressed`, `just_pressed`, `just_released`, `value` and `axis` mean what they mean on
+the [action map](#an-action-map), binding by binding. Two more questions need a memory,
+and the component has one:
+
+| Question | |
+|---|---|
+| `held(action) -> f32` | For how many seconds it has been down: 0 in the frame it goes down, then growing. In the frame it comes up (`just_released`) it is how long it was held in all; after that 0 |
+| `pressed_within(action, seconds) -> bool` | It went down in this frame or in the `seconds` before, and the press has not been used: a *buffered* press |
+| `consume(action)` | Uses the press up: `pressed_within` is false until the next press |
+
+**A charged shot** is `held` read when the button comes up:
+
+```rust
+if actions.just_released(FIRE) {
+    let power = (actions.held(FIRE) / 1.5).min(1.0);   // full after a second and a half
+    shoot(power);
+}
+```
+
+**A buffered attack**: pressed during the last frames of another move, it still comes.
+Without the buffer the player must hit the exact frame.
+
+```rust
+fn attack(mut fighters: Query<(&mut ActionState, &mut Fighter)>) {
+    for (mut actions, mut fighter) in &mut fighters {
+        if fighter.can_attack() && actions.pressed_within(ATTACK, 0.2) {
+            actions.consume(ATTACK);   // or the same press attacks again next frame
+            fighter.swing();
+        }
+    }
+}
+```
+
+### A character that walks by its actions: MoveFromAction
+
+[`MoveFromAction`](reference.md#movefromaction) writes the entity's
+[`MoveIntent`](collision.md#moving-by-intent-components) from its `ActionState` every
+frame, and the engine walks the intent. A player on foot is then four components and
+no system:
+
+```rust
+use bevy_ps2::{FaceMovement, MoveFromAction, MoveRelativeTo};
+
+let player = commands
+    .spawn((
+        PlayerInput(Port::ONE),
+        MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH).buffer(0.15),
+        FaceMovement::default(),               // turns the way it goes
+        Transform::from_translation(start),
+    ))
+    .id();
+commands.entity(player).insert(MoveRelativeTo(camera));   // stick up = away from the camera
+```
+
+| | |
+|---|---|
+| `MoveFromAction::new(stick)` | The action whose `axis` is where the character wants to go (bound to a stick, the d-pad or both) |
+| `.run(action)`, `.crouch(action)` | Held: run, crouch. Left out: never |
+| `.jump(action)` | Pressed: jump, if the feet are on the ground |
+| `.buffer(seconds)` | A jump pressed in the air up to this long before landing is made on landing. 0 if left out; 0.1 to 0.2 feels right on foot |
+
+It brings the `ActionState` and the `MoveIntent` (with a `Character`) with it. The
+speeds stay the intent's: add `MoveIntent::default().speeds(3.5, 6.0, 2.0)` beside it
+for your own. It runs after `Update`, so a system of the game's that also writes
+`wish`, `run`, `jump` or `crouch` is overruled; remove the component while the game
+drives the intent itself.
+
+### Guards, demos and replays: writing the state
+
+An entity with an `ActionState` and no `PlayerInput` is driven by whoever writes the
+state. Everything downstream (your systems, `MoveFromAction`) works as for a player.
+
+```rust
+commands.spawn((Guard, MoveFromAction::new(MOVE).jump(JUMP)));   // no PlayerInput
+
+fn guard(player: Single<&Transform, With<Player>>,
+         mut guards: Query<(&Transform, &mut ActionState), With<Guard>>) {
+    for (at, mut actions) in &mut guards {
+        let way = player.translation - at.translation;
+        actions.set_axis(MOVE, Vec2::new(way.x, -way.z).normalize_or_zero());
+        if way.length() < 2.0 {
+            actions.tap(JUMP);                 // down for one frame
+        }
+    }
+}
+```
+
+| Write | |
+|---|---|
+| `press(action)`, `release(action)`, `set_pressed(action, down)` | Down (value 1) until released |
+| `tap(action)` | Down for one frame, then let go by itself |
+| `set_axis(action, Vec2)` | A direction, as a stick: longer than 1 counts as 1, pressed from half way |
+| `set_value(action, f32)` | One number from −1 to 1, as a wheel: pressed from half way |
+| `release_all()` | Everything up |
+
+What is written counts **from the start of the next frame** and stays until it is
+written again. That is how a controller's press arrives too, and it is why a press is
+`just_pressed` for exactly one frame for every system, whatever order they run in. On
+an entity that has a `PlayerInput` the controller's reading replaces what was written.
+
+**A replay or a demo** needs nothing new: play a
+[`Recording`](#recorded-input-for-tests) on a port and whatever has that
+`PlayerInput` does what was recorded.
+
+### Changing who drives
+
+`PlayerInput` can be added, changed and removed while the game runs.
+
+```rust
+commands.entity(hero).remove::<PlayerInput>();            // a cut scene: every action is let go
+commands.entity(hero).insert(PlayerInput(Port::ONE));     // and back
+commands.entity(tank).insert(PlayerInput(Port::ONE));     // the same controller drives the tank too
+```
+
+When it is removed every action is let go (one `just_released` for what was held), so
+the entity stops until something writes its state. Several entities may have the same
+port.
+
+### A player placed in Blender
+
+`PlayerInput` can come from a custom property: a game that says
+`app.property::<PlayerInput>("Player")` gets `PlayerInput(Port::ONE)` on every object
+with `Player` = 1, and port 2 for 2
+([Your own properties as components](BLENDER.md#your-own-properties-as-components)).
+`MoveFromAction` names the game's own actions, so it is not made from a property yet:
+add it in code to what has a `PlayerInput`.
+
+### When to read the pad or the map instead
+
+| Read | When |
+|---|---|
+| `ActionState` on the entity | Anything a character does. Several players, characters the game steers, replays, buffered presses, held times |
+| `actions.player(port)` | Something that belongs to a player and to no entity: a menu, pausing, an options screen that changes bindings |
+| The `Gamepad` itself | What is about the controller and not about an action: "press any button" (`get_just_pressed()`), choosing a new binding, pressure, rumble, plugging in and out; and a game so small that one `gamepads.iter().next()` is all its input |
+
+The three can be mixed: the state is a copy, and reading the map or the pad beside it
+changes nothing.
+
+- The state is worked out again every frame, so `Changed<ActionState>` says nothing.
+- One `ActionState` is about half a kilobyte (16 actions) and nothing is allocated.
+  Filling one is a copy of the port's 16 actions; a game without the component has
+  none of the code.
+- While the clock stands still (a pause that stops `Time`), edges still arrive and
+  `held` does not grow.
+- `ActionState::read(&ActionMap)` and `step(seconds)` are the two halves of what the
+  engine does each frame, public for a state kept outside the world (a simulation that
+  runs ahead, a test).
+
+![examples/actors in the web build: player one in yellow and player two in blue, each on its own controller port and both in the air after a jump, and the green robot the game steers; the words on top say who is on which port and what each is doing](images/actors.png)
+
+`examples/actors` (above, the web build) is all of this: two characters on two ports,
+a robot whose state the game writes, a buffered jump beside an unbuffered one, a
+character taken from its player and handed to the other. **Not run on a console yet.**
 
 ## Rumble
 

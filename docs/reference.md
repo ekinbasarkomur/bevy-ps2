@@ -25,18 +25,18 @@ bevy_math = { version = "0.20", default-features = false }
 | [At a glance](#at-a-glance) | [Messages](#messages) · [Cargo features](#cargo-features) · [When the engine's work runs in a frame](#when-the-engines-work-runs-in-a-frame) |
 | [The plugin](#the-plugin) | [`Ps2Plugin`](#ps2plugin) · [`small_app`](#small_app) |
 | [Screen and frame](#screen-and-frame) | [`Display`](#display) · [`ClearColor`](#clearcolor) · [`Color`](#color) · [`FrameStats`](#framestats) · [`Profile`](#profile) |
-| [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) |
+| [2D](#2d) | [`Quad`](#quad) · [`Sprite`](#sprite) · [`Text`](#text) · [`TextureId`](#textureid) · [`Image`](#image) · [`ImageError`](#imageerror) · [`TileBody`](#tilebody) · [`Move2d`](#move2d) · [`TileKinds`](#tilekinds) · [`TileContact`](#tilecontact) · [`TileSide`](#tileside) · [`TileJumped`](#tilejumped) · [`TileLanded`](#tilelanded) · [`TileBumped`](#tilebumped) · [`sweep_tiles`](#sweep_tiles) · [`TileSweep`](#tilesweep) · [`TileHit`](#tilehit) |
 | [3D](#3d) | [`Camera3d`](#camera3d) · [`Light`](#light) · [`Sun`](#sun) · [`Ambient`](#ambient) · [`PointLight`](#pointlight) · [`BlobShadow`](#blobshadow) · [`Sky`](#sky) · [`SkyPicture`](#skypicture) · [`Fog`](#fog) · [`NoFog`](#nofog) · [`Hidden`](#hidden) · [`DrawDistance`](#drawdistance) · [`DrawFrom`](#drawfrom) · [`DrawWithin`](#drawwithin) · [`OutOfDrawRange`](#outofdrawrange) · [`DrawDistanceStats`](#drawdistancestats) · [`UvScroll`](#uvscroll) · [`Mesh`](#mesh) · [`Meshes`](#meshes) · [`MeshId`](#meshid) · [`Mesh3d`](#mesh3d) · [`AlphaMode`](#alphamode) · [`ObjError`](#objerror) |
-| [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) |
+| [Cameras](#cameras) | [`FollowCamera`](#followcamera) · [`Swing`](#swing) · [`FixedCamera`](#fixedcamera) · [`RailCamera`](#railcamera) · [`FirstPerson`](#firstperson) · [`CameraShake`](#camerashake) · [`CameraPriority`](#camerapriority) · [`CameraBlend`](#camerablend) · [`View`](#view) · [`SpringFollow`](#springfollow) · [`spring_toward`](#spring_toward) · [`Follow2d`](#follow2d) |
 | [Scenes from Blender](#scenes-from-blender) | [`Scenes`](#scenes) · [`SceneId`](#sceneid) · [`SceneError`](#sceneerror) · [`AnimationPlayer`](#animationplayer) · [`Skin`](#skin) · [`Collision`](#collision) |
-| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
+| [More for models](#more-for-models) | [`Billboard`](#billboard) · [`Lod`](#lod) · [`lods_from_names`](#lods_from_names) · [`Instances`](#instances) · [`AnimationBlend`](#animationblend) · [`AnimationLayers`](#animationlayers) · [`Layer`](#layer) · [`BoneMask`](#bonemask) · [`LayerMode`](#layermode) · [`Pick`](#pick) · [`MAX_LAYERS`](#max_layers) · [`MASK_NAMES`](#mask_names) · [`AnimateByState`](#animatebystate) · [`StateKey`](#statekey) · [`StateClip`](#stateclip) · [`ClipName`](#clipname) · [`AnimationEvents`](#animationevents) · [`AnimationEvent`](#animationevent) · [`BoneAttachment`](#boneattachment) · [`FootIk`](#footik) · [`Leg`](#leg) · [`Ankle`](#ankle) · [`HandIk`](#handik) · [`two_bone_ik`](#two_bone_ik) · [`turn_in_parent`](#turn_in_parent) |
 | [Levels and loading](#levels-and-loading) | [`Levels`](#levels) · [`Loading`](#loading) · [`LoadMark`](#loadmark) · [`DisplayMark`](#displaymark) · [`MeshMark`](#meshmark) · [`LevelExit`](#levelexit) · [`Traveller`](#traveller) · [`PlaceAtSpawn`](#placeatspawn) · [`LevelPhase`](#levelphase) · [`LevelPhaseChanged`](#levelphasechanged) · [`LevelLoaded`](#levelloaded) · [`LevelUnloaded`](#levelunloaded) · [`LevelExitTaken`](#levelexittaken) · [`LevelFade`](#levelfade) · [`LevelFlowPlugin`](#levelflowplugin) |
 | [Large worlds](#large-worlds) | [`Tiles`](#tiles) · [`TileCoord`](#tilecoord) · [`TileLoaded`](#tileloaded) · [`TileUnloaded`](#tileunloaded) · [`PieceSpawned`](#piecespawned) · [`PieceDespawned`](#piecedespawned) · [`TileStats`](#tilestats) |
-| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) |
+| [Collision and movement](#collision-and-movement) | [`Hit`](#hit) · [`Ledges`](#ledges) · [`Ledge`](#ledge) · [`LedgePoint`](#ledgepoint) · [`LedgeRules`](#ledgerules) · [`vault_check`](#vault_check) · [`LedgeMove`](#ledgemove) · [`Vault`](#vault) · [`Grab`](#grab) · [`Climber`](#climber) · [`Climb`](#climb) · [`ClimbInput`](#climbinput) · [`ClimbRules`](#climbrules) · [`ClimbState`](#climbstate) · [`Spring`](#spring) · [`SpringStep`](#springstep) · [`Ragdoll`](#ragdoll) · [`RagdollBody`](#ragdollbody) · [`RagdollBone`](#ragdollbone) · [`RagdollFrame`](#ragdollframe) · [`RagdollHinge`](#ragdollhinge) · [`Collider`](#collider) · [`Shape`](#shape) · [`Overlaps`](#overlaps) · [`OverlapStarted`](#overlapstarted) · [`OverlapEnded`](#overlapended) · [`Character`](#character) · [`CharacterShape`](#charactershape) · [`MoveIntent`](#moveintent) · [`CharacterState`](#characterstate) · [`FaceMovement`](#facemovement) · [`MoveRelativeTo`](#moverelativeto) · [`Jumped`](#jumped) · [`Landed`](#landed) · [`HeldAtLedge`](#heldatledge) · [`WalkOn`](#walkon) · [`collision_for`](#collision_for) · [`register_message`](#register_message) · [`LineOfSight`](#lineofsight) · [`SightTarget`](#sighttarget) · [`Seen`](#seen) · [`SightChanged`](#sightchanged) · [`sees`](#sees) · [`GroundProbe`](#groundprobe) · [`Ground`](#ground) |
 | [Behaviour from custom properties](#behaviour-from-custom-properties) | [`Properties`](#properties) · [`Value`](#value) · [`SpawnPoint`](#spawnpoint) · [`Rotate`](#rotate) · [`ColliderMarker`](#collidermarker) · [`PropSpawn`](#propspawn) |
 | [Kinds, fields and spawners](#kinds-fields-and-spawners) | [`Kind`](#kind) · [`KindOf`](#kindof) · [`UnknownKind`](#unknownkind) · [`KindCommands`](#kindcommands) · [`Model`](#model) · [`Field`](#field) · [`FieldType`](#fieldtype) · [`Unit`](#unit) · [`Asset`](#asset) · [`Fields`](#fields) · [`KindInfo`](#kindinfo) · [`KindShape`](#kindshape) · [`Ready`](#ready) · [`SceneReady`](#sceneready) · [`Spawner`](#spawner) · [`SpawnedBy`](#spawnedby) · [`Spawned`](#spawned) · [`SpawnedGone`](#spawnedgone) |
 | [Sound](#sound) | [`Audio`](#audio) · [`Sound`](#sound-1) · [`SoundId`](#soundid) · [`Voice`](#voice) · [`MusicError`](#musicerror) · [`Group`](#group) · [`Volumes`](#volumes) · [`Playback`](#playback) · [`SoundEmitter`](#soundemitter) · [`SoundListener`](#soundlistener) |
-| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
+| [Input](#input) | [`Port`](#port) · [`Controllers`](#controllers) · [`DeadZone`](#deadzone) · [`Actions`](#actions) · [`ActionMap`](#actionmap) · [`Action`](#action) · [`Binding`](#binding) · [`PlayerInput`](#playerinput) · [`ActionState`](#actionstate) · [`MoveFromAction`](#movefromaction) · [`Recording`](#recording) · [`RecordingError`](#recordingerror) · [`self_play`](#self_play) · [`self_play_asked`](#self_play_asked) |
 | [Saves](#saves) | [`Saves`](#saves-1) · [`SaveError`](#saveerror) · [`SaveData`](#savedata) · [`SaveWriter`](#savewriter) · [`SaveReader`](#savereader) · [`Slot`](#slot) · [`SlotInfo`](#slotinfo) · [`SUMMARY_MAX`](#summary_max) · [`AutosavePlugin`](#autosaveplugin) · [`Autosave`](#autosave) · [`Autosaved`](#autosaved) · [`SaveNotice`](#savenotice) · [`SettingsPlugin`](#settingsplugin) · [`SettingsFile`](#settingsfile) |
 | [Time, tweens and random numbers](#time-tweens-and-random-numbers) | [`Delay`](#delay) · [`Cooldown`](#cooldown) · [`Tween`](#tween) · [`Ease`](#ease) · [`Repeat`](#repeat) · [`Rng`](#rng) |
 | [Debugging](#debugging) | [`DebugPlugin`](#debugplugin) · [`DebugDraw`](#debugdraw) · [`DebugOverlay`](#debugoverlay) · [`OverlayReadout`](#overlayreadout) · [`FlyCamera`](#flycamera) · [`DebugTime`](#debugtime) · [`DebugKeys`](#debugkeys) |
@@ -108,17 +108,22 @@ run between the first and the second.
 
 | When | Order | What runs |
 |---|---|---|
-| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch, [`Tiles`](#tiles); last, the level flow ([`LevelPhase`](#levelphase)) |
+| Early: `PreUpdate`, after Bevy has taken in the frame's input | as first used | What a resource's method asked for: an [`ActionMap`](#actionmap)'s bindings, a [`Levels`](#levels) switch, [`Tiles`](#tiles) |
+| | last, in the order their components first appeared | What reads the early jobs' results: the level flow ([`LevelPhase`](#levelphase)), and each entity's [`ActionState`](#actionstate) filled from the frame's actions |
 | After `Update`, before transforms go down to children | 1 | Animations pose the objects of scenes ([`AnimationPlayer`](#animationplayer), blends, layers) |
 | | 2 | [`Rotate`](#rotate) turns objects |
-| | 3, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
+| | 3 | Characters and bodies are moved by what they intend: [`MoveIntent`](#moveintent), [`TileBody`](#tilebody) |
+| | 4, in the order their components first appeared | Tweens, delays, cooldowns, attachments, cameras and the rest |
+| | 5 | Bones moved by simulation: [`Ragdoll`](#ragdoll) |
 | | last | What changes a finished pose: [`FootIk`](#footik), [`HandIk`](#handik) |
 | Late: after every entity's place in the world is known | first | [`Skin`](#skin): meshes are bent to their bones |
 | | then, in the order their components first appeared | What only gathers for drawing or reads places: billboards, instances, [`Lod`](#lod), tile maps, text, particles, shadows, lights, the sky, sound emitters, collider overlaps, the cameras' shake and blends |
+| | last | A [`DrawDistance`](#drawdistance) or [`DrawWithin`](#drawwithin) takes out of the frame's drawing what is too far away |
 
 A game does not set these. They matter when a system of the game must see the result:
 a system in `Update` sees last frame's poses, and one in `PostUpdate` after the
-transforms are passed down sees this frame's.
+transforms are passed down sees this frame's. The same from the game's side, with where
+to put a system for each need: [The engine's place in the frame](lifecycle/engine.md).
 
 ## The plugin
 
@@ -368,7 +373,8 @@ follows the parent. The [`Camera2d`](#camera2d) scrolls all of it.
 
 The guide to the parts below, step by step, is [2D games](2d.md). `Flip`, `SpriteSheet`,
 `SpriteAnimation`, `TileMap`, `Camera2d`, `Parallax`, `TextStyle` and `FontId` are checked
-on PC and web (`examples/tiles`) and **have not been run on a console yet**.
+on PC and web (`examples/tiles`) and **have not been run on a console yet**. The same
+holds for `TileBody`, `Move2d`, `TileKinds` and `TileContact` (`examples/platformer`).
 
 ### `Quad`
 
@@ -645,6 +651,60 @@ const WALK: Frames = Frames::Range { first: 4, last: 7 };
 const BLINK: Frames = Frames::List(&[0, 0, 0, 1, 0]);
 ```
 
+### `SpriteAnimByState`
+
+Component, `SpriteAnimByState<S>`, beside a [`SpriteAnimation`](#spriteanimation) and a
+state component `S` of the game's own (an enum that implements
+[`StateKey`](#statekey)). A table from each state to frames of the animation's sheet:
+when the state becomes another, the frames follow in the same frame. The guide is
+[2D](2d.md#frames-from-a-state-machine).
+
+| Member | |
+|---|---|
+| `SpriteAnimByState::<S>::new()` | An empty table |
+| `.with(state, frames)` | In `state`, show `frames`: a pair `(first, last)` or a [`StateFrames`](#stateframes). A second entry for a state replaces the first |
+| `.with_key(key, frames)` | The same by the state's number |
+| `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `get(&state)` | The state's entry, if any |
+| `current()` | The number of the state last shown |
+| `restart()` | Starts the current state's frames again next frame |
+
+```rust
+commands.spawn((
+    Move::Idle,
+    hero.sprite(0, Vec2::splat(48.0)),
+    SpriteAnimation::new(hero, 0, 3, 0.15),
+    SpriteAnimByState::<Move>::new()
+        .with(Move::Idle, (0, 3))
+        .with(Move::Walk, StateFrames::range(4, 7).with_seconds(0.1))
+        .with(Move::Jump, StateFrames::range(8, 11).once()),
+    Transform::default(),
+));
+```
+
+The same state again restarts nothing. Going to a state with the frames that already
+play (a run that is the walk's frames, faster) keeps the step. A state without an entry
+changes nothing. A job made for each `S` a game uses: no code without one. Not run on a
+console yet.
+
+### `StateFrames`
+
+One entry of a [`SpriteAnimByState`](#spriteanimbystate) table.
+
+| Member | |
+|---|---|
+| `StateFrames::range(first, last)` | Frames `first` to `last`, both included, over and over |
+| `StateFrames::list(&[..])` | These frames in this order |
+| `.with_seconds(seconds)` | Seconds a frame; without it the animation's own `frame_seconds` stays |
+| `.with_repeat(repeat)`, `.once()` | What happens after the last frame (`Repeat::Loop` unless set) |
+| `.with_speed(speed)` | The animation's speed (1 unless set) |
+| `.paced()` | The speed is multiplied by the table's `pace` every frame |
+| `frames`, `frame_seconds`, `repeat`, `speed`, `paced` | The same as public fields |
+
+```rust
+StateFrames::list(&[12, 13, 12, 14]).with_seconds(0.05).once()
+```
+
 ### `TileMap`
 
 Component. A grid of tiles from one texture. The entity's `Transform` is the map's
@@ -687,6 +747,224 @@ Why text could not be read as a map: `Empty`, `Ragged { row }` (a row shorter or
 than the first), `BadNumber { row, column }` (not a number from 0 to 1023), `TooLarge`.
 
 Guide: [2D games](2d.md).
+### `TileBody`
+
+Component. A box the engine moves against the solid tiles of [`TileMap`](#tilemap)s:
+each frame, after `Update` (job rank `MOVE`), gravity is added to its velocity and it
+is moved, first sideways and then up or down, as far as the tiles allow. Every cell on
+its way is looked at, so no speed passes through a tile. The entity's `Transform` is
+the box's **centre**; only `translation.x` and `.y` are written. Adding it gives the
+entity a [`TileContact`](#tilecontact) and a `Transform` unless it has them. Alone it is a thing that falls; with a
+[`Move2d`](#move2d) it is a character. Guide:
+[A body on a tile map](2d.md#8-a-body-on-a-tile-map); `examples/platformer`.
+
+| Field | Default | |
+|---|---|---|
+| `half_size: Vec2` | (8, 8) | Half the box's width and height, in pixels |
+| `velocity: Vec2` | (0, 0) | Pixels a second, y upwards. Written by the engine (gravity, a `Move2d`, a tile in the way: that part becomes 0) and by the game (a throw, a knock back) |
+| `gravity: f32` | 1200.0 | Pixels a second lost each second. **0 makes it a body seen from above**: nothing falls, a `Move2d` moves it both ways and does not jump |
+| `max_fall: f32` | 900.0 | The fastest it falls; `f32::INFINITY` for no limit |
+| `on: Option<Entity>` | `None` | The tile map it moves on. `None`: every tile map (one without solid tiles stops nothing). While the entity named is not a tile map, the body stays where it is |
+
+| Method | |
+|---|---|
+| `TileBody::new(half_size)` | A body that falls (a side view) |
+| `TileBody::top_down(half_size)` | A body with no gravity (seen from above) |
+| `.on(map)` | The same, on this tile map only |
+| `.falling(gravity, max_fall)` | The same with this gravity and fastest fall |
+| `.is_top_down()` | Whether its gravity is zero |
+
+```rust
+// A crate thrown up and to the right.
+commands.spawn((
+    TileBody { velocity: Vec2::new(120.0, 300.0), ..TileBody::new(Vec2::splat(8.0)) },
+    Quad { size: Vec2::splat(16.0), color: Color(160, 115, 70) },
+    Transform::from_xyz(0.0, 0.0, 2.0),
+));
+```
+
+The entity should have no parent. A tile the box already overlaps never stops it.
+While there is no tile map, the body stays where it is. Bodies do not meet each other.
+A game without a `TileBody` has none of this code. **Not run on a console yet.**
+
+### `Move2d`
+
+Component: what a [`TileBody`](#tilebody) wants to do this frame, written by the game
+(from the controller, or from an enemy's logic) and turned into the body's velocity by
+the engine before the move. The 2D sibling of [`MoveIntent`](#moveintent). Adding it
+gives the entity a `TileBody::default()` unless it has one.
+
+| Field | Default | |
+|---|---|---|
+| `wish: Vec2` | (0, 0) | As a stick says it: `x` right, `y` up; length 1 is full speed, more counts as 1. From the side `x` walks and `y` climbs ladders (past ±0.3 takes hold); from above both move |
+| `jump: bool` | false | Start a jump. Taken by the engine: false again after the frame's move. Remembered for `jump_buffer` seconds |
+| `jump_held: bool` | false | The button is down; read only with `variable_jump` |
+| `drop_through: bool` | false | One-way tiles do not hold it up: it drops through the one it stands on |
+| `speed: f32` | 150.0 | Pixels a second at full stick |
+| `jump_speed: f32` | 430.0 | Pixels a second upwards when a jump starts |
+| `coyote: f32` | 0.1 | Seconds after leaving a floor without jumping in which a jump is still made; 0 for none. A body spawned in the air has none |
+| `jump_buffer: f32` | 0.1 | Seconds a press is remembered while no jump can be made; 0 for none |
+| `variable_jump: bool` | false | Letting go of the button while rising from a jump cuts it short, once (a velocity the game writes afterwards is kept) |
+| `jump_cut: f32` | 0.4 | The part of `jump_speed` kept when a jump is cut short |
+| `climb_speed: f32` | 90.0 | Pixels a second on a ladder; 0 for a body that does not climb |
+| `acceleration: f32` | 0.0 | Pixels a second each second towards the wished speed; 0 is at once |
+
+`speeds(speed, jump_speed)`, `forgiving(coyote, jump_buffer)` and `variable()` set
+fields when building; `stop()` wants nothing; `jump_height(gravity) -> f32` is how
+high a held jump goes, in pixels (77 with the defaults).
+
+```rust
+fn control(gamepads: Query<&Gamepad>, mut heroes: Query<&mut Move2d, With<Hero>>) {
+    let (Some(pad), Ok(mut intent)) = (gamepads.iter().next(), heroes.single_mut()) else {
+        return;
+    };
+    intent.wish = pad.left_stick();
+    intent.jump = pad.just_pressed(GamepadButton::South);
+    intent.jump_held = pad.pressed(GamepadButton::South);
+}
+```
+
+With gravity zero on the body, `wish` moves it in both directions and `jump`,
+ladders and `drop_through` do nothing.
+
+### `TileKinds`
+
+Component, beside a [`TileMap`](#tilemap) on the same entity: what its tile numbers
+are to a [`TileBody`](#tilebody), besides solid or not (`TileMap::with_solid`). One
+bit per tile number for each kind; a number can be both.
+
+| Method | |
+|---|---|
+| `TileKinds::new()` | Nothing is a platform or a ladder |
+| `.one_way(&[4, 6])`, `.set_one_way(tile, bool)`, `.is_one_way(tile)` | Platforms that hold up what comes down on them and let through what comes from below or the side |
+| `.ladder(&[5, 6])`, `.set_ladder(tile, bool)`, `.is_ladder(tile)` | Ladders, climbed with `Move2d::wish.y` |
+
+```rust
+commands.spawn((
+    TileMap::from_csv(tiles, (32, 32), include_str!("level.csv"))?.with_solid(&[1, 2, 3]),
+    TileKinds::new().one_way(&[4, 6]).ladder(&[5, 6]),
+    Transform::from_xyz(-320.0, 256.0, 1.0),
+));
+```
+
+Make a ladder's top tile one-way too: a body then stands at the top and climbs down
+through it.
+
+### `TileContact`
+
+Component, written by the engine on every entity with a [`TileBody`](#tilebody) after
+each move, and marked as changed only when a field is different:
+`Changed<TileContact>` finds the bodies that have just begun or stopped touching
+something.
+
+| Field | True when |
+|---|---|
+| `floor` | Stopped by a tile under it this frame: it stands. (From above: stopped going down the screen) |
+| `ceiling` | Stopped by a tile over it |
+| `left`, `right` | Stopped by a tile on that side: while it pushes against a wall |
+| `ledge_left`, `ledge_right` | It stands, and there is no floor under that edge of it (a pixel in from the edge). Never in the air or from above |
+| `ladder` | A ladder tile is behind its middle or its feet, or just under them |
+| `climbing` | It holds on to a ladder: gravity does not pull it |
+
+`any()` is true if it was stopped on any side; `side(TileSide)` asks for one.
+
+```rust
+fn patrol(mut enemies: Query<(&mut Move2d, &TileContact), With<Enemy>>) {
+    for (mut intent, contact) in &mut enemies {
+        if contact.left || contact.ledge_left {
+            intent.wish.x = 1.0;
+        } else if contact.right || contact.ledge_right {
+            intent.wish.x = -1.0;
+        }
+    }
+}
+```
+
+### `TileSide`
+
+A side of a [`TileBody`](#tilebody): `Floor` (under it, down the screen), `Ceiling`,
+`Left`, `Right`. In [`TileBumped`](#tilebumped), [`TileHit`](#tilehit) and
+`TileContact::side`.
+
+### `TileJumped`
+
+Message: `TileJumped { entity }`, a [`TileBody`](#tilebody) with a
+[`Move2d`](#move2d) left a floor or a ladder in a jump: on the frame of the press, or
+later when the press was buffered. Written after `Update`; a system in `Update` reads
+it the frame after. This and the two below are made known when the first `TileBody`
+is added; a game whose reader can run before that adds them too
+(`app.add_message::<TileJumped>()`).
+
+### `TileLanded`
+
+Message: `TileLanded { entity, speed }`, a [`TileBody`](#tilebody) with gravity came
+down on a floor from a jump or a fall. `speed` is how fast it was falling, in pixels a
+second: about 430 after a jump on the level. Standing where it was spawned sends
+nothing, and neither does climbing down a ladder to the ground or stepping off its top.
+
+```rust
+fn dust(mut landed: MessageReader<TileLanded>, mut audio: ResMut<Audio>, sounds: Res<Sounds>) {
+    for landing in landed.read() {
+        if landing.speed > 500.0 {
+            audio.play(sounds.thud);
+        }
+    }
+}
+```
+
+### `TileBumped`
+
+Message: a [`TileBody`](#tilebody) was stopped by a tile on a side it was not stopped
+on the frame before. Sent once when it first touches. A landing is a bump on
+`TileSide::Floor` too.
+
+| Field | |
+|---|---|
+| `entity` | The body |
+| `side: TileSide` | The side of the body that met the tile |
+| `tile: u16` | The tile's number |
+| `map: Entity`, `cell: (u32, u32)` | The tile map and the tile's column and row in it |
+
+```rust
+// A brick hit from below breaks.
+fn bricks(mut bumped: MessageReader<TileBumped>, mut maps: Query<&mut TileMap>) {
+    for bump in bumped.read() {
+        if bump.side == TileSide::Ceiling && bump.tile == BRICK {
+            if let Ok(mut map) = maps.get_mut(bump.map) {
+                map.set_tile(bump.cell.0, bump.cell.1, 0);
+            }
+        }
+    }
+}
+```
+
+### `sweep_tiles`
+
+`sweep_tiles(map, kinds, at, centre, half_size, motion, pass_one_way) -> TileSweep`:
+moves a box through one tile map without the ECS, as the engine does for a
+[`TileBody`](#tilebody). `at` is the map's `Transform`, `kinds` its
+[`TileKinds`](#tilekinds) if it has one, `centre` and `half_size` the box, `motion`
+the move in pixels (y upwards). Sideways first, then up or down; going down it is
+also stopped by one-way tiles unless `pass_one_way`. A tile the box already overlaps
+never stops it.
+
+```rust
+// Is there room for a 77-pixel jump here? Nothing is moved.
+let up = sweep_tiles(map, Some(kinds), map_at, centre, half_size, Vec2::Y * 77.0, false);
+let head_room = up.floor.is_none();
+```
+
+### `TileSweep`
+
+What [`sweep_tiles`](#sweep_tiles) returns: `centre` (where the box came to), `wall`
+(the [`TileHit`](#tilehit) that stopped it sideways, if any) and `floor` (the one that
+stopped it going up or down, if any: a floor or a ceiling).
+
+### `TileHit`
+
+The tile that stopped a box in [`sweep_tiles`](#sweep_tiles): `side`
+([`TileSide`](#tileside), the side of the box), `tile` (its number) and `cell`
+(column, row).
 
 ### `Camera2d`
 
@@ -1327,7 +1605,9 @@ Guide: [Light, shadows and sky](lighting.md).
 ## Cameras
 
 Components that place a [`Camera3d`](#camera3d), shake it and choose between several,
-and the resource that says where a point of the world is on screen. The guide is
+the resource that says where a point of the world is on screen, and two components
+that follow ([`SpringFollow`](#springfollow) for any entity, [`Follow2d`](#follow2d)
+for the 2D camera). The guide is
 [Cameras](camera.md); `examples/cameras` uses every type here. Cameras are moved once a
 frame, after `Update` and before transforms are passed down to children. **None of this
 has been run on a console yet.**
@@ -1538,6 +1818,70 @@ fn name_tag(view: Res<View>, heroes: Query<&Transform, With<Hero>>,
         tag.translation = at.extend(tag.translation.z);
     }
 }
+```
+
+### `SpringFollow`
+
+Component: the entity follows another on a spring. Each frame, after `Update` and after
+characters have walked, its `Transform` moves towards the target's place plus `offset`.
+Only the place is followed. The entity should have no parent; when the target is gone
+it stays where it is. Guide: [Following on a spring](camera.md#8b-following-on-a-spring);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | Whom to follow |
+| `offset` | `Vec3::ZERO` | Where to be, from the target's place: along the world's axes, or the target's own with `relative` |
+| `relative` | false | `offset` turns with the target |
+| `stiffness` | 8.0 | How hard the spring pulls, per second (the ω of [`Spring`](#spring)): 99 % of the way in 6.6 / stiffness seconds at a damping of 1 |
+| `damping` | 1.0 | 1: as fast as it can without swinging past. Below 1 it swings about the place, above 1 it is slower |
+| `velocity` | `Vec3::ZERO` | How fast it is moving, kept by the engine; set it to give a push |
+
+`SpringFollow::new(target)` with the builders `.offset(vec3)`, `.relative()`,
+`.stiffness(per_second)`, `.damping(ratio)` and `.settling(seconds)` (the stiffness
+that gets it 99 % of the way in that time).
+
+```rust
+commands.spawn((Drone, SpringFollow::new(player).offset(Vec3::Y * 3.5)));
+commands.spawn((Lantern, SpringFollow::new(hand).stiffness(12.0).damping(0.4)));
+```
+
+### `spring_toward`
+
+`spring_toward(&mut value, &mut velocity, target, stiffness, damping, seconds)`: one
+step of a spring with a damping of choice, on a `Vec3`. The arithmetic of
+[`SpringFollow`](#springfollow) for a value of your own. A damping of 1 is
+[`Spring::step`](#spring) exactly; any other is the exact solution of the same
+equation, so one long step comes to the same place as many short ones. A stiffness of
+zero or less lets the value drift on at its velocity.
+
+```rust
+// A needle that quivers when the value jumps.
+spring_toward(&mut needle.at, &mut needle.speed, Vec3::X * fuel, 20.0, 0.3, time.delta_secs());
+```
+
+### `Follow2d`
+
+Component: the [`Camera2d`](#camera2d) follows an entity. Put it on any entity; that
+entity is not moved, the `Camera2d` resource is, after `Update`. Remove it to move the
+camera yourself again. Guide: [A 2D camera that follows](camera.md#8c-a-2d-camera-that-follows);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | Whom to keep in view: its place in the 2D world, in pixels |
+| `offset` | `Vec2::ZERO` | Where on the screen the target is kept, from the middle |
+| `dead_zone` | `Vec2::ZERO` | Half the size of the box the target may move in without the camera moving |
+| `speed` | `f32::INFINITY` | The fastest the camera scrolls, in pixels a second |
+| `limits` | `None` | `Some((low, high))`: the lowest and highest place of the camera |
+
+`Follow2d::new(target)` with the builders `.offset(x, y)`, `.dead_zone(half_width,
+half_height)`, `.speed(pixels_a_second)` and `.limits(low, high)`.
+`step(camera, target, seconds) -> Vec2` is where the camera goes in one frame, for a
+camera kept somewhere else.
+
+```rust
+commands.spawn(Follow2d::new(hero).dead_zone(48.0, 32.0).speed(240.0));
 ```
 
 ## Scenes from Blender
@@ -1934,6 +2278,97 @@ Constant, 8: how many names one [`BoneMask`](#bonemask) holds besides its `bones
 more are left out.
 
 Guide: [More for models](models.md).
+### `AnimateByState`
+
+Component, `AnimateByState<S>`, on the entity with the
+[`AnimationPlayer`](#animationplayer) and a state component `S` of the game's own (an
+enum that implements [`StateKey`](#statekey)). A table from each state to an animation
+of the entity's scene: when the state becomes another, its animation is started,
+cross-faded if the entity has an [`AnimationBlend`](#animationblend). With `on_layer`
+it drives a layer of the entity's [`AnimationLayers`](#animationlayers) instead of the
+whole body. The guide is [More for models](models.md#animation-from-a-state-machine).
+
+| Member | |
+|---|---|
+| `AnimateByState::<S>::new()` | An empty table |
+| `.with(state, clip)` | In `state`, play `clip`: a name (`"Walk"`), a number, or a [`StateClip`](#stateclip). A second entry for a state replaces the first |
+| `.with_key(key, clip)` | The same by the state's number |
+| `.with_blend(seconds)` | The change takes this long for entries that do not say (0.2 s unless set; 0: at once) |
+| `.on_layer(slot, mask)` | The whole table plays on layer `slot`, on the bones of `mask` |
+| `pace: f32` | What the speed of `paced()` entries is multiplied by; 1 unless the game writes it |
+| `set(&state, clip)` | Adds or replaces an entry while the game runs |
+| `get(&state)`, `blend()` | The state's entry, if any; the table's blend time |
+| `animation(&state)` | The number of the animation the state's entry was matched to in the scene (after its first frame) |
+| `current()` | The number of the state the animation was last set for |
+| `restart()` | Starts the current state's entry again next frame |
+| `AnimateByState::<S>::BLEND` | Constant, 0.2: the blend time of a new table |
+
+```rust
+commands.spawn((
+    Move::Idle,
+    AnimationBlend::new(),
+    AnimateByState::<Move>::new()
+        .with(Move::Idle, "Idle")
+        .with(Move::Walk, StateClip::named("Walk").paced())
+        .with(Move::Jump, StateClip::named("Jump").once().with_blend(0.1)),
+    Transform::default(),
+));
+// later, anywhere: *state = Move::Walk;
+```
+
+The state's number is compared every frame after `Update`; the same state again
+restarts nothing, and a state without an entry changes nothing. Without an
+`AnimationBlend`, or at 0 seconds, the player switches. A change during a cross-fade
+starts from whichever of the two animations has more than half the weight. A job made
+for each `S` a game uses: no code without one. Not run on a console yet.
+
+### `StateKey`
+
+Trait for a game's state component: `fn key(&self) -> u32`, a number for each state.
+Two values with the same number are one state to a table, so a state that carries data
+decides what counts as a change.
+
+```rust
+impl StateKey for Move {
+    fn key(&self) -> u32 { *self as u32 }               // an enum without data
+}
+
+impl StateKey for Doing {
+    fn key(&self) -> u32 {
+        match self {
+            Doing::Standing => 0,
+            Doing::Jumping { .. } => 1,                  // whatever its data
+        }
+    }
+}
+```
+
+### `StateClip`
+
+One entry of an [`AnimateByState`](#animatebystate) table.
+
+| Member | |
+|---|---|
+| `StateClip::named("Walk")` | The animation with this name in Blender |
+| `StateClip::number(n)` | The animation with this number (`Scenes::animation`) |
+| `StateClip::off()` | None: on the body the player stops, on a layer the layer fades out |
+| `.with_speed(speed)` | Its speed (1 unless set) |
+| `.once()` | Played once, stopping on the last pose (it repeats unless set) |
+| `.with_blend(seconds)` | Seconds the change to this state takes; 0: at once. Without it, the table's |
+| `.paced()` | The speed is multiplied by the table's `pace` every frame |
+| `.on_layer(slot, mask)` | Played on that layer of the entity's `AnimationLayers`, on the bones of the [`BoneMask`](#bonemask) |
+| `.with_weight(weight)` | On a layer: the weight it is brought to (1 unless set) |
+| `clip`, `speed`, `repeat`, `blend`, `paced`, `layer`, `weight` | The same as public fields |
+
+```rust
+StateClip::named("Run").with_speed(1.2).with_blend(0.15)
+StateClip::named("Aim").on_layer(0, BoneMask::from_bone("Torso"))
+```
+
+### `ClipName`
+
+Which animation a [`StateClip`](#stateclip) plays: `Named(&'static str)` (looked up in
+the entity's scene once), `Number(usize)` or `Off`.
 
 ### `AnimationEvents`
 
@@ -2790,6 +3225,88 @@ A [`Spring`](#spring) worked out for one length of step (`Spring::at`):
 `step(&mut value, &mut velocity, target)`.
 
 Guide: [Collision and movement](collision.md).
+### `Ragdoll`
+
+Component: a body of points held together by sticks, moved a fixed step at a time
+(Verlet's method) and stopped by a level: a character gone limp, a rope, a chain. What
+the body is comes from a [`RagdollBody`](#ragdollbody); on a character the points turn
+the bones its table names, after the animations and before [`FootIk`](#footik) and
+[`HandIk`](#handik). A job: a game without one has none of its code. The guide is
+[Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks);
+`examples/ragdoll` shows it. Not run on a console yet.
+
+| Member | |
+|---|---|
+| `Ragdoll::new(&body)` | Not limp; the points at rest. Panics if the body is over the limits or names a point it has not |
+| `Ragdoll::limp(&body, speed)` | Goes limp the next frame, from the bones' pose then, every point moving at `speed` |
+| `Ragdoll::at_rest(&body, place)` | Limp from now, the points at rest put at `place` (a rope, a dummy) |
+| `in_level(level)` | Stopped by that loaded level's collision ([`Scenes::add_collision`](#scenes) for one made in code) |
+| `go_limp(speed)`, `stop()`, `is_limp()` | Limp from the next frame; back to the animations; whether limp |
+| `points() -> &[Vec3A]`, `point(i) -> Vec3` | Where the points are, in the world |
+| `point_mut(i) -> &mut Vec3A` | Moves a point, keeping the move as speed (a push) |
+| `set_point(i, at)`, `move_by(offset)` | Puts a point (or the whole body) somewhere, at rest there |
+| `pin(i, on)`, `is_pinned(i)` | Holds a point where it is (the top of a rope) |
+| `nearest_to_line(from, direction, reach) -> Option<(usize, f32)>` | The point nearest a line (within `grab_radius`), and how far along it |
+| `drag(i, to)`, `let_go()`, `dragged()` | Pulls a point towards `to` each step |
+| `pull_to(&pose, place)`, `stop_pulling()`, `pulling()` | Pulls every point into a pose (own space, put at `place`): for getting up |
+| `settled() -> bool`, `still()`, `age()` | Asleep (still for `sleep_after`); seconds still; seconds limp |
+| `speed()`, `stretch()`, `touching(i)` | Fastest point last step (m/s); worst rigid stick error (m); whether a point touched the level |
+| `bones_found() -> Option<bool>` | Every named bone found; `None` until the scene is there |
+| `step(Option<&Collision>)`, `advance(seconds, Option<&Collision>)`, `take_pose(&bones, place, speed)` | For a game that drives a body itself |
+| `Ragdoll::MAX_POINTS`, `MAX_STICKS`, `MAX_HINGES`, `MAX_TRUNK`, `MAX_BONES` | 48, 96, 8, 16, 24 |
+
+| Field | Default | |
+|---|---|---|
+| `gravity` | (0, −20, 0) | m/s² |
+| `air_keep` | 0.995 | Of a point's speed, kept a step |
+| `touch_keep` | 0.7 | Kept the step after touching the level |
+| `slide_keep` | 0.55 | Kept along a surface it hits |
+| `grip` | 0.004 | A touching point that would move less than this along the surface (m a step) stays |
+| `rounds` | 6 | Over the sticks, hinges and trunk a step |
+| `step_time` | 0.02 | Seconds a step |
+| `max_steps` | 2 | Steps a frame at most |
+| `drag_pull` | 0.35 | Share of the way to the drag a step |
+| `pull_share` | 0.25 | Share of the way into a pose a step |
+| `still_speed` | 0.1 | Slower than this (m/s, smoothed) is still |
+| `sleep_after` | 1 | Seconds still before it sleeps |
+| `settle_keep` | 0.8 | Kept on top while nearly still |
+| `grab_radius` | 0.5 | Metres from the line for `nearest_to_line` |
+| `level` | `None` | The level whose collision stops it |
+
+### `RagdollBody`
+
+What a [`Ragdoll`](#ragdoll) is made of; copied into the component, so it may be
+constants or made in code. Start from `RagdollBody::NONE`.
+
+| Field | |
+|---|---|
+| `points: &[Vec3]`, `radii: &[f32]` | Each point at rest (the body's own space) and how big it is |
+| `sticks: &[(usize, usize)]` | Pairs held at their rest distance |
+| `rigid: usize`, `least: &[f32]` | The first `rigid` sticks are exact; each later one keeps at least its share in `least` of its length |
+| `trunk: &[usize]` | Points held in their rest shape (needs `frame`) |
+| `frame: Option<RagdollFrame>` | The body's up and across |
+| `hinges: &[RagdollHinge]` | Joints that bend one way |
+| `bones: &[RagdollBone]` | The bones the points turn |
+
+### `RagdollBone`
+
+A bone a [`Ragdoll`](#ragdoll) turns: `RagdollBone::new(name, from, to, length)`, its y
+axis from point `from` to point `to`, its far end `length` along it.
+`.child_of(slot)` names its parent in the table (earlier in it; a bone without one is
+also moved to `from`); `.side(a, b)` makes its x axis the line from `a` to `b`
+(otherwise it keeps its turn about itself).
+
+### `RagdollFrame`
+
+Up and across in a body, from its points: `RagdollFrame::new((from, to), (from, to))`,
+`.and_across((from, to))` to add a second line across (shoulders to hips).
+
+### `RagdollHinge`
+
+Three points that bend one way: `RagdollHinge::new(root, middle, end, bend)`, `bend` in
+the body's rest space (forwards for a knee). `margin` (0.03 m) is how far the middle
+stays on its side; `.in_frame(frame)` carries `bend` by points of its own rather than
+the body's frame.
 
 ### `Collider`
 
@@ -3069,6 +3586,459 @@ there). Fields `queries` (questions asked) and `shapes` (colliders tested exactl
 `HitStats::total()` and `since(earlier)`.
 
 Guide: [Collision and movement: Aim assist](collision.md#aim-assist).
+### Hits and damage
+
+Hit areas, health and projectiles as components: the game sets them, jobs do the work
+and messages say what happened. The guide is [Hits](hits.md); `examples/hitboxes` and
+`examples/projectiles` use all of them. A game that uses none has none of their code.
+Not run on a console yet.
+
+#### `Damage`
+
+What a hit does, carried by a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a
+[`Shoot`](#shoot) and handed on in [`HitLanded`](#hitlanded).
+
+| Field | Default | |
+|---|---|---|
+| `amount` | | How much [`Health`](#health) it takes |
+| `kind: u8` | 0 | Which kind of damage: a number the game gives meaning to |
+| `knock` | 0.0 | How hard it pushes, in metres a second: for the game to apply |
+
+`Damage::new(amount)`, `.of_kind(kind)`, `.with_knock(knock)`; all `const`.
+
+#### `Health`
+
+Component: something hits wear down. The entity (or a [`Hurtbox`](#hurtbox) naming it)
+needs a [`Collider`](#collider).
+
+| Field | Default | |
+|---|---|---|
+| `now` | `max` | What is left; 0 is dead |
+| `max` | | What it is when whole |
+| `invulnerable` | 0.0 | Seconds without harm after each hit that counts |
+| `safe` | 0.0 | Seconds left without harm; counted down each frame, settable (a dodge) |
+
+| Method | |
+|---|---|
+| `Health::new(max)`, `.invulnerable_for(seconds)` | Whole; the same with a safe time |
+| `take(amount) -> bool` | Takes health as a hit does; `false` while safe or dead |
+| `heal(amount)` | Gives back, never past `max` |
+| `is_dead()`, `fraction()` | Nothing left; what is left from 0 to 1 |
+
+Each [`HitLanded`](#hitlanded) on the entity is taken at the end of the frame it was
+sent in; [`Hurt`](#hurt) and [`Died`](#died) follow. The entity is not despawned.
+
+```rust
+commands.spawn((Health::new(30.0).invulnerable_for(0.5), Collider::sphere(0.5).with_layers(ENEMY, 0), Transform::IDENTITY));
+```
+
+From Blender: `app.property::<Health>("Health")` makes one from the property `Health` (a number), with `Invulnerable` beside it.
+
+#### `Hurtbox`
+
+Component, on an entity with a [`Collider`](#collider) that is a part of something: a
+hit on it is a hit on `owner`, its damage multiplied by `scale`.
+`Hurtbox::of(owner)`, `.scaled(2.0)`. All parts of one owner are one target in a swing.
+
+#### `Team`
+
+Component `Team(u8)`: an attacker and a target with the same team do not hit each
+other. Looked for on the attacker (the `owner` of the hitbox or projectile, or its own
+entity) and on the target.
+
+From Blender: `app.property::<Team>("Team")` makes one from the property `Team`, a whole number from 0 to 255.
+
+#### `InLevel`
+
+Component `InLevel(SceneId)`: which level's collision this entity's shots and
+projectiles meet, and its [`AimProbe`](#aimprobe). Without it: the level
+[`Levels`](#levels) has in play. For a level made with `Scenes::add_collision`.
+
+#### `HitLanded`
+
+Message: a [`Hitbox`](#hitbox), a [`Projectile`](#projectile) or a [`Shoot`](#shoot) met
+a target. Sent whether or not the target has [`Health`](#health). A game may write one
+itself.
+
+| Field | |
+|---|---|
+| `attacker` | The owner of what hit, or `source` |
+| `source` | The entity with the hitbox, the projectile, or the one that shot |
+| `target` | Who was hit: the collider's entity, or its [`Hurtbox`](#hurtbox)'s owner |
+| `collider` | The entity whose collider was met |
+| `damage` | After the hurtbox's scale |
+| `point`, `normal` | Where on the target, and the direction from it towards what hit it |
+
+#### `Hurt`
+
+Message: a hit lowered a [`Health`](#health). `target`, `attacker`, `damage`, and
+`left` (the health left). Not sent for a hit on a safe or dead target.
+
+#### `Died`
+
+Message: a [`Health`](#health) reached zero. `entity`, and `by` (the last hit's
+attacker). Sent once.
+
+#### `Hitbox`
+
+Component: a hit area that follows its entity. While `active`, every collider `filter`
+sees that the shape touches, or has passed through since last frame, is hit once.
+
+| Field | Default | |
+|---|---|---|
+| `shape: HitShape` | | In the entity's own space; see [`HitShape`](#hitshape) |
+| `damage` | | The [`Damage`](#damage) of each hit |
+| `filter` | `HitFilter::ALL` | Which colliders are hit |
+| `active` | false | Whether it hits now; off and on again is a new swing |
+| `owner` | `None` | Who attacks, when not this entity |
+| `sweep` | 4 | The most shapes tested between two frames; 0: only where it is |
+
+| Method | |
+|---|---|
+| `Hitbox::capsule(a, b, radius, damage)`, `ball(centre, radius, damage)`, `cuboid(centre, half, damage)` | One of each shape, switched off |
+| `.with_filter(filter)`, `.owned_by(entity)`, `.with_sweep(shapes)`, `.on()` | The same with that changed |
+| `hit() -> &[Entity]` | Whom this swing has hit |
+| `placed(&GlobalTransform) -> PlacedHitbox` | The shape in the world |
+
+```rust
+commands.spawn((
+    Hitbox::capsule(Vec3::ZERO, Vec3::NEG_Z * 1.2, 0.08, Damage::new(10.0)).with_filter(HitFilter::mask(ENEMY)).owned_by(player),
+    HitboxWindow::events("hit_on", "hit_off"),
+    Transform::IDENTITY,
+    ChildOf(blade),
+));
+```
+
+From Blender: `app.property::<Hitbox>("Hitbox")` makes a capsule from the property `Hitbox` (the radius) along the object's −z, with `HitLength`, `Damage`, `DamageKind`, `Knock` and `Mask` beside it; see [Hits: From Blender](hits.md#11-from-blender).
+
+#### `HitShape`
+
+The shape of a [`Hitbox`](#hitbox): `Capsule { a, b, radius }`, `Ball { centre, radius }`
+or `Box { centre, half }` (turned with the entity).
+
+#### `PlacedHitbox`
+
+A [`Hitbox`](#hitbox)'s shape in the world: `Capsule { a, b, radius }` (a ball when the
+two ends are one point) or `Box { centre, axes, half }`.
+
+#### `HitboxWindow`
+
+Component beside a [`Hitbox`](#hitbox): sets its `active`.
+
+| | |
+|---|---|
+| `HitboxWindow::events(on, off)` | On between the animation events of those names, of this entity's or a parent's player |
+| `HitboxWindow::time(from, to)` | On from `from` to `to` seconds after `start()` |
+| `.of_player(entity)` | Listens to that player's events only |
+| `start()`, `cancel()`, `running()` | The timed window: begin, end early, still going |
+
+Fields `on`, `off` (names), `player`, `from`, `to`.
+
+From Blender: `app.property::<HitboxWindow>("HitboxWindow")` makes `events("hit_on", "hit_off")` from the property `HitboxWindow`; its text, and `HitboxWindowOff`, give other names.
+
+#### `AimProbe`
+
+Component on a camera: each frame, what is under the middle of the screen goes into
+[`Aimed`](#aimed) beside it. `reach` (100 metres) and `filter`.
+
+#### `Aimed`
+
+Component `Aimed(Option<FirstHit>)`: what an [`AimProbe`](#aimprobe) found.
+`entity()` and `point()`.
+
+#### `Projectile`
+
+Component: a ball that flies. Its `Transform` is its place in the world.
+
+| Field | Default | |
+|---|---|---|
+| `velocity` | | Metres a second |
+| `gravity` | 0.0 | Pulled down this fast |
+| `radius` | 0.0 | The ball's size |
+| `life` | 5.0 | Seconds left |
+| `damage`, `filter` | | What it does, and to which colliders |
+| `on_hit: OnHit` | `Stop` | See [`OnHit`](#onhit) |
+| `owner` | `None` | Who shot it: never hit by it |
+| `despawn` | true | Whether the entity goes when it ends |
+| `turn` | false | Whether it looks along its flight |
+| `flying` | true | Off once it has ended |
+
+`Projectile::new(velocity, damage)` and `.with_radius`, `.with_gravity`, `.with_life`,
+`.with_filter`, `.on_hit`, `.owned_by`, `.kept()`, `.turned()`.
+
+```rust
+commands.spawn((Projectile::new(direction * 30.0, Damage::new(8.0)).with_radius(0.1).with_gravity(9.8), Transform::from_translation(muzzle)));
+```
+
+#### `OnHit`
+
+What a [`Projectile`](#projectile) does at a target: `Stop`, `Pierce(n)` (through `n`
+targets, ending at the next) or `Bounce(keep)` (off targets and the level, keeping that
+share of its speed).
+
+#### `ProjectileStopped`
+
+Message: a [`Projectile`](#projectile) ended. `projectile`, `by`
+([`StoppedBy`](#stoppedby)), `at` (the ball's middle) and `normal`.
+
+#### `StoppedBy`
+
+Why a projectile ended: `Target(entity)`, `Level` or `Time`.
+
+#### `Launch`
+
+Component, taken off again once it has fired: one [`Projectile`](#projectile) leaves
+from this entity after the frame's `Update`.
+
+| | |
+|---|---|
+| `round` | The projectile as it will be; its velocity is added to the shot's |
+| `speed` | Metres a second along the direction |
+| `from` | Where it leaves from, in the entity's own space |
+| `direction` | In the world; `None`: the entity's forward (−z) |
+| `Launch::new(round, speed)`, `.from(point)`, `.towards(direction)` | Building one |
+
+#### `Magazine`
+
+Component beside a [`Launch`](#launch): rounds made once and used in turn, so nothing is
+spawned in play. `Magazine::new(entities)`; `.in_sight()` leaves rounds that wait
+unhidden; `rounds()`.
+
+#### `Shoot`
+
+Component, taken off again once it has fired: a shot that arrives at once. The first
+thing on its line gets a [`HitLanded`](#hitlanded) if it is a target, and a
+[`Shot`](#shot) message says where the line ended.
+
+| | |
+|---|---|
+| `from`, `direction` | As for [`Launch`](#launch) |
+| `reach` | How far, in metres |
+| `damage`, `filter`, `owner` | What it does, to which colliders, for whom |
+| `Shoot::new(damage, reach)`, `.with_filter`, `.towards`, `.owned_by` | Building one |
+
+#### `Shot`
+
+Message: a [`Shoot`](#shoot) was fired. `shooter`, `from`, `to` (where the line ended)
+and `hit: Option<FirstHit>`.
+
+### Reactions
+
+What a thing does when it is hit, dies, steps or is entered, as components: no system
+of the game plays the sound or starts the particles. The guide is
+[Hits, section 14](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component);
+`examples/reactions` uses all of them. Each kind has a job of its own, enlisted by its
+component: a game has the code of the kinds it uses. Not run on a console yet.
+
+Every reaction but [`DespawnWhenFinished`](#despawnwhenfinished) has `of:
+Option<Entity>` and a builder `.of(entity)`: whose hits, death, events or collider it
+answers when not its own entity's (a second reaction of one kind, on a child).
+
+#### `Cue`
+
+A sound and how a reaction plays it. A `SoundId` converts into one (`.into()`, or
+passed straight to a reaction's `new`).
+
+| Field | Default | |
+|---|---|---|
+| `sound: SoundId` | | |
+| `volume: u8` | 255 | |
+| `pitch_spread` | 0.0 | The share the pitch may differ each time: 0.1 is 10 % lower to 10 % higher |
+| `group: Group` | `Effects` | The volume control it obeys |
+| `priority: u8` | 0 | As [`Playback`](#playback)`::priority` |
+
+| Method | |
+|---|---|
+| `Cue::new(sound)`, `.with_volume(v)`, `.with_pitch_spread(share)`, `.in_group(group)`, `.with_priority(p)` | Building one; all `const` |
+| `pitch(chance) -> u32` | The pitch in thousandths for a `chance` from −1 to 1 |
+| `play(&mut audio, &mut rng) -> Option<Voice>` | Plays it once, as the reactions do |
+
+```rust
+let step = Cue::new(sounds.step).with_volume(170).with_pitch_spread(0.1);
+```
+
+#### `HitWhen`
+
+Which hits a reaction answers: the `when` field of [`SoundOnHit`](#soundonhit),
+[`BurstOnHit`](#burstonhit), [`FlashOnHit`](#flashonhit) and [`KnockOnHit`](#knockonhit).
+
+| Field | Default | |
+|---|---|---|
+| `side: HitSide` | `Target` | The hits it takes, or the hits it lands |
+| `min_damage` | 0.0 | Hits with a smaller `Damage::amount` are not answered |
+| `kind: Option<u8>` | `None` | Only hits of this `Damage::kind` |
+
+`HitWhen::ANY` (every hit on the entity; also `HitWhen::default()`),
+`.as_attacker()`, `.at_least(damage)`, `.of_kind(kind)`; all `const`.
+`matches(&hit, entity) -> bool` is the test itself.
+
+```rust
+SoundOnHit::new(sounds.sizzle).when(HitWhen::ANY.of_kind(FIRE).at_least(5.0))
+```
+
+#### `HitSide`
+
+`Target` (the default: [`HitLanded`](#hitlanded)`::target` is the entity) or `Attacker`
+(the entity is the hit's `attacker` or its `source`).
+
+#### `SoundOnHit`
+
+Component: plays a sound for each [`HitLanded`](#hitlanded) the entity takes (or lands,
+by `when`). Answers a hit whether or not it hurt.
+
+| Field | |
+|---|---|
+| `cue: Cue` | The sound |
+| `when: HitWhen` | Which hits |
+| `of: Option<Entity>` | Whose hits, when not its own |
+| `played: u32` | How many times it has played |
+
+`SoundOnHit::new(cue)`, `.when(hit_when)`, `.of(entity)`.
+
+```rust
+commands.entity(enemy).insert(SoundOnHit::new(Cue::new(sounds.thud).with_pitch_spread(0.15)));
+commands.entity(blade_hitbox).insert(SoundOnHit::new(sounds.ring).when(HitWhen::ANY.as_attacker()));
+```
+
+#### `SoundOnDeath`
+
+Component: plays a sound when the entity's [`Health`](#health) reaches zero
+([`Died`](#died)). Fields `cue`, `of`, `played`. `SoundOnDeath::new(cue)`, `.of(entity)`.
+
+#### `SoundOnEvent`
+
+Component: plays a sound each time the entity's animation plays through the event of
+this name ([`AnimationEvent`](#animationevent)). The entity is the one with the
+[`AnimationPlayer`](#animationplayer); it needs [`AnimationEvents`](#animationevents).
+
+| Field | |
+|---|---|
+| `event: Cow<'static, str>` | The event's name, in whichever animation |
+| `cue: Cue` | The sound |
+| `of: Option<Entity>` | Whose events, when not its own |
+| `played: u32` | How many times it has played |
+
+`SoundOnEvent::new("Step", cue)`, `.of(entity)`.
+
+```rust
+commands.entity(hero).insert((AnimationEvents::default(), SoundOnEvent::new("Step", step)));
+```
+
+#### `SoundOnEnter`
+
+Component: plays a sound each time something begins to overlap the entity's
+[`Collider`](#collider) ([`OverlapStarted`](#overlapstarted)). Fields `cue`, `of`,
+`played`. `SoundOnEnter::new(cue)`, `.of(entity)`.
+
+```rust
+commands.spawn((Collider::sphere(1.5).with_layers(0, PLAYER).as_trigger(), SoundOnEnter::new(sounds.chime), Transform::from_xyz(4.0, 1.0, -6.0)));
+```
+
+#### `BurstOnHit`
+
+Component: starts particles of an [`Emitter`](#emitter) at
+[`HitLanded`](#hitlanded)`::point`, thrown along the hit's normal. One emitter entity
+serves every hit of everything that names it; nothing is spawned for a hit.
+
+| Field | Default | |
+|---|---|---|
+| `effect: Entity` | | The entity with the emitter (rate 0, velocity along +y, not `local`) |
+| `count: u32` | | Particles a hit |
+| `along_normal` | `true` | Turned to fly off the surface; off: upright |
+| `when: HitWhen` | `ANY` | Which hits |
+| `of`, `bursts` | | Whose hits; how many bursts it has started |
+
+`BurstOnHit::new(effect, count)`, `.when(hit_when)`, `.upright()`, `.of(entity)`.
+
+```rust
+commands.entity(enemy).insert(BurstOnHit::new(sparks, 8));
+```
+
+#### `BurstOnEvent`
+
+Component: starts particles each time the entity's animation plays through the event
+of this name: dust at a foot. Fields `event`, `effect`, `count`, `at: Option<Entity>`
+(where the burst starts, when not at the entity itself: a foot), `of`, `bursts`.
+`BurstOnEvent::new("Step", effect, count)`, `.at(entity)`, `.of(entity)`.
+
+#### `BurstOnDeath`
+
+Component: starts particles where the entity stands when it dies. Fields `effect`,
+`count`, `offset: Vec3`, `of`, `bursts`. `BurstOnDeath::new(effect, count)`,
+`.with_offset(offset)`, `.of(entity)`.
+
+#### `burst_at`
+
+`burst_at(&mut emitter, count, point, along: Option<Vec3>)`: starts `count` particles
+of an emitter at `point` now, wherever the emitter's entity is; with `along`, the
+emitter's +y is turned that way. What the `BurstOn…` components call.
+
+#### `FlashOnHit`
+
+Component: shows the entity in another colour for a moment at each hit, then puts the
+old one back. Changes the `color` of the [`Mesh3d`](#mesh3d) or [`Quad`](#quad), or
+the `tint` of the [`Sprite`](#sprite), on its own entity.
+
+| Field | |
+|---|---|
+| `color: Color`, `seconds` | The colour and for how long (whole frames, at least one) |
+| `when: HitWhen`, `of` | Which hits, and whose |
+| `flashes: u32` | How many flashes it has started |
+
+`FlashOnHit::new(color, seconds)`, `.when(hit_when)`, `.of(entity)`; `flashing()`;
+`cancel()` ends a flash without putting the old colour back.
+
+```rust
+commands.spawn((Mesh3d::new(ball, RED), Collider::sphere(0.5), FlashOnHit::new(Color(255, 255, 255), 0.1)));
+```
+
+#### `KnockOnHit`
+
+Component: pushes the entity away from what hit it, by the hit's `Damage::knock`.
+
+| Field | Default | |
+|---|---|---|
+| `scale` | | What the knock is multiplied by |
+| `drag` | 8.0 | The share of its speed the push loses a second; it carries about speed ÷ drag |
+| `moves` | `true` | Whether the entity's `Transform` is moved (through anything in the way) |
+| `when: HitWhen`, `of` | | Which hits, and whose |
+| `velocity: Vec3` | zero | The push now, metres a second, in the world's directions |
+
+`KnockOnHit::new(scale)`, `.with_drag(drag)`, `.carried()` (not moved: the game adds
+`velocity` to its [`Character::walk`](#character)), `.when(hit_when)`, `.of(entity)`;
+`push_of(&hit)` and `step(seconds)` are what the job calls.
+
+From Blender: `app.property::<KnockOnHit>("KnockOnHit")` makes one from the property `KnockOnHit` (the scale), with `KnockDrag`, `HitKind` and `MinDamage` beside it.
+
+#### `DespawnOnDeath`
+
+Component: despawns the entity, with its children, `after` seconds after it died
+([`Died`](#died)). With 0: in the frame its death is answered, after its other
+reactions. `DespawnOnDeath::after(seconds)`, `.of(entity)`; `remaining()`.
+
+```rust
+commands.entity(enemy).insert(DespawnOnDeath::after(0.5));
+```
+
+From Blender: `app.property::<DespawnOnDeath>("DespawnOnDeath")` makes one from the property `DespawnOnDeath`, the seconds.
+
+#### `DespawnWhenFinished`
+
+Component `DespawnWhenFinished<T>`: despawns the entity, with its children, once the
+`T` beside it is over. `::sound()` (a [`SoundEmitter`](#soundemitter) that is not
+looped), `::particles()` (an [`Emitter`](#emitter)), `::sprite_animation()` (a
+[`SpriteAnimation`](#spriteanimation) with `Repeat::Once`), `::delay()` (a
+[`Delay`](#delay)); `::<T>::new()` for any [`Finishes`](#finishes).
+
+```rust
+commands.spawn((SoundEmitter::new(sounds.crash, 20.0), DespawnWhenFinished::sound(), Transform::from_translation(at)));
+```
+
+#### `Finishes`
+
+Trait: `fn finished(&self) -> bool`, for a component that plays once and is then over.
+Implemented for `SoundEmitter`, `Emitter`, `SpriteAnimation` and `Delay`; implement it
+for a component of your own to use it with [`DespawnWhenFinished`](#despawnwhenfinished).
 
 ### `OverlapStarted`
 
@@ -3141,6 +4111,8 @@ fn walk(time: Res<Time>, scenes: Res<Scenes>, level: Res<Level>,
 Over a hole it falls for ever (unless `max_drop` is set): the game decides what a fall
 means. It does not see `Collider`s or other characters.
 
+From Blender: `app.property::<Character>("Character")` makes one of the usual sizes from the property `Character`, with `Radius`, `Height`, `Step` and `Jump` beside it.
+
 ### `CharacterShape`
 
 How a [`Character`](#character) feels the level.
@@ -3195,6 +4167,8 @@ The level is the one [`collision_for`](#collision_for) finds. The entity should 
 no parent. A game without a `MoveIntent` has none of this code; `Character::walk` is
 still there to call yourself.
 
+From Blender: `app.property::<MoveIntent>("MoveIntent")` makes one from the property `MoveIntent`, with `WalkSpeed`, `RunSpeed` and `CrouchSpeed` beside it.
+
 ### `CharacterState`
 
 Component, written by the engine on every entity with a [`MoveIntent`](#moveintent),
@@ -3229,6 +4203,8 @@ the entity about the upright axis until its −z points where it wants to go, at
 ```rust
 commands.spawn((MoveIntent::default(), FaceMovement { turn_speed: 6.0 }));
 ```
+
+From Blender: `app.property::<FaceMovement>("FaceMovement")` makes one from the property `FaceMovement`: on for the usual speed, or a number of radians a second.
 
 ### `MoveRelativeTo`
 
@@ -3318,6 +4294,156 @@ fn known(mut world: DeferredWorld, _: HookContext) {
 }
 ```
 
+### `LineOfSight`
+
+Component: the entity looks for a target. Every `every` frames, after `Update`, the
+engine asks whether the target is within `range` of the entity's eye, within
+`half_angle` of the way it faces (its −z) and not behind the level's collision; the
+answer is written into the entity's [`Seen`](#seen), which is added with this
+component, and a [`SightChanged`](#sightchanged) is sent when it changes. The entity
+needs a `Transform` and should have no parent. The level is the one
+[`collision_for`](#collision_for) finds. Guide: [Seeing and sensing](sight.md);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `target` | | A [`SightTarget`](#sighttarget): one entity, or collider layers |
+| `range` | 20.0 | How far it sees, in metres, from the eye to the point looked at |
+| `half_angle` | π / 3 | Half the cone, in radians from straight ahead; π or more sees all round |
+| `eye_height` | 1.6 | How high the eye is over the entity's place |
+| `target_height` | 1.0 | For one entity: how high over its place the point looked at is |
+| `every` | 1 | Looks once in this many frames; viewers take turns |
+| `memory` | 0.0 | Seconds a lost target is still remembered |
+| `blockers` | 0 | Layers of the [`Collider`](#collider)s that block the view as walls do; the viewer's own and the target's never do |
+
+`LineOfSight::of(entity)` and `LineOfSight::of_layers(mask)`, with the builders
+`.range(metres)`, `.cone(half_angle)`, `.all_round()`, `.heights(eye, target)`,
+`.every(frames)`, `.memory(seconds)` and `.blocked_by(layers)`.
+
+```rust
+commands.spawn((
+    Guard::Patrol,
+    LineOfSight::of(player).range(12.0).cone(1.0).memory(2.0).every(4),
+));
+```
+
+A game without a `LineOfSight` has none of this code.
+
+From Blender: `app.property::<LineOfSight>("LineOfSight")` makes `LineOfSight::of_layers(mask)` from the property `LineOfSight` (a number, the layers), with `Range`, `Cone` (degrees), `EyeHeight`, `Memory`, `Every` and `Blockers` beside it. Looking for one named object is not made from a property yet.
+
+### `SightTarget`
+
+Whom a [`LineOfSight`](#lineofsight) looks for.
+
+| | |
+|---|---|
+| `Entity(entity)` | This one entity, at its place plus `target_height`. It needs no collider |
+| `Layers(mask)` | Anything with a [`Collider`](#collider) that has one of these bits in its `layers` (triggers too), at the middle of its shape: the nearest that can be seen, and then that one for as long as it can be. At most four candidates are tried a look |
+
+### `Seen`
+
+Component, written by the engine on every entity with a [`LineOfSight`](#lineofsight),
+and only when it is different.
+
+| Field | |
+|---|---|
+| `target: Option<Entity>` | Who is seen, or still remembered |
+| `point: Vec3` | The point last seen, in the world. It stays when the target is lost and when it is forgotten |
+| `distance: f32` | Metres from the eye to `point`, at that look |
+| `seconds_since: f32` | Seconds since the target was last seen; 0 while it is in sight |
+
+`in_sight()` is true when the target was seen at the last look (and is not merely
+remembered).
+
+```rust
+fn chase(mut guards: Query<(&Seen, &Transform, &mut MoveIntent), With<Chasing>>) {
+    for (seen, at, mut intent) in &mut guards {
+        intent.head_for(at.translation, seen.point);
+    }
+}
+```
+
+### `SightChanged`
+
+Message: `SightChanged { viewer, target, visible }`, sent when a viewer's
+[`Seen::target`](#seen) changes and at no other time. `visible` is true when `viewer`
+first sees `target`, and false when it has lost it and its `memory` has run out (the
+entity named may be gone by then). A viewer that goes from one target straight to
+another sends both, the false first. Written after `Update`; a system in `Update`
+reads it the frame after. It is made known when the first
+[`LineOfSight`](#lineofsight) is added; a game whose reader can run before that adds
+it too (`app.add_message::<SightChanged>()`).
+
+```rust
+fn notice(mut changes: MessageReader<SightChanged>, mut guards: Query<&mut Guard>) {
+    for change in changes.read() {
+        if let Ok(mut guard) = guards.get_mut(change.viewer) {
+            *guard = if change.visible { Guard::Chase } else { Guard::Search };
+        }
+    }
+}
+```
+
+### `sees`
+
+`sees(level, eye, facing, point, range, half_angle) -> Option<f32>`: whether an eye at
+`eye` looking along `facing` (of length 1) sees `point`: no further than `range`, no
+more than `half_angle` from straight ahead, and with nothing of `level` (an
+`Option<&Collision>`) between them. Gives the distance when it does. What the line
+meets in its last 5 cm does not count, so the point may lie on a floor. The question
+of [`LineOfSight`](#lineofsight), to ask in your own time.
+
+```rust
+let seen = sees(Some(collision), eye, forwards, pickup, 40.0, 0.6).is_some();
+```
+
+### `GroundProbe`
+
+Component: the entity asks what ground is under it. Each frame, after `Update`, a line
+goes straight down into the level's collision from `lift` above the entity's place to
+`reach` below it, and what it meets is written into the entity's [`Ground`](#ground),
+which is added with this component. For what is not a [`Character`](#character): a
+crate, a shadow, something that hovers. Colliders are not ground. The entity needs a
+`Transform`; the level is the one [`collision_for`](#collision_for) finds. Guide:
+[The ground under a thing](sight.md#8-the-ground-under-a-thing-groundprobe);
+`examples/guards`. **Not run on a console yet.**
+
+| Field | Default | |
+|---|---|---|
+| `reach` | 10.0 | How far below the entity's place ground is looked for, in metres |
+| `lift` | 0.5 | The line starts this far above the entity's place |
+
+`GroundProbe::new(reach)`, with the builder `.lift(metres)`.
+
+```rust
+commands.spawn((Crate, GroundProbe::new(5.0), Transform::from_xyz(3.0, 4.0, 0.0)));
+```
+
+From Blender: `app.property::<GroundProbe>("GroundProbe")` makes one from the property `GroundProbe` (the reach), with `Lift` beside it.
+
+### `Ground`
+
+Component, written by the engine on every entity with a [`GroundProbe`](#groundprobe),
+and only when it is different.
+
+| Field | |
+|---|---|
+| `found: bool` | Whether there is ground within reach. When there is not, the other three keep what they last were |
+| `height: f32` | The ground's height there: its y in the world |
+| `normal: Vec3` | The way the ground faces, length 1: +y on the flat |
+| `distance: f32` | How far the entity's place is above the ground (below zero: in it) |
+
+```rust
+fn settle(mut crates: Query<(&Ground, &mut Transform), (With<Crate>, Changed<Ground>)>) {
+    for (ground, mut at) in &mut crates {
+        if ground.found {
+            at.translation.y = ground.height;
+            at.rotation = Quat::from_rotation_arc(Vec3::Y, ground.normal);
+        }
+    }
+}
+```
+
 ## Behaviour from custom properties
 
 Custom properties set on objects in Blender arrive on their entities.
@@ -3391,7 +4517,7 @@ App::new()
     .add_plugins(Ps2Plugin)
     .property::<AimTarget>("AimTarget")
     .property::<Points>("Points")
-    .property_with("Team", |value, _| Some(Team(value.text()?.into())));
+    .property_with("Side", |value, _| Some(Side(value.text()?.into())));
 ```
 
 ### `FromProperty`
@@ -3963,6 +5089,111 @@ Guide: [Input](input.md).
 | `Axis(GamepadAxis)` | pushed at least half way, either way | −1 to 1 | (value, 0) |
 | `Positive(GamepadAxis)`, `Negative(GamepadAxis)` | pushed at least half way that way | 0 to 1 | (value, 0) |
 | `LeftStick`, `RightStick`, `Dpad` | pushed at least half way | how far, 0 to 1 | the direction |
+
+### `PlayerInput`
+
+Component: `PlayerInput(port)`, the controller port that drives this entity. It brings
+an [`ActionState`](#actionstate) with it, which the engine fills every frame, before
+`Update`, from that port's part of the action map ([`Actions::player`](#actions)),
+with that player's own bindings. Guide:
+[Input as a component](input.md#input-as-a-component-actionstate); `examples/actors`.
+
+```rust
+commands.spawn((Hero, PlayerInput(Port::ONE)));
+commands.entity(hero).remove::<PlayerInput>();          // every action is let go
+commands.entity(hero).insert(PlayerInput(Port::TWO));   // handed to the other player
+```
+
+It can be added, changed and removed while the game runs, and several entities may
+have the same port. When it is removed every action is let go from the next frame
+(what was held is `just_released` once); the `ActionState` stays, for the game to
+write.
+
+From Blender: `app.property::<PlayerInput>("Player")` makes one from the property `Player`, 1 or 2.
+
+### `ActionState`
+
+Component: an entity's actions this frame. With a [`PlayerInput`](#playerinput) beside
+it the engine fills it from the port; without one the game writes it (a guard, a
+demo). Worked out at the start of every frame, in `PreUpdate`, after the action map.
+
+| Read | |
+|---|---|
+| `pressed(action)`, `just_pressed(action)`, `just_released(action)` | Held; went down this frame; came up this frame |
+| `value(action) -> f32` | The action as one number, as on [`ActionMap`](#actionmap) |
+| `axis(action) -> Vec2` | The action as a direction, length up to 1, up and right positive |
+| `held(action) -> f32` | Seconds it has been down: 0 in the frame it goes down, growing by each frame's time. In the frame it comes up it is how long it was held in all; then 0 |
+| `pressed_within(action, seconds) -> bool` | It went down in this frame or within the `seconds` before, held since or not, and the press has not been consumed: a buffered press. With 0.0 it is `just_pressed` |
+| `consume(action)` | Uses the last press up: `pressed_within` is false until the action goes down again |
+
+| Write (for an entity without a `PlayerInput`) | |
+|---|---|
+| `press(action)`, `release(action)`, `set_pressed(action, down)` | Down with the value 1, until released |
+| `tap(action)` | Down for one frame, then up by itself: one `just_pressed`, one `just_released` |
+| `set_axis(action, Vec2)` | A direction, as a stick: longer than 1 counts as 1; pressed from half way |
+| `set_value(action, f32)` | One number, kept between −1 and 1; pressed from half way either way |
+| `release_all()` | Every action up |
+| `read(&ActionMap)` | Asks for every action as a map has it: what the engine does for a `PlayerInput` |
+| `step(seconds)` | A frame begins: what was written becomes what is, and the times move on. The engine calls it once a frame for every `ActionState`; for a state that is not a component |
+
+What is written counts from the start of the next frame and stays until written
+again. On an entity with a `PlayerInput` the port's reading replaces it.
+
+```rust
+fn act(mut everyone: Query<(&mut ActionState, &mut Fighter)>) {
+    for (mut actions, mut fighter) in &mut everyone {
+        if fighter.can_attack() && actions.pressed_within(ATTACK, 0.2) {
+            actions.consume(ATTACK);
+            fighter.swing();
+        }
+        if actions.just_released(FIRE) {
+            fighter.shoot((actions.held(FIRE) / 1.5).min(1.0));
+        }
+    }
+}
+
+fn guard(mut guards: Query<&mut ActionState, With<Guard>>) {
+    for mut actions in &mut guards {
+        actions.set_axis(MOVE, Vec2::X);
+        actions.tap(JUMP);
+    }
+}
+```
+
+`ActionState::default()` has everything up and no press remembered. It holds
+`Actions::MAX_ACTIONS` (16) actions in about half a kilobyte and allocates nothing. It
+is rewritten every frame, so `Changed<ActionState>` says nothing. A game without the
+component has none of this code.
+
+### `MoveFromAction`
+
+Component: writes the entity's [`MoveIntent`](#moveintent) from its
+[`ActionState`](#actionstate) every frame, after `Update` and before the engine walks
+the characters. It brings both with it (and the intent a
+[`Character`](#character)): a character that walks by its actions with no system of
+the game's.
+
+| Field | Set with | |
+|---|---|---|
+| `stick: Action` | `MoveFromAction::new(stick)` | Its `axis` becomes the intent's `wish` |
+| `run: Option<Action>` | `.run(action)` | Held: `run`. `None`: never |
+| `jump: Option<Action>` | `.jump(action)` | Pressed with the feet on the ground: `jump` |
+| `crouch: Option<Action>` | `.crouch(action)` | Held: `crouch`. `None`: never |
+| `jump_buffer: f32` | `.buffer(seconds)` | A jump pressed in the air up to this long before landing is made on landing. 0.0 unless set |
+
+```rust
+commands.spawn((
+    PlayerInput(Port::ONE),
+    MoveFromAction::new(MOVE).run(RUN).jump(JUMP).crouch(CROUCH).buffer(0.15),
+    MoveIntent::default().speeds(3.5, 6.0, 2.0),   // optional: your own speeds
+    FaceMovement::default(),
+));
+```
+
+One press makes one jump (the press is consumed). `wish`, `run` and `crouch` are set
+every frame and `jump` when one is due, so a game system that writes them too is
+overruled; the speeds are never touched. The intent is written only when it is
+different, so `Changed<MoveIntent>` still means something.
 
 ### `Recording`
 
@@ -4774,6 +6005,17 @@ fn show(mut debug: ResMut<DebugDraw>, players: Query<&Transform, With<Player>>) 
 
 A line is two flat triangles (the software model of the graphics chip has no line
 rasteriser). Nothing is allocated per frame.
+
+#### `draw_hit_areas`
+
+A system (with the `debug` feature): draws every [`Hitbox`](#hitbox), red while it is on
+and grey while off, and every [`Projectile`](#projectile) in flight.
+`debug.hitbox(&hitbox, &global_transform, color)` and
+`debug.projectile(&projectile, at, color)` draw one.
+
+```rust
+app.add_systems(Update, bevy_ps2::draw_hit_areas);
+```
 
 ### `DebugOverlay`
 

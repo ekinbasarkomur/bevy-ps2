@@ -16,6 +16,9 @@ first run to a disc image, assuming you know none of them.
   [Bevy in brief](bevy-in-brief.md): just enough to read and change the examples.
 - **Want to make a game?** Start with [Getting started](getting-started.md), then build
   [Your first game](first-game.md).
+- **Coming from Godot or Unity, and asking "where does my code go"?** Read
+  [How a game runs](lifecycle/README.md): startup, every frame, states, pausing, and
+  where the engine's own work falls, with one example that writes the order down.
 - **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
@@ -51,6 +54,24 @@ first run to a disc image, assuming you know none of them.
 | [Performance](performance.md) | How much time a frame has, how to measure it, and what is cheap or dear on this console |
 | [Vector maths on VU0](vu0.md) | The console's vector unit 0 doing Bevy's matrix and vector maths, why the same sum can come out different on two processors, and using it in a game |
 
+## How a game runs
+
+| Page | What is in it |
+|---|---|
+| [How a game runs](lifecycle/README.md) | When a game's code runs: the pages of this chapter, the one idea to keep (no code per object), the words |
+| [One frame, from start to end](lifecycle/overview.md) | The whole order as a diagram and a table, the log of a real frame, and Godot's `_ready`, `_process`, signals, groups and autoloads with what to write here instead |
+| [Startup systems](lifecycle/startup.md) | Setting up once: `Startup`, order with `.chain()`, loading, and what is not there yet (the controller, a level, time; the first state's `OnEnter` runs earlier still) |
+| [Update systems](lifecycle/update.md) | The code of every frame: queries, resources, `Time`; saying which system runs first with `.chain()`, `.before`, `.after` and sets; what order is not promised |
+| [States](lifecycle/states.md) | Title, game, game over: `OnEnter`, `OnExit`, `OnTransition`, `in_state`, `NextState`, exactly when a change happens, cleaning up with `DespawnOnExit` |
+| [Sub-states and pausing](lifecycle/pause.md) | A pause that does not end the game: a sub-state, what stops and what goes on, the game's clock, computed states |
+| [Setup and teardown of one object](lifecycle/objects.md) | `_ready` and `_exit_tree` for one object: `on_add` and `on_remove` hooks, `Added<T>`, `RemovedComponents<T>`, observers, and where kinds will fit |
+| [Messages and observers](lifecycle/messages.md) | One system telling another: same frame or next frame, how long a message lives, the engine's messages, observers that run at once |
+| [Commands, and when changes apply](lifecycle/commands.md) | Why a query does not find what was just spawned, and when it will |
+| [The engine's place in the frame](lifecycle/engine.md) | When the controller is read, things move, overlaps are found and the picture is drawn; where a game's system goes for each need |
+| [Time and the fixed frame](lifecycle/fixed-frame.md) | 50 or 60 frames a second, `delta`, the three clocks, a slow frame, `FixedUpdate`, a timer of the game's own |
+| [Levels in the cycle](lifecycle/levels.md) | When a level is there, frame by frame, and where the code goes that runs once when it starts |
+| [Recipes](lifecycle/recipes.md) | Menu → game → pause → game over; once when a level starts; every N seconds; only while something exists; in the next frame |
+
 ## Making a game
 
 | Page | What is in it |
@@ -59,16 +80,18 @@ first run to a disc image, assuming you know none of them.
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes. For choosing in Blender what each object *is* and setting its parameters there, see [Blender as the editor](#blender-as-the-editor) below |
 | [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
 | [Draw distance](draw-distance.md) | Drawing only what is near the camera while the rest of the world goes on living: a distance for the game and for single things, large level meshes cut into pieces by the converter, fog to hide the edge, what it saves |
-| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, rumble, recorded input |
+| [Input](input.md) | Reading the controller; which keys stand in for its buttons on a PC and in a browser; a second controller, an action map, input as a component on each character (`ActionState`), rumble, recorded input |
 | [Time, tweens and random numbers](time.md) | A frame's time at 50 and 60 Hz, timers, delays, smooth movement along curves, random numbers that repeat |
-| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras |
+| [Cameras](camera.md) | A camera that follows the player and stays out of walls, a fixed one, one on a rail, first person, a shake, glides between cameras; anything that trails after something on a spring; a 2D camera with a dead zone |
 | [Collision and movement](collision.md) | Walls and floors from Blender, rays, colliders, trigger zones, a character that walks and jumps (by a call, or by itself from a `MoveIntent` component), and what it all costs |
+| [Hits: hit areas, damage and projectiles](hits.md) | Health and damage, a blade whose hit area is on only during the cut, balls that fly, shots that arrive at once, and the messages that say who was hit: all by components. Also [reactions](hits.md#14-reactions-sounds-sparks-and-clean-up-by-component): the sound, the sparks, the blink and the push of a hit, footsteps from animation events, and things that remove themselves |
+| [Seeing and sensing](sight.md) | Guards that see: line of sight as a component, with a range, a cone, walls in the way and a memory; a state machine built on its messages; the ground under a crate or a shadow |
 | [Levels and loading](levels.md) | Several levels one after another, a loading screen, spawn points and markers from Blender, cleaning up between levels; doors between levels by components (`LevelExit`, `Traveller`, `PlaceAtSpawn`) and messages for the game's state machine |
 | [Large worlds](tiles.md) | A world in tiles loaded and given back around the player, objects spawned near and prop files loaded further out, props in versions by distance, memory in fixed slots |
 | [Light, shadows and sky](lighting.md) | Light baked in Blender, coloured light for what moves, simple shadows under characters, a sky |
 | [More for models](models.md) | Flat sprites that face the camera, less detail far away, blending animations, attaching things to bones, many copies |
 | [Effects](effects.md) | Glows, fire, shade, particles, fog, water and other moving textures |
-| [2D games](2d.md) | Sprite sheets and animation, tile maps, a scrolling camera, text on screen, fonts from a picture |
+| [2D games](2d.md) | Sprite sheets and animation, tile maps, a body that walks, jumps and climbs on them (`TileBody`, `Move2d`), a scrolling camera, text on screen, fonts from a picture |
 | [Menus, HUDs and screens](ui.md) | Menus for the d-pad, panels, health bars, the TV's safe area, fades, pausing, a text box that types |
 | [Sound and music](audio.md) | Sound effects made in code or from WAV files, music, volume controls, fades, sounds placed in the world |
 | [Saves](saves.md) | Saving to the memory card, a PC folder or the browser; save slots, settings, errors, an autosave |

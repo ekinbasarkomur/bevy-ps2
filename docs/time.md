@@ -148,7 +148,8 @@ fn simulate(time: Res<Time>, mut balls: Query<(&mut Ball, &mut Transform)>) {
   `FixedUpdate`.
 
 `examples/tweens` counts its steps and checks that there is one for every 40 ms of
-`Time`, on a PC and on the web.
+`Time`, on a PC and on the web. Where `FixedUpdate` sits in the frame, and what a pause
+does to it: [Time and the fixed frame](lifecycle/fixed-frame.md).
 
 ## 4. Delays
 

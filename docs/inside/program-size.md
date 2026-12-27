@@ -135,6 +135,18 @@ growth is its own: its level is read by the scene loader, which now builds colli
 props and the like from what the file says, and what a file says is not known when the
 program is linked.
 
+**Required components could cost a game that has none of them.** A component may
+bring others with it (`#[require(ActionState)]` on `PlayerInput`). The function the
+derive writes for that is an ordinary, not an `#[inline]`, function, so it is compiled
+into the engine whether a game uses the component or not; the linker then drops it,
+but while a crate was compiled in several pieces it had by then changed how the rest
+was split up and inlined. For `PlayerInput` and `MoveFromAction` (`action_state.rs`)
+that made `quads` 13 KB and `rally` 18 KB larger on the web, though neither names
+them, and their `impl Component` was written out by hand to avoid it. Since release
+builds compile each crate as one piece ([below](#one-piece-a-crate-in-every-release-build)) the derive
+costs nothing: both are derived again, and the size guard's six programs came out the
+same to the byte. So: run the size guard, and trust it.
+
 **What it costs in time.** Three tests a frame of "is anything on this list", three of
 "has a method asked for its job", and a call through a pointer where a feature draws.
 Nothing per triangle. The three runners replace some twenty systems that each did
