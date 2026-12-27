@@ -1,0 +1,22 @@
+[package]
+name = "reactions"
+description = "Reactions by components: dummies that thud, throw sparks from the point of the hit, blink and are pushed when a blade or a ball hits them, and vanish a moment after dying; one that answers only fire; a walker whose animation events play its steps and puff dust at its feet; a post that chimes when it comes by; a sound and a crate that remove themselves."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }
+
+[features]
+default = ["debug"]
+# The hit areas drawn as lines, red while they are on (`draw_hit_areas`). Built without
+# it (`--no-default-features`) the example is the same, without the lines.
+debug = ["bevy_ps2/debug"]

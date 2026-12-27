@@ -164,15 +164,41 @@ Two more are read when the game asks for them: `LodDistance` on an object named
 (see [Animation events](#animation-events)), which becomes an event and is not kept as a
 property.
 
-**Planned, not read yet: `Character`.** Once properties map onto components by name
-(`app.property`, being built), a `Character` property on an empty will make a character
-the engine walks: a [`Character`](reference.md#character) and a
-[`MoveIntent`](reference.md#moveintent) at that place. The numbers `Radius`, `Height`,
-`Step` and `Jump` on the same object will set the character's sizes, `WalkSpeed`,
-`RunSpeed` and `CrouchSpeed` the intent's speeds, and `FaceMovement` (radians a second)
-its turning. Today the engine does not read these: spawn the components in code
-([Moving by intent](collision.md#moving-by-intent-components)); a game can already read
-the numbers itself from `Properties`.
+**A character placed in Blender.** Four more become components once the game has
+registered them ([Your own properties as components](#your-own-properties-as-components)):
+
+```rust
+app.property::<Character>("Character")
+    .property::<MoveIntent>("MoveIntent")
+    .property::<FaceMovement>("FaceMovement")
+    .property::<PlayerInput>("Player");
+```
+
+`Character` on an empty makes a [`Character`](reference.md#character) there, with the
+numbers `Radius`, `Height`, `Step` and `Jump` beside it for its sizes. `MoveIntent`
+makes a [`MoveIntent`](reference.md#moveintent), so the engine walks it, with
+`WalkSpeed`, `RunSpeed` and `CrouchSpeed` for its speeds; `FaceMovement` (on, or
+radians a second) turns it the way it goes; and `Player` = 1 or 2 puts a
+[`PlayerInput`](reference.md#playerinput) for that controller port on it. See
+[Moving by intent](collision.md#moving-by-intent-components) and
+[Input as a component](input.md#input-as-a-component-actionstate). Not made from a
+property yet: [`MoveFromAction`](reference.md#movefromaction) (it names the game's own
+actions, which stay in code), `MoveRelativeTo` (it names a camera) and `WalkOn`.
+
+**Seeing and sensing placed in Blender.** Two more, registered the same way
+(`app.property::<LineOfSight>("LineOfSight")`, `app.property::<GroundProbe>("GroundProbe")`):
+
+| Property | Value | Becomes | Other properties on the same object |
+|---|---|---|---|
+| `LineOfSight` | a number: a collider layer mask, what to look for | [`LineOfSight`](reference.md#lineofsight): the object sees anything on those layers ([Seeing and sensing](sight.md)) | `Range` (metres), `Cone` (degrees to each side of straight ahead; 180 is all round), `EyeHeight`, `Memory` (seconds), `Every` (frames), `Blockers` (a layer mask) |
+| `GroundProbe` | a number: how far down to look, in metres | [`GroundProbe`](reference.md#groundprobe): the ground under the object is kept in its `Ground` | `Lift` (metres) |
+
+The model's front is its −Y in Blender (−z in the game): that is the way a
+`LineOfSight` looks. **Not yet from a property:** a `LineOfSight` that looks for one
+object by its name (text gives no component; use `LineOfSight::of(entity)` in code),
+and `Follow` (a [`SpringFollow`](reference.md#springfollow) or a `FollowCamera` that
+trails a named object): both need the named object looked up once the whole scene is
+spawned. A game can read the name itself from `Properties` and spawn the component.
 
 Every property, these and your own, is also in the entity's `Properties` component
 (`properties.number("Health")`, `properties.text("Leads To")`), and
@@ -192,7 +218,7 @@ App::new()
     .add_plugins(Ps2Plugin)
     .property::<AimTarget>("AimTarget")   // an engine component
     .property::<Points>("Points")         // your own, made with FromProperty
-    .property_with("Team", |value, _| Some(Team(value.text()?.into())))
+    .property_with("Side", |value, _| Some(Side(value.text()?.into())))
 ```
 
 A component made from a property implements `FromProperty`: it gets the property's
@@ -218,8 +244,20 @@ component from another crate, or one made two ways from two properties.
 | In Blender, on the object | Registered with | The entity gets |
 |---|---|---|
 | `AimTarget` = on (or a number, the priority), `AimHeight` = 1.6 | `.property::<AimTarget>("AimTarget")` | `AimTarget { priority: 1.0, offset: (0, 1.6, 0) }`: aim assist helps onto it ([Collision](collision.md#aim-assist-by-property)) |
+| `Health` = 30, `Invulnerable` = 0.5 | `.property::<Health>("Health")` | `Health::new(30.0).invulnerable_for(0.5)` ([Hits](hits.md#11-from-blender)) |
+| `Team` = 1 | `.property::<Team>("Team")` | `Team(1)` (the engine's `Team`, a number) |
+| `Hitbox` = 0.08, `HitLength` = 1.2, `Damage` = 10, `DamageKind` = 1, `Knock` = 3, `Mask` = 2 | `.property::<Hitbox>("Hitbox")` | a capsule `Hitbox` of that radius, 1.2 m along the object's −z, with that `Damage`, hitting colliders of layer 2; switched off |
+| `HitboxWindow` = on (or the on event's name), `HitboxWindowOff` = `cut_end` | `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow::events("hit_on", "cut_end")` |
+| `KnockOnHit` = 1.0, `KnockDrag` = 4 | `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit::new(1.0).with_drag(4.0)` ([Hits](hits.md#from-blender)) |
+| `DespawnOnDeath` = 0.5 | `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath::after(0.5)` |
+| `Character` = on, `Height` = 1.2 | `.property::<Character>("Character")` | a `Character` 1.2 m tall ([Collision](collision.md#moving-by-intent-components)) |
+| `MoveIntent` = on, `RunSpeed` = 8 | `.property::<MoveIntent>("MoveIntent")` | a `MoveIntent` that runs at 8 m/s |
+| `FaceMovement` = 6 | `.property::<FaceMovement>("FaceMovement")` | `FaceMovement { turn_speed: 6.0 }` |
+| `Player` = 1 | `.property::<PlayerInput>("Player")` | `PlayerInput(Port::ONE)` ([Input](input.md#input-as-a-component-actionstate)) |
+| `LineOfSight` = 2, `Range` = 12, `Cone` = 90 | `.property::<LineOfSight>("LineOfSight")` | `LineOfSight::of_layers(2).range(12.0)` seeing a quarter turn to each side ([Seeing and sensing](sight.md)) |
+| `GroundProbe` = 5, `Lift` = 0.25 | `.property::<GroundProbe>("GroundProbe")` | `GroundProbe::new(5.0).lift(0.25)` |
 | `Points` = 500 | `.property::<Points>("Points")` | `Points(500)` |
-| `Team` = `red` | `.property_with("Team", ..)` | `Team("red")` |
+| `Side` = `red` | `.property_with("Side", ..)` | `Side("red")`, a component of the game's own |
 
 How it works and what it costs:
 
@@ -359,7 +397,7 @@ on a collection, a mesh or a material is not carried over.
 | `PropSpawn` | any object of a level, usually an empty | text: a prop's name without `PROP_` | (nothing appears) | That prop appears there as the object's child | [`PropSpawn`](reference.md#propspawn) | `PropSpawn` = `Lantern` |
 | `Trigger` | an empty or a mesh object | anything for a box; the text `sphere` for a ball | (no trigger) | A place that tells the game when something enters or leaves it, as large as the object; not drawn | A [`Collider`](reference.md#collider) with `trigger: true` | `Trigger` = `sphere` |
 | `Layers` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger is | `Collider::layers` | `Layers` = `2` |
-| `Mask` | an object with `Trigger` | a whole number: bits, 0 to 65535 | 1 | What the trigger notices | `Collider::mask` | `Mask` = `1` |
+| `Mask` | an object with `Trigger`, or with `Hitbox` | a whole number: bits, 0 to 65535 | 1 (a hit area: every layer) | What the trigger notices; which layers a hit area hits | `Collider::mask`; the `Hitbox`'s filter | `Mask` = `1` |
 | `Blend` | a mesh object | the text `add` or `subtract` (capitals do not matter) | (drawn as usual) | The object is added to what is behind it (a glow) or taken away from it (shade) | [`Blend`](reference.md#blend) on its meshes | `Blend` = `add` |
 | `ScrollU` | a mesh object with a texture that repeats | a number: widths of the texture a second | 0 | The texture slides across | [`UvScroll`](reference.md#uvscroll) | `ScrollU` = `0.25` |
 | `ScrollV` | the same | a number: heights of the texture a second | 0 | The texture slides down | [`UvScroll`](reference.md#uvscroll) | `ScrollV` = `0.1` |
@@ -383,6 +421,36 @@ on a collection, a mesh or a material is not carried over.
 | `DrawCell` | a mesh object | a number: metres; 0 for none | 0 | The converter cuts the mesh into pieces over a grid of this size, so that the draw distance and the edge of the view can leave pieces out one by one. Not for meshes with bones, animated objects or objects with levels of detail | One mesh per piece: the first on the object's entity, the others on children. See [Draw distance](draw-distance.md#4-large-meshes-cut-them-into-pieces) | `DrawCell` = `32` |
 | `DrawDistance` | any object, once the game has registered it: `.property::<DrawWithin>("DrawDistance")` | a number: metres; 0 for always | (the game's `DrawDistance`) | How far away the object and what is under it are still drawn | [`DrawWithin`](reference.md#drawwithin) | `DrawDistance` = `400` |
 | `DrawRadius` | an object with `DrawDistance` | a number: metres | 0 | The object's size around its origin, taken off the distance measured; for an object without a mesh | `DrawWithin::radius` | `DrawRadius` = `20` |
+| `Health` | an object with a collider, when the game registers it | a number: the health when whole | (no health) | Hits wear it down; messages say when it is hurt and when it dies | [`Health`](reference.md#health), with `.property::<Health>("Health")` | `Health` = `30` |
+| `Invulnerable` | an object with `Health` | a number: seconds | 0 | No hit counts for that long after one that did | `Health::invulnerable` | `Invulnerable` = `0.5` |
+| `Team` | an attacker or a target, when the game registers it | a whole number, 0 to 255 | (no team) | The same team does not hit itself | [`Team`](reference.md#team), with `.property::<Team>("Team")` | `Team` = `1` |
+| `Hitbox` | an empty under a blade or a bone, when the game registers it | a number: the radius in metres | (no hit area) | A hit area from the empty along its −z (Blender's +Y), switched off until a window or the game switches it on | [`Hitbox`](reference.md#hitbox), with `.property::<Hitbox>("Hitbox")` | `Hitbox` = `0.08` |
+| `HitLength` | an object with `Hitbox` | a number: metres | 0 (a ball) | How long the hit area is | The capsule's far end | `HitLength` = `1.2` |
+| `Damage` | an object with `Hitbox` | a number | 1 | How much health each hit takes | `Damage::amount` | `Damage` = `10` |
+| `DamageKind` | an object with `Hitbox` | a whole number, 0 to 255 | 0 | Which kind of damage: the game gives the number its meaning | `Damage::kind` | `DamageKind` = `1` |
+| `Knock` | an object with `Hitbox` | a number: metres a second | 0 | How hard a hit pushes: for the game to apply | `Damage::knock` | `Knock` = `3` |
+| `HitboxWindow` | an object with `Hitbox`, when the game registers it | on, or text: the animation event that switches the hit area on | `hit_on` | The hit area is on only between two animation events | [`HitboxWindow`](reference.md#hitboxwindow), with `.property::<HitboxWindow>("HitboxWindow")` | `HitboxWindow` = on |
+| `HitboxWindowOff` | an object with `HitboxWindow` | text: the animation event that switches the hit area off | `hit_off` | Names the other event | `HitboxWindow::off` | `HitboxWindowOff` = `cut_end` |
+| `KnockOnHit` | an object with a collider, when the game registers it | a number: how much of each hit's knock pushes it | (not pushed) | Hits push the object, and it slows to rest | [`KnockOnHit`](reference.md#knockonhit), with `.property::<KnockOnHit>("KnockOnHit")` | `KnockOnHit` = `1.0` |
+| `KnockDrag` | an object with `KnockOnHit` | a number: the share of its speed lost a second | 8 | How soon the push dies away | `KnockOnHit::drag` | `KnockDrag` = `4` |
+| `HitKind` | an object with `KnockOnHit` | a whole number, 0 to 255 | (every kind) | Only hits of that kind of damage count | `HitWhen::kind` | `HitKind` = `1` |
+| `MinDamage` | an object with `KnockOnHit` | a number | 0 | Only hits of at least that much damage count | `HitWhen::min_damage` | `MinDamage` = `5` |
+| `DespawnOnDeath` | an object with `Health`, when the game registers it | a number: seconds | (stays) | The object is removed that long after it died | [`DespawnOnDeath`](reference.md#despawnondeath), with `.property::<DespawnOnDeath>("DespawnOnDeath")` | `DespawnOnDeath` = `0.5` |
+| `Character` | an empty where a character stands, when the game registers it | anything | (no character) | A character the game or the engine walks on the level | [`Character`](reference.md#character), with `.property::<Character>("Character")` | `Character` = on |
+| `Radius`, `Height`, `Step`, `Jump` | an object with `Character` | numbers: metres, and metres a second for `Jump` | 0.35, 1.7, 0.3, 7.5 | The character's half width, its height, the ledge it steps onto, how fast a jump starts | Fields of the `Character` | `Height` = `1.2` |
+| `MoveIntent` | the same empty, when the game registers it | anything | (not walked by the engine) | The engine walks the character by what the component says it wants | [`MoveIntent`](reference.md#moveintent), with `.property::<MoveIntent>("MoveIntent")` | `MoveIntent` = on |
+| `WalkSpeed`, `RunSpeed`, `CrouchSpeed` | an object with `MoveIntent` | numbers: metres a second | 4, 6.5, 2.5 | How fast it walks, runs and moves crouched | Fields of the `MoveIntent` | `RunSpeed` = `8` |
+| `FaceMovement` | an object with `MoveIntent`, when the game registers it | on, or a number: radians a second | (does not turn); on: 10 | The character turns the way it goes | [`FaceMovement`](reference.md#facemovement), with `.property::<FaceMovement>("FaceMovement")` | `FaceMovement` = `6` |
+| `Player` | an object a controller drives, when the game registers it | 1 or 2 | (no controller) | The controller in that port fills the object's `ActionState` | [`PlayerInput`](reference.md#playerinput), with `.property::<PlayerInput>("Player")` | `Player` = `1` |
+| `LineOfSight` | an object that looks, when the game registers it | a whole number: the collider layers to look for | (sees nothing) | The object sees anything on those layers in front of it; its `Seen` holds the answer | [`LineOfSight`](reference.md#lineofsight), with `.property::<LineOfSight>("LineOfSight")` | `LineOfSight` = `2` |
+| `Range`, `Cone`, `EyeHeight` | an object with `LineOfSight` | numbers: metres, degrees to each side of straight ahead, metres | 20, 60, 1.6 | How far it sees, how wide (180 is all round), how high its eye is | Fields of the `LineOfSight` | `Cone` = `90` |
+| `Memory`, `Every`, `Blockers` | an object with `LineOfSight` | numbers: seconds, frames, a layer mask | 0, 1, 0 | How long it remembers, how often it looks, which colliders block the view as walls do | Fields of the `LineOfSight` | `Every` = `4` |
+| `GroundProbe` | any object, when the game registers it | a number: metres | (no probe) | The ground under the object is looked for that far down and kept in its `Ground` | [`GroundProbe`](reference.md#groundprobe), with `.property::<GroundProbe>("GroundProbe")` | `GroundProbe` = `5` |
+| `Lift` | an object with `GroundProbe` | a number: metres | 0.5 | How far above the object the line down starts | `GroundProbe::lift` | `Lift` = `0.25` |
+| `LevelExit` | an object with `Trigger`, when the game registers it | text: a level's name | (no door) | A door to that level for whoever has a `Traveller` | [`LevelExit`](reference.md#levelexit), with `.property::<LevelExit>("LevelExit")` | `LevelExit` = `Cellar` |
+| `SpawnAt` | an object with `LevelExit` | text: a spawn point's name | the level's first spawn point | Where whoever took the door is put in the new level | `LevelExit::at` | `SpawnAt` = `stairs` |
+| `AimTarget` | anything that may be aimed at, when the game registers it | on, or a number: the priority | (not a target) | Aim assist helps onto the object; a higher priority wins inside the cone | [`AimTarget`](reference.md#aimtarget), with `.property::<AimTarget>("AimTarget")` | `AimTarget` = `2` |
+| `AimHeight` | an object with `AimTarget` | a number: metres | 0 | How far above the object's origin the point aimed at is | `AimTarget::offset` | `AimHeight` = `1.6` |
 | any other name | any object | a number, an on/off switch or text | | Your game's own meaning | An entry of the entity's [`Properties`](reference.md#properties): `properties.number("Health")`, `properties.text("Opens")` | `Opens` = `Door` |
 
 Rules for all of them:

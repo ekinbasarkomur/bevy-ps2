@@ -1,0 +1,17 @@
+[package]
+name = "platformer"
+description = "A body on a tile map, moved only by components: a hero whose Move2d is written from the controller (coyote time, a buffered jump, a jump as high as the button is held, platforms passed from below and dropped through, a ladder), an enemy that turns at walls and ledges by the same component, things that fall, and a room seen from above."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+ps2-rt.workspace = true
+bevy_ps2.workspace = true
+bevy_app = { version = "0.20", default-features = false }
+bevy_ecs = { version = "0.20", default-features = false }
+bevy_input = { version = "0.20", default-features = false }
+bevy_time = { version = "0.20", default-features = false }
+bevy_transform = { version = "0.20", default-features = false }
+bevy_math = { version = "0.20", default-features = false }

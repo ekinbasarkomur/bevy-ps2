@@ -27,6 +27,8 @@ has been timed there.
 | A shake | [`CameraShake`](reference.md#camerashake) | nothing while it is still |
 | Several cameras, and a glide between them | [`CameraPriority`](reference.md#camerapriority), [`CameraBlend`](reference.md#camerablend) | one look at each camera a frame |
 | A marker over a character, picking with a pointer | the [`View`](reference.md#view) resource | one matrix times a point |
+| Anything that trails after something else: a drone, a pet, a floating marker, a camera of your own | [`SpringFollow`](reference.md#springfollow) on that entity ([section 8b](#8b-following-on-a-spring)) | an `exp` and a dozen multiplications each |
+| A 2D picture that scrolls after the hero | [`Follow2d`](reference.md#follow2d) on any entity ([section 8c](#8c-a-2d-camera-that-follows)) | a handful of comparisons |
 
 All of these move a camera once a frame **after your `Update` systems**, so they see
 where the player has just gone. A game that uses none of them has no code for them and
@@ -376,6 +378,108 @@ Three things to know:
 - A game that scrolls its 2D world with [`Camera2d`](2d.md) gives the marker
   `Parallax::FIXED`, so that it stays where it is put on the screen.
 
+## 8b. Following on a spring
+
+[`SpringFollow`](reference.md#springfollow) is not only for cameras: it moves *its own
+entity* after another one. Each frame the entity's `Transform` goes towards the
+target's place plus an offset, quickly while it is far and gently as it arrives.
+
+```rust
+use bevy_ps2::SpringFollow;
+
+// A drone that hangs three and a half metres over the player.
+commands.spawn((Drone, drone_mesh, SpringFollow::new(player).offset(Vec3::Y * 3.5)));
+
+// A pet that keeps a metre and a half behind its owner, whichever way the owner faces.
+commands.spawn((Pet, pet_mesh, SpringFollow::new(owner).offset(Vec3::Z * 1.5).relative()));
+```
+
+| Field | Default | Builder | |
+|---|---|---|---|
+| `target` | | `SpringFollow::new(entity)` | Whom to follow |
+| `offset` | zero | `.offset(vec3)` | Where to be, from the target's place: along the world's axes |
+| `relative` | `false` | `.relative()` | The offset turns with the target: (0, 0, 1.5) is then behind its back |
+| `stiffness` | 8.0 | `.stiffness(per_second)`, `.settling(seconds)` | How hard the spring pulls. With the usual damping it is 99 % of the way after 6.6 / stiffness seconds: 0.8 s for 8. `.settling(0.3)` works the stiffness out from the time |
+| `damping` | 1.0 | `.damping(ratio)` | 1 is as fast as it can go without swinging past. Below 1 it bobs about the place before it settles (0.3 is a jelly, 0 never rests); above 1 it creeps in |
+| `velocity` | zero | | How fast it is moving. The engine keeps it; set it to give a push |
+
+With a damping of 1 this is the engine's [`Spring`](reference.md#spring), the same one
+the follow camera eases on: it never passes its target, and a frame of 1/25 s comes to
+the same place as two of 1/50 s. Other dampings use the exact solution of the same
+equation, so they too are the same at any frame rate and never blow up.
+
+**A camera of your own.** A `Camera3d` with a `SpringFollow` and nothing else is a
+camera that trails the player from a fixed side, looking the way you turned it:
+
+```rust
+commands.spawn((
+    Camera3d::default(),
+    SpringFollow::new(player).offset(Vec3::new(0.0, 9.0, 9.0)).settling(0.5),
+    Transform::from_xyz(0.0, 9.0, 9.0).looking_at(Vec3::ZERO, Vec3::Y),
+));
+```
+
+That is all a top-down or side-on game needs. [`FollowCamera`](#1-a-camera-that-follows)
+is the one for a camera the player swings round, that tilts, aims and minds the walls.
+
+- Only the place is followed, never the rotation or the scale.
+- The follower should have no parent: its `Transform` is taken as its place in the
+  world. The target may be a child of something (a hand, a turret's barrel); it is
+  then followed where it was at the end of the last frame.
+- It runs after `Update` and after characters have walked, so it follows this frame's
+  step. When the target is gone the follower stays where it is; a stopped clock moves
+  nothing.
+- At rest nothing is written: `Changed<Transform>` stays quiet.
+- For a spring on a number of your own (a needle, a menu that slides in), the
+  arithmetic is [`spring_toward`](reference.md#spring_toward).
+
+`examples/guards` has a drone on one, and checks that it falls behind a running player
+and settles over a standing one.
+
+## 8c. A 2D camera that follows
+
+In 2D the camera is the [`Camera2d`](2d.md#5-a-world-wider-than-the-screen) resource.
+[`Follow2d`](reference.md#follow2d) moves it for you:
+
+```rust
+use bevy_ps2::Follow2d;
+
+commands.spawn(
+    Follow2d::new(hero)
+        .dead_zone(48.0, 32.0)
+        .speed(240.0)
+        .limits(Vec2::new(320.0, 0.0), Vec2::new(LEVEL_WIDTH - 320.0, 0.0)),
+);
+```
+
+The component goes on any entity, one of its own will do; that entity is not moved,
+the `Camera2d` is.
+
+| Field | Default | Builder | |
+|---|---|---|---|
+| `target` | | `Follow2d::new(entity)` | Whom to keep in view: its `Transform`, in the 2D world's pixels |
+| `dead_zone` | zero | `.dead_zone(half_width, half_height)` | Half the size of a box in the middle of the screen. While the target stays inside it the picture stands still; when it leaves, the picture scrolls just enough to keep it at the edge |
+| `speed` | without end | `.speed(pixels_a_second)` | The fastest the picture scrolls. A target that is faster gets ahead, and the camera catches up when it slows down |
+| `limits` | none | `.limits(low, high)` | The lowest and highest place of the camera: the level's edges, less half a screen. For a limit on one axis only, give the same number twice on the other |
+| `offset` | zero | `.offset(x, y)` | Where on the screen the target is kept, from the middle: (0, −60) keeps the hero below the middle, to show more of what is above |
+
+**Why a dead zone.** A camera glued to the hero moves the whole screen with every
+step, and a hero that turns round on the spot makes the world twitch. With a box of a
+few dozen pixels the hero moves and the world stands still until it matters.
+
+- Without a `speed` the target never leaves its box. With one, a fall or a dash can
+  outrun the camera for a moment, which reads as speed.
+- The camera's position may come to a part of a pixel; everything 2D is drawn on
+  whole pixels all the same ([2D games](2d.md#5-a-world-wider-than-the-screen)).
+- A HUD stays put with `Parallax::FIXED`, as with a camera you move yourself.
+- Remove the component (or despawn its entity) to move `Camera2d` yourself again: for
+  a cutscene, a room transition.
+- `follow.step(camera, target, seconds)` is the arithmetic alone, for a camera you
+  keep somewhere else.
+
+`examples/guards` scrolls its radar with one: the player's blip is kept bottom right
+with `offset`, in a dead zone of 9 pixels.
+
 ## 9. Picking: from the screen into the world
 
 `screen_to_ray` is the other way round: the line into the world that is seen at a
@@ -415,6 +519,8 @@ measured without a console, so it waits for one.
   the lookup cells between the player and the camera). Without `walls` it asks none.
   With a `ball` it is a sweep (two while it aims), which looks at every lookup cell
   under the box round the move: a little dearer than the line.
+- `SpringFollow` and `Follow2d` are a job each, and only in a game that uses them:
+  one pass over their entities, no question to the level.
 - `CameraShake` and `CameraBlend` add one job that looks at every camera once a frame,
   after transforms have been passed down. A game with neither does not have that job.
 - Cameras are placed after `Update` and before transforms are passed down, with the
