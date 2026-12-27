@@ -170,7 +170,7 @@ How the sweep works (`swing` and `steps` in `crates/bevy_ps2/src/hitbox.rs`):
 | `damage` | | What each hit does. Change it between attacks ([A game's attack table](#a-games-attack-table)) |
 | `filter`, `.with_filter(filter)` | `HitFilter::ALL` | Which colliders are hit: every layer, no triggers |
 | `active`, `.on()` | off | Whether it hits now. `.on()` makes one that is on from the start (a spike that always hurts) |
-| `owner`, `.owned_by(entity)` | none: the hit area's own entity attacks | Who attacks: never hit by it, named as `HitLanded::attacker`, and the one whose [`Team`](../hits.md#who-can-be-hit) counts |
+| `owner`, `.owned_by(entity)` | none: the hit area's own entity attacks | Who attacks: never hit by it, named as `HitLanded::attacker`, and the one whose [`HitGate`](../hits.md#who-can-be-hit) is asked (with the library: its `Team`) |
 | `sweep`, `.with_sweep(n)` | 4 | The most places tested between two frames; 0: only where it is now |
 | `.hit()` | empty | Whom this swing has hit, in order |
 | `.placed(&global_transform)` | | The shape where it is in the world ([`PlacedHitbox`](../reference.md#placedhitbox)), for drawing it or for a test of your own |
@@ -754,8 +754,8 @@ From `examples/hitboxes/src/lib.rs`:
 ([A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame)),
 so the swings are the same on every machine. Four systems run in `Update`, in this
 order: `arm`, `attack`, `record`, `hud`. Nothing is registered for hits: the engine's
-work for `Health`, `Hitbox` and `HitboxWindow` starts when the first of each is
-spawned. The last lines draw the hit areas
+work for `Hitbox` and `HitboxWindow` starts when the first of each is spawned. What a hit
+takes is a rule, so `HealthPlugin` of the rules library is added by name. The last lines draw the hit areas
 ([Seeing the shapes](../hits.md#seeing-the-shapes)).
 
 **2. `setup`** loads the fencer and spawns it under an entity with `AnimationEvents`

@@ -309,7 +309,7 @@ after a change is not a bug: it is the example noticing the change.
 | `SoundOnHit::new(sizzle).when(HitWhen::ANY.of_kind(FIRE)),` → `SoundOnHit::new(sizzle),` | The fussy dummy sizzles at every hit: 4 times, not once | 16 passed, 3 failed: "the fussy dummy answered none of the blade's three cuts", "and all three reactions answered the ball of fire, once", "a sound was heard whenever a reaction said it played one" |
 | `.when(HitWhen::ANY.as_attacker())` taken off the blade's `SoundOnHit` | The blade never rings: without the condition it listens for hits on itself, and nothing hits a blade | 17 passed, 2 failed: "the blade rang for each of the six hits it landed, and not for the balls'", "a sound was heard whenever a reaction said it played one" |
 | `FlashOnHit::new(WHITE, FLASH).of(front),` on the hat → `FlashOnHit::new(WHITE, FLASH),` | The dummy blinks and its hat does not | 18 passed, 1 failed: "the hat, another entity, blinked with it" |
-| `.with_pitch_spread(0.15)` taken off the thud | Every thud is the same note | Not run: `Cue::play` in `crates/bevy_ps2/src/reactions.rs` sets a pitch only when the spread is not 0; no check listens to the pitch |
+| `.with_pitch_spread(0.15)` taken off the thud | Every thud is the same note | All 19 pass: no check listens to the pitch |
 
 ![The yard a moment after a cut: a white blade and white sparks by the pale dummy it met; the top line reads HITS 7 SOUNDS 21 STEPS 9 CHIMES 1](../images/hits/reactions-sparks.png)
 *The third cut in `reactions`: the sparks are at the dummy the blade met, in the middle.*
@@ -551,7 +551,7 @@ Each row is one change to `examples/reactions/src/lib.rs`, run with
 | Change | What you see | What the checks report |
 |---|---|---|
 | The pop's `Sound::tone(660, 150, 200)` → `Sound::tone(660, 600, 200)` | The sound's entity goes when the longer tone has ended: in frame 38 instead of 11 | 18 passed, 1 failed: "the one-shot sound removed its entity when it had played" |
-| `DespawnWhenFinished::delay(),` taken off the timed crate | Both crates stay | Not run: `despawn_finished` looks only at entities with the component; the check "the crate with a time was gone after its second; the one without stayed" fails |
+| `DespawnWhenFinished::delay(),` taken off the timed crate | Both crates stay | 18 passed, 1 failed: "the crate with a time was gone after its second; the one without stayed" |
 
 ### Common mistakes
 
@@ -1342,8 +1342,8 @@ The tables above have more: [hits](#try-changing), [the push](../rules/pushes-an
 
 | Change | What happens |
 |---|---|
-| A flash in red: `FlashOnHit::new(WHITE, FLASH),` on the front dummy → `FlashOnHit::new(Color(255, 0, 0), FLASH),` | The dummy blinks red, its hat still white. Not run: `flash_on_hit` paints the component's own colour; the checks "each flash began the frame after the hit was read and lasted an eighth of a second" and "the hat, another entity, blinked with it" count white frames and fail |
-| Smoke that starts higher: `.with_offset(Vec3::Y * 0.2)` → `.with_offset(Vec3::Y * 1.0)` | The puff starts a metre over the dead dummy. Not run: `burst_on_death` adds the offset to the entity's place; the check "the third hit killed it: one groan, one puff of smoke where it stood" looks within 25 cm of 0.2 m up and fails |
+| A flash in red: `FlashOnHit::new(WHITE, FLASH),` on the front dummy → `FlashOnHit::new(Color(255, 0, 0), FLASH),` | The dummy blinks red, its hat still white. 17 passed, 2 failed: "each flash began the frame after the hit was read and lasted an eighth of a second" and "the hat, another entity, blinked with it", which count white frames |
+| Smoke that starts higher: `.with_offset(Vec3::Y * 0.2)` → `.with_offset(Vec3::Y * 1.0)` | The puff starts a metre over the dead dummy. 18 passed, 1 failed: "the third hit killed it: one groan, one puff of smoke where it stood", which looks within 25 cm of 0.2 m up |
 
 ### Uses
 

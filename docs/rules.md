@@ -875,7 +875,11 @@ Every example in which `rules::` is found (looked for by `tools/doc-page.py inde
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`blast`](blast/example.md#the-blast-example) | `rules::` at `examples/blast/src/lib.rs` line 235 | Health, resistance and the push for its dummies, and barrels that burst when they die |
+| [`playground`](blender/playground.md#the-playground-example) | `rules::` at `examples/playground/src/lib.rs` line 124 | Registers seven rules, so that all of them are typed in Blender |
+| [`thicket`](rules/thicket.md#the-thicket-example) | `rules::` at `examples/thicket/src/lib.rs` line 135 | The game of this page: a rule at a time |
 
 ## What it costs
 

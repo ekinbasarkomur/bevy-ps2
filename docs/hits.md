@@ -189,15 +189,14 @@ that question (whose part it is), `sides.sends(attacker, target)` the second.
 
 ### Try changing
 
-The first rows were run; the last follow from `target_of` in
-`crates/bevy_ps2/src/damage.rs`, which every hit passes through.
+Every hit passes through `target_of` in `crates/bevy_ps2/src/damage.rs`, which asks.
 
 | Change | What you see | What the checks report |
 |---|---|---|
 | `examples/projectiles/src/lib.rs`: the `Team(1)` of the muzzles taken out, and with it their gate | The balls of the first lane stop at the friend, which is hurt like anybody | 13 passed, 4 failed: "three balls stopped at the first dummy and took all of its health", "the dummy behind it and the friend on the muzzle's team were not hit", "the third hit killed it, and the message names the muzzle", "each ball stopped at the dummy's near side" |
 | `examples/hitboxes/src/lib.rs`: the fencer's `.owned_by(fencer),` taken out | The same dummies are hurt; the messages name no attacker | 11 passed, 1 failed: "three hits of 10 took the front dummy's 25 health, and it ..." |
-| Not run: a gate on the blade's own entity instead of on its owner | Nothing changes: with an owner, only the owner's gate is asked (`target_of` is given the attacker) | |
-| Not run: a gate on the attacker and none on the target | The target is hit: the function is asked only when both have one | |
+| `examples/hitboxes/src/lib.rs`: `HitGate`s with the same number on the dummies and on the blade (`BladeEdge`), none on the fencer | Nothing changes: with an owner, only the owner's gate is asked (`target_of` is given the attacker) | All 12 pass |
+| The same: a gate on the fencer and none on the dummies | The dummies are hit: the function is asked only when both have one | All 12 pass. With one on the dummies too, 8 passed, 4 failed: the fencer's hits are gone |
 
 ### Common mistakes
 

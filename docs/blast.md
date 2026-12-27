@@ -292,7 +292,7 @@ give the blast a kind of its own and look at `hit.damage.kind`.
 | `edge` | `.with_edge(share)` | 0: it falls to nothing | The share of the damage left at `radius`, 0 to 1 |
 | `falloff` | `.with_falloff(..)` | `Falloff::Linear` | The shape of the way down between `inner` and `radius` |
 | `filter` | `.with_filter(..)` | every collider that is not a trigger | Which colliders it hits |
-| `owner` | `.owned_by(entity)` | none: the blast's own entity attacks | Who attacks; it and its team are spared |
+| `owner` | `.owned_by(entity)` | none: the blast's own entity attacks | Who attacks: it is spared, and so is whom its `HitGate` refuses (with the library: its `Team`) |
 | `hurts_owner` | `.hurting_owner()` | off | The owner is hurt too |
 | `spare` | `.sparing(entity)` | none | One target that is not hurt |
 | `walls` | `.blocked_by_walls()` | `BlastWalls::OFF` | Whether the level's walls shelter |

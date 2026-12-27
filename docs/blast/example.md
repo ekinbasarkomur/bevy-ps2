@@ -248,6 +248,7 @@ pages have more, part by part.
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 400 |
 | [Setup and teardown of one object](../lifecycle/objects.md) | `Added` at `src/lib.rs` line 377 |
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 276; `Camera3d` at line 352 |
+| [Rules are yours: health, damage and death](../rules.md) | `rules::` at `src/lib.rs` line 235 |
 | [Health and damage](../rules/health.md#health-and-damage) | `Health` at `src/lib.rs` line 274; `Damage` at line 78; `Hurt` at line 199; `Died` at line 200; `HitLanded` at line 198 |
 | [The `Health` and `Invulnerable` properties](../rules/health.md#the-health-and-invulnerable-properties) | `"Health"` at `make-assets.py` line 15 |
 | [A push: `KnockOnHit`](../rules/pushes-and-deaths.md#a-push-knockonhit) | `KnockOnHit` at `src/lib.rs` line 284; `.with_knock` at line 78 |
