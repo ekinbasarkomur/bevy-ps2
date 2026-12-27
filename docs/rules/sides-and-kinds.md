@@ -135,10 +135,13 @@ body made of parts once, by its **nearest** part; the scale of that part is appl
 
 ### Try changing
 
-| Change | What happens |
-|---|---|
-| Not run: `HurtScale(0.0)` on a shield | Hits on the shield reach the enemy as `HitLanded` with a damage of 0. `Hurt` is sent with nothing taken, and the safe time starts (`Health::take`) |
-| Not run: `HurtScalePlugin` taken out | Every part counts as 1: nobody reads the component |
+Run on `examples/playground`, whose guard has a head with `HurtScale` 2
+(`./x pc playground --test`, 23 checks):
+
+| Change | What happens | What the checks report |
+|---|---|---|
+| The head's scale becomes 0, a shield | Hits on it reach the guard as `HitLanded` with a damage of 0. `Hurt` is sent with nothing taken, and the safe time starts (`Health::take`): he blinks at each cut and never dies | 20 passed, 3 failed: his death, the groan, his coming back |
+| `src/lib.rs`: `HurtScalePlugin` taken out | Every part counts as 1: nobody reads the component | 22 passed, 1 failed: "its 2 of damage counted twice there: the third cut killed a guard with 10". It dies at the fifth |
 
 ### Common mistakes
 
@@ -371,6 +374,18 @@ Float.
 
 `HurtScale = 2` becomes `HurtScale(2.0)` on the part's entity.
 
+### Example
+
+The guard's head in [`examples/playground`](../blender/playground.md):
+
+From `examples/playground/make-assets.py`, lines 183-185:
+
+```python
+level.box("Head", (-0.18, -0.18, -0.18), (0.18, 0.18, 0.18), (235, 200, 160), at=(0, 0.85, 0), parent=guard, extras={
+    "Collider": 0.2, "Layers": TARGET, "Mask": 0, "Hurtbox": "Guard", "HurtScale": 2.0,
+})
+```
+
 ### The same from code
 
 In outline (not from an example): `HurtScale(2.0)` beside a `Hurtbox::of(enemy)`
@@ -384,13 +399,15 @@ with `rules::part::properties(&mut app)`; `HurtScale::from_property` in
 
 ### Try changing
 
-Not run. Each row follows from `HurtScale::from_property` and `scale_parts`.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard's `Head`, which has `HurtScale` 2. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `HurtScale` missing | 1: the damage as it is |
-| `HurtScale = 0` | Hits on the part reach the owner with a damage of 0 |
-| `HurtScale = -1` | The owner *gains* health from a hit on the part, past its whole: `Health::take` does not stop a negative amount |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `HurtScale` taken out | 1: a cut takes 2 and not 4 | 22 passed, 1 failed: "its 2 of damage counted twice there: the third cut killed a guard with 10". It dies at the fifth |
+| `"HurtScale": 0` | Hits on the head reach the guard with a damage of 0: he blinks and sparks, and never dies | 20 passed, 3 failed: his death, the groan and the smoke, his coming back |
+| `"HurtScale": -1` | A cut *gives* the guard health, past his whole: `Health::take` does not stop a negative amount. The build warns `LVL_Playground: object 'Head': 'HurtScale' is -1, outside 0 to 100`. | 19 passed, 4 failed: the same three, and the blink and the sparks, which a hit of less than nothing does not set off |
 
 ### Used in
 
@@ -398,7 +415,9 @@ Every example in which `"HurtScale"` is found (looked for by `tools/doc-page.py 
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"HurtScale"` at `examples/playground/make-assets.py` line 184 | On the guard's head: 2 |
 
 ### Limits and messages
 

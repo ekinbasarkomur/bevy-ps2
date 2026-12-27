@@ -315,8 +315,9 @@ fn sound_on_hit(world: &mut World, state: &mut State, _: Duration) {
 
 /// Plays a sound each time the entity's animation plays through the event of this
 /// name: a footstep, the swish of a swing. The entity is the one with the
-/// [`AnimationPlayer`](crate::AnimationPlayer), and it needs
-/// [`AnimationEvents`](crate::AnimationEvents) for its events to be sent at all.
+/// [`AnimationPlayer`](crate::AnimationPlayer) or anything under it (an object of the
+/// figure, where a property from Blender puts this component). The one with the player
+/// needs [`AnimationEvents`](crate::AnimationEvents) for its events to be sent at all.
 ///
 /// ```ignore
 /// commands.entity(hero).insert((
@@ -333,7 +334,7 @@ pub struct SoundOnEvent {
     /// [`Scenes::add_animation_event`]. Of whichever animation the player plays.
     pub event: Cow<'static, str>,
     pub cue: Cue,
-    /// Whose events, when not this entity's own.
+    /// Whose events, when not this entity's own or those of the figure it is a part of.
     pub of: Option<Entity>,
     /// How many times it has played.
     pub played: u32,
@@ -357,6 +358,16 @@ impl SoundOnEvent {
     }
 }
 
+/// Whether the events of `figure` are those `entity` answers: the ones of `of`, or
+/// else its own or those of the figure it is a part of.
+#[inline]
+fn is_about(figure: Entity, entity: Entity, of: Option<Entity>, parents: &Query<&ChildOf>) -> bool {
+    match of {
+        Some(of) => of == figure,
+        None => crate::hitbox::is_under(entity, figure, parents),
+    }
+}
+
 fn enlist_sound_on_event(mut world: DeferredWorld, _: HookContext) {
     jobs::enlist::<SoundOnEvent>(&mut world, sound_on_event);
 }
@@ -365,6 +376,7 @@ type EventSounds<'w, 's> = (
     MessageReader<'w, 's, AnimationEvent>,
     Res<'w, Scenes>,
     Query<'w, 's, (Entity, &'static mut SoundOnEvent)>,
+    Query<'w, 's, &'static ChildOf>,
     ResMut<'w, Audio>,
     Local<'s, Rng>,
 );
@@ -373,12 +385,12 @@ fn sound_on_event(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<EventSounds>(
         world,
         state,
-        |(mut events, scenes, mut sounds, mut audio, mut chance)| {
+        |(mut events, scenes, mut sounds, parents, mut audio, mut chance)| {
             for event in events.read() {
                 let name = scenes.event_name(event);
                 for (entity, mut sound) in &mut sounds {
-                    if sound.of.unwrap_or(entity) == event.entity
-                        && sound.event == name
+                    if sound.event == name
+                        && is_about(event.entity, entity, sound.of, &parents)
                         && sound.cue.play(&mut audio, &mut chance).is_some()
                     {
                         sound.played += 1;
@@ -595,9 +607,9 @@ pub struct BurstOnEvent {
     pub effect: Entity,
     /// Particles an event.
     pub count: u32,
-    /// Where the burst starts, when not at the entity whose events these are.
+    /// Where the burst starts, when not at this entity (or at `of`, if that is set).
     pub at: Option<Entity>,
-    /// Whose events, when not this entity's own.
+    /// Whose events, when not this entity's own or those of the figure it is a part of.
     pub of: Option<Entity>,
     /// How many bursts it has started.
     pub bursts: u32,
@@ -637,6 +649,7 @@ type EventBursts<'w, 's> = (
     MessageReader<'w, 's, AnimationEvent>,
     Res<'w, Scenes>,
     Query<'w, 's, (Entity, &'static mut BurstOnEvent)>,
+    Query<'w, 's, &'static ChildOf>,
     Query<'w, 's, &'static GlobalTransform>,
     Query<'w, 's, &'static mut Emitter>,
 );
@@ -645,14 +658,14 @@ fn burst_on_event(world: &mut World, state: &mut State, _: Duration) {
     jobs::with::<EventBursts>(
         world,
         state,
-        |(mut events, scenes, mut bursts, places, mut emitters)| {
+        |(mut events, scenes, mut bursts, parents, places, mut emitters)| {
             for event in events.read() {
                 let name = scenes.event_name(event);
                 for (entity, mut burst) in &mut bursts {
-                    let ours = burst.of.unwrap_or(entity);
-                    if ours != event.entity || burst.event != name {
+                    if burst.event != name || !is_about(event.entity, entity, burst.of, &parents) {
                         continue;
                     }
+                    let ours = burst.of.unwrap_or(entity);
                     let (Ok(place), Ok(mut emitter)) = (
                         places.get(burst.at.unwrap_or(ours)),
                         emitters.get_mut(burst.effect),
@@ -1200,6 +1213,27 @@ mod tests {
         // Nothing more without a hit.
         frame(&mut world, FRAME);
         assert_eq!(played(&world), [1, 1, 1]);
+    }
+
+    #[test]
+    fn an_event_is_answered_by_the_figure_and_by_every_object_under_it() {
+        let mut world = World::new();
+        // What a scene from Blender is: the root with the player, objects under it.
+        let figure = world.spawn_empty().id();
+        let arm = world.spawn(ChildOf(figure)).id();
+        let hand = world.spawn(ChildOf(arm)).id();
+        let other = world.spawn_empty().id();
+        let about = |world: &mut World, entity: Entity, of: Option<Entity>| {
+            let mut state = bevy_ecs::system::SystemState::<Query<&ChildOf>>::new(world);
+            is_about(figure, entity, of, &state.get(world).unwrap())
+        };
+        for part in [figure, arm, hand] {
+            assert!(about(&mut world, part, None));
+        }
+        assert!(!about(&mut world, other, None));
+        // `of` says whose, whoever stands where.
+        assert!(about(&mut world, other, Some(figure)));
+        assert!(!about(&mut world, hand, Some(other)));
     }
 
     #[test]

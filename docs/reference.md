@@ -3705,7 +3705,9 @@ commands.spawn((Collider::sphere(0.4).with_layers(COIN, 0), Transform::from_xyz(
 An object with a `Trigger` custom property in Blender arrives with a `Collider` whose
 `trigger` is set: a box as large as the object (an empty: one metre each way from its
 middle; a mesh: the box around the mesh, which is not drawn), times the object's scale.
-`Trigger` = `sphere` makes a ball; `Layers` and `Mask` properties set the layers.
+`Trigger` = `sphere` makes a ball; `Layers` and `Mask` properties set the layers. One
+with `Collider` = a radius gets a solid ball, with `ColliderHalf` beside it a box, once the
+game has said `app.property::<Collider>("Collider")`.
 
 ### `Shape`
 
@@ -4302,15 +4304,16 @@ commands.entity(blade_hitbox).insert(SoundOnHit::new(sounds.ring).when(HitWhen::
 
 #### `SoundOnEvent`
 
-Component: plays a sound each time the entity's animation plays through the event of
-this name ([`AnimationEvent`](#animationevent)). The entity is the one with the
-[`AnimationPlayer`](#animationplayer); it needs [`AnimationEvents`](#animationevents).
+Component: plays a sound each time the animation of the entity's figure plays through the
+event of this name ([`AnimationEvent`](#animationevent)). The entity is the one with the
+[`AnimationPlayer`](#animationplayer), which needs [`AnimationEvents`](#animationevents), or
+anything under it: an object of the figure that got the component from Blender.
 
 | Field | |
 |---|---|
 | `event: Cow<'static, str>` | The event's name, in whichever animation |
 | `cue: Cue` | The sound |
-| `of: Option<Entity>` | Whose events, when not its own |
+| `of: Option<Entity>` | Whose events, when not those of its own figure |
 | `played: u32` | How many times it has played |
 
 `SoundOnEvent::new("Step", cue)`, `.of(entity)`.
@@ -4353,8 +4356,9 @@ commands.entity(enemy).insert(BurstOnHit::new(sparks, 8));
 
 #### `BurstOnEvent`
 
-Component: starts particles each time the entity's animation plays through the event
-of this name: dust at a foot. Fields `event`, `effect`, `count`, `at: Option<Entity>`
+Component: starts particles each time the animation of the entity's figure plays through
+the event of this name: dust at a foot. As with [`SoundOnEvent`](#soundonevent) the entity
+is the figure or anything under it. Fields `event`, `effect`, `count`, `at: Option<Entity>`
 (where the burst starts, when not at the entity itself: a foot), `of`, `bursts`.
 `BurstOnEvent::new("Step", effect, count)`, `.at(entity)`, `.of(entity)`.
 

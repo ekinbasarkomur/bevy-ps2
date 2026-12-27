@@ -221,6 +221,7 @@ words looked for are the ones in this sentence):
 | [`layers`](animation/layers.md#the-layers-example) | `AnimationPlayer` at `examples/layers/src/lib.rs` line 178; `.animation` at line 186 | Five players started in the same frame, four on "Walk" and one on "Aim" |
 | [`levels`](levels/example.md#the-levels-example) | `AnimationPlayer` at `examples/levels/src/lib.rs` line 335 | Not played: the level's player is only asked for the entity of the object "Hut" |
 | [`occluders`](occluders.md#the-occluders-example) | `AnimationPlayer` at `examples/occluders/src/lib.rs` line 628; `.animation` at line 633 | A reed that sways behind a block |
+| [`playground`](blender/playground.md#the-playground-example) | `AnimationPlayer` at `examples/playground/src/lib.rs` line 241; `.animation` at line 246 | The machine that swings: any figure that arrives has its first animation started |
 | [`puppet`](animation/bones.md#the-puppet-example) | `AnimationPlayer` at `examples/puppet/src/lib.rs` line 137; `.animation` at line 181 | The viewer: steps through the fish's three animations, with speed and pause |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `AnimationPlayer` at `examples/ragdoll/src/lib.rs` line 506; `.animation` at line 515 | The standing pose the figure gets up into |
 | [`reactions`](hits/reactions.md#the-reactions-example) | `AnimationPlayer` at `examples/reactions/src/lib.rs` line 476; `.animation` at line 480 | A walker whose steps make a sound |
@@ -351,6 +352,7 @@ this sentence):
 | [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `.animation` at `examples/hitboxes/src/lib.rs` line 290 | "Slash" |
 | [`layers`](animation/layers.md#the-layers-example) | `.animation` at `examples/layers/src/lib.rs` line 186 | `Walk`, `Aim` and `Breathe`, written by its script; a missing one stops the game with a message |
 | [`occluders`](occluders.md#the-occluders-example) | `.animation` at `examples/occluders/src/lib.rs` line 633 | "Sway" |
+| [`playground`](blender/playground.md#the-playground-example) | `.animation` at `examples/playground/src/lib.rs` line 246 | The same: number 0, over and over |
 | [`puppet`](animation/bones.md#the-puppet-example) | `.animation` at `examples/puppet/src/lib.rs` line 181 | `Idle`, `Swim` and `Roll` on `CH_Lumen`, listed with `scenes.animations` |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `.animation` at `examples/ragdoll/src/lib.rs` line 515 | "Stand" |
 | [`reactions`](hits/reactions.md#the-reactions-example) | `.animation` at `examples/reactions/src/lib.rs` line 480 | "Walk" |

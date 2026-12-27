@@ -376,6 +376,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`blast`](blast/example.md#the-blast-example) | `Blast` at `examples/blast/src/lib.rs` line 78; `Blasted` at line 201; `BlastHit` at line 202; `Falloff` at line 87 | The bomb among dummies at measured distances, the patch it leaves, and the blasts of the blade, the rockets and the barrels |
+| [`playground`](blender/playground.md#the-playground-example) | `Blast` at `examples/playground/src/lib.rs` line 109 | Registered as a property: the thorns, a blast that goes off every half second |
 | [`thicket`](rules/thicket.md#the-thicket-example) | `Blast` at `examples/thicket/src/kinds/gardener.rs` line 37; `Blasted` at `examples/thicket/src/lib.rs` line 363; `Falloff` at `examples/thicket/src/kinds/sporepod.rs` line 50 | The embers of a jar (fire, sheltered by the hedge) and a spore pod's burst, whole to its edge; `record` keeps every `Blasted` |
 
 ## A blast that goes on: a burning patch

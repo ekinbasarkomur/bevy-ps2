@@ -28,11 +28,9 @@ On this page:
 - [Properties that belong elsewhere](#properties-that-belong-elsewhere): `Player`,
   `GroundProbe` and `Lift`.
 
-**No example sets a character up this way yet.** The code on this page is therefore
-quoted from the engine itself and from its unit tests (which are compiled and run with
-`cargo test -p bevy_ps2`), and the rows that were run were run on `examples/motor` with
-the properties handed over in code, which goes through the same rule as a level from
-Blender.
+The example is the hero of [`examples/playground`](../blender/playground.md), whose code
+never names him. Some code on this page is quoted from the engine itself and from its unit
+tests (which are compiled and run with `cargo test -p bevy_ps2`).
 
 ## How a property becomes a character
 
@@ -145,20 +143,27 @@ it, or call `walk` on it yourself.
 
 ### Example
 
-No example's level has it yet. In Blender, a small character that jumps high would
-read:
+The hero of [`examples/playground`](../blender/playground.md), an empty at its feet with
+every property of this page:
 
-```text
-Character = on
-Radius    = 0.25
-Height    = 1.2
-Step      = 0.2
-Jump      = 9.0
+From `examples/playground/make-assets.py`, lines 205-211:
+
+```python
+hero = level.node("Hero", (0, 0, 2), extras={
+    "Character": True, "Radius": 0.25, "Height": 1.6, "Step": 0.45, "Jump": 6.0,
+    "MoveIntent": True, "WalkSpeed": 3.0, "RunSpeed": 5.0, "FaceMovement": 6.0,
+    "Momentum": True, "Acceleration": 12.0, "Deceleration": 18.0, "AirControl": 0.3,
+    "Player": 1, "MoveRelativeTo": "Camera", "WalkOn": True,
+    "Collider": 0.3, "Layers": HERO, "Mask": 0, "Health": 5, "Invulnerable": 0.4,
+})
 ```
 
-The engine's own test hands exactly these to the rule and compares what comes out:
+![The add-on's panel for the hero, with the group Characters](../images/playground/hero.png)
 
-From `crates/bevy_ps2/src/collide.rs`, lines 1780-1796:
+The engine's own test hands five others to the rule (`Radius` 0.25, `Height` 1.2, `Step` 0.2,
+`Jump` 9) and compares what comes out:
+
+From `crates/bevy_ps2/src/collide.rs`, lines 1839-1855:
 
 ```rust
 let all = Properties(alloc::vec![
@@ -244,17 +249,17 @@ impl crate::FromProperty for Character {
 
 ### Try changing
 
-The two rows marked "run" were run on `examples/motor` (16 checks), with its patrol
-made from properties as described under
-[the `MoveIntent` family](#try-changing-1) and these added to its list. The others
-follow from `Character::from_property` above.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Run: `Character` = 1 with `Jump` = 0 | It walks its round and never leaves the ground where it should hop | 15 passed, 1 failed: "it hopped once a lap and landed from each hop and each drop" |
-| Run: `Character` = 1 with `Step` = 0.05 | It still climbs its ramp and makes its round, but the count of its hops and landings no longer fits | 15 passed, 1 failed: "it hopped once a lap and landed from each hop and each drop" |
-| `Character` = 0, or `off` | No `Character`: `is_on` is false. With a `MoveIntent` on the object the character is the usual one all the same, which `MoveIntent` brings |  |
-| `Height = tall` (text) | The usual height: `all.number` gives nothing for text |  |
+| `"Character": False` | The usual body, which `MoveIntent` brings: the kerb is a wall to it, it is wider and taller, and it jumps 1.3 metres high. The four numbers are not read | 19 passed, 4 failed: "the hero stepped up on the kerb of 0.4 metres (its Step is 0.45)", "the wall stopped it a quarter of a metre off, its Radius", "under the roof its head stopped the jump: 2.2 metres less its Height of 1.6", "in the open a Jump of 6 carried it 0.9 metres up" |
+| `"Radius": -1` | No width at all: the wall does not stop it. The build warns `LVL_Playground: object 'Hero': 'Radius' is -1, below 0`. | 21 passed, 2 failed: "the wall stopped it a quarter of a metre off, its Radius", and one of the guard, because the script ends on another frame |
+| `"Height": "tall"` | The usual height, 1.7: `all.number` gives nothing for text. The build warns `'Height' should be a number, and is the text 'tall'`. | 22 passed, 1 failed: "under the roof its head stopped the jump: 2.2 metres less its Height of 1.6" |
+| `Step` taken out | The usual step: the kerb of 0.4 metres is a wall to it | 22 passed, 1 failed: "the hero stepped up on the kerb of 0.4 metres (its Step is 0.45)" |
+| `"Jump": 0` | It never leaves the ground | 20 passed, 3 failed: the two hops, and the pace in the air |
 
 ### Common mistakes
 
@@ -275,9 +280,9 @@ Every example in which `"Character"`, `"Radius"`, `"Height"` or `"Step"` is foun
 for by `tools/doc-page.py index` in every example's code, asset scripts and asset files;
 the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Character"` at `examples/playground/make-assets.py` line 206; `"Radius"` at line 206; `"Height"` at line 206; `"Step"` at line 206 | The hero: a quarter of a metre wide each way, 1.6 tall, up a step of 0.45 |
 
 ### Limits and messages
 
@@ -286,10 +291,8 @@ No example shows this yet.
   registered: the property stays in the entity's `Properties` and nothing reads it.
 - The rule acts when the entity is given its properties (at the spawn). To change a
   character later, change the component.
-- In a game with a list file, a number below 0 here does not give a warning: the
-  build's check stops with `KeyError: 'max'` (a fault in `tools/props.py`, which
-  expects a largest value wherever there is a smallest). Keep these numbers at 0 or
-  more.
+- In a game with a [list file](../workflow/checks.md#the-list-file) the build warns about a
+  number below 0 (`'Radius' is -1, below 0`).
 
 ## The `MoveIntent`, `WalkSpeed`, `RunSpeed` and `CrouchSpeed` properties
 
@@ -326,7 +329,8 @@ it finds the floor and stands. Which level it walks on is found as for any `Move
 
 ### Example
 
-No example's level has it yet. The guard at the top of this page reads, in Blender:
+The hero of `examples/playground` is quoted [above](#example): `"MoveIntent": True`,
+`"WalkSpeed": 3.0`, `"RunSpeed": 5.0`. The guard at the top of this page reads, in Blender:
 
 ```text
 MoveIntent  = on
@@ -415,6 +419,13 @@ Value::Number(6.0)), (String::from("CrouchSpeed"), Value::Number(1.5)),
 | `MoveIntent` = 0 | The switch is off: no `MoveIntent`, the patrol stands where it was spawned | No verdict: the checking system waits for a patrol with a `MoveIntent`, and the time limit ends the run |
 | The two `.property::<..>(..)` calls taken out | The same: the names mean nothing to the game, the values wait in `Properties` | No verdict: the checking system waits for a patrol with a `MoveIntent`, and the time limit ends the run |
 
+On the hero of `examples/playground` (23 checks):
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"WalkSpeed": "fast"` | The usual 4 metres a second instead of 3. The build warns `LVL_Playground: object 'Hero': 'WalkSpeed' should be a number, and is the text 'fast'`. | 20 passed, 3 failed: the camera and the drone are left behind a little farther |
+| `"MoveIntent": False` | It still walks, at the usual 4: `FaceMovement` and `Momentum` beside it bring a `MoveIntent` of their own. To make a statue, take those out as well | The same three |
+
 ### Common mistakes
 
 - **Nobody moves**: the rule was not registered; or two loaded levels have collision
@@ -434,9 +445,8 @@ asset files; the words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `"RunSpeed"` at `examples/city/src/kinds/player.rs` line 31 | Not from Blender: a field of the player's kind has the same name |
+| [`playground`](../blender/playground.md#the-playground-example) | `"MoveIntent"` at `examples/playground/make-assets.py` line 207; `"WalkSpeed"` at line 207; `"RunSpeed"` at line 207 | The hero: 3 metres a second, 5 when he runs |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `"WalkSpeed"` at `examples/workflow/make-assets.py` line 285 | A wrong object: a field of the guard on a crate, which the build reports |
-
-No example shows this yet.
 
 ### Limits and messages
 
@@ -475,7 +485,7 @@ written `.property::<FaceMovement>("FaceMovement")`. What it does is under
 
 ### Example
 
-No example's level has it yet. In Blender: `FaceMovement = 6.0`. The engine's test:
+The hero of `examples/playground` has `"FaceMovement": 6.0` ([quoted above](#example)). The engine's test:
 
 From `crates/bevy_ps2/src/motor.rs`, lines 1806-1812:
 
@@ -518,16 +528,18 @@ impl crate::FromProperty for FaceMovement {
 
 ### Try changing
 
-The first row was run on `examples/motor` with the edit described under
-[the `MoveIntent` family](#try-changing-1); the others follow from
-`FaceMovement::from_property` above.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero, who has 6. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Run: `FaceMovement` = 6.0, in the list | It turns at 6 radians a second, as the component in the code did | All 16 pass |
-| A ticked box, or 1 | The usual 10 radians a second |  |
-| 0, an unticked box or `off` | No `FaceMovement`: it slides about facing one way |  |
-| A number below 0 | The usual 10: only a number above 0 is taken as a speed |  |
+| `"FaceMovement": True`, a ticked box, or `-4` | The usual 10 radians a second: only a number above 0 that is not 1 is taken as a speed | 22 passed, 1 failed: "it turned the way it went, 6 radians a second at most" |
+| `"FaceMovement": 0` | No `FaceMovement`: it slides about facing one way | The same one |
+
+On `examples/motor`, with the edit described under
+[the `MoveIntent` family](#try-changing-1), `FaceMovement` = 6.0 is the same as the component
+in its code: all 16 pass.
 
 ### Common mistakes
 
@@ -543,9 +555,9 @@ Every example in which `"FaceMovement"` is found (looked for by `tools/doc-page.
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"FaceMovement"` at `examples/playground/make-assets.py` line 207 | The hero: 6 radians a second |
 
 ## The `Momentum`, `Acceleration`, `Deceleration` and `AirControl` properties
 
@@ -577,7 +589,8 @@ once the game has written `.property::<Momentum>("Momentum")`.
 
 ### Example
 
-No example's level has it yet. In Blender:
+The hero of `examples/playground` has all four ([quoted above](#example)). A character with
+two of them:
 
 ```text
 Momentum     = on
@@ -643,17 +656,19 @@ for the one that reads them ([what that costs](moves.md#what-it-costs)).
 
 ### Try changing
 
-The first row was run on `examples/motor` with the edit described under
-[the `MoveIntent` family](#try-changing-1) (and `.property::<bevy_ps2::Momentum>("Momentum")`
-registered); the others follow from `Momentum::from_property` above and
-`Momentum::towards` in the same file.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero, who has 12, 18 and 0.3. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| Run: `Momentum` = 1 added to the list | The patrol starts and stops over a moment instead of at once, and still makes every hop of its round | All 16 pass |
-| `AirControl = 0` | It cannot change its way in the air: both rates are multiplied by 0 there |  |
-| `Acceleration = 0` | It never gets going: no speed is gained |  |
-| `Momentum = 0` | No `Momentum`: it is at its speed at once |  |
+| `"AirControl": 0` | It cannot change its way in the air: both rates are multiplied by 0 there, so it lands farther on | 19 passed, 4 failed: "its pace built up by 12 and fell by 18 metres a second each second, in the air by 0.3 of it", and the camera and the drone, which come later |
+| `"Acceleration": 0` | It never gets going: no speed is gained. It turns on the spot | 15 passed, 8 failed: everything it should have walked to |
+| `"Momentum": 0` | No `Momentum`: it is at its speed at once | 22 passed, 1 failed: the pace |
+
+On `examples/motor`, with the edit described under
+[the `MoveIntent` family](#try-changing-1) and `.property::<bevy_ps2::Momentum>("Momentum")`
+registered, `Momentum` = 1 lets the patrol start and stop over a moment: all 16 pass.
 
 ### Common mistakes
 
@@ -668,9 +683,9 @@ Every example in which `"Momentum"`, `"Acceleration"`, `"Deceleration"` or `"Air
 is found (looked for by `tools/doc-page.py index` in every example's code, asset scripts
 and asset files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Momentum"` at `examples/playground/make-assets.py` line 208; `"Acceleration"` at line 208; `"Deceleration"` at line 208; `"AirControl"` at line 208 | The hero: 12 up, 18 down, 0.3 of it in the air |
 
 ## The `MoveRelativeTo` property
 
@@ -705,8 +720,8 @@ faces.
 
 ### Example
 
-No example's level has it yet. In Blender, on the player's empty, with a camera object
-called `Camera` in the same collection:
+The hero of `examples/playground` has it ([quoted above](#example)). In Blender, on the
+player's empty, with a camera object called `Camera` in the same collection:
 
 ```text
 MoveRelativeTo = Camera
@@ -778,19 +793,19 @@ impl crate::FromScene for MoveRelativeTo {
 
 ### Try changing
 
-Not run: each row follows from `MoveRelativeTo::from_scene` above and from
-`InScene::named` and `InScene::entity` in `crates/bevy_ps2/src/properties.rs`; the
-last from `axes` in `crates/bevy_ps2/src/motor.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero, who has `Camera`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| The name of an object that is not in the scene (`Eye`) | No component: forwards stays −z. The game prints `MoveRelativeTo: there is no object called 'Eye'` |
-| Empty text | No component, and no line |
-| A number or a tick box instead of text | No component, and no line: only text names an object |
-| The property missing | No component |
-| The name of an object in *another* scene (a camera spawned in code, a prop) | Not found, with the line above: the rule looks only among the objects of the scene the character is in. Insert the component in code instead |
-| The object named is later despawned | Forwards is the world's −z again; nothing is printed |
-| The name of an ordinary object, not a camera (`Gate`) | Forwards is the way that object faces (its −z), wherever it stands |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"MoveRelativeTo": "Eye"`, a name no object has | No component: forwards is −z, whatever the camera does. The build warns, and the game prints `MoveRelativeTo: there is no object called 'Eye'` | 22 passed, 1 failed: "the stick of controller 1, pushed up, moved it away from the camera" |
+| `"MoveRelativeTo": "Swinger"`, an object of the prop's file | Not found, with the same two lines: the rule looks only among the objects of the hero's own file | The same one |
+| `"MoveRelativeTo": 3` | No component: only text names an object. The build warns `LVL_Playground: object 'Hero': 'MoveRelativeTo' should be text, and is 3`. | 22 passed, 1 failed: "the stick of controller 1, pushed up, moved it away from the camera" |
+| `"MoveRelativeTo": "Wall"`, an ordinary object | Forwards is the way that object faces (its −z), wherever it stands | The same one |
+
+When the object named is despawned later, forwards is the world's −z again (`axes` in
+`crates/bevy_ps2/src/motor.rs`).
 
 ### Common mistakes
 
@@ -806,9 +821,9 @@ Every example in which `"MoveRelativeTo"` is found (looked for by `tools/doc-pag
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"MoveRelativeTo"` at `examples/playground/make-assets.py` line 209 | The hero: `Camera` |
 
 ## The `WalkOn` property
 
@@ -839,7 +854,8 @@ tells the engine's line of sight which level's walls to look through
 
 ### Example
 
-No example's level has it yet. In Blender: `WalkOn = on`. The engine's test places the
+In Blender: `WalkOn = on`. The hero, the drone and the boulder of `examples/playground` have
+it, because the example keeps two levels in memory. The engine's test places the
 rule on two entities of a scene (number 7 in the test) with the property on and off:
 
 From `crates/bevy_ps2/src/level_ref.rs`, lines 165-173:
@@ -894,19 +910,19 @@ impl crate::FromScene for WalkOn {
 
 ### Try changing
 
-Not run on a level; the first two rows are what `examples/motor` shows when a second
-collision is added in code (run, see
-[Try changing](intent.md#try-changing) under Characters moved by intent), the others
-follow from `WalkOn::from_scene` above and `collision_for` in
-`crates/bevy_ps2/src/level_ref.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero. The example loads two levels, `Playground` and a far-off `Annexe`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| Two levels loaded, the property missing | The character stands where it is: no level is found for it |
-| Two levels loaded, `WalkOn` = on | It walks on the level it was placed in |
-| `WalkOn` = 0, unticked or `off` | As missing |
-| On an object of a prop or a character file, which has no collision of its own | The component names that file's scene, which has no collision: the character stands still. Use it on objects of levels |
-| One level loaded, `WalkOn` = on | No difference: it names the level that would be found anyway |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"WalkOn": False` on the hero | No level is found for it: it hangs where it is and never moves | 13 passed, 10 failed: everything the hero should have done |
+| `WalkOn` taken out of the drone | The same for a [`GroundProbe`](../sight/ground.md#the-groundprobe-and-lift-properties): it finds no ground | 22 passed, 1 failed: "it knows how high it is, and the boulder that it is 0.7 metres in the ground" |
+| `src/lib.rs`: only the level `Playground` loaded | No difference: `WalkOn` names the level that would be found anyway | All 23 pass |
+| The same, and `WalkOn` taken out of the hero | Still no difference: there is one level | All 23 pass |
+
+On an object of a prop or a character file the component names that file, which has no
+collision: the character stands still. Use it on objects of levels.
 
 ### Common mistakes
 
@@ -922,9 +938,9 @@ Every example in which `"WalkOn"` is found (looked for by `tools/doc-page.py ind
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"WalkOn"` at `examples/playground/make-assets.py` line 209 | The hero, the drone and the boulder: the example keeps two levels in memory |
 
 ## Properties that belong elsewhere
 

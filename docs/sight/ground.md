@@ -185,6 +185,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`guards`](guards.md#the-guards-example) | `GroundProbe` at `examples/guards/src/lib.rs` line 683 | The crate that settles on the ramp, and the drone's shadow |
+| [`playground`](../blender/playground.md#the-playground-example) | `GroundProbe` at `examples/playground/src/lib.rs` line 122 | Registered as a property, for the drone and the boulder |
 
 ### What it costs
 
@@ -226,10 +227,14 @@ A [`GroundProbe`](../reference.md#groundprobe) on the object's entity, and with 
 
 ### Example
 
-No example has it in a level yet. In Blender, on an empty over a slope, it would read:
+The boulder of [`examples/playground`](../blender/playground.md), whose foot is under the
+ground:
 
-```text
-GroundProbe = 5     Lift = 0.5
+From `examples/playground/make-assets.py`, lines 221-222:
+
+```python
+# Sunk 0.7 metres into the ground: found only because its look down begins higher up.
+level.box("Boulder", (-0.6, -0.6, -0.6), (0.6, 1.0, 0.6), STONE, at=(-1.5, -0.7, -2), extras={"GroundProbe": 0.5, "Lift": 0.9, "WalkOn": True})
 ```
 
 and the game registers it once: `app.property::<GroundProbe>("GroundProbe")`.
@@ -266,20 +271,25 @@ From `examples/guards/src/lib.rs`, lines 683-683:
 
 ### Try changing
 
-These follow from `GroundProbe::from_property` and `probe` in `sight.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the drone, whose probe reaches 5 metres, or the boulder, sunk 0.7 metres into the ground with `Lift` 0.9. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `GroundProbe` as a tick box (Boolean) | It arrives as 1: a probe that reaches one metre |
-| `GroundProbe = 0` | A probe that only sees ground between the object's place and `Lift` above it: something sunk into the floor |
-| `GroundProbe = deep` (text) | No component: `value.number()?` gives nothing for text |
-| `Lift` missing | 0.5 |
-| `Lift = -1` | Counts as 0: `probe` takes `lift.max(0.0)` |
-| `Lift` without `GroundProbe` | Nothing: `Lift` is only read beside it |
-| The property on an object, and the game has no `app.property::<GroundProbe>(..)` | Nothing: the value stays in the object's `Properties` and no rule reads it |
+| Change | What you see | What the checks report |
+|---|---|---|
+| Drone: `"GroundProbe": True`, a tick box | It arrives as 1, a probe that reaches one metre: the drone at 1.9 finds no ground. The build warns `LVL_Playground: object 'Drone': 'GroundProbe' should be a number, and is on`. | 22 passed, 1 failed: "it knows how high it is, and the boulder that it is 0.7 metres in the ground" |
+| Drone: `"GroundProbe": "deep"` | No component | The same one |
+| Drone: `WalkOn` taken out | No ground at all: two levels are loaded, and the probe does not know which one is meant | The same one |
+| Boulder: `"GroundProbe": 0` | It still finds its ground: between the object's place and `Lift` above it the line looks as before | All 23 pass |
+| Boulder: `Lift` taken out | 0.5, and the ground is 0.7 above the boulder's place: not found | 22 passed, 1 failed: "it knows how high it is, and the boulder that it is 0.7 metres in the ground" |
+| Boulder: `"Lift": -1` | Counts as 0: not found | The same one |
+| Boulder: `GroundProbe` taken out, `Lift` left | Nothing: `Lift` is only read beside it | The same one |
+| `src/lib.rs`: the line `.property::<GroundProbe>("GroundProbe")` taken out | Nothing: the values stay in the objects' `Properties` | The same one |
 
 ### Common mistakes
 
+- **Two levels are loaded and nothing is found**: the probe looks in the one level there is.
+  With two, put [`WalkOn`](../characters/from-blender.md#the-walkon-property) beside it.
 - **The property does nothing**: the game did not register it.
 - **`found` stays false in the game**: the level has no collision under the object
   (`ColliderMarker` objects or a `COL_` collection:
@@ -291,9 +301,9 @@ Every example in which `"GroundProbe"` or `"Lift"` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"GroundProbe"` at `examples/playground/make-assets.py` line 219; `"Lift"` at line 222 | The drone's height over the ground; the boulder, whose foot is under it |
 
 ### Limits and messages
 

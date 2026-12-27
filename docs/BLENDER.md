@@ -392,6 +392,8 @@ limits.
 
 ## Related chapters
 
+- [A playground set up in Blender alone](blender/playground.md): what to click and what to
+  type for hits, a character, a camera and more, with no code that names an object.
 - [Properties in Blender, components in the game](blender-properties.md): how an object
   gets behaviour from a custom property.
 - [Spawn points, markers and templates](levels/placing.md) and

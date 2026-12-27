@@ -2099,6 +2099,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "playground"
+version = "0.12.0"
+dependencies = [
+ "bevy_app",
+ "bevy_ecs",
+ "bevy_input",
+ "bevy_math",
+ "bevy_ps2",
+ "bevy_time",
+ "bevy_transform",
+ "ps2-rt",
+ "rules",
+]
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

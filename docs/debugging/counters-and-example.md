@@ -262,6 +262,7 @@ words looked for are the ones in this sentence):
 | [`occluders`](../occluders.md#the-occluders-example) | `FrameStats` at `examples/occluders/src/lib.rs` line 488 | The triangles on its screen and in its checks |
 | [`pictures`](../2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 | Reads `frame` (to act and check in fixed frames), `work_micros`, `sprites` and `texts` |
 | [`platformer`](../2d/bodies.md#the-platformer-example) | `FrameStats` at `examples/platformer/src/lib.rs` line 454 | The frame number its script and its checks go by |
+| [`playground`](../blender/playground.md#the-playground-example) | `FrameStats` at `examples/playground/src/lib.rs` line 257 | The frame's number, for the ram's beat and the checks |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `FrameStats` at `examples/projectiles/src/lib.rs` line 287 | The frame number its script and its checks go by |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
 | [`quads`](../first-programs.md#the-quads-example) | `FrameStats` at `examples/quads/src/lib.rs` line 125 | Prints the frame's work and period with its checks, and checks `work_micros` against the period on a console only |

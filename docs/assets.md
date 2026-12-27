@@ -336,6 +336,7 @@ this sentence):
 | [`occluders`](occluders.md#the-occluders-example) | the file `examples/occluders/assets/properties.json` | The list of its properties; the street |
 | [`oops`](troubleshooting.md#the-oops-example) | the file `examples/oops/assets/oops.txt` | A text file, read as bytes with `ps2_rt::fs::asset` |
 | [`pictures`](2d/pictures.md#the-pictures-example) | the file `examples/pictures/assets/hills.qoi` | Three QOI pictures read by full path (`host:hills.qoi`), and one built in with `include_bytes!` |
+| [`playground`](blender/playground.md#the-playground-example) | the file `examples/playground/assets/properties.json` | The list of every name the game registered, written by the build for the Blender add-on |
 | [`puppet`](animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/characters/CH_Lumen.glb` | A character and a level |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | the file `examples/ragdoll/assets/characters/CH_Doll.glb` | The figure that falls |
 | [`rally`](examples/rally.md) | the file `examples/rally/assets/characters/CH_Car.glb` | A circuit, its collision, a car and four props |

@@ -22,6 +22,8 @@ the hub.*
   `app.property::<T>("Name")`, for your own components.
 - [The `Rotate` property](#the-rotate-property).
 - [Your own properties](#your-own-properties).
+- [A playground set up in Blender alone](blender/playground.md), a page of its own: hits, a
+  character, a camera, blasts and pick-ups, all typed in Blender.
 - [Related chapters](#related-chapters).
 
 How the Blender file is laid out and exported is in
@@ -265,6 +267,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `Properties` at `examples/gleamway/src/world.rs` line 85; `Value` at line 85 | Reads the levels' own properties when a level arrives, to furnish it |
 | [`hopper`](examples/hopper.md) | `Properties` at `examples/hopper/src/lib.rs` line 119; `Value` at line 119; `Rotate` at line 462 | The engine's properties beside the game's own `Pickup` and `Goal` |
 | [`lifecycle`](lifecycle/example.md#the-lifecycle-example) | `Rotate` at `examples/lifecycle/src/lib.rs` line 841 | Put on two entities by the code in the middle of the game: from then on the engine turns them |
+| [`playground`](blender/playground.md#the-playground-example) | `Properties` at `examples/playground/src/lib.rs` line 148; `Value` at line 148; `ColliderMarker` at line 411 | Reads two values of its own, and lists every object's properties on the screen and in the log |
 | [`scene`](examples/scene.md) | `Rotate` at `examples/scene/src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 | `SpawnPoint`, `Rotate`, `PropSpawn` and `ColliderMarker` in one small level; the checks query the components |
 | [`workflow`](workflow/example.md#the-workflow-example) | `Properties` at `examples/workflow/src/lib.rs` line 82; `Value` at line 82; `PropSpawn` at line 350 | `Points` reads its value; `PropSpawn` tells which entities are copies of a prop |
 
@@ -442,6 +445,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example) | `FromProperty` at `examples/bumps/src/lib.rs` line 123; `Value` at line 124 | `Opens` = `Door` becomes `OpensDoor`, `Finish` a marker: what each trigger means |
 | [`gleamway`](examples/gleamway.md) | `FromProperty` at `examples/gleamway/src/world.rs` line 84; `Value` at line 85 | `Pickup` and `Goal`, two markers: the game makes glints of the first and the way on of the second |
 | [`hopper`](examples/hopper.md) | `FromProperty` at `examples/hopper/src/lib.rs` line 118; `Value` at line 119 | `Pickup` keeps its number, the script's order of the gems; `Goal` is a marker |
+| [`playground`](blender/playground.md#the-playground-example) | `Value` at `examples/playground/src/lib.rs` line 148 | `Puff` = a colour becomes a particle emitter |
 | [`workflow`](workflow/example.md#the-workflow-example) | `FromProperty` at `examples/workflow/src/lib.rs` line 81; `PropertyComponents` at line 356; `Value` at line 82 | `Points` from a number; and it asks `PropertyComponents` which names the game registered |
 
 ### What it costs
@@ -549,6 +553,7 @@ this sentence):
 | [`gleamway`](examples/gleamway.md) | `"Rotate"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | The same hub, vane and gems as in `scene` and `hopper` |
 | [`hopper`](examples/hopper.md) | `"Rotate"` in `examples/hopper/assets/levels/LVL_Pond.glb` | 1.6 on the beacon's `Vane`, and 2.6 on the gem inside `PROP_Gem`, so every copy of the prop turns |
 | [`levels`](levels/example.md#the-levels-example) | `"Rotate"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | The same hub, vane and gems, in levels that come and go |
+| [`playground`](blender/playground.md#the-playground-example) | `"Rotate"` at `examples/playground/make-assets.py` line 225 | The hub that carries the strip's pin round |
 | [`rally`](examples/rally.md) | `"Rotate"` in `examples/rally/assets/levels/LVL_Circuit.glb` | 1.5 on the empty `Sign`, which also has `PropSpawn` = `Sign`: the prop spawned under it turns |
 | [`scene`](examples/scene.md) | `"Rotate"` in `examples/scene/assets/levels/LVL_Hamlet.glb` | 0.8 on the windmill's `Hub`; a check sees it turn |
 
@@ -682,6 +687,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](examples/gleamway.md) | `.property` at `examples/gleamway/src/lib.rs` line 324; `Properties` at `examples/gleamway/src/world.rs` line 85 | Reads the levels' own properties to furnish a level when it arrives |
 | [`hopper`](examples/hopper.md) | `.property` at `examples/hopper/src/lib.rs` line 164; `Properties` at line 119 | `Pickup` on each gem's empty and `Goal` on the end |
 | [`occluders`](occluders.md#the-occluders-example) | `.property` at `examples/occluders/src/lib.rs` line 303 | `Occluder` and `DrawDistance` on objects of the level |
+| [`playground`](blender/playground.md#the-playground-example) | `.property` at `examples/playground/src/lib.rs` line 98; `.property_with` at line 131; `Properties` at line 148 | 24 names of the engine's and the game's own `Puff`, described for the add-on; the library's come by a call for each rule |
 | [`rope`](rope.md#the-rope-example) | `.property` at `examples/rope/src/lib.rs` line 185 | `Rope`: an object of the level with that property becomes a rope |
 | [`thicket`](rules/thicket.md#the-thicket-example) | `.property` at `examples/thicket/src/lib.rs` line 120 | `Spawner` for the burrow, beside the rules library's own calls (`rules::health::properties(&mut app)` and so on) |
 | [`workflow`](workflow/example.md#the-workflow-example) | `.property` at `examples/workflow/src/lib.rs` line 181; `Properties` at line 82 | `Spawner`, the engine's, and `Points`, its own |

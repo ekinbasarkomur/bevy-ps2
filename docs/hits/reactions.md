@@ -343,6 +343,7 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `SoundOnHit` at `examples/playground/src/lib.rs` line 102; `BurstOnHit` at line 103; `FlashOnHit` at line 104 | Registered as properties: the guard's thud, sparks and blink |
 | [`reactions`](#the-reactions-example) | `SoundOnHit` at `examples/reactions/src/lib.rs` line 300; `BurstOnHit` at line 301; `FlashOnHit` at line 302; `HitWhen` at line 328; `Cue` at line 300 | The front dummy thuds, sparks and blinks at each cut, its hat blinks with it; the fussy one answers only fire of 50 or more; the blade rings as attacker |
 
 ### What it costs
@@ -408,7 +409,8 @@ From `examples/reactions/src/lib.rs`, lines 484-502:
 ```
 
 - The reactions sit on the entity that has the `AnimationPlayer`: the root the scene
-  was spawned under, here `walker`.
+  was spawned under, here `walker`. They may also sit on anything under it, and then need
+  no `.of(..)`: they answer the events of the figure they are part of.
 - `SoundOnEvent::new("StepL", step)`: whenever the animation plays through an event
   called `StepL`, play the cue. The name is the event's, whichever animation it is in:
   `Step` in "Walk" and `Step` in "Run" would both play.
@@ -482,6 +484,7 @@ the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `SoundOnEvent` at `examples/playground/src/lib.rs` line 105; `BurstOnEvent` at line 106; `SoundOnEnter` at line 107 | The machine's swish and dust, the doorway's chime |
 | [`reactions`](#the-reactions-example) | `SoundOnEvent` at `examples/reactions/src/lib.rs` line 493; `BurstOnEvent` at line 494; `SoundOnEnter` at line 416 | Each step of the walker sounds and puffs dust at that foot; the post chimes when the walker comes by |
 
 ### What it costs
@@ -569,6 +572,7 @@ the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `DespawnWhenFinished` at `examples/playground/src/lib.rs` line 108 | The firecracker's emitter, removed when its last particle is gone |
 | [`reactions`](#the-reactions-example) | `DespawnWhenFinished` at `examples/reactions/src/lib.rs` line 426 | A sound and a crate remove themselves |
 
 ### What it costs
@@ -643,17 +647,24 @@ app.property_in_scene::<T>("Name")    made once every object of the scene exists
 
 The second is for the reactions that name something (a sound file, the object with the
 emitter) or need the object's meshes
-([Properties that name other things](../workflow/copies-and-rules.md#properties-that-name-other-things)). The whole list, in
-outline (no example registers these yet):
+([Properties that name other things](../workflow/copies-and-rules.md#properties-that-name-other-things)). All of
+them, with the hits beside them:
 
-```text
-app.property_in_scene::<SoundOnHit>("SoundOnHit")
-   .property_in_scene::<SoundOnEvent>("SoundOnEvent")
-   .property_in_scene::<SoundOnEnter>("SoundOnEnter")
-   .property_in_scene::<BurstOnHit>("BurstOnHit")
-   .property_in_scene::<BurstOnEvent>("BurstOnEvent")
-   .property_in_scene::<FlashOnHit>("FlashOnHit")
-   .property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished");
+From `examples/playground/src/lib.rs`, lines 97-108:
+
+```rust
+// Hits, and what answers them.
+app.property::<Collider>("Collider")
+    .property_in_scene::<Hurtbox>("Hurtbox")
+    .property_in_scene::<Hitbox>("Hitbox")
+    .property::<HitboxWindow>("HitboxWindow")
+    .property_in_scene::<SoundOnHit>("SoundOnHit")
+    .property_in_scene::<BurstOnHit>("BurstOnHit")
+    .property_in_scene::<FlashOnHit>("FlashOnHit")
+    .property_in_scene::<SoundOnEvent>("SoundOnEvent")
+    .property_in_scene::<BurstOnEvent>("BurstOnEvent")
+    .property_in_scene::<SoundOnEnter>("SoundOnEnter")
+    .property::<DespawnWhenFinished<Emitter>>("DespawnWhenFinished")
 ```
 
 All of them travel the same way, said once here and referred to below:
@@ -695,8 +706,9 @@ something enters its collider. The others say how loud, and which event.
 
 ### Where to put it in Blender
 
-On the **object** that should sound: the one that is hit, the root object of an
-animated figure (`SoundOnEvent`), the object with the `Trigger` (`SoundOnEnter`). The
+On the **object** that should sound: the one that is hit; any object of an
+animated figure, its root or an object under it (`SoundOnEvent`); the object with the
+`Trigger` (`SoundOnEnter`). The
 main property is text (String); the volumes are numbers; `SoundEvent` is text.
 
 ### Value and default
@@ -723,12 +735,18 @@ after that.
 
 ### Example
 
-No example's assets carry these yet. On a crate that should clang, and on a figure
-whose left step should sound, it would read:
+The guard, the machine's arm and the doorway of
+[`examples/playground`](../blender/playground.md) have one each. The arm, with the events of
+its animation beside its sound:
 
-```text
-Crate:    SoundOnHit = sounds/clang     HitSoundVolume = 128
-Walker:   SoundOnEvent = sounds/step    SoundEvent = StepL    EventSoundVolume = 170
+From `examples/playground/make-assets.py`, lines 251-255:
+
+```python
+# The two events by which the hit area goes on and off, and one for the sound and the dust.
+arm = swinger.node("Arm", (0, 1.5, 0), parent=root, extras={
+    "Event.Swing.cut_on": 0.4, "Event.Swing.cut_off": 0.7, "Event.Swing.swish": 0.4,
+    "SoundOnEvent": "sounds/swish", "SoundEvent": "swish", "EventSoundVolume": 120,
+})
 ```
 
 ### The same from code
@@ -759,27 +777,27 @@ only if a sound came back.
 
 ### Try changing
 
-Not run (no example has these properties); each row follows from `with_cue` and `Cue::named` in `crates/bevy_ps2/src/reactions.rs`, or from the function named.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard (a thud at each cut), the machine's arm (a swish at each swing) or the doorway (a chime). That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| A file that is not there (`sounds/clnag`) | The game prints `no sound could be loaded from 'sounds/clnag.wav'` once, the object gets no component, and the game runs without the sound |
-| A number instead of text | No component and no line: `with_cue` asks for text |
-| Empty text | No component |
-| `HitSoundVolume = 400`, or `-5` | Clamped: 255, or 0 (silent, but it still counts as played) |
-| `HitSoundVolume` as text | Full volume: `Properties::number` gives nothing for text |
-| `SoundOnEvent` without `SoundEvent` | No component: there is nothing to wait for (`SoundOnEvent::from_scene`) |
-| `SoundOnEnter` on an object without `Trigger` or any collider | The component is there and never plays: nothing overlaps |
-| The property set, the game without the `app.property_in_scene` line | Nothing: the value stays in the entity's `Properties` and nobody reads it |
+| Change | What you see | What the checks report |
+|---|---|---|
+| Guard: `"SoundOnHit": "sounds/thdu"`, a file that is not there | The game prints `no sound could be loaded from 'sounds/thdu.wav'` once, the guard gets no component, and the game runs on without the sound | 22 passed, 1 failed: "the guard sounded and sparked at every cut, and blinked white for 0.15 seconds" |
+| Guard: `"SoundOnHit": 3`, or empty text `""` | No component. For the number The build warns `LVL_Playground: object 'Guard': 'SoundOnHit' should be text, and is 3`. | The same one |
+| Guard: `"HitSoundVolume": 400` | 255, the loudest. The build warns `'HitSoundVolume' is 400, outside 0 to 255`. | The same one: it asks for the volume of 160 |
+| Guard: `"HitSoundVolume": "loud"` | 255 again: `Properties::number` gives nothing for text. The build warns `'HitSoundVolume' should be a number, and is the text 'loud'`. | The same one |
+| Arm: `SoundEvent` taken out | No component: there is nothing to wait for | 22 passed, 1 failed: "each swing swished, and dust flew at the blade's tip: events of the machine's animation" |
+| Doorway: `Trigger` taken out | The component is there and never plays: nothing overlaps. The doorway is drawn, a wall of wood that stops nobody | 22 passed, 1 failed: "the doorway chimed once, when it went through" |
+| `src/lib.rs`: the line `.property_in_scene::<SoundOnHit>("SoundOnHit")` taken out | No sound: the value stays in the guard's `Properties` and nobody reads it | 22 passed, 1 failed: "the guard sounded and sparked at every cut, and blinked white for 0.15 seconds" |
 
 ### Common mistakes
 
 - **Registered with `app.property`**: it does not compile; these implement the rule
   for `property_in_scene`.
 - **The path starts at the wrong folder**: it is relative to the game's `assets/`.
-- **`SoundOnEvent` on a child object of the figure**: events are sent for the entity
-  with the `AnimationPlayer`, the root the scene was spawned under. A property on
-  another object of the figure makes a component that hears nothing.
+- **`SoundOnEvent` on an object of another figure**: it answers the events of the figure
+  it is part of, the one whose animation moves it, and no other.
 - **The entity that the scene is spawned under lacks `AnimationEvents`**: no event is
   sent ([Animation events](../animation/mixing-and-events.md#animation-events)).
 
@@ -790,9 +808,9 @@ Every example in which `"SoundOnHit"`, `"HitSoundVolume"`, `"SoundOnEvent"`,
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"SoundOnHit"` at `examples/playground/make-assets.py` line 176; `"HitSoundVolume"` at line 176; `"SoundOnEvent"` at line 254; `"SoundEvent"` at line 254; `"EventSoundVolume"` at line 254; `"SoundOnEnter"` at line 234; `"EnterSoundVolume"` at line 234 | The guard, the crate, the machine's arm and the doorway |
 
 ### Limits and messages
 
@@ -837,11 +855,15 @@ where `sparks` is the entity of the object called `Sparks`
 
 ### Example
 
-No example's assets carry these yet. It would read:
+The empty at the tip of the blade of [`examples/playground`](../blender/playground.md), and
+the emitter's object that it names. `Puff` is the example's own property, which makes the
+[`Emitter`](../particles.md#emitters):
 
-```text
-Shield:   BurstOnHit = Sparks     HitBurstCount = 12
-Walker:   BurstOnEvent = Dust     BurstEvent = StepL
+From `examples/playground/make-assets.py`, lines 261-262:
+
+```python
+swinger.node("Tip", (0, 0, -1.35), parent=arm, extras={"BurstOnEvent": "Dust", "BurstEvent": "swish", "EventBurstCount": 3})
+swinger.node("Dust", (0, 0, 0), parent=root, extras={"Puff": [0.8, 0.7, 0.5]})
 ```
 
 ### The same from code
@@ -867,26 +889,29 @@ because the other object must exist before it can be named. The two `from_scene`
 
 ### Try changing
 
-Not run (no example has these properties); each row follows from the function named.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard (sparks at each cut) or the empty `Tip` at the end of the blade (dust at each swing). That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| A name no object has (`Sparcs`) | The game prints `BurstOnHit: there is no object called 'Sparcs'` and the object gets no component (`InScene::entity`) |
-| A number instead of a name, or empty text | No component, no line (`InScene::named`) |
-| The named object has no `Emitter` | The component is there; each hit finds no emitter and nothing bursts (`burst_on_hit` skips it) |
-| `HitBurstCount = 0` | A component that bursts nothing, and still counts its bursts |
-| `HitBurstCount = -3` | 0: `burst_count` takes negative numbers as none |
-| `HitBurstCount = 2.7` | 2: the fraction is dropped |
-| `BurstOnEvent` without `BurstEvent` | No component (`BurstOnEvent::from_scene`) |
-| The emitter's object in another scene (a prop, another level) | Not found: names are looked up in the object's own scene |
+| Change | What you see | What the checks report |
+|---|---|---|
+| Guard: `"BurstOnHit": "Sparcs"`, a name no object has | No component. The build warns, and the game prints `BurstOnHit: there is no object called 'Sparcs'` | 22 passed, 1 failed: "the guard sounded and sparked at every cut, and blinked white for 0.15 seconds" |
+| Guard: `"BurstOnHit": 3` | No component. The build warns `'BurstOnHit' should be text, and is 3`. | The same one |
+| Guard: `"BurstOnHit": "GuardPost"`, an empty without an emitter | The component is there; each hit finds no emitter and nothing bursts, without a word | The same one |
+| Guard: `"HitBurstCount": 0` | Nothing bursts | The same one |
+| Guard: `"HitBurstCount": -3` | 0 as well. The build warns `'HitBurstCount' is -3, outside 0 to 10000`. | The same one |
+| Guard: `"HitBurstCount": 6.7` | 6: the fraction is dropped. The build warns `'HitBurstCount' should be a whole number, and is 6.7`. | All 23 pass |
+| Tip: `BurstEvent` taken out | No component | 22 passed, 1 failed: "each swing swished, and dust flew at the blade's tip: events of the machine's animation" |
+| Tip: `"BurstOnEvent": "Sparks"`, an object of the level, while `Tip` is in the prop's file | Not found: a name is looked up in the object's own file. The build warns, and the game prints `BurstOnEvent: there is no object called 'Sparks'` | The same one |
 
 ### Common mistakes
 
 - **Nothing bursts although the name is right**: the named object has no `Emitter`
   yet, or its emitter has a rate and is `local`; see
   [the code side](#sparks-from-the-point-of-the-hit).
-- **The dust of a step starts at the figure's root**: the property cannot say `at`
-  (a foot). Set that one in code.
+- **The dust of a step starts in the wrong place**: it starts at the object that has the
+  property. Put the property on the foot, or on an empty there; any object of the figure
+  hears its events.
 - **Registered with `app.property`**: it does not compile; these need
   `property_in_scene`.
 
@@ -897,9 +922,9 @@ or `"EventBurstCount"` is found (looked for by `tools/doc-page.py index` in ever
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"BurstOnHit"` at `examples/playground/make-assets.py` line 177; `"HitBurstCount"` at line 177; `"BurstOnEvent"` at line 261; `"BurstEvent"` at line 261; `"EventBurstCount"` at line 261 | The guard's sparks and the dust at the blade's tip |
 
 ### Limits and messages
 
@@ -937,11 +962,25 @@ hand; the property does the walk for you.
 
 ### Example
 
-No example's assets carry these yet. It would read:
+The guard of [`examples/playground`](../blender/playground.md):
 
-```text
-Guard:   FlashOnHit = 1.0 1.0 1.0     FlashSeconds = 0.125
+From `examples/playground/make-assets.py`, lines 173-182:
+
+```python
+guard = level.box("Guard", (-0.3, -0.65, -0.2), (0.3, 0.35, 0.2), (190, 80, 70), at=(-7, 0.65, -3), extras={
+    "Collider": 0.35, "Layers": TARGET, "Mask": 0,
+    "Health": 10, "KnockOnHit": 1.0,
+    "SoundOnHit": "sounds/thud", "HitSoundVolume": 160,
+    "BurstOnHit": "Sparks", "HitBurstCount": 6,
+    "FlashOnHit": [1.0, 1.0, 1.0], "FlashSeconds": 0.15,
+    "SoundOnDeath": "sounds/groan", "DeathSoundVolume": 200,
+    "BurstOnDeath": "Smoke", "DeathBurstCount": 12,
+    "ComeBack": 1.0, "ComeBackAt": "GuardPost",
+})
 ```
+
+![The guard blinks white, and sparks fly from its head](../images/playground/game.png)
+*The moment of a cut: `FlashOnHit` and `BurstOnHit`.*
 
 ### The same from code
 
@@ -970,18 +1009,19 @@ children and inserts a `FlashOnHit` naming the object on every entity that has a
 
 ### Try changing
 
-Not run (no example has these properties); each row follows from
-`FlashOnHit::from_scene` unless another function is named.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard, who blinks white for 0.15 seconds, 9 frames of 1/60. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| One number, or a word, instead of three numbers | No flash: `Value::color` wants three or four numbers |
-| Four numbers | The fourth (opacity) is left out |
-| `FlashSeconds` missing | 0.1 s: 6 frames at 60 a second |
-| `FlashSeconds = 0` or negative | One frame: `flash_on_hit` puts the colour back at the next frame's pass |
-| `FlashSeconds` as text | 0.1 s |
-| On an empty with no mesh under it | No component anywhere: nothing to paint |
-| On a parent of several mesh objects | Every one of them blinks for a hit on the parent |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"FlashOnHit": 1.0`, or `"white"` | No flash: a colour is three numbers. The build warns `'FlashOnHit' should be 3 numbers, and is the text 'white'`. | 22 passed, 1 failed: "the guard sounded and sparked at every cut, and blinked white for 0.15 seconds" |
+| `"FlashOnHit": [1.0, 1.0, 1.0, 0.2]` | The fourth number (opacity) is left out | All 23 pass |
+| `FlashSeconds` taken out, or text | 0.1 s: 6 white frames a cut, 78 for the 13 cuts instead of 117 | 22 passed, 1 failed: "the guard sounded and sparked at every cut, and blinked white for 0.15 seconds" |
+| `"FlashSeconds": 0` | One white frame a cut: the colour is put back at the next frame's pass | The same one |
+
+On an empty with no mesh under it there is nothing to paint. On a parent of several mesh
+objects every one of them blinks: the guard's head turns white with the guard.
 
 ### Common mistakes
 
@@ -997,9 +1037,9 @@ Every example in which `"FlashOnHit"` or `"FlashSeconds"` is found (looked for b
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"FlashOnHit"` at `examples/playground/make-assets.py` line 178; `"FlashSeconds"` at line 178 | White for 0.15 seconds on the guard, head and all |
 
 ### Limits and messages
 
@@ -1042,10 +1082,14 @@ With `Emitter` it waits for the particles; register it with `SoundEmitter`,
 
 ### Example
 
-No example's assets carry it yet. It would read:
+From the level of [`examples/playground`](../blender/playground.md); `Puff` and `PuffNow` are
+the example's own and make the emitter:
 
-```text
-Puff:   DespawnWhenFinished = on
+From `examples/playground/make-assets.py`, lines 201-202:
+
+```python
+# This one throws 24 at once and is removed when the last of them is gone.
+level.node("Firecracker", (-5, 0.3, 1), extras={"Puff": [1.0, 0.4, 0.3], "PuffNow": 24, "DespawnWhenFinished": True})
 ```
 
 ### The same from code
@@ -1070,16 +1114,17 @@ From `examples/reactions/src/lib.rs`, lines 429-435:
 
 ### Try changing
 
-Not run (no example has the property); each row follows from `Value::is_on` and
-`despawn_finished`.
+Each row is a change in `examples/playground/make-assets.py` to
+`Firecracker`, an emitter that throws 24 particles at once, or the crate. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| The box not ticked, `0`, `off`, `no`, `false` | No component: the object stays |
-| Any other text or number | On |
-| On an object without the thing it waits for | The component is there and never acts: the job asks only entities that have both |
-| Registered for `Emitter`, on an object whose emitter has a rate of 0 and nothing waiting | Removed in the first frame: such an emitter counts as over |
-| Registered twice, for `Emitter` and for `Delay`, under the same name | Both components on every such object; each waits for its own thing, and the first to be over removes the object |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"DespawnWhenFinished": False` | No component: the object stays | 22 passed, 1 failed: "the firecracker was removed once its particles were gone" |
+| `"DespawnWhenFinished": "yes"` | On: any text but `off`, `no`, `false`, `0`. The build warns `'DespawnWhenFinished' should be on or off, and is the text 'yes'`. | All 23 pass |
+| The crate: `"DespawnWhenFinished": True` added | Nothing: the crate has no emitter, and the job asks only entities that have both | All 23 pass |
+| `PuffNow` taken out: an emitter at rest, with nothing waiting | Removed in the first frames: such an emitter counts as over | The same one as in the first row: it asks when the object went |
+| `src/lib.rs`: registered a second time, for `Delay` | Both components on every such object. Each waits for its own thing, and the first to be over removes the object | All 23 pass |
 
 ### Common mistakes
 
@@ -1093,9 +1138,9 @@ Every example in which `"DespawnWhenFinished"` is found (looked for by `tools/do
 index` in every example's code, asset scripts and asset files; the words looked for are
 the ones in this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"DespawnWhenFinished"` at `examples/playground/make-assets.py` line 202 | The firecracker |
 
 ### Limits and messages
 

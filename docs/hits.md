@@ -221,6 +221,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`blast`](blast/example.md#the-blast-example) | `.owned_by` at `examples/blast/src/lib.rs` line 320 | The arm's blade does not hurt the arm |
 | [`hitboxes`](hits/hit-areas.md#the-hitboxes-example) | `.owned_by` at `examples/hitboxes/src/lib.rs` line 266 | The fencer's blade does not hurt the fencer |
+| [`playground`](blender/playground.md#the-playground-example) | `Hurtbox` at `examples/playground/src/lib.rs` line 99 | Registered as a property |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Team(1)` at `examples/projectiles/src/lib.rs` line 230 | A magazine and one of its targets are of one team |
 | [`thicket`](rules/thicket.md#the-thicket-example) | `HitGate` at `examples/thicket/src/lib.rs` line 402; `.owned_by` at `examples/thicket/src/kinds/beetle.rs` line 85 | `arrive` looks that the gardener got the gate its `Health` and `Team` bring; a beetle's jaws attack for the beetle, so the teams of the two are asked |
 
@@ -252,12 +253,26 @@ it is read once every object of the scene exists
 
 `Hurtbox = Guard` on the object `Head` becomes `Hurtbox::of(guard)` on the head's entity,
 where `guard` is the entity of the object called `Guard`. As with [`Health`](rules/health.md#the-health-and-invulnerable-properties),
-the head needs a `Collider`, which the game adds in code.
+the head needs a
+[`Collider`](collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties)
+of its own: a property beside this one, or one added in code.
+
+### Example
+
+The guard's head in [`examples/playground`](blender/playground.md), an object under the
+guard with everything a part needs beside it:
+
+From `examples/playground/make-assets.py`, lines 183-185:
+
+```python
+level.box("Head", (-0.18, -0.18, -0.18), (0.18, 0.18, 0.18), (235, 200, 160), at=(0, 0.85, 0), parent=guard, extras={
+    "Collider": 0.2, "Layers": TARGET, "Mask": 0, "Hurtbox": "Guard", "HurtScale": 2.0,
+})
+```
 
 ### The same from code
 
-No example has a `Hurtbox` yet, in code or from a property
-([Parts of a body](#parts-of-a-body) says what to spawn).
+[Parts of a body](#parts-of-a-body) says what to spawn.
 
 ### What the converter and the loader do
 
@@ -270,15 +285,17 @@ No example has a `Hurtbox` yet, in code or from a property
 
 ### Try changing
 
-Not run: no example has these properties. Each row follows from `Hurtbox::from_scene`
-(unit test `a_hurtbox_names_its_owner`) and `InScene::named` in
-`crates/bevy_ps2/src/properties.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard's `Head`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `Hurtbox = Gaurd` (no such object) | Prints `Hurtbox: there is no object called 'Gaurd'` and gives no component: the head is a target of its own |
-| `Hurtbox` empty, or a number | No component, without a message |
-| Registered with `app.property` instead of `app.property_in_scene` | Does not compile: `Hurtbox` is made by `FromScene` only |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"Hurtbox": "Gaurd"`, a name no object has | No component. The build warns, and the game prints `Hurtbox: there is no object called 'Gaurd'`. The blade still meets the head, which is now a target of its own without a `Health` | 19 passed, 4 failed: "the blade met the guard's head, a part of the guard, …" and the three that need the guard's death |
+| `"Hurtbox": 3`, a number | The same. The build warns `'Hurtbox' should be text, and is 3`. The game says nothing | The same four |
+
+Registered with `app.property` instead of `app.property_in_scene` it does not compile:
+`Hurtbox` is made by `FromScene` only.
 
 ### Common mistakes
 
@@ -292,9 +309,9 @@ Every example in which `"Hurtbox"` is found (looked for by `tools/doc-page.py in
 every example's code, asset scripts and asset files; the words looked for are the ones in
 this sentence):
 
-**None.** No example's code or assets have it.
-
-No example shows this yet.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](blender/playground.md#the-playground-example) | `"Hurtbox"` at `examples/playground/make-assets.py` line 184 | On the guard's head, which counts twice |
 
 ### Limits and messages
 

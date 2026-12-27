@@ -2,7 +2,7 @@
 
 Level collision is the ground and the walls. Colliders are the things in it that meet
 each other: a player and a coin, a crowd, a door. This page covers colliders and their
-layers, trigger zones drawn in Blender, the `Trigger`, `Layers` and `Mask` properties,
+layers, trigger zones drawn in Blender, the `Trigger`, `Collider`, `Layers` and `Mask` properties,
 and the `bumps` example that uses them all.
 
 ## Colliders and layers
@@ -197,6 +197,7 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 | [`guards`](../sight/guards.md#the-guards-example) | `Collider` at `examples/guards/src/lib.rs` line 609; `.with_layers` at line 611 | The player's: on the layer the sentry looks for, noticing nothing itself |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Collider` at `examples/hitboxes/src/lib.rs` line 187; `Overlaps` at line 316; `.with_layers` at line 187 | A ball on each dummy for the blades to find; `Overlaps` is read for the checks |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Collider` at `examples/lifecycle/src/lib.rs` line 597; `OverlapStarted` at line 878 | A ball that catches stars: the message about one is read a frame later |
+| [`playground`](../blender/playground.md#the-playground-example) | `Collider` at `examples/playground/src/lib.rs` line 98 | Registered as a property |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Collider` at `examples/projectiles/src/lib.rs` line 242; `.with_layers` at line 242 | A ball on each dummy for the shots to find |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `Collider` at `examples/reactions/src/lib.rs` line 291; `.with_layers` at line 291; `OverlapStarted` at line 564 | A ball on each dummy, and a doorway that is a trigger |
 | [`targets`](../aim.md#the-targets-example) | `Collider` at `examples/targets/src/lib.rs` line 254; `Overlaps` at line 460; `.with_layers` at line 256 | The player, targets and crates on layers of their own, for shots and swings to find |
@@ -351,6 +352,7 @@ asset files; the words looked for are the ones in this sentence):
 | [`doors`](../levels/flow.md#the-doors-example) | `"Trigger"` at `examples/doors/make-assets.py` line 101; `OverlapStarted` at `examples/doors/src/lib.rs` line 388 | On the doorway of each level, beside `LevelExit` and `SpawnAt` |
 | [`gleamway`](../examples/gleamway.md) | `.as_trigger` at `examples/gleamway/src/world.rs` line 452; `OverlapStarted` at line 777 | The pad and the ways on to the next level: triggers in code, heard by `OverlapStarted` |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `OverlapStarted` at `examples/lifecycle/src/lib.rs` line 878 | Read to show when it arrives: a frame after the touch |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Trigger"` at `examples/playground/make-assets.py` line 234 | The doorway and the dewdrop |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `.as_trigger` at `examples/reactions/src/lib.rs` line 415; `OverlapStarted` at line 564 | A doorway made in code with `.as_trigger()`: a chime sounds for whoever walks in |
 | [`targets`](../aim.md#the-targets-example) | `.as_trigger` at `examples/targets/src/lib.rs` line 285 | A trigger in code that every shot crosses and none hits |
 | [`thicket`](../rules/thicket.md#the-thicket-example) | `.as_trigger` at `examples/thicket/src/kinds/dewdrop.rs` line 31 | The dewdrop is walked through, and heals |
@@ -497,6 +499,7 @@ this sentence):
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `"Trigger"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | On the empty `Plate` (a box) and on the mesh object `Finish` (`sphere`: a ball) |
 | [`doors`](../levels/flow.md#the-doors-example) | `"Trigger"` at `examples/doors/make-assets.py` line 101 | On the doorway of each level, beside `LevelExit` and `SpawnAt` |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Trigger"` at `examples/playground/make-assets.py` line 234 | The doorway (`box`) and the dewdrop (`sphere`) |
 | [`workflow`](../workflow/example.md#the-workflow-example) | `"Trigger"` at `examples/workflow/src/lib.rs` line 707 | Named in a check that the described properties list the engine's own too |
 
 ### Limits and messages
@@ -508,18 +511,113 @@ this sentence):
 - In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about a text that is
   neither `box` nor `sphere`: `'Trigger' is 'ball', which is not one of box, sphere`.
 
+## The `Collider` and `ColliderHalf` properties
+
+### What it does
+
+Makes the object something solid that a blade, a shot, a blast or a trigger can meet: a
+ball or a box round the object. A [`Trigger`](#the-trigger-property) is the opposite, a
+volume to be in: hits pass through it, and its object is not drawn.
+
+### Where to put it in Blender
+
+On any object, a mesh or an empty: Object tab → Custom Properties → New. The middle is the
+object's **origin**. For a character, whose origin is at its feet, put an empty at its
+chest instead, with `Collider` and
+[`Hurtbox`](../hits.md#the-hurtbox-property) = the character's name.
+
+### Value and default
+
+| Property | Value | Default | What it does |
+|---|---|---|---|
+| `Collider` | Number, in metres | Not there: no collider | The radius of the ball. 0 or less makes none |
+| `ColliderHalf` | Three numbers (Float Array): width, depth, height in Blender | Not there: a ball | A box that reaches this far each way from the origin. The radius is then not used, but must be a number |
+| [`Layers`](#the-layers-property) | Whole number (bits) | 1 | What it is |
+| [`Mask`](#the-mask-property) | Whole number (bits) | 1 | What it notices. 0: nothing, which is right for most things that are only hit |
+
+### What it becomes in the game
+
+A [`Collider`](../reference.md#collider) that is not a trigger, on the object's entity,
+once the game has said `app.property::<Collider>("Collider")`. It grows with the object's
+scale.
+
+### Example
+
+The crate and the guard's head in [`examples/playground`](../blender/playground.md):
+
+From `examples/playground/make-assets.py`, lines 192-194:
+
+```python
+level.box("Crate", (-0.4, -0.4, -0.4), (0.4, 0.4, 0.4), WOOD, at=(-3.5, 0.4, -3), extras={
+    "Collider": 0.4, "ColliderHalf": [0.4, 0.4, 0.4], "Layers": TARGET, "Mask": 0,
+    "Health": 3, "KnockOnHit": 1.0, "SoundOnHit": "sounds/knock", "HitSoundVolume": 90,
+```
+
+### The same from code
+
+From `examples/reactions/src/lib.rs`:
+
+```rust
+    let body = Collider::sphere(DUMMY_RADIUS).with_layers(DUMMY, 0);
+```
+
+### What the converter and the loader do
+
+The converter writes the numbers, `ColliderHalf` turned to the game's axes. When the
+object is spawned, `Collider::from_property` in `crates/bevy_ps2/src/collide.rs` makes the
+component; the signs that the turn leaves are taken off.
+
+### Try changing
+
+Each row changes the property of the guard's head or of the crate in
+`examples/playground/make-assets.py`; then run that script and `./x pc playground --test`
+(23 checks).
+
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"Collider": "round"` on the head, text | No collider: the blade goes through. The build warns `LVL_Playground: object 'Head': 'Collider' should be a number, and is the text 'round'` | 19 passed, 4 failed: "the blade met the guard's head, a part of the guard, and never its own machine", and the three that need his death |
+| `"Trigger": "box"` on the head in place of `Collider` | A trigger: the blade goes through it, and the head is not drawn | The same four |
+| `Layers` taken out of the head | It is on layer 1; the blade's `Mask` is 2, and it passes | The same four |
+| `"ColliderHalf": [0.02, 0.02, 0.02]` added to the head | A box of 4 cm in place of the ball of 20 cm. The blade is swung well: it still meets it | All 23 pass |
+
+### Common mistakes
+
+- **A character walks through it**: a collider stops nobody. What stops a character is
+  the level's collision ([`ColliderMarker`](../collision.md#the-collidermarker-property)).
+- **`Trigger` and `Collider` on one object**: an entity has one collider, and the
+  registered one, `Collider`, replaces the trigger. Use two objects.
+- **It is hit at its feet only**: the ball is round the origin, not round the mesh.
+
+### Used in
+
+Every example in which `"Collider"` or `"ColliderHalf"` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
+
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"Collider"` at `examples/playground/make-assets.py` line 174; `"ColliderHalf"` at line 193 | The guard, his head, the machine's post, the hero (balls) and the crate (a box) |
+
+### Limits and messages
+
+- Console status: built for the console, not run on one yet.
+- A box stays in line with the world's axes, as every
+  [collider](#colliders-and-layers) does.
+
 ## The `Layers` property
 
 ### What it does
 
-Says what a trigger **is**, one bit per kind of thing. Other colliders notice the
-trigger only if their mask has one of these bits. The game decides what each bit means.
+Says what a trigger, or something with
+[`Collider`](#the-collider-and-colliderhalf-properties), **is**, one bit per kind of
+thing. Other colliders notice it, and hit areas hit it, only if their mask has one of these bits. The game decides what each bit means.
 
 ### Where to put it in Blender
 
-On the **object that has a [`Trigger`](#the-trigger-property) property**, beside it:
-Object tab → Custom Properties → New, type Integer. On an object without `Trigger` it
-does nothing.
+On the **object that has [`Trigger`](#the-trigger-property) or
+[`Collider`](#the-collider-and-colliderhalf-properties)**, beside it: Object tab → Custom
+Properties → New, type Integer. The add-on shows it as a row of buttons. On an object
+with neither it does nothing.
 
 ### Value and default
 
@@ -530,7 +628,7 @@ does nothing.
 
 ### What it becomes in the game
 
-The `layers` field of the trigger's [`Collider`](../reference.md#collider). Two colliders
+The `layers` field of the object's [`Collider`](../reference.md#collider). Two colliders
 make a pair when either one's `mask` has a bit of the other's `layers`
 ([Colliders and layers](#colliders-and-layers)).
 
@@ -606,6 +704,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `"Layers"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Layers` = 4 on `Plate` and `Finish`: a kind of their own, which only the player's mask has |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Layers"` at `examples/playground/make-assets.py` line 174 | 2 for what can be hit, 4 for the hero |
 
 ### Limits and messages
 
@@ -618,15 +717,18 @@ this sentence):
 
 ### What it does
 
-Says what a trigger **notices**: the kinds of thing, one bit each, that it makes pairs
-with. It is the other half of [`Layers`](#the-layers-property), which says what the
-trigger is.
+Says what a trigger or a collider **notices**: the kinds of thing, one bit each, that it makes pairs
+with. It is the other half of [`Layers`](#the-layers-property), which says what
+it is.
 
 ### Where to put it in Blender
 
-On the **object that has a [`Trigger`](#the-trigger-property) property**, beside it:
-Object tab → Custom Properties → New, type Integer. On an object without `Trigger` it
-does nothing.
+On the **object that has [`Trigger`](#the-trigger-property) or
+[`Collider`](#the-collider-and-colliderhalf-properties)**, beside it: Object tab → Custom
+Properties → New, type Integer. On an object with
+[`Hitbox`](../hits/hit-areas.md#the-hitbox-hitlength-hithalf-damage-damagekind-knock-and-hitowner-properties)
+it says what the hit area hits, and without it that is every layer. On an object with
+none of the three it does nothing.
 
 ### Value and default
 
@@ -637,7 +739,7 @@ does nothing.
 
 ### What it becomes in the game
 
-The `mask` field of the trigger's [`Collider`](../reference.md#collider). Two colliders
+The `mask` field of the object's [`Collider`](../reference.md#collider). Two colliders
 make a pair when **either** one's `mask` has a bit of the other's `layers`, so a
 trigger with `Mask` = 0 still reports a player whose own mask has the trigger's layer.
 
@@ -703,6 +805,7 @@ sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`bumps`](#the-bumps-example) | `"Mask"` in `examples/bumps/assets/levels/LVL_Bumps.gltf` | `Mask` = 0 on `Plate` and `Finish`: they notice nothing themselves; the player notices them |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Mask"` at `examples/playground/make-assets.py` line 174 | 2 on the hit areas, 4 on what waits for the hero, 0 on what is only hit |
 
 ### Limits and messages
 

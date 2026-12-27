@@ -276,6 +276,7 @@ words looked for are the ones in this sentence):
 | [`lod`](lod/examples.md#the-lod-example) | `Character` at `examples/lod/src/lib.rs` line 55 | A runner, walked by hand |
 | [`motor`](characters/intent.md#the-motor-example) | `Character` at `examples/motor/src/lib.rs` line 323; `CharacterShape` at line 324 | A capsule with a ledge guard for the player, walked by the engine; a `Character` alone (the statue) that nothing moves |
 | [`moves`](characters/moves.md#the-moves-example) | `Character` at `examples/moves/src/lib.rs` line 351; `CharacterShape` at line 352 | Three characters shaped as capsules |
+| [`playground`](blender/playground.md#the-playground-example) | `Character` at `examples/playground/src/lib.rs` line 111 | Registered as a property; the hero's body is typed in Blender |
 | [`scene`](examples/scene.md) | `Character` at `examples/scene/src/lib.rs` line 124 | A narrower ball under an animated model from Blender; no jump |
 | [`streaming`](tiles/examples.md#the-streaming-example) | `Character` at `examples/streaming/src/lib.rs` line 54 | A runner, walked by hand |
 | [`walker`](#the-walker-example) | `Character` at `examples/walker/src/lib.rs` line 266; `CharacterShape` at line 267 | A capsule that crouches and has a ledge guard, walked by the game's own system |

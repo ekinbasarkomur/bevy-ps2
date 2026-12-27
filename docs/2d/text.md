@@ -325,6 +325,7 @@ words looked for are the ones in this sentence):
 | [`pictures`](pictures.md#the-pictures-example) | `Text` at `examples/pictures/src/lib.rs` line 107 | A title and the names of the three files |
 | [`platformer`](bodies.md#the-platformer-example) | `Text` at `examples/platformer/src/lib.rs` line 368 | The words on its screen |
 | [`players`](../input/more.md#the-players-example) | `Text` at `examples/players/src/lib.rs` line 181 | A counter for each player, in the player's colour |
+| [`playground`](../blender/playground.md#the-playground-example) | `Text` at `examples/playground/src/lib.rs` line 190 | The properties of the nearest object, and a line of help |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Text` at `examples/projectiles/src/lib.rs` line 261 | The words on its screen |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `Text` at `examples/puppet/src/lib.rs` line 120 | A name line and a line of details, filled in while it runs |
 | [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `Text` at `examples/ragdoll/src/lib.rs` line 440 | The words on its screen |

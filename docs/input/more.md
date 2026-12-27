@@ -125,6 +125,7 @@ sentence):
 | [`moves`](../characters/moves.md#the-moves-example) | `Port` at `examples/moves/src/lib.rs` line 443 | Its recording is played in port 1 |
 | [`platformer`](../2d/bodies.md#the-platformer-example) | `Port` at `examples/platformer/src/lib.rs` line 372 | Its recording is played in port 1 |
 | [`players`](#the-players-example) | `Port` at `examples/players/src/lib.rs` line 157 | Two ports: a square, a dead zone, bindings and a recording for each |
+| [`playground`](../blender/playground.md#the-playground-example) | `Port` at `examples/playground/src/lib.rs` line 369 | The script pushes the first controller's stick by a recording |
 | [`rope`](../rope.md#the-rope-example) | `Port` at `examples/rope/src/lib.rs` line 292 | Its recording is played in port 1 |
 | [`screens`](../ui/screens.md#the-screens-example) | `Port` at `examples/screens/src/lib.rs` line 365 | Says where its recording plays: port 1 |
 | [`states`](../animation/states.md#the-states-example) | `Port` at `examples/states/src/lib.rs` line 483 | Its recording is played in port 1 |
@@ -310,6 +311,7 @@ words looked for are the ones in this sentence):
 | [`gleamway`](../examples/gleamway.md) | `Actions` at `examples/gleamway/src/lib.rs` line 383; `Action` at line 73; `Binding` at line 420 | A whole game read through four actions: move, jump, pause and swing the camera |
 | [`hopper`](../examples/hopper.md) | `Actions` at `examples/hopper/src/lib.rs` line 188; `Action` at line 89; `Binding` at line 190 | Move, hop and again, bound in `setup` |
 | [`players`](#the-players-example) | `Actions` at `examples/players/src/lib.rs` line 145; `Action` at line 44; `Binding` at line 150 | Two players read by actions; one swaps a button while playing, for that player only |
+| [`playground`](../blender/playground.md#the-playground-example) | `Actions` at `examples/playground/src/lib.rs` line 170; `Action` at line 57; `Binding` at line 180 | Walk, run, jump and the ram |
 
 ### What it costs
 
@@ -532,6 +534,7 @@ the words looked for are the ones in this sentence):
 | [`actors`](../characters/intent.md#the-actors-example) | `ActionState` at `examples/actors/src/lib.rs` line 300; `PlayerInput` at line 240; `MoveFromAction` at line 234 | On three characters: two filled by controllers, the third written by the game |
 | [`bricks`](../examples/bricks.md) | `ActionState` at `examples/bricks/src/lib.rs` line 287; `PlayerInput` at line 218 | `PlayerInput` on the bat; `control` reads its `ActionState` and writes the bat's `Wish` |
 | [`hopper`](../examples/hopper.md) | `ActionState` at `examples/hopper/src/lib.rs` line 395; `PlayerInput` at line 264; `MoveFromAction` at line 264 | `PlayerInput` and `MoveFromAction` walk the hopper with no system of the game; `restart` reads START |
+| [`playground`](../blender/playground.md#the-playground-example) | `ActionState` at `examples/playground/src/lib.rs` line 258; `PlayerInput` at line 115; `MoveFromAction` at line 321 | `PlayerInput` comes from the property `Player`; `MoveFromAction` is added when a person takes over from the script |
 
 ### What it costs
 
@@ -569,7 +572,8 @@ that controller each frame
 
 ### The same from code
 
-`PlayerInput(Port::ONE)` in the character's bundle.
+`PlayerInput(Port::ONE)` in the character's bundle. The hero of
+[`examples/playground`](../blender/playground.md) has the property, `"Player": 1`.
 
 ### What the converter and the loader do
 
@@ -588,13 +592,16 @@ From `crates/bevy_ps2/src/action_state.rs`:
 
 ### Try changing
 
-Not run: no example sets this property. Each row follows from the code above.
+Each row is a change in `examples/playground/make-assets.py` to
+the hero. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| 0, 3 or 1.5 | No component: nobody drives the character. The game prints nothing. In a game with a [list file](../workflow/checks.md#without-a-list-file) the build warns about the value |
-| Text (`"1"`) | The same |
-| The same number on two characters | One controller drives both |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"Player": 0`, or `3` | No component: no controller drives the hero (the script still does). The build warns `LVL_Playground: object 'Hero': 'Player' is 0, outside 1 to 2`. The game prints nothing | 22 passed, 1 failed: "the stick of controller 1, pushed up, moved it away from the camera" |
+| `"Player": "1"`, text | The same. The build warns `'Player' should be a number, and is the text '1'`. | The same one |
+
+The same number on two characters is allowed: one controller drives both.
 
 ### Common mistakes
 
@@ -612,6 +619,7 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `"Player"` at `examples/city/src/lib.rs` line 271 | Not the property: the name of a kind of the game's own, in `spawn_kind` |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Player"` at `examples/playground/make-assets.py` line 209 | On the hero: 1 |
 
 ### Limits and messages
 
@@ -1025,6 +1033,7 @@ words looked for are the ones in this sentence):
 | [`occluders`](../occluders.md#the-occluders-example) | `self_play` at `examples/occluders/src/lib.rs` line 494 | True: the script moves the camera and switches occlusion; false: the controller moves it |
 | [`platformer`](../2d/bodies.md#the-platformer-example) | `Recording` at `examples/platformer/src/lib.rs` line 161; `self_play` at line 371 | A recording made in code plays the controller in a test: jumps early, late and in the air |
 | [`players`](#the-players-example) | `Recording` at `examples/players/src/lib.rs` line 94; `self_play` at line 161 | Two recordings play both controllers; one is recorded back and compared |
+| [`playground`](../blender/playground.md#the-playground-example) | `Recording` at `examples/playground/src/lib.rs` line 368; `self_play` at line 334 | A stick pushed up for 40 frames, to prove that `Player` and `MoveRelativeTo` work |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `self_play` at `examples/projectiles/src/lib.rs` line 292 | The lanes fire at fixed frames when it is true |
 | [`puppet`](../animation/bones.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
 | [`ragdoll`](../collision/ragdolls.md#the-ragdoll-example) | `self_play` at `examples/ragdoll/src/lib.rs` line 459 | The script lets the figure fall, drags it and stands it up when it is true |

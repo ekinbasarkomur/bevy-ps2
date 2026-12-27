@@ -431,6 +431,7 @@ words looked for are the ones in this sentence):
 | [`doors`](levels/flow.md#the-doors-example) | `"ColliderMarker"` at `examples/doors/make-assets.py` line 89 | The floors |
 | [`gleamway`](examples/gleamway.md) | `"ColliderMarker"` in `examples/gleamway/assets/levels/LVL_Hamlet.glb` | `PondEdge` in its copy of the hamlet level |
 | [`levels`](levels/example.md#the-levels-example) | `"ColliderMarker"` in `examples/levels/assets/levels/LVL_Hamlet.glb` | `PondEdge` in its copy of the hamlet level |
+| [`playground`](blender/playground.md#the-playground-example) | `"ColliderMarker"` at `examples/playground/make-assets.py` line 167; `ColliderMarker` at `examples/playground/src/lib.rs` line 411 | The ground, the kerb, the wall, the roof and the floor of the second level, each beside a drawn twin |
 | [`rope`](rope.md#the-rope-example) | `"ColliderMarker"` at `examples/rope/make-assets.py` line 92 | The ground |
 | [`scene`](examples/scene.md) | `"ColliderMarker"` in `examples/scene/assets/levels/LVL_Hamlet.glb`; `ColliderMarker` at `examples/scene/src/lib.rs` line 254 | `PondEdge`, an unseen block that keeps the walker out of the pond; a check that it is there and not drawn |
 | [`thicket`](rules/thicket.md#the-thicket-example) | `"ColliderMarker"` at `examples/thicket/make-assets.py` line 186 | The floor's walls, the hedge and the garden's edge are solid by a box of their own |

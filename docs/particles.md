@@ -572,6 +572,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`draw-distance`](draw-distance.md#the-draw-distance-example) | `Emitter` at `examples/draw-distance/src/lib.rs` line 294 | Smoke that is left out when it is out of range |
 | [`embers`](particles/examples.md#the-embers-example) | `Emitter` at `examples/embers/src/lib.rs` line 209; `Spread` at line 213 | Every kind of emitter: a fountain, a burst on demand, a one-shot, a 3D fire, and still particles that are read back from the screen |
+| [`playground`](blender/playground.md#the-playground-example) | `Emitter` at `examples/playground/src/lib.rs` line 108; `Spread` at line 152 | The game's own property `Puff` makes one of a colour typed in Blender; five objects have it |
 | [`reactions`](hits/reactions.md#the-reactions-example) | `Emitter` at `examples/reactions/src/lib.rs` line 226; `Spread` at line 230 | Sparks from the point of a hit |
 
 No other example has an emitter yet. [`sparks`](particles/examples.md#the-sparks-example) makes its

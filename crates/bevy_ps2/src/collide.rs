@@ -1037,6 +1037,27 @@ impl crate::FromProperty for Character {
     }
 }
 
+/// `app.property::<Collider>("Collider")`: a solid collider, something a hit area, a
+/// shot or a trigger can meet (a `Trigger` is a volume, and hits pass through it). The
+/// property's number is the radius of a ball round the object's place; with
+/// `ColliderHalf` beside it, three numbers, it is a box reaching that far each way.
+/// `Layers` and `Mask` are what it is and what it notices, 1 unless set, as for a
+/// `Trigger`.
+impl crate::FromProperty for Collider {
+    #[inline]
+    fn from_property(value: &crate::Value, all: &crate::Properties) -> Option<Self> {
+        let radius = value.number()?;
+        // (A vector's axes are turned on the way from Blender: a size has no sign.)
+        let shape = match all.get("ColliderHalf").and_then(crate::Value::vector3) {
+            Some(half) => Shape::Cuboid { half: half.abs() },
+            None if radius > 0.0 => Shape::Sphere { radius },
+            None => return None,
+        };
+        let bits = |name: &str| all.number(name).map_or(1, |number| number as u16);
+        Some(Collider::new(shape).with_layers(bits("Layers"), bits("Mask")))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1771,6 +1792,44 @@ mod tests {
                 std::println!("{count} colliders {name}: {micros:.1} us a frame, {pairs} pairs");
             }
         }
+    }
+
+    #[test]
+    fn blender_properties_make_a_solid_collider() {
+        use crate::{FromProperty, Properties, Value};
+        use alloc::string::String;
+        let number = |name: &str, value: f32| (String::from(name), Value::Number(value));
+        let make =
+            |radius: f32, all: Properties| Collider::from_property(&Value::Number(radius), &all);
+        // Alone: a ball on layer 1 that notices layer 1, and not a trigger.
+        assert_eq!(
+            make(0.4, Properties::default()),
+            Some(Collider::sphere(0.4))
+        );
+        let layers = alloc::vec![number("Layers", 2.0), number("Mask", 0.0)];
+        assert_eq!(
+            make(0.4, Properties(layers.clone())),
+            Some(Collider::sphere(0.4).with_layers(2, 0))
+        );
+        // A box, with the signs that the turn from Blender's axes leaves taken off.
+        let mut boxed = layers;
+        boxed.push((
+            String::from("ColliderHalf"),
+            Value::Text(String::from("0.5 1 -0.25")),
+        ));
+        assert_eq!(
+            make(1.0, Properties(boxed)),
+            Some(Collider::cuboid(Vec3::new(0.5, 1.0, 0.25)).with_layers(2, 0))
+        );
+        // Off, below nothing, or text: none.
+        for value in [Value::Number(0.0), Value::Number(-1.0)] {
+            assert_eq!(
+                Collider::from_property(&value, &Properties::default()),
+                None
+            );
+        }
+        let text = Value::Text(String::from("round"));
+        assert_eq!(Collider::from_property(&text, &Properties::default()), None);
     }
 
     #[test]

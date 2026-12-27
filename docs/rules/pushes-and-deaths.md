@@ -251,6 +251,7 @@ the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `SoundOnDeath` at `examples/playground/src/lib.rs` line 583; `BurstOnDeath` at line 588 | Only read by the checks: both come from Blender |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `SoundOnDeath` at `examples/reactions/src/lib.rs` line 305; `BurstOnDeath` at line 306; `DespawnOnDeath` at line 307 | The front dummy groans, puffs smoke and is gone half a second after it dies |
 | [`thicket`](thicket.md#the-thicket-example) | `DespawnOnDeath` at `examples/thicket/src/lib.rs` line 412 | `arrive` looks that the scarecrow has it; the beetle, the mossling and the pods get theirs in their kinds' `setup` |
 
@@ -475,19 +476,20 @@ From `examples/reactions/src/lib.rs`, lines 335-344:
 
 ### Try changing
 
-Not run; each row follows from `KnockOnHit::from_property`. The scarecrow of
-`examples/thicket` has `KnockOnHit = 1`.
+Each row is a change in `examples/playground/make-assets.py` to
+the crate, which the ram pushes with a knock of 1.5, damage 1 and kind 1. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| `KnockOnHit` as text | No component: the value must be a number |
-| `KnockOnHit = 0` | A component that never pushes |
-| `KnockOnHit = -1` | Pulled towards what hit it |
-| `KnockDrag` missing, or text | 8 |
-| `KnockDrag = 0` | The push never slows: the object slides away for good (`KnockOnHit::step`) |
-| `HitKind = 1` | Only fire pushes ([kinds](sides-and-kinds.md#kinds-of-damage-and-resistance)) |
-| `MinDamage = 5` | Lighter hits do not push |
-| `HitKind` or `MinDamage` on an object without `KnockOnHit` | Nothing: only `KnockOnHit` reads them |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"KnockOnHit": "hard"`, or `KnockOnHit` taken out and `"HitKind": 1` left | No component: the crate stays where it is. For the text The build warns `LVL_Playground: object 'Crate': 'KnockOnHit' should be a number, and is the text 'hard'`. | 21 passed, 2 failed: "the knock of 1.5 pushed the crate away, a fifth of a metre a blow", and its coming back to its place, which it never left |
+| `"KnockOnHit": 0` | A component that never pushes | The same two |
+| `"KnockOnHit": -1` | The crate is pulled towards the ram. The build warns `'KnockOnHit' is -1, outside 0 to 100`. | 22 passed, 1 failed: "the knock of 1.5 pushed the crate away, a fifth of a metre a blow" |
+| `"KnockDrag": "much"` added | 8, the usual. The build warns `'KnockDrag' should be a number, and is the text 'much'`. | All 23 pass |
+| `"KnockDrag": 0` added | The push never slows: the crate slides away for good after the first blow | 21 passed, 2 failed: the push, and the crate's death and coming back |
+| `"HitKind": 1` added | Only [kind](sides-and-kinds.md#kinds-of-damage-and-resistance) 1 pushes, which is the ram's | All 23 pass |
+| `"HitKind": 2` added | The ram's blows are of another kind and do not push | The same two as in the first row |
+| `"MinDamage": 5` added | The ram's 1 of damage is too light | The same two |
 
 ### Common mistakes
 
@@ -504,6 +506,7 @@ asset files; the words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"KnockOnHit"` at `examples/playground/make-assets.py` line 175 | On the guard and the crate: 1, the whole push |
 | [`thicket`](thicket.md#the-thicket-example) | `"KnockOnHit"` at `examples/thicket/make-assets.py` line 215 | Typed on the scarecrow: 1, the whole push |
 
 ### Limits and messages
@@ -541,6 +544,25 @@ main properties are text (String), the two others numbers.
 `DeathBurstCount = 12` becomes `BurstOnDeath::new(smoke, 12)`, where `smoke` is the entity
 of the object called `Smoke`.
 
+### Example
+
+The guard of [`examples/playground`](../blender/playground.md):
+
+From `examples/playground/make-assets.py`, lines 173-182:
+
+```python
+guard = level.box("Guard", (-0.3, -0.65, -0.2), (0.3, 0.35, 0.2), (190, 80, 70), at=(-7, 0.65, -3), extras={
+    "Collider": 0.35, "Layers": TARGET, "Mask": 0,
+    "Health": 10, "KnockOnHit": 1.0,
+    "SoundOnHit": "sounds/thud", "HitSoundVolume": 160,
+    "BurstOnHit": "Sparks", "HitBurstCount": 6,
+    "FlashOnHit": [1.0, 1.0, 1.0], "FlashSeconds": 0.15,
+    "SoundOnDeath": "sounds/groan", "DeathSoundVolume": 200,
+    "BurstOnDeath": "Smoke", "DeathBurstCount": 12,
+    "ComeBack": 1.0, "ComeBackAt": "GuardPost",
+})
+```
+
 ### The same from code
 
 From `examples/reactions/src/lib.rs`:
@@ -562,16 +584,17 @@ object up.
 
 ### Try changing
 
-Not run (no example has these properties); each row follows from the two `from_scene` in
-`crates/rules/src/death.rs`.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard, who groans and leaves smoke. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change in Blender | What happens |
-|---|---|
-| A sound file that is not there | A line is printed once, the object gets no component, and the game runs without the sound |
-| `DeathSoundVolume = 400`, or `-5` | Clamped: 255, or 0 |
-| `BurstOnDeath` names no object | A line is printed, and no component |
-| `DeathBurstCount = -3` | 0 particles |
-| On an object without `Health` | The components are there and nothing ever sets them off |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"SoundOnDeath": "sounds/grown"`, a file that is not there | The game prints `no sound could be loaded from 'sounds/grown.wav'` once, and the guard dies in silence | 22 passed, 1 failed: "it groaned and smoked at each death" |
+| `"DeathSoundVolume": 400` | 255. The build warns `LVL_Playground: object 'Guard': 'DeathSoundVolume' is 400, outside 0 to 255`. | All 23 pass |
+| `"BurstOnDeath": "Smoek"`, a name no object has | No smoke. The build warns, and the game prints `BurstOnDeath: there is no object called 'Smoek'` | 22 passed, 1 failed: "it groaned and smoked at each death" |
+| `"DeathBurstCount": -3` | 0 particles. The build warns `'DeathBurstCount' is -3, outside 0 to 1000`. | All 23 pass (the check counts the bursts, not their particles) |
+| `Health` taken out | The components are there and nothing ever sets them off: the guard is cut for ever | 20 passed, 3 failed: its death, the groan, its coming back |
 
 ### Common mistakes
 
@@ -584,7 +607,9 @@ Every example in which `"SoundOnDeath"`, `"DeathSoundVolume"`, `"BurstOnDeath"` 
 `"DeathBurstCount"` is found (looked for by `tools/doc-page.py index` in every example's
 code, asset scripts and asset files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"SoundOnDeath"` at `examples/playground/make-assets.py` line 179; `"DeathSoundVolume"` at line 179; `"BurstOnDeath"` at line 180; `"DeathBurstCount"` at line 180 | The guard groans and leaves smoke |
 
 ### Limits and messages
 

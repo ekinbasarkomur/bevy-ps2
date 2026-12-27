@@ -293,6 +293,7 @@ words looked for are the ones in this sentence):
 | [`motor`](characters/intent.md#the-motor-example) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 | Asks for the frame clock, so that its checks can be tight |
 | [`moves`](characters/moves.md#the-moves-example) | `DisplaySettings` at `examples/moves/src/lib.rs` line 244; `Region` at line 245 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`occluders`](occluders.md#the-occluders-example) | `DisplaySettings` at `examples/occluders/src/lib.rs` line 295 | The size and the rate of its picture |
+| [`playground`](blender/playground.md#the-playground-example) | `DisplaySettings` at `examples/playground/src/lib.rs` line 68; `Region` at line 69 | 60 Hz, so that the script plays the same story everywhere |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `DisplaySettings` at `examples/projectiles/src/lib.rs` line 133; `Region` at line 134 | Runs at one TV rate everywhere, so that the numbers are the same |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `DisplaySettings` at `examples/ragdoll/src/lib.rs` line 325 | The size and the rate of its picture |
 | [`reactions`](hits/reactions.md#the-reactions-example) | `DisplaySettings` at `examples/reactions/src/lib.rs` line 199; `Region` at line 200 | Runs at one TV rate everywhere, so that the numbers are the same |
@@ -497,6 +498,7 @@ words looked for are the ones in this sentence):
 | [`motor`](characters/intent.md#the-motor-example) | `Clock::Frame` at `examples/motor/src/lib.rs` line 200 | The frame clock: every run moves by the same steps, so the checks can be tight |
 | [`moves`](characters/moves.md#the-moves-example) | `Clock::Frame` at `examples/moves/src/lib.rs` line 246 | Every run is the same, however slow the machine |
 | [`occluders`](occluders.md#the-occluders-example) | `Clock::Frame` at `examples/occluders/src/lib.rs` line 296 | Every run is the same, however slow the machine |
+| [`playground`](blender/playground.md#the-playground-example) | `Clock::Frame` at `examples/playground/src/lib.rs` line 70 | One step per TV frame: the checks count frames |
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Clock::Frame` at `examples/projectiles/src/lib.rs` line 135 | Every run is the same, however slow the machine |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Clock::Frame` at `examples/ragdoll/src/lib.rs` line 326 | Every run is the same, however slow the machine |
 | [`reactions`](hits/reactions.md#the-reactions-example) | `Clock::Frame` at `examples/reactions/src/lib.rs` line 201 | Every run is the same, however slow the machine |

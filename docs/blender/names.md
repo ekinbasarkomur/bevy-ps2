@@ -110,6 +110,7 @@ words looked for are the ones in this sentence):
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/levels/LVL_Hamlet.glb` | `LVL_Hamlet` and `LVL_Pond`, switched between while the game runs |
 | [`lod`](../lod/examples.md#the-lod-example) | the file `examples/lod/assets/levels/LVL_Lookout.glb` | The hill |
 | [`occluders`](../occluders.md#the-occluders-example) | the file `examples/occluders/assets/levels/LVL_Street.glb` | The street |
+| [`playground`](playground.md#the-playground-example) | the file `examples/playground/assets/levels/LVL_Annexe.glb` | The playground and a second floor far off |
 | [`puppet`](../animation/bones.md#the-puppet-example) | the file `examples/puppet/assets/levels/LVL_Tank.glb` | `LVL_Tank`, a level with no `COL_` collection |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/levels/LVL_Circuit.glb` | `LVL_Circuit`, a race track |
 | [`rope`](../rope.md#the-rope-example) | the file `examples/rope/assets/levels/LVL_Rig.glb` | The floor and the frame of the bell rope |
@@ -364,6 +365,7 @@ words looked for are the ones in this sentence):
 | [`levels`](../levels/example.md#the-levels-example) | the file `examples/levels/assets/props/PROP_Flag.glb` | `PROP_Lantern` and `PROP_Gem`, copied onto markers with `spawn_prop` |
 | [`lod`](../lod/examples.md#the-lod-example) | the file `examples/lod/assets/props/PROP_Tower.glb` | A tower in four versions |
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | the file `examples/lod-props/assets/props/PROP_Urns.glb` | `PROP_Urns`, urns with level-of-detail properties |
+| [`playground`](playground.md#the-playground-example) | the file `examples/playground/assets/props/PROP_Swinger.glb` | The machine that swings |
 | [`rally`](../examples/rally.md) | the file `examples/rally/assets/props/PROP_PostRed.glb` | `PROP_PostRed`, `PROP_PostWhite`, `PROP_Tree` and `PROP_Sign`, 89 copies around the track |
 | [`scene`](../examples/scene.md) | the file `examples/scene/assets/props/PROP_Flag.glb` | `PROP_Lantern` and `PROP_Flag`, placed by `PropSpawn` |
 | [`streaming`](../tiles/examples.md#the-streaming-example) | the file `examples/streaming/assets/props/PROP_Barrel.glb` | Barrels and other things of the meadow |

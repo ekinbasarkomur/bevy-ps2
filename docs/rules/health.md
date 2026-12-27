@@ -220,6 +220,7 @@ the words looked for are the ones in this sentence):
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Health` at `examples/hitboxes/src/lib.rs` line 186; `Damage` at line 52; `Hurt` at line 119; `Died` at line 120; `HitLanded` at line 118 | Dummies, one safe for a while after a hit |
 | [`lifecycle`](../lifecycle/example.md#the-lifecycle-example) | `Health` at `examples/lifecycle/tests/pages.rs` line 172 | A component of its own by that name, in a snippet its test compiles |
 | [`moves`](../characters/moves.md#the-moves-example) | `Damage` at `examples/moves/src/lib.rs` line 682; `HitLanded` at line 662 | A hit without damage that only pushes |
+| [`playground`](../blender/playground.md#the-playground-example) | `Health` at `examples/playground/src/lib.rs` line 475; `Died` at line 470; `HitLanded` at line 430 | The guard, the crate and the hero have one from Blender; the checks read the messages |
 | [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Health` at `examples/projectiles/src/lib.rs` line 241; `Damage` at line 83; `Hurt` at line 110; `Died` at line 111; `HitLanded` at line 109 | Targets; the messages of every hit |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `Health` at `examples/reactions/src/lib.rs` line 295; `Damage` at line 65; `Died` at line 162; `HitLanded` at line 161 | Dummies that die and vanish |
 | [`thicket`](thicket.md#the-thicket-example) | `Health` at `examples/thicket/src/lib.rs` line 205; `Damage` at `examples/thicket/src/kinds/beetle.rs` line 82; `Hurt` at `examples/thicket/src/lib.rs` line 360; `Died` at line 361; `HitLanded` at line 359 | The gardener's five, with 0.6 seconds without harm after each hurt; every message is kept for the checks |
@@ -294,7 +295,7 @@ Edits to `examples/thicket`; run with `./x pc thicket --release --test` (29 chec
 | Change | What you see |
 |---|---|
 | `kinds/dewdrop.rs`: `.staying()` after `HealOnTouch::new(..)` | The dewdrop stays and heals again: the bar goes on from 0.6 to 1 |
-| `lib.rs`: `HealOnTouchPlugin` taken out | Not run: the component stays on the dewdrop and nobody reads it; the bar goes from 0.2 to 0 without the step to 0.6 |
+| `lib.rs`: `HealOnTouchPlugin` taken out | The component stays on the dewdrop and nobody reads it (run on `examples/playground`: the health stays at 4 of 5, 22 passed, 1 failed) |
 
 ### Common mistakes
 
@@ -378,7 +379,7 @@ Things to know:
 | Change in `examples/thicket` | What you see |
 |---|---|
 | `kinds/gardener.rs`: `Field::number("Back", 0.5)` instead of `1.5` | Dead at frame 931, back at the gate at frame 962 instead of 1022 |
-| `kinds/gardener.rs`: the line `back.at = ..` taken out | Not run: `come_back` in `crates/rules/src/revive.rs` moves it only when `at` names an entity; it stands up beside the deathcap's place |
+| `kinds/gardener.rs`: the line `back.at = ..` taken out | It stands up where it fell: `come_back` in `crates/rules/src/revive.rs` moves it only when `at` names an entity (run on `examples/playground` with a name no object has: 22 passed, 1 failed) |
 
 ### Common mistakes
 
@@ -396,6 +397,7 @@ words looked for are the ones in this sentence):
 
 | Example | Where | What it does there |
 |---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `ComeBack` at `examples/playground/src/lib.rs` line 476 | Only read by the checks: the guard and the crate have it from Blender |
 | [`thicket`](thicket.md#the-thicket-example) | `ComeBack` at `examples/thicket/src/lib.rs` line 402; `TellRevived` at `examples/thicket/src/kinds/gardener.rs` line 120; `Revived` at `examples/thicket/src/lib.rs` line 501 | The gardener stands up at the gate a second and a half after dying, and says so with `Revived`, which the checks read |
 
 ### What it costs
@@ -429,9 +431,11 @@ It is the library's property, not the engine's: the game registers it once with
 
 `Health = 30` with `Invulnerable = 0.5` beside it becomes
 `Health::new(30.0).invulnerable_for(0.5)` on the object's entity. The property gives
-no shape: the entity still needs a `Collider` to be hit, and the game adds it in code
-(a [`Trigger`](../collision/colliders-and-triggers.md#the-trigger-property) property
-makes a trigger, which hits do not see).
+no shape: the entity still needs a `Collider` to be hit, from the
+[`Collider` property](../collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties)
+beside it or added in code (a
+[`Trigger`](../collision/colliders-and-triggers.md#the-trigger-property) will not do: hits do
+not see it).
 
 ### Example
 
@@ -501,8 +505,10 @@ The first two rows were run on `examples/blast`; the others follow from
 
 ### Common mistakes
 
-- **The object has health and cannot be hit**: it has no `Collider`. Add one in code
-  when the component appears (`Added<Health>`), as `blast` does for its barrels.
+- **The object has health and cannot be hit**: it has no `Collider`. Put the
+  [`Collider` property](../collision/colliders-and-triggers.md#the-collider-and-colliderhalf-properties)
+  beside it, or add one in code when the component appears (`Added<Health>`), as `blast`
+  does for its barrels.
 - **Nothing happens at all**: the game did not register the property.
 
 ### Used in
@@ -514,6 +520,7 @@ words looked for are the ones in this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`blast`](../blast/example.md#the-blast-example) | `"Health"` at `examples/blast/make-assets.py` line 15 | 10 on each barrel |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Health"` at `examples/playground/make-assets.py` line 175; `"Invulnerable"` at line 210 | 10 on the guard, 3 on the crate, 5 on the hero, who is safe for 0.4 seconds after a hit |
 | [`thicket`](thicket.md#the-thicket-example) | `"Health"` at `examples/thicket/make-assets.py` line 215 | Typed on the scarecrow: 2 |
 
 ### Limits and messages
@@ -547,6 +554,19 @@ it, or a collider added in code.
 `HealOnTouch = 2` becomes `HealOnTouch::new(2.0)`. `.staying()` is not set from a
 property.
 
+### Example
+
+The dewdrop of [`examples/playground`](../blender/playground.md), an empty whose drawn drop
+is a child and goes with it:
+
+From `examples/playground/make-assets.py`, lines 238-240:
+
+```python
+dew = level.node("Dew", (11, 0.3, 3.6), extras={"Trigger": "sphere", "Layers": 0, "Mask": HERO, "HealOnTouch": 2.0})
+level.nodes[dew]["scale"] = [0.4, 0.4, 0.4]
+level.box("Dew.Drop", (-0.4, -0.4, -0.4), (0.4, 0.4, 0.4), (90, 170, 240), parent=dew)
+```
+
 ### The same from code
 
 From `examples/thicket/src/kinds/dewdrop.rs`:
@@ -563,14 +583,16 @@ The same path as [`Health`](#what-the-converter-and-the-loader-do), registered w
 
 ### Try changing
 
-Not run: no example sets it from Blender. Each row follows from
-`HealOnTouch::from_property` and `heal_on_touch`.
+Each row is a change in `examples/playground/make-assets.py` to
+the dewdrop `Dew`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| Text instead of a number | No component, without a message |
-| `HealOnTouch = 0` | The first hurt thing takes it and gets nothing |
-| No `Trigger` on the object | The component is there and nobody ever touches it |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"HealOnTouch": "two"`, text | No component: the drop stays and gives nothing. The build warns `LVL_Playground: object 'Dew': 'HealOnTouch' should be a number, and is the text 'two'`. | 22 passed, 1 failed: "the thorns hurt it, and the dewdrop gave 2 back and was gone" |
+| `"HealOnTouch": 0` | The hero takes it and gets nothing: 4 of 5 stay | The same one |
+| `Trigger` taken out | The component is there and nobody ever touches it | The same one |
+| `src/lib.rs`: `HealOnTouchPlugin` taken out | The component stays on the drop and nobody reads it | The same one |
 
 ### Used in
 
@@ -578,7 +600,9 @@ Every example in which `"HealOnTouch"` is found (looked for by `tools/doc-page.p
 in every example's code, asset scripts and asset files; the words looked for are the ones
 in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"HealOnTouch"` at `examples/playground/make-assets.py` line 238 | The dewdrop: 2 |
 
 ### Limits and messages
 
@@ -609,6 +633,21 @@ picked with the [add-on](../workflow/addon.md#the-panel).
 `ComeBack = 1.5` with `ComeBackAt = Gate` becomes `ComeBack::after(1.5).at(gate)`, where
 `gate` is the entity of the object called `Gate`.
 
+### Example
+
+The crate of [`examples/playground`](../blender/playground.md) and the empty it comes back to:
+
+From `examples/playground/make-assets.py`, lines 192-197:
+
+```python
+level.box("Crate", (-0.4, -0.4, -0.4), (0.4, 0.4, 0.4), WOOD, at=(-3.5, 0.4, -3), extras={
+    "Collider": 0.4, "ColliderHalf": [0.4, 0.4, 0.4], "Layers": TARGET, "Mask": 0,
+    "Health": 3, "KnockOnHit": 1.0, "SoundOnHit": "sounds/knock", "HitSoundVolume": 90,
+    "ComeBack": 0.5, "ComeBackAt": "CrateSpot",
+})
+level.node("CrateSpot", (-3.5, 0.4, -3))
+```
+
 ### The same from code
 
 From `examples/thicket/src/kinds/gardener.rs`:
@@ -628,15 +667,16 @@ when the whole scene is there
 
 ### Try changing
 
-Not run: no example sets it from Blender (thicket's gardener has two fields of its kind
-instead). Each row follows from `ComeBack::from_scene`.
+Each row is a change in `examples/playground/make-assets.py` to
+the guard, who comes back after 1 second at `GuardPost`. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| `ComeBack` as text | No component: the dead stay dead |
-| `ComeBackAt` names no object | A line is printed, and it stands up where it fell |
-| `ComeBackAt` without `ComeBack` | Nothing: only `ComeBack` reads it |
-| `ComeBack = 0` | It stands up in the frame its death is answered |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"ComeBack": "soon"`, text | No component: the dead stay dead. The build warns `LVL_Playground: object 'Guard': 'ComeBack' should be a number, and is the text 'soon'`. | 22 passed, 1 failed: "the guard came back at its post a second after it died, the crate after half a second" |
+| `"ComeBackAt": "GuardPots"`, a name no object has | It stands up where it fell, 0.3 metres from its post, and a little farther each time. The build warns, and the game prints `ComeBack: there is no object called 'GuardPots'` | The same one |
+| `ComeBack` taken out, `ComeBackAt` left | Nothing: only `ComeBack` reads it. The guard dies once | The same one |
+| `"ComeBack": 0` | It stands up again in the frame after its death, and is cut a fourth time in the same swing's row | The same one |
 
 ### Used in
 
@@ -644,7 +684,9 @@ Every example in which `"ComeBack"` or `"ComeBackAt"` is found (looked for by
 `tools/doc-page.py index` in every example's code, asset scripts and asset files; the
 words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `"ComeBack"` at `examples/playground/make-assets.py` line 181; `"ComeBackAt"` at line 181 | The guard after a second at `GuardPost`, the crate after half a second at `CrateSpot` |
 
 ### Limits and messages
 

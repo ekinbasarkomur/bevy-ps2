@@ -314,6 +314,7 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 | [`gallery`](../examples/gallery.md) | `Added` at `examples/gallery/src/lib.rs` line 210 | Starts the lamp's animation as it appears |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `Added` at `examples/hitboxes/src/lib.rs` line 254 | Hangs the hit area on the fencer once it is there |
 | [`lifecycle`](example.md#the-lifecycle-example) | `on_add` at `examples/lifecycle/src/lib.rs` line 143; `on_remove` at line 143; `add_observer` at line 343; `Added` at line 772; `RemovedComponents` at line 886 | A hook, an observer and `Added` on one star, side by side |
+| [`playground`](../blender/playground.md#the-playground-example) | `Added` at `examples/playground/src/lib.rs` line 231 | Prints what an object was given in Blender, as it arrives, and starts the animation of a figure that arrives |
 | [`rally`](../examples/rally.md) | `Added` at `examples/rally/src/lib.rs` line 407 | Paints a car's body as it appears |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `Added` at `examples/reactions/src/lib.rs` line 476 | Starts the walk, and puts a sound on a foot |
 | [`scene`](../examples/scene.md) | `Added` at `examples/scene/src/lib.rs` line 156 | Starts the lanterns' animation and the player's as they appear |

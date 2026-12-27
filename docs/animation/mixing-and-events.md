@@ -262,6 +262,7 @@ words looked for are the ones in this sentence):
 |---|---|---|
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `AnimationEvents` at `examples/extras/src/lib.rs` line 301; `AnimationEvent` at line 440 | Counts the fish's "Beat" and "Over" from Blender and "Sway" from code, and checks that each came once each time |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `AnimationEvents` at `examples/hitboxes/src/lib.rs` line 174 | Two moments of the cut switch the hit area on and off |
+| [`playground`](../blender/playground.md#the-playground-example) | `AnimationEvents` at `examples/playground/src/lib.rs` line 249 | Given to every figure as it arrives, so that its events are sent |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `AnimationEvents` at `examples/reactions/src/lib.rs` line 397; `AnimationEvent` at line 563 | A step sounds as the foot lands |
 
 ### What it costs
@@ -408,6 +409,7 @@ this sentence):
 |---|---|---|
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `"Event.` in `examples/extras/assets/characters/CH_Lumen.glb` | `Event.Swim.Beat` and `Event.Roll.Over` on the armature `LumenRig`; the example counts the messages and checks that they are in the file |
 | [`hitboxes`](../hits/hit-areas.md#the-hitboxes-example) | `"Event.` at `examples/hitboxes/make-assets.py` line 33 | `hit_on` and `hit_off` on the animation `Slash` |
+| [`playground`](../blender/playground.md#the-playground-example) | `"Event.` at `examples/playground/make-assets.py` line 253 | `cut_on` and `cut_off` for the hit area, `swish` for the sound and the dust, on the machine's arm |
 | [`reactions`](../hits/reactions.md#the-reactions-example) | `"Event.` at `examples/reactions/make-assets.py` line 30 | `StepL` and `StepR` on the animation `Walk` |
 
 ### Limits and messages

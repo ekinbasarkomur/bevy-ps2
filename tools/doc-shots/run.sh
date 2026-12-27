@@ -4,7 +4,7 @@
 #
 #   tools/doc-shots/run.sh [path-to-blender]
 #
-# It opens a Blender window three times, for about half a minute each time, on a small scene the script builds
+# It opens a Blender window five times, for about half a minute each time, on a small scene the script builds
 # in memory, and closes it. Blender runs with a settings folder of its own, made new in
 # a temporary folder: your own settings, add-ons and list of recent files are neither
 # read nor changed, and none of them can end up in a picture. Needs Blender 5.1 (the
@@ -37,3 +37,8 @@ mkdir -p "$WORK/city-shots" "$WORK/city-game"
 "$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/city_shots.py -- "$WORK/city-shots" "$WORK/city-game" > "$WORK/city.log" 2>&1
 grep "doc-shots:.*\(failed\|stopped\)" "$WORK/city.log" || true
 python3 tools/doc-shots/crop.py "$WORK/city-shots" docs/images/distances --city
+# The playground of examples/playground (docs/blender/playground.md).
+mkdir -p "$WORK/playground-shots" "$WORK/playground-game"
+"$BLENDER" --window-geometry 0 0 1280 800 --python tools/doc-shots/playground_shots.py -- "$WORK/playground-shots" "$WORK/playground-game" > "$WORK/playground.log" 2>&1
+grep "doc-shots:.*\(failed\|stopped\)" "$WORK/playground.log" || true
+python3 tools/doc-shots/crop.py "$WORK/playground-shots" docs/images/playground --playground

@@ -483,6 +483,7 @@ this sentence):
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 235 | Always on the same side of the hopper, a little slower (`speed` 4) |
 | [`motor`](characters/intent.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
+| [`playground`](blender/playground.md#the-playground-example) | `FollowCamera` at `examples/playground/src/lib.rs` line 119 | Registered as a property, nothing more |
 | [`scene`](examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 | The smallest one: `Swing::Free`, no stick, no walls |
 | [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 288 | Tilts, aims over the shoulder, keeps a ball's width out of walls, eases with a spring |
 
@@ -550,10 +551,20 @@ A [`FollowCamera`](reference.md#followcamera) on the camera's entity, once the g
 said so. The property names another object, so it is registered with
 `property_in_scene`:
 
-In outline (not from an example):
+From `examples/playground/src/lib.rs`, line 119:
 
 ```rust
-app.property_in_scene::<FollowCamera>("FollowCamera");
+    app.property_in_scene::<FollowCamera>("FollowCamera")
+```
+
+The camera of its level:
+
+From `examples/playground/make-assets.py`, lines 209-211:
+
+```python
+    "Player": 1, "MoveRelativeTo": "Camera", "WalkOn": True,
+    "Collider": 0.3, "Layers": HERO, "Mask": 0, "Health": 5, "Invulnerable": 0.4,
+})
 ```
 
 ### The same from code
@@ -580,18 +591,21 @@ looks the name up in that scene.
 
 ### Try changing
 
-Not run: no example sets these properties. Each row follows from the rule above.
+Each row is a change in `examples/playground/make-assets.py` to
+the camera's object. That script and
+`./x pc playground --test` (23 checks, all passing unchanged) were run after each, on a PC.
 
-| Change | What happens |
-|---|---|
-| The name of an object that is not in the scene | No component, and the camera stands where Blender put it. The game prints that there is no object of that name |
-| `CameraDistance` = 3 | The camera follows closer; its height stays 3.5 |
-| `CameraDistance` as text | 7: only a number is read |
-| The character made in code, not in the level | It has no object to name. Insert a `FollowCamera` in code |
+| Change | What you see | What the checks report |
+|---|---|---|
+| `"FollowCamera": "Heroo"`, a name no object has | No component: the camera stands where Blender put it. The build warns `LVL_Playground: object 'Camera': 'FollowCamera' names 'Heroo', and there is no object called that in this file`, the game prints `FollowCamera: there is no object called 'Heroo'` | 21 passed, 2 failed: the camera's place, and "the stick of controller 1, pushed up, moved it away from the camera" (the camera no longer comes along) |
+| `"CameraDistance": 3.0` | The camera follows at 3 metres; its height stays 3 | 22 passed, 1 failed: "the camera stands 6 metres from it and 3 above" |
+| `"CameraDistance": "near"`, text | 7 metres, the usual distance: only a number is read. The build warns `'CameraDistance' should be a number, and is the text 'near'` | 22 passed, 1 failed: the same check |
 
 ### Common mistakes
 
 - **Registered with `property`**: a name needs its scene. Use `property_in_scene`.
+- **The character is made in code**: it has no object to name. Insert a `FollowCamera` in
+  code too.
 - **The camera goes through walls**: the property does not name a level. Insert `.walls(level)`
   in code ([keeping out of walls](#the-right-stick-and-keeping-out-of-walls)).
 
@@ -601,7 +615,9 @@ Every example in which `"FollowCamera"`, `"CameraDistance"` or `"CameraHeight"` 
 (looked for by `tools/doc-page.py index` in every example's code, asset scripts and asset
 files; the words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](blender/playground.md#the-playground-example) | `"FollowCamera"` at `examples/playground/make-assets.py` line 217; `"CameraDistance"` at line 217; `"CameraHeight"` at line 217 | On the camera of the level: 6 metres back, 3 up |
 
 ### Limits and messages
 
