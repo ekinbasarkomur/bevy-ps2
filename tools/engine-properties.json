@@ -1532,6 +1532,42 @@
    "marker": true
   },
   {
+   "name": "Momentum",
+   "type": "marker",
+   "about": "The character gains and loses its speed at a rate, not at once.",
+   "group": "Characters",
+   "reads": "game",
+   "register": "app.property::<Momentum>(\"Momentum\")",
+   "on": "an object with MoveIntent"
+  },
+  {
+   "name": "Acceleration",
+   "type": "number",
+   "default": 20.0,
+   "about": "Metres a second it gains each second while it wishes to go somewhere.",
+   "group": "Characters",
+   "companion_of": "Momentum",
+   "min": 0
+  },
+  {
+   "name": "Deceleration",
+   "type": "number",
+   "default": 30.0,
+   "about": "Metres a second it loses each second while it wishes to stand.",
+   "group": "Characters",
+   "companion_of": "Momentum",
+   "min": 0
+  },
+  {
+   "name": "AirControl",
+   "type": "number",
+   "default": 1.0,
+   "about": "What both rates are multiplied by while its feet are off the ground: 0 does not steer in the air.",
+   "group": "Characters",
+   "companion_of": "Momentum",
+   "min": 0
+  },
+  {
    "name": "Player",
    "type": "whole",
    "default": 1,

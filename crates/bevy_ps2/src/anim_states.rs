@@ -90,6 +90,7 @@ pub enum ClipName {
 /// StateClip::named("Jump").once()
 /// StateClip::named("Walk").paced()                  // speed × the table's `pace`
 /// StateClip::named("Aim").on_layer(0, BoneMask::from_bone("Torso"))
+/// StateClip::named("Vault").driven().once()         // the game sets its time
 /// StateClip::off()                                  // this state plays nothing
 /// ```
 ///
@@ -115,6 +116,10 @@ pub struct StateClip {
     pub layer: Option<(usize, BoneMask)>,
     /// On a layer: the weight the layer is brought to (1 unless set).
     pub weight: f32,
+    /// The game sets its time: the animation shows the pose at the table's
+    /// [`AnimateByState::time`] and the engine never moves it on (`speed` and `paced`
+    /// are not used). See [`StateClip::driven`].
+    pub driven: bool,
 }
 
 impl StateClip {
@@ -142,6 +147,7 @@ impl StateClip {
             paced: false,
             layer: None,
             weight: 1.0,
+            driven: false,
         }
     }
 
@@ -179,6 +185,29 @@ impl StateClip {
     /// On a layer: brought to this weight (0..1) and not to 1.
     pub const fn with_weight(mut self, weight: f32) -> Self {
         self.weight = weight;
+        self
+    }
+
+    /// The game sets its time. The table switches to the animation and cross-fades to
+    /// it as to any other, but never plays it: every frame it shows the pose at the
+    /// table's [`AnimateByState::time`], in seconds from the animation's start, which
+    /// the game writes. For a move tied to the game's own clock or to a place: a
+    /// vault that follows the body over the wall, a pull-up, a door pushed open, an
+    /// attack whose hit must fall in an exact frame.
+    ///
+    /// ```ignore
+    /// .with(Move::Vault, StateClip::named("Vault").driven().once())
+    ///
+    /// // In `Update`, while it vaults: as far through the animation as the body is
+    /// // over the wall.
+    /// by_state.time = vault.progress * VAULT_SECONDS;
+    /// ```
+    ///
+    /// A time past the animation's end shows its last pose with [`once`](Self::once)
+    /// and goes round again without. None of the animation's events is sent: nothing
+    /// plays through them.
+    pub const fn driven(mut self) -> Self {
+        self.driven = true;
         self
     }
 }
@@ -272,7 +301,12 @@ impl Table {
             };
         };
         let clip = entry.clip;
-        let speed = clip.speed * if clip.paced { pace } else { 1.0 };
+        // (A driven entry stands still between the times the game gives it.)
+        let speed = match (clip.driven, clip.paced) {
+            (true, _) => 0.0,
+            (false, true) => clip.speed * pace,
+            (false, false) => clip.speed,
+        };
         let seconds = clip.blend.unwrap_or(self.blend).max(0.0);
         let target = clip.layer.or(self.layer);
         if !changed {
@@ -352,6 +386,49 @@ impl Table {
         self.now = Some(key);
         self.slot = target.map(|(slot, _)| slot);
         Applied::Started
+    }
+
+    /// [`Table::apply`], and then the time of an entry that is
+    /// [`driven`](StateClip::driven): `time` is written wherever the entry's animation
+    /// is now, which is the layer it plays on, the blend while a cross-fade to it is
+    /// under way, or the player.
+    fn apply_at(
+        &mut self,
+        key: u32,
+        pace: f32,
+        time: f32,
+        player: &mut AnimationPlayer,
+        mut blend: Option<&mut AnimationBlend>,
+        mut layers: Option<&mut AnimationLayers>,
+    ) -> Applied {
+        let applied = self.apply(
+            key,
+            pace,
+            player,
+            blend.as_deref_mut(),
+            layers.as_deref_mut(),
+        );
+        let Some(entry) = self.find(key).filter(|entry| entry.clip.driven) else {
+            return applied;
+        };
+        let Some(number) = entry.number else {
+            return applied;
+        };
+        let place = match (entry.clip.layer.or(self.layer), blend) {
+            (Some((slot, _)), _) => layers
+                .and_then(|layers| layers.get_mut(slot))
+                .filter(|layer| layer.animation() == Some(number))
+                .map(|layer| &mut layer.time),
+            (None, Some(blend)) if blend.animation() == Some(number) => Some(&mut blend.time),
+            (None, _) if player.playing() == Some(number) => Some(&mut player.time),
+            (None, _) => None,
+        };
+        if let Some(place) = place
+            && *place != time
+        {
+            *place = time;
+        }
+        applied
     }
 }
 
@@ -453,6 +530,11 @@ pub struct AnimateByState<S: StateKey> {
     /// its walk was made for, every frame if you like, and the feet keep up with the
     /// ground.
     pub pace: f32,
+    /// The seconds into its animation that a [`driven`](StateClip::driven) entry
+    /// shows; 0 unless the game writes it. The table reads it each frame after the
+    /// game's `Update` systems and before the pose is made: what `Update` wrote is
+    /// what the frame shows.
+    pub time: f32,
     state: PhantomData<fn() -> S>,
 }
 
@@ -478,6 +560,7 @@ impl<S: StateKey> AnimateByState<S> {
                 scene: None,
             },
             pace: 1.0,
+            time: 0.0,
             state: PhantomData,
         }
     }
@@ -588,20 +671,21 @@ fn run_states<S: StateKey>(world: &mut World, state: &mut State, _: Duration) {
             let key = state.key();
             // (Nothing is marked as changed in a frame that changes nothing.)
             let by_state = by_state.bypass_change_detection();
-            let pace = by_state.pace;
+            let (pace, time) = (by_state.pace, by_state.time);
             let table = &mut by_state.table;
             let quiet = table.now == Some(key)
                 && table.scene == Some(player.scene())
-                && table
-                    .find(key)
-                    .is_none_or(|entry| !entry.clip.paced && settled(entry, table.layer, &player));
+                && table.find(key).is_none_or(|entry| {
+                    !entry.clip.paced && !entry.clip.driven && settled(entry, table.layer, &player)
+                });
             if quiet {
                 continue;
             }
             table.resolve(player.scene(), &scenes);
-            table.apply(
+            table.apply_at(
                 key,
                 pace,
+                time,
                 &mut player,
                 blend.map(Mut::into_inner),
                 layers.map(Mut::into_inner),
@@ -631,6 +715,7 @@ fn settled(entry: &Entry, layer: Option<(usize, BoneMask)>, player: &AnimationPl
 /// StateFrames::range(4, 7)                          // frames 4 to 7, as the animation is
 /// StateFrames::range(8, 11).with_seconds(0.05)      // each for 0.05 s
 /// StateFrames::list(&[12, 13, 12, 14]).once()       // these, once
+/// StateFrames::range(16, 23).driven().once()        // the game sets its time
 /// ```
 ///
 /// A pair is an entry too: `table.with(Move::Walk, (4, 7))`.
@@ -647,6 +732,10 @@ pub struct StateFrames {
     pub speed: f32,
     /// Multiply the speed by the table's [`SpriteAnimByState::pace`], every frame.
     pub paced: bool,
+    /// The game sets its time: the frame shown is the one due at the table's
+    /// [`SpriteAnimByState::time`], and the engine never moves it on. See
+    /// [`StateFrames::driven`].
+    pub driven: bool,
 }
 
 impl StateFrames {
@@ -667,6 +756,7 @@ impl StateFrames {
             repeat: Repeat::Loop,
             speed: 1.0,
             paced: false,
+            driven: false,
         }
     }
 
@@ -697,6 +787,14 @@ impl StateFrames {
     /// Its speed follows the table's [`SpriteAnimByState::pace`].
     pub const fn paced(mut self) -> Self {
         self.paced = true;
+        self
+    }
+
+    /// The game sets its time: every frame the sprite shows the frame that is due at
+    /// the table's [`SpriteAnimByState::time`] ([`SpriteAnimation::seek`]), and
+    /// nothing plays by itself. As [`StateClip::driven`], for a sprite.
+    pub const fn driven(mut self) -> Self {
+        self.driven = true;
         self
     }
 }
@@ -743,6 +841,9 @@ pub struct SpriteAnimByState<S: StateKey> {
     /// What the speed of [`paced`](StateFrames::paced) entries is multiplied by; 1
     /// unless the game writes it.
     pub pace: f32,
+    /// The seconds into its frames that a [`driven`](StateFrames::driven) entry
+    /// shows; 0 unless the game writes it.
+    pub time: f32,
     state: PhantomData<fn() -> S>,
 }
 
@@ -759,6 +860,7 @@ impl<S: StateKey> SpriteAnimByState<S> {
             entries: Vec::new(),
             now: None,
             pace: 1.0,
+            time: 0.0,
             state: PhantomData,
         }
     }
@@ -806,12 +908,14 @@ fn find_frames(entries: &[(u32, StateFrames)], key: u32) -> Option<&StateFrames>
 }
 
 /// Gives `animation` the frames of the state numbered `key`, if that is not the state
-/// showing (`now`), and keeps its speed at the entry's. True if the state changed.
+/// showing (`now`), and keeps its speed at the entry's (a driven entry: stopped, at the
+/// frame due at `time`). True if the state changed.
 fn show(
     entries: &[(u32, StateFrames)],
     now: &mut Option<u32>,
     key: u32,
     pace: f32,
+    time: f32,
     animation: &mut SpriteAnimation,
 ) -> bool {
     let changed = *now != Some(key);
@@ -831,11 +935,23 @@ fn show(
             animation.restart();
         }
     }
-    let speed = entry.speed * if entry.paced { pace } else { 1.0 };
+    let speed = speed_of(entry, pace);
     if animation.speed != speed {
         animation.speed = speed;
     }
+    if entry.driven {
+        animation.seek(time);
+    }
     changed
+}
+
+/// The speed an entry gives its animation: none if the game sets its time.
+fn speed_of(entry: &StateFrames, pace: f32) -> f32 {
+    match (entry.driven, entry.paced) {
+        (true, _) => 0.0,
+        (false, true) => entry.speed * pace,
+        (false, false) => entry.speed,
+    }
 }
 
 fn enlist_sprite_states<S: StateKey>(mut world: DeferredWorld, _: HookContext) {
@@ -861,15 +977,22 @@ fn run_sprite_states<S: StateKey>(world: &mut World, state: &mut State, _: Durat
             by_state.now = Some(key);
             return;
         };
-        let speed = entry.speed * if entry.paced { by_state.pace } else { 1.0 };
-        if changed || animation.speed != speed {
+        let speed = speed_of(entry, by_state.pace);
+        // (Looked at on a copy first: a sprite that stays as it is does not count as
+        // changed.)
+        let mut next = *animation;
+        if changed || next.speed != speed || entry.driven {
             show(
                 &by_state.entries,
                 &mut by_state.now,
                 key,
                 by_state.pace,
-                &mut animation,
+                by_state.time,
+                &mut next,
             );
+            if changed || next.speed != animation.speed || next.frame() != animation.frame() {
+                *animation = next;
+            }
         }
     });
 }
@@ -1072,6 +1195,111 @@ mod tests {
     }
 
     #[test]
+    fn a_driven_entry_shows_the_games_time_and_is_never_played() {
+        let mut by_state = AnimateByState::<Move>::new().with(Move::Idle, 0usize).with(
+            Move::Walk,
+            StateClip::number(1).driven().once().with_blend(0.2),
+        );
+        for entry in &mut by_state.table.entries {
+            if let ClipName::Number(number) = entry.clip.clip {
+                entry.number = Some(number);
+            }
+        }
+        let (mut table, mut player, mut blend) = (by_state.table, player(), AnimationBlend::new());
+        table.apply_at(0, 1.0, 0.0, &mut player, Some(&mut blend), None);
+        // To the driven state: a cross-fade as to any other, standing at the game's
+        // time. What it fades from plays on.
+        let applied = table.apply_at(1, 1.0, 0.3, &mut player, Some(&mut blend), None);
+        assert_eq!(applied, Applied::Started);
+        assert!(blend.fading());
+        assert_eq!(
+            (blend.animation(), blend.time, blend.speed),
+            (Some(1), 0.3, 0.0)
+        );
+        assert_eq!((player.playing(), player.speed), (Some(0), 1.0));
+        // The game's time is followed wherever it goes: backwards too.
+        table.apply_at(1, 3.0, 0.1, &mut player, Some(&mut blend), None);
+        assert_eq!((blend.time, blend.speed), (0.1, 0.0));
+        // The fade arrives (what the blend's job does): now it is the player's time.
+        (player.animation, player.time) = (Some(1), blend.time);
+        blend.clear();
+        table.apply_at(1, 1.0, 0.25, &mut player, Some(&mut blend), None);
+        assert_eq!(
+            (player.time, player.speed, player.repeat),
+            (0.25, 0.0, false)
+        );
+        // Another state: the driven animation stays where it was while it fades out.
+        table.apply_at(0, 1.0, 0.9, &mut player, Some(&mut blend), None);
+        assert_eq!((player.playing(), player.time), (Some(1), 0.25));
+        assert_eq!((blend.animation(), blend.time), (Some(0), 0.0));
+        // Without a blend the player switches, and is at the time in the same call.
+        let mut alone = self::player();
+        table.now = None;
+        table.apply_at(1, 1.0, 0.4, &mut alone, None, None);
+        assert_eq!(
+            (alone.playing(), alone.time, alone.speed),
+            (Some(1), 0.4, 0.0)
+        );
+    }
+
+    #[test]
+    fn a_driven_entry_on_a_layer_sets_the_layers_time() {
+        const MASK: BoneMask = BoneMask::from_bone("Torso");
+        let mut by_state = AnimateByState::<Move>::new()
+            .on_layer(2, MASK)
+            .with(Move::Walk, StateClip::number(4).driven());
+        by_state.table.entries[0].number = Some(4);
+        let (mut table, mut player) = (by_state.table, player());
+        let mut layers = AnimationLayers::new();
+        table.apply_at(1, 1.0, 0.6, &mut player, None, Some(&mut layers));
+        let layer = layers.get(2).unwrap();
+        assert_eq!(
+            (layer.animation(), layer.time, layer.speed),
+            (Some(4), 0.6, 0.0)
+        );
+        table.apply_at(1, 1.0, 0.2, &mut player, None, Some(&mut layers));
+        assert_eq!(layers.get(2).unwrap().time, 0.2);
+        // The body is not touched.
+        assert_eq!((player.playing(), player.time), (None, 0.0));
+    }
+
+    #[test]
+    fn driven_frames_show_the_games_time() {
+        let sheet = SpriteSheet::grid(TextureId::for_tests(0), 16, 16, 4, 4);
+        let mut animation = SpriteAnimation::new(sheet, 0, 3, 0.1);
+        let by_state = SpriteAnimByState::<Move>::new().with(
+            Move::Walk,
+            StateFrames::range(4, 7).with_seconds(0.1).driven().once(),
+        );
+        let mut now = None;
+        assert!(show(
+            &by_state.entries,
+            &mut now,
+            1,
+            2.0,
+            0.25,
+            &mut animation
+        ));
+        assert_eq!((animation.frame(), animation.speed), (6, 0.0));
+        // Never played: time passing changes nothing.
+        assert!(!animation.advance(1.0));
+        assert_eq!(animation.frame(), 6);
+        // Backwards, and past the end (once: the last frame, and nothing is finished).
+        assert!(!show(
+            &by_state.entries,
+            &mut now,
+            1,
+            2.0,
+            0.05,
+            &mut animation
+        ));
+        assert_eq!(animation.frame(), 4);
+        show(&by_state.entries, &mut now, 1, 2.0, 9.0, &mut animation);
+        assert_eq!(animation.frame(), 7);
+        assert!(!animation.finished());
+    }
+
+    #[test]
     fn sprite_frames_follow_the_state() {
         let sheet = SpriteSheet::grid(TextureId::for_tests(0), 16, 16, 4, 4);
         let mut animation = SpriteAnimation::new(sheet, 0, 3, 0.1);
@@ -1086,18 +1314,46 @@ mod tests {
                 StateFrames::list(&[9, 8, 10]).once(),
             );
         let mut now = None;
-        assert!(show(&by_state.entries, &mut now, 1, 2.0, &mut animation));
+        assert!(show(
+            &by_state.entries,
+            &mut now,
+            1,
+            2.0,
+            0.0,
+            &mut animation
+        ));
         assert_eq!(animation.frame(), 4);
         assert_eq!((animation.frame_seconds, animation.speed), (0.05, 2.0));
         animation.advance(0.05);
         assert_eq!(animation.frame(), 6); // two frames: twice the speed
         // The same state: not started over; the pace is followed.
-        assert!(!show(&by_state.entries, &mut now, 1, 1.0, &mut animation));
+        assert!(!show(
+            &by_state.entries,
+            &mut now,
+            1,
+            1.0,
+            0.0,
+            &mut animation
+        ));
         assert_eq!((animation.frame(), animation.speed), (6, 1.0));
-        assert!(show(&by_state.entries, &mut now, 2, 1.0, &mut animation));
+        assert!(show(
+            &by_state.entries,
+            &mut now,
+            2,
+            1.0,
+            0.0,
+            &mut animation
+        ));
         assert_eq!((animation.frame(), animation.repeat), (9, Repeat::Once));
         // Not in the table: the frames stay.
-        assert!(show(&by_state.entries, &mut now, 7, 1.0, &mut animation));
+        assert!(show(
+            &by_state.entries,
+            &mut now,
+            7,
+            1.0,
+            0.0,
+            &mut animation
+        ));
         assert_eq!(animation.frame(), 9);
     }
 }

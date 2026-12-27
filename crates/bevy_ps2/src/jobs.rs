@@ -147,6 +147,27 @@ pub fn enlist_late_first<T: 'static>(world: &mut DeferredWorld, rank: u8, run: J
     enlist_at(world, When::Late, TypeId::of::<T>(), rank, run);
 }
 
+/// Puts `run` on the update list as the job for `T`, in the place of the job listed
+/// for `T` if one is (what that one kept between frames is dropped), and as
+/// [`enlist_first`] would if none is. For a component that makes another component's
+/// job do more: the fuller job is part of a game only if the game names that
+/// component, and a game that does not keeps the plain one, byte for byte.
+/// ([`MoveOverride`](crate::MoveOverride) does this to the job of
+/// [`MoveIntent`](crate::MoveIntent).) Called from a command, with the whole world,
+/// and once: see `motor.rs`.
+pub fn enlist_instead<T: 'static>(world: &mut World, rank: u8, run: Job) {
+    if !world.contains_resource::<Jobs>() {
+        world.insert_resource(Jobs::default());
+    }
+    let jobs = &mut world.resource_mut::<Jobs>().0[When::Update as usize];
+    let kind = TypeId::of::<T>();
+    match jobs.iter_mut().find(|entry| entry.kind == kind) {
+        // In its place: the order of the list is as it was.
+        Some(entry) => (entry.run, entry.state) = (run, None),
+        None => add(jobs, kind, rank, run),
+    }
+}
+
 fn enlist_at(world: &mut DeferredWorld, when: When, kind: TypeId, rank: u8, run: Job) {
     match world.get_resource_mut::<Jobs>() {
         Some(mut jobs) => add(&mut jobs.0[when as usize], kind, rank, run),

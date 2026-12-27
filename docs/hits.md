@@ -762,6 +762,10 @@ fn walk(mut enemies: Query<(&mut Character, &mut Transform, &KnockOnHit)>, time:
 }
 ```
 
+For a character the engine walks by a `MoveIntent` there is no walk of your own to add
+it to: copy `knock.velocity` into a [`MovePush`](collision.md#a-velocity-on-top-movepush-and-a-hits-knock-back)
+beside it, three lines, and the engine walks the character by it.
+
 `knock.velocity` is the push now, zero when at rest. `as_attacker()` gives a recoil:
 the one that hit is pushed the other way.
 

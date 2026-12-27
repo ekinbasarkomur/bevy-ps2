@@ -224,7 +224,8 @@ pub use level_ref::{WalkOn, collision_for, register_message};
 pub use levels::Levels;
 pub use lod::{Lod, lods_from_names};
 pub use motor::{
-    CharacterState, FaceMovement, HeldAtLedge, Jumped, Landed, MoveIntent, MoveRelativeTo,
+    CharacterState, FaceMovement, HeldAtLedge, Jumped, Landed, Momentum, MoveIntent, MoveOverride,
+    MovePush, MoveRelativeTo,
 };
 pub use options::{Aspect, Clock, DisplaySettings};
 pub use particles::{Emitter, Particle, Spread};

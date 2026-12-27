@@ -38,3 +38,43 @@ instructions); never run on one.
   was seen, and add the crowd's cost to the last paragraph.
 - README.md: the `motor` row's console column and the feature row.
 - docs/optimise/status.md, the "Character and camera" row.
+
+## The moves beside it (`MoveOverride`, `MovePush`, `Momentum`)
+
+Built and checked on a PC and the web; linked for the console (no forbidden
+instructions); never run on one.
+
+```sh
+./x ps2 moves --release --test
+./x ps2 motor --release --test      # 16 checks, as above: it has none of the new code
+```
+
+- Expect 25 checks passed in `moves`. The example asks for the NTSC frame clock
+  (`Clock::Frame` at 60 Hz), so every distance in it is a whole number of frames: a
+  dash of 12 frames covers 2.4 m, a lunge of 6 frames 1 m. The distances are compared
+  within a few millimetres, so they say whether the console's floats take the same
+  steps as the PC's. If one fails by a frame's worth (0.2 m for the dash), look at
+  `MoveOverride::step`: its slack of half a millisecond is what keeps twelve steps of
+  1/60 s from becoming thirteen.
+- The line the example prints must say `0 frames with a state that lied`, the heavy
+  walker trailing by 0.500 m, the struck pushed 0.450 m and the crate 0.999 m, and the
+  player's landing at 20.0 m/s (the plunge's own speed).
+- By hand (`--run`): ○ dashes the way the character faces and cannot be steered; □
+  slides under the beam; ✕ then △ in the air comes straight down. Hold the stick
+  through all of them: the wish must come back the frame the move ends, with no
+  stand-still between.
+
+Measure:
+
+- `work ... us` on the `frame 330:` line (PC release: about 5000, nearly all drawing).
+- The wider job against the plain one. A game with any of the three components walks
+  every character through `walk::<Given>`, which looks the three up for each entity
+  (`world.get_entity`). Spawn 50 `MoveIntent::default()` with `wish = Vec2::Y` in
+  `motor` (the plain job) and in `moves` (the wider one) and compare `update_micros`.
+  Expected: a few microseconds a character more. If it is more than a tenth of the
+  walk itself, the look-up in `Given::drive` (`motor.rs`) is the place.
+- The program's size beside `motor.elf`.
+
+Write into the docs: docs/collision.md, "Moves that are not a walk" ("Not run on a
+console yet" at its end, and the cost under "What it costs"); README.md, the feature
+row and the `moves` row; docs/examples.md, `moves`.
