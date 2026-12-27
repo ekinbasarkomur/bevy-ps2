@@ -633,19 +633,22 @@ struct Driven {
     jump: bool,
 }
 
+/// How a [`Drive`] works out a character's frame.
+type Drives = fn(
+    world: &World,
+    entity: Entity,
+    wished: Vec3,
+    jump: bool,
+    character: &mut Character,
+    seconds: f32,
+) -> (Driven, Left);
+
 /// How the velocity of a character's frame is worked out: from its intent alone
 /// ([`PLAIN`]), or also from what the game has put beside it ([`GIVEN`]).
 struct Drive {
     /// What `entity` is walked by, wishing for `wished`. May change `character`
     /// before the walk.
-    drive: fn(
-        world: &World,
-        entity: Entity,
-        wished: Vec3,
-        jump: bool,
-        character: &mut Character,
-        seconds: f32,
-    ) -> (Driven, Left),
+    drive: Drives,
     /// After the walk. Whether a [`MoveOverride`] moved it and is still there: the
     /// state is [`CharacterState::Driven`] exactly as long as the component is.
     walked: fn(left: &mut Left, character: &Character) -> bool,
