@@ -1123,6 +1123,10 @@ files coming through the network**, not from a disc or a USB stick.
   unit).
 
 ### Fixed
+- **A level may show a character with bones where its kind stands** (`tools/gltf2scene.py`).
+  An object with `InstanceOf` = `CH_...` keeps its place and its copy is dropped, but the
+  copy's armature stayed, and the build stopped with "a bone is outside the exported
+  scene". The armature and its animation events go with the copy now.
 - **The Blender add-on exports a collection around its Instance Offset**
   (`tools/blender`). It wrote every file around the middle of the .blend, so a prop
   modelled anywhere else came out beside its copies, though Blender drew them right. A

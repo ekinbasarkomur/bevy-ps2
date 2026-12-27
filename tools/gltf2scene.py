@@ -256,16 +256,47 @@ def top_names(path, collection):
     return None
 
 
-def used_by_scene(doc):
-    """The meshes and materials that the objects of the exported scene use."""
+def in_scene(doc):
+    """The numbers of the objects of the exported scene."""
     nodes = doc.get("nodes", [])
     children = {child for node in nodes for child in node.get("children", [])}
     scene = doc.get("scenes", [{}])[doc.get("scene", 0)] if doc.get("scenes") else {}
     todo = list(scene.get("nodes", [i for i in range(len(nodes)) if i not in children]))
-    meshes, materials = set(), set()
+    found = set()
     while todo:
-        node = nodes[todo.pop()]
-        todo += node.get("children", [])
+        number = todo.pop()
+        found.add(number)
+        todo += nodes[number].get("children", [])
+    return found
+
+
+def drop_armatures(doc, present):
+    """Leaves out the armatures of a dropped copy (a character placed in a level as a
+    collection instance), and the animation events its objects declare. An armature with
+    only some of its bones gone stays, for the converter to refuse."""
+    nodes = doc.get("nodes", [])
+    number, kept = {}, []
+    for index, skin in enumerate(doc.get("skins", [])):
+        if any(joint in present for joint in skin["joints"]):
+            number[index] = len(kept)
+            kept.append(skin)
+    if "skins" in doc:
+        doc["skins"] = kept
+    for index, node in enumerate(nodes):
+        if index not in present:
+            node.pop("extras", None)
+            node.pop("skin", None)
+        elif "skin" in node:
+            node["skin"] = number[node["skin"]]
+
+
+def used_by_scene(doc):
+    """The meshes and materials that the objects of the exported scene use. (Asked once
+    copies have been dropped, so what only they had goes too.)"""
+    nodes, present = doc.get("nodes", []), in_scene(doc)
+    drop_armatures(doc, present)
+    meshes, materials = set(), set()
+    for node in (nodes[number] for number in present):
         if "mesh" in node:
             meshes.add(node["mesh"])
     for mesh in meshes:
@@ -1435,6 +1466,12 @@ def self_test():
     checks.append(("NoGrab and Ledge switched off are as if they were not there", marks == [MARK_PLAIN] * 6))
     marks = [ledge_mark({"extras": extras}) for extras in ({"NoGrab": 1}, {"NoGrab": "on"}, {"NoGrab": True, "Ledge": True}, {"Ledge": 1.0}, {"Ledge": "yes"}, {"NoGrab": "off", "Ledge": "on"})]
     checks.append(("switched on they mark the object", marks == [MARK_NONE, MARK_NONE, MARK_NONE, MARK_LEDGE, MARK_LEDGE, MARK_LEDGE]))
+    # A figure placed as a collection instance, its copy dropped: marker, level's own
+    # figure (skin 1), the copy's bone and body (skin 0).
+    figure = {"scenes": [{"nodes": [0, 1, 2]}], "nodes": [{"name": "Player"}, {"name": "Bone"}, {"name": "Body", "skin": 1}, {"name": "Copy.Bone", "extras": {"Event.Walk.Step": 0.1}}, {"name": "Copy.Body", "skin": 0}], "skins": [{"joints": [3]}, {"joints": [1]}]}
+    drop_armatures(figure, in_scene(figure))
+    checks.append(("a dropped copy's armature and events go with it", figure["skins"] == [{"joints": [1]}] and figure["nodes"][3] == {"name": "Copy.Bone"}))
+    checks.append(("the armatures that stay are counted anew", figure["nodes"][2]["skin"] == 0 and "skin" not in figure["nodes"][4]))
     failed = [name for name, passed in checks if not passed]
     for name, passed in checks:
         print(f"  {'ok  ' if passed else 'FAIL'} {name}")
