@@ -594,6 +594,12 @@ struct Settling<'a, 'w, 's> {
     objects: &'a Query<'w, 's, (Option<&'static Properties>, Has<PropSpawn>)>,
 }
 
+/// The objects' properties and whether each is a copy's marker; and what is under what.
+type Placed<'w, 's> = (
+    Query<'w, 's, (Option<&'static Properties>, Has<PropSpawn>)>,
+    Query<'w, 's, &'static ChildOf>,
+);
+
 /// Whenever a scene has been spawned under an entity (it gets the scene's
 /// [`AnimationPlayer`] last of all): overrides, references, kinds, then [`Ready`].
 fn on_scene(
@@ -601,8 +607,7 @@ fn on_scene(
     rules: Res<PropertyComponents>,
     scenes: Option<Res<Scenes>>,
     players: Query<(&'static AnimationPlayer, Option<&'static SceneReady>)>,
-    objects: Query<(Option<&'static Properties>, Has<PropSpawn>)>,
-    parents: Query<&ChildOf>,
+    (objects, parents): Placed,
     mut ready: MessageWriter<Ready>,
     mut commands: Commands,
 ) {
