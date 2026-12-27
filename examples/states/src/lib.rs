@@ -732,7 +732,7 @@ fn watch_sprite(
 /// Follows the driven move: where its animation's time is, and whether the pose is
 /// the animation's at that time. This runs at the start of a frame and sees what the
 /// frame before left, so the time to expect is that frame's.
-#[allow(clippy::type_complexity)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn watch_feat(
     stats: Res<FrameStats>,
     scenes: Res<Scenes>,

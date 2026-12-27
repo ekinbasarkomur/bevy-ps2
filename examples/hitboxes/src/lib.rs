@@ -397,7 +397,7 @@ fn phoenix(
 
 /// Reads what the engine says happened and colours the dummies; and, for the checks,
 /// asks where the blades are (a game would not).
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
 fn record(
     stats: Res<FrameStats>,
     overlaps: Res<Overlaps>,
