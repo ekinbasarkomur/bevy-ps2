@@ -350,9 +350,7 @@ impl Mesh {
             .iter()
             .map(|p| (*p - centre).length_squared())
             .fold(0.0, f32::max);
-        // (A hair more than the farthest corner: rounding, and on the console the last bit
-        // is cut off, would otherwise leave that corner just outside the ball.)
-        let radius = ps2_rt::float::sqrt(radius) * (1.0 + 8.0 * f32::EPSILON);
+        let radius = ball_radius(radius);
         let mut corner_normals = alloc::vec![Vec3::ZERO; positions.len()];
         for (triangle, normal) in triangles.iter().zip(&normals) {
             for &i in triangle {
@@ -848,6 +846,14 @@ impl Meshes {
     }
 }
 
+/// The radius of a mesh's ball, from the square of the distance to its farthest corner: a
+/// hair more than that. Rounding, and on the console the last bit is cut off, would
+/// otherwise leave the corner just outside the ball.
+#[inline]
+fn ball_radius(farthest_squared: f32) -> f32 {
+    ps2_rt::float::sqrt(farthest_squared) * (1.0 + 8.0 * f32::EPSILON)
+}
+
 /// A mesh being worked out a stretch at a time, for streaming (see [`crate::Tiles`]):
 /// what [`Mesh::new`] does in one go, with the same numbers. If the mesh comes with
 /// its own shading directions, those of [`Mesh::new`], which they would replace, are not
@@ -917,7 +923,7 @@ impl MeshMaking {
                         .map(|p| (*p - centre).length_squared())
                         .fold(mesh.radius, f32::max);
                     if end == count {
-                        mesh.radius = ps2_rt::float::sqrt(mesh.radius);
+                        mesh.radius = ball_radius(mesh.radius);
                     }
                 }
                 3 => {

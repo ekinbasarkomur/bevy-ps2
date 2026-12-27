@@ -215,8 +215,13 @@ Your options screen only changes `ResMut<Settings>`. The
 which is true from a change until its write: show "SAVING" while it is.
 
 The write is a few dozen bytes, but it is a write: the game stands still for it, as for
-any save. (Settings are always written that way, not in the background: 700 to 760 ms on
-the card measured. An options screen can bear it.)
+any save: 700 to 760 ms on the card measured. An options screen can bear that; where a
+player can be back in the game before the write comes, let it be written
+[while the game goes on](#step-6-writing-while-the-game-goes-on):
+
+```rust
+.add_plugins(SettingsPlugin::<Settings>::new("settings").in_background())
+```
 
 ## Step 4: free space, and what can go wrong
 
@@ -372,7 +377,7 @@ them, and the work of the longest frame meanwhile was 2.9 ms.
   waits for the one call the card is busy with, which can be a quarter of a second: read
   before you save, or after.
 - **`store` and `delete` wait for everything in the background first**, and the game
-  stands still meanwhile. So does a settings write that comes due then.
+  stands still meanwhile. So does a settings write without `.in_background()`.
 - **Show a notice until the message has come** (`saves.writing()`): the game looks as if
   nothing were going on, and the card must stay in all the same.
 - Ending the program (`ps2_rt::platform::exit`, a panic too) waits for the file being
@@ -381,11 +386,59 @@ them, and the work of the longest frame meanwhile was 2.9 ms.
 Change `.in_background()` in `examples/gleamway/src/lib.rs` to nothing and walk to the
 pond: on a console the picture stands still as the notice comes up.
 
-**What it does not protect from:** a save is replaced by emptying the old file and
-writing the new one, in the background as with `store`. If the power goes in that half
-second, both are gone, and `load_data` says `Damaged`. A game that cannot bear that
-writes to two slots in turn and continues from the
-[newest](#step-2-save-slots) whole one.
+## Step 7: when the power goes off
+
+A save is replaced by emptying the old file and writing the new one, with `store` and in
+the background alike. That takes the card most of a second. If the console is switched
+off in it, the old save is gone and the new one is not whole: `load_data` says `Damaged`,
+and the player has lost everything.
+
+One word keeps the old one until the new one is whole:
+
+```rust
+app.insert_resource(Saves::new("SLUS_990.21", "My Game").in_two_copies());
+```
+
+Nothing else changes: `store`, `load`, the slots, `Autosave` and `SettingsPlugin` are used
+as before. What happens on the card, for a save named `progress`:
+
+1. It has two files, `progress` and `progress.2`. Each is a whole save, behind a number
+   and a checksum.
+2. A write reads both and finds the newest whole one: right checksum, highest number.
+3. It writes to the *other* file, with the next number. The newest whole one is not
+   touched.
+4. If the write is cut short, that file's checksum is wrong, so it does not count. `load`
+   takes the newest whole copy: the save before.
+5. The next write goes to the broken file again, and mends it.
+
+`examples/slots` cuts a write short and goes on:
+
+```rust
+let newest = saves.load("twice")?;                          // the file as it is on the card
+let _ = saves.store("twice", &newest[..newest.len() / 2]);  // half of it, as a cut leaves it
+
+twice.load_data::<Progress>("twice")   // the save before: Ok(level 2), not Damaged
+```
+
+Take `.in_two_copies()` out of that example and the check "a write cut short leaves the
+save before it" fails: the save is `Damaged`.
+
+- **Saves from before load as they did.** A plain file `progress`, written by a version of
+  your game without this, counts as older than any copy. The first write leaves it alone
+  and makes `progress.2`; only when that is whole is the plain one replaced.
+- **Keep it once you have shipped it.** A version without `.in_two_copies()` takes the
+  first file for a plain save, and `load_data` says `Damaged`.
+- **It costs** twice the room (at least 1 KB more a save), 22 bytes a copy, and two short
+  reads for every `load` and every write. Names may have 29 letters instead of 31.
+- `Damaged` can still come: when the very first write of a save is cut short, there is
+  nothing before it.
+- It protects the save's own two files. That a card survives being pulled out while its
+  driver updates the card's table of files is the driver's work, and has not been tried
+  here: the notice stays necessary.
+
+A unit test cuts the power at every step of a write and after every byte
+(`crates/bevy_ps2/src/save_job.rs`), from a plain save, one copy and two: the old save or
+the whole new one always loads. **It has not been run on a console yet.**
 
 ## What each platform does
 
@@ -426,7 +479,8 @@ from "remove" by whether the game gives an address with it.
 ## What is verified, and what is not
 
 On a console with a real memory card, on a PC and on the web: `examples/saves` (12
-checks), `examples/slots` (21) and `examples/launches` (6).
+checks), `examples/slots` (21; it has 24 now) and `examples/launches` (6).
+Writing settings in the background and saves in two copies have not run on a console yet.
 
 Not tried on a console: a missing, unformatted or really full card (only pretended), and
 a card pulled out during a write.

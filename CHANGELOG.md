@@ -45,6 +45,18 @@ files coming through the network**, not from a disc or a USB stick.
   `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
+- **Saves that outlive a write cut short.** `Saves::new(..).in_two_copies()` keeps every
+  save in two files; a write goes to the one that is not the newest whole copy, and
+  loading takes the newest whole one (a number and a checksum in each). Switching the
+  console off during a write then costs that write, not the save before it. Opt-in, for
+  every way of saving; saves of released games load as before. A unit test cuts the write
+  at every step and byte, and `examples/slots` has three checks for it (24).
+  ([When the power goes off](docs/saves.md#step-7-when-the-power-goes-off).) **Not run on a
+  console yet.**
+- **Settings written in the background**: `SettingsPlugin::new("settings").in_background()`,
+  in `examples/gleamway`. Opt-in. **Not run on a console yet.**
+- Both of these are linked only by a game that asks for them: beside about 0.6 KB for the
+  places they hook into, a console program with saves and neither of them does not grow.
 - **Timing runs for the console.** `draw-distance`, `city`, `occluders` and `blast` have
   a feature `measure` (`./x ps2 city --release --features=measure --test`) that prints a
   line of microseconds for each setting, the mean of 25 to 100 frames. A normal build has
