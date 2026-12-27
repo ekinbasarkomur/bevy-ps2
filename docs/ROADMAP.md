@@ -327,16 +327,15 @@ frame takes 6.4 ms. The breakdown has not been taken again.)
 - ~~A game in a repository of its own.~~ Done (after 0.10.1): `./x new <path>` and
   `./x <platform> <path>`; see [own-repository.md](own-repository.md). Still to do: run
   such a game's console build on a console.
-- **Saves, finished.** Storing and loading works on a console (0.9.0). Written since
-  and **not run on a console yet** (PC and web checks pass, `examples/slots`): saves
+- **Saves, finished.** All of it has run on a console with a real card (`examples/slots`,
+  `examples/saves`): saves
   with a version and a checksum, save slots with a summary, deleting and listing,
   settings in a save of their own, free space and the errors for no card, a full card
-  and an unformatted one, an autosave with its notice; see [saves.md](saves.md). Still
-  to do: run all of that on a console (the calls for the card's state, for reading a
-  folder and for removing a file are written from PS2SDK's headers and untried), look
+  and an unformatted one, an autosave with its notice, and writing in the background while
+  the game goes on; see [saves.md](saves.md). Still
+  to do: look
   at the save in the console's browser, try it on OPL's virtual card, a date on a
-  save from the console's clock, an icon of the game's own, the card in slot 2, and
-  writing without stopping the game.
+  save from the console's clock, an icon of the game's own, and the card in slot 2.
 - **More of sound** (after 0.10.1): volume controls for
   master, music, effects and voice; fades and music crossfades; sounds placed in the
   world, heard by distance and from their side (`examples/echoes`, 18 checks on PC,

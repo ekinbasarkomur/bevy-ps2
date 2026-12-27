@@ -22,14 +22,19 @@
 //! go to the browser's storage for the page (`localStorage`) and are there again on the
 //! next visit, in the same browser.
 //!
-//! Writing takes a moment (a memory card stores some tens of kilobytes per second), and
+//! Writing takes a moment (most of a second for the smallest save on a real card), and
 //! the game stands still meanwhile: show "saving" before you call [`Saves::store`] (or
 //! let `Autosave` do it), and keep saves small. Never switch the console off during a
 //! write.
+//!
+//! [`Saves::store_in_background`] writes while the game goes on; see there.
+use crate::save_job::{Disk, Job, Step, Writer};
 use crate::savedata::{SaveData, SaveReader, SaveWriter, cut};
 use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
+use bevy_app::{App, Plugin, PostUpdate, Startup};
+use bevy_ecs::message::{Message, MessageWriter};
 use bevy_ecs::prelude::*;
 use ps2_rt::fs;
 
@@ -98,14 +103,14 @@ pub const SUMMARY_MAX: usize = 64;
 #[cfg(not(target_arch = "mips64"))]
 const PLENTY: u32 = 8 * 1024 * 1024;
 /// A memory card hands out room in pieces of this many bytes.
-const CLUSTER: u32 = 1024;
+pub(crate) const CLUSTER: u32 = 1024;
 /// Room a new save folder takes before the first save: the folder itself and the two
 /// icon files.
-const FOLDER_ROOM: u32 = 5 * CLUSTER;
+pub(crate) const FOLDER_ROOM: u32 = 5 * CLUSTER;
 
 /// What is known about the card before a write.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Card {
+pub(crate) enum Card {
     /// A formatted card with this many bytes free.
     Ready(u32),
     Missing,
@@ -116,13 +121,20 @@ enum Card {
 }
 
 /// The room `bytes` of data take on a card: whole clusters.
-fn room(bytes: usize) -> u32 {
+pub(crate) fn room(bytes: usize) -> u32 {
     (bytes as u32).div_ceil(CLUSTER).max(1) * CLUSTER
 }
 
 /// The file a numbered slot is kept in.
-fn slot_name(slot: u8) -> String {
+pub(crate) fn slot_name(slot: u8) -> String {
     format!("slot-{slot}")
+}
+
+/// What a slot's file holds.
+pub(crate) fn slot_file(summary: &str, stamp: u32, data: &[u8]) -> Vec<u8> {
+    let mut file = SaveWriter::new(SLOT_TAG, 1);
+    file.u32(stamp).str(cut(summary, SUMMARY_MAX)).bytes(data);
+    file.finish()
 }
 
 /// The tag of a slot's file, which wraps the game's data with the summary and the stamp.
@@ -138,6 +150,8 @@ pub struct Saves {
     prepared: bool,
     /// A card state to report instead of the real one; see [`Saves::pretend_card`].
     pretend: Option<Result<u32, SaveError>>,
+    /// The saves on their way.
+    writer: Writer<ThisDisk>,
 }
 
 impl Saves {
@@ -163,6 +177,7 @@ impl Saves {
             title: String::from(title),
             prepared: false,
             pretend: None,
+            writer: Writer::default(),
         }
     }
 
@@ -179,13 +194,17 @@ impl Saves {
         }
     }
 
+    /// The pretended card, if there is one.
+    fn pretended(&self) -> Option<Card> {
+        Some(match self.pretend? {
+            Ok(free) => Card::Ready(free),
+            Err(SaveError::NotFormatted) => Card::Unformatted,
+            Err(_) => Card::Missing,
+        })
+    }
+
     fn card(&self) -> Card {
-        match self.pretend {
-            Some(Ok(free)) => Card::Ready(free),
-            Some(Err(SaveError::NotFormatted)) => Card::Unformatted,
-            Some(Err(_)) => Card::Missing,
-            None => ask_card(),
-        }
+        self.pretended().unwrap_or_else(ask_card)
     }
 
     /// Why a file that should be there could not be read: no card, an unformatted
@@ -195,19 +214,6 @@ impl Saves {
             Card::Missing => SaveError::NoCard,
             Card::Unformatted => SaveError::NotFormatted,
             Card::Ready(_) | Card::Unknown => SaveError::NotFound,
-        }
-    }
-
-    /// Why a write did not work although the card looked fine beforehand.
-    fn why_not_written(&self) -> SaveError {
-        // A browser refuses a write when the site's storage is full.
-        if cfg!(target_arch = "wasm32") {
-            return SaveError::CardFull;
-        }
-        match self.card() {
-            Card::Ready(_) if cfg!(target_arch = "mips64") => SaveError::CardFull,
-            Card::Unformatted => SaveError::NotFormatted,
-            _ => SaveError::NoCard,
         }
     }
 
@@ -240,52 +246,98 @@ impl Saves {
     ///
     /// The card is looked at first: without one, with an unformatted one or with too
     /// little room, the matching error comes back and nothing is written.
+    ///
+    /// Saves on their way in the background are written first.
     pub fn store(&mut self, name: &str, data: &[u8]) -> Result<(), SaveError> {
-        let path = self.path(name)?;
-        load_card_driver();
-        let card = self.card();
-        match card {
-            Card::Missing => return Err(SaveError::NoCard),
-            Card::Unformatted => return Err(SaveError::NotFormatted),
-            Card::Ready(_) | Card::Unknown => {}
-        }
-        // The icon files are for the console's browser, which only a memory card
-        // has. They are written only if they are missing: they never change.
-        let icons_due = !self.prepared
-            && cfg!(target_arch = "mips64")
-            && fs::read(&format!("{}/icon.sys", self.folder)).is_err();
-        if let Card::Ready(free) = card {
-            // The data, and a little for its entry in the folder.
-            let mut needed = room(data.len()) + CLUSTER;
-            if icons_due {
-                needed += FOLDER_ROOM;
-            }
-            if needed > free {
-                // A save that is replaced gives its room back first.
-                let back = fs::read(&path).map_or(0, |old| room(old.len()) + CLUSTER);
-                if needed > free.saturating_add(back) {
-                    return Err(SaveError::CardFull);
-                }
-            }
-        }
-        if !self.prepared {
-            fs::make_dir(&self.folder).map_err(|_| SaveError::NoCard)?;
-            if icons_due {
-                fs::write(&format!("{}/icon.icn", self.folder), &icon())
-                    .map_err(|_| self.why_not_written())?;
-                fs::write(&format!("{}/icon.sys", self.folder), &icon_sys(&self.title))
-                    .map_err(|_| self.why_not_written())?;
-            }
-            self.prepared = true;
-        }
-        fs::write(&path, data).map_err(|_| self.why_not_written())
+        let id = self.begin(name, data.into(), false)?;
+        self.finish();
+        self.writer.take(id).unwrap_or(Err(SaveError::NoCard))
     }
 
-    /// Reads a save back.
+    /// Writes a save while the game goes on: [`Saves::store`], a step at a time. The
+    /// same files are written in the same order, but the card works while frames are
+    /// drawn. Needs [`BackgroundSavesPlugin`], which moves it along once a frame and
+    /// tells the result in a [`SaveWritten`] message. The only error given back at once
+    /// is `BadName`.
+    ///
+    /// ```ignore
+    /// saves.store_in_background("progress", progress.to_bytes())?;
+    /// // some forty frames later, in a system with a MessageReader<SaveWritten>:
+    /// for SaveWritten { name, result } in written.read() { /* hide the notice */ }
+    /// ```
+    ///
+    /// Several can be on their way: they are written one after the other. One that has
+    /// not begun is replaced by a newer one of the same name (and one message comes for
+    /// both). Until a save is written, [`Saves::load`] gives the bytes that are on
+    /// their way. [`Saves::store`] and [`Saves::delete`] wait for all of them.
+    ///
+    /// **The card must stay in and the console on until the message has come**: show
+    /// your notice until then ([`Saves::writing`]). On a PC and the web the save is
+    /// written before the end of the frame.
+    pub fn store_in_background(&mut self, name: &str, data: Vec<u8>) -> Result<(), SaveError> {
+        self.begin(name, data, true).map(|_| ())
+    }
+
+    /// [`Saves::store_slot`] in the background; see [`Saves::store_in_background`]. The
+    /// message's name is the slot's file, `slot-0` for slot 0.
+    pub fn store_slot_in_background(
+        &mut self,
+        slot: u8,
+        summary: &str,
+        stamp: u32,
+        data: &[u8],
+    ) -> Result<(), SaveError> {
+        self.store_in_background(&slot_name(slot), slot_file(summary, stamp, data))
+    }
+
+    /// Whether a save is on its way in the background.
+    pub fn writing(&self) -> bool {
+        !self.writer.jobs.is_empty()
+    }
+
+    /// Waits until everything on its way in the background is written. The game stands
+    /// still meanwhile. The results are told as usual.
+    pub fn finish(&mut self) {
+        while self.writing() {
+            self.go_on();
+        }
+    }
+
+    /// Lines a save up and gives its id. With `told`, its end is a [`SaveWritten`]
+    /// message; without, [`Saves::ended`] has it.
+    pub(crate) fn begin(
+        &mut self,
+        name: &str,
+        data: Vec<u8>,
+        told: bool,
+    ) -> Result<u32, SaveError> {
+        self.path(name)?;
+        let folder = (&*self.folder, &*self.title, self.prepared);
+        let job = Job::new((0, name, told), folder, self.pretended(), data);
+        Ok(self.writer.add(job))
+    }
+
+    /// Moves the saves on their way along as far as the card has come.
+    pub(crate) fn go_on(&mut self) {
+        if self.writing() {
+            self.prepared |= self.writer.poll();
+        }
+    }
+
+    /// The result of a save that [`Saves::begin`] lined up, once it has one.
+    pub(crate) fn ended(&mut self, id: u32) -> Option<Result<(), SaveError>> {
+        self.writer.take(id)
+    }
+
+    /// Reads a save back. While one of that name is on its way in the background, this
+    /// gives what is being written, without asking the card.
     pub fn load(&self, name: &str) -> Result<Vec<u8>, SaveError> {
         let path = self.path(name)?;
+        if let Some(data) = self.writer.on_the_way(name) {
+            return Ok(data.into());
+        }
         load_card_driver();
-        fs::read(&path).map_err(|_| self.why_missing())
+        read_file(&path).map_err(|_| self.why_missing())
     }
 
     /// Whether a save by that name exists.
@@ -296,6 +348,7 @@ impl Saves {
     /// Deletes a save. `NotFound` if there is none by that name.
     pub fn delete(&mut self, name: &str) -> Result<(), SaveError> {
         let path = self.path(name)?;
+        self.finish();
         load_card_driver();
         fs::remove(&path).map_err(|_| self.why_missing())
     }
@@ -308,8 +361,10 @@ impl Saves {
             .into_iter()
             .map(|entry| entry.name)
             .filter(|name| name != "icon.sys" && name != "icon.icn")
+            .chain(self.writer.jobs.iter().map(|job| job.name.clone()))
             .collect();
         names.sort_unstable();
+        names.dedup();
         names
     }
 
@@ -336,9 +391,7 @@ impl Saves {
         stamp: u32,
         data: &[u8],
     ) -> Result<(), SaveError> {
-        let mut file = SaveWriter::new(SLOT_TAG, 1);
-        file.u32(stamp).str(cut(summary, SUMMARY_MAX)).bytes(data);
-        self.store(&slot_name(slot), &file.finish())
+        self.store(&slot_name(slot), &slot_file(summary, stamp, data))
     }
 
     /// The game's data in a slot, as it was given to [`Saves::store_slot`]. `NotFound`
@@ -392,16 +445,139 @@ impl Saves {
     }
 }
 
-/// Asks the memory card in slot 1 how it is.
+/// Moves the saves of [`Saves::store_in_background`] along, once a frame after the game's
+/// `Update`, and sends a [`SaveWritten`] for each. It also wakes the card's driver at the
+/// start, which takes a few frames' time the first time.
+pub struct BackgroundSavesPlugin;
+
+impl Plugin for BackgroundSavesPlugin {
+    fn build(&self, app: &mut App) {
+        app.add_message::<SaveWritten>()
+            .add_systems(Startup, wake_card)
+            .add_systems(PostUpdate, tell_written);
+    }
+}
+
+/// A save of [`Saves::store_in_background`] is on the card, or could not be written.
+#[derive(Message, Clone, Debug, PartialEq, Eq)]
+pub struct SaveWritten {
+    /// The save's name, `slot-0` for slot 0.
+    pub name: String,
+    /// How it went: what [`Saves::store`] would have given back.
+    pub result: Result<(), SaveError>,
+}
+
+/// Connects to the card before a save needs it.
+fn wake_card() {
+    let _ = ask_card();
+}
+
+fn tell_written(saves: Option<ResMut<Saves>>, mut written: MessageWriter<SaveWritten>) {
+    let Some(mut saves) = saves else { return };
+    let saves = saves.bypass_change_detection();
+    saves.go_on();
+    for ended in saves.writer.ended.extract_if(.., |ended| ended.told) {
+        written.write(SaveWritten {
+            name: ended.name,
+            result: ended.result,
+        });
+    }
+}
+
+/// Where saves go on this platform.
 #[cfg(target_arch = "mips64")]
-fn ask_card() -> Card {
-    use ps2_rt::card::{State, info};
-    match info() {
+type ThisDisk = MemoryCard;
+#[cfg(not(target_arch = "mips64"))]
+type ThisDisk = Files;
+
+/// The memory card in slot 1: every step takes the card a while.
+#[cfg(target_arch = "mips64")]
+#[derive(Default)]
+struct MemoryCard;
+
+#[cfg(target_arch = "mips64")]
+impl Disk for MemoryCard {
+    const CARD: bool = true;
+
+    unsafe fn begin(&mut self, step: Step) {
+        use ps2_rt::card::{Task, begin};
+        // (The caller keeps the bytes of a write where they are, as `begin` asks.)
+        unsafe {
+            begin(match step {
+                Step::Card => Task::Info,
+                Step::Size(path) => Task::Size(path),
+                Step::MakeDir(path) => Task::MakeDir(path),
+                Step::Write(path, data) => Task::Write(path, data),
+            })
+        }
+    }
+
+    fn poll(&mut self) -> Option<i32> {
+        ps2_rt::card::poll()
+    }
+
+    fn card(&self, answer: i32) -> Card {
+        card_of(ps2_rt::card::state(answer))
+    }
+}
+
+#[cfg(target_arch = "mips64")]
+fn card_of(state: ps2_rt::card::State) -> Card {
+    use ps2_rt::card::State;
+    match state {
         State::Ready(free) => Card::Ready(free),
         State::Unformatted => Card::Unformatted,
         State::Missing => Card::Missing,
         State::Unknown => Card::Unknown,
     }
+}
+
+/// Files, on a PC and the web: every step is done as soon as it is begun.
+#[cfg(not(target_arch = "mips64"))]
+#[derive(Default)]
+struct Files {
+    answer: i32,
+}
+
+#[cfg(not(target_arch = "mips64"))]
+impl Disk for Files {
+    const CARD: bool = false;
+
+    unsafe fn begin(&mut self, step: Step) {
+        let done = |result: Result<(), fs::Error>| if result.is_ok() { 0 } else { -1 };
+        self.answer = match step {
+            Step::Card => 0,
+            Step::Size(path) => fs::read(path).map_or(-1, |data| data.len() as i32),
+            Step::MakeDir(path) => done(fs::make_dir(path)),
+            Step::Write(path, data) => done(fs::write(path, data)),
+        };
+    }
+
+    fn poll(&mut self) -> Option<i32> {
+        Some(self.answer)
+    }
+
+    fn card(&self, _: i32) -> Card {
+        ask_card()
+    }
+}
+
+/// Reads a save's file through the card's own service.
+#[cfg(target_arch = "mips64")]
+fn read_file(path: &str) -> Result<Vec<u8>, fs::Error> {
+    ps2_rt::card::read(path)
+}
+
+/// Reads a save's file.
+#[cfg(not(target_arch = "mips64"))]
+fn read_file(path: &str) -> Result<Vec<u8>, fs::Error> {
+    fs::read(path)
+}
+
+/// Asks the memory card in slot 1 how it is.
+#[cfg(target_arch = "mips64")]
+fn ask_card() -> Card {
+    card_of(ps2_rt::card::info())
 }
 
 /// A PC's disk and a browser's storage have room, and nothing to format.
@@ -418,7 +594,7 @@ fn load_card_driver() {
 
 /// `icon.sys`: 964 bytes that tell the console's browser the save's title, the colours
 /// behind the icon, how the icon is lit, and which file holds it.
-fn icon_sys(title: &str) -> Vec<u8> {
+pub(crate) fn icon_sys(title: &str) -> Vec<u8> {
     let mut out = Vec::with_capacity(964);
     out.extend_from_slice(b"PS2D");
     out.extend_from_slice(&0u16.to_le_bytes()); // an ordinary save
@@ -500,7 +676,7 @@ fn double_width(c: char) -> [u8; 2] {
 /// corners), then for each corner its position, normal, texture point and colour, then
 /// one animation (a single frame), then a 128x128 texture, here plain white and stored
 /// as run lengths.
-fn icon() -> Vec<u8> {
+pub(crate) fn icon() -> Vec<u8> {
     let mut out = Vec::new();
     let word = |out: &mut Vec<u8>, value: u32| out.extend_from_slice(&value.to_le_bytes());
     // Positions are in 1/4096 units; in the browser +y points down and the icon stands

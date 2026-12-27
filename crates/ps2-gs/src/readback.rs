@@ -42,6 +42,27 @@ impl Snapshot {
         }
     }
 
+    /// Reads one row of the picture on screen, `y` from the top: for looking at a few
+    /// pixels in a frame that is timed. On the console a whole picture takes 15 ms to
+    /// read, a row a 512th of that.
+    pub fn row(screen: &Screen, y: u32) -> Vec<u32> {
+        assert!(y < screen.height, "row {y} of {}", screen.height);
+        let w = screen.width;
+        #[cfg(target_arch = "mips64")]
+        {
+            let mut row: Vec<u32> = alloc::vec![0; w as usize];
+            let address = screen.buffer_page(screen.shown()) * 32;
+            let into = row.as_mut_ptr().cast();
+            unsafe { ps2_sys::debug::ps2_screenshot(into, address, 0, y, w, 1, 0) };
+            row
+        }
+        #[cfg(not(target_arch = "mips64"))]
+        {
+            let at = (y * w) as usize;
+            crate::host::frame().0[at..at + w as usize].to_vec()
+        }
+    }
+
     /// The pixel `x` from the left and `y` from the top. Panics if `x` is not below the
     /// width or `y` not below the height. (An `x` past the width used to read from the
     /// next row without a word.)

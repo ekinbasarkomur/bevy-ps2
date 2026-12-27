@@ -654,13 +654,16 @@ pub fn checks(
     // A fade that covers the screen: the corners show the curtain and nothing else.
     if fade.covered() && !probe.was_covered {
         probe.covered += 1;
-        let snap = Snapshot::take(&display.screen);
         let (right, bottom) = (display.screen.width - 5, display.screen.height - 5);
         let curtain = CURTAIN.pixel() & 0xFF_FFFF;
-        if [(4, 4), (right, 4), (4, bottom), (right, bottom)]
-            .iter()
-            .all(|&(x, y)| snap.pixel(x, y) & 0xFF_FFFF == curtain)
-        {
+        // (Only the two rows the corners are in: reading the whole picture back takes the
+        // console 15 ms, and this frame is timed like any other.)
+        if [4, bottom].iter().all(|&y| {
+            let row = Snapshot::row(&display.screen, y);
+            [4, right]
+                .iter()
+                .all(|&x| row[x as usize] & 0xFF_FFFF == curtain)
+        }) {
             probe.covered_clean += 1;
         }
     }

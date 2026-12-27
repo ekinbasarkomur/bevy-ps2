@@ -500,6 +500,13 @@ mod imp {
     ///
     /// Run on a console for the memory card only.
     pub fn list(path: &str) -> Result<Vec<Entry>, Error> {
+        if path.starts_with("mc0:") {
+            return crate::card::between(|| list_now(path));
+        }
+        list_now(path)
+    }
+
+    fn list_now(path: &str) -> Result<Vec<Entry>, Error> {
         use ps2_sys::fio;
         let buf = c_path(path)?;
         let fd = unsafe { fio::fioDopen(buf.as_ptr() as *const c_char) };

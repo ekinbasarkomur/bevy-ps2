@@ -43,6 +43,21 @@ on a console yet**.
   `reactions`, `blast` and `moves` pass as they were written, with the same numbers.
 
 ### Added
+- **Saves written in the background.** A memory card takes 0.7 to 0.9 seconds for the
+  smallest save, and `Saves::store` stops the game for it.
+  `Autosave::default().in_background()` writes the autosave while the game goes on, and
+  `Saves::store_in_background` (with `BackgroundSavesPlugin`, and a `SaveWritten` message
+  for the result) does it for a game's own saves. The same files are written in the same
+  order with the same errors: `store` runs the same code and waits for it. Several saves
+  wait for each other, `load` gives what is on its way, `store` and `delete` wait for
+  the rest, and the end of the program waits for the file being written. Opt-in: an
+  `Autosave` stops the game as before unless told otherwise. On a console `examples/saves`
+  writes 20,000 bytes in 79 frames, with 2.9 ms of work in the longest of them. `slots`,
+  `launches` and `gleamway` have not run on a console since. On a PC
+  and the web a file is still written at once. ([Writing while the game goes
+  on](docs/saves.md#step-6-writing-while-the-game-goes-on).)
+- `ps2_rt::card`: the memory card's own service, for work that goes on while the game
+  runs. `Snapshot::row` reads one row of the picture back instead of all of it.
 - **A library of game rules beside the engine: `crates/rules`.** What a hit means,
   written with nothing but what a game's own code can use: `Health` with a time without
   harm, `Hurt` and `Died`; `HurtScale`; `Resistance` and names for two kinds of damage;

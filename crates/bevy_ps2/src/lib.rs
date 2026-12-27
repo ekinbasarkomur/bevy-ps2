@@ -152,6 +152,7 @@ mod render;
 mod render3d;
 mod rope;
 mod runner;
+mod save_job;
 mod savedata;
 mod saves;
 mod scene;
@@ -255,7 +256,9 @@ pub use render3d::{
 };
 pub use rope::{Rope, RopeCollide, RopePin, RopePoints};
 pub use savedata::{SaveData, SaveReader, SaveWriter};
-pub use saves::{SUMMARY_MAX, SaveError, Saves, Slot, SlotInfo};
+pub use saves::{
+    BackgroundSavesPlugin, SUMMARY_MAX, SaveError, SaveWritten, Saves, Slot, SlotInfo,
+};
 pub use scene::{
     AnimationPlayer, ColliderMarker, Collision, LoadMark, Loading, PropSpawn, Properties, Rotate,
     SceneError, SceneId, Scenes, SpawnPoint, Value,

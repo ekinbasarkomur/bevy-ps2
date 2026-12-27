@@ -877,13 +877,13 @@ A sound playground: single sounds, a looped voice with its pitch bent, a tune se
 
 ![The example saves on screen](images/examples/saves.png)
 
-Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report. On a console the save goes to the memory card in slot 1.
+Saved games: it writes a save, reads it back, replaces it, and checks what a missing save and a bad name report. Then two saves, one of 20,000 bytes, are written in the background while a square goes on moving. On a console the save goes to the memory card in slot 1.
 
 | | |
 |---|---|
 | Run | `./x pc saves --run` (a window), `./x web saves --run` (a browser), `./x ps2 saves --release --run` (a console) |
 | Controls | None: it runs by itself |
-| Checks | 7 on a PC (`./x pc saves --test`). The program ends when they are done |
+| Checks | 12 on a PC (`./x pc saves --test`). The program ends when they are done |
 | Console | Passed on a real PlayStation 2 |
 | Guide | [Saves](saves.md) |
 | Files | `examples/saves/src/lib.rs` |
