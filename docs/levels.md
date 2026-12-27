@@ -13,11 +13,9 @@ and the free video memory, which is the same on every one.*
 ./x pc levels --run       # or: ./x web levels --run, ./x ps2 levels --release --run
 ```
 
-> **Not run on a console yet.** Switching, unloading and loading by parts pass their
-> checks on a PC and in a browser, and compile for the console. How long a part of a
-> level takes to load from a disc has not been measured. The two Blender properties of
-> this chapter are older: `SpawnPoint` and `PropSpawn` have run on a real PlayStation 2
-> in `examples/scene`.
+> **Passed on a console** on 27 December 2026 (`levels`, 20 checks; `doors`, 16), with the files
+> coming through the network. How long a part of a level takes to load from a disc has not
+> been measured.
 
 In this chapter:
 
@@ -406,7 +404,7 @@ the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. No time on a console has
+Console status: **passed on a console**, in `levels` (27 December 2026). No time on a console has
 been measured for any of this. What the PC and web runs of `examples/levels` show:
 
 - **A game that never unloads** pays nothing per mesh or per sprite. Until the first
@@ -603,7 +601,7 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. How long a part takes to
+Console status: **passed on a console**, in `levels` (27 December 2026). How long a part takes to
 load from a disc has not been measured. On a PC the 20 checks of `examples/levels` see
 the screen up for 10 to 15 frames per level and the bar grow 8 to 10 times.
 

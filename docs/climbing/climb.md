@@ -252,12 +252,13 @@ asset files; the words looked for are the ones in this sentence):
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `climb` (27 December 2026).
 - No allocation. A frame of hanging still is two spring steps and one capsule sweep;
   moving along a ledge adds a lookup of ledges and up to seven capsule tests (room to
   hang), and reaching up a lookup and a few tests for each ledge near.
-- On a PC `examples/climb` measured at most 8 µs a frame in a release build (Apple
-  M-series). On a console it is expected to be well under 0.1 ms; that is not measured.
+- On a PC `examples/climb` measured at most 8 µs a frame in a release build (Apple M-series).
+  On a console it measured at most **1.57 ms** (27 December 2026): plan for about 1.5 ms while
+  somebody climbs, and nothing while nobody does.
 - A game without a `Climb` has none of its code: it is plain data and a method, no
   system.
 - **Not yet:** climbing down from a floor onto a ledge below; round corners (the hands
@@ -536,7 +537,7 @@ replace `rules: ClimbRules::default(),` with the text of the row.
 
 ### Console status
 
-Built for the console; not run on one yet.
+Passed on a console on 27 December 2026: 9 of 9 checks.
 
 ### Files
 

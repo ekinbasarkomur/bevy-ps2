@@ -67,7 +67,7 @@ The engine measures itself every frame. What exists today:
 | `Profile`: `particle_step_micros`, `particle_draw_micros` | Particles | same |
 | `FrameStats`: `triangles`, `quads`, `sprites`, `texts`, `tiles`, `particles`, `billboards`, `instances`, `lod_reduced`, `draw_3d_micros`, `draw_2d_micros` | What was drawn | [Reference](../reference.md#framestats) |
 | The frame log (`frame-log` feature) | The mean and the largest of every counter over a fixed run of frames, printed as one block | [Measuring a whole run](../performance.md#measuring-a-whole-run) |
-| `DebugOverlay` | The counters as bars on the TV (not run on a console yet) | [Debugging](../debugging.md#3-the-overlay) |
+| `DebugOverlay` | The counters as bars on the TV (drawing it costs 0.6 ms a frame itself) | [Debugging](../debugging.md#3-the-overlay) |
 | `ps2_rt::heap::used()`, `peak()` | The heap in use, and the most ever in use | [Memory budgets](../performance.md#memory-budgets) |
 | `Display::free_texture_kb()` | Video memory left for textures | same |
 | `elf-size`, the size guard | The program's size at every build; CI fails if `hello`, `quads` or `rally` grow past their margin | [Program size](program-size.md) |

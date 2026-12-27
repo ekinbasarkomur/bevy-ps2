@@ -25,9 +25,8 @@ No system of that game casts a ray. Underneath are the same questions as in
 there to call yourself. A game that adds neither component has no code for them and
 does no work for them.
 
-**Console status: built for the console, not run on one yet.** Everything in this
-chapter passes its checks on a PC and in a browser (`examples/guards`, 21 checks) and
-links for the console; nothing here has been timed there.
+**Console status: passed on a console** on 27 December 2026 (`examples/guards`, 21 checks), as
+on a PC and in a browser. Nothing here has been timed there.
 
 ## In this chapter
 
@@ -289,7 +288,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `guards` (27 December 2026).
 - **A look is one line into the level** (`Collision::segment`): the triangles in the
   lookup cells the line crosses ([What collision costs](collision/costs.md) has the
   numbers). With `blocked_by`, one more question to the colliders whose boxes the line
@@ -626,7 +625,7 @@ sentence):
 - One viewer per object: an object has one `LineOfSight`.
 - `Cone` is in degrees here and `half_angle` in radians in code.
 - The exporter must have **Include → Custom Properties** on, or nothing arrives.
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `workflow` (27 December 2026).
 
 ## Related chapters
 

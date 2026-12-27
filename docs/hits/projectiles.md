@@ -13,9 +13,8 @@ and what the target does with it.
 balls in flight, drawn by the debug tools; the blue ball is a friend that the second
 lane's balls pass through.*
 
-**Console status.** Everything on this page passes its checks on a PC and in a browser
-and is built for the console, not run on one yet
-([console-todo/hits.md](../../console-todo/hits.md) lists what to measure there).
+**Console status.** `projectiles` passed on a console on 27 December 2026, as on a PC and in a
+browser ([console-todo/hits.md](../../console-todo/hits.md) lists what to measure there).
 
 On this page:
 
@@ -217,7 +216,7 @@ asset scripts and asset files; the words looked for are the ones in this sentenc
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. No time has been
+Console status: **passed on a console**, in `projectiles` (27 December 2026). No time has been
 measured.
 
 - A game without a `Projectile`, a `Launch` or a `Magazine` has none of their code.
@@ -338,10 +337,10 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. A `Shoot` is one ray
-through the colliders and, as far as the collider it found, through the level
-([what a hit query costs](../aim.md#what-it-costs)). An `AimProbe` is the same once a
-frame for each camera that has one. A game without them has none of their code.
+Console status: **passed on a console**, in `projectiles` (27 December 2026). A `Shoot` is one
+ray through the colliders and, as far as the collider it found, through the level ([what a hit
+query costs](../aim.md#what-it-costs)). An `AimProbe` is the same once a frame for each camera
+that has one. A game without them has none of their code.
 
 ## Walls: which level
 
@@ -628,8 +627,8 @@ Edits to `examples/projectiles/src/lib.rs`, beyond the rows under
 
 ### Console status
 
-Not run on a console yet. What to run and measure there is written down in
-[console-todo/hits.md](../../console-todo/hits.md).
+Passed on a console on 27 December 2026: 17 of 17 checks. What is still to be looked at and
+measured there is written down in [console-todo/hits.md](../../console-todo/hits.md).
 
 ### Files
 

@@ -23,10 +23,10 @@ copy from:
 ./x pc cameras --run     # or: ./x web cameras --run, ./x ps2 cameras --release --run
 ```
 
-`examples/cameras` passes its 20 checks on a PC and in a browser. On a console 17 passed;
-the causes of the other three are fixed (a stick that does not rest at zero, and an angle
-the checks measured badly) and **have not been run there again yet**. Nothing here has
-been timed there, and `examples/walker` has not been run there.
+`examples/cameras` passes its 20 checks on a PC and in a browser. On a console 17 passed; the
+causes of the other three are fixed (a stick that does not rest at zero, and an angle the
+checks measured badly) and **have not been run there again yet**. `examples/walker`, with its
+own use of the follow camera, passed there (15 checks). Nothing here has been timed there.
 
 ## In this chapter
 
@@ -622,7 +622,8 @@ files; the words looked for are the ones in this sentence):
 ### Limits and messages
 
 - Turning with the stick, easing and walls are set in code only.
-- Console status: `examples/walker`, which uses it, has not been run on one yet.
+- Console status: built for the console, not run on one yet: only `playground` sets these
+  properties.
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## When in the frame cameras move, and what it all costs
@@ -655,7 +656,7 @@ then         the frame is drawn, and `View` becomes what it was drawn from
 ## Split screen: not yet
 
 Two pictures side by side are **not built**. What it takes is known and written down
-in the [roadmap](ROADMAP.md#010x--game-basics): the frame is drawn as one clear, one
+in the [roadmap](ROADMAP.md#split-screen): the frame is drawn as one clear, one
 pass over the meshes and one over 2D, with the graphics chip's scissor and origin set
 once when the screen is opened. A second viewport needs both set per pass, a pass over
 the meshes for each camera, and a projection that knows its viewport is not 4:3. None

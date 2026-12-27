@@ -137,7 +137,7 @@ in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `extras` and `states` (27 December 2026).
 - While two are mixed, both are sampled: twice the animation work of one, for that
   character, for that time. With nothing mixed in it costs what a player alone costs.
 - Two animations, not more. For a third on part of the body, see
@@ -266,7 +266,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `extras` and `reactions` (27 December 2026).
 - Once a frame, for each player with `AnimationEvents`, the events of its animation are
   compared with the stretch of time the frame played. An animation without events is
   skipped, and a file without events carries nothing for them.
@@ -413,7 +413,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `extras` and `reactions` (27 December 2026).
 - The three notes of the table above are all there are; none of them stops the build.
 - An object keeps at most 255 properties of its own; `Event.` properties do not count
   towards that.
@@ -517,6 +517,5 @@ in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. It passes its checks on
-  a PC and in a browser.
+- Console status: **passed on a console**, in `extras` (27 December 2026).
 - Nothing per frame beyond being a child: once attached, the job only skips it.

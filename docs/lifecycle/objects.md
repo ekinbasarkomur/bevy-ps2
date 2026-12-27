@@ -327,9 +327,8 @@ this system last ran") is in [`examples/motor`](../../examples/motor/src/lib.rs)
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
-  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
-  the 4096 KiB a program may have).
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026): 35 checks. Its
+  program takes 2360 KiB of the 4096 KiB a program may have.
 - A hook is a function pointer in the component's description and an observer an
   entity: neither runs unless its component is added or removed. `Added<T>` is a
   comparison per entity the query visits, every frame.

@@ -215,7 +215,7 @@ What they prove:
 
 ### Console status
 
-Built for the console, not run on one yet.
+Passed on a console on 27 December 2026: 9 of 9 checks.
 
 ### Files
 
@@ -265,8 +265,7 @@ what the converter made, not what is drawn.*
 Nothing to steer: the example reads neither the controller nor the keyboard and mouse
 that stand in for it ([Keyboard and mouse](../input.md#keyboard-and-mouse)). Everything
 plays by itself; in the tests the checks come once the urns are back; in the PC's
-window and on the web page they go on sliding. This example has not been run on a
-console.
+window and on the web page they go on sliding.
 
 ### Its assets
 
@@ -720,7 +719,10 @@ the pillar's.
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 8 of 8 checks, with the files
+coming through the network. The loader has changed since, and with it 7 of 8 passed: one
+check read the versions a frame too early. The check has been mended and has not run there
+again.
 
 ### Files
 

@@ -6,9 +6,10 @@ unloading without leaving holes, worlds larger than memory, and sound. Read it w
 heap or video memory fills, when the picture stops while loading, or before you design
 a world that does not fit in one level. Program size has [its own page](program-size.md).
 
-**Status:** of the ten techniques here, four are built and only run on a PC and the web
-(unloading to a mark, loading a part each frame, a level in tiles, streaming the world);
-four are partly built; two are not built. None has been timed on a console. The [status table](status.md) has them all.
+**Status:** of the ten techniques here, four are built and run on a console, with the files
+coming through the network (unloading to a mark, loading a part each frame, a level in tiles,
+streaming the world); four are partly built; two are not built. Nothing has been timed from a
+disc. The [status table](status.md) has them all.
 
 **Where the numbers come from.** *(console)*: measured on a PlayStation 2. *(PC)*:
 measured on a PC; for memory that means the same budgets the console has, since the PC
@@ -59,7 +60,7 @@ mark at once, like taking plates off the top of a stack.
 
 - **Runs on:** main CPU.
 - **For:** the second level's memory coming back without holes.
-- **Our status:** **built, not run on a console.** `Levels::switch_to`
+- **Our status:** **built, run on a console.** `Levels::switch_to`
   (`crates/bevy_ps2/src/levels.rs:84`), `Scenes::unload_since`
   (`crates/bevy_ps2/src/scene.rs`), and the same on `Display` and `Meshes`. Round two
   levels six times: memory the same to the byte from the third round on, video memory and
@@ -107,7 +108,7 @@ Cut loading into small parts, do one each frame, and draw a frame in between.
 
 - **Runs on:** main CPU.
 - **For:** the screen freezing while a level loads.
-- **Our status:** **built, not run on a console.** `Loading`
+- **Our status:** **built, run on a console.** `Loading`
   (`crates/bevy_ps2/src/scene.rs`): a part is 64 KB of a file
   (`scene.rs`), one texture decoded and copied to video memory, about 2,000
   triangles handed to the renderer, or a level's collision. `Levels::progress()` gives
@@ -129,7 +130,7 @@ goes on drawing.
 - **For:** the game waiting until a read call returns.
 - **Our status:** **not built** (searched `CreateThread` and "reader thread" in `crates`:
   none; `examples/threads` only lists threads). On the roadmap, first for music
-  ([Roadmap](../ROADMAP.md#0110--a-complete-game), "Music on its own thread"). No
+  ([Roadmap](../ROADMAP.md#next), "A reader thread"). No
   counter for read time.
 - **Used in:** music streamed from disc was usual on the console ("We've tended to
   stream stereo music tracks ever since we moved to CDs with Playstation", a sound
@@ -151,7 +152,7 @@ mesh, collision, list of objects and bounding ball.
 - **Runs on:** the converter (cutting); main CPU (using the tiles).
 - **For:** a level that cannot be culled, loaded in parts or simplified far away because
   it is one piece.
-- **Our status:** **built, not run on a console.** [`Tiles`](../tiles.md) loads a
+- **Our status:** **built, run on a console.** [`Tiles`](../tiles.md) loads a
   world of square tiles, each an ordinary level (`LVL_`, `COL_`) exported around its
   middle, and answers collision and ledges across them as one level
   (`crates/bevy_ps2/src/tiles.rs`). Each tile still has one collision grid of at most
@@ -180,18 +181,16 @@ goes on.
 
 - **Runs on:** main CPU and the I/O processor.
 - **For:** a world that does not fit in 26 MiB, without loading screens.
-- **Our status:** **built; run on a console with files through the network, not from a
-  disc.** [`Tiles`](../tiles.md): tiles
-  around the player loaded a part a frame within a time budget, nearest first, and
-  given back in any order from fixed slots (a stretch of video memory each; the heap
-  measured per slot against a budget); inside them, objects spawned within a spawn
-  radius and prop files loaded within a larger load radius; props in versions by
-  distance, only those near their distance in memory. Per-object radii from Blender
-  properties. Measured on the console: a 128 m tile of 512 triangles keeps 59 KB of heap and
-  2 KB of video memory; loading takes at most 6 ms a frame with the files coming through the
-  network ([the times by kind of part](../tiles.md#what-loading-costs-on-the-console)).
-  No reader thread yet: the frame still waits for each answer of the device. Examples `fields`, `streaming`,
-  `lod`.
+- **Our status:** **built, run on a console** with files through the network, not from a disc.
+  [`Tiles`](../tiles.md): tiles around the player loaded a part a frame within a time budget,
+  nearest first, and given back in any order from fixed slots (a stretch of video memory each;
+  the heap measured per slot against a budget); inside them, objects spawned within a spawn
+  radius and prop files loaded within a larger load radius; props in versions by distance,
+  only those near their distance in memory. Per-object radii from Blender properties. Measured
+  on the console: a 128 m tile of 512 triangles keeps 59 KB of heap and 2 KB of video memory;
+  loading takes at most 6 ms a frame with the files coming through the network ([the times by
+  kind of part](../tiles.md#what-loading-costs-on-the-console)). No reader thread yet: the
+  frame still waits for each answer of the device. Examples `fields`, `streaming`, `lod`.
 - **Used in:** Jak and Daxter: "levels could be moved in and out of memory without
   stalling gameplay" ([postmortem](https://www.gamedeveloper.com/design/postmortem-naughty-dog-s-i-jak-and-daxter-the-precursor-legacy-i-)),
   and when loading falls behind, Jak trips and falls (the state `target-load-wait` in
@@ -303,7 +302,7 @@ Keep sounds in the sound chip's own compressed form, which it plays by itself.
 - **Runs on:** the sound chip (SPU2) and main CPU.
 - **For:** sounds taking 48,000 bytes a second in memory.
 - **Our status:** **not built**; "to decide after that measurement … Not started"
-  ([Roadmap](../ROADMAP.md#0110--a-complete-game);
+  ([Roadmap](../ROADMAP.md#sound-saves-and-controllers);
   [Sound and music](../audio.md#what-sounds-weigh-and-compressed-sounds)). Music from a
   file with sound effects costs 3.9 ms a frame for the whole example *(console)*. No
   counter per sound.

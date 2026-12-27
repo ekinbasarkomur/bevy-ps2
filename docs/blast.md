@@ -456,7 +456,7 @@ this sentence):
 
 ### What it costs
 
-Console status: built for the console, not run on one yet. A burning area finds its
+Console status: **passed on a console**, in `blast` (27 December 2026). A burning area finds its
 targets once every `every` seconds, not every frame; between two applications it costs
 a subtraction ([What it costs](#what-it-costs)).
 

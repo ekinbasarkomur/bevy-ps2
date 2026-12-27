@@ -359,9 +359,8 @@ with a camera that follows, without ordering anything.
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
-  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
-  the 4096 KiB a program may have).
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026): 35 checks. Its
+  program takes 2360 KiB of the 4096 KiB a program may have.
 - The names cost nothing unused: a game that orders against none has no code for
   them. When they were added, `hello`, `quads` and `rally` stayed byte for byte the
   size they were, on the web and for the console (`CHANGELOG.md`).

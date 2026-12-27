@@ -182,8 +182,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. What a blended sprite
-  the size of the screen costs there is still to be measured (`console-todo/ui.md`).
+- Console status: **passed on a console**, in `screens` and `doors` (27 December 2026). What a
+  blended sprite the size of the screen costs there is still to be measured
+  (`console-todo/ui.md`).
 - While it runs: one blended sprite the size of the screen, and 8 by 8 texels of video
   memory that are kept from the first fade on. On a PC and in a browser that is free.
 - A plain colour only: no wipes, no cross-fade between two pictures.
@@ -334,8 +335,8 @@ the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. `bevy_state` has been
-  linked into console programs but has not run on a console (`docs/ROADMAP.md`).
+- Console status: **passed on a console**, in `screens` and `lifecycle` (27 December 2026).
+  `bevy_state` runs there.
 - `bevy_state` has a size. Built for the console, `examples/menu` with it took 2490 KiB
   of the 4096 KiB a console program may have, where `examples/bricks`, a 2D game of
   similar size without it, took 2228 KiB. (Both numbers are from the time when `menu`
@@ -480,7 +481,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `screens` (27 December 2026).
 - One text, rewritten once per new letter, and one more for the prompt.
 - No text entry, and no picture of who is speaking: that is the game's to draw.
 
@@ -798,8 +799,8 @@ a whole:
 
 ### Console status
 
-Built for the console, not run on one yet. What to run, what to look at on a television
-and what to measure there is written down in `console-todo/ui.md`.
+Passed on a console on 27 December 2026: 19 of 19 checks. What is still to be looked at on a
+television and measured is written down in `console-todo/ui.md`.
 
 ### Files
 

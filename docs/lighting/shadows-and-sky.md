@@ -113,7 +113,7 @@ From `examples/lantern/src/lib.rs`, lines 280-291:
 `BlobShadow::new(SHADOW).fitted()` is all it takes; the example also makes the shadow
 black (`darkness: 255`) and short (`reach` 2 m), so that its checks can read it.
 
-**Not run on a console yet.** A fitted shadow looks the floor up under eight points of
+A fitted shadow looks the floor up under eight points of
 its rim as well, and twice more along each of those eight spokes that has left the
 floor under the middle. Then:
 
@@ -200,8 +200,8 @@ this sentence):
 
 ### What it costs
 
-- Console status: the plain shadow is **run on a real PlayStation 2** (`dusk`). The
-  fitted shadow is **built for the console, not run on one yet**.
+- Console status: **passed on a console**, the plain shadow in `dusk` and the fitted one in
+  `lantern` (27 December 2026). Neither has been timed by itself.
 - A plain shadow is one floor look-up and twelve see-through triangles on the main CPU;
   the first one in a frame makes the vector unit finish its queue early, because what a
   shadow falls on must be on screen first. A dozen are cheap, hundreds are not what
@@ -281,8 +281,8 @@ fades into the sky instead of ending at an edge.
 
 ### A picture as the sky
 
-**Not run on a console yet.** Hills, clouds, a skyline: a wide strip drawn over the
-sky's colours, which slides sideways as the camera turns and comes round again.
+Hills, clouds, a skyline: a wide strip drawn over the sky's colours, which slides sideways as
+the camera turns and comes round again.
 
 1. Draw a strip whose left and right edges fit together, 256 texels wide and 64 or 128
    high, with at most 256 colours. (A **texel** is one dot of a texture.) Leave
@@ -433,7 +433,7 @@ the ones in this sentence):
 ### What it costs
 
 - Console status: the `Sky` is **run on a real PlayStation 2** (`dusk`), with the same
-  pixels as on a PC. The `SkyPicture` is **built for the console, not run on one yet**.
+  pixels as on a PC. The `SkyPicture` passed there too, in `lantern` (27 December 2026).
 - The sky is five shaded bands drawn first, without depth: ten triangles, whatever the
   level. The picture is two or three sprites.
 - A picture takes video memory: with a palette, 256x64 is 17 KB, 256x128 33 KB,

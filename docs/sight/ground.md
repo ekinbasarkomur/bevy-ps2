@@ -189,7 +189,7 @@ this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `guards` (27 December 2026).
 - One line down a frame for each probe (`Collision::ray`), and a short one: the
   triangles in the lookup cells under the entity
   ([What collision costs](../collision/costs.md)).

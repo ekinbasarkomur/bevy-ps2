@@ -25,7 +25,7 @@
 //! (every texel says where it is: red is its column, green its row). In the PC's window
 //! and on the web page the show is the same, and the checks do not look.
 //!
-//! Adding, taking away, fog and moving textures have NOT been run on a console yet:
+//! This program has NOT been run on a console yet:
 //! the pictures and the numbers here are the software model's (see `docs/effects.md`).
 #![no_std]
 extern crate alloc;

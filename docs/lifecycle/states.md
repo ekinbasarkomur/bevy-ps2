@@ -290,7 +290,7 @@ frame after: exits from the leaf up" and "set with the state the game is in".
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026).
 - `bevy_state` is not free on a console whose program may be 4096 KiB: `examples/menu`
   with it took 2490 KiB where a 2D game of similar size without it took 2228 KiB
   ([Pause: what it costs](../ui/screens.md#pause)); `examples/lifecycle`, with three

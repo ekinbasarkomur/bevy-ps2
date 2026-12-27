@@ -16,8 +16,8 @@ or elbow bends.
 *`feet` at the end of its script, on the stairs: the right foot is on the first step,
 the left on the second, and the hips have come down by the height of a step.*
 
-**Console status.** Everything in this chapter passes its checks on a PC and in a
-browser and is built for the console, not run on one yet.
+**Console status.** `feet` and `climb` passed on a console on 27 December 2026, as on a PC and
+in a browser. No time has been measured there.
 
 ## In this chapter
 
@@ -279,7 +279,7 @@ sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. Its cost on a console
+Console status: **passed on a console**, in `feet` (27 December 2026). Its cost on a console
 is expected to be a few hundred float operations a character a frame, **not
 measured**.
 
@@ -531,7 +531,7 @@ above.
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 11 of 11 checks.
 
 ### Files
 
@@ -646,7 +646,7 @@ sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**; not measured.
+Console status: **passed on a console**, in `climb` (27 December 2026); not measured.
 
 For each arm with a target: about half a dozen places worked out from the bones'
 parents, one solve, and two or three bones' `Transform`s changed. An arm without a

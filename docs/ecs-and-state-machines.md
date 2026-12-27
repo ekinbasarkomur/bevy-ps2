@@ -30,9 +30,9 @@ nothing and is idle.*
 The chapter [How a game runs](lifecycle/README.md) says *when* each kind of system
 runs; this page says *how to cut a game into them*.
 
-**Not run on a console yet.** `examples/bot` passes its checks on a PC (at 50 and at
-60 frames a second) and in a browser, and links for the console (1836 KiB of the
-4096 KiB a program may have); nobody has watched it on a TV.
+`examples/bot` passes its 14 checks on a PC (at 50 and at 60 frames a second), in a browser,
+and on a console (27 December 2026, at 50; 1834 KiB of the 4096 KiB a program may have, 2.3 ms
+of work a frame). Nobody has watched it on a TV.
 
 Every Rust snippet of this chapter is compiled: it is a piece of an example, or of
 [`examples/bot/tests/guide.rs`](../examples/bot/tests/guide.rs), and

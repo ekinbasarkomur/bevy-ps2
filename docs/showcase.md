@@ -8,9 +8,10 @@ feature: for each, the chapter that explains the feature, and the function in th
 that uses it. The long tour, which reads the code in order with every check explained,
 is the game's own page: [`gleamway`](examples/gleamway.md).
 
-It passes its 33 checks on a PC and on the web, and is built for the console (its
-program takes 3,230 KiB of the 4,096 KiB a console program may take). It has
-**not been run on a console yet**.
+It passes its 33 checks on a PC and on the web. On a console 32 of them passed on 27 December
+2026: one frame of the hamlet took 24 ms, and a PAL frame has 20. It has changed since and has
+**not been run there again**. Its program takes 3,230 KiB of the 4,096 KiB a console program
+may take.
 
 ![The hamlet seen from behind the character: the hut, the windmill, a stone wall across the back with a wooden gate, a count and a bar in the top left corner, THE HAMLET in the top right](images/examples/gleamway-hamlet.png)
 *The first level, the hamlet: the level is a file, the wall, the gate and the golden

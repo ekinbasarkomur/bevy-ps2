@@ -7,7 +7,7 @@ the vector unit's meshes; the leans were 0.861, 0.886 and 0.872. The scene itsel
 
 **500 crates on screen do not fit a frame** (20 ms): 21.8 ms as entities, 21.8 as one
 `Instances`, 18.8 as one mesh (queueing 9.0, 9.0 and 1.5 ms; 593, 593 and 94 meshes to the
-vector unit). docs/models.md has only a PC's figures.
+vector unit).
 
 ## By eye (`extras`, the first nine seconds and after)
 

@@ -14,8 +14,8 @@
 //!
 //! **The times only mean something on a PS2.** On a PC or in a browser the same counts
 //! are reported (meshes, triangles, how many went which way), but the times are a far
-//! faster machine's. No console figures for this program are claimed anywhere: it has
-//! not been run on one yet. Measured figures for other scenes are in `CHANGELOG.md`.
+//! faster machine's. On a console 64 meshes took 5.2 ms of work a frame: the table is in
+//! `docs/measuring/time-and-memory.md`.
 //!
 //! D-pad up/down: more or fewer meshes (16 to 256). ✕: cubes or balls. △: move the
 //! camera in, so that part of the grid leaves the view: meshes wholly outside are

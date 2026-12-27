@@ -434,9 +434,10 @@ then the example); the last is an edit to `examples/surfaces/src/lib.rs`.
 ### Console status
 
 Not run on a console yet. The console build links and its program uses 2000 KiB of the
-console's memory (the build's size check allows 4096 KiB). Adding, taking away, fog and
-moving textures have not been run on a console: the pictures and the numbers here are
-the software model's.
+console's memory (the build's size check allows 4096 KiB). Adding, taking away, fog and moving
+textures have passed there in other examples (`mixes`, `fog`, `mist`); made from Blender's
+properties, as here, they have not. The pictures and the numbers here are the software
+model's.
 
 ### Files
 

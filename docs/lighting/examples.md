@@ -638,7 +638,7 @@ the file back.
 
 ### Console status
 
-Not run on a console yet. It passes on a PC and the web and is built for the console.
+Passed on a console on 27 December 2026: 24 of 24 checks. The frame took 3.1 to 3.3 ms of work.
 
 ### Files
 

@@ -9,14 +9,13 @@ ground melt into the sky.
 *The `mist` example: fog from 8 to 30 metres. Each post is 4 metres further than the
 one before; the last stands beyond the fog's end. The yellow beacon carries `NoFog`.*
 
-> **Not run on a console yet.** Fog passes its checks on a PC and on the web, and the
-> console build links. On a console fogged meshes go to the vector unit (the small
-> processor that prepares triangles for the graphics chip), through two programs of
-> their own; those programs were checked on a PC on a model of the vector
-> unit, not on the chip. How the graphics chip mixes the fog's colour in and how it
-> steps fog across a triangle are taken from open documentation, not measured; the
-> picture on a console may differ by a step of colour until they have been (see
-> [What fog costs](#what-fog-costs)).
+> **Passed on a console** on 27 December 2026 (`fog`, 11 checks; `mist`, 17). There fogged meshes
+> go to the vector unit (the small processor that prepares triangles for the graphics
+> chip), through two programs of their own, which give exactly what their references on a
+> PC give (`vu1test`). **The picture is not exactly the PC's**, though: its checksum
+> differs. The checks of colours pass within 3 steps of 255. How the graphics chip mixes the
+> fog's colour in and how it steps fog across a triangle are taken from open
+> documentation, not measured (see [What fog costs](#what-fog-costs)).
 
 ## Switch it on
 
@@ -326,22 +325,21 @@ in this sentence):
 
 ## What fog costs
 
-Console status: **built for the console, not run on one yet**.
+Console status: **passed on a console**, in `fog` and `mist` (27 December 2026).
 
 | | Per fogged triangle | State |
 |---|---|---|
 | PC and web | nothing you would notice | works today |
-| Console | the vector unit: 73 cycles a triangle instead of 70 (one white light or baked), 85 instead of 82 (coloured lights), on a model of the vector unit; the frame time is not measured | built; not run |
+| Console | the vector unit: 73 cycles a triangle instead of 70 (one white light or baked), 85 instead of 82 (coloured lights), on a model of the vector unit. Measured: 187 triangles took 1.29 ms of 3D work with fog and 1.18 without | passed, in `fog` |
 
 A game without the `Fog` resource runs the code it ran before: same programs, same
 packets, same speed, and its program does not carry the fog programs.
 
-The vector unit runs fogged meshes with two more programs (`mesh_fog.vsm`,
-`mesh_lit_fog.vsm`, 1.8 KB together). The first frame with fog loads them, behind the
-two it always has; until then (one frame) fogged meshes are drawn by the main CPU. They
-are assembled, and on a PC the engine's tests run their bytes on a model of the vector
-unit and find them equal to their Rust references word for word. They have not run on a
-console: `console-todo/fog.md` says what to run there.
+The vector unit runs fogged meshes with two more programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`,
+1.8 KB together). The first frame with fog loads them, behind the two it always has; until
+then (one frame) fogged meshes are drawn by the main CPU. They are assembled, and on a PC the
+engine's tests run their bytes on a model of the vector unit and find them equal to their Rust
+references word for word. On a console `vu1test` found the same.
 
 Limits:
 
@@ -496,7 +494,8 @@ it keeps its colour.
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet (as all of fog).
+- Console status: built for the console, not run on one yet: only `surfaces` sets it. `NoFog`
+  in code passed there, in `mist`.
 - The converter prints nothing for it: the property travels as a plain number or text.
 - It works on meshes only. A light, a camera or an empty with `NoFog` draws nothing, so
   there is nothing to leave out; the property is still kept in its `Properties`.
@@ -710,8 +709,8 @@ What they prove:
   the picture exactly one of its 16 texels; a whole turn changes nothing; −0.25 is kept
   as 0.75; and a second pixel proves that the whole picture moved.
 
-The program also prints a checksum of its picture. It is the software model's: fog has
-not been measured on a console, so a console's may differ until it has.
+The program also prints a checksum of its picture. It is the software model's (0xcc39bd58); a
+console's is another one (0xf58a2089), because the chip's fog is not exactly the model's.
 
 ### Ideas to change
 
@@ -762,7 +761,8 @@ stretched over the whole pond.*
 
 ### Console status
 
-Not run on a console yet. The checksum it prints is the software model's.
+Passed on a console on 27 December 2026: 17 of 17 checks. Its picture is not exactly a PC's:
+checksum 0xf58a2089 there, 0xcc39bd58 on a PC.
 
 ### Files
 
@@ -967,8 +967,9 @@ Edits to `examples/fog/src/lib.rs`; `git checkout examples/fog` puts it back.
 
 ### Console status
 
-Not run on a console yet; the checksum it prints is the software model's.
-`console-todo/fog.md` lists what to run on a console and what to look for.
+Passed on a console on 27 December 2026: 11 of 11 checks; its picture is not exactly a PC's
+(checksum 0x619d5df7 there, 0x6f0844ce on a PC). `console-todo/fog.md` lists what is still to
+be measured and looked at.
 
 ### Files
 

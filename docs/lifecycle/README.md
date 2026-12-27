@@ -30,10 +30,9 @@ what an entity, a component, a system, a resource and a query are. That chapter 
 has the short version of this one
 ([Schedules: when a system runs](../bevy-in-brief.md#schedules-when-a-system-runs)).
 
-**Not run on a console yet.** The orders on these pages were checked on a PC and in a
-browser, where `examples/lifecycle` passes its 35 checks; the example links for the
-console (2304 KiB of the 4096 KiB a program may have). The game's code and Bevy's
-scheduler are the same on all three, but nobody has watched it on a TV.
+The orders on these pages were checked on a PC, in a browser and, on 27 December 2026, **on a
+console**: `examples/lifecycle` passes its 35 checks on all three (2360 KiB of the 4096 KiB a
+program may have). Nobody has watched it on a TV.
 
 ## The pages
 

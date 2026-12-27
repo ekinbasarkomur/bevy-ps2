@@ -233,7 +233,7 @@ words looked for are the ones in this sentence):
 | [`embers`](../particles/examples.md#the-embers-example) | `FrameStats` at `examples/embers/src/lib.rs` line 374 | Reads `frame` (to act and check in fixed frames), `work_micros`, `particles` and the `profile` |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `FrameStats` at `examples/extras/src/lib.rs` line 409 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles`, `billboards`, `instances`, `lod_reduced` and the `profile` |
 | [`feet`](../ik.md#the-feet-example) | `FrameStats` at `examples/feet/src/lib.rs` line 244 | Reads `frame` (to act and check in fixed frames), `work_micros`, `triangles` and the `profile` |
-| [`fields`](../tiles/examples.md#the-fields-example) | `FrameStats` at `examples/fields/src/lib.rs` line 175 | The frame number its script and its checks go by |
+| [`fields`](../tiles/examples.md#the-fields-example) | `FrameStats` at `examples/fields/src/lib.rs` line 176 | The frame number its script and its checks go by |
 | [`fog`](../effects/fog.md#the-fog-example) | `FrameStats` at `examples/fog/src/lib.rs` line 259 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`forage`](../examples/forage.md) | `FrameStats` at `examples/forage/src/lib.rs` line 302 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `sprites` and `texts` |
 | [`fullcolour`](../2d/pictures.md#the-fullcolour-example) | `FrameStats` at `examples/fullcolour/src/lib.rs` line 170 | Reads `frame` (to act and check in fixed frames), `sprites` and `texts` |
@@ -276,7 +276,7 @@ words looked for are the ones in this sentence):
 | [`sparks`](../particles/examples.md#the-sparks-example) | `FrameStats` at `examples/sparks/src/lib.rs` line 120 | Reads `frame` (to act and check in fixed frames), `work_micros`, `quads`, `texts` and `draw_2d_micros` |
 | [`sprites`](../2d/pictures.md#the-sprites-example) | `FrameStats` at `examples/sprites/src/lib.rs` line 162 | Writes `frame` on screen as a counter, and prints the counts of quads, sprites and texts with its checks |
 | [`states`](../animation/states.md#the-states-example) | `FrameStats` at `examples/states/src/lib.rs` line 475 | The frame number its script and its checks go by |
-| [`streaming`](../tiles/examples.md#the-streaming-example) | `FrameStats` at `examples/streaming/src/lib.rs` line 142 | The frame number its script and its checks go by |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `FrameStats` at `examples/streaming/src/lib.rs` line 143 | The frame number its script and its checks go by |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `FrameStats` at `examples/stress/src/lib.rs` line 126 | Prints the whole profile for each grid of meshes and writes the times on screen: the example to measure a console with |
 | [`surfaces`](../effects.md#the-surfaces-example) | `FrameStats` at `examples/surfaces/src/lib.rs` line 351 | Reads `frame`, `work_micros`, `triangles` and `draw_3d_micros` |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `FrameStats` at `examples/sweeps/src/lib.rs` line 281 | Reads `frame` (to act and check in fixed frames), `work_micros` and `triangles` |

@@ -101,11 +101,10 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: the `SpawnPoint` property and its component **run on a real
-PlayStation 2** (`scene`, `hopper`). Asking by name with `spawn_point` came with levels
-and loading: built for the console, not run on one yet. `spawn_point` walks the level's
-objects once per call (`Scenes::spawn_points`): call it when a level arrives, not every
-frame.
+Console status: the `SpawnPoint` property and its component **run on a real PlayStation 2**
+(`scene`, `hopper`). Asking by name with `spawn_point` came later and passed there in `levels`
+and `doors` (27 December 2026). `spawn_point` walks the level's objects once per call
+(`Scenes::spawn_points`): call it when a level arrives, not every frame.
 
 ## The `SpawnPoint` property
 
@@ -413,11 +412,11 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. A name is at most 255
-bytes. `marker` is a search in a sorted list; `markers` finds the first match the same
-way and walks on from there (`Scenes::markers` in `crates/bevy_ps2/src/scene.rs`). A
-copy costs its entities, nothing else: `examples/levels` checks that spawning the
-copies changes neither the number of meshes and scenes nor the free video memory.
+Console status: **passed on a console**, in `levels` and `extras` (27 December 2026). A name
+is at most 255 bytes. `marker` is a search in a sorted list; `markers` finds the first match
+the same way and walks on from there (`Scenes::markers` in `crates/bevy_ps2/src/scene.rs`). A
+copy costs its entities, nothing else: `examples/levels` checks that spawning the copies
+changes neither the number of meshes and scenes nor the free video memory.
 
 ## The `PropSpawn` property
 

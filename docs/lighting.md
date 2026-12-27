@@ -49,11 +49,11 @@ What each part costs on a console, and whether it has run on one:
 |---|---|---|
 | Baked light | none per frame | yes (`dusk`) |
 | `Ambient` and `Sun`s | a second vector-unit program, a little slower per triangle (82 cycles instead of 70) | yes (`dusk`) |
-| `PointLight` | a few sums per lit mesh and light | **not measured on a console yet** |
+| `PointLight` | a few sums per lit mesh and light; not timed by itself | yes (`lantern`) |
 | `BlobShadow` | 12 see-through triangles each | yes (`dusk`) |
-| `BlobShadow::new(r).fitted()` | 9 to 25 floor look-ups instead of 1 | **not measured on a console yet** |
+| `BlobShadow::new(r).fitted()` | 9 to 25 floor look-ups instead of 1; not timed by itself | yes (`lantern`) |
 | `Sky` | next to nothing | yes (`dusk`) |
-| `SkyPicture` | 17 to 65 KB of video memory, two or three sprites | **not run on a console yet** |
+| `SkyPicture` | 17 to 65 KB of video memory, two or three sprites | yes (`lantern`) |
 
 Run the two examples before you read on:
 
@@ -544,9 +544,8 @@ A lantern, a torch, a fire: a light at a place that shines in all directions and
 with distance. Suns cannot do that: a sun lights everything from the same side,
 however far away. A `PointLight` lights the moving things near it.
 
-**Not run on a console yet**: it passes on a PC and the web and compiles for the
-console. It gives the vector unit the same inputs as suns do, so nothing new has to
-agree there, but its cost per frame has not been measured.
+It gives the vector unit the same inputs as suns do. Its example passed on a console on 27
+December 2026; what a light costs a frame has not been measured.
 
 ### A lantern
 
@@ -688,8 +687,8 @@ this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Its cost per frame has
-  not been measured.
+- Console status: **passed on a console**, in `lantern` (27 December 2026). Its cost per frame
+  has not been measured.
 - For every lit mesh in view, a distance for every point light in the scene, and a few
   sums for each one in reach. Lights out of range cost the distance only. A dozen
   lights and a few dozen lit meshes are what this is for.

@@ -1255,10 +1255,11 @@ file back with `git checkout examples/gleamway`.
 
 ## Console status
 
-Not run on a console yet. It is built for one: the linked program is 3,230 KiB of the
-4,096 a console program may take (`CHANGELOG.md`), which is why it uses `small_app()`.
-On a console one more thing is checked that a PC cannot say: that the worst frame of
-play fits the 20 ms of a PAL frame.
+Ran on a console on 27 December 2026: **32 of 33 checks passed**. The one that failed is one
+that a PC cannot fail: that the worst frame of play fits the 20 ms of a PAL frame. A frame
+of the hamlet took 24 ms. Its saves and settings are written in the background since, and
+it **has not run there again**. The program is 3,230 KiB of the 4,096 a console program
+may take, which is why it uses `small_app()`.
 
 ## Files
 

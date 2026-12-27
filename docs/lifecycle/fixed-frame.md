@@ -198,9 +198,8 @@ In `examples/lifecycle` the checks to read are "Time has not moved in the first 
 
 ## What it costs
 
-- Console status: **built for the console, not run on one yet**. `examples/lifecycle`
-  passes its 35 checks on a PC and in a browser and links for the console (2304 KiB of
-  the 4096 KiB a program may have).
+- Console status: **passed on a console**, in `lifecycle` (27 December 2026): 35 checks. Its
+  program takes 2360 KiB of the 4096 KiB a program may have.
 - A system in `FixedUpdate` runs once for each step, so twice in a frame that holds
   two steps: keep what it does small.
 - No measurement of any of this on a console is in the repository.

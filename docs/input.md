@@ -321,7 +321,7 @@ words looked for are the ones in this sentence):
 | [`echoes`](audio/volumes-and-places.md#the-echoes-example) | `Gamepad` at `examples/echoes/src/lib.rs` line 178; `GamepadButton` at line 220 | The d-pad picks and changes a volume; ✕ the other tune, □ the hum |
 | [`embers`](particles/examples.md#the-embers-example) | `Gamepad` at `examples/embers/src/lib.rs` line 377; `GamepadButton` at line 404 | Stick or d-pad and ✕ work the emitters |
 | [`feet`](ik.md#the-feet-example) | `Gamepad` at `examples/feet/src/lib.rs` line 247; `GamepadButton` at line 272 | The left stick walks; ✕ marches on the spot, △ switches the foot placing |
-| [`fields`](tiles/examples.md#the-fields-example) | `Gamepad` at `examples/fields/src/lib.rs` line 177 | The left stick runs, after the script |
+| [`fields`](tiles/examples.md#the-fields-example) | `Gamepad` at `examples/fields/src/lib.rs` line 178 | The left stick runs, after the script |
 | [`forage`](examples/forage.md) | `Gamepad` at `examples/forage/src/lib.rs` line 303; `GamepadButton` at line 328 | Stick or d-pad walks; START starts again |
 | [`gallery`](examples/gallery.md) | `Gamepad` at `examples/gallery/src/lib.rs` line 170; `GamepadButton` at line 184 | D-pad or L1/R1 changes the prop; ✕ stops the stand, the stick turns it |
 | [`gleamway`](examples/gleamway.md) | `Gamepad` at `examples/gleamway/src/demo.rs` line 197; `GamepadButton` at line 76 | Asks whether a controller is plugged in at all; buttons are read through actions |
@@ -356,7 +356,7 @@ words looked for are the ones in this sentence):
 | [`sparks`](particles/examples.md#the-sparks-example) | `Gamepad` at `examples/sparks/src/lib.rs` line 122; `GamepadButton` at line 140 | Stick or d-pad moves the nozzle; ✕ is a burst; d-pad up and down change the count |
 | [`sprites`](2d/pictures.md#the-sprites-example) | `Gamepad` at `examples/sprites/src/lib.rs` line 163 | Stick or d-pad moves a sprite |
 | [`states`](animation/states.md#the-states-example) | `Gamepad` at `examples/states/src/lib.rs` line 476; `GamepadButton` at line 489 | The stick and □ choose idle, walk or run, ✕ a jump, R2 the aim |
-| [`streaming`](tiles/examples.md#the-streaming-example) | `Gamepad` at `examples/streaming/src/lib.rs` line 144 | The left stick runs, after the script |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `Gamepad` at `examples/streaming/src/lib.rs` line 145 | The left stick runs, after the script |
 | [`stress`](measuring/time-and-memory.md#the-stress-example) | `Gamepad` at `examples/stress/src/lib.rs` line 126; `GamepadButton` at line 159 | D-pad up and down change the load; ✕ and △ change what is drawn |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Gamepad` at `examples/sweeps/src/lib.rs` line 283 | Stick or d-pad pushes the ball |
 | [`targets`](aim.md#the-targets-example) | `Gamepad` at `examples/targets/src/lib.rs` line 348; `GamepadButton` at line 392 | The right stick aims; L2 held aims closer; R2 fires or swings |
@@ -367,9 +367,9 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: reading one controller's buttons and sticks is **run on a real
-  PlayStation 2**. The dead zone and button pressures are built for the console, not
-  run on one yet.
+- Console status: reading one controller's buttons and sticks is **run on a real PlayStation
+  2**. The checks of the dead zone and of button pressures passed there too (`players`),
+  played by a recording: nobody has tried them with a hand on the pad.
 - The controllers are read once a frame for the two ports, before the game's systems
   run. Only what changed since the last frame is written to the `Gamepad` component, so
   a controller nobody touches costs a comparison. Its time is inside every frame time

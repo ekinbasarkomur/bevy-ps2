@@ -133,7 +133,7 @@ sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026).
 - Two controllers at most: the multitap is not supported.
 - No split screen.
 
@@ -315,8 +315,8 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Not measured on a
-  console yet.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026). Not
+  measured on a console yet.
 - A fixed size: two players, 16 actions (`Actions::MAX_ACTIONS`), four bindings per
   action and player (`Actions::MAX_BINDINGS`). It allocates nothing.
 - It is worked out once a frame only in a game that binds something: a game that binds
@@ -538,7 +538,7 @@ the words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**
+- Console status: **passed on a console**, in `actors` (27 December 2026)
   (`console-todo/action-state.md`).
 - One `ActionState` is about half a kilobyte (16 actions), and nothing is allocated. Filling
   one is a copy of the port's 16 actions. A game without the component has none of the code.
@@ -624,7 +624,7 @@ this sentence):
 ### Limits and messages
 
 - Two controllers at most.
-- Not run on a console yet.
+- Not run on a console yet: no example that sets it has.
 - The exporter must have **Include → Custom Properties** on, or it does not arrive.
 
 ## Rumble
@@ -731,7 +731,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` (27 December 2026).
 - Nothing until a game asks: in a frame without a running rumble the plugin's `rumble`
   system finds nothing to do.
 
@@ -1009,7 +1009,7 @@ words looked for are the ones in this sentence):
 | [`embers`](../particles/examples.md#the-embers-example) | `self_play` at `examples/embers/src/lib.rs` line 476 | For a person: no checks, and the clock and the controller are theirs at once |
 | [`extras`](../models/billboards-and-copies.md#the-extras-example) | `self_play` at `examples/extras/src/lib.rs` line 357 | The timed script and its checks run only in self-play |
 | [`feet`](../ik.md#the-feet-example) | `self_play` at `examples/feet/src/lib.rs` line 258 | A script walks the character over the stairs and the slope |
-| [`fields`](../tiles/examples.md#the-fields-example) | `self_play` at `examples/fields/src/lib.rs` line 190 | The runner runs by itself for the first 1,800 frames when it is true |
+| [`fields`](../tiles/examples.md#the-fields-example) | `self_play` at `examples/fields/src/lib.rs` line 191 | The runner runs by itself for the first 1,800 frames when it is true |
 | [`fog`](../effects/fog.md#the-fog-example) | `self_play` at `examples/fog/src/lib.rs` line 260 | The checks run only in self-play |
 | [`forage`](../examples/forage.md) | `self_play` at `examples/forage/src/lib.rs` line 309 | A script walks straight to the nearest drop |
 | [`gallery`](../examples/gallery.md) | `self_play` at `examples/gallery/src/lib.rs` line 177 | A script shows the next prop every few frames |
@@ -1042,7 +1042,7 @@ words looked for are the ones in this sentence):
 | [`screens`](../ui/screens.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |
 | [`sparks`](../particles/examples.md#the-sparks-example) | `self_play` at `examples/sparks/src/lib.rs` line 125 | A script sways the nozzle and fires one burst |
 | [`states`](../animation/states.md#the-states-example) | `Recording` at `examples/states/src/lib.rs` line 274; `self_play` at line 481 | A recording made in code plays the controller in a test, from frame 2 |
-| [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 156 | The runner crosses the meadow by itself when it is true |
+| [`streaming`](../tiles/examples.md#the-streaming-example) | `self_play` at `examples/streaming/src/lib.rs` line 157 | The runner crosses the meadow by itself when it is true |
 | [`stress`](../measuring/time-and-memory.md#the-stress-example) | `self_play` at `examples/stress/src/lib.rs` line 127 | A script steps through four loads |
 | [`surfaces`](../effects.md#the-surfaces-example) | `self_play` at `examples/surfaces/src/lib.rs` line 358 | The checks run only in self-play |
 | [`sweeps`](../collision/sweeps.md#the-sweeps-example) | `self_play` at `examples/sweeps/src/lib.rs` line 291 | A script pushes the ball towards each corner of a path |
@@ -1054,7 +1054,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `players` and `actors` (27 December 2026).
 - A recording costs nothing until a game asks for one.
 - Recording sets aside 10 bytes per frame of room when it starts, and takes no memory
   after that.
@@ -1323,5 +1323,6 @@ What they prove, in groups:
 
 ### Console status
 
-Not run on a console yet. Its one file is `examples/players/src/lib.rs`.
-[The examples' gallery](../gallery.md) runs it in a web page, with its code beside it.
+Passed on a console on 27 December 2026: 14 of 14 checks. Its one file is
+`examples/players/src/lib.rs`. [The examples' gallery](../gallery.md) runs it in a web page,
+with its code beside it.

@@ -209,7 +209,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Whether a stretched
+- Console status: **passed on a console**, in `screens` (27 December 2026). Whether a stretched
   edge shows a seam on the real chip is one of the things still to look at
   (`console-todo/ui.md`).
 - A panel is nine child sprites and a bar two child rectangles, set again only when the
@@ -403,7 +403,7 @@ the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Whether 32 and 24
+- Console status: **passed on a console**, in `screens` (27 December 2026). Whether 32 and 24
   suit real tube televisions is still to be looked at on one (`console-todo/ui.md`).
 - A few instructions per anchored entity per frame, and for a text its width is
   measured each frame (an estimate, not measured).

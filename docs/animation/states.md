@@ -263,7 +263,8 @@ can have a table for each state type it has.
 - Nothing is allocated after the table is made. The work each frame is one comparison
   for each character, unless its entry is `paced()` (then its speed is set too).
 - A game without `AnimateByState` has none of its code. A game with it has the code of
-  `AnimationBlend` and `AnimationLayers` too, used or not. **Not run on a console yet.**
+  `AnimationBlend` and `AnimationLayers` too, used or not. Passed on a console, in `states`
+  (27 December 2026).
 - For a 2D sprite, `SpriteAnimByState<S>` does the same with frames of a sheet:
   [2D](#frames-from-a-state-machine).
 
@@ -301,7 +302,7 @@ in this sentence):
 
 One comparison for each character each frame, unless its entry is `paced()` (then its
 speed is set too); the work of a cross-fade only while one runs. Nothing is allocated
-after the table is made. **Not run on a console yet.**
+after the table is made. Passed on a console, in `states` (27 December 2026).
 
 ## A clip whose time the game sets: `driven()`
 
@@ -627,8 +628,8 @@ the sprites; then the driven move, whose pose must be the pose at the game's tim
 
 ### Console status
 
-Not run on a console yet. It links for the console; what to run and measure there is in
-[console-todo/anim-states.md](../../console-todo/anim-states.md).
+Passed on a console on 27 December 2026: 20 of 20 checks. What is still to be looked at and
+measured there is in [console-todo/anim-states.md](../../console-todo/anim-states.md).
 
 ### Files
 

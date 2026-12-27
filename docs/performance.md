@@ -48,10 +48,10 @@ start of frame ─ early ─ PreUpdate ─ update ─ PostUpdate ─ late ─ dr
 For each of these, [From symptom to technique](optimise/README.md#from-symptom-to-technique)
 in the optimisation catalog lists what to try.
 
-To see these as bars on the TV while the game runs, add `DebugPlugin` and press
-SELECT + L1 + R1: [Debugging a running game](debugging.md#3-the-overlay) (not run on a
-console yet). `examples/stress` puts these on screen for grids of 16 to 256 meshes, so you can find
-out on your own console what a scene of a given size costs.
+To see these as bars on the TV while the game runs, add `DebugPlugin` and press SELECT + L1 +
+R1: [Debugging a running game](debugging.md#3-the-overlay) (it passed on a console; the
+overlay itself costs 0.6 ms a frame). `examples/stress` puts these on screen for grids of 16
+to 256 meshes, so you can find out on your own console what a scene of a given size costs.
 
 ### Measuring a whole run
 
@@ -93,23 +93,25 @@ Measured on a console:
 
 | What | Cost | Source |
 |---|---|---|
-| An empty Bevy `App::update()` | 297 µs | `ecs-bench` |
-| 1000 entities, one movement system | 504 µs a frame | `ecs-bench` |
-| 5000 entities, one movement system | 1137 µs a frame: about 170 ns an entity | `ecs-bench` |
+| An empty Bevy `App::update()` | 264 µs | `ecs-bench` |
+| 1000 entities, one movement system | 467 µs a frame | `ecs-bench` |
+| 5000 entities, one movement system | 1,128 µs a frame: about 170 ns an entity | `ecs-bench` |
 | Spawning an entity with two components | 4 µs | `ecs-bench` |
 | 502 quads with three systems, input and drawing | 2.8 ms a frame | `quads` |
 | 900 lit triangles on the vector unit (smooth, textured, flat) | 2.5 ms a frame | `models` |
 | Music from a file, mixed with sound effects | 3.9 ms a frame for the whole example | `music` |
-| A walk-around scene from Blender with an animated character and a boned flag | 3.3 ms a frame | `scene` |
-| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.6 ms a frame | `rally` |
-| A baked level of 900 triangles, three things under coloured lights, two blob shadows, a sky | 4.5 ms a frame | `dusk` |
+| A walk-around scene from Blender with an animated character and a boned flag | 3.0 ms a frame | `scene` |
+| A 3D racing game: about 1,060 triangles in 105 meshes, four cars, sound | 6.92 ms a frame | `rally` |
+| A baked level of 900 triangles, three things under coloured lights, two blob shadows, a sky | 4.4 ms a frame |
+| 200 more colliders | 1.28 ms a frame | `bumps` |
+| 500 particles in 2D, in 3D | 1.7 and 2.7 ms a frame | `embers` |
+| 500 crates in view: as entities, as one `Instances`, as one repeated mesh | 21.8, 21.8 and 18.8 ms a frame | `extras` | `dusk` |
 
-The vector-unit program takes 70 cycles a triangle. Ten more examples (`bricks`,
-`forage`, `sparks`, `menu`, `gallery`, `hopper`, `puppet`, `jukebox`, `stress`,
-`launches`) passed on a console in 0.10.0, where their frames took 2.2 to 5.0 ms of
-work ([changelog](../CHANGELOG.md)); no figure for each one was written down. `menu`,
-`hopper` and `launches` have changed since and have not been run there again. The
-examples newer than those have **not been measured on a console yet**.
+The vector-unit program takes 70 cycles a triangle. Other examples took 2.1 to 5 ms of work a
+frame there on 27 December 2026; the page of each says its own where it is known. Distances,
+occluders and blasts have tables of their own ([The three
+distances](distances.md#starting-values), [Occluders](occluders.md),
+[Blasts](blast.md#what-it-costs)).
 
 Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, out of
 26 MiB.
@@ -147,24 +149,23 @@ Memory, for scale: an empty `App` uses 43 KB of heap and 5000 entities 693 KB, o
   the ground under the camera (0.3 ms in the walk-around example): cut a large ground
   into tiles of 10 to 20 metres so that few of them cross the edge at once, and apply a
   negative scale in Blender instead of leaving it on the object.
-- **Bake the level's light; light only what moves.** A baked mesh (an Emission material
-  in Blender, `Mesh3d::unlit`) and a mesh under the one white `Light` take 70 cycles a
-  triangle on the vector unit. Coloured lights (`Sun`s with an `Ambient`) take 82, and
-  only for the meshes they light. A `BlobShadow` is one floor look-up and twelve
-  triangles on the main CPU; the first one in a frame also makes the vector unit finish
-  what it has queued before the shadows are drawn (`examples/dusk`: 1108 triangles, two
-  shadows, 4.5 ms a frame). A fitted shadow (`BlobShadow::fitted()`) is 9 to 25 floor
-  look-ups, and a `PointLight` is a distance per lit mesh in view: neither has been
-  measured on a console yet, so give fitted shadows to the few things that need them.
-- **Fog and moving textures have vector-unit programs of their own, not yet run on a
-  console.** A mesh under a `Fog`, or with a `UvScroll` that has moved, needs one of two
-  more programs (`mesh_fog.vsm`, `mesh_lit_fog.vsm`). They are written, assembled and
-  checked on a PC against a model of the vector unit: 73 cycles a triangle instead of
-  70, and 85 instead of 82 with coloured lights. The first `Fog` of a game loads them,
-  and from then on fogged meshes and moving textures go to the vector unit. In a game
-  without fog the programs are never loaded, and a console draws a mesh with a moving
-  texture on the main CPU: fine for a pond, dear for a whole level. Nothing of this has
-  been measured on a console. See [Fog by distance](effects/fog.md#what-fog-costs) and
+- **Bake the level's light; light only what moves.** A baked mesh (an Emission material in
+  Blender, `Mesh3d::unlit`) and a mesh under the one white `Light` take 70 cycles a triangle
+  on the vector unit. Coloured lights (`Sun`s with an `Ambient`) take 82, and only for the
+  meshes they light. A `BlobShadow` is one floor look-up and twelve triangles on the main CPU;
+  the first one in a frame also makes the vector unit finish what it has queued before the
+  shadows are drawn (`examples/dusk`: 1108 triangles, two shadows, 4.5 ms a frame). A fitted
+  shadow (`BlobShadow::fitted()`) is 9 to 25 floor look-ups, and a `PointLight` is a distance
+  per lit mesh in view: neither has been timed by itself on a console yet, so give fitted
+  shadows to the few things that need them.
+- **Fog and moving textures have vector-unit programs of their own.** A mesh under a `Fog`, or
+  with a `UvScroll` that has moved, needs one of two more programs (`mesh_fog.vsm`,
+  `mesh_lit_fog.vsm`). They take 73 cycles a triangle instead of 70, and 85 instead of 82 with
+  coloured lights (on a model of the vector unit). On a console 187 triangles took 1.29 ms
+  with fog and 1.18 without. The first `Fog` of a game loads them, and from then on fogged
+  meshes and moving textures go to the vector unit. In a game without fog the programs are
+  never loaded, and a console draws a mesh with a moving texture on the main CPU: fine for a
+  pond, dear for a whole level. See [Fog by distance](effects/fog.md#what-fog-costs) and
   [Textures that move](effects/moving-textures.md).
 - **Each mesh has a fixed cost**, so 100 small meshes cost more than one mesh with the
   same triangles. Join static scenery that is seen together; keep apart what can be
@@ -249,10 +250,10 @@ jobs itself. `rally`'s growth is its own: its level is read by the scene loader,
 now also builds colliders, props, moving textures and levels of detail from what the
 file says, and what a file says is not known when the program is linked.
 
-What it costs in time: three tests a frame of "is anything on this list" and three of
-"has a method asked for its job", one test for each `Text` when no `TextStyle` exists,
-and a call through a pointer where a feature draws (once per tile map, per sky, per
-fitted shadow, per mesh under point lights). Not timed on a console yet: see
+What it costs in time: three tests a frame of "is anything on this list" and three of "has a
+method asked for its job", one test for each `Text` when no `TextStyle` exists, and a call
+through a pointer where a feature draws (once per tile map, per sky, per fitted shadow, per
+mesh under point lights). Not timed by itself: see
 [console-todo/program-size.md](../console-todo/program-size.md).
 
 When adding a feature: no `add_systems` in `Ps2Plugin::build` for it, no query for its

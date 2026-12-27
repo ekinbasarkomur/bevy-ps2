@@ -243,7 +243,7 @@ No other example uses these components yet.
 
 ## What it costs
 
-Console status: **built for the console, not run on one yet**; no time has been
+Console status: **passed on a console**, in `aim-targets` (27 December 2026); no time has been
 measured (`console-todo/aim-assist.md` says what to measure).
 
 Every frame, for every `AimAssist`: one walk over every entity with an `AimTarget`
@@ -384,7 +384,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `aim-targets` (27 December 2026).
 - The entity needs a `GlobalTransform`, which every object of a spawned scene has.
 - The property is read when the entity is given its properties (at the spawn). To
   change a target later, change or remove the component.
@@ -483,7 +483,7 @@ this sentence):
 
 ### Limits and messages
 
-- Console status: built for the console, not run on one yet.
+- Console status: **passed on a console**, in `aim-targets` (27 December 2026).
 - Only up and down. For a point off to the side, set `AimTarget::offset` in code.
 - It is read once, when the entity is given its properties. To change it later, change
   the component.
@@ -741,8 +741,8 @@ properties.
 
 ### Console status
 
-Not run on a console yet. What to run and measure there is in
-`console-todo/aim-assist.md`.
+Passed on a console on 27 December 2026: 11 of 11 checks. What is still to be looked at and
+measured there is in `console-todo/aim-assist.md`.
 
 ### Files
 

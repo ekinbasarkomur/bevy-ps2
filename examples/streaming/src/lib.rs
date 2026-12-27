@@ -132,7 +132,8 @@ fn setup(mut commands: Commands, mut meshes: ResMut<Meshes>, display: Res<Displa
     commands.spawn((
         Hud,
         Text::new("", 2, Color(255, 255, 255)),
-        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 24.0, 0.0),
+        // The middle of five lines, clear of the edge a TV cuts off.
+        Transform::from_xyz(0.0, display.screen.height as f32 / 2.0 - 72.0, 0.0),
     ));
 }
 
@@ -250,7 +251,24 @@ fn hud(stats: Res<FrameStats>, tiles: Res<Tiles>, mut texts: Query<&mut Text, Wi
         return;
     };
     let s = tiles.stats();
-    text.text = format!("SPAWNED {}  PROPS IN MEMORY {}", s.pieces, s.props);
+    // The loading figures are on the screen too: a game started from a disc or a USB stick
+    // has nowhere to print to.
+    text.text = format!(
+        "SPAWNED {}  PROPS IN MEMORY {}\n\
+         LOAD MOST {} US\n\
+         DEVICE {}  ENGINE {}\n\
+         HEAP LEVEL {}  PROP {}\n\
+         WAITS {}  OVER {}",
+        s.pieces,
+        s.props,
+        s.most_micros,
+        s.most_device_micros,
+        s.most_part_micros,
+        s.tile_heap,
+        s.prop_heap,
+        s.waits,
+        s.over_budget
+    );
 }
 
 fn checks(stats: Res<FrameStats>, tiles: Res<Tiles>, story: Res<Story>) {

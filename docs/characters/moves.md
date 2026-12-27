@@ -242,7 +242,7 @@ this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `moves` (27 December 2026).
 - A game that names none of the three components of this page has none of their code:
   its characters are walked by exactly the job a `MoveIntent` always had. The first of
   the three that is added swaps that job for one that also looks for them, once, for
@@ -367,7 +367,7 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. One addition a frame for
+Console status: **passed on a console**, in `moves` (27 December 2026). One addition a frame for
 a character that has it; the rest is under
 [What it costs](#what-it-costs) above, which holds for all three components.
 
@@ -461,7 +461,7 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. A few multiplications a
+Console status: **passed on a console**, in `moves` (27 December 2026). A few multiplications a
 frame for a character that has it; the rest is under [What it costs](#what-it-costs)
 above.
 
@@ -763,8 +763,8 @@ the same file:
 
 ### Console status
 
-Built for the console, not run on one yet. What to look at when it is run is written
-down in `console-todo/motor.md` ("The moves beside it").
+Passed on a console on 27 December 2026: 25 of 25 checks. What a person still has to look at
+there is written down in `console-todo/motor.md` ("The moves beside it").
 
 ### Files
 

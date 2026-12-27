@@ -388,6 +388,6 @@ the ones in this sentence):
 
 - `Kind: there is no kind called 'Gard'`: printed once by the game for each spawner.
 - One spawner makes at most one a frame.
-- Console status: not run on a console yet.
+- Console status: **passed on a console**, in `workflow` and `city` (27 December 2026).
 
 Next: [The list file and the checks](checks.md).

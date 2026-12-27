@@ -40,11 +40,11 @@ show what the output looks like and nothing about speed.
 
 | The question | Program | What a console said so far |
 |---|---|---|
-| What does Bevy's `App` and ECS cost, in time and memory? | [`ecs-bench`](measuring/time-and-memory.md#the-ecs-bench-example) | An empty frame is 297 µs; 5000 moving entities 1137 µs |
-| What does a 3D scene of so many meshes cost, and where does the frame's time go? | [`stress`](measuring/time-and-memory.md#the-stress-example) | Its checks passed; no times are recorded yet |
-| Does the engine hold textures past a PS2's 4 MB, on a PC and the web? | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | Not run on a console (there it is the 4 MB case) |
+| What does Bevy's `App` and ECS cost, in time and memory? | [`ecs-bench`](measuring/time-and-memory.md#the-ecs-bench-example) | An empty frame is 264 µs; 5000 moving entities 1,128 µs |
+| What does a 3D scene of so many meshes cost, and where does the frame's time go? | [`stress`](measuring/time-and-memory.md#the-stress-example) | 16 cubes 2.5 ms of work a frame, 64 cubes 5.2 ms |
+| Does the engine hold textures past a PS2's 4 MB, on a PC and the web? | [`bigvram`](measuring/time-and-memory.md#the-bigvram-example) | There it is the 4 MB case, and passed with the same picture as a PC with 4 MB |
 | Does drawing work at all, and is the picture exactly the console's? | [`triangle`](measuring/pictures.md#the-triangle-example) | Checksum `0x22115fbb`, now the same everywhere |
-| Do the vector unit's programs compute what their Rust twins compute? | [`vu1test`](measuring/pictures.md#the-vu1test-example) | Bit for bit, for the two programs without fog |
+| Do the vector unit's programs compute what their Rust twins compute? | [`vu1test`](measuring/pictures.md#the-vu1test-example) | Bit for bit, for all four programs |
 | How does the chip step colours across a triangle? | [`shades`](measuring/pictures.md#the-shades-example) | 52 pictures, all reproduced exactly by the model |
 | Which point of a texture does each pixel take? | [`texels`](measuring/pictures.md#the-texels-example) | 32 pictures and 14 probe sets, the 32 reproduced exactly |
 | Does the chip blend as its documentation says? | [`blends`](measuring/pictures.md#the-blends-example) | Not run on a console yet |

@@ -14,12 +14,11 @@ steps one TV frame per update. The green bar slides to the right.*
 ./x pc display --run      # or: ./x web display --run, ./x pc display --test
 ```
 
-> **Not run on a console yet.** Everything in this chapter passes its checks on a PC
-> and on the web (`examples/display`, 16 checks) and compiles for the console; nobody
-> has watched it on a TV. The checklist for that run is in `console-todo/display.md`.
-> What this chapter says about a real television (which TVs show which standard, what a
-> late frame does) is from reading the code and from how the console is known to work,
-> and is marked so where it appears.
+> **Passed on a console** on 27 December 2026, at 50 Hz (`examples/display`, 16 checks, the
+> same pictures as on a PC). Nobody has watched it on a TV: what to look for is in
+> `console-todo/display.md`. What this chapter says about a real television (which TVs show
+> which standard, what a late frame does) is from reading the code and from how the console is
+> known to work, and is marked so where it appears.
 
 A game that decides nothing keeps what it had: the console's own standard, a clock
 that tells real time, a 4:3 picture. Nothing is added to its frame.
@@ -307,7 +306,7 @@ No example but `display` sets `region` or `aspect`.
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. Nobody has watched it
+- Console status: **passed on a console**, in `display` (27 December 2026). Nobody has watched it
   on a TV.
 - A game that inserts no `DisplaySettings` is unchanged: nothing is added to its frame.
 - The TV standard cannot change while the game runs: store the player's choice and use
@@ -513,7 +512,7 @@ Five more step their clock by hand with Bevy's `TimeUpdateStrategy`, without
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `display` (27 December 2026).
 - Nothing per frame: two resources are inserted once, when the plugin is added.
 - When an update takes longer than a TV frame on the console, the game runs at half
   speed for that moment (from the code; not measured).
@@ -753,8 +752,8 @@ hold the edits to the settings, the bar and the squeeze. A few more:
 
 ### Console status
 
-Not run on a console yet. `console-todo/display.md` lists what to run and what to look
-for on the TV.
+Passed on a console on 27 December 2026: 16 of 16 checks. `console-todo/display.md` lists what
+a person still has to look for on the TV.
 
 ### Files
 

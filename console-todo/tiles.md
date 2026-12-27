@@ -26,9 +26,9 @@ budget), which touches the first second only:
 
 `./x ps2 fields --release --iso`. What a tile takes to load there decides how much larger
 than the spawn radius a load radius must be. `longest part: device` cannot be shortened if
-it is one question. **The figures are only printed, and a program started from a disc or a
-stick has nowhere to print to**: `fields` must first write them on the screen (its `hud`
-shows the counts only). By eye, without that: does the picture stop when a tile comes in?
+it is one question. A program started from a disc or a stick has nowhere to print to:
+read the figures **on the screen** (LOAD MOST, DEVICE, WAITS). Does the picture stop when a
+tile comes in?
 
 ## By eye (`fields`)
 

@@ -15,7 +15,7 @@ empty tile to the west (the sea) among them. The runner walks across the seams w
 a stop or a fall. Rocks and a post are spawned near and despawned far, and a beacon is
 loaded at 300 m, spawned at 100 m and drawn in three versions by its distance.
 
-![A red runner on rolling green fields, a post beside it; a line of text reads TILE 0 0, TILES 3, PIECES 7, PROPS 1](../images/examples/fields.png)
+![A red runner on rolling green fields, a post beside it; five lines of text: tile 0 0, 3 tiles, 7 pieces, 1 prop, and what loading took](../images/examples/fields.png)
 *`fields` at its 150th frame: the runner has just passed the post, in tile (0, 0).*
 
 ### Run it
@@ -119,7 +119,7 @@ collision of every loaded tile
 whether the step was a full stride and how far the feet are from where the height
 function says the ground is:
 
-From `examples/fields/src/lib.rs`, lines 218-224:
+From `examples/fields/src/lib.rs`, lines 219-225:
 
 ```rust
     if script && velocity.x == SPEED {
@@ -140,7 +140,7 @@ says so, the velocity is "east", except for 60 frames when the runner reaches th
 70 m from the beacon. There it sways 3 m to and fro across that line, to tempt the
 beacon's version to flicker:
 
-From `examples/fields/src/lib.rs`, lines 200-205:
+From `examples/fields/src/lib.rs`, lines 201-206:
 
 ```rust
         if story.sway_left > 0 {
@@ -156,7 +156,7 @@ From `examples/fields/src/lib.rs`, lines 200-205:
 seams, and follows two objects by name: the beacon and the post. An object's number is
 looked up in its tile's scene:
 
-From `examples/fields/src/lib.rs`, lines 316-318:
+From `examples/fields/src/lib.rs`, lines 317-319:
 
 ```rust
 fn beacon_object(tiles: &Tiles, scenes: &Scenes) -> Option<usize> {
@@ -168,9 +168,18 @@ With that number, `tiles.piece(tile, object)` says whether it is spawned and
 `tiles.prop_shown(tile, object)` which version is drawn
 ([Versions by distance](radii.md#versions-by-distance)).
 
-**`hud`** writes the tile the runner is in and three counts from
-[`TileStats`](../tiles.md#what-it-reports). **`checks`** prints one long line of
-everything measured at frame 1,800, then the checks.
+**`hud`** writes the tile the runner is in and figures from
+[`TileStats`](../tiles.md#what-it-reports): what there is now, then what loading has taken
+so far. These lines are for a run from a disc or a USB stick, which has nowhere to print to:
+
+| On the screen | What it is |
+|---|---|
+| `LOAD MOST ... US` | the most microseconds one frame spent loading |
+| `DEVICE`, `ENGINE` | the longest single question to the device, and the longest part of the engine's own work, in microseconds |
+| `HEAP TILE`, `PROP` | the most memory one tile, and one version of a prop, has kept, in bytes |
+| `WAITS`, `OVER` | times something waited for a free slot, and times a slot went over its budget: both should stay 0 |
+
+**`checks`** prints one long line of everything measured at frame 1,800, then the checks.
 
 ### What it checks
 
@@ -242,7 +251,7 @@ along it. Each object is an entity only within 100 m of the runner, the crates' 
 barrel's files are in memory within 320 m, and two objects have a distance of their
 own.
 
-![A blue runner on a flat green meadow, a crate ahead; a line of text reads SPAWNED 4, PROPS IN MEMORY 2](../images/examples/streaming.png)
+![A blue runner on a flat green meadow, a crate ahead; five lines of text: 4 objects spawned, 2 props in memory, and what loading took](../images/examples/streaming.png)
 *`streaming` at its 150th frame: four objects exist, and both prop files are in
 memory.*
 
@@ -311,7 +320,7 @@ From `examples/streaming/src/lib.rs`, lines 102-106:
 (`tiles.is_loaded(LEVEL)`), and walks on `tiles.collision(&scenes)`. **The part that
 plays by itself** is three lines of it:
 
-From `examples/streaming/src/lib.rs`, lines 158-161:
+From `examples/streaming/src/lib.rs`, lines 159-162:
 
 ```rust
     if script {
@@ -323,7 +332,7 @@ From `examples/streaming/src/lib.rs`, lines 158-161:
 **`watch`** counts the messages and asks, at chosen distances, what exists. A crate 300 m
 ahead:
 
-From `examples/streaming/src/lib.rs`, lines 211-215:
+From `examples/streaming/src/lib.rs`, lines 212-216:
 
 ```rust
     if (296.0..304.0).contains(&distance(CRATES[3])) {
@@ -335,7 +344,7 @@ From `examples/streaming/src/lib.rs`, lines 211-215:
 
 the crate with its own radius, at twice that radius and well inside it:
 
-From `examples/streaming/src/lib.rs`, lines 219-225:
+From `examples/streaming/src/lib.rs`, lines 220-226:
 
 ```rust
     let shy = distance(CRATES[SHY_CRATE]);
@@ -351,7 +360,9 @@ and the barrel's three moments: spawned, despawned, its file given back. The las
 `!tiles.prop_loaded("Barrel", 0)` after the barrel has gone. It also counts how many of
 the ten ground pieces exist at once.
 
-**`checks`** prints what was measured at frame 2,050, then the checks.
+**`hud`** shows how many objects and props there are, and the same figures of loading as
+[in `fields`](#the-fields-example) (`HEAP LEVEL` is the level's memory). **`checks`** prints
+what was measured at frame 2,050, then the checks.
 
 ### What it checks
 

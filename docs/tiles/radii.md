@@ -81,7 +81,7 @@ crate broken, a door opened) while it is despawned and put it back when it is sp
 again. `streaming` looks up the numbers of its crates by name and counts the messages
 about them:
 
-From `examples/streaming/src/lib.rs`, lines 196-201:
+From `examples/streaming/src/lib.rs`, lines 197-202:
 
 ```rust
     let object = |name: &str| scenes.object_named(level, name);
@@ -96,7 +96,7 @@ Asking instead of listening: `tiles.piece(tile, object)` is the root entity whil
 object is spawned, and `tiles.prop_loaded("Crate", 0)` says whether the prop's file is
 in memory.
 
-From `examples/streaming/src/lib.rs`, lines 208-208:
+From `examples/streaming/src/lib.rs`, lines 209-209:
 
 ```rust
     let up = |object: Option<usize>| object.is_some_and(|o| tiles.piece(LEVEL, o).is_some());
@@ -118,7 +118,7 @@ resource.
 go by the spawn radius and its props by the load radius, exactly as in a world of
 tiles. The game asks for its collision the same way, and waits for it the same way:
 
-From `examples/streaming/src/lib.rs`, lines 152-155:
+From `examples/streaming/src/lib.rs`, lines 153-156:
 
 ```rust
     tiles.center_on(feet);
@@ -193,9 +193,9 @@ code, asset scripts and asset files; the words looked for are the ones in this s
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | `.spawn_radius` at `examples/city/src/lib.rs` line 172; `.load_radius` at line 171; `PieceSpawned` at `examples/city/src/tour.rs` line 39; `PieceDespawned` at line 40 | 100 m and 228 m |
-| [`fields`](examples.md#the-fields-example) | `.spawn_radius` at `examples/fields/src/lib.rs` line 128; `.load_radius` at line 127; `.prop_radius` at line 129; `PieceSpawned` at line 244; `PieceDespawned` at line 245 | Both, and a third for the props |
+| [`fields`](examples.md#the-fields-example) | `.spawn_radius` at `examples/fields/src/lib.rs` line 128; `.load_radius` at line 127; `.prop_radius` at line 129; `PieceSpawned` at line 245; `PieceDespawned` at line 246 | Both, and a third for the props |
 | [`lod`](../lod/examples.md#the-lod-example) | `.spawn_radius` at `examples/lod/src/lib.rs` line 91; `.load_radius` at line 90 | 170 m and 250 m |
-| [`streaming`](examples.md#the-streaming-example) | `.spawn_radius` at `examples/streaming/src/lib.rs` line 97; `.load_radius` at line 96; `PieceSpawned` at line 189; `PieceDespawned` at line 190 | 100 m and 320 m |
+| [`streaming`](examples.md#the-streaming-example) | `.spawn_radius` at `examples/streaming/src/lib.rs` line 97; `.load_radius` at line 96; `PieceSpawned` at line 190; `PieceDespawned` at line 191 | 100 m and 320 m |
 
 ### What it costs
 
@@ -392,7 +392,7 @@ anything wins:
 With none of them a prop has one version. `fields` watches which version of its beacon
 is drawn as the runner comes up to it and passes:
 
-From `examples/fields/src/lib.rs`, lines 290-297:
+From `examples/fields/src/lib.rs`, lines 291-298:
 
 ```rust
     if let Some(shown) = object.and_then(|o| tiles.prop_shown(BEACON_TILE, o))
@@ -485,16 +485,15 @@ this sentence):
 | Example | Where | What it does there |
 |---|---|---|
 | [`city`](../city.md#the-city-example) | the file `examples/city/assets/props/PROP_Tower_LOD1.glb` | The tower in three files |
-| [`fields`](examples.md#the-fields-example) | `.prop_shown` at `examples/fields/src/lib.rs` line 290; the file `examples/fields/assets/props/PROP_Beacon_LOD1.glb` | The beacon in three files |
+| [`fields`](examples.md#the-fields-example) | `.prop_shown` at `examples/fields/src/lib.rs` line 291; the file `examples/fields/assets/props/PROP_Beacon_LOD1.glb` | The beacon in three files |
 | [`lod`](../lod/examples.md#the-lod-example) | `.prop_lods` at `examples/lod/src/lib.rs` line 93; `.prop_shown` at line 225; the file `examples/lod/assets/props/PROP_Tower_LOD1.glb` | The tower in four files |
 
 ### What it costs
 
-Console status: run on a console by `fields`, with the files coming through the network;
-`lod` has not run there. A version in memory takes a prop slot
-with its own stretch of video memory
-([Memory: slots and budgets](../tiles.md#memory-slots-and-budgets)); around a distance
-where versions change, two versions of one prop are in memory at once. Changing a
+Console status: **passed on a console**, in `fields` and `lod` (27 December 2026), with the
+files coming through the network. A version in memory takes a prop slot with its own stretch
+of video memory ([Memory: slots and budgets](../tiles.md#memory-slots-and-budgets)); around a
+distance where versions change, two versions of one prop are in memory at once. Changing a
 version despawns the old one's entities and spawns the new one's, and counts against
 `spawns_per_frame`.
 

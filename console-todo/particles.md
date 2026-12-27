@@ -9,8 +9,7 @@ software model's (0xe2eb94a1). What it measured, in microseconds a frame:
 | 500 | 895 | 796 | 895 | 1,760 |
 | 1000 | 1,767 | 1,586 | 1,766 | 3,508 |
 
-The whole scene (186 particles) took 3.0 ms. The table in `docs/effects.md`, "What
-particles cost", still has empty console columns.
+The whole scene (186 particles) took 3.0 ms.
 
 ## By eye (`embers`)
 

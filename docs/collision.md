@@ -21,10 +21,9 @@ There are two kinds of thing to ask about, and they do not know of each other:
 - **colliders**: a ball or a box on an entity that moves. Once a frame the engine
   lists every pair of them that overlaps.
 
-**Console status.** Loading a level's collision, `ground` and `push_out` have run on a
-real PlayStation 2, and so have [ragdolls](collision/ragdolls.md) and
-[ropes](rope.md). Everything else in this chapter passes its checks on a PC and in a
-browser and is built for the console, not run on one yet; times marked "expected" are
+**Console status.** The examples of this chapter have **passed on a console** (`bumps`,
+`sweeps`, `ragdoll` and `rope`, 27 December 2026), as on a PC and in a browser. The time of
+the colliders, of a ragdoll and of a rope has been measured there; times marked "expected" are
 worked out from PC measurements, not measured.
 
 ## In this chapter
@@ -280,7 +279,7 @@ words looked for are the ones in this sentence):
 | [`doors`](levels/flow.md#the-doors-example) | `.collision` at `examples/doors/src/lib.rs` line 345 | The floor of the level that is in, for the ball that rolls on it |
 | [`dusk`](lighting/examples.md#the-dusk-example) | `.collision` at `examples/dusk/src/lib.rs` line 151 | `load_level("Yard")`, then `ground` under a bouncing ball |
 | [`feet`](ik.md#the-feet-example) | `Collision` at `examples/feet/src/lib.rs` line 189; `.collision` at line 293 | A slope built in code; `ground` puts the character on it and under each foot |
-| [`fields`](tiles/examples.md#the-fields-example) | `.collision` at `examples/fields/src/lib.rs` line 216 | The tiles that are in, asked as one level |
+| [`fields`](tiles/examples.md#the-fields-example) | `.collision` at `examples/fields/src/lib.rs` line 217 | The tiles that are in, asked as one level |
 | [`gleamway`](examples/gleamway.md) | `Collision` at `examples/gleamway/src/world.rs` line 262; `.collision` at `examples/gleamway/src/demo.rs` line 434; `.push_out` at `examples/gleamway/src/world.rs` line 656 | A gate's collision beside the level's own, replaced with `set_collision` when the gate opens; `push_out` keeps the player out of it |
 | [`grabs`](climbing.md#the-grabs-example) | `.collision` at `examples/grabs/src/lib.rs` line 264 | `COL_Grabs` from its asset script, asked by `vault_check` |
 | [`guards`](sight/guards.md#the-guards-example) | `Collision` at `examples/guards/src/lib.rs` line 511 | Not from Blender: a floor and walls made in code |
@@ -294,17 +293,16 @@ words looked for are the ones in this sentence):
 | [`projectiles`](hits/projectiles.md#the-projectiles-example) | `Collision` at `examples/projectiles/src/lib.rs` line 207 | Not from Blender: walls made in code |
 | [`ragdoll`](collision/ragdolls.md#the-ragdoll-example) | `Collision` at `examples/ragdoll/src/lib.rs` line 386; `.collision` at line 574 | Not from Blender: steps made in code |
 | [`scene`](examples/scene.md) | `.collision` at `examples/scene/src/lib.rs` line 219; `.push_out` at line 334 | `COL_Hamlet` and a `ColliderMarker` block: checks the triangle count, `ground` and `push_out` |
-| [`streaming`](tiles/examples.md#the-streaming-example) | `.collision` at `examples/streaming/src/lib.rs` line 169 | The meadow, whole |
+| [`streaming`](tiles/examples.md#the-streaming-example) | `.collision` at `examples/streaming/src/lib.rs` line 170 | The meadow, whole |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Collision` at `examples/sweeps/src/lib.rs` line 121 | Eight boxes built in code, asked by sweeps and overlaps |
 | [`targets`](aim.md#the-targets-example) | `Collision` at `examples/targets/src/lib.rs` line 207 | A floor and a wall built in code, for shots to stop at |
 | [`walker`](characters.md#the-walker-example) | `Collision` at `examples/walker/src/lib.rs` line 260; `.collision` at line 376 | A level built in code and handed to `Scenes` for the character and the camera |
 
 ### What it costs
 
-Console status: loading a `COL_` collection, `ground` and `push_out` have **run on a
-real PlayStation 2** (`scene` and `hopper` passed there, before their player moved to
-the engine's `Character`); `from_triangles` and the rest are built for the console, not
-run on one yet.
+Console status: loading a `COL_` collection, `ground` and `push_out` have **run on a real
+PlayStation 2** (`scene`, `hopper` and `bumps`), and so has a level made with `from_triangles`
+(`sweeps`, `walker`).
 
 - Nothing until asked. `ground` looks at the triangles of the one square the point is
   over; `push_out` at the squares the ball reaches.
@@ -577,7 +575,7 @@ the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**.
+Console status: **passed on a console**, in `aim`, `bumps` and `debugs` (27 December 2026).
 
 A ray looks at the triangles in the lookup squares it crosses and stops at the first
 hit, so a short line costs little however large the level is.

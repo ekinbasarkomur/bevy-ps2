@@ -299,8 +299,7 @@ Two experiments in other examples, each put back with `git checkout examples/<na
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. (`hopper` and `scene`
-  ran on a real PlayStation 2 before they moved to `Character`, not since.)
+- Console status: **passed on a console**, in `hopper`, `scene` and `bumps` (27 December 2026).
 - Measured on a PC only (Apple M4, release build, `cargo test -p bevy_ps2 --release --
   --ignored --nocapture what_a_walk_costs`; a level of twelve triangles, back and forth
   over a kerb and against a high step): the ball about 0.1 µs a walk. On the console:
@@ -466,7 +465,7 @@ when nothing is changed).
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**.
+- Console status: **passed on a console**, in `walker` (27 December 2026).
 - Measured on a PC only (the same test as [above](#what-it-costs)): the capsule about
   0.5 µs a walk against the ball's 0.1 µs; the ledge guard adds one floor lookup (and,
   when it refuses, one or two more moves). On the console: expected, not measured.
@@ -749,7 +748,7 @@ more, in the same file:
 
 ### Console status
 
-Built for the console, not run on one yet.
+Passed on a console on 27 December 2026: 15 of 15 checks.
 
 ### Files
 

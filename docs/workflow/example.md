@@ -318,7 +318,7 @@ the checks that count on the old value to fail.
 
 ### Console status
 
-Not run on a console yet.
+Passed on a console on 27 December 2026: 38 of 38 checks.
 
 ### Files
 

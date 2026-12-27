@@ -12,8 +12,8 @@ it explains what a hit carries and what the target does with it.
 area, drawn by the debug tools because it is on. The two balls in the arc have been
 hit; the ball where the follow-through passes and the one behind are white.*
 
-**Console status.** Everything on this page passes its checks on a PC and in a browser
-and is built for the console, not run on one yet
+**Console status.** `hitboxes` passed on a console on 27 December 2026, as on a PC and in a
+browser; the Blender properties of this page have not run there
 ([console-todo/hits.md](../../console-todo/hits.md) lists what to measure there).
 
 On this page:
@@ -223,7 +223,7 @@ files; the words looked for are the ones in this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. No time has been
+Console status: **passed on a console**, in `hitboxes` (27 December 2026). No time has been
 measured.
 
 - A game without a `Hitbox` has none of this code: the work is put on the engine's
@@ -380,7 +380,7 @@ this sentence):
 
 ### What it costs
 
-Console status: **built for the console, not run on one yet**. A game without a
+Console status: **passed on a console**, in `hitboxes` (27 December 2026). A game without a
 `HitboxWindow` has none of its code. Each frame every window is looked at once, and
 each animation event of the frame is compared with every window's two names; a window
 without a named player walks up its parents (16 at most) for each event whose name
@@ -916,8 +916,8 @@ Edits to `examples/hitboxes/src/lib.rs`, beyond the rows under
 
 ### Console status
 
-Not run on a console yet. What to run and measure there is written down in
-[console-todo/hits.md](../../console-todo/hits.md).
+Passed on a console on 27 December 2026: 12 of 12 checks. What is still to be looked at and
+measured there is written down in [console-todo/hits.md](../../console-todo/hits.md).
 
 ### Files
 

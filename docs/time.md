@@ -12,10 +12,9 @@ squares travels between the two thin lines along a different curve.*
 ./x pc tweens --run      # or: ./x web tweens --run, ./x ps2 tweens --release --run
 ```
 
-> **Not run on a console yet.** Everything in this chapter passes its checks on a PC and
-> on the web (`examples/tweens`, 21 checks) and is built for the console; nobody has
-> watched it on a TV or measured what it costs there. What that run should look at is
-> listed in [`console-todo/tween.md`](../console-todo/tween.md).
+> **Passed on a console** on 27 December 2026 (`examples/tweens`, 22 checks there). Nobody has
+> watched it on a TV or measured what it costs there. What is still to be looked at is listed
+> in [`console-todo/tween.md`](../console-todo/tween.md).
 
 | Want | Use | Whose |
 |---|---|---|
@@ -358,7 +357,7 @@ words looked for are the ones in this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet**. They pass their checks
+- Console status: **passed on a console**, in `tweens` (27 December 2026). They pass their checks
   on a PC and on the web.
 - Nothing is allocated per frame or per `Delay`. A delay that has finished is ticked
   once more (which takes `just_finished` back) and then left alone; a cooldown that is
@@ -489,8 +488,7 @@ this sentence):
 
 ### What it costs
 
-- Console status: **built for the console, not run on one yet** (the checks pass on a
-  PC and on the web).
+- Console status: **passed on a console**, in `tweens` and `lifecycle` (27 December 2026).
 - A game with no system in `FixedUpdate` still has the schedule looked at once a frame;
   that is Bevy's own.
 - Nothing else is known: no step has been timed on a console.
