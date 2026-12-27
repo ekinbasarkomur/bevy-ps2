@@ -547,9 +547,9 @@ From `examples/extras/src/lib.rs`, lines 190-191:
 | Change | What you see | What the checks report |
 |---|---|---|
 | `auto-lod`: name `Column_LOD1` `Column_lod1` | `Column_lod1` is no longer a version of `Column` but an object of its own, drawn on top of it all the time. The converter now treats `Column` as any other model: it cuts it to 2,000 triangles and makes `Column_LOD1` (500) and `Column_LOD2` (20) itself. It also makes three versions of `Column_lod1`: 11 objects in the file instead of 7 | "the column keeps its versions made by hand and gets one automatic version" fails; 8 pass |
-| A `Rock_LOD2` with no `Rock_LOD1` | `Rock` never changes and `Rock_LOD2` is drawn on top of it all the time: `apply_lods` (`crates/bevy_ps2/src/scene.rs`) stops at the first missing level | not run: read from the code |
+| `auto-lod`: `Column_LOD1` named `Column_LOD2`, and the column's `LodLevels` 0, so that the converter fills no gap | `Column` never changes and `Column_LOD2` is drawn on top of it all the time: `apply_lods` (`crates/bevy_ps2/src/scene.rs`) stops at the first missing level | 6 passed, 3 failed: the two about the column and "no _LOD object is drawn by itself" |
 | `Rock_LOD4` beside `_LOD1` to `_LOD3` | `Rock_LOD4` is the fourth coarser version, shown from its `LodDistance` or 80 m on (`MOST_VERSIONS` in `crates/bevy_ps2/src/lod.rs` is 31) | `auto-lod` with `LodLevels = 5`: "no _LOD object is drawn by itself" passes; only the check that counts the statue's versions fails |
-| The `_LOD` object under a different parent, or moved | It is still found (by name alone) and its mesh is drawn at the **fine** object's place: only the mesh is taken from it (`apply_lods`) | not run: read from the code |
+| `auto-lod`: `Column_LOD1` moved 3 metres to the side and 1 up | It is still found (by name alone) and its mesh is drawn at the **fine** object's place: only the mesh is taken from it (`apply_lods`) | All 9 pass |
 
 #### Common mistakes
 
@@ -650,9 +650,9 @@ From `crates/bevy_ps2/src/scene.rs`, lines 1835-1835:
 |---|---|---|
 | `auto-lod`, `Column_LOD1`: 10.0 → 5.0 | The column is coarse from the first frame and stays so: it is about 5.5 m from the camera at its nearest, the switch to coarser needs 5.5 m and the switch back 4.5 m. Its 3,840 triangles are never drawn | "the column keeps its versions made by hand and gets one automatic version" and "the column's version follows its distance, each way once" fail |
 | The property taken off `Column_LOD1` | `Column_LOD1` gets the default 20 m, the same distance as `Column_LOD2`. The version made by hand is never shown: the column jumps from 3,840 triangles straight to 38 at 22 m, and straight back | "the column keeps its versions made by hand and gets one automatic version" and "the column's version follows its distance, each way once" fail |
-| Text instead of a number (`"far"`) | The same as leaving it out: `apply_lods` takes only a number, else 20 m times the level | not run: read from the code |
+| Text instead of a number (`"far"`) | The same as leaving it out: `apply_lods` takes only a number, else 20 m times the level | The same two fail; 7 pass |
 | 0 | The coarser version from the first frame on, at any distance: the top version is never drawn | run in `lod-props` as `LodDistances` 0.0 on `UrnPlain`: "UrnPlain changes to its one coarser version and back ..." fails |
-| On the fine object (`Rock`) instead of `Rock_LOD1` | Nothing: only the `_LOD` objects' property is read. It stays in `Rock`'s `Properties` | not run: read from the code |
+| `LodDistance` on the fine object (`Column`) as well, 5.0 | Nothing: only the `_LOD` objects' property is read. It stays in the fine object's `Properties` | All 9 pass |
 
 #### Common mistakes
 

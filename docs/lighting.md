@@ -650,7 +650,7 @@ Edits to `examples/lantern/src/lib.rs`. `./x pc lantern --run` to look,
 |---|---|---|
 | The light's `brightness: 2.0,` to `0.0` | The lantern lights nothing; the flame still glows, because it is a baked mesh | 3 FAIL: "the lantern brightens the crate near it", "with its own warm colour", "a side that faces the lantern less gets less of it"; 21 pass |
 | `const LANTERN_RANGE: f32 = 4.0;` to `8.0` | The near crate is brighter, and the far crate, 5.1 m away, is now in range and a little warmer | 1 FAIL: "the crate out of its range is as it was"; 23 pass |
-| `const LANTERN_RANGE: f32 = 4.0;` to `1.0` | Nothing is lit: the crate's middle is 1.7 m away, out of range (function `fold` in `crates/bevy_ps2/src/render3d/point_light.rs` skips the light) | not run; by `fold`, the picture is the one of the first row |
+| `const LANTERN_RANGE: f32 = 4.0;` to `1.0` | Nothing is lit: the crate's middle is 1.7 m away, out of range (function `fold` in `crates/bevy_ps2/src/render3d/point_light.rs` skips the light) | 3 FAIL, the same as in the first row; 21 pass |
 | `PointLight::new(Color(255, 170, 60), ...)` to `Color(60, 170, 255)` | A cold blue light on the crate | 2 FAIL: "the lantern brightens the crate near it" (it measures red), "with its own warm colour"; 22 pass |
 | Spawn two more `Sun`s (any dim colour) next to the first | Three suns leave no place for the lantern's direction: the crate gets brighter on all sides alike | 1 FAIL: "a side that faces the lantern less gets less of it"; 23 pass |
 | Delete the `Ambient` line in `main` | No coloured lights, so no point light either | 3 FAIL, the same as in the first row |

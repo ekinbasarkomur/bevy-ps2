@@ -600,6 +600,7 @@ Edits to `examples/projectiles/src/lib.rs`, beyond the rows under
 | [3D meshes, a camera and a light](../models.md#3d-meshes-a-camera-and-a-light) | `Mesh3d` at `src/lib.rs` line 203; `Camera3d` at line 252 |
 | [Hiding an entity and all under it](../models/billboards-and-copies.md#hiding-an-entity-and-all-under-it) | `Hidden` at `src/lib.rs` line 415 |
 | [Health and damage](../rules/health.md#health-and-damage) | `Health` at `src/lib.rs` line 241; `Damage` at line 83; `Hurt` at line 110; `Died` at line 111; `HitLanded` at line 109 |
+| [Sides](../rules/sides-and-kinds.md#sides) | `Team(` at `src/lib.rs` line 230 |
 | [Kinds of damage, and resistance](../rules/sides-and-kinds.md#kinds-of-damage-and-resistance) | `.of_kind` at `src/lib.rs` line 84 |
 | [Checks that run the same everywhere](../testing.md#checks-that-run-the-same-everywhere) | `Checks` at `src/lib.rs` line 421 |
 

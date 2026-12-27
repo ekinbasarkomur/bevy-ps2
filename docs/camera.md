@@ -443,9 +443,9 @@ All in `examples/cameras/src/lib.rs` unless the row says otherwise; run
 | `.swing(Swing::Fixed)` to `.swing(Swing::Free)` | The camera no longer keeps to the +z side: it stays on whichever side it is on and trails the character round the end of the wall (`FollowCamera::look`). The stick still swings it, but not through `yaw` | 4 fail: "the camera came forward to this side of the wall", "a marker put on the hat is on the hat on screen", "a pick ray finds a known spot of the ground", "the right stick swings the follow camera round the character"; 16 pass |
 | Add the line `let follows = FollowCamera { speed: 0.0, ..follows };` after the builder | No easing: the camera is locked to the character and starts and stops with it | All 20 checks still pass |
 | Take `.stick(Port::ONE)` out of the follow camera | The right stick no longer swings it; the first-person camera still turns | "the right stick swings the follow camera round the character" fails; 19 pass |
-| Add `let follows = FollowCamera { turn_speed: -2.5, ..follows };` | The stick swings the camera the other way: `swung = -stick.x * self.turn_speed * seconds` in `FollowCamera::look` | "the right stick swings the follow camera round the character" fails: it expects `yaw` below −1, and `yaw` now grows |
+| Add `let follows = FollowCamera { turn_speed: -2.5, ..follows };` | The stick swings the camera the other way: `swung = -stick.x * self.turn_speed * seconds` in `FollowCamera::look` | "the right stick swings the follow camera round the character" fails: it expects `yaw` below −1, and `yaw` now grows; 19 pass |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 ### Common mistakes
 

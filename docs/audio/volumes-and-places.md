@@ -222,7 +222,7 @@ was run; what you hear follows from the code.
 | `fade_in: 100,` to `fade_in: 0,` | The hum starts at full at once | "a sound fades in" fails: two frames in, the hum is already at its full 16,124 |
 | `audio.fade_out(hum, 300)` to `audio.stop(hum)` | The hum stops dead, with a click | "a looped sound fades out and frees its voice" fails: three frames after the button there is nothing left to hear |
 | add `group: Group::Music,` to the hum's `Playback` | The hum obeys the music control: the effects control no longer silences it | "the effects control at zero silences it while it plays on" fails: the hum is still at 16,124 |
-| `audio.fade_out_music(200);` to `audio.stop_music();` | The music is cut off instead of dying away | Not run. Nothing in `checks` can tell a cut from a quick fade: it looks at the mix 14 frames later, when both are silent |
+| `audio.fade_out_music(200);` to `audio.stop_music();` | The music is cut off instead of dying away | All 18 pass. They cannot tell a cut from a quick fade: they look at the mix 14 frames later, when both are silent |
 
 ### Common mistakes
 
@@ -469,7 +469,7 @@ were run.
 | `const RANGE: f32 = 300.0;` to `150.0` | No buzz at all: the square circles exactly at the edge of its range | Six fail: the four speaker checks (every level is 0), "out of range a looped emitter gives its voice back, and takes one again", and "an emitter that is not looped plays once" (the ping is at the edge of its range too) |
 | `const RANGE: f32 = 300.0;` to `600.0` | The buzz is louder: a quarter of the range away, three quarters of the volume | The four speaker checks fail: the levels are 15,399 where they expect 10,239 |
 | `SoundEmitter::looped(sounds.buzz, RANGE)` to `SoundEmitter::new(sounds.buzz, RANGE)` | The buzz lasts one second, a little over half a turn, and is not heard again | "out of range a looped emitter gives its voice back, and takes one again" fails; the four speaker checks pass, because the sound lasts until it has been to the left |
-| `.with_volume(128)` added to the same emitter | The buzz at half its loudness on every side | Not run. `emit` in `crates/bevy_ps2/src/audio.rs` halves the volume again, to 64 of 255, so the levels are near 5,160 and the four speaker checks, which expect 10,239, fail |
+| `.with_volume(128)` added to the same emitter | The buzz at half its loudness on every side | 14 passed, 4 failed: the four speaker checks, which expect 10,239 |
 | delete the line `SoundListener,` | No difference: with no listener and no 3D camera the point (0, 0, 0) listens, and that is where the white square is | all 18 checks still pass, with the same levels |
 | the listener's `Transform::from_xyz(0.0, 0.0, 0.0)` to `Transform::from_rotation(bevy_math::Quat::from_rotation_z(core::f32::consts::PI))` | Left and right change places: the listener has turned its back, and its +x now points to the left of the screen | Four fail: right, left, "in between, the far speaker is quieter", and the ping. The levels are mirrored: to the right (10239, 0), to the left (0, 10239). Straight ahead still passes |
 | the ping's `Transform::from_xyz(-RADIUS, 0.0, 0.0)` to `(-10.0, 0.0, 0.0)` | The ping is close: nearly full volume, and nearly in the middle, because within a tenth of the range the side eases off | "an emitter that is not looped plays once" fails: it expects the right speaker to be silent, and the ping is at (24791, 16527) |

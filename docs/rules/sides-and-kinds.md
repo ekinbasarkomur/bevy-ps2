@@ -76,7 +76,7 @@ with everyone) are another function on a gate of your own:
 |---|---|---|
 | `examples/projectiles/src/lib.rs`: the `Team(1)` of the muzzles taken out | The balls of the first lane stop at the friend, which is hurt like anybody | 13 passed, 4 failed: "three balls stopped at the first dummy and took all of its health", "the dummy behind it and the friend on the muzzle's team were not hit", "the third hit killed it, and the message names the muzzle", "each ball stopped at the dummy's near side" |
 | `examples/thicket/src/kinds/gardener.rs`: `Team(side::GARDENER),` taken out | The hoe hits the scarecrow for 2 and it dies of it: the gate is asked only when both have a side | The checks of the scarecrow fail |
-| Not run: a `Team` on the blade's own entity instead of on its owner | Nothing changes: with an owner, only the owner is asked (`target_of` in `crates/bevy_ps2/src/damage.rs` is given the attacker) | |
+| `examples/hitboxes/src/lib.rs`: `Team(1)` on the dummies and on the blade (`BladeEdge`), none on the fencer | Nothing changes: with an owner, only the owner is asked (`target_of` in `crates/bevy_ps2/src/damage.rs` is given the attacker) | All 12 pass. With `Team(1)` on the fencer instead of the blade, 8 passed, 4 failed: the fencer's hits are gone |
 
 ### Common mistakes
 
@@ -91,7 +91,11 @@ Every example in which `Team(` is found (looked for by `tools/doc-page.py index`
 example's code, asset scripts and asset files; the words looked for are the ones in this
 sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`aim-targets`](../aim/targets-by-property.md#the-aim-targets-example) | `Team(` at `examples/aim-targets/src/lib.rs` line 78 | Not the library's: a component of the example's own with the same name |
+| [`projectiles`](../hits/projectiles.md#the-projectiles-example) | `Team(` at `examples/projectiles/src/lib.rs` line 230 | The muzzles and one dummy are of team 1, and their balls fly past him |
+| [`thicket`](thicket.md#the-thicket-example) | `Team(` at `examples/thicket/src/kinds/beetle.rs` line 101 | The gardener, the scarecrow and the pests have a side each |
 
 ## Parts that hurt more
 
@@ -152,11 +156,13 @@ Run on `examples/playground`, whose guard has a head with `HurtScale` 2
 
 ### Used in
 
-Every example in which `HurtScale` is found (looked for by `tools/doc-page.py index` in
-every example's code, asset scripts and asset files; the words looked for are the ones in
-this sentence):
+Every example in which `HurtScale` or `HurtScalePlugin` is found (looked for by
+`tools/doc-page.py index` in every example's code, asset scripts and asset files; the
+words looked for are the ones in this sentence):
 
-**None.** No example's code or assets have it.
+| Example | Where | What it does there |
+|---|---|---|
+| [`playground`](../blender/playground.md#the-playground-example) | `HurtScalePlugin` at `examples/playground/src/lib.rs` line 76 | Added beside the property `HurtScale` on the guard's head |
 
 ## Kinds of damage, and resistance
 
@@ -465,8 +471,8 @@ when the object is spawned.
 
 ### Try changing
 
-Not run. Each row follows from `Resistance::from_property`; the scarecrow of
-`examples/thicket` has the two (0 of kind 1: it does not burn).
+Each row was run on an empty in a copy of `examples/scene` that registers the two
+properties. The scarecrow of `examples/thicket` has both (0 of kind 1: it does not burn).
 
 | Change | What happens |
 |---|---|

@@ -696,8 +696,8 @@ In an unchanged run the script had 3 lanterns down at frame 300 (score 30).
 | One life: `const LIVES: u32 = 3;` becomes `1` | `LIVES 1` from the first frame, and the first ball past the bat ends the game with `THE NIGHT WINS` | Run: all 7 checks pass and the program prints `lives 1` (the script never misses). The end itself was not played: `fly` takes a life and asks for `Phase::Lost` at 0 |
 | The ball never leaves the bat: `serve.run_if(in_state(Phase::Serve)),` becomes `serve,` | You serve, and nothing happens: `fly` moves the ball, and `serve`, which now runs in every phase, puts it back on the bat in the next frame. It is the condition that ends a system's work | Run: "the script knocks lanterns down" fails; the other 6 pass (the ball has a speed, so "the ball is inside the field and moving" is content) |
 | A bat that is nobody's: delete `PlayerInput(Port::ONE),` from the bat in `setup` | The keys and the controller do nothing, and the script does nothing either: without `PlayerInput` the bat has no `ActionState`, and `control` finds no bat to write a `Wish` for | Run: 3 checks fail, the same three as for a script that never serves; 4 pass |
-| Low rows sound high: turn the list `[784, 659, 587, 523, 440, 392]` round | The top row plays the lowest note | Not run: `setup` gives the notes to the rows in this order, `fly` picks `sounds.rows[brick.row]`; no check listens |
-| A livelier bat: `off_centre * 0.9` becomes `off_centre * 2.0` | A ball that lands near an end of the bat leaves much flatter, up to about 63 degrees from straight up instead of 42 | Not run: the line in `fly` that sets the ball's direction after the bat |
+| Low rows sound high: turn the list `[784, 659, 587, 523, 440, 392]` round | The top row plays the lowest note | All 7 pass: no check listens |
+| A livelier bat: `off_centre * 0.9` becomes `off_centre * 2.0` | A ball that lands near an end of the bat leaves much flatter, up to about 63 degrees from straight up instead of 42 | All 7 pass |
 
 ## Uses
 

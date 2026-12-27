@@ -394,8 +394,8 @@ corner, from 1.5 seconds on.
 |---|---|---|
 | In `scatter`, add `rng.seed(7);` after `counts.scatters += 1;` | The twelve stars are in other places, and in those places in every run (the pictures below) | 20 passed, 1 failed: "twelve stars are where the seeded generator puts them on every platform" |
 | `rng.below(180) as f32, rng.below(66) as f32` becomes `rng.range(0.0, 180.0), rng.range(0.0, 66.0)` | Twelve stars in the same patch, now at fractions of a pixel | 20 passed, 1 failed: the same check, which holds whole numbers |
-| `const STAR_COUNT: usize = 12;` becomes `13` | Does not build: the list `STAR_PLACES` of the checks has twelve places and its type says `STAR_COUNT` | Not run: a compile error |
-| In `examples/sparks`, delete the line `.insert_resource(Rng::new(0x1234_ABCD))` | The fountain still plays the same in every run, with other sparks than before: the plugin's own generator starts from `Rng::SEED` (`Default for Rng` in `crates/bevy_ps2/src/random.rs`) | Not run |
+| `const STAR_COUNT: usize = 12;` becomes `13` | Does not build: the list `STAR_PLACES` of the checks has twelve places and its type says `STAR_COUNT` | No program: `error[E0308]: mismatched types`, "expected array `[(f32, f32); 13]`" |
+| In `examples/sparks`, delete the line `.insert_resource(Rng::new(0x1234_ABCD))` | The fountain still plays the same in every run, with other sparks than before: the plugin's own generator starts from `Rng::SEED` (`Default for Rng` in `crates/bevy_ps2/src/random.rs`) | All 6 checks still pass |
 
 ![Twelve stars in the bottom left corner of the tweens example](../images/time/stars-as-they-are.png)
 ![The same screen with the twelve stars in other places](../images/time/stars-seed-7.png)

@@ -144,12 +144,12 @@ All in `examples/cameras/src/lib.rs`.
 |---|---|---|
 | `fov_degrees: 40.0,` to `fov_degrees: 60.0,` (the fixed camera's lens) | The corner camera sees as wide as the others, so the character is smaller in its picture and the glide no longer zooms | 2 fail: "on the way the view is between the two, field of view and all", "the blend ends on the fixed camera"; 18 pass |
 | `(cameras.current + 1) %` to `(cameras.current + 2) %` in `direct` | The script (and △) goes from the follow camera to the rail camera: the picture of the rail above | 5 fail, all about the fixed camera: "on the way the view is between the two, field of view and all", "the blend ends on the fixed camera", "the shake moves the picture, no further than it may, and not the camera", "the shake has faded and the view is the camera's again", "the camera in use is the one with the highest priority"; 15 pass |
-| `FixedCamera::new(player),` to `FixedCamera { look_height: 3.0, ..FixedCamera::new(player) },` | The camera looks at a point 3 m above the feet, so the character is in the lower part of the picture (`enlist_fixed` in `crates/bevy_ps2/src/camera.rs`) | "the fixed camera has turned to the character" fails: it expects the camera to look at the point 1 m up |
-| `RailCamera::new(player, &RAIL),` to `RailCamera::new(player, &RAIL[..1]),` | A rail of one point: the camera stands on it and only turns, like a fixed camera (`RailCamera::nearest` gives that point for every place) | "the rail camera is at the place on its rail nearest the character" still passes: it asks `nearest` too |
-| Take `Transform::from_translation(RAIL[0]),` out of the rail camera | It starts at (0, 0, 0), the `Transform` every camera gets if none is given, and slides up to its rail in the first second (`enlist_rail`: it closes a share of the gap each frame) | By frame 250 it is in place: the rail check still passes |
-| A ninth point in `RAIL` | Nothing: `RailCamera::new` keeps the first eight (`RailCamera::POINTS`) and leaves the rest out without a message | No check looks at this |
+| `FixedCamera::new(player),` to `FixedCamera { look_height: 3.0, ..FixedCamera::new(player) },` | The camera looks at a point 3 m above the feet, so the character is in the lower part of the picture (`enlist_fixed` in `crates/bevy_ps2/src/camera.rs`) | "the fixed camera has turned to the character" fails: it expects the camera to look at the point 1 m up; 19 pass |
+| `RailCamera::new(player, &RAIL),` to `RailCamera::new(player, &RAIL[..1]),` | A rail of one point: the camera stands on it and only turns, like a fixed camera (`RailCamera::nearest` gives that point for every place) | "the rail camera is at the place on its rail nearest the character" still passes, for it asks `nearest` too, and so do the other 19 |
+| Take `Transform::from_translation(RAIL[0]),` out of the rail camera | It starts at (0, 0, 0), the `Transform` every camera gets if none is given, and slides up to its rail in the first second (`enlist_rail`: it closes a share of the gap each frame) | By frame 250 it is in place: all 20 pass |
+| A ninth point in `RAIL` | Nothing: `RailCamera::new` keeps the first eight (`RailCamera::POINTS`) and leaves the rest out without a message | All 20 pass: no check looks at this |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 ### Common mistakes
 
@@ -273,14 +273,14 @@ All in `examples/cameras/src/lib.rs`. To look through this camera, run
 
 | Change | What you see | What the checks report |
 |---|---|---|
-| `(cameras.current + 1) %` to `(cameras.current + 3) %` in `direct` | The script (and △) goes straight to first person: the picture above | Only the picture was run. Read from `checks`: the same five checks about the fixed camera fail as when the script goes to the rail camera |
+| `(cameras.current + 1) %` to `(cameras.current + 3) %` in `direct` | The script (and △) goes straight to first person: the picture above | 5 fail, the same five checks about the fixed camera as when the script goes to the rail camera; 15 pass |
 | `FirstPerson::new(Port::ONE),` to `FirstPerson { turn_speed: 1.0, ..FirstPerson::new(Port::ONE) },` | Looking round is slower: 1 radian a second at full stick | "and turns the first-person camera" fails (the 40 frames of stick no longer turn it a whole radian); 19 pass |
-| The same with `invert: true` | Stick up looks down (`FirstPerson::turn`) | The script pushes the stick sideways only (`direct`), so no check changes |
-| The same with `stick: None` | Nothing turns it: the engine only applies `yaw` and `pitch` (`Frame::stick` gives zero for no port) | "and turns the first-person camera" fails |
-| `Transform::from_xyz(0.0, 1.6, 0.0)` to `Transform::from_xyz(0.0, 0.4, 0.0)` | The view is from knee height: the place is yours, the engine sets only the rotation (`enlist_first_person`) | No check looks at the height of the eyes |
-| Take `ChildOf(player),` out | The camera stays at (0, 1.6, 0) in the world and only turns: nothing moves it (`enlist_first_person`) | "and turns the first-person camera" looks at the rotation only, which still changes |
+| The same with `invert: true` | Stick up looks down (`FirstPerson::turn`) | All 20 pass: the script pushes the stick sideways only (`direct`) |
+| The same with `stick: None` | Nothing turns it: the engine only applies `yaw` and `pitch` (`Frame::stick` gives zero for no port) | "and turns the first-person camera" fails; 19 pass |
+| `Transform::from_xyz(0.0, 1.6, 0.0)` to `Transform::from_xyz(0.0, 0.4, 0.0)` | The view is from knee height: the place is yours, the engine sets only the rotation (`enlist_first_person`) | All 20 pass: no check looks at the height of the eyes |
+| Take `ChildOf(player),` out | The camera stays at (0, 1.6, 0) in the world and only turns: nothing moves it (`enlist_first_person`) | All 20 pass: "and turns the first-person camera" looks at the rotation only, which still changes |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 ### Common mistakes
 
@@ -404,13 +404,13 @@ frame 430; in your hands it is `shake = 0.6;` on ✕ (Space).
 | Change | What you see | What the checks report |
 |---|---|---|
 | `shake = 1.0;` to `shake = 0.3;` (the script's) | A tremble: the program prints "the shake moved the view by up to 0.030 m", where it was 0.335 m. Trauma 0.3 moves the picture by 0.3 × 0.3 = 0.09 of what it may | "the shake moves the picture, no further than it may, and not the camera" fails (it wants more than 5 cm); 19 pass |
-| `shake = 0.6;` to `shake = 0.2;` (the player's, on ✕) | ✕ can hardly be seen: 0.04 of `offset`, about a centimetre (`CameraShake::now`) | The script does not press ✕ (`direct`): no check changes |
-| Give the fixed camera a slower fade: `let mut slow = CameraShake::default(); slow.decay = 0.2;` and spawn `slow` | The shake lasts five seconds, not a second and a quarter (`CameraShake::tick` takes `decay` off the trauma each second) | "the shake has faded and the view is the camera's again" fails: it looks 130 frames after the hit |
-| The same with `slow.offset = 1.0;` | The picture is thrown about three times as far: the movement is `offset` times the square of the trauma (`CameraShake::now`) | "the shake moves the picture, no further than it may, and not the camera" fails: it allows 0.43 m, and 0.335 m at 0.3 becomes about 1.1 m |
-| `each.add(shake);` written twice | The script's 1.0 stays 1.0 (`CameraShake::add` stops at 1); ✕ now gives 1.0, not 0.6 | No check changes |
+| `shake = 0.6;` to `shake = 0.2;` (the player's, on ✕) | ✕ can hardly be seen: 0.04 of `offset`, about a centimetre (`CameraShake::now`) | All 20 pass: the script does not press ✕ (`direct`) |
+| Give the fixed camera a slower fade: `let mut slow = CameraShake::default(); slow.decay = 0.2;` and spawn `slow` | The shake lasts five seconds, not a second and a quarter (`CameraShake::tick` takes `decay` off the trauma each second) | "the shake has faded and the view is the camera's again" fails: it looks 130 frames after the hit; 19 pass |
+| The same with `slow.offset = 1.0;` | The picture is thrown about three times as far: the movement is `offset` times the square of the trauma (`CameraShake::now`) | "the shake moves the picture, no further than it may, and not the camera" fails: it allows 0.43 m, and 0.335 m at 0.3 becomes about 1.1 m; 19 pass |
+| `each.add(shake);` written twice | The script's 1.0 stays 1.0 (`CameraShake::add` stops at 1); ✕ now gives 1.0, not 0.6 | All 20 pass |
 | `CameraBlend::new(1.0)` to `CameraBlend::new(3.0)` | The shake arrives while the view is still gliding to the corner: the blended view is shaken | 2 fail: "the blend ends on the fixed camera", "the shake moves the picture, no further than it may, and not the camera"; 18 pass |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 `CameraShake` and `RailCamera` have a private field each, so the `..CameraShake::default()`
 way of writing a changed copy does not compile for them: make one, then set its fields.
@@ -578,9 +578,9 @@ All in `examples/cameras/src/lib.rs`.
 | `CameraBlend::new(1.0)` to `CameraBlend::new(0.0)` | Every change of camera is a cut | 2 fail: "a blend starts from the camera the view is leaving", "on the way the view is between the two, field of view and all"; 18 pass |
 | `(cameras.current + 1) %` to `(cameras.current + 2) %` | △ skips a camera: follow, rail, follow, rail | 5 fail, the same five as in the first row; 15 pass |
 | `fov_degrees: 40.0,` to `fov_degrees: 60.0,` | The glide to the corner moves and turns but no longer zooms | 2 fail: "on the way the view is between the two, field of view and all", "the blend ends on the fixed camera" (both look at the field of view); 18 pass |
-| Take `glide,` out of the fixed camera only | The view cuts to the corner and glides back out of it: the blend belongs to the camera the view goes to (`rig` in `crates/bevy_ps2/src/camera.rs`) | Read from `checks`: the same two as with `CameraBlend::new(0.0)` |
+| Take `glide,` out of the fixed camera only | The view cuts to the corner and glides back out of it: the blend belongs to the camera the view goes to (`rig` in `crates/bevy_ps2/src/camera.rs`) | 2 fail, the same two as with `CameraBlend::new(0.0)`; 18 pass |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 ### Common mistakes
 
@@ -816,10 +816,10 @@ All in `examples/cameras/src/lib.rs`.
 | `const MARK_SIZE: f32 = 4.0;` to `12.0` | The marker covers the hat: 12 pixels across, where the hat is 11 at that distance | "a marker put on the hat is on the hat on screen" fails (the hat must show all round the marker); 19 pass |
 | `const SPOT: Vec3 = Vec3::new(1.0, 0.0, -1.5);` to `Vec3::new(1.0, 0.0, 3.0)` | Nothing on screen. At frame 250 the camera is behind the wall and that spot is behind the camera: `world_to_screen` gives `None`, so there is no ray | "a pick ray finds a known spot of the ground" fails; 19 pass |
 | Take `.walls(level)` out of the follow camera | The wall hides the hat, but the marker and the name are still drawn over the wall: 2D knows nothing of walls | "a marker put on the hat is on the hat on screen" fails with three others (see [A camera that follows](../camera.md#a-camera-that-follows)) |
-| `at.unwrap_or(Vec2::splat(10_000.0))` to `at.unwrap_or(Vec2::ZERO)` | In first person the marker and the name sit in the middle of the screen, though the hat is behind the camera (`mark`) | The script never uses the first-person camera (`direct`): no check changes |
-| `Vec2::Y * 14.0` to `Vec2::Y * 40.0` | The name is 40 pixels above the marker, at any distance | No check looks at the name: `checks` looks for the hat's and the marker's colours only |
+| `at.unwrap_or(Vec2::splat(10_000.0))` to `at.unwrap_or(Vec2::ZERO)` | In first person the marker and the name sit in the middle of the screen, though the hat is behind the camera (`mark`) | All 20 pass: the script never uses the first-person camera (`direct`) |
+| `Vec2::Y * 14.0` to `Vec2::Y * 40.0` | The name is 40 pixels above the marker, at any distance | All 20 pass: `checks` looks for the hat's and the marker's colours only |
 
-Rows that name a function were read from the code; every other row was run.
+Every row was run.
 
 ![The name and the marker float above the character, clear of the pink hat](../images/camera/marker-off.png)
 *`cameras` at frame 250 with the point half a metre higher: the marker is no longer on

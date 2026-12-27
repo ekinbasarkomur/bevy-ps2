@@ -426,7 +426,7 @@ def find_word(word, name):
                     if literal in line or (file.endswith(".toml") and re.match(rf"\s*{re.escape(inside)}\s*=", line)):
                         return file, number
         return None
-    pattern = re.compile(rf"\.{re.escape(word[1:])}(?![\w])" if word.startswith(".") else rf"(?<![\w]){re.escape(word)}(?![\w])")
+    pattern = re.compile(rf"\.{re.escape(word[1:])}(?![\w])" if word.startswith(".") else rf"(?<![\w]){re.escape(word)}" + (r"(?![\w])" if re.match(r"\w", word[-1]) else ""))
     for file, content in files:
         if file.endswith(".rs") and content:
             for number, line in enumerate(content.split("\n"), 1):
@@ -881,8 +881,8 @@ def index(kind, text):
         if name and kind == "properties":
             # The last column says which examples show the property: those of its "Used in".
             line = line.rstrip().rstrip("|").rstrip().rsplit(" | ", 1)[0] + f" | {shown_by(found[name], path)} |"
-        if name and kind == "features" and re.search(r"\|\s*\|\s*$", line):
-            # A feature's row with no example named yet gets those of its "Used in".
+        if name and kind == "features" and re.search(r"\|\s*(none yet\s*)?\|\s*$", line):
+            # A feature's row with no example named yet, or "none yet", gets those of its "Used in".
             line = line.rstrip().rstrip("|").rstrip().rsplit(" |", 1)[0] + f" | {shown_by(found[name], path)} |"
         if name and name not in seen:
             seen.add(name)

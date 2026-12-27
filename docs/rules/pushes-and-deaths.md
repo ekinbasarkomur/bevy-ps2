@@ -137,9 +137,9 @@ through the same component, away from its middle.
 | Change | What you see | What the checks report |
 |---|---|---|
 | In `reactions`: `KnockOnHit::new(1.0),` → `KnockOnHit::new(2.0),` | The green dummy slides twice as far | 18 passed, 1 failed: "the ball's knock of 4 pushed its dummy half a metre on, and it came to rest" |
-| In `reactions`: take `KnockOnHit::new(1.0),` out | The green dummy takes the ball and stays where it is | Not run: `knock_on_hit` in `crates/rules/src/knock.rs` moves only entities that have the component; the check "the ball's knock of 4 pushed its dummy half a metre on, and it came to rest" asks for the half metre |
-| In `reactions`: `Damage::new(10.0).with_knock(4.0)` → without `.with_knock(4.0)` | The same: a hit without a knock pushes nothing | Not run: `KnockOnHit::push_of` multiplies by the hit's `knock`, which is 0 |
-| `KnockOnHit::new(1.0).with_drag(4.0)` | It slides twice as far, a metre, and takes twice as long to stop | Not run: `KnockOnHit::step` takes `drag × seconds` of the speed off each frame |
+| In `reactions`: take `KnockOnHit::new(1.0),` out | The green dummy takes the ball and stays where it is | 18 passed, 1 failed: "the ball's knock of 4 pushed its dummy half a metre on, and it came to rest" |
+| In `reactions`: `Damage::new(10.0).with_knock(4.0)` → without `.with_knock(4.0)` | The same: a hit without a knock pushes nothing | The same one fails: a hit without a knock pushes nothing |
+| `KnockOnHit::new(1.0).with_drag(4.0)` | It slides twice as far, a metre, and takes twice as long to stop | The same one fails: it went further than half a metre |
 
 ### Common mistakes
 
@@ -227,7 +227,7 @@ Each row is one change to `examples/reactions/src/lib.rs`, run with
 |---|---|---|
 | `const STAY: f32 = 0.5;` → `0.0` | The dummy is gone one frame after it dies. Its smoke still rises where it stood | 13 passed, 6 failed: every check that reads the dead dummy's counters or place, and "it was gone half a second after it died, and not before" |
 | The front dummy's `Health::new(25.0),` → `Health::new(35.0),` | Three cuts of 10 are not enough: it lives, and nobody groans | 16 passed, 3 failed: "the third hit killed it: one groan, one puff of smoke where it stood", "it was gone half a second after it died, and not before", "a sound was heard whenever a reaction said it played one" |
-| `DespawnOnDeath::after(STAY),` taken out | The dummy groans, smokes and stays where it died: a dead thing is still hit by the next swing, but dies only once | Not run: `despawn_on_death` in `crates/rules/src/death.rs` despawns only entities with the component; the check "it was gone half a second after it died, and not before" asks for it to go |
+| `DespawnOnDeath::after(STAY),` taken out | The dummy groans, smokes and stays where it died: a dead thing is still hit by the next swing, but dies only once | 18 passed, 1 failed: "it was gone half a second after it died, and not before" |
 
 ### Common mistakes
 

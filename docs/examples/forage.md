@@ -508,7 +508,7 @@ makes that number move by one or two between runs.
 | Slow legs: the `0.125` in `SpriteAnimation::new(…, 0, 1, 0.125)` becomes `0.5` | The legs swap twice a second instead of eight times | Run: all 10 checks pass |
 | No turning: delete the line `legs.play(beetle.facing * 2, beetle.facing * 2 + 1);` | The animation keeps the frames it was made with, 0 and 1: the beetle faces up whichever way it walks, and slides sideways | Run: "the beetle turned to face more than one way" fails; the other 9 pass |
 | No glint: take `glisten` out of the chain, `(control, walk, gather, labels).chain()` | Nobody sets the drops' `region`, so each shows its whole texture: both frames squeezed into one square (the picture below) | Run: all 10 checks pass; no check looks at a drop's picture |
-| A green beetle: in `beetle_sheet`, `b'o' => pixel(200, 50, 60)` becomes `pixel(60, 160, 60)` | The shell is green | Not run: `checks` compares the pixel under the beetle with `pixel(200, 50, 60)`, so "the beetle's shell is where the beetle is" must fail |
+| A green beetle: in `beetle_sheet`, `b'o' => pixel(200, 50, 60)` becomes `pixel(60, 160, 60)` | The shell is green | 9 passed, 1 failed: "the beetle's shell is where the beetle is", which looks for the red |
 
 ![Eight drops, each drawn as two narrow drops side by side; the beetle among them](../images/examples/forage-no-glisten.png)
 *Without `glisten`: a sprite whose `region` is `None` shows the whole sheet, here two

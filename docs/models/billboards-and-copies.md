@@ -414,9 +414,9 @@ file back. Unchanged, all 19 checks pass.
 | Change | What you see | What the checks report |
 |---|---|---|
 | `Instances::new(crate_mesh, 120)` → `Instances::new(crate_mesh, 60)` | Half a field: the five nearest rows. `push` answered `None` sixty times and nobody looked (picture below) | Run: 16 pass; "120 crates are drawn from one entity", "the scene is in the picture" and "500 copies were drawn from one entity, and as one mesh" fail |
-| `for n in 0..120 {` → `for n in 0..200 {` (the room stays 120) | Nothing changes: the last 80 calls of `push` answer `None` | All 19 checks still pass (read from `Instances::push` in `crates/bevy_ps2/src/instances.rs`, not run) |
+| `for n in 0..120 {` → `for n in 0..200 {` (the room stays 120) | Nothing changes: the last 80 calls of `push` answer `None` | All 19 checks still pass (`Instances::push` in `crates/bevy_ps2/src/instances.rs`) |
 | `commands.spawn((field, Transform::from_xyz(0.0, 0.0, -6.0)));` → `commands.spawn((field, bevy_ps2::Hidden, Transform::from_xyz(0.0, 0.0, -6.0)));` | The whole field is gone: `Hidden` on the entity hides every copy (picture under [Hiding](#hiding-an-entity-and-all-under-it)) | Run: 18 pass; "the scene is in the picture" fails (561 triangles drawn instead of 1617). "120 crates are drawn from one entity" still passes: `FrameStats::instances` counts copies before hidden ones are left out |
-| `const COPIES: usize = 500;` → `const COPIES: usize = 100;` | In the test's measurement, a block of 100 crates instead of 500; the three lines it prints say "100 crates as ..." | All 19 checks still pass: the last one compares with `COPIES`, though its name says 500 (read from `checks`, not run) |
+| `const COPIES: usize = 500;` → `const COPIES: usize = 100;` | In the test's measurement, a block of 100 crates instead of 500; the three lines it prints say "100 crates as ..." | All 19 checks still pass: the last one compares with `COPIES`, though its name says 500 |
 | `const COPIES: usize = 500;` → `const COPIES: usize = 3000;` | With `--test`: the measurement runs with entities and with one `Instances`, then the program stops in `Mesh::repeated` with "65 535 positions at most" | Run: the 18 checks made before the measurement pass, then `pc-test` reports a crash before a result |
 
 ![The field of crates with only its nearer half: five rows instead of ten](../images/models/instances-room-for-60.png)
@@ -954,8 +954,8 @@ More are under [Try changing](#try-changing) (billboards) and
 |---|---|
 | `SpriteAnimation::new(sheet, 0, 1, 0.4)` → `SpriteAnimation::new(sheet, 0, 1, 4.0)` | The animated square stays red for four seconds before it turns blue. Run: 18 checks pass; "a billboard shows a sprite animation's frames" fails, because the blue frame does not come while the checks look |
 | `for x in [-3.0, 0.0, 3.0] {` → `for x in [-3.0, 3.0] {` | Two trees instead of three. Run: 18 checks pass; "seven billboards are drawn" fails (it prints `6 billboards`) |
-| The animated billboard's `Transform::from_xyz(2.0, 0.8, 5.0),` → `from_xyz(2.0, 0.8, -150.0),` | It is gone: its middle is beyond the camera's `far` of 100 metres, and a billboard is drawn whole or not at all. "seven billboards are drawn" and "a billboard shows a sprite animation's frames" fail (read from `place` and `draw` in `crates/bevy_ps2/src/billboard.rs`, not run) |
-| `const SKY: Color = Color(96, 140, 190);` → `Color(200, 120, 60)` | An orange sky. All 19 checks still pass: no check reads a pixel of the sky (read from `checks`, not run) |
+| The animated billboard's `Transform::from_xyz(2.0, 0.8, 5.0),` → `from_xyz(2.0, 0.8, -150.0),` | It is gone: its middle is beyond the camera's `far` of 100 metres, and a billboard is drawn whole or not at all. "seven billboards are drawn" and "a billboard shows a sprite animation's frames" fail; 17 pass |
+| `const SKY: Color = Color(96, 140, 190);` → `Color(200, 120, 60)` | An orange sky. All 19 checks still pass: no check reads a pixel of the sky |
 
 ### Uses
 

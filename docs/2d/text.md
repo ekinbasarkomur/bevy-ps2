@@ -459,15 +459,15 @@ and `l`, and the hint fits in four lines.*
 
 ### Try changing
 
-The first three rows were run on `tiles` (29 checks); the last two follow from the code
-they name.
+The first four rows were run on `tiles` (29 checks); the last follows from the code it
+names.
 
 | Change | What you see | What the checks report |
 |---|---|---|
 | `font: None` in the shared style | The HUD in the built-in font: capitals only, every character equally wide, five lines of hint instead of four (picture above) | "a shadow is drawn one font pixel right and down" fails, and the picture check. "the picture font has small letters of their own widths" still passes: it measures with the font, whoever uses it |
 | `FONT_CELL` `(8, 10)` → `(8, 9)` | The same letters with lines 18 pixels apart instead of 20 (the picture is drawn from the same constant, and its tallest letters need 9 rows) | "the picture font has small letters of their own widths" and "long text is wrapped into lines no wider than its box" fail, and the picture check |
 | The title at scale `3`, and a `ü` in the hint (one run) | A larger title that reaches into the top of the hint's box; a `?` where the `ü` is, because the font has ASCII only | "a shadow is drawn one font pixel right and down" and "the HUD stays put: its boxes are where they were put" fail, and the picture check |
-| `FONT_CELL` `(16, 10)` | The program stops as it starts: a 128 by 60 picture does not hold sixteen cells of 16 texels | From `Display::load_font` in `crates/bevy_ps2/src/render.rs`: it panics with "a font's picture holds 16 by 6 cells"; no check is printed |
+| `load_font_image(&font_picture(), (16, 10))` | The program stops as it starts: a 128 by 60 picture does not hold sixteen cells of 16 texels | No check runs: `Display::load_font` panics with "a font's picture holds 16 by 6 cells" |
 | Draw a character in the middle of its cell instead of at the left | That character gets a gap before it and is cut or crowded after it: its width is counted from the cell's left edge to its last texel | From `measure_glyphs` in `crates/bevy_ps2/src/text.rs`. No example draws its font this way, so no check covers it |
 
 ### Common mistakes

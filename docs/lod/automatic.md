@@ -715,7 +715,7 @@ mesh.
 |---|---|---|
 | `UrnLevels`: add `"LodTriangles": [0.5, 100.0]` (a share, then a count) with `"LodDistances": [8.0, 20.0]` | `UrnLevels_LOD1` has 299 triangles (half of 599) and `UrnLevels_LOD2` 99 (the count) | "LodLevels: UrnLevels has two coarser versions ..." and "UrnLevels goes through its three versions ..." fail |
 | `UrnPlain`: `2.0`, a count below the floor | `UrnPlain_LOD1` has 4 triangles, the floor | one run with four values on `UrnPlain` (9000, 512, 2.0 and 0.0): "with no properties, UrnPlain ...", "NoAutoLod: ..." and "UrnPlain changes to its one coarser version and back ..." fail |
-| Without `LodLevels` (0) | Nothing: no version is made, so no entry is used (`expand` makes a list `LodLevels` long) | not run: read from the code |
+| Without `LodLevels` (0) | Nothing: no version is made, so no entry is used (`expand` makes a list `LodLevels` long) | `UrnTop` (`LodLevels` 0) given `"LodTriangles": [0.5]`: no `_LOD1` in the build's report, and all 12 checks pass |
 
 #### Used in
 
@@ -780,7 +780,7 @@ scene file and loaded with it.
 |---|---|---|
 | `UrnLevels`: `[64, 16]` → `[0]` | Both coarser versions keep the top 256x256 texture; the three squares look the same. `LodColours` is then ignored: 73 colours on screen in all three | "LodTextures: ..." and "LodColours: ..." fail |
 | `UrnLevels`: `[64, 16]` → `[64, 2]` | `UrnLevels_LOD2`'s texture is 4x4: a value given outright may go down to 4 a side; only the halving rule stops at 8 | only "LodTextures: ..." fails (one run with `LodColours` `[32, 1]`) |
-| The property taken out, `LodLevels` kept | Half each step: 128, then 64, as `UrnPlain_LOD1`'s 128x128 shows | not run as a change: it is `UrnPlain` |
+| The property taken out, `LodLevels` kept | Half each step: 128, then 64, as `UrnPlain_LOD1`'s 128x128 shows | This is how `UrnPlain` is in the example: all 12 checks pass |
 
 #### Used in
 
@@ -961,7 +961,7 @@ looked at: no simplifying, no `_LOD` objects, no line in the build's output.
 |---|---|---|
 | `UrnKept`: `True` → `False` | It becomes `UrnPlain`'s twin again: 599 triangles and a `UrnKept_LOD1` of 149; an eighth column appears; triangles drawn up close fall from 6,747 to 3,314 | "the prop has seven objects ...", "NoAutoLod: ..." and "UrnPlain changes ...; UrnTop and UrnKept have no Lod" fail |
 | `lod.toml`: `NoAutoLod = true` under `[default]` | Nothing automatic for any urn: 4 objects of 4,032 triangles each, one 256x256 texture, no `level of detail` line in the build. The other urns' own settings (`UrnTop`'s 1,500) are not looked at either. 16,145 triangles are drawn at every distance | 11 of the 12 fail; only "none of the settings is among an object's properties in the game" passes |
-| On an object with versions made by hand | They are still used: they are ordinary objects, and `lods_from_names` does not know about the property | not run: read from the code |
+| On an object with versions made by hand | They are still used: they are ordinary objects, and `lods_from_names` does not know about the property. The converter adds none of its own | `auto-lod` with `NoAutoLod` on `Column`: the column changes to its `_LOD1` at 10 m and has no `_LOD2`. The two checks about the column fail; 7 pass |
 | Together with `LodTopTexture` | The texture setting is not looked at; the texture is still made no larger than 256 (`convert_texture`) | the baseline: `UrnKept`'s texture is 256x256 from a 512x512 picture |
 
 ![The four urns up close with NoAutoLod off on the fourth: eight columns of numbers, and the fourth urn is one of 599 triangles](../images/lod/noautolod-off.png)

@@ -688,7 +688,7 @@ row was tried exactly so. Unchanged, the example passes its 7 checks and prints
 | `.add_systems(Startup, setup)` to `.add_systems(Update, setup)` | No picture: a panic in the first frame, `Resource does not exist` | No check runs; `TIMEOUT or crash before a result`. `bounce` and `steer` ask for the `Arena` in the same schedule in which `setup` only *asks* for it to be inserted (commands are carried out later) |
 | Write `.add_plugins(Ps2Plugin)` twice | A panic before the first frame: `Error adding plugin bevy_ps2::Ps2Plugin: : plugin was already added in application` | No check runs; `TIMEOUT or crash before a result` |
 | In `setup`, give the player one more component: a line `Velocity(Vec2::new(2.0, 1.0)),` under `Player,` | The yellow square drifts up and to the right and bounces off the edges like the others: `bounce` now finds it, without a change to `bounce` | 5 passed, 2 failed: "player square is at the centre" and the picture check |
-| `App::new()` to `bevy_ps2::small_app()` | Nothing different | The same program: with the `reflect` feature off, `small_app` returns `App::new()` (read from `small_app` in `crates/bevy_ps2/src/small_app.rs`, not run) |
+| `App::new()` to `bevy_ps2::small_app()` | Nothing different | All 7 checks pass. It is the same program: with the `reflect` feature off, `small_app` returns `App::new()` |
 
 ![The yellow square is at the right edge of the screen, no longer in the middle](images/bevy-in-brief/quads-player-bounces.png)
 *`quads` with a `Velocity` on the player's square, at frame 150: it has left the middle

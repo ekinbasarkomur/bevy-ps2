@@ -121,7 +121,7 @@ does, but the first row below tried it on `examples/tweens`.
 | Change | What you see | What the checks report |
 |---|---|---|
 | In `examples/tweens`, give `setup` one more parameter, `mut clock: ResMut<Time<bevy_time::Virtual>>`, and make its first line `clock.set_relative_speed(0.5);` | Everything runs at half speed: the squares, the bars, the cube, the shots, and the counters at the bottom. The stars come after 3 seconds instead of 1.5 | 14 passed, 7 failed, the first of them "Time matches the frame count": frame 200 is 2.0 s of `Time`, not 4.0. The checks that compare things with `Time` itself (the sixteen curves, the timer, the fixed steps per 40 ms) still pass |
-| In `examples/quads`, `direction * 240.0 * time.delta_secs()` becomes `direction * 4.8` | The square moves 4.8 pixels a frame: the same speed as before at 50 Hz, a fifth faster on a 60 Hz screen (`control` in `examples/quads/src/lib.rs` is the only thing that moves it) | Not run |
+| In `examples/quads`, `direction * 240.0 * time.delta_secs()` becomes `direction * 4.8` | The square moves 4.8 pixels a frame: the same speed as before at 50 Hz, a fifth faster on a 60 Hz screen (`control` in `examples/quads/src/lib.rs` is the only thing that moves it) | All 7 pass: the script does not hold the stick |
 
 ## Timers, delays and cooldowns
 
@@ -461,7 +461,7 @@ the bottom of the screen.
 | In `STEP`, `Duration::from_millis(40)` becomes `Duration::from_millis(20)` | FIXED STEPS counts twice as fast: 50 a second | All 21 checks still pass: they work the expected count out from `STEP` |
 | Delete the line `.insert_resource(Time::<Fixed>::from_duration(STEP))` | FIXED STEPS counts 64 a second, Bevy's own rate | 19 passed, 2 failed: "FixedUpdate ran once for every 40 ms of Time" and the check after it |
 | Halve the game's speed (the first row under [The frame's time](#the-frames-time)) | FIXED STEPS counts 12 or 13 a second: fixed steps follow the game's clock, not the TV | "FixedUpdate ran once for every 40 ms of Time" still passes (50 steps in 2.0 s); "which is about one run for every 2 frames" fails |
-| Move `step` from `FixedUpdate` to `Update`: delete `.add_systems(FixedUpdate, step)` and write `step` in front of `button` in the chain | FIXED STEPS counts frames: 50 a second on a PAL screen, 60 on an NTSC one. That difference is what `FixedUpdate` is there to remove | Not run. The first of the two checks compares the count with `Time` and would fail (`checks` in `examples/tweens/src/lib.rs`) |
+| Move `step` from `FixedUpdate` to `Update`: delete `.add_systems(FixedUpdate, step)` and write `step` in front of `button` in the chain | FIXED STEPS counts frames: 50 a second on a PAL screen, 60 on an NTSC one. That difference is what `FixedUpdate` is there to remove | 19 passed, 2 failed: "FixedUpdate ran once for every 40 ms of Time" and "which is about one run for every 2 frames at 50 Hz, 2.4 at 60 Hz" |
 
 ### Common mistakes
 

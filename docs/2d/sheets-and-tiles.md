@@ -187,8 +187,8 @@ animated things.
 
 ### Try changing
 
-The first four rows were run on `tiles` (29 checks); the last two follow from the code
-they name.
+The first five rows were run on `tiles` (29 checks); the last follows from the code it
+names.
 
 | Change | What you see | What the checks report |
 |---|---|---|
@@ -196,7 +196,7 @@ they name.
 | `LOOK_FRAME` `0.15` → `0.6` | A slow look about: each of its four pictures stays for 0.6 seconds, and the chick is still at the wall when the checks run | "the script walked the chick to the wall and it turned back" fails, and the picture check |
 | `animation.play(1, 2)` → `animation.play(1, 3)` | The walk has three pictures: the chick hops at every third one | Only "picture is identical to the reference" fails |
 | `WALK_FRAME` `0.12` → `0.5` | The feet move about four times more slowly | Only "picture is identical to the reference" fails (run together with two other changes that touch no animation check) |
-| The clouds as `tiles.sprite(14, ..)` instead of `tiles.sprite(6, ..)` | Nothing: the sheet has 8 frames and 14 counts on from the start to 6 | From `SpriteSheet::region` in `crates/bevy_ps2/src/sheet.rs`: the same region, so all 29 pass |
+| The clouds as `tiles.sprite(14, ..)` instead of `tiles.sprite(6, ..)` | Nothing: the sheet has 8 frames and 14 counts on from the start to 6 | All 29 pass: `SpriteSheet::region` gives the same region |
 | `animation.speed = 0.0` on any animation | The picture stands still, as with `paused` | From `SpriteAnimation::advance` in the same file: it returns before any time is added |
 
 ### Common mistakes
