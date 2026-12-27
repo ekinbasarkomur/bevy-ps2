@@ -1091,7 +1091,7 @@ A ragdoll of points and sticks: a figure goes limp at the top of four steps, tum
 | Run | `./x pc ragdoll --run` (a window), `./x web ragdoll --run` (a browser), `./x ps2 ragdoll --release --run` (a console) |
 | Controls | Triangle: go limp, or get up. R2 held: take the point nearest the middle of the screen and move it with the right stick. In a test and on a console a script plays the first seconds. |
 | Checks | 10 on a PC (`./x pc ragdoll --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Ragdolls, ropes and chains](collision.md#2f-ragdolls-ropes-and-chains-points-and-sticks) |
 | Files | `examples/ragdoll/src/lib.rs`, `examples/ragdoll/src/rest.rs`, `examples/ragdoll/make-assets.py` |
 
@@ -1171,7 +1171,7 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Run | `./x pc rope --run` (a window), `./x web rope --run` (a browser), `./x ps2 rope --release --run` (a console) |
 | Controls | Left stick or d-pad: move the trolley. Cross: let the trolley's rope go, or pin it again. Circle: a gust of wind. In a test and on a console a recording plays the first seconds. |
 | Checks | 18 on a PC (`./x pc rope --test`) |
-| Console | Not run on a console yet |
+| Console | Passed on a real PlayStation 2 |
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
 

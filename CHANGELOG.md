@@ -281,7 +281,12 @@ on a console yet**.
   has none of it, and the job names no `Instances` in a query, so a game that draws no
   copies has no code for them. As first written it was 62 to 80 KiB; the guide has the
   table by function.
-  ([Ropes, chains and cables](docs/rope.md).) **Not run on a console yet.**
+  Its points never come to rest standing on one another: the first console run found the
+  dropped rope asleep with one point 20 cm up, its two segments holding it like poles,
+  exactly balanced; such a point now gets a little speed to the side. On a console a
+  16-segment rope costs 0.6 ms a frame swinging clear of the level and 0.9 lying on it
+  (0.7 and 1.4 before the level's triangles were gathered once a frame for the whole
+  rope); asleep, nothing. ([Ropes, chains and cables](docs/rope.md).)
 - **`examples/rope`: four ropes.** A bell rope made by a `Rope` property in a level
   written by a script, pushed so that it sways to rest; a cable pinned to a point and
   to an entity; a rope under a trolley a recorded stick drives, let go with a button
@@ -289,7 +294,7 @@ on a console yet**.
   crate and sleeps there. Eighteen checks: pins exact every frame, no rope ever more
   than 8 per cent too long (2.5 per cent asleep), nothing below the floor or inside
   the crate, two ropes with the same parameters the same bit for bit every frame, ten
-  frames asleep ask the level nothing, a gust wakes them. **Not run on a console yet.**
+  frames asleep ask the level nothing, a gust wakes them. 18 of 18 on a console.
 - **A chapter on how a game's code runs, and an example that proves it.**
   `docs/lifecycle/` ("How a game runs", thirteen short pages): one frame from start to
   end with a diagram and a table from Godot's `_ready`, `_process`, signals, groups and
@@ -854,10 +859,14 @@ on a console yet**.
   pulls the body into a pose to get up (`pull_to`) and gives the bones back (`stop`). It
   sleeps once still (`settled`): no cost until woken. Gravity, the shares of speed kept,
   grip, rounds, step, sleep and the drag and pull shares are fields. Measured on a PC
-  (Apple M-series, release): 20 to 40 µs a step for a 17-point person; thrown down steps
-  forty ways it comes to rest in 250 steps (median, 531 the worst), every rigid stick
+  (Apple M-series, release): 6 µs a step for a 17-point person; thrown down steps
+  forty ways it comes to rest in 250 steps (median, 908 the worst), every rigid stick
   within 1 % at rest (0.71 % the worst) and about 5 % off (up to 15 %) while it tumbles.
-  **Not run on a console**; expected near a millisecond a step there. Based on the
+  On a console a step takes 0.82 ms (5.3 in the first run: every point's questions went
+  through all the triangles of a lookup cell; now the level's triangles round the body are
+  gathered once a step, and those that cannot be reached are left out). `at_rest` puts
+  points exactly where they are asked for, also on the console, whose multiplier can lose
+  the last bit of a number times one. Based on the
   ragdoll of the game FFNano, made general, with three additions that let a body come to
   rest on steps: touching points held outside their surface in every round, a grip, and
   a smoothed stillness with extra damping once nearly still. Guide:
@@ -867,8 +876,9 @@ on a console yet**.
   comes to rest, is dragged up by its head with R2 and the right stick, let go, and
   pulled back to its feet with △, where its animation takes over; beside it a chain of
   thirteen points made in code swings down from a pin and hangs, its end on the ground.
-  Scripted, 10 checks, passing on the PC and the web; compiles for the console, not run
-  on one.
+  Scripted, 10 checks, passing on the PC, the web and a console.
+- **`ps2_rt::float::{add, sub, mul, div}` on every platform**: one FPU instruction each on
+  the console, without the call the compiler makes of `a * b` in a loop.
 
 ### Documentation
 - **README and docs brought into line with the code.** Check counts as the examples

@@ -37,6 +37,7 @@ use crate::instances::Instances;
 use crate::jobs;
 use crate::level_ref::WalkOn;
 use crate::levels::Levels;
+use crate::near::Near;
 use crate::scene::{Collision, Properties, Scenes, Value};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -71,6 +72,11 @@ const GRIP_SPEED: f32 = 0.12;
 /// A point that comes straight down onto a surface is sent off along it at this speed
 /// (metres a second), each point another way: see [`aside`].
 const ASIDE_SPEED: f32 = 0.4;
+/// A free point in the air this share of a segment above the middle of its neighbours
+/// stands on them: see [`RopePoints::tip_over`].
+const STANDS: f32 = 0.2;
+/// And hardly moves: slower than this, metres a second.
+const TIP_BELOW: f32 = 0.1;
 /// How far off a surface a stopped point is put, metres.
 const SKIN: f32 = 0.001;
 
@@ -119,8 +125,10 @@ pub enum RopePin {
 #[derive(Clone, Copy, Default)]
 pub struct RopeCollide(Option<&'static Level>);
 
-/// What [`RopeCollide::LEVEL`] holds: the two functions that know the level.
+/// What [`RopeCollide::LEVEL`] holds: the functions that know the level.
 struct Level {
+    /// The level's triangles round the rope, for a frame's questions.
+    gather: Gather,
     /// Moves a ball through the level.
     reach: Reach,
     /// One frame of one rope with the level found for it.
@@ -131,10 +139,14 @@ struct Level {
 /// out from, the seconds): whether it moved.
 type SwayOn = fn(&mut World, Entity, &Rope, [Option<Vec3>; 2], Vec3, f32) -> bool;
 
+/// The level round points that go from the first list to the second: see
+/// [`Near::around`].
+type Gather = for<'a> fn(&'a Collision, &[Vec3A], &[Vec3A], f32) -> Near<'a>;
+
 /// A ball moved through the level from one place towards another, either to where it
 /// first touches or sliding on: where it ends, and the last surface it met (a point
 /// just off it, and its direction).
-type Reach = fn(&Collision, Vec3A, Vec3A, f32, bool) -> (Vec3A, Option<(Vec3A, Vec3A)>);
+type Reach = fn(&Near, Vec3A, Vec3A, f32, bool) -> (Vec3A, Option<(Vec3A, Vec3A)>);
 
 impl RopeCollide {
     /// Nothing stops the points.
@@ -143,6 +155,7 @@ impl RopeCollide {
     /// ([`collision_for`](crate::collision_for)); with several levels loaded, say
     /// which with a [`WalkOn`] on the rope's entity.
     pub const LEVEL: RopeCollide = RopeCollide(Some(&Level {
+        gather: |collision, from, to, radius| Near::around(collision, from, to, radius),
         reach,
         sway: sway_on_level,
     }));
@@ -503,7 +516,7 @@ impl RopePoints {
         rope: &Rope,
         pins: [Option<Vec3A>; 2],
         origin: Vec3A,
-        level: Option<(Reach, &Collision)>,
+        level: Option<(&Level, &Collision)>,
     ) {
         let segments = rope.segment_count();
         let rest = rope.segment_length();
@@ -535,15 +548,20 @@ impl RopePoints {
         from: Vec3A,
         lay: Vec3A,
         rest: f32,
-        level: Option<(Reach, &Collision)>,
+        level: Option<(&Level, &Collision)>,
         radius: f32,
     ) {
+        let reach = level.map(|(level, _)| level.reach);
+        let near = level.map(|(level, collision)| {
+            let end = from + lay * (rest * self.count as f32);
+            (level.gather)(collision, &[from], &[end], radius)
+        });
         self.now[0] = from;
         for index in 1..self.count as usize {
             let last = self.now[index - 1];
             let mut next = last + lay * rest;
-            if let Some((reach, collision)) = level {
-                let (reached, plane) = reach(collision, last, next, radius, true);
+            if let (Some(reach), Some(near)) = (reach, &near) {
+                let (reached, plane) = reach(near, last, next, radius, true);
                 next = reached;
                 if let (Some((_, normal)), true) =
                     (plane, last.distance_squared(next) < rest * rest * 0.25)
@@ -553,7 +571,7 @@ impl RopePoints {
                     let across = flat(Vec3A::X)
                         .or_else(|| flat(Vec3A::Z))
                         .unwrap_or(Vec3A::X);
-                    next = reach(collision, next, next + across * rest, radius, true).0;
+                    next = reach(near, next, next + across * rest, radius, true).0;
                 }
             }
             self.now[index] = next;
@@ -588,7 +606,7 @@ impl RopePoints {
         seconds: f32,
         collision: Option<&Collision>,
     ) -> bool {
-        let level = rope.collide.0.map(|level| level.reach).zip(collision);
+        let level = rope.collide.0.zip(collision);
         let pins = pins.map(|pin| pin.map(Vec3A::from));
         let segments = rope.segment_count();
         let fresh = self.count as usize != segments + 1;
@@ -651,13 +669,19 @@ impl RopePoints {
         self.touching = 0;
         let mut planes = [(Vec3A::ZERO, Vec3A::ZERO); MAX_POINTS];
         let slide_keep = 1.0 - rope.friction.clamp(0.0, 1.0);
-        if let Some((reach, collision)) = level {
+        // (The level's triangles round the whole rope, gathered once for the frame.)
+        let mut near = level.map(|(level, collision)| {
+            let (from, to) = (&started[..=segments], &self.now[..=segments]);
+            (level.gather)(collision, from, to, rope.radius)
+        });
+        let reach = level.map(|(level, _)| level.reach);
+        if let (Some(reach), Some(near)) = (reach, &near) {
             for index in 0..=segments {
                 if pinned(index).is_some() {
                     continue;
                 }
                 let (from, to) = (started[index], self.now[index]);
-                if let (at, Some((_, normal))) = reach(collision, from, to, rope.radius, false) {
+                if let (at, Some((_, normal))) = reach(near, from, to, rope.radius, false) {
                     let moved = self.now[index] - self.before[index];
                     let along = moved - normal * moved.dot(normal);
                     self.now[index] = at;
@@ -667,7 +691,7 @@ impl RopePoints {
                     // would stand on its end like a pole.
                     if touched & (1 << index) == 0 && along.length_squared() < 1e-10 {
                         let step = aside(normal, index) * (ASIDE_SPEED * dt);
-                        self.now[index] = reach(collision, at, at + step, rope.radius, true).0;
+                        self.now[index] = reach(near, at, at + step, rope.radius, true).0;
                     }
                     self.touching |= 1 << index;
                     planes[index] = (at, normal);
@@ -715,13 +739,18 @@ impl RopePoints {
         // What the segments pulled into the level elsewhere comes back out: each
         // point's move by the segments is swept through the level and slides along
         // what it meets.
-        if let Some((reach, collision)) = level {
+        if let (Some((level, collision)), Some(near)) = (level, &mut near) {
+            let reach = level.reach;
+            let (from, to) = (&free[..=segments], &self.now[..=segments]);
+            if !near.covers(from, to, rope.radius) {
+                *near = (level.gather)(collision, from, to, rope.radius);
+            }
             let grip = GRIP_SPEED * dt;
             for index in 0..=segments {
                 if pinned(index).is_some() {
                     continue;
                 }
-                let (to, plane) = reach(collision, free[index], self.now[index], rope.radius, true);
+                let (to, plane) = reach(near, free[index], self.now[index], rope.radius, true);
                 self.now[index] = to;
                 if let Some(plane) = plane {
                     self.touching |= 1 << index;
@@ -737,7 +766,7 @@ impl RopePoints {
                     if along.length_squared() < grip * grip {
                         let stay = self.now[index] - along;
                         // (Only if staying does not put it into another surface.)
-                        if reach(collision, self.now[index], stay, rope.radius, false)
+                        if reach(near, self.now[index], stay, rope.radius, false)
                             .1
                             .is_none()
                         {
@@ -760,6 +789,10 @@ impl RopePoints {
         self.speed = sqrt(fastest) / dt;
         self.stretch = worst;
         self.moved = true;
+        // (Every frame, so that the rope is not kept from its rest later.)
+        if level.is_some() {
+            self.tip_over(rope, pins, dt, false);
+        }
         // Sleep: once no point has left the place it had when last looked at.
         let moved_away = (0..=segments).any(|index| {
             self.now[index].distance_squared(self.anchor[index]) > STILL_DISTANCE * STILL_DISTANCE
@@ -770,13 +803,62 @@ impl RopePoints {
             self.still = f32::MIN_POSITIVE;
         } else {
             self.still += dt;
-            if self.still >= SLEEP_AFTER {
+            if self.still >= SLEEP_AFTER && level.is_some() && self.tip_over(rope, pins, dt, true) {
+                // Not at rest, only balanced: it falls over first, and is looked at anew.
+                self.still = 0.0;
+            } else if self.still >= SLEEP_AFTER {
                 self.asleep = true;
                 // At rest: no speed left to start with when it wakes.
                 self.before = self.now;
             }
         }
         true
+    }
+}
+
+impl RopePoints {
+    /// Segments keep their length, so they also hold a point up as two poles would: a rope
+    /// that lies in one upright plane can come to rest with a point standing on its
+    /// neighbours (`/\`), or its end standing on the floor, exactly balanced. A rope
+    /// does not stand: such a point gets a little speed to the side, out of that plane,
+    /// and falls over. Returns whether there was one.
+    ///
+    /// A point that hangs is below the middle of its neighbours, so a free point in the
+    /// air well above it, and hardly moving, is one that stands. While the rope still
+    /// moves (not `resting`) only points whose neighbours lie on the level count: the top
+    /// of a swinging rope is above its neighbours too, for a moment.
+    fn tip_over(&mut self, rope: &Rope, pins: [Option<Vec3A>; 2], dt: f32, resting: bool) -> bool {
+        let segments = rope.segment_count();
+        let lies = |index: usize| self.touching & (1 << index) != 0;
+        let slow = TIP_BELOW * dt;
+        let mut any = false;
+        for index in 0..=segments {
+            let (first, end) = (index == 0, index == segments);
+            if lies(index) || (first && pins[0].is_some()) || (end && pins[1].is_some()) {
+                continue;
+            }
+            // (An end has one neighbour.)
+            let last = if first { 1 } else { index - 1 };
+            let next = if end { index - 1 } else { index + 1 };
+            if !resting && !(lies(last) && lies(next)) {
+                continue;
+            }
+            let (now, last, next) = (self.now[index], self.now[last], self.now[next]);
+            let above = now - (last + next) * 0.5;
+            let Some(up) = unit(-Vec3A::from(rope.gravity)) else {
+                return false;
+            };
+            if above.dot(up) < rope.segment_length() * STANDS
+                || now.distance_squared(self.before[index]) > slow * slow
+            {
+                continue;
+            }
+            // Level, and at right angles to the line it stands on.
+            let side = unit((next - last).cross(up)).unwrap_or_else(|| aside(up, index));
+            self.before[index] = now - side * (ASIDE_SPEED * dt);
+            any = true;
+        }
+        any
     }
 }
 
@@ -825,19 +907,19 @@ fn along(from: Vec3A, by: Vec3A) -> Transform {
 /// the level. Not `slides`: to where it first touches. `slides`: on along what it
 /// meets.
 fn reach(
-    collision: &Collision,
+    near: &Near,
     from: Vec3A,
     to: Vec3A,
     radius: f32,
     slides: bool,
 ) -> (Vec3A, Option<(Vec3A, Vec3A)>) {
     if slides {
-        return slide(collision, from, to, radius);
+        return slide(near, from, to, radius);
     }
-    match collision.sweep_ball(from.into(), to.into(), radius) {
+    match near.sweep_ball(from, to, radius) {
         Some(hit) => {
-            let normal = Vec3A::from(hit.normal);
-            let at = Vec3A::from(hit.centre) + normal * SKIN;
+            let normal = hit.normal;
+            let at = hit.centre + normal * SKIN;
             (at, Some((at, normal)))
         }
         None => (to, None),
@@ -848,7 +930,7 @@ fn reach(
 /// meets (up to three surfaces): where it ends, and the last surface it met (a point
 /// just off it and its direction).
 fn slide(
-    collision: &Collision,
+    near: &Near,
     mut from: Vec3A,
     mut to: Vec3A,
     radius: f32,
@@ -858,21 +940,17 @@ fn slide(
         if from.distance_squared(to) < 1e-10 {
             break;
         }
-        let Some(hit) = collision.sweep_ball(from.into(), to.into(), radius) else {
+        let Some(hit) = near.sweep_ball(from, to, radius) else {
             break;
         };
-        let normal = Vec3A::from(hit.normal);
-        let at = Vec3A::from(hit.centre) + normal * SKIN;
+        let normal = hit.normal;
+        let at = hit.centre + normal * SKIN;
         plane = Some((at, normal));
         let rest = to - at;
         (from, to) = (at, at + rest - normal * rest.dot(normal).min(0.0));
     }
     // (Still blocked after three surfaces: it stays at the last one.)
-    if plane.is_some()
-        && collision
-            .sweep_ball(from.into(), to.into(), radius)
-            .is_some()
-    {
+    if plane.is_some() && near.sweep_ball(from, to, radius).is_some() {
         to = from;
     }
     (to, plane)
@@ -1275,6 +1353,41 @@ mod tests {
         assert!(highest < 0.3, "its highest point is {highest} up");
         assert!(points.touches() >= 15, "{} points touch", points.touches());
         assert!(points.stretch() < 0.1, "stretch {}", points.stretch());
+    }
+
+    #[test]
+    fn a_rope_does_not_rest_standing_on_its_own_points() {
+        let level = level();
+        let rope = Rope::loose(3.2, Vec3::X).with_segments(16).colliding();
+        // Lying along x with one point up between its neighbours: balanced exactly, all in
+        // one plane.
+        for tent in [2usize, 8, 14] {
+            let mut points = RopePoints::NONE;
+            let floor = rope.radius + 0.001;
+            points.step(&rope, [None, None], Vec3::new(4.0, floor, 0.0), FRAME, None);
+            let mut x = 4.0;
+            for index in 0..=16 {
+                let up = if index == tent { 0.19 } else { 0.0 };
+                points.set_point(index, Vec3::new(x, floor + up, 0.0));
+                x += if index == tent || index + 1 == tent {
+                    sqrt(0.04 - 0.19 * 0.19)
+                } else {
+                    0.2
+                };
+            }
+            // (A little speed along x: a point that lands dead straight is sent aside.)
+            points.push_all(Vec3::X * 0.01);
+            run(
+                &mut points,
+                &rope,
+                [None, None],
+                Vec3::ZERO,
+                Some(&level),
+                300,
+            );
+            assert!(points.resting(), "{tent}: speed {}", points.speed());
+            assert_eq!(points.touches(), 17, "{tent}: {:?}", points.points());
+        }
     }
 
     #[test]
