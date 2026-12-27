@@ -32,9 +32,9 @@ use bevy_math::Vec2;
 use bevy_ps2::{
     Action, Actions, Align, Anchor, Audio, Autosave, AutosavePlugin, Bar, Binding, ClearColor,
     Color, Display, Fade, FadeCovered, Group, Levels, Menu, MenuBack, MenuChanged, MenuChosen,
-    MenuItem, NineSlice, Playback, Port, Ps2Plugin, SaveData, SaveError, SaveNotice, SaveReader,
-    SaveWriter, Saves, SettingsPlugin, Slot, Sound, SoundId, Text, TextBox, TextBoxFinished,
-    TextStyle, TextureId, UiPlugin, VAlign, Volumes,
+    MenuItem, NineSlice, Playback, Port, PropertyApp, Ps2Plugin, SaveData, SaveError, SaveNotice,
+    SaveReader, SaveWriter, Saves, SettingsPlugin, Slot, Sound, SoundId, Text, TextBox,
+    TextBoxFinished, TextStyle, TextureId, UiPlugin, VAlign, Volumes,
 };
 use bevy_state::prelude::*;
 use bevy_time::{Time, TimeUpdateStrategy, Virtual};
@@ -216,8 +216,6 @@ struct Run {
     /// reached on foot, not from the save).
     fresh: bool,
     save_due: bool,
-    player: Option<Entity>,
-    camera: Option<Entity>,
     /// The collision of what the game built in the level: the wall and its gate.
     works: Option<bevy_ps2::SceneId>,
     start: bevy_math::Vec3,
@@ -321,6 +319,9 @@ fn main() {
         // five seconds at most.
         .insert_resource(Autosave::new(2, 50, 250))
         .insert_resource(ClearColor(NIGHT))
+        // What the pond's file marks with a property is a component of this game.
+        .property::<world::Pickup>("Pickup")
+        .property::<world::Goal>("Goal")
         .init_resource::<Run>()
         .init_resource::<Pending>()
         .init_resource::<Tune>()

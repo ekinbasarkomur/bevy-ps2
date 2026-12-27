@@ -118,6 +118,7 @@ Then the rest, in any order:
 | [action-state.md](action-state.md) | Input as a component (`PlayerInput`, `ActionState`, `MoveFromAction`): the checks, two real controllers, the cost of filling the states |
 | [sight.md](sight.md) | `LineOfSight`, `GroundProbe`, `SpringFollow`, `Follow2d`: the checks, the cost of forty viewers |
 | [tile-body.md](tile-body.md) | Bodies on a tile map (`TileBody`, `Move2d`): the checks, the job's cost for a crowd |
+| [examples-ecs.md](examples-ecs.md) | Older examples moved to states, actions, `MoveIntent` and properties as components (`bricks` and `hopper` had passed here before), and the new `examples/bot` |
 | [lifecycle.md](lifecycle.md) | The order a game's code runs in: the 35 checks of `examples/lifecycle`, at 50 and at 60 Hz |
 | [engine-round.md](engine-round.md) | The round of engine fixes: ordering by name, messages under a pause, what is off the screen, the first-frame jump, removed layers |
 | [draw-distance.md](draw-distance.md) | The draw distance and the ground in pieces: the checks, the job's cost against what it saves, which piece size |

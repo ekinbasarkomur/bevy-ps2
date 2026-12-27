@@ -79,6 +79,10 @@ jobs:
       # every Rust snippet in the chapter is code of that file or of an example.
       - name: The snippets of the chapter on how a game runs
         run: cargo test -p lifecycle --test pages
+      # docs/ecs-and-state-machines.md: the same for the guide's snippets, which are
+      # code of examples/bot, of its tests/guide.rs, or of the examples it quotes.
+      - name: The snippets of the guide to ECS and state machines
+        run: cargo test -p bot --test guide
 
   pc:
     name: Examples on PC

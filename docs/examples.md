@@ -30,6 +30,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | [`bigvram`](#bigvram) | Measuring | More video memory than a PS2 has, for experiments | [More video memory than a PS2 has](PLATFORMS.md#more-video-memory-than-a-ps2-has-for-experiments) |
 | [`bilin`](#bilin) | Measuring | Probes for smoothed textures, to be dumped from a console | [What is not the same](PLATFORMS.md#what-is-not-the-same-and-cannot-be-promised) |
 | [`blends`](#blends) | Measuring | Grids of blended pixels compared with the blend formula | [What is not confirmed](effects.md#what-is-not-confirmed) |
+| [`bot`](#bot) | One feature | A state machine in five steps: a bot that notices, chases and searches; the game's own state beside it | [ECS and state machines](ecs-and-state-machines.md) |
 | [`bricks`](#bricks) | Game | A bat-and-ball game of quads, text and generated sounds | [Sounds made in code](audio.md#sounds-made-in-code) |
 | [`bumps`](#bumps) | One feature | Every kind of collision: a character, triggers, overlaps, rays | [Collision and movement](collision.md) |
 | [`cameras`](#cameras) | One feature | Every kind of camera round one character and one wall | [Cameras](camera.md) |
@@ -143,15 +144,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example bricks on screen](images/examples/bricks.png)
 
-**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine.
+**Lantern Wall**: a bat-and-ball game. It is made of nothing but quads, text and sounds made in code: no files and no textures. It shows the usual shape of a game on this engine: its phases (serve, play, lost, cleared) are a Bevy state with a system for each, a new game is set up when a finished one is left (`OnExit`), and the bat is steered by actions read from its own `ActionState`.
 
 | | |
 |---|---|
 | Run | `./x pc bricks --run` (a window), `./x web bricks --run` (a browser), `./x ps2 bricks --release --run` (a console) |
 | Controls | Left stick or d-pad: move the bat. Cross: serve the ball. START: play again. In a test and on a console a script plays the first seconds. |
 | Checks | 7 on a PC (`./x pc bricks --test`) |
-| Console | Passed on a real PlayStation 2 |
-| Guide | [Sounds made in code](audio.md#sounds-made-in-code) |
+| Console | Passed on a real PlayStation 2. Not run there again since its phases became a Bevy state and its controls actions |
+| Guide | [Sounds made in code](audio.md#sounds-made-in-code), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/bricks/src/lib.rs` |
 
 ### `forage`
@@ -188,15 +189,15 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 
 ![The example hopper on screen](images/examples/hopper.png)
 
-**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again.
+**Pond Hop**: cross a pond on stepping stones and pick up five gems on the way. It is the example to read for jumping on collision, spawn points, pick-ups placed in Blender and starting a level again. No system of the game moves the hopper: it has a `MoveIntent` and a `FaceMovement` and the engine walks it; a script writes the intent first, and then the hopper is handed to the controller by two components (`PlayerInput`, `MoveFromAction`). The gems and the goal are components made from the level's properties (`app.property`).
 
 | | |
 |---|---|
 | Run | `./x pc hopper --run` (a window), `./x web hopper --run` (a browser), `./x ps2 hopper --release --run` (a console) |
 | Controls | Left stick or d-pad: move. Cross: jump. START: start again. In a test and on a console a script plays the first seconds. |
 | Checks | 12 on a PC (`./x pc hopper --test`) |
-| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character` |
-| Guide | [The character controller](collision.md#5-the-character-controller) |
+| Console | Passed on a real PlayStation 2. Not run there again since its player moved to the engine's `Character`, and then to a `MoveIntent` |
+| Guide | [The character controller](collision.md#5-the-character-controller), [Moving by intent](collision.md#moving-by-intent-components), [ECS and state machines](ecs-and-state-machines.md#11-before-and-after) |
 | Files | `examples/hopper/src/lib.rs`; `assets/` holds the pond, its collision, the hopper and the gem; `art/Pond.blend` is the source |
 
 ### `gleamway`
@@ -212,7 +213,7 @@ starts that ([Games that play by themselves](input.md#games-that-play-by-themsel
 | Checks | 33 on a PC (`./x pc gleamway --test`) |
 | Console | Not run on a console yet |
 | Guide | [A whole small game](showcase.md) |
-| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
+| Files | `examples/gleamway/src/lib.rs`, with `world.rs` (what happens in a level; the character and the camera found by marker, the pond's `Pickup` and `Goal` properties as components) and `demo.rs` (the script that plays the game, and its checks); `assets/` holds two levels with their collision, the character, three props, five pictures and two tunes |
 
 ## One feature each
 
@@ -413,7 +414,7 @@ Richer 3D: smooth shading, a texture wrapped around a ball, and a mesh built fro
 
 ![The example bumps on screen](images/examples/bumps.png)
 
-What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays.
+What touches what: a character that walks, climbs a kerb and a ramp and jumps a gap; a trigger from the scene file that opens a door; coins taken by overlap; a watcher's line of sight; a camera kept out of walls by rays. What the two triggers mean is decided in the scene file: their properties `Opens` and `Finish` become components (`app.property`). The walk is `Character::walk` called by the game, on purpose: the example's own camera and its watcher run after the walk in the same frame, which a system of a game cannot do after the engine's `MoveIntent` job ([`motor`](#motor) walks by intent).
 
 | | |
 |---|---|
@@ -443,7 +444,7 @@ Collision for things that move: a ball bounced round a small level and a capsule
 
 ![The example walker on screen](images/examples/walker.png)
 
-A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head.
+A character and its camera for a game on foot: a capsule that crouches under a beam, climbs stairs and is held at a high ledge; a camera that tilts, aims over the shoulder, keeps out of walls and hides the character when a wall brings it into its head. The game calls `Character::crouch` and `Character::walk` itself, on purpose: this is the example of those calls. [`motor`](#motor) walks the same way by a `MoveIntent` component, with no system of the game.
 
 | | |
 |---|---|
@@ -572,7 +573,7 @@ Every kind of camera the engine has: one that follows a character and stays out 
 
 ![The example levels on screen](images/examples/levels.png)
 
-Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers.
+Two levels switched back and forth behind a loading screen: unloading with memory and video memory counted each time round, loading a part each frame, props placed at named markers. It switches by calling `Levels` and asking it every frame how far it is, on purpose: it is the example of those calls (steps 2 to 6 of the guide). The same by components and messages is [`doors`](#doors).
 
 | | |
 |---|---|
@@ -1126,6 +1127,21 @@ Ropes by component: each is one entity with a `Rope` (length, segments, what hol
 | Console | Not run on a console yet |
 | Guide | [Ropes, chains and cables](rope.md) |
 | Files | `examples/rope/src/lib.rs`, `examples/rope/make-assets.py` |
+
+### `bot`
+
+![The example bot on screen](images/examples/bot.png)
+
+The worked example of the guide "ECS and state machines". Two bots, each with its own state in a component (`enum Bot { Idle, Notice, Chase, Search }`), and three systems that are the whole machine: `decide` (the only one that changes the state), `enter` (once on entering, found with `Changed<Bot>`), `act` (every frame). A `Delay` ends the states that end by themselves, a `Spotted` message tells when a bot gives chase, and a Bevy state for the whole game (`Playing`, `Caught`) stops the machine and shows its words with `OnEnter` and `DespawnOnExit`. The guide builds it in five steps; this is the fifth.
+
+| | |
+|---|---|
+| Run | `./x pc bot --run` (a window), `./x web bot --run` (a browser), `./x ps2 bot --release --run` (a console) |
+| Controls | Left stick or d-pad: move. START, once caught: play again. In a test and on a console a recording plays the first 8.6 seconds. |
+| Checks | 14 on a PC (`./x pc bot --test`) |
+| Console | Not run on a console yet |
+| Guide | [ECS and state machines](ecs-and-state-machines.md) |
+| Files | `examples/bot/src/lib.rs`; `examples/bot/tests/guide.rs` holds the guide's earlier steps and its other snippets, compiled |
 
 ## Measuring and diagnosing
 

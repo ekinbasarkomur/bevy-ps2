@@ -19,6 +19,8 @@ first run to a disc image, assuming you know none of them.
 - **Coming from Godot or Unity, and asking "where does my code go"?** Read
   [How a game runs](lifecycle/README.md): startup, every frame, states, pausing, and
   where the engine's own work falls, with one example that writes the order down.
+  Then [ECS and state machines](ecs-and-state-machines.md): how to cut a game into
+  components, systems and states, with a bot built in five steps.
 - **Want to know how it works inside?** Read [How Bevy runs on a PS2](bevy-on-ps2.md),
   then [Architecture](ARCHITECTURE.md).
 - **Just want to look?** Every example runs in a web page in
@@ -76,6 +78,7 @@ first run to a disc image, assuming you know none of them.
 
 | Page | What is in it |
 |---|---|
+| [ECS and state machines](ecs-and-state-machines.md) | For someone coming from Godot or from one big update function: components as data, markers, systems over queries; a state of one object (an enum component) and of the whole game (a Bevy state), who changes it and when it takes effect; movement and animation from state, messages, timers; a bot built in five steps with the code of each; examples of this repository before and after, with what each change cost; common mistakes |
 | [Assets and file names](assets.md) | Where a game's pictures, models and sounds go, what the build makes of them, and how the game finds them |
 | [From Blender to the PS2](BLENDER.md) | Making levels, props and characters in Blender: folders, names, exporting, animations, bones, size limits, common mistakes. For choosing in Blender what each object *is* and setting its parameters there, see [Blender as the editor](#blender-as-the-editor) below |
 | [Automatic levels of detail](lod.md) | Giving the converter a high-detail model: the top version cut to the console's budget and any number of coarser versions with smaller textures, all by settings; how to choose the numbers for the PS2 and what they cost |
