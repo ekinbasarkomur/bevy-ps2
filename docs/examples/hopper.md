@@ -61,8 +61,8 @@ script plays the first seconds.
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Pond.glb` |
 | [Your own properties](../blender-properties.md#your-own-properties) | `Properties` at `src/lib.rs` line 211 |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 177; `Swing` at line 179 |
-| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 93; `.walk` at line 235 |
-| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 93 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 93; `.walk` at line 235 |
+| [Characters moved by intent](../characters/intent.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 93 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 409; `.ground` at line 236; `.push_out` at line 423 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 206 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 209; `GamepadButton` at line 250 |

@@ -241,7 +241,7 @@ words looked for are the ones in this sentence):
 | [`display`](#the-display-example) | `DisplaySettings` at `examples/display/src/lib.rs` line 81; `Region` at line 193; `Aspect` at line 163 |  |
 | [`extras`](models/billboards-and-copies.md#the-extras-example) | `DisplaySettings` at `examples/extras/src/lib.rs` line 182 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `DisplaySettings` at `examples/lod-props/src/lib.rs` line 167 |  |
-| [`motor`](characters.md#the-motor-example) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |  |
+| [`motor`](characters/intent.md#the-motor-example) | `DisplaySettings` at `examples/motor/src/lib.rs` line 199 |  |
 | [`walker`](characters.md#the-walker-example) | `DisplaySettings` at `examples/walker/src/lib.rs` line 178 |  |
 
 #### Cost and limits
@@ -310,7 +310,7 @@ None: this is set in code.
 
 - [`display`](#the-display-example): a bar that is at the same place, to the bit, in
   every run, and as fast at 50 Hz as at 60.
-- [`motor`](characters.md#the-motor-example), [`walker`](characters.md#the-walker-example),
+- [`motor`](characters/intent.md#the-motor-example), [`walker`](characters.md#the-walker-example),
   [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example): ask for the
   frame clock so that their checks see the same run every time.
 
@@ -329,7 +329,7 @@ sentence):
 | [`forage`](examples/forage.md) | `Clock` at `examples/forage/src/lib.rs` line 177 |  |
 | [`lod-props`](lod/examples.md#the-lod-props-example) | `Clock` at `examples/lod-props/src/lib.rs` line 168 |  |
 | [`menu`](ui.md#the-menu-example) | `Clock` at `examples/menu/src/lib.rs` line 103 |  |
-| [`motor`](characters.md#the-motor-example) | `Clock` at `examples/motor/src/lib.rs` line 200 |  |
+| [`motor`](characters/intent.md#the-motor-example) | `Clock` at `examples/motor/src/lib.rs` line 200 |  |
 | [`rally`](examples/rally.md) | `Clock` at `examples/rally/src/lib.rs` line 92 |  |
 | [`walker`](characters.md#the-walker-example) | `Clock` at `examples/walker/src/lib.rs` line 179 |  |
 

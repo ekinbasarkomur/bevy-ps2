@@ -444,7 +444,7 @@ sentence):
 | [`mist`](effects/fog.md#the-mist-example) | `Checks` at `examples/mist/src/lib.rs` line 85 |  |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Checks` at `examples/mixes/src/lib.rs` line 74 |  |
 | [`models`](models/materials.md#the-models-example) | `Checks` at `examples/models/src/lib.rs` line 130 |  |
-| [`motor`](characters.md#the-motor-example) | `Checks` at `examples/motor/src/lib.rs` line 658 |  |
+| [`motor`](characters/intent.md#the-motor-example) | `Checks` at `examples/motor/src/lib.rs` line 658 |  |
 | [`music`](audio.md#the-music-example) | `Checks` at `examples/music/src/lib.rs` line 75 |  |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Checks` at `examples/pictures/src/lib.rs` line 121 |  |
 | [`players`](input/more.md#the-players-example) | `Checks` at `examples/players/src/lib.rs` line 311 |  |

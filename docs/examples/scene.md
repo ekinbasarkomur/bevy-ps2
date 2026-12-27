@@ -69,8 +69,8 @@ They run once, 40 frames in, and then the program ends.
 | [Behaviour from custom properties](../blender-properties.md#behaviour-from-custom-properties) | `Rotate` at `src/lib.rs` line 253; `ColliderMarker` at line 254; `PropSpawn` at line 156 |
 | [The `Rotate` property](../blender-properties.md#the-rotate-property) | `"Rotate"` in `assets/levels/LVL_Hamlet.glb` |
 | [A camera that follows](../camera.md#a-camera-that-follows) | `FollowCamera` at `src/lib.rs` line 144 |
-| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 124; `.walk` at line 222 |
-| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 124 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 124; `.walk` at line 222 |
+| [Characters moved by intent](../characters/intent.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 124 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `.ground` at `src/lib.rs` line 332; `.push_out` at line 334 |
 | [The `ColliderMarker` property](../collision.md#the-collidermarker-property) | `"ColliderMarker"` in `assets/levels/LVL_Hamlet.glb` |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 246 |

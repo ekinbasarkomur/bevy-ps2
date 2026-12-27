@@ -309,7 +309,7 @@ this sentence):
 - Console status: **built for the console, not run on one yet**.
 - Next to nothing a frame.
 - It turns the camera only. Moving the player is the game's (or a
-  [`MoveIntent`](../characters.md#characters-moved-by-intent) with
+  [`MoveIntent`](../characters/intent.md#characters-moved-by-intent) with
   `MoveRelativeTo(camera)`, which reads its `yaw`).
 - `view.screen_to_ray(Vec2::ZERO)` is what the middle of the screen looks at: the line
   of a shot (see [World to screen and screen to world](#world-to-screen-and-screen-to-world)).
@@ -1178,8 +1178,8 @@ put the file back with `git checkout examples/cameras`.
 | [Camera shake](#camera-shake) | `CameraShake` at `src/lib.rs` line 239 |
 | [Several cameras and glides between them](#several-cameras-and-glides-between-them) | `CameraPriority` at `src/lib.rs` line 333; `CameraBlend` at line 233 |
 | [World to screen and screen to world](#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/lib.rs` line 418; `.screen_to_ray` at line 576; `View` at line 355 |
-| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/lib.rs` line 211; `.walk` at line 393 |
-| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 211 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/lib.rs` line 211; `.walk` at line 393 |
+| [Characters moved by intent](../characters/intent.md#characters-moved-by-intent) | `Character` at `src/lib.rs` line 211 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/lib.rs` line 200 |
 | [Rays](../collision.md#rays) | `.ray` at `src/lib.rs` line 589 |
 | [Sweeps: things that move](../collision/sweeps.md#sweeps-things-that-move) | `.nearest` at `src/lib.rs` line 530 |

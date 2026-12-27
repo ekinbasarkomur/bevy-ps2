@@ -72,7 +72,7 @@ first seconds.
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 486; `TextStyle` at line 479; `Align` at line 481; `VAlign` at line 482 |
 | [Fonts from a picture](../2d/text.md#fonts-from-a-picture) | `FontId` at `src/lib.rs` line 386 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 400 |
-| [The character controller](../characters.md#the-character-controller-1) | `.walk` at `src/lib.rs` line 589 |
+| [The character controller](../characters.md#the-character-controller) | `.walk` at `src/lib.rs` line 589 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 580 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 582; `GamepadButton` at line 603 |
 | [Recorded input and games that play by themselves](../input/more.md#recorded-input-and-games-that-play-by-themselves) | `self_play` at `src/lib.rs` line 405 |

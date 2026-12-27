@@ -95,6 +95,7 @@ it costs on the console.
 | Page | What is in it |
 |---|---|
 | [A character that walks and jumps](characters.md) | The character controller: a capsule on the level's collision, steps, slopes, jumps; moved by a call or by an intent component |
+| [Characters moved by intent](characters/intent.md) | The game says what a character wants (a direction, a jump, a crouch) and the engine walks it: `MoveIntent`, moving relative to the camera, facing the way it goes; the `motor` example |
 | [Ledges, grabbing and climbing](climbing.md) | Grab points found on the level's edges, vaulting, climbing with the body on a spring; `NoGrab` and `Ledge` from Blender |
 | [Climbing](climbing/climb.md) | Hanging from a ledge and moving along it hand over hand, with the body on a spring; the `climb` example |
 | [Animation](animation.md) | Animations and bones from Blender, mixing and cross-fading, events at a frame, layers, things attached to a bone |

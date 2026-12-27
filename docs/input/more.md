@@ -112,7 +112,7 @@ sentence):
 | [`debugs`](../debugging.md#the-debugs-example) | `Port` at `examples/debugs/src/script.rs` line 214 | Says where its recording plays: port 1 |
 | [`gleamway`](../examples/gleamway.md) | `Port` at `examples/gleamway/src/demo.rs` line 217 | Reads player 1's actions, and plays its demo on port 1 |
 | [`menu`](../ui.md#the-menu-example) | `Port` at `examples/menu/src/lib.rs` line 169 | Says where its recording plays: port 1 |
-| [`motor`](../characters.md#the-motor-example) | `Port` at `examples/motor/src/lib.rs` line 336 | Gives the follow camera controller 1's right stick; plays its recording there |
+| [`motor`](../characters/intent.md#the-motor-example) | `Port` at `examples/motor/src/lib.rs` line 336 | Gives the follow camera controller 1's right stick; plays its recording there |
 | [`players`](#the-players-example) | `Port` at `examples/players/src/lib.rs` line 157 | Two ports: a square, a dead zone, bindings and a recording for each |
 | [`screens`](../ui.md#the-screens-example) | `Port` at `examples/screens/src/lib.rs` line 365 | Says where its recording plays: port 1 |
 | [`walker`](../characters.md#the-walker-example) | `Port` at `examples/walker/src/lib.rs` line 284 | Gives the follow camera controller 1's right stick; plays its recording there |
@@ -685,7 +685,7 @@ words looked for are the ones in this sentence):
 | [`lod-props`](../lod/examples.md#the-lod-props-example) | `self_play` at `examples/lod-props/src/lib.rs` line 351 | The camera's ride and the checks run only in self-play |
 | [`menu`](../ui.md#the-menu-example) | `Recording` at `examples/menu/src/lib.rs` line 163; `self_play` at line 143 | A recording built from a list of presses walks through every screen (quoted above) |
 | [`mist`](../effects/fog.md#the-mist-example) | `self_play` at `examples/mist/src/lib.rs` line 281 | The checks run only in self-play |
-| [`motor`](../characters.md#the-motor-example) | `Recording` at `examples/motor/src/lib.rs` line 119; `self_play` at line 389 | A recording walks, crouches, runs and jumps the character |
+| [`motor`](../characters/intent.md#the-motor-example) | `Recording` at `examples/motor/src/lib.rs` line 119; `self_play` at line 389 | A recording walks, crouches, runs and jumps the character |
 | [`players`](#the-players-example) | `Recording` at `examples/players/src/lib.rs` line 94; `self_play` at line 161 | Two recordings play both controllers; one is recorded back and compared |
 | [`puppet`](../animation.md#the-puppet-example) | `self_play` at `examples/puppet/src/lib.rs` line 144 | A script plays each animation in turn |
 | [`screens`](../ui.md#the-screens-example) | `Recording` at `examples/screens/src/lib.rs` line 310; `self_play` at line 279 | A recording works the menus; the clock steps a fixed 20 ms in self-play |

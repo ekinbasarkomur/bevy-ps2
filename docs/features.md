@@ -57,9 +57,9 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Bones and skins](animation.md#bones-and-skins) | A mesh with an armature in Blender arrives with it | [`puppet`](animation.md#the-puppet-example), [`scene`](examples/scene.md), [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Mixing and cross-fading animations](animation.md#mixing-and-cross-fading-animations) | An `AnimationPlayer` plays one animation | [`extras`](models/billboards-and-copies.md#the-extras-example) |
 | [Animation layers](animation.md#animation-layers) | A layer plays another animation on part of the body, over whatever the player plays: an aim on the upper body while the legs walk, crouch or run, without an animation for each pair | [`layers`](animation.md#the-layers-example) |
-| [Feet on the ground](ik.md#feet-on-the-ground-1) | An animation is made on flat ground | [`feet`](ik.md#the-feet-example) |
-| [Hands on points](ik.md#hands-on-points-1) | `HandIk` does for the arms what `FootIk` does for the legs, with the points given by the game: a ledge held while climbing, the top of a wall vaulted over, a door handle | [`climb`](climbing/climb.md#the-climb-example) |
 | [Animation events](animation.md#animation-events) | An event is a named moment in an animation that the game is told about: the frame a foot lands, for the footstep sound | [`extras`](models/billboards-and-copies.md#the-extras-example) |
+| [Feet on the ground](ik.md#feet-on-the-ground) | An animation is made on flat ground | [`feet`](ik.md#the-feet-example) |
+| [Hands on points](ik.md#hands-on-points) | `HandIk` does for the arms what `FootIk` does for the legs, with the points given by the game: a ledge held while climbing, the top of a wall vaulted over, a door handle | [`climb`](climbing/climb.md#the-climb-example) |
 
 ## Collision and movement
 
@@ -70,7 +70,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | [Sweeps: things that move](collision/sweeps.md#sweeps-things-that-move) | A ray is a point moving along a line; a sweep is a shape moving along a line | [`sweeps`](collision/sweeps.md#the-sweeps-example), [`walker`](characters.md#the-walker-example) |
 | [Colliders and layers](collision/colliders-and-triggers.md#colliders-and-layers) | A `Collider` is a ball or a box on an entity | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`debugs`](debugging.md#the-debugs-example) |
 | [Trigger zones](collision/colliders-and-triggers.md#trigger-zones) | A trigger is a place: walk in and something happens | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`targets`](aim.md#the-targets-example), [`debugs`](debugging.md#the-debugs-example) |
-| [Characters moved by intent](characters.md#characters-moved-by-intent) | With a `MoveIntent` on an entity the game only says what the character wants: a direction, run, jump, crouch | [`motor`](characters.md#the-motor-example) |
+| [Characters moved by intent](characters/intent.md#characters-moved-by-intent) | With a `MoveIntent` on an entity the game only says what the character wants: a direction, run, jump, crouch | [`motor`](characters/intent.md#the-motor-example) |
 | [Climbing](climbing/climb.md#climbing) | Once a character hangs from a ledge, a `Climb` moves it: along the ledge hand over hand, up to a ledge above, over the top onto the floor, or off it | [`climb`](climbing/climb.md#the-climb-example) |
 | [Grab points and vaulting](climbing.md#grab-points-and-vaulting) | A ledge (a grab point) is an edge a character can take hold of: where a floor that can be stood on meets a wall below it | [`ledges`](climbing.md#the-ledges-example), [`climb`](climbing/climb.md#the-climb-example) |
 | [The character controller](characters.md#the-character-controller) | `Character` is a component that walks an entity over a level's collision | [`bumps`](collision/colliders-and-triggers.md#the-bumps-example), [`walker`](characters.md#the-walker-example), [`hopper`](examples/hopper.md) |
@@ -81,14 +81,14 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | Feature | What it is | Example program |
 |---|---|---|
 | [Hit queries: shots and swings](aim.md#hit-queries-shots-and-swings) | The overlap pass knows where every collider is | [`targets`](aim.md#the-targets-example) |
-| [Aim assist](aim.md#aim-assist-1) | `Assist` helps a pad aim: a target near the middle of the screen draws the aim onto itself, a share of the angle each frame, and the stick turns more slowly over it | [`aim`](aim.md#the-aim-example), [`targets`](aim.md#the-targets-example) |
-| [Aim assist by property](aim.md#aim-assist-by-property-1) | Aim assist with no list of targets anywhere | [`aim-targets`](aim.md#the-aim-targets-example) |
+| [Aim assist](aim.md#aim-assist) | `Assist` helps a pad aim: a target near the middle of the screen draws the aim onto itself, a share of the angle each frame, and the stick turns more slowly over it | [`aim`](aim.md#the-aim-example), [`targets`](aim.md#the-targets-example) |
+| [Aim assist by property](aim.md#aim-assist-by-property) | Aim assist with no list of targets anywhere | [`aim-targets`](aim.md#the-aim-targets-example) |
 
 ## Cameras
 
 | Feature | What it is | Example program |
 |---|---|---|
-| [A camera that follows](camera.md#a-camera-that-follows) | A third-person camera: behind and above its target, looking at it, easing after it as it moves | [`cameras`](camera/more-cameras.md#the-cameras-example), [`walker`](characters.md#the-walker-example), [`motor`](characters.md#the-motor-example) |
+| [A camera that follows](camera.md#a-camera-that-follows) | A third-person camera: behind and above its target, looking at it, easing after it as it moves | [`cameras`](camera/more-cameras.md#the-cameras-example), [`walker`](characters.md#the-walker-example), [`motor`](characters/intent.md#the-motor-example) |
 | [Fixed cameras and cameras on a rail](camera/more-cameras.md#fixed-cameras-and-cameras-on-a-rail) | A `FixedCamera` stays where its `Transform` puts it and turns to look at its target: a camera in a corner that watches | [`cameras`](camera/more-cameras.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
 | [A first-person camera](camera/more-cameras.md#a-first-person-camera) | `FirstPerson` turns its entity to a yaw and a pitch, which a controller's right stick changes: looking around through the character's eyes | [`cameras`](camera/more-cameras.md#the-cameras-example) |
 | [Camera shake](camera/more-cameras.md#camera-shake) | A `CameraShake` shakes the picture when something hits | [`cameras`](camera/more-cameras.md#the-cameras-example), [`gleamway`](examples/gleamway.md) |
@@ -118,9 +118,9 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 | Feature | What it is | Example program |
 |---|---|---|
 | [Sound effects](audio.md#sound-effects) | Short sounds played through a software mixer with 8 voices | [`beep`](audio.md#the-beep-example), [`jukebox`](audio.md#the-jukebox-example), [`assets`](assets.md#the-assets-example), [`bricks`](examples/bricks.md) |
-| [Music from a file](audio.md#music-from-a-file-1) | Music is not loaded: each frame the next frame's worth of samples is read from the file and added to the mix, so its length costs no memory | [`music`](audio.md#the-music-example), [`jukebox`](audio.md#the-jukebox-example), [`echoes`](audio.md#the-echoes-example) |
 | [Volume groups, fades and crossfades](audio.md#volume-groups-fades-and-crossfades) | Every sound belongs to a group (effects, music or voice), and each group has a volume control, with a master over all of them: what an options menu shows | [`echoes`](audio.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
 | [Sounds placed in the world](audio.md#sounds-placed-in-the-world) | A sound can belong to a place | [`echoes`](audio.md#the-echoes-example), [`gleamway`](examples/gleamway.md) |
+| [Music from a file](audio.md#music-from-a-file) | Music is not loaded: each frame the next frame's worth of samples is read from the file and added to the mix, so its length costs no memory | [`music`](audio.md#the-music-example), [`jukebox`](audio.md#the-jukebox-example), [`echoes`](audio.md#the-echoes-example) |
 
 ## Input
 
@@ -170,7 +170,7 @@ adds a row for a new one ([Contributing](../CONTRIBUTING.md#docs)).
 |---|---|---|
 | [Bevy's App and ECS on the console](bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | A game is an ordinary Bevy `App`: entities, components, systems, resources, messages, `Time`, parents and `GlobalTransform` | [`quads`](first-programs.md#the-quads-example), [`ecs-bench`](measuring.md#the-ecs-bench-example), [`gleamway`](examples/gleamway.md) |
 | [Display options: PAL, NTSC and 16:9](display.md#display-options-pal-ntsc-and-169) | Three things a game can decide about the screen: which TV standard it puts out (PAL at 50 Hz or NTSC at 60 Hz), what its clock follows, and whether the picture is drawn for a TV set to 16:9 | [`display`](display.md#the-display-example) |
-| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | With [`Clock::Frame`](reference.md#clock) every update moves Bevy's `Time` by exactly one TV frame: 1/50 s on a PAL screen, 1/60 s on an NTSC one | [`display`](display.md#the-display-example), [`motor`](characters.md#the-motor-example), [`walker`](characters.md#the-walker-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example) |
+| [A clock that steps one TV frame](display.md#a-clock-that-steps-one-tv-frame) | With [`Clock::Frame`](reference.md#clock) every update moves Bevy's `Time` by exactly one TV frame: 1/50 s on a PAL screen, 1/60 s on an NTSC one | [`display`](display.md#the-display-example), [`motor`](characters/intent.md#the-motor-example), [`walker`](characters.md#the-walker-example), [`extras`](models/billboards-and-copies.md#the-extras-example), [`auto-lod`](lod/examples.md#the-auto-lod-example) |
 | [Frame counters](debugging.md#frame-counters) | [`FrameStats`](reference.md#framestats) is a resource the engine fills in every frame with counts and timings of the frame before: how long the work took, how many triangles, sprites and particles were drawn, and, in its [`Profile`](reference.md#profile), where the time went | [`stress`](measuring.md#the-stress-example), [`quads`](first-programs.md#the-quads-example), [`debugs`](debugging.md#the-debugs-example) |
 | [Debugging tools](debugging.md#debugging-tools) | Tools for looking into a game while it runs: lines, shapes and labels drawn over the picture; every collider and the level's collision shown at the press of a button; an overlay that says where the frame's time went; a camera to fly round the level with; and a clock that can be stopped, stepped one frame at a time and slowed down | [`debugs`](debugging.md#the-debugs-example), [`sweeps`](collision/sweeps.md#the-sweeps-example), [`ledges`](climbing.md#the-ledges-example), [`targets`](aim.md#the-targets-example) |
 | [Checks that run the same everywhere](testing.md#checks-that-run-the-same-everywhere) | A game can be its own test | [`selftest`](testing.md#the-selftest-example), [`triangle`](measuring.md#the-triangle-example), [`quads`](first-programs.md#the-quads-example), [`players`](input/more.md#the-players-example) |

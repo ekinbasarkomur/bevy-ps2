@@ -50,7 +50,7 @@ a console a script plays the first seconds.
 | [Text](../2d/text.md) | `Text` at `src/lib.rs` line 278 |
 | [Sound effects](../audio.md#sound-effects) | `Audio` at `src/lib.rs` line 227; `Sound` at line 271; `SoundId` at line 207 |
 | [Bevy's App and ECS on the console](../bevy-in-brief.md#bevys-app-and-ecs-on-the-console) | `Ps2Plugin` at `src/lib.rs` line 214 |
-| [The character controller](../characters.md#the-character-controller-1) | `.walk` at `src/lib.rs` line 317 |
+| [The character controller](../characters.md#the-character-controller) | `.walk` at `src/lib.rs` line 317 |
 | [Frame counters](../debugging.md#frame-counters) | `FrameStats` at `src/lib.rs` line 302 |
 | [A clock that steps one TV frame](../display.md#a-clock-that-steps-one-tv-frame) | `Clock` at `src/lib.rs` line 177 |
 | [The controller](../input.md#the-controller) | `Gamepad` at `src/lib.rs` line 303; `GamepadButton` at line 328 |

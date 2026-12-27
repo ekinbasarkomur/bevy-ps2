@@ -485,7 +485,7 @@ words looked for are the ones in this sentence):
 | [`mist`](effects/fog.md#the-mist-example) | `Mesh3d` at `examples/mist/src/lib.rs` line 143; `Camera3d` at line 124 | A ground of many strips made with `Mesh::new`, posts, a textured pond |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Mesh3d` at `examples/mixes/src/lib.rs` line 110; `Camera3d` at line 215 | Unlit tiles that are added to and taken away from a wall |
 | [`models`](models/materials.md#the-models-example) | `Mesh3d` at `examples/models/src/lib.rs` line 91; `Camera3d` at line 86; `Light` at line 33 | Three balls (flat, smooth, textured) and a signpost merged from three boxes |
-| [`motor`](characters.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 | Characters built from two boxes each, as children of the entity that moves |
+| [`motor`](characters/intent.md#the-motor-example) | `Mesh3d` at `examples/motor/src/lib.rs` line 276; `Camera3d` at line 341 | Characters built from two boxes each, as children of the entity that moves |
 | [`rally`](examples/rally.md) | `Mesh3d` at `examples/rally/src/lib.rs` line 407; `Camera3d` at line 211; `Light` at line 101 | Repaints each car's body from Blender; a brighter light (`ambient` 0.45) and `far` 150 |
 | [`scene`](examples/scene.md) | `Mesh3d` at `examples/scene/src/lib.rs` line 250; `Camera3d` at line 106 | Asks which Blender objects have a `Mesh3d`; finds the level's own camera |
 | [`stress`](measuring.md#the-stress-example) | `Mesh3d` at `examples/stress/src/lib.rs` line 202; `Camera3d` at line 108 | Grids of turning boxes or smooth balls, to time a frame |

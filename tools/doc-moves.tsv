@@ -32,7 +32,7 @@ docs/examples/menu.md	docs/ui.md#the-menu-example
 docs/examples/mist.md	docs/effects/fog.md#the-mist-example
 docs/examples/mixes.md	docs/effects/blend-modes.md#the-mixes-example
 docs/examples/models.md	docs/models/materials.md#the-models-example
-docs/examples/motor.md	docs/characters.md#the-motor-example
+docs/examples/motor.md	docs/characters/intent.md#the-motor-example
 docs/examples/music.md	docs/audio.md#the-music-example
 docs/examples/oops.md	docs/troubleshooting.md#the-oops-example
 docs/examples/pictures.md	docs/2d/pictures.md#the-pictures-example
@@ -79,7 +79,7 @@ docs/features/bones.md	docs/animation.md#bones-and-skins
 docs/features/camera-2d.md	docs/2d/sheets-and-tiles.md#a-scrolling-2d-camera-and-parallax
 docs/features/camera-blends.md	docs/camera/more-cameras.md#several-cameras-and-glides-between-them
 docs/features/camera-shake.md	docs/camera/more-cameras.md#camera-shake
-docs/features/character-controller.md	docs/characters.md#the-character-controller-1
+docs/features/character-controller.md	docs/characters.md#the-character-controller
 docs/features/climbing.md	docs/climbing/climb.md#climbing
 docs/features/colliders.md	docs/collision/colliders-and-triggers.md#colliders-and-layers
 docs/features/coloured-lights.md	docs/lighting.md#coloured-lights-for-what-moves
@@ -115,7 +115,7 @@ docs/features/markers-and-templates.md	docs/levels/placing.md#markers-and-templa
 docs/features/materials.md	docs/models/materials.md#materials
 docs/features/menus.md	docs/ui.md#menus
 docs/features/meshes.md	docs/models.md#3d-meshes-a-camera-and-a-light
-docs/features/move-intent.md	docs/characters.md#characters-moved-by-intent
+docs/features/move-intent.md	docs/characters/intent.md#characters-moved-by-intent
 docs/features/moving-textures.md	docs/effects/moving-textures.md#textures-that-move
 docs/features/music.md	docs/audio.md#music-from-a-file-1
 docs/features/panels-and-bars.md	docs/ui.md#panels-bars-and-icons

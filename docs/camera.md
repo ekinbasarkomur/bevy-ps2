@@ -282,7 +282,7 @@ From `examples/gleamway/src/world.rs`, lines 617-634:
 ```
 
 A game that moves its character with a `MoveIntent`
-([Characters moved by intent](characters.md#characters-moved-by-intent)) writes none of
+([Characters moved by intent](characters/intent.md#characters-moved-by-intent)) writes none of
 this: it names the camera once, and the engine reads the stick relative to it.
 
 From `examples/motor/src/lib.rs`, lines 334-350:
@@ -403,7 +403,7 @@ it is going, work out "forwards" for walking from the camera's `yaw` or from the
 looks, not from where it is: a direction taken from the eased place bends a straight
 push into a curve (the first game found this walking straight at a wall). `walker` uses
 the way the camera looks (`eye.rotation * Vec3::NEG_Z` in its `walk`);
-[`MoveRelativeTo(camera)`](characters.md#characters-moved-by-intent) beside a
+[`MoveRelativeTo(camera)`](characters/intent.md#characters-moved-by-intent) beside a
 `MoveIntent` does it for you.
 
 ### Settings and defaults
@@ -478,7 +478,7 @@ words looked for are the ones in this sentence):
 | [`cameras`](camera/more-cameras.md#the-cameras-example) | `FollowCamera` at `examples/cameras/src/lib.rs` line 223; `Swing` at line 225 | On a fixed side, swung by the right stick, kept out of the wall |
 | [`gleamway`](examples/gleamway.md) | `FollowCamera` at `examples/gleamway/src/demo.rs` line 544; `Swing` at `examples/gleamway/src/world.rs` line 347 | The game's camera: a fixed side, `yaw` changed by L1 and R1, out of the level's walls |
 | [`hopper`](examples/hopper.md) | `FollowCamera` at `examples/hopper/src/lib.rs` line 177; `Swing` at line 179 | Always on the same side of the hopper, a little slower (`speed` 4) |
-| [`motor`](characters.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
+| [`motor`](characters/intent.md#the-motor-example) | `FollowCamera` at `examples/motor/src/lib.rs` line 334 | Swung by the stick; the player's stick is read relative to it (`MoveRelativeTo`) |
 | [`scene`](examples/scene.md) | `FollowCamera` at `examples/scene/src/lib.rs` line 144 | The smallest one: `Swing::Free`, no stick, no walls |
 | [`walker`](characters.md#the-walker-example) | `FollowCamera` at `examples/walker/src/lib.rs` line 282 | Tilts, aims over the shoulder, keeps a ball's width out of walls, eases with a spring |
 

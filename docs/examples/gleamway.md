@@ -94,8 +94,8 @@ Without a controller it plays itself.
 | [Camera shake](../camera/more-cameras.md#camera-shake) | `CameraShake` at `src/world.rs` line 359 |
 | [Several cameras and glides between them](../camera/more-cameras.md#several-cameras-and-glides-between-them) | `CameraPriority` at `src/demo.rs` line 545; `CameraBlend` at `src/world.rs` line 361; `Ease` at line 425 |
 | [World to screen and screen to world](../camera/more-cameras.md#world-to-screen-and-screen-to-world) | `.world_to_screen` at `src/world.rs` line 704; `View` at line 678 |
-| [The character controller](../characters.md#the-character-controller-1) | `Character` at `src/world.rs` line 290; `.walk` at line 636 |
-| [Characters moved by intent](../characters.md#characters-moved-by-intent) | `Character` at `src/world.rs` line 290 |
+| [The character controller](../characters.md#the-character-controller) | `Character` at `src/world.rs` line 290; `.walk` at line 636 |
+| [Characters moved by intent](../characters/intent.md#characters-moved-by-intent) | `Character` at `src/world.rs` line 290 |
 | [Level collision from Blender](../collision.md#level-collision-from-blender) | `Collision` at `src/world.rs` line 241; `.push_out` at line 640 |
 | [Rays](../collision.md#rays) | `.ray` at `src/demo.rs` line 436 |
 | [Colliders and layers](../collision/colliders-and-triggers.md#colliders-and-layers) | `Collider` at `src/world.rs` line 325; `Overlaps` at line 677; `OverlapStarted` at line 761 |

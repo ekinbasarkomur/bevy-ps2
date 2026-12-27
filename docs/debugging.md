@@ -498,7 +498,7 @@ words looked for are the ones in this sentence):
 | [`mist`](effects/fog.md#the-mist-example) | `FrameStats` at `examples/mist/src/lib.rs` line 277 |  |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `FrameStats` at `examples/mixes/src/lib.rs` line 319 |  |
 | [`models`](models/materials.md#the-models-example) | `FrameStats` at `examples/models/src/lib.rs` line 117 |  |
-| [`motor`](characters.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 |  |
+| [`motor`](characters/intent.md#the-motor-example) | `FrameStats` at `examples/motor/src/lib.rs` line 398 |  |
 | [`music`](audio.md#the-music-example) | `FrameStats` at `examples/music/src/lib.rs` line 69 |  |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `FrameStats` at `examples/pictures/src/lib.rs` line 117 |  |
 | [`puppet`](animation.md#the-puppet-example) | `FrameStats` at `examples/puppet/src/lib.rs` line 132 |  |

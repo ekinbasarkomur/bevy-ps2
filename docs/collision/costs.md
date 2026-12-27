@@ -223,15 +223,13 @@ This engine's cell is 4 m unless the game asks for the converter's, right for a 
 of 4 m triangles. The ratios want one console check (a ray example) before they are
 trusted.
 
-## Left here for other chapters: the character, climbing and hit queries
+## Left here for other chapters: climbing and hit queries
 
 These sentences of the old "Costs and limits" speak of things that now have chapters
 of their own. They stand here unchanged in substance until those chapters take them.
 
 | What | Its cost, as the old text had it | Its chapter |
 |---|---|---|
-| A player that walks on the level ([`Character`](../reference.md#character)) | Two or three lookups a frame; like `ground` and `push_out`, a character looks only at the squares it stands on | [A character that walks and jumps](../characters.md) |
-| Characters walked by the engine from what they want ([`MoveIntent`](../reference.md#moveintent)) | The walks, and nothing in a game without one | [A character that walks and jumps](../characters.md) |
 | Edges to grab, low walls to vault ([`Ledges`](../reference.md#ledges), [`vault_check`](../reference.md#vault_check)) | The ledges in the squares near the point | [Ledges, grabbing and climbing](../climbing.md) |
 | Hanging from a ledge and climbing ([`Climb`](../reference.md#climb), with the body on a [`Spring`](../reference.md#spring)) | A sweep a frame; a few tests when the hands move | [Climbing](../climbing/climb.md) |
 | A shot or a crosshair that says which entity it hit; a punch or a blade's reach ([hit queries](../reference.md#hit-queries)) | The colliders whose boxes the question crosses | [Shots, swings and aiming](../aim.md) |

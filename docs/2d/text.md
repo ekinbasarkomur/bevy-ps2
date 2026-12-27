@@ -305,7 +305,7 @@ words looked for are the ones in this sentence):
 | [`mist`](../effects/fog.md#the-mist-example) | `Text` at `examples/mist/src/lib.rs` line 206 | The example's name in a corner |
 | [`mixes`](../effects/blend-modes.md#the-mixes-example) | `Text` at `examples/mixes/src/lib.rs` line 209 | The example's name in a corner |
 | [`models`](../models/materials.md#the-models-example) | `Text` at `examples/models/src/lib.rs` line 112 | The labels FLAT, SMOOTH and TEXTURED over the three models |
-| [`motor`](../characters.md#the-motor-example) | `Text` at `examples/motor/src/lib.rs` line 386 | One read-out line at the top |
+| [`motor`](../characters/intent.md#the-motor-example) | `Text` at `examples/motor/src/lib.rs` line 386 | One read-out line at the top |
 | [`music`](../audio.md#the-music-example) | `Text` at `examples/music/src/lib.rs` line 51 | The title in the middle |
 | [`pictures`](pictures.md#the-pictures-example) | `Text` at `examples/pictures/src/lib.rs` line 107 | A title and the names of the three files |
 | [`players`](../input/more.md#the-players-example) | `Text` at `examples/players/src/lib.rs` line 181 | A counter for each player, in the player's colour |

@@ -275,7 +275,7 @@ words looked for are the ones in this sentence):
 | [`lantern`](lighting/examples.md#the-lantern-example) | `Collision` at `examples/lantern/src/lib.rs` line 270; `.collision` at line 572 | Floors handed to `Scenes` so that blob shadows find the ground |
 | [`ledges`](climbing.md#the-ledges-example) | `Collision` at `examples/ledges/src/lib.rs` line 112; `.collision` at line 323 | A level built in code, kept beside its ledges; `ground` for the walker |
 | [`levels`](levels/example.md#the-levels-example) | `.collision` at `examples/levels/src/lib.rs` line 580 | Checks that each level's collision came with it, and went with it |
-| [`motor`](characters.md#the-motor-example) | `Collision` at `examples/motor/src/lib.rs` line 314 | A level built in code and handed to `Scenes` for the character and the camera |
+| [`motor`](characters/intent.md#the-motor-example) | `Collision` at `examples/motor/src/lib.rs` line 314 | A level built in code and handed to `Scenes` for the character and the camera |
 | [`scene`](examples/scene.md) | `.collision` at `examples/scene/src/lib.rs` line 219; `.push_out` at line 334 | `COL_Hamlet` and a `ColliderMarker` block: checks the triangle count, `ground` and `push_out` |
 | [`sweeps`](collision/sweeps.md#the-sweeps-example) | `Collision` at `examples/sweeps/src/lib.rs` line 121 | Eight boxes built in code, asked by sweeps and overlaps |
 | [`targets`](aim.md#the-targets-example) | `Collision` at `examples/targets/src/lib.rs` line 207 | A floor and a wall built in code, for shots to stop at |

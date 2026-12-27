@@ -2785,7 +2785,7 @@ the engine crouches and walks the entity's [`Character`](#character) by it on th
 level's collision and moves its `Transform` (where the feet are). Adding it gives the
 entity a `Character::default()`, a [`CharacterState`](#characterstate) and a
 `Transform` unless it has them. Guide:
-[A character that walks and jumps: Moving by intent (components)](characters.md#moving-by-intent-components); `examples/motor`.
+[A character that walks and jumps: Moving by intent (components)](characters/intent.md#characters-moved-by-intent); `examples/motor`.
 
 | Field | Default | |
 |---|---|---|

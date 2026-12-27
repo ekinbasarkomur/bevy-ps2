@@ -758,7 +758,7 @@ words looked for are the ones in this sentence):
 | [`mist`](effects/fog.md#the-mist-example) | `Ps2Plugin` at `examples/mist/src/lib.rs` line 110 | Runs posts in fog and a pond whose water flows |
 | [`mixes`](effects/blend-modes.md#the-mixes-example) | `Ps2Plugin` at `examples/mixes/src/lib.rs` line 81 | Runs a picture-only test of blend modes: made in `Startup`, checked in `First` |
 | [`models`](models/materials.md#the-models-example) | `Ps2Plugin` at `examples/models/src/lib.rs` line 31 | Runs three shaded models that turn |
-| [`motor`](characters.md#the-motor-example) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 | Added after a `DisplaySettings` with the frame clock, so characters move by the same steps every run |
+| [`motor`](characters/intent.md#the-motor-example) | `Ps2Plugin` at `examples/motor/src/lib.rs` line 203 | Added after a `DisplaySettings` with the frame clock, so characters move by the same steps every run |
 | [`music`](audio.md#the-music-example) | `Ps2Plugin` at `examples/music/src/lib.rs` line 29 | Runs music streamed from a file with a sound over it |
 | [`pictures`](2d/pictures.md#the-pictures-example) | `Ps2Plugin` at `examples/pictures/src/lib.rs` line 40 | Runs a picture-only test: pictures loaded in `Startup`, checked in `First` |
 | [`players`](input/more.md#the-players-example) | `Ps2Plugin` at `examples/players/src/lib.rs` line 99 | Runs two squares for two controllers; all four systems chained in `Update` |
